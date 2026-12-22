@@ -24,6 +24,8 @@ import {
   type UserAvatarUserView
 } from '@chatto/client/timeline/users';
 import { directMessageLabels } from '$lib/render/directMessageLabels';
+import { listedRoom, roomLabels, roomNameById } from '$lib/render/roomName';
+import { roomDisplayName } from '@chatto/client/server/rooms';
 import { quickSwitcher } from '$lib/state/globals.svelte';
 import { recentQuickSwitcher } from '$lib/state/recentQuickSwitcher.svelte';
 import { serverRegistry, serverConnectionManager } from '$lib/client';
@@ -47,6 +49,9 @@ export type QuickSwitcherItem = {
   serverLogo?: ServerLogo;
   /** Channel format of a room result or a message location. */
   roomFormat?: RoomFormat;
+  /** Private rooms and conversations use distinct icons. */
+  roomIsPrivate?: boolean;
+  roomIsConversation?: boolean;
   participants?: QuickSwitcherAvatarUser[];
   currentUserId?: string;
   targetUserId?: string;
@@ -57,6 +62,11 @@ export type QuickSwitcherItem = {
   message?: MessageSearchResult;
   score: number;
 };
+
+// Sorting and headings must agree even when room and conversation names interleave.
+function section(item: QuickSwitcherItem) {
+  return item.roomIsConversation ? 'conversation' : item.kind;
+}
 
 const SEARCH_DEBOUNCE_MS = 200;
 const MESSAGE_SEARCH_SERVER_TIMEOUT_MS = 3_000;
@@ -120,7 +130,8 @@ export class QuickSwitcherModel {
     onDestroy(() => this.deactivate());
   }
 
-  kindLabels = $derived<Record<QuickSwitcherItem['kind'], string>>({
+  kindLabels = $derived<Record<ReturnType<typeof section>, string>>({
+    conversation: m('common.group_conversation'),
     destination: m('quick_switcher.kind.destination'),
     server: m('quick_switcher.kind.server'),
     room: m('quick_switcher.kind.room'),
@@ -147,15 +158,18 @@ export class QuickSwitcherModel {
       recent.sort(
         (a, b) => recentUrls.indexOf(this.#itemUrl(a)!) - recentUrls.indexOf(this.#itemUrl(b)!)
       );
-      const kindOrder: Record<QuickSwitcherItem['kind'], number> = {
+      const kindOrder: Record<ReturnType<typeof section>, number> = {
         destination: 0,
         server: 1,
         room: 2,
-        dm: 3,
-        user: 4,
-        message: 5
+        conversation: 3,
+        dm: 4,
+        user: 5,
+        message: 6
       };
-      rest.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.label.localeCompare(b.label));
+      rest.sort(
+        (a, b) => kindOrder[section(a)] - kindOrder[section(b)] || a.label.localeCompare(b.label)
+      );
       return [...recent, ...rest];
     }
 
@@ -290,10 +304,9 @@ export class QuickSwitcherModel {
     const recent = this.#isRecent(item);
     const previousRecent = previous ? this.#isRecent(previous) : false;
 
-    if (!recent && (index === 0 || previousRecent)) return this.kindLabels[item.kind];
-    if (recent && (index === 0 || !previousRecent)) return m('quick_switcher.recent');
-    if (!recent && previous && previous.kind !== item.kind) return this.kindLabels[item.kind];
-    return null;
+    if (recent) return previousRecent ? null : m('quick_switcher.recent');
+    if (previous && !previousRecent && section(previous) === section(item)) return null;
+    return this.kindLabels[section(item)];
   }
 
   /** Track the canonical cross-server navigation inputs and rebuild the local catalog. */
@@ -423,9 +436,11 @@ export class QuickSwitcherModel {
         if (!room.viewerIsMember) continue;
         items.push({
           roomFormat: room.format,
+          roomIsPrivate: room.isPrivate,
+          roomIsConversation: room.isConversation,
           kind: 'room',
           id: room.id,
-          label: room.name,
+          label: roomDisplayName(room, currentUserId, roomLabels),
           detail: serverLabel || logo.name,
           serverId: instance.id,
           serverName,
@@ -539,6 +554,11 @@ export class QuickSwitcherModel {
         return page.results.map((message) => {
           const roomFormat = store.projection.rooms.get(message.roomId)?.room?.format;
           const isCallRoom = roomFormat === RoomFormat.CALL;
+          const roomEntry = listedRoom(serverUi(store).navigation, message.roomId);
+          const roomName =
+            message.roomName || roomEntry
+              ? roomNameById(serverUi(store).navigation, message.roomId, message.roomName)
+              : '';
           return {
             kind: 'message',
             roomFormat,
@@ -546,7 +566,7 @@ export class QuickSwitcherModel {
             label: message.body,
             detail: [
               message.actor ? accountNameToken(0) : undefined,
-              message.roomName && !isCallRoom ? `#${message.roomName}` : null,
+              roomName && !isCallRoom ? (roomEntry?.isPrivate ? roomName : `#${roomName}`) : null,
               serverName
             ]
               .filter(Boolean)

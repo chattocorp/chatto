@@ -773,7 +773,6 @@ func isKnownPrivateLiveEVTRoomEventType(eventType string) bool {
 	switch eventType {
 	case evtstream.EventMessageBody,
 		evtstream.EventRoomMemberAdded,
-		evtstream.EventRoomMemberRemoved,
 		evtstream.EventRoomMemberBanned,
 		evtstream.EventAssetCreated,
 		evtstream.EventAssetAttached:

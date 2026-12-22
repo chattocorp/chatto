@@ -23,7 +23,6 @@
       "next_unread_source": "Vai alla prossima fonte non letta",
       "no_unread": "Nessuna notifica non letta",
       "title": "Notifiche",
-      "subtitle": "Ecco le novità",
       "clear_read": "Elimina quelle lette",
       "empty_title": "Nessuna notifica",
       "empty_body": "Siete tutti presi!",
@@ -70,19 +69,18 @@
           "description": "descrizione",
           "welcome_message": "messaggio di benvenuto"
         }
-      }
+      },
+      "rooms_to_join": "Stanze a cui unirti",
+      "show_all_rooms": "Mostra tutte le stanze"
     },
     "server_nav": {
-      "back_to_server": "Ritorno al server",
-      "server_fallback": "Server",
-      "administration": "Amministrazione del server"
+      "back_to_server": "Ritorno al server"
     },
     "user_menu": {
       "edit_profile": "Modifica profilo",
       "profile": "Profilo utente",
       "send_message": "Apri conversazione",
       "view_profile": "Visualizza profilo",
-      "profile_requires_direct_message": "Per visualizzare questo profilo è richiesto un messaggio diretto.",
       "manage_bot": "Gestisci bot",
       "view_in_admin": "Visualizza nell'amministrazione del server",
       "copy_user_id": "Copia ID utente"
@@ -151,10 +149,6 @@
       "required_version_value": "{version} o successiva",
       "check_again": "Controlla di nuovo"
     },
-    "server_signed_out": {
-      "title": "Sei disconnesso da questo server",
-      "body": "Accedi per leggere e inviare messaggi su questo server."
-    },
     "threads": {
       "sort_label": "Ordina discussioni",
       "sort_activity": "Attività",
@@ -172,11 +166,8 @@
       "empty_title": "Nessun thread seguito",
       "empty_body": "Le discussioni che segui verranno visualizzate qui. Segui automaticamente i thread a cui partecipi.",
       "all_caught_up": "Tutto preso",
-      "load_more": "Carica di più",
       "no_unread": "Nessun thread non letto in questo momento.",
       "message_missing": "Messaggio non più disponibile",
-      "in_room": "dentro",
-      "in_room_capitalized": "Dentro",
       "load_failed": "Impossibile caricare i thread",
       "notifications_count": {
         "one": "{count} notifica",
@@ -186,9 +177,7 @@
     "profile": {
       "verified_identities": "Identità verificate",
       "title": "Profilo",
-      "fallback_title": "Profilo",
       "not_found": "Utente non trovato",
-      "bot": "Bot",
       "local_time": "{time} ora locale",
       "permissions": {
         "title": "Cosa può fare",

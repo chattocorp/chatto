@@ -1,4 +1,5 @@
 import type { Preview, Decorator } from '@storybook/sveltekit';
+import { configure } from 'storybook/test';
 import { themes } from 'storybook/theming';
 import '@chatto/client/svelte';
 import '../src/app.css';
@@ -6,6 +7,12 @@ import './storybook.css';
 import { loadLocaleMessages } from '../src/lib/i18n/messages';
 import { applyAnimationPreference } from '../src/lib/dom/motionPreference';
 import { userPreferences } from '../src/lib/state/userPreferences.svelte';
+
+// Stories wait for modules that load on demand, such as editors and code
+// highlighting. The default of 1 second is too short when the full suite runs in
+// parallel. Keep this below the Vitest test timeout, so a failed wait still
+// reports its own error.
+configure({ asyncUtilTimeout: 10_000 });
 
 const prefersDark =
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
@@ -54,7 +61,8 @@ const preview: Preview = {
     },
     options: {
       storySort: {
-        order: ['Foundations', 'UI', 'Form', 'Admin', '*']
+        method: 'alphabetical',
+        order: ['Screens', 'Foundations', 'UI', 'Features']
       }
     }
   },

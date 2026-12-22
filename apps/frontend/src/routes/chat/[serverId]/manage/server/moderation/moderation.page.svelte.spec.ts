@@ -193,6 +193,27 @@ describe('server admin moderation bans', () => {
     expect(container.textContent).toContain('user-20');
   });
 
+  it.each(['Weekend plans', ''])(
+    'omits the channel prefix for a conversation named "%s"',
+    async (name) => {
+      const suspension = ban('1');
+      suspension.room = { ...suspension.room!, name, isConversation: true };
+      mocks.listSuspensions.mockResolvedValueOnce(result([suspension]));
+      const { container } = render(ModerationPage);
+      await settle();
+      const label = name || 'Group conversation';
+      expect(container.textContent).toContain(label);
+      expect(container.textContent).not.toContain('#' + label);
+      container.querySelectorAll('button').forEach((button) => {
+        if (button.textContent?.trim() === 'Lift suspension') button.click();
+      });
+      await settle();
+      const dialog = document.querySelector('dialog');
+      expect(dialog?.textContent).toContain(label);
+      expect(dialog?.textContent).not.toContain('#' + label);
+    }
+  );
+
   it('invalidates and refreshes the scoped bans query after an unban', async () => {
     mocks.listSuspensions.mockResolvedValueOnce(result([ban('1')])).mockResolvedValue(result([]));
 

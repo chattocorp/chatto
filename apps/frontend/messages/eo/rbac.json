@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Membreco en ĉambro ne donas permesojn pri mesaĝoj.",
-        "join": "Aldoni konton al #{room}",
-        "leave": "Forigi konton el #{room}",
+        "join": "Aldoni konton al {room}",
+        "leave": "Forigi konton el {room}",
         "unavailable": "Vi ne povas ŝanĝi ĉi tiun membrecon.",
         "universal_joined": "#{room} estas universala. room.join aŭtomate aldonas ĉi tiun konton.",
         "universal_not_joined": "#{room} estas universala. Permesu room.join por aŭtomate aldoni ĉi tiun konton.",
         "universal_help": "En universala ĉambro, room.join regas membrecon. Por forigi konton, forigu room.join kie ĝi estas donita, aŭ suspendu la konton en tiu ĉambro.",
         "confirm_immediate": "Konfirmu por tuj apliki ĉi tiun membrecan ŝanĝon. La agorditaj permesoj restos senŝanĝaj."
       },
-      "loading": "Ŝarĝante permesojn...",
       "no_data": "Neniuj datumoj haveblaj.",
       "no_roles": "Neniuj roloj aplikeblaj ĉe ĉi tiu amplekso.",
       "permission": "Permeso",
-      "state": "Ŝtato",
-      "decided_by": "Decidita de",
       "granted": "Koncedita",
       "denied": "Neita",
       "no_decision": "Neniu decido",
-      "no_role_decided": "Neniu rolo decidita",
-      "hide_trace": "Kaŝi spuron",
-      "show_trace": "Montru spuron",
-      "trace_one": "Rezolucia spuro (1 eniro)",
-      "trace_many": "Rezolucia spuro ({count}-enskriboj)",
       "allow": "permesi",
       "deny": "nei",
-      "winning_decision": "(gajna decido)",
       "included_by": "Inkluzivita en {permission}",
       "level_server": "Servilo",
       "level_group": "Grupo",
       "level_room": "Ĉambro",
       "level_dm": "DM",
-      "empty_category": "Neniuj permesoj en ĉi tiu kategorio",
       "filter_label": "Filtri permesojn",
       "filter_placeholder": "Filtri permesojn...",
       "no_filter_matches": "Neniuj permesoj kongruas kun ĉi tiu filtrilo.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Servilaj Permesoj",
-          "description": "Servilnivelaj kapabloj konservitaj sub la hereda kategorioŝlosilo por kongruo"
-        },
-        "room": {
-          "title": "Ĉambro-Permesoj",
-          "description": "Servilo defaŭltas por ĉambra malkovro kaj aliĝo, kaj plie ĉambrokreado. Aldonu ĉambron/grupon rifuzas por lokaj limigoj"
-        },
-        "message": {
-          "title": "Mesaĝaj Permesoj",
-          "description": "Servilo defaŭltas por afiŝado, fadenoj, reagoj, eĥo kaj moderigo de mesaĝoj. Ĉambro/grupo neas krei lokajn esceptojn"
-        },
-        "member": {
-          "title": "Membro-Permesoj",
-          "description": "Kontrolu kiu povas inviti kaj forigi servilmembrojn"
-        },
-        "role": {
-          "title": "Rolaj Permesoj",
-          "description": "Kontrolu kiu povas redakti rolojn, asigni rolojn kaj administri permesajn antaŭdirojn"
-        },
-        "admin": {
-          "title": "Administraj Permesoj",
-          "description": "Kontrolu aliron al tutservilo administraj vidoj kaj diagnozoj"
-        },
-        "dm": {
-          "title": "DM-Permesoj",
-          "description": "Kontrolu aliron al rektaj mesaĝaj enirpunktoj"
-        },
-        "user": {
-          "title": "Permesoj de uzanto",
-          "description": "Kontrolu uzantkonton kaj per-uzantajn permesajn operaciojn"
+          "title": "Servilaj Permesoj"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Permesas al konto sendi mikrofonan sonon en vokoj. Sen ĝi, la konto tamen povas aŭskulti.",
       "call_camera": "Permesas al konto sendi kameraan videon en vokoj.",
       "call_screenshare": "Permesas al konto kunhavigi ekranon, fenestron, langeton aŭ aplikaĵon en vokoj, kun ĝia sono. Ĝi ne permesas mikrofonan sonon; por tio necesas call.voice.",
-      "room_invite": "Invitu servilanojn al ĉambroj, kiujn vi aliĝis."
+      "room_invite": "Invitu homojn al ĉambroj, al kiuj vi aliĝis, aŭ aldonu ilin al viaj konversacioj."
     }
   }
 }

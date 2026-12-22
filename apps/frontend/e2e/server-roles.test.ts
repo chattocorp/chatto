@@ -1029,23 +1029,15 @@ test.describe('Roles Management', () => {
 });
 
 test.describe('Server Permission Enforcement', () => {
-  test.describe('rooms.manage permission (room creation)', () => {
-    test('server admin can create a room via admin page', async ({ page }) => {
-      // Create admin user and load the primary server
-      await createAndLoginTestUser(page);
-      const server = await usePrimaryServerViaAPI(page);
-
-      // Navigate to admin rooms page
-      await page.goto(routes.serverAdminRooms);
-
-      // Should see the "Create room" button
-      const newRoomButton = page.getByRole('button', { name: 'Create room' });
-      await expect(newRoomButton).toBeVisible();
-
-      // Click to create room - modal should appear
-      await newRoomButton.click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(page.getByLabel('Room Name')).toBeVisible();
+  test.describe('room creation from Server Admin', () => {
+    test('server admin can create a room via admin page', async ({
+      page,
+      serverAdminRoomsPage: editor
+    }) => {
+      await loginAsAdminAndUsePrimaryServer(page);
+      await editor.returnToOverview();
+      await editor.createRoom('Lobby', 'admin-created');
+      await editor.expectRoomVisible('admin-created');
     });
 
     test('non-admin user cannot access admin rooms page', async ({ page }) => {
@@ -1138,7 +1130,7 @@ test.describe('Server Permission Enforcement', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Bots stays available to every signed-in human for owned bots, while
       // General stays hidden without server.manage.

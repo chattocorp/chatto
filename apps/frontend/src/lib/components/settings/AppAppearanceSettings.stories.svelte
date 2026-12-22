@@ -2,7 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import AppAppearanceSettings from './AppAppearanceSettings.svelte';
   const { Story } = defineMeta({
-    title: 'Settings/Appearance',
+    title: 'Features/Settings/AppAppearanceSettings',
     component: AppAppearanceSettings,
     tags: ['autodocs']
   });

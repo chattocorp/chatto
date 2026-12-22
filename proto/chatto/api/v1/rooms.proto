@@ -39,14 +39,16 @@ message Room {
   string id = 1;
   // Room kind.
   RoomKind kind = 2;
-  // Room name. Direct-message rooms may have an empty name because clients
-  // derive their display label from participants.
+  // Conversations have no name. DMs and grouped private rooms can also have no name.
+  // Clients then derive the display label from the members.
   string name = 3;
   // Optional room description.
   string description = 4;
   // True when the room is archived and hidden from active room lists.
   bool archived = 5;
-  // Room group ID for channel rooms. Empty for direct-message rooms.
+  // Room group ID for channel rooms. Empty for direct-message rooms and for
+  // conversations, which are private rooms without a group. Use `kind` to
+  // identify a DM.
   string group_id = 6;
   // True when a channel grants effective membership to eligible server members.
   bool universal = 7;
@@ -61,10 +63,10 @@ message Room {
   optional uint32 thread_slow_mode_seconds = 10;
   // When the room was created. Absent when unavailable on an older server.
   google.protobuf.Timestamp created_at = 11;
-  // Whether clients show room join/leave activity. Absence on older servers
+  // Whether clients show room invitations, joins and departures. Absence on older servers
   // means true. Membership state and event delivery are not affected.
   optional bool show_membership_events = 12;
-  // True when a channel requires an invitation or a manager add for access.
+  // True when a channel does not permit self-service joins.
   // This value is fixed at creation.
   bool private = 13;
   // Format of this channel. Direct-message rooms report UNSPECIFIED.
@@ -122,26 +124,27 @@ message RoomSummary {
   string id = 1;
   // Room kind.
   RoomKind kind = 2;
-  // Room name. Direct-message rooms may have an empty name because clients
-  // derive their display label from participants.
+  // Conversations have no name. DMs and grouped private rooms can also have no name.
+  // Clients then derive the display label from the members.
   string name = 3;
 }
 
 // Request to create a channel room.
 message CreateRoomRequest {
-  // Required. Visible 1–30-code-point Unicode name of the new channel room.
-  // The server trims and stores it in NFC form. Control characters and Unicode
-  // line or paragraph separators are rejected.
-  string name = 1 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 30
-  }];
+  // Visible 1–30-code-point Unicode name of the new channel room. The server
+  // trims and stores it in NFC form. Control characters and Unicode line or
+  // paragraph separators are rejected. A public room requires a name, and
+  // ALREADY_EXISTS reports a public room with an equivalent name. A private
+  // room in a group can have an empty or shared name. Leave the name empty
+  // for a conversation. Clients show the names of the members instead.
+  string name = 1 [(buf.validate.field).string.max_len = 30];
   // Optional room description.
   string description = 2 [(buf.validate.field).string.max_len = 500];
-  // Required. Room group that should contain the new channel.
-  string group_id = 3 [(buf.validate.field).string.min_len = 1];
+  // Room group that should contain the new channel. Required for a public
+  // room. Leave it empty with `private` set to create a conversation.
+  string group_id = 3;
   // Whether the new channel should grant effective membership to eligible
-  // server members.
+  // server members. Requires a public room and server.manage.
   bool universal = 4;
   // Threading policy for the new channel. UNSPECIFIED selects ENABLED.
   RoomThreadingMode threading_mode = 5;
@@ -167,15 +170,15 @@ message UpdateRoomRequest {
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
   // New visible 1–30-code-point Unicode room name, when changing it. The server
   // trims and stores it in NFC form. Control characters and Unicode line or
-  // paragraph separators are rejected.
-  optional string name = 2 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 30
-  }];
+  // paragraph separators are rejected. An empty value removes the name of a
+  // private room in a group. Conversations cannot have a name.
+  // A public room requires a name. CreateRoomRequest.name
+  // describes the uniqueness rule.
+  optional string name = 2 [(buf.validate.field).string.max_len = 30];
   // New room description, when changing it. Empty clears the description.
   optional string description = 3 [(buf.validate.field).string.max_len = 500];
-  // New universal membership state, when changing it. Direct-message rooms
-  // cannot be universal.
+  // Only public rooms can be Universal. Turning Universal on or off also
+  // requires server.manage.
   optional bool universal = 4;
   // New per-user root posting interval in seconds. Zero disables slow mode. The
   // maximum supported interval is six hours. Direct-message rooms cannot use
@@ -193,7 +196,7 @@ message UpdateRoomRequest {
   // Per-user interval within each thread. The root starts its author's timer.
   // Zero disables it. Updating this field does not change the root interval.
   optional uint32 thread_slow_mode_seconds = 8 [(buf.validate.field).uint32.lte = 21600];
-  // Whether clients show join/leave activity in this channel's history and live
+  // Whether clients show invitations, joins and departures in this channel's history and live
   // timeline. Requires room.manage. Selecting an absent value resets to true.
   optional bool show_membership_events = 9;
   // New channel format. Selecting an absent value resets to CHAT.
@@ -521,11 +524,16 @@ service RoomService {
   // Missing and inaccessible resources are omitted; duplicates use first-seen order.
   rpc BatchGetRoomReadStates(BatchGetRoomReadStatesRequest) returns (BatchGetRoomReadStatesResponse);
 
-  // Creates a new channel room in a room group. The caller must be allowed to
-  // create rooms in the target group.
+  // Creates a channel room. The caller needs room.create in the target
+  // group and, for a Universal room, server.manage. The creator receives
+  // direct room.manage and room.invite grants for the new room only.
+  // Invitations also require membership. A human who can start DMs can
+  // create a private conversation without a group or creator grants.
+  // Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
-  // Updates a room's editable metadata. The caller must be allowed to manage
-  // rooms. Direct-message rooms cannot be universal.
+  // Updates the selected fields together. The caller needs room.manage
+  // on the room. Turning Universal on or off also requires server.manage.
+  // A patch that leaves Universal unchanged needs no extra permission.
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   // Archives a room so it is hidden from active room lists. The caller must be
   // allowed to manage rooms.
@@ -546,8 +554,8 @@ service RoomService {
   // receive INVALID_ARGUMENT; use a channel room instead. Existing group
   // DMs can still be fetched.
   rpc StartDM(StartDMRequest) returns (StartDMResponse);
-  // Leaves the room as the current user. Direct-message and universal rooms
-  // cannot be left.
+  // Leaves the room as the current user. The server archives a conversation
+  // when its last member leaves. Direct-message and universal rooms cannot be left.
   rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomResponse);
   // Lists effective room member IDs in ascending ID order. Resolve user details
   // with UserService.BatchGetUsers. Existing members and room.manage holders may
@@ -561,16 +569,22 @@ service RoomService {
   // Gets effective member rows for the requested accounts. Uses the same
   // authorization as GetMember; omits unknown accounts and nonmembers.
   rpc BatchGetMembers(BatchGetMembersRequest) returns (BatchGetMembersResponse);
-  // Adds an account as an explicit channel-room member. room.manage for this
+  // Adds an account immediately. In a conversation, active human members
+  // can add other active humans unless room.invite is denied. This takes
+  // precedence over manager access and names the participant in history.
+  // Adding a current member does not change their history access.
+  // For other channel-room adds, room.manage for this
   // room or user.manage-accounts overrides the target's missing room.join.
   // Bot owners and bot.manage holders may also add bots, but without either
   // override the acting human needs effective room.join. The bot's own
   // room.join is required only when the bot joins itself through JoinRoom.
   // Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
   rpc AddMember(AddMemberRequest) returns (AddMemberResponse);
-  // Removes an explicit channel-room member. Requires room.manage for this room,
-  // user.manage-accounts, ownership of the target bot, or bot.manage.
-  // Removal is allowed after room.join is lost and from archived rooms.
+  // Removes an explicit channel-room member without a suspension. A human
+  // member of an active conversation can remove any other member.
+  // Callers with room.manage for this room, user.manage-accounts, ownership
+  // of the target bot, or bot.manage for a bot can also remove members
+  // after room.join is lost and from archived rooms.
   // Preserves permission grants. Universal and DM membership cannot be edited.
   rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
   // Lists active channel room suspensions. Requires server-scope
@@ -611,6 +625,10 @@ service RoomService {
   // timeline. Returns PERMISSION_DENIED when room membership or both read modes
   // are missing, or when the anchor is in an unrelated thread.
   rpc GetRoomEventsAround(GetRoomEventsAroundRequest) returns (GetRoomEventsAroundResponse);
+  // Marks all existing room and thread messages as read for the authenticated
+  // caller, including messages that become accessible later. This grants no
+  // access and leaves reaction notifications, invitations, and calls unchanged.
+  rpc MarkServerAsRead(MarkServerAsReadRequest) returns (MarkServerAsReadResponse);
   // Marks a room timeline as read through the supplied event. Room membership
   // is required. Reads also require message.read or
   // message.read-interactions. If no event

@@ -18,7 +18,6 @@
     "direct_messages": "私人訊息",
     "empty_title": "目前沒有聊天室",
     "empty_prefix": "你尚未加入此伺服器上的任何聊天室。前往",
-    "empty_overview": "總覽",
     "empty_suffix": "瀏覽聊天室目錄並加入感興趣的聊天室。",
     "mark_as_read": "標示為已讀",
     "remove_server": "移除伺服器",
@@ -26,15 +25,14 @@
     "copy_room_id": "複製聊天室 ID",
     "copy_server_hostname": "複製伺服器主機名稱",
     "room_settings": "聊天室設定",
-    "add_to_group": "新增至 {group}",
     "group_settings": "{group} 的設定",
     "server_actions": "{server} 的操作",
     "room_actions": "#{room} 的操作",
-    "open_group_settings": "開啟群組設定",
+    "open_group_settings": "管理群組",
     "open_room_settings": "開啟聊天室設定",
     "activity_now": "現在",
-    "older_conversations": "較早的對話",
     "show_older_conversations": "顯示較早的對話（{count}）",
-    "show_fewer_conversations": "收合"
+    "show_fewer_conversations": "收合",
+    "manage_group": "管理 {group}"
   }
 }

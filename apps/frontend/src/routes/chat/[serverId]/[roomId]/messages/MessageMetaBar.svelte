@@ -9,6 +9,7 @@ context-menu, and touch surfaces. Thread navigation and tooltip state remain
 local to the footer.
 -->
 <script lang="ts">
+  import { isPlainClick } from '$lib/navigation/isPlainClick';
   import { accountNameToken, isBotAccount } from '@chatto/client/timeline/accountName';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
@@ -139,9 +140,7 @@ local to the footer.
   }
 
   function openThreadFromLink(e: MouseEvent) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-      return;
-    }
+    if (!isPlainClick(e)) return;
 
     e.preventDefault();
     onOpenThread?.();

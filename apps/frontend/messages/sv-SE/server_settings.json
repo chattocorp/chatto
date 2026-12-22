@@ -18,7 +18,6 @@
     "name_empty": "Namnet får inte vara tomt",
     "name_trim": "Namnet kan inte ha inledande eller efterföljande blanksteg",
     "load_failed": "Det gick inte att läsa in instans",
-    "not_found": "Servern hittades inte",
     "manage_denied": "Du har inte behörighet att hantera den här instansen",
     "save_failed": "Det gick inte att spara ändringarna",
     "saving": "Sparar...",

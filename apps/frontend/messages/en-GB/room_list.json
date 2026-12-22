@@ -18,7 +18,6 @@
     "direct_messages": "Direct Messages",
     "empty_title": "No rooms yet",
     "empty_prefix": "You haven't joined any rooms on this server. Head to the",
-    "empty_overview": "Overview",
     "empty_suffix": "to browse the directory and join the ones you're interested in.",
     "mark_as_read": "Mark as read",
     "remove_server": "Remove server",
@@ -26,15 +25,14 @@
     "copy_room_id": "Copy room ID",
     "copy_server_hostname": "Copy server hostname",
     "room_settings": "Room settings",
-    "add_to_group": "Add to {group}",
     "group_settings": "Settings for {group}",
     "server_actions": "Actions for {server}",
     "room_actions": "Actions for #{room}",
-    "open_group_settings": "Open group settings",
+    "open_group_settings": "Manage group",
     "open_room_settings": "Open room settings",
     "activity_now": "now",
-    "older_conversations": "Older conversations",
     "show_older_conversations": "Show older ({count})",
-    "show_fewer_conversations": "Show less"
+    "show_fewer_conversations": "Show less",
+    "manage_group": "Manage {group}"
   }
 }

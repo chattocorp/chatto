@@ -3,7 +3,6 @@
     "in_threads": "Meklēt manos pavedienos",
     "no_threads": "Nav atbilstošu pavedienu",
     "title": "Meklēt ziņas",
-    "open": "Meklēt ziņas",
     "in_room": "Meklēt šajā telpā",
     "action": "Meklēt",
     "checking": "Notiek meklēšanas pieejamības pārbaude...",
@@ -18,9 +17,7 @@
       "placeholder": "Vārdi, frāzes vai filtri..."
     },
     "scope": {
-      "all_rooms": "Visas istabas",
-      "room": "Istaba",
-      "clear": "Meklēt visās telpās"
+      "room": "Istaba"
     },
     "order": {
       "label": "Rezultātu secība",

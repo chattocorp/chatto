@@ -18,7 +18,6 @@
     "direct_messages": "Direktmeddelanden",
     "empty_title": "Inga rum än",
     "empty_prefix": "Du har inte gått med i några rum på den här servern. Gå till",
-    "empty_overview": "Översikt",
     "empty_suffix": "för att bläddra i katalogen och gå med i de du är intresserad av.",
     "mark_as_read": "Markera som läst",
     "remove_server": "Ta bort server",
@@ -26,15 +25,14 @@
     "copy_room_id": "Kopiera rums-ID",
     "copy_server_hostname": "Kopiera serverns värdnamn",
     "room_settings": "Rumsinställningar",
-    "add_to_group": "Lägg till i {group}",
     "group_settings": "Inställningar för {group}",
     "server_actions": "Åtgärder för {server}",
     "room_actions": "Åtgärder för #{room}",
-    "open_group_settings": "Öppna gruppinställningar",
+    "open_group_settings": "Hantera grupp",
     "open_room_settings": "Öppna rumsinställningar",
     "activity_now": "nu",
-    "older_conversations": "Äldre konversationer",
     "show_older_conversations": "Visa äldre ({count})",
-    "show_fewer_conversations": "Visa färre"
+    "show_fewer_conversations": "Visa färre",
+    "manage_group": "Hantera {group}"
   }
 }

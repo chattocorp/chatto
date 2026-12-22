@@ -5,7 +5,17 @@
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createAdminEventLogAPI } from '$lib/api/adminEventLog';
-  import { Panel, Hint, PaneContent, Pill, LoadingDots, PaneHeader, PageTitle } from '$lib/ui';
+  import {
+    DetailItem,
+    DetailList,
+    Hint,
+    LoadingDots,
+    PageTitle,
+    PaneContent,
+    PaneHeader,
+    Panel,
+    Pill
+  } from '$lib/ui';
   import { JsonCode } from '$lib/ui/code';
   import {
     formatDateTime as formatDateTimeUtil,
@@ -65,34 +75,29 @@
       {:else}
         {@const entry = entryQuery.data}
         <Panel title={m('admin.event_log.metadata')}>
-          <dl class="grid grid-cols-1 gap-3 sm:grid-cols-[max-content_1fr] sm:gap-x-6">
-            <dt class="text-sm text-muted">{m('admin.event_log.stream_sequence')}</dt>
-            <dd class="font-mono text-sm">{entry.sequence}</dd>
-
-            <dt class="text-sm text-muted">{m('admin.event_log.subject')}</dt>
-            <dd class="font-mono text-sm">{entry.subject}</dd>
-
-            <dt class="text-sm text-muted">{m('admin.event_log.event_type')}</dt>
-            <dd><Pill tone="action">{entry.eventType || '—'}</Pill></dd>
-
-            <dt class="text-sm text-muted">{m('admin.event_log.aggregate')}</dt>
-            <dd class="font-mono text-sm">
+          <DetailList>
+            <DetailItem label={m('admin.event_log.stream_sequence')} mono>
+              {entry.sequence}
+            </DetailItem>
+            <DetailItem label={m('admin.event_log.subject')} mono>{entry.subject}</DetailItem>
+            <DetailItem label={m('admin.event_log.event_type')}>
+              <Pill tone="action">{entry.eventType || '—'}</Pill>
+            </DetailItem>
+            <DetailItem label={m('admin.event_log.aggregate')} mono>
               {#if entry.aggregateType}
                 <span class="text-muted">{entry.aggregateType}.</span>{entry.aggregateId}
               {:else}
                 <span class="text-muted">—</span>
               {/if}
-            </dd>
-
-            <dt class="text-sm text-muted">{m('admin.event_log.event_id')}</dt>
-            <dd class="font-mono text-sm">{entry.eventId || '—'}</dd>
-
-            <dt class="text-sm text-muted">{m('admin.event_log.actor')}</dt>
-            <dd class="font-mono text-sm">{entry.actorId || '—'}</dd>
-
-            <dt class="text-sm text-muted">{m('admin.event_log.created_at')}</dt>
-            <dd class="text-sm">{formatTimestamp(entry.createdAt)}</dd>
-          </dl>
+            </DetailItem>
+            <DetailItem label={m('admin.event_log.event_id')} mono>
+              {entry.eventId || '—'}
+            </DetailItem>
+            <DetailItem label={m('admin.event_log.actor')} mono>{entry.actorId || '—'}</DetailItem>
+            <DetailItem label={m('admin.event_log.created_at')}>
+              {formatTimestamp(entry.createdAt)}
+            </DetailItem>
+          </DetailList>
         </Panel>
 
         <Panel title={m('admin.event_log.payload')}>

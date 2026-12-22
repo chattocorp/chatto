@@ -693,7 +693,7 @@ func TestDMUnreadStatus(t *testing.T) {
 		}
 
 		// Mark as read through the user-facing authorization boundary.
-		if _, err := core.ReadState().MarkRoomAsRead(ctx, user2.Id, room.Id, lastID); err != nil {
+		if _, err := core.ReadState().MarkRoomAsRead(ctx, user2.Id, room.Id, lastID, false); err != nil {
 			t.Fatalf("MarkRoomAsRead error: %v", err)
 		}
 

@@ -163,6 +163,37 @@ revoke the old one.
 | `400 invalid_payload` | Send valid JSON with non-empty `text`, `message`, or `body`, and a room ID. Make sure that duplicate fields match. Message size and room policy limits apply. |
 | `404 channel_not_found` | Use the room ID. Make sure that the bot is a member, and that the bot and its owner can post there. |
 | `401 invalid_token` | The credential is invalid or revoked. Create a new webhook and update the caller. |
+| `403` with an HTML page | A proxy, CDN, or firewall probably stopped the request before it reached Chatto. [Exempt the webhook path](#allow-webhooks-through-a-cdn-or-firewall). |
+
+### Allow webhooks through a CDN or firewall
+
+Exempt paths that start with `/webhooks/incoming/` from browser challenges in
+your reverse proxy, CDN, or web application firewall (WAF). CI jobs, scripts,
+and Grafana cannot pass these challenges. Chatto still checks the credential in
+the URL of each request that it receives.
+
+On Cloudflare, a challenge response has the header `cf-mitigated: challenge`.
+Open **Security → Analytics → Events** to see which service challenged the
+request. The path in these events contains the webhook credential, so do not
+share the event details. Then use the applicable remedy:
+
+- **Bot Fight Mode:** WAF custom rules cannot skip this Free plan feature.
+  Turn it off for the whole domain, or use a plan with Super Bot Fight Mode.
+- **Super Bot Fight Mode:** Create a
+  [WAF custom rule with the **Skip** action](https://developers.cloudflare.com/waf/custom-rules/skip/)
+  for the webhook path. Select **All Super Bot Fight Mode rules**.
+- **Another custom rule:** Put the skip rule before it and select
+  **All remaining custom rules**.
+- **Other services:** Select only the necessary
+  [skip options](https://developers.cloudflare.com/waf/custom-rules/skip/options/).
+
+Turn off **Log matching requests** in the skip rule. Otherwise, Security Events
+can show the webhook credential.
+
+If your callers have stable IP addresses, also limit the exemption to those
+addresses. GitHub-hosted runners use shared addresses that change. If you use
+the `actions` ranges from `https://api.github.com/meta`, update your rule
+regularly and do not treat them as proof of identity.
 
 ## Send Grafana alerts
 

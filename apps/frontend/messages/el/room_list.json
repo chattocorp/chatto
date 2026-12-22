@@ -18,7 +18,6 @@
     "direct_messages": "Άμεσα μηνύματα",
     "empty_title": "Δεν υπάρχουν ακόμη δωμάτια",
     "empty_prefix": "Δεν συμμετέχετε σε κανένα δωμάτιο σε αυτόν τον διακομιστή. Μεταβείτε στην",
-    "empty_overview": "Επισκόπηση",
     "empty_suffix": "για να περιηγηθείτε στον κατάλογο και να συμμετάσχετε σε όσα σας ενδιαφέρουν.",
     "mark_as_read": "Σήμανση ως αναγνωσμένο",
     "remove_server": "Αφαίρεση διακομιστή",
@@ -26,15 +25,14 @@
     "copy_room_id": "Αντιγραφή αναγνωριστικού δωματίου",
     "copy_server_hostname": "Αντιγραφή ονόματος κεντρικού υπολογιστή διακομιστή",
     "room_settings": "Ρυθμίσεις δωματίου",
-    "add_to_group": "Προσθήκη στην ομάδα {group}",
     "group_settings": "Ρυθμίσεις για την ομάδα {group}",
     "server_actions": "Ενέργειες για τον διακομιστή {server}",
     "room_actions": "Ενέργειες για το #{room}",
-    "open_group_settings": "Άνοιγμα ρυθμίσεων ομάδας",
+    "open_group_settings": "Διαχείριση ομάδας",
     "open_room_settings": "Άνοιγμα ρυθμίσεων δωματίου",
     "activity_now": "τώρα",
-    "older_conversations": "Παλαιότερες συνομιλίες",
     "show_older_conversations": "Εμφάνιση παλαιότερων ({count})",
-    "show_fewer_conversations": "Εμφάνιση λιγότερων"
+    "show_fewer_conversations": "Εμφάνιση λιγότερων",
+    "manage_group": "Διαχείριση ομάδας {group}"
   }
 }

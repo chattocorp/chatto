@@ -13,10 +13,12 @@ const TRANSPARENT_THUMBNAIL = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQA
 function renderAutoLoopVideo({
   width,
   height,
+  hlsUrl,
   onOpen
 }: {
   width: number;
   height: number;
+  hlsUrl?: string;
   onOpen?: () => void;
 }) {
   return render(VideoPlayer, {
@@ -25,6 +27,7 @@ function renderAutoLoopVideo({
       filename: 'clip.mp4',
       onOpen,
       autoLoop: true,
+      hlsUrl,
       variants: [
         {
           url: 'https://chat.example.test/clip.mp4',
@@ -42,15 +45,11 @@ function renderPostedVideo({
   width,
   height,
   thumbnailUrl = null,
-  hlsUrl = null,
-  includeMP4 = true,
   onMediaError
 }: {
   width: number;
   height: number;
   thumbnailUrl?: string | null;
-  hlsUrl?: string | null;
-  includeMP4?: boolean;
   onMediaError?: () => void | Promise<string | null>;
 }) {
   return render(VideoPlayer, {
@@ -60,19 +59,16 @@ function renderPostedVideo({
       width,
       height,
       thumbnailUrl,
-      hlsUrl,
       onMediaError,
-      variants: includeMP4
-        ? [
-            {
-              url: 'https://chat.example.test/clip.mp4',
-              quality: `${height}p`,
-              width,
-              height,
-              size: 1024
-            }
-          ]
-        : []
+      variants: [
+        {
+          url: 'https://chat.example.test/clip.mp4',
+          quality: `${height}p`,
+          width,
+          height,
+          size: 1024
+        }
+      ]
     }
   });
 }
@@ -113,6 +109,17 @@ describe('VideoPlayer', () => {
     expect(view.container.querySelector('.preview-actions')).toBeNull();
     await button.click();
     expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it('prefers the native MP4 loop when both MP4 and HLS exist', () => {
+    const view = renderAutoLoopVideo({
+      width: 640,
+      height: 480,
+      hlsUrl: 'https://chat.example.test/master.m3u8'
+    });
+    expect(video(view.container).querySelector('source')?.src).toBe(
+      'https://chat.example.test/clip.mp4'
+    );
   });
 
   it('keeps playback controls inside the player without a reader toolbar', async () => {
@@ -208,39 +215,62 @@ describe('VideoPlayer', () => {
     expect(fog?.getBoundingClientRect().height).toBeCloseTo(videoFrame.clientHeight - 8, 0);
   });
 
-  it('initializes the HLS provider for a newly processed HLS-only video', async () => {
-    const { default: Hls } = await import('hls.js');
-    // Exercise the real provider and library setup without fetching a fake media URL.
-    const loadSource = vi.spyOn(Hls.prototype, 'loadSource').mockImplementation(() => {});
-    const hlsUrl = 'https://chat.example.test/assets/hls/a/master.m3u8?access=ticket';
-    const rendered = renderPostedVideo({
-      width: 1280,
-      height: 720,
-      hlsUrl,
-      includeMP4: false
-    });
-    try {
-      const player = (await mediaPlayer(rendered.container)) as MediaPlayerElement;
+  it.each(['video/mp4', 'image/png', 'image/apng'])(
+    'loads HLS-only output for %s',
+    async (contentType) => {
+      const autoLoop = contentType.startsWith('image/');
+      const onOpen = vi.fn();
+      const { default: Hls } = await import('hls.js');
+      // Exercise the real provider and library setup without fetching a fake media URL.
+      const loadSource = vi.spyOn(Hls.prototype, 'loadSource').mockImplementation(() => {});
+      const hlsUrl = 'https://chat.example.test/assets/hls/a/master.m3u8?access=ticket';
+      const rendered = render(VideoPlayer, {
+        props: {
+          status: VideoProcessingStatus.Completed,
+          filename: 'upload',
+          width: 1280,
+          height: 720,
+          hlsUrl,
+          autoLoop,
+          onOpen: autoLoop ? onOpen : undefined,
+          fallbackUrl: 'https://chat.example.test/original',
+          fallbackContentType: contentType
+        }
+      });
+      try {
+        const player = (await mediaPlayer(rendered.container)) as MediaPlayerElement;
 
-      await expect
-        .poll(() => player.src)
-        .toEqual({
-          src: hlsUrl,
-          type: 'application/vnd.apple.mpegurl'
-        });
-      expect(player.streamType).toBe('on-demand');
-      // Source assignment precedes the async provider and bundled library setup.
-      await expect
-        .poll(() => isHLSProvider(player.provider) && player.provider.instance !== null)
-        .toBe(true);
-      expect(loadSource).toHaveBeenCalledWith(hlsUrl);
-    } finally {
-      // Vidstack otherwise defers destruction until a later animation frame.
-      rendered.container.querySelector<MediaPlayerElement>('media-player')?.destroy();
-      await rendered.unmount();
-      loadSource.mockRestore();
+        await expect
+          .poll(() => player.src)
+          .toEqual({
+            src: hlsUrl,
+            type: 'application/vnd.apple.mpegurl'
+          });
+        expect(player.streamType).toBe('on-demand');
+        // Source assignment precedes the async provider and bundled library setup.
+        await expect
+          .poll(() => isHLSProvider(player.provider) && player.provider.instance !== null)
+          .toBe(true);
+        expect(loadSource).toHaveBeenCalledWith(hlsUrl);
+        if (autoLoop) {
+          expect(player.autoPlay).toBe(true);
+          // The stubbed playlist cannot fire canplay. Let the provider apply its initial volume.
+          const media = await playerVideo(rendered.container);
+          media.dispatchEvent(new Event('loadstart'));
+          media.dispatchEvent(new Event('canplay'));
+          await expect.poll(() => media.muted).toBe(true);
+          expect(player.loop).toBe(true);
+          player.closest('button')?.click();
+          expect(onOpen).toHaveBeenCalledOnce();
+        }
+      } finally {
+        // Vidstack otherwise defers destruction until a later animation frame.
+        rendered.container.querySelector<MediaPlayerElement>('media-player')?.destroy();
+        await rendered.unmount();
+        loadSource.mockRestore();
+      }
     }
-  });
+  );
 
   it('plays a historical MP4-only video', async () => {
     const { container } = renderPostedVideo({ width: 1280, height: 720 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_LOGIN_LENGTH } from '$lib/validation/login';
+  import { MAX_LOGIN_LENGTH, validateLogin } from '$lib/validation/login';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import { goto } from '$app/navigation';
@@ -26,7 +26,7 @@
   import { createInfiniteQuery, createQuery, queryClient } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { Button, TextInput, validate, z } from '$lib/ui/form';
+  import { Button, TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { SvelteSet } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
@@ -100,15 +100,9 @@
   let apiKey = $state('');
   let createdBotId = $state<string | null>(null);
 
-  const botLoginSchema = z
-    .string()
-    .min(2, m('common.validation.username_min'))
-    .max(MAX_LOGIN_LENGTH, m('common.validation.username_max', { max: MAX_LOGIN_LENGTH }))
-    .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/, m('common.validation.username_charset'))
-    .refine((value) => !value.endsWith('.'), m('common.validation.username_end_alphanumeric'));
   const normalizedCreateLogin = $derived(createLogin.trim());
   const createLoginError = $derived(
-    normalizedCreateLogin ? validate(botLoginSchema, normalizedCreateLogin) : undefined
+    normalizedCreateLogin ? validateLogin(normalizedCreateLogin).error : undefined
   );
 
   function scheduleSearch(event: Event) {

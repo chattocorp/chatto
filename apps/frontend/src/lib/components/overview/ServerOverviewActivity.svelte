@@ -99,9 +99,9 @@ action, so this component does not depend on app-shell state.
                 class="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-4"
                 href={roomHref(room.id)}
               >
-                {#if room.format === RoomFormat.CALL}
+                {#if room.format === RoomFormat.CALL || room.isPrivate}
                   <span class="min-w-0 flex-1 font-medium">
-                    <RoomName name={room.name} format={room.format} truncate />
+                    <RoomName {...room} truncate />
                   </span>
                 {:else}
                   <span aria-hidden="true" class="w-5 shrink-0 text-center text-muted/60">#</span>

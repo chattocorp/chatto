@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Privéruimtes",
-      "description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt."
+      "description": "Maak privékamers en groepsgesprekken."
+    },
+    "markServerRead": {
+      "name": "Server als gelezen markeren",
+      "description": "Markeer alle ruimtes, privéberichten en gesprekken tegelijk als gelezen."
+    },
+    "markThreadsRead": {
+      "name": "Gesprekken als gelezen markeren",
+      "description": "Markeer een ruimte en de bijbehorende gesprekken tegelijk als gelezen."
     },
     "privateRoomHistory": {
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
+    },
+    "pendingInvitees": {
+      "name": "Kameruitnodigingen",
+      "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."
     }
   }
 }

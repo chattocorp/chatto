@@ -33,9 +33,12 @@
   import { getAppUiState } from '$lib/state/appUi.svelte';
   import { serverRegistry } from '$lib/client';
   import { serverIdToSegment } from '$lib/navigation';
+  import type { RegisteredServer } from '@chatto/client/server/registry';
   import { serverDisplayName } from '@chatto/client/server/state';
+  import type { ServerStateStore } from '@chatto/client/server/store';
   import ActivityDaySection from '$lib/components/ActivityDaySection.svelte';
   import NotificationRow from './NotificationRow.svelte';
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import type { ActivityServer } from '$lib/components/ActivityAvatar.svelte';
   import {
     groupByActivityDay,
@@ -46,7 +49,18 @@
   import { useLoadMoreWhenVisible } from '$lib/hooks/useLoadMoreWhenVisible.svelte';
   import { getEmojiByName, getReactionDisplay } from '$lib/emoji';
 
-  let { backHref }: { backHref?: string } = $props();
+  let {
+    backHref,
+    registry = serverRegistry
+  }: {
+    backHref?: string;
+    /** Servers whose notifications the page shows. Stories supply their own servers. */
+    registry?: {
+      readonly servers: readonly Pick<RegisteredServer, 'id' | 'url' | 'name' | 'iconUrl'>[];
+      getStore(serverId: string): ServerStateStore;
+      tryGetStore(serverId: string): ServerStateStore | undefined;
+    };
+  } = $props();
 
   type ServerGroup = {
     serverId: string;
@@ -109,15 +123,13 @@
   const hasMore = $derived(pagination.some((source) => source.hasMore));
   const pageError = $derived(
     loadMoreError ||
-      serverRegistry.servers.some((instance) => {
-        const stores = serverRegistry.getStore(instance.id);
+      registry.servers.some((instance) => {
+        const stores = registry.getStore(instance.id);
         return stores.isAuthenticated && stores.notifications.error !== null;
       })
   );
   const showServerMarker = $derived(
-    serverRegistry.servers.filter(
-      (instance) => serverRegistry.getStore(instance.id).isAuthenticated
-    ).length > 1
+    registry.servers.filter((instance) => registry.getStore(instance.id).isAuthenticated).length > 1
   );
   const visibleGroups = $derived.by(() => {
     const sorted = [...groups].sort(compareGroups);
@@ -167,8 +179,8 @@
   // Realtime normally hydrates this retained store before the route is opened.
   // Fetch only genuinely missing projections as a transport fallback.
   $effect(() => {
-    for (const instance of serverRegistry.servers) {
-      const stores = serverRegistry.getStore(instance.id);
+    for (const instance of registry.servers) {
+      const stores = registry.getStore(instance.id);
       if (
         !stores.isAuthenticated ||
         stores.notifications.hasLoaded ||
@@ -198,8 +210,8 @@
 
   async function retryNotifications() {
     loadMoreError = false;
-    const requests = serverRegistry.servers.flatMap((instance) => {
-      const stores = serverRegistry.getStore(instance.id);
+    const requests = registry.servers.flatMap((instance) => {
+      const stores = registry.getStore(instance.id);
       if (
         !stores.isAuthenticated ||
         (stores.notifications.hasLoaded && stores.notifications.error === null)
@@ -219,7 +231,7 @@
     const pending = pagination.filter((source) => source.hasMore);
     const results = await Promise.allSettled(
       pending.map((source) =>
-        serverRegistry.getStore(source.serverId).notifications.fetchPage(source.offset)
+        registry.getStore(source.serverId).notifications.fetchPage(source.offset)
       )
     );
     loadMoreError = results.some((result) => result.status === 'rejected');
@@ -249,7 +261,7 @@
     serverId: string,
     occurrences: NotificationOccurrenceItem[]
   ): NotificationOccurrenceItem[] {
-    const notifications = serverRegistry.getStore(serverId).notifications;
+    const notifications = registry.getStore(serverId).notifications;
     return occurrences
       .filter((occurrence) => notifications.canDisplayOccurrence(occurrence))
       .map((occurrence) =>
@@ -260,9 +272,9 @@
   }
 
   function notificationGroupsFromProjection(): ServerGroup[] {
-    return serverRegistry.servers
+    return registry.servers
       .flatMap((instance) => {
-        const stores = serverRegistry.getStore(instance.id);
+        const stores = registry.getStore(instance.id);
         if (!stores.isAuthenticated) return [];
         let hostname: string;
         try {
@@ -291,8 +303,8 @@
   }
 
   function notificationPaginationFromProjection(): PaginationSource[] {
-    return serverRegistry.servers.flatMap((instance) => {
-      const stores = serverRegistry.getStore(instance.id);
+    return registry.servers.flatMap((instance) => {
+      const stores = registry.getStore(instance.id);
       if (!stores.isAuthenticated) return [];
       return [
         {
@@ -305,8 +317,8 @@
   }
 
   function notificationProjectionHasLoaded(): boolean {
-    return serverRegistry.servers.every((instance) => {
-      const stores = serverRegistry.getStore(instance.id);
+    return registry.servers.every((instance) => {
+      const stores = registry.getStore(instance.id);
       return !stores.isAuthenticated || stores.notifications.hasLoaded;
     });
   }
@@ -416,7 +428,7 @@
     if (!occurrence || occurrence.targetSupported === false) return;
     setMutationPending(key, true);
     try {
-      const stores = serverRegistry.getStore(item.serverId);
+      const stores = registry.getStore(item.serverId);
       const roomId = occurrence.room?.id ?? null;
       prepareUiForNotificationTarget(appUi, item.serverId, { roomId });
       if (roomId && occurrence.eventId) {
@@ -424,7 +436,11 @@
           roomId,
           occurrence.threadRootId,
           occurrence.eventId,
-          occurrence.unread ? occurrence.id : null
+          occurrence.signalKind === NotificationSignalKind.REACTION
+            ? item.group.occurrences.filter((row) => row.unread).map((row) => row.id)
+            : occurrence.unread
+              ? occurrence.id
+              : null
         );
       }
       await navigateNotification(stores, occurrence, () =>
@@ -442,7 +458,7 @@
     const key = mutationKey(item);
     if (dismissingRead || pendingMutationKeys.has(key)) return;
     setMutationPending(key, true);
-    const store = serverRegistry.getStore(item.serverId).notifications;
+    const store = registry.getStore(item.serverId).notifications;
     for (const occurrence of item.group.occurrences) {
       optimisticallyDismissedOccurrenceKeys.add(occurrenceKey(item.serverId, occurrence.id));
     }
@@ -475,7 +491,7 @@
       const loads = await Promise.allSettled(
         notificationPaginationFromProjection()
           .filter((source) => source.hasMore)
-          .map((source) => serverRegistry.getStore(source.serverId).notifications.fetchAllPages())
+          .map((source) => registry.getStore(source.serverId).notifications.fetchAllPages())
       );
       if (loads.some((result) => result.status === 'rejected')) {
         toast.error(m('common.error.network'));
@@ -495,12 +511,10 @@
     }
     const results = await Promise.allSettled(
       batches.map((batch) =>
-        serverRegistry
-          .getStore(batch.serverId)
-          .notifications.deleteOccurrences(batch.occurrenceIds, {
-            unread: 0,
-            importantUnread: 0
-          })
+        registry.getStore(batch.serverId).notifications.deleteOccurrences(batch.occurrenceIds, {
+          unread: 0,
+          importantUnread: 0
+        })
       )
     );
     if (results.some((result) => result.status === 'rejected')) {
@@ -584,10 +598,14 @@
                     {@const actor = primaryActor(item.group)}
                     {@const emoji = isReaction ? badgeEmoji(item.group) : null}
                     {@const room = groupRoom(item.group)}
+                    {@const itemStore = registry.tryGetStore(item.serverId)}
                     {@const roomFormat = room
-                      ? serverRegistry.tryGetStore(item.serverId)?.projection.rooms.get(room.id)
-                          ?.room?.format
+                      ? itemStore?.projection.rooms.get(room.id)?.room?.format
                       : undefined}
+                    {@const roomEntry =
+                      room && itemStore
+                        ? listedRoom(serverUi(itemStore).navigation, room.id)
+                        : undefined}
                     {@const mutationPending =
                       dismissingRead || pendingMutationKeys.has(mutationKey(item))}
                     <NotificationRow
@@ -596,8 +614,12 @@
                       {actor}
                       signalKind={occurrence?.signalKind}
                       reactionEmoji={emoji}
-                      roomName={room?.name ?? null}
+                      roomName={room && itemStore
+                        ? roomNameById(serverUi(itemStore).navigation, room.id, room.name) || null
+                        : (room?.name ?? null)}
                       {roomFormat}
+                      roomIsPrivate={roomEntry?.isPrivate}
+                      roomIsConversation={roomEntry?.isConversation}
                       time={rowTime(item.group.latestAt, item.timeFormatSettings, activeLocale)}
                       unread={item.group.unread}
                       important={item.group.unread &&

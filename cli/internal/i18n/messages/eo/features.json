@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Privataj ĉambroj",
-      "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
+      "description": "Kreu privatajn ĉambrojn kaj grupajn konversaciojn."
+    },
+    "markServerRead": {
+      "name": "Marki servilon kiel legitan",
+      "description": "Marku ĉiujn ĉambrojn, rektajn mesaĝojn kaj fadenojn kiel legitajn samtempe."
+    },
+    "markThreadsRead": {
+      "name": "Marki fadenojn kiel legitajn",
+      "description": "Marku ĉambron kaj ĝiajn fadenojn kiel legitajn samtempe."
     },
     "privateRoomHistory": {
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
+    },
+    "pendingInvitees": {
+      "name": "Invitoj al ĉambro",
+      "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
     }
   }
 }

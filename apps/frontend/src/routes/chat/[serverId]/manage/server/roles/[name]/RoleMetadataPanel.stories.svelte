@@ -13,7 +13,8 @@
   };
 
   const { Story } = defineMeta({
-    title: 'Admin/Role details',
+    title: 'Features/Admin/RoleMetadataPanel',
+    tags: ['autodocs'],
     component: RoleMetadataPanel,
     args: {
       role: everyone,

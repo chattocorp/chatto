@@ -6,6 +6,7 @@ canonical ConnectRPC query and mutation dispatch for cell clicks; delegates
 rendering to `SubjectPermissionsMatrix`.
 -->
 <script lang="ts">
+  import { accountMembershipLabel } from '$lib/render/roomWording';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { onDestroy } from 'svelte';
   import { Button } from '$lib/ui/form';
@@ -293,11 +294,10 @@ rendering to `SubjectPermissionsMatrix`.
 {/if}
 
 {#if visibleMembershipConfirmation}
-  {@const action = m(
-    visibleMembershipConfirmation.joined
-      ? 'rbac.permissions.membership.join'
-      : 'rbac.permissions.membership.leave',
-    { room: visibleMembershipConfirmation.roomLabel }
+  {@const action = accountMembershipLabel(
+    visibleMembershipConfirmation.joined,
+    visibleMembershipConfirmation.roomLabel,
+    confirmationScope?.membership?.isConversation
   )}
   <ConfirmDialog
     title={action}

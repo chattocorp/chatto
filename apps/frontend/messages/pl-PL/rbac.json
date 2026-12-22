@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Członkostwo w pokoju nie nadaje uprawnień do wiadomości.",
-        "join": "Dodaj konto do #{room}",
-        "leave": "Usuń konto z #{room}",
+        "join": "Dodaj konto do {room}",
+        "leave": "Usuń konto z {room}",
         "unavailable": "Nie możesz zmienić tego członkostwa.",
         "universal_joined": "#{room} jest uniwersalny. room.join automatycznie dodaje to konto.",
         "universal_not_joined": "#{room} jest uniwersalny. Zezwól na room.join, aby automatycznie dodać to konto.",
         "universal_help": "W pokoju uniwersalnym członkostwo określa room.join. Aby usunąć konto, wyczyść room.join tam, gdzie zostało przyznane, lub zawieś konto w tym pokoju.",
         "confirm_immediate": "Potwierdź, aby natychmiast zmienić członkostwo. Skonfigurowane uprawnienia pozostaną bez zmian."
       },
-      "loading": "Ładowanie uprawnień...",
       "no_data": "Brak dostępnych danych.",
       "no_roles": "Brak ról mających zastosowanie w tym zakresie.",
       "permission": "Pozwolenie",
-      "state": "Stan",
-      "decided_by": "Zdecydował",
       "granted": "Zgadza się",
       "denied": "Odrzucono",
       "no_decision": "Brak decyzji",
-      "no_role_decided": "Nie zdecydowano o żadnej roli",
-      "hide_trace": "Ukryj ślad",
-      "show_trace": "Pokaż ślad",
-      "trace_one": "Śledzenie rozdzielczości (1 wpis)",
-      "trace_many": "Śledzenie rozdzielczości (wpisy {count})",
       "allow": "zezwól",
       "deny": "odmów",
-      "winning_decision": "(zwycięska decyzja)",
       "included_by": "Zawarte w {permission}",
       "level_server": "Serwer",
       "level_group": "Grupa",
       "level_room": "Pokój",
       "level_dm": "DM",
-      "empty_category": "Brak uprawnień w tej kategorii",
       "filter_label": "Filtruj uprawnienia",
       "filter_placeholder": "Filtruj uprawnienia...",
       "no_filter_matches": "Żadne uprawnienia nie pasują do tego filtra.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Uprawnienia serwera",
-          "description": "Możliwości na poziomie serwera zachowane w ramach starszego klucza kategorii w celu zapewnienia zgodności"
-        },
-        "room": {
-          "title": "Uprawnienia do pokoju",
-          "description": "Domyślne ustawienia serwera dotyczące odkrywania pokoju i dołączania do niego oraz tworzenia pokoju. Dodaj odmowy dla pomieszczeń/grup ze względu na lokalne ograniczenia"
-        },
-        "message": {
-          "title": "Uprawnienia do wiadomości",
-          "description": "Domyślne ustawienia serwera dotyczące wysyłania postów, wątków, reakcji, powtarzania echa i moderowania wiadomości. Odmowy dla pokoju/grupy powodują utworzenie lokalnych wyjątków"
-        },
-        "member": {
-          "title": "Uprawnienia członkowskie",
-          "description": "Kontroluj, kto może zapraszać i usuwać członków serwera"
-        },
-        "role": {
-          "title": "Uprawnienia roli",
-          "description": "Kontroluj, kto może edytować role, przypisywać role i zarządzać ustawieniami uprawnień"
-        },
-        "admin": {
-          "title": "Uprawnienia administratora",
-          "description": "Kontroluj dostęp do widoków administracyjnych i diagnostyki na całym serwerze"
-        },
-        "dm": {
-          "title": "Uprawnienia w DM",
-          "description": "Kontroluj dostęp do punktów wejścia wiadomości bezpośrednich"
-        },
-        "user": {
-          "title": "Uprawnienia użytkownika",
-          "description": "Kontroluj operacje na koncie użytkownika i uprawnieniach poszczególnych użytkowników"
+          "title": "Uprawnienia serwera"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Pozwala kontu wysyłać dźwięk z mikrofonu w połączeniach. Bez niego konto może nadal słuchać.",
       "call_camera": "Pozwala kontu wysyłać obraz z kamery w połączeniach.",
       "call_screenshare": "Pozwala kontu udostępniać ekran, okno, kartę lub aplikację w połączeniach, razem z dźwiękiem. Nie pozwala na dźwięk z mikrofonu; do tego potrzebne jest call.voice.",
-      "room_invite": "Zapraszaj członków serwera do pokoi, do których należysz."
+      "room_invite": "Zapraszaj osoby do pokojów, do których należysz, lub dodawaj je do swoich rozmów."
     }
   }
 }

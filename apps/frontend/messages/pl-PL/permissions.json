@@ -22,7 +22,6 @@
       "role_manage": "Twórz, edytuj, usuwaj i zmieniaj kolejność ról oraz przydzielonych im uprawnień",
       "role_assign": "Przydzielaj i odbieraj role użytkownikom",
       "admin_view_users": "Wyświetl stronę użytkowników w panelu administracyjnym",
-      "admin_view_system": "Wyświetl diagnostykę projekcji w panelu administracyjnym",
       "admin_view_audit": "Wyświetl dziennik audytu w panelu administratora",
       "user_delete_any": "Usuń konto innego użytkownika",
       "user_delete_self": "Usuń własne konto",
@@ -37,7 +36,7 @@
       "call_voice": "Używanie mikrofonu podczas rozmów",
       "call_camera": "Używanie kamery podczas rozmów",
       "call_screenshare": "Udostępnianie ekranu lub aplikacji wraz z przechwyconym dźwiękiem",
-      "room_invite": "Zapraszaj członków serwera do pokoi, do których należysz"
+      "room_invite": "Zapraszaj osoby do pokojów, do których należysz, lub dodawaj je do swoich rozmów."
     }
   }
 }

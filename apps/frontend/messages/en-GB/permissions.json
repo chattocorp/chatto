@@ -22,7 +22,6 @@
       "role_manage": "Create, edit, delete, and reorder roles and their permission grants",
       "role_assign": "Assign and revoke roles for users",
       "admin_view_users": "View the users page in admin",
-      "admin_view_system": "View projection diagnostics in admin",
       "admin_view_audit": "View the audit log in admin",
       "user_delete_any": "Delete another user's account",
       "user_delete_self": "Delete your own account",
@@ -37,7 +36,7 @@
       "call_voice": "Use the microphone in calls",
       "call_camera": "Use the camera in calls",
       "call_screenshare": "Share a screen or application, including captured audio",
-      "room_invite": "Invite server members to rooms that you have joined"
+      "room_invite": "Invite people to rooms you belong to or add them to your conversations."
     }
   }
 }

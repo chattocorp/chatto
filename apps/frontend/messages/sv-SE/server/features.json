@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Privata rum",
-      "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
+      "description": "Skapa privata rum och gruppkonversationer."
+    },
+    "markServerRead": {
+      "name": "Markera servern som läst",
+      "description": "Markera alla rum, direktmeddelanden och trådar som lästa samtidigt."
+    },
+    "markThreadsRead": {
+      "name": "Markera trådar som lästa",
+      "description": "Markera ett rum och dess trådar som lästa samtidigt."
     },
     "privateRoomHistory": {
       "name": "Historik i privata rum",
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
+    },
+    "pendingInvitees": {
+      "name": "Rumsinbjudningar",
+      "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."
     }
   }
 }

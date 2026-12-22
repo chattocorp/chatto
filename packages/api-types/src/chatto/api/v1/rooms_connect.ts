@@ -5,7 +5,7 @@
 
 import { AddMemberRequest, AddMemberResponse, ArchiveRoomRequest, ArchiveRoomResponse, ClearNoticeRequest, ClearNoticeResponse, CreatePinnedMessageRequest, CreatePinnedMessageResponse, CreateRoomRequest, CreateRoomResponse, DeletePinnedMessageRequest, DeletePinnedMessageResponse, GetNoticeRequest, GetNoticeResponse, JoinRoomGroupRequest, JoinRoomGroupResponse, JoinRoomRequest, JoinRoomResponse, LeaveRoomRequest, LeaveRoomResponse, LiftSuspensionRequest, LiftSuspensionResponse, ListPinnedMessagesRequest, ListPinnedMessagesResponse, ListRoomAttachmentsRequest, ListRoomAttachmentsResponse, ListSuspensionsRequest, ListSuspensionsResponse, PublishNoticeRequest, PublishNoticeResponse, RefreshTypingIndicatorRequest, RefreshTypingIndicatorResponse, RemoveMemberRequest, RemoveMemberResponse, RemoveUserRequest, RemoveUserResponse, StartDMRequest, StartDMResponse, UnarchiveRoomRequest, UnarchiveRoomResponse, UpdateRoomRequest, UpdateRoomResponse } from "./rooms_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
-import { BatchGetRoomReadStatesRequest, BatchGetRoomReadStatesResponse, GetRoomReadStateRequest, GetRoomReadStateResponse, MarkRoomAsReadRequest, MarkRoomAsReadResponse } from "./read_state_pb.js";
+import { BatchGetRoomReadStatesRequest, BatchGetRoomReadStatesResponse, GetRoomReadStateRequest, GetRoomReadStateResponse, MarkRoomAsReadRequest, MarkRoomAsReadResponse, MarkServerAsReadRequest, MarkServerAsReadResponse } from "./read_state_pb.js";
 import { BatchGetMembersRequest, BatchGetMembersResponse, GetMemberRequest, GetMemberResponse, ListMembersRequest, ListMembersResponse } from "./member_directory_pb.js";
 import { GetRoomEventsAroundRequest, GetRoomEventsAroundResponse, GetRoomEventsRequest, GetRoomEventsResponse } from "./room_timeline_pb.js";
 
@@ -85,8 +85,12 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Creates a new channel room in a room group. The caller must be allowed to
-     * create rooms in the target group.
+     * Creates a channel room. The caller needs room.create in the target
+     * group and, for a Universal room, server.manage. The creator receives
+     * direct room.manage and room.invite grants for the new room only.
+     * Invitations also require membership. A human who can start DMs can
+     * create a private conversation without a group or creator grants.
+     * Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
      *
      * @generated from rpc chatto.api.v1.RoomService.CreateRoom
      */
@@ -97,8 +101,9 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Updates a room's editable metadata. The caller must be allowed to manage
-     * rooms. Direct-message rooms cannot be universal.
+     * Updates the selected fields together. The caller needs room.manage
+     * on the room. Turning Universal on or off also requires server.manage.
+     * A patch that leaves Universal unchanged needs no extra permission.
      *
      * @generated from rpc chatto.api.v1.RoomService.UpdateRoom
      */
@@ -173,8 +178,8 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Leaves the room as the current user. Direct-message and universal rooms
-     * cannot be left.
+     * Leaves the room as the current user. The server archives a conversation
+     * when its last member leaves. Direct-message and universal rooms cannot be left.
      *
      * @generated from rpc chatto.api.v1.RoomService.LeaveRoom
      */
@@ -224,7 +229,11 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Adds an account as an explicit channel-room member. room.manage for this
+     * Adds an account immediately. In a conversation, active human members
+     * can add other active humans unless room.invite is denied. This takes
+     * precedence over manager access and names the participant in history.
+     * Adding a current member does not change their history access.
+     * For other channel-room adds, room.manage for this
      * room or user.manage-accounts overrides the target's missing room.join.
      * Bot owners and bot.manage holders may also add bots, but without either
      * override the acting human needs effective room.join. The bot's own
@@ -240,9 +249,11 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Removes an explicit channel-room member. Requires room.manage for this room,
-     * user.manage-accounts, ownership of the target bot, or bot.manage.
-     * Removal is allowed after room.join is lost and from archived rooms.
+     * Removes an explicit channel-room member without a suspension. A human
+     * member of an active conversation can remove any other member.
+     * Callers with room.manage for this room, user.manage-accounts, ownership
+     * of the target bot, or bot.manage for a bot can also remove members
+     * after room.join is lost and from archived rooms.
      * Preserves permission grants. Universal and DM membership cannot be edited.
      *
      * @generated from rpc chatto.api.v1.RoomService.RemoveMember
@@ -361,6 +372,19 @@ export const RoomService = {
       name: "GetRoomEventsAround",
       I: GetRoomEventsAroundRequest,
       O: GetRoomEventsAroundResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Marks all existing room and thread messages as read for the authenticated
+     * caller, including messages that become accessible later. This grants no
+     * access and leaves reaction notifications, invitations, and calls unchanged.
+     *
+     * @generated from rpc chatto.api.v1.RoomService.MarkServerAsRead
+     */
+    markServerAsRead: {
+      name: "MarkServerAsRead",
+      I: MarkServerAsReadRequest,
+      O: MarkServerAsReadResponse,
       kind: MethodKind.Unary,
     },
     /**

@@ -3,12 +3,12 @@
   import NotificationBadge from './NotificationBadge.svelte';
 
   const componentDescription = `
-    Use NotificationBadge for unread counts and notification indicators. Prefer overlay placement
-    only when the badge belongs to a specific icon or navigation target.
-  `.trim();
+Use NotificationBadge for unread counts and notification indicators. Prefer overlay placement
+only when the badge belongs to a specific icon or navigation target.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/NotificationBadge',
+    title: 'UI/Status/NotificationBadge',
     component: NotificationBadge,
     tags: ['autodocs'],
     parameters: {

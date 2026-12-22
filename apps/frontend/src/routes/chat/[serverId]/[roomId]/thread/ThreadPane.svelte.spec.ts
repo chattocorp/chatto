@@ -1,3 +1,5 @@
+import { Code, ConnectError } from '@chatto/client/api/connect';
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import type { DMData } from '$lib/hooks/useRoomData.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -9,7 +11,6 @@ import { threadPaneWidth } from '$lib/state/threadPaneWidth.svelte';
 import { THREAD_PANE_MAX_WIDTH } from '$lib/storage/threadPaneWidth';
 import { getToasts, toast } from '$lib/ui/toast';
 import ThreadPane from './ThreadPane.svelte';
-import ConversationPane from '../timeline/ConversationPane.svelte';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { ThreadPaneTestStore } from './ThreadPaneTestStore.svelte';
 import { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
@@ -31,7 +32,6 @@ const { mocks } = vi.hoisted(() => {
       dmData: null as DMData | null,
       markThreadAsRead: vi.fn(),
       registerReadView: vi.fn(() => vi.fn()),
-      reconcileThreadRead: vi.fn(),
       followThread: vi.fn(),
       unfollowThread: vi.fn(),
       setThread: vi.fn(),
@@ -130,12 +130,6 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveAvatarUrlLarge: (_id: string, fallback: string | null) => fallback,
   isCustomStatusActive: (status: unknown) => !!status,
   getLiveCustomStatus: () => null
-}));
-
-vi.mock('@chatto/client/api/readState', () => ({
-  createReadStateAPI: () => ({
-    markThreadAsRead: mocks.markThreadAsRead
-  })
 }));
 
 vi.mock('@chatto/client/api/threads', () => ({
@@ -283,7 +277,12 @@ function threadMessage(id: string, deletedAt: string | null = null) {
 }
 
 function highlight(eventId: string, notificationId: string | null = null) {
-  return { roomId: 'room-1', threadRootEventId: 'thread-root', eventId, notificationId };
+  return {
+    roomId: 'room-1',
+    threadRootEventId: 'thread-root',
+    eventId,
+    notificationIds: notificationId ? [notificationId] : []
+  };
 }
 
 /** Stores of threads other than the default one, by thread root event ID. */
@@ -334,8 +333,11 @@ describe('ThreadPane', () => {
     localStorage.clear();
     threadPaneWidth.reset();
     mocks.threadStore = new ThreadPaneTestStore();
+    mocks.threadStore.threadEvents = [participantRoot([])];
     threadStores.clear();
-    threadStores.set('thread-2', new ThreadPaneTestStore());
+    const second = new ThreadPaneTestStore();
+    second.threadEvents = [{ ...participantRoot([]), id: 'thread-2' }];
+    threadStores.set('thread-2', second);
     // Like the real store, scroll only to a message that the thread window contains.
     mocks.storeJumpToMessage.mockImplementation(async (eventId: string) =>
       mocks.threadStore!.threadEvents.some((event) => event.id === eventId)
@@ -354,7 +356,7 @@ describe('ThreadPane', () => {
             return reactionOccurrences.get();
           }
         },
-        reconcileThreadRead: mocks.reconcileThreadRead,
+        readState: { markThreadAsRead: mocks.markThreadAsRead },
         rooms: {
           // Like the registry, return one store for each thread.
           thread: (_roomId: string, threadRootEventId: string) =>
@@ -526,6 +528,17 @@ describe('ThreadPane', () => {
     ).toBeNull();
   });
 
+  it.each([false, true])('formats the thread title with conversation=%s', (isConversation) => {
+    const { container } = render(
+      ThreadPane,
+      { props: threadProps },
+      isConversation ? { wrapper: ConversationTestHarness } : {}
+    );
+    expect(container.textContent).toContain(
+      isConversation ? 'Thread in General' : 'Thread in #General'
+    );
+  });
+
   it('keeps a large participant count and header controls inside a narrow pane', async () => {
     await page.viewport(320, 480);
     try {
@@ -576,6 +589,87 @@ describe('ThreadPane', () => {
     } finally {
       await page.viewport(1280, 720);
     }
+  });
+
+  it.each([Code.NotFound, Code.PermissionDenied])(
+    'does not compose or mark a missing thread read (code %s)',
+    async (code) => {
+      mocks.realUnreadLifecycle = true;
+      const store = mocks.threadStore!;
+      store.threadEvents = [];
+      store.isInitialLoading = true;
+      const { container } = render(ThreadPane, { props: threadProps });
+      await tick();
+      expect(container.textContent).not.toContain('Thread not found');
+      expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+
+      store.loadError = new ConnectError('Unavailable', code);
+      store.isInitialLoading = false;
+      await tick();
+      expect(container.textContent).toContain('Thread not found');
+      expect(container.querySelector('[data-testid="thread-composer-send"]')).toBeNull();
+      expect(mocks.registerReadView).not.toHaveBeenCalled();
+      expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+    }
+  );
+
+  it('waits for the requested root and keeps replies and reads active for its tombstone', async () => {
+    mocks.realUnreadLifecycle = true;
+    const release = vi.fn();
+    mocks.registerReadView.mockReturnValue(release);
+    const store = mocks.threadStore!;
+    const reply = threadMessage('reply-1');
+    store.threadEvents = [reply];
+    const { container } = render(ThreadPane, { props: threadProps });
+    const send = () =>
+      container.querySelector<HTMLButtonElement>('[data-testid="thread-composer-send"]');
+    await tick();
+    expect(send()).toBeNull();
+    expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+
+    store.threadEvents = [participantRoot(['Alice']), reply];
+    await tick();
+    expect(send()?.disabled).toBe(false);
+    expect(mocks.markThreadAsRead).toHaveBeenCalledOnce();
+    const mounted = send();
+    store.isInitialLoading = true;
+    await tick();
+    expect(send()).toBe(mounted);
+
+    store.isInitialLoading = false;
+    store.threadEvents = [threadMessage('thread-root', '2026-07-04T12:05:00Z'), reply];
+    await tick();
+    expect(send()).toBe(mounted);
+    expect(send()?.disabled).toBe(false);
+    expect(mocks.registerReadView).toHaveBeenCalledOnce();
+    expect(release).not.toHaveBeenCalled();
+    mocks.appState.isPresent = false;
+    await tick();
+    mocks.appState.isPresent = true;
+    await tick();
+    expect(mocks.markThreadAsRead).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops using a retained root when a refresh denies access', async () => {
+    mocks.realUnreadLifecycle = true;
+    const store = mocks.threadStore!;
+    const release = vi.fn();
+    mocks.registerReadView.mockReturnValue(release);
+    const pane = render(ThreadPane, { props: threadProps });
+    await tick();
+    expect(mocks.markThreadAsRead).toHaveBeenCalledOnce();
+
+    store.loadError = new ConnectError('Access revoked', Code.PermissionDenied);
+    const input = { roomId: 'room-1', threadRootEventId: 'thread-root', quote: 'quoted text' };
+    await pane.rerender({ ...threadProps, composerInput: input });
+    expect(pane.container.querySelector('[data-testid="thread-composer-send"]')).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+    expect(mocks.requestInsertQuote).not.toHaveBeenCalled();
+    expect(mocks.canMarkThreadAsRead?.()).toBe(false);
+
+    store.loadError = null;
+    await vi.waitFor(() => expect(mocks.requestInsertQuote).toHaveBeenCalledOnce());
+    expect(mocks.markThreadAsRead).toHaveBeenCalledTimes(2);
   });
 
   it('updates the composer when interaction posting is granted and revoked', async () => {
@@ -726,17 +820,11 @@ describe('ThreadPane', () => {
       });
 
       await vi.waitFor(() =>
-        expect(mocks.markThreadAsRead).toHaveBeenCalledWith(
-          {
-            roomId: 'room-1',
-            threadRootEventId: 'thread-root',
-            upToEventId: undefined
-          },
-          { signal: expect.any(AbortSignal) }
-        )
+        expect(mocks.markThreadAsRead).toHaveBeenCalledWith('room-1', 'thread-root', {
+          upToEventId: undefined,
+          signal: expect.any(AbortSignal)
+        })
       );
-
-      expect(mocks.reconcileThreadRead).toHaveBeenCalledWith('room-1', 'thread-root');
     }
   );
 
@@ -756,193 +844,32 @@ describe('ThreadPane', () => {
         })
       })
     );
-    expect(mocks.markThreadAsRead).toHaveBeenCalledExactlyOnceWith(
-      { roomId: 'room-1', threadRootEventId: 'thread-root', upToEventId: 'visible-reply' },
-      { signal: expect.any(AbortSignal) }
-    );
+    expect(mocks.markThreadAsRead).toHaveBeenCalledExactlyOnceWith('room-1', 'thread-root', {
+      upToEventId: 'visible-reply',
+      signal: expect.any(AbortSignal)
+    });
   });
 
-  describe('thread reaction reads', () => {
-    beforeEach(() => {
-      mocks.realUnreadLifecycle = true;
-    });
+  it('leaves reactions unread on entry, arrival and refocus', async () => {
+    mocks.realUnreadLifecycle = true;
+    reactionOccurrences.set([
+      rootReaction('existing'),
+      rootReaction('reply', { eventId: 'reply', threadRootId: 'thread-root' })
+    ]);
+    render(ThreadPane, { props: threadProps });
+    await tick();
+    expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
+    mocks.markThreadAsRead.mockClear();
 
-    it('reads existing and arriving root and reply reactions without reading other room activity', async () => {
-      reactionOccurrences.set([
-        rootReaction('existing'),
-        rootReaction('other-root', { eventId: 'other-root' }),
-        rootReaction('other-room', { room: { id: 'room-2', name: 'Other' } }),
-        rootReaction('reply', { eventId: 'reply', threadRootId: 'thread-root' }),
-        rootReaction('other-thread', { eventId: 'other-reply', threadRootId: 'other-root' }),
-        rootReaction('mention', { signalKind: NotificationSignalKind.DIRECT_MENTION }),
-        rootReaction('read', { unread: false })
-      ]);
-      render(ThreadPane, { props: threadProps });
-      await tick();
-      expect(mocks.markOccurrenceRead.mock.calls).toEqual([['existing'], ['reply']]);
-      mocks.markThreadAsRead.mockClear();
-
-      reactionOccurrences.set([
-        ...reactionOccurrences.get(),
-        rootReaction('arrival'),
-        rootReaction('reply-arrival', { eventId: 'reply', threadRootId: 'thread-root' })
-      ]);
-      notifyReactionUpdate();
-      await tick();
-      expect(mocks.markOccurrenceRead.mock.calls).toEqual([
-        ['existing'],
-        ['reply'],
-        ['arrival'],
-        ['reply-arrival']
-      ]);
-      expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
-      expect(mocks.markArrivalWhileAway).not.toHaveBeenCalled();
-      expect(mocks.removeTypingUser).not.toHaveBeenCalled();
-    });
-
-    it.each(['root', 'reply'])('waits for focus before reading %s reactions', async (target) => {
-      mocks.appState.isPresent = false;
-      reactionOccurrences.set([
-        rootReaction(
-          'reaction',
-          target === 'reply' ? { eventId: 'reply', threadRootId: 'thread-root' } : {}
-        )
-      ]);
-      render(ThreadPane, { props: threadProps });
-      await tick();
-      expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
-      mocks.appState.isPresent = true;
-      await tick();
-      expect(mocks.markOccurrenceRead).toHaveBeenCalledExactlyOnceWith('reaction');
-    });
-
-    it('waits for a verified viewer before reading root reactions', async () => {
-      const viewer = server.currentUser.user!;
-      server.currentUser.invalidateVerification();
-      reactionOccurrences.set([rootReaction('reaction')]);
-      render(ThreadPane, { props: threadProps });
-      await tick();
-      expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
-      server.currentUser.accept(viewer);
-      await tick();
-      expect(mocks.markOccurrenceRead).toHaveBeenCalledExactlyOnceWith('reaction');
-    });
-
-    it('does not read root reactions when message reading is denied', async () => {
-      reactionOccurrences.set([rootReaction('reaction')]);
-      render(ConversationPane, {
-        props: {
-          roomId: 'room-1',
-          threadRootEventId: 'thread-root',
-          messageStore: server.scope.store.rooms.thread('room-1', 'thread-root'),
-          canPost: false,
-          canAttach: false,
-          canReadMessages: false
-        }
-      });
-      await tick();
-      expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
-    });
-
-    it.each(['root', 'reply'])(
-      'reads arriving %s reactions only after returning from history to the latest position',
-      async (target) => {
-        const { container } = render(ThreadPane, { props: threadProps });
-        await tick();
-        (q(container, '[data-testid="report-history-position"]') as HTMLButtonElement).click();
-        await tick();
-        reactionOccurrences.set([
-          rootReaction(
-            'reaction',
-            target === 'reply' ? { eventId: 'reply', threadRootId: 'thread-root' } : {}
-          )
-        ]);
-        notifyReactionUpdate();
-        await tick();
-        expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
-        (q(container, '[data-testid="report-latest-position"]') as HTMLButtonElement).click();
-        await tick();
-        expect(mocks.markOccurrenceRead).toHaveBeenCalledExactlyOnceWith('reaction');
-      }
-    );
-
-    it('waits until a pending jump finishes before reading root reactions', async () => {
-      reactionOccurrences.set([rootReaction('reaction')]);
-      const rendered = render(ThreadPane, {
-        props: {
-          ...threadProps,
-          highlight: {
-            roomId: 'room-1',
-            threadRootEventId: 'thread-root',
-            eventId: 'thread-root',
-            notificationId: null
-          }
-        }
-      });
-      await tick();
-      expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
-      await rendered.rerender({ ...threadProps, highlight: null });
-      expect(mocks.markOccurrenceRead).toHaveBeenCalledExactlyOnceWith('reaction');
-    });
-
-    it('does not duplicate a pending root read across focus changes or notification updates', async () => {
-      let resolve!: () => void;
-      // The store marks the occurrence read before the request settles.
-      mocks.markOccurrenceRead.mockImplementationOnce(() => {
-        reactionOccurrences.set([rootReaction('reaction', { unread: false })]);
-        return new Promise<void>((done) => (resolve = done));
-      });
-      reactionOccurrences.set([rootReaction('reaction')]);
-      render(ThreadPane, { props: threadProps });
-      await tick();
-      mocks.appState.isPresent = false;
-      await tick();
-      mocks.appState.isPresent = true;
-      notifyReactionUpdate();
-      await tick();
-      expect(mocks.markOccurrenceRead).toHaveBeenCalledExactlyOnceWith('reaction');
-      resolve();
-      await tick();
-    });
-
-    it('retries a failed root read on focus return without looping on restored unread state', async () => {
-      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-      try {
-        mocks.markOccurrenceRead.mockImplementationOnce(async () => {
-          reactionOccurrences.set([rootReaction('reaction', { unread: false })]);
-          await tick();
-          reactionOccurrences.set([rootReaction('reaction')]);
-          throw new Error('Read failed');
-        });
-        reactionOccurrences.set([rootReaction('reaction')]);
-        render(ThreadPane, { props: threadProps });
-        await tick();
-        await expect.poll(() => error.mock.calls.length).toBe(1);
-        reactionOccurrences.set([rootReaction('reaction')]);
-        notifyReactionUpdate();
-        await tick();
-        expect(mocks.markOccurrenceRead).toHaveBeenCalledTimes(1);
-        mocks.appState.isPresent = false;
-        await tick();
-        mocks.appState.isPresent = true;
-        await tick();
-        expect(mocks.markOccurrenceRead).toHaveBeenCalledTimes(2);
-      } finally {
-        error.mockRestore();
-      }
-    });
-
-    it('reads only the new root after thread navigation', async () => {
-      reactionOccurrences.set([
-        rootReaction('first'),
-        rootReaction('second', { eventId: 'thread-2' })
-      ]);
-      const rendered = render(ThreadPane, { props: threadProps });
-      await tick();
-      expect(mocks.markOccurrenceRead).toHaveBeenCalledExactlyOnceWith('first');
-      await rendered.rerender({ ...threadProps, threadRootEventId: 'thread-2' });
-      expect(mocks.markOccurrenceRead.mock.calls).toEqual([['first'], ['second']]);
-    });
+    reactionOccurrences.set([...reactionOccurrences.get(), rootReaction('arrival')]);
+    notifyReactionUpdate();
+    await tick();
+    expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+    mocks.appState.isPresent = false;
+    await tick();
+    mocks.appState.isPresent = true;
+    await tick();
+    expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
   });
 
   it('does not mark a thread read merely because the send response arrived', async () => {
@@ -1167,6 +1094,7 @@ describe('ThreadPane', () => {
   });
 
   it('seeds follow state when the lazy thread root arrives after mount', async () => {
+    mocks.threadStore!.threadEvents = [];
     mocks.threadStore!.isInitialLoading = true;
     const { container } = render(ThreadPane, {
       props: {

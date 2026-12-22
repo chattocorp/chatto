@@ -6,7 +6,7 @@
   import ContextMenu from './ContextMenu.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/MenuItem',
+    title: 'UI/Overlays/MenuItem',
     component: MenuItem,
     tags: ['autodocs'],
     parameters: {

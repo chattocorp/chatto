@@ -16,15 +16,15 @@ The system roles are `owner`, `admin`, `moderator`, and `everyone` (FDR-001). Ea
 
 A bot is different. It does not inherit `everyone` or a named role. It has only the permissions that someone allows to it directly, and never more than its human owner has (FDR-001).
 
-An action on another user needs a concrete permission, not a higher rank. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
+For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
 
 ## Scopes, and how one check resolves
 
-A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. Each channel room belongs to exactly one group (ADR-031).
+A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
 
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
-A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions.
+A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions. When a user creates a room in a group, the same atomic write also allows `room.manage` and `room.invite` to that user directly in the new room. An administrator can remove these ordinary decisions. A room or group decision alone cannot turn Universal on or off, because this adds or removes each eligible member of the server. This change also needs `server.manage` (FDR-019, ADR-031). Members who can start DMs can also create conversations: private rooms without a room group. Group decisions do not apply to them (ADR-134).
 
 The server resolves each permission in this order (ADR-052):
 
@@ -47,16 +47,50 @@ Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-0
 
 ## Private rooms, direct messages, and the permission to read
 
-A private channel room admits people by invitation or when a manager adds
+In a room group, a private channel room admits people by invitation or when a manager adds
 them (FDR-019). Members and people with a pending invitation can find it in
 the room directory. Permission grants, including the owner override,
 cannot let a person join it on their own. A private room stays private for its
 lifetime.
 
-By default, new members can read conversations started after they join.
+Private limits who can join. It does not hide the room from people who manage
+it or edit permissions. `room.manage` in the group or on the server includes
+its private rooms, and the permission matrices of roles and human users list
+them (FDR-001, FDR-019).
+
+In a conversation, the creator has the same rights as other members.
+Conversations have no invitations. Each active human member can add
+another active human immediately unless a decision denies `room.invite`
+or the person has a room suspension.
+Each human member can remove another member from an active conversation,
+even the creator. When membership activity is visible, the conversation
+shows who added or removed each person. A member can add the person
+again after removal or departure.
+Open the person's menu from the member list or from a message they wrote.
+Members with `room.remove-member` can also choose **Moderate…** in this menu.
+A moderator must give a reason and can suspend the person.
+The conversation history shows an ordinary departure when membership
+activity is visible. It omits the moderator's name and the reason.
+When the last member leaves, Chatto archives the conversation and keeps
+its history (ADR-134, FDR-019).
+
+By default, people who accept an invitation can read conversations that
+started after the invitation. If they left or were removed while the
+invitation was pending, they can read conversations started after their
+last departure. People added directly can see their own join when membership
+activity is visible. They can read threads started after they join.
 A person with access to the full history can choose to include it in an
 invitation or when adding a member (FDR-019, FDR-051). A mention or a new
 reply does not give a restricted member access to an older thread (FDR-039).
+
+Each current member of a grouped room can see who has a pending invitation
+to it. The member list shows them in **Invited** before **Offline**.
+Invitees do not count as members. A join preview, management rights or
+privileged mode do not give this access. Only the sender and the recipient
+can read the invitation. Only the sender can see its history choice.
+The room history shows who
+invited whom only to a reader who can read that part of the history
+(FDR-051).
 
 A direct message (DM) is a room without a room group. Membership is the privacy boundary: only a participant can find or use a DM. An owner does not bypass this rule.
 

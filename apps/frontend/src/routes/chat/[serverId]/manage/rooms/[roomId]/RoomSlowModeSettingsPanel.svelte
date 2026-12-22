@@ -89,7 +89,11 @@ Slow Mode of a room. The interval stays local until the form submits.
 
 <Panel
   title={m('admin.rooms_admin.slow_mode')}
-  subtitle={m('admin.rooms_admin.settings.slow_mode_subtitle')}
+  subtitle={m(
+    room.isConversation
+      ? 'room.conversation.slow_mode'
+      : 'admin.rooms_admin.settings.slow_mode_subtitle'
+  )}
   icon="iconify icon-[uil--stopwatch]"
 >
   <form class="flex max-w-2xl flex-col gap-4" onsubmit={save}>

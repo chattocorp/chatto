@@ -18,7 +18,7 @@ describe('regional English messages', () => {
     await selectLocale('en-GB');
 
     expect(m('voice.screen_share_blocked')).toBe('Screen sharing was cancelled or blocked.');
-    expect(m('admin.rooms_admin.subtitle')).toContain('organise');
+    expect(m('admin.rooms_admin.empty_groups_body')).toContain('organising');
     expect(m('settings.profile.status.template.vacation')).toBe('Holiday');
   });
 
@@ -26,7 +26,7 @@ describe('regional English messages', () => {
     await selectLocale('en-US');
 
     expect(m('voice.screen_share_blocked')).toBe('Screen sharing was canceled or blocked.');
-    expect(m('admin.rooms_admin.subtitle')).toContain('organize');
+    expect(m('admin.rooms_admin.empty_groups_body')).toContain('organizing');
     expect(m('settings.profile.status.template.vacation')).toBe('Vacation');
     expect(m('common.cancel')).toBe('Cancel');
   });
@@ -104,6 +104,18 @@ describe('regional translated messages', () => {
     expect(m('room.system_events.joined_count', { count: 1 })).toBe(one);
     expect(m('room.system_events.joined_count', { count: 2 })).toBe(few);
     expect(m('room.system_events.joined_count', { count: 5 })).toBe(many);
+  });
+
+  it.each([
+    ['pl-PL', '2 członkowie', '5 członków'],
+    ['cs-CZ', '2 členové', '5 členů'],
+    ['ru-RU', '2 участника', '5 участников'],
+    ['uk-UA', '2 учасники', '5 учасників'],
+    ['lv-LV', '2 dalībnieki', '5 dalībnieki']
+  ] as const)('uses the right member count forms in %s', async (locale, two, five) => {
+    await selectLocale(locale);
+    expect(m('room.join.member_count', { count: 2 })).toBe(two);
+    expect(m('room.join.member_count', { count: 5 })).toBe(five);
   });
 
   it('uses every Arabic plural category', async () => {

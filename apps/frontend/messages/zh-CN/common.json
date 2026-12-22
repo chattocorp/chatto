@@ -52,8 +52,7 @@
       "username_min": "至少需要 2 个字符",
       "username_max": "最多可输入 {max} 个字符",
       "username_charset": "只能使用字母、数字、点、短横线和下划线",
-      "username_end_alphanumeric": "必须以字母或数字结尾",
-      "username_no_consecutive_periods": "不能使用连续的点",
+      "username_format": "必须以字母或数字开头和结尾。各组之间只能使用一个点、下划线或连字符。",
       "passwords_match": "两次输入的密码不一致",
       "fix_errors": "请修正上述错误"
     },
@@ -72,6 +71,10 @@
     "clear": "清除",
     "unknown": "未知",
     "deleted_user": "[已删除的用户]",
+    "group_conversation": "群组对话",
+    "members_and_others_count": {
+      "other": "{names}和另外 {count} 人"
+    },
     "got_it": "知道了",
     "saved": "已保存！",
     "rooms": "聊天室",

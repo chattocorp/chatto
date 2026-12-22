@@ -16,8 +16,7 @@ import (
 const notificationReadBoundaryKeyPrefix = "notification_read_boundary."
 
 type notificationReadBoundary struct {
-	targetSequence   uint64
-	observedSequence uint64
+	targetSequence uint64
 }
 
 func notificationReadBoundaryKey(userID, roomID, threadRootEventID string) string {
@@ -35,7 +34,9 @@ func notificationReadBoundaryFilter(userID string) string {
 func encodeNotificationReadBoundary(boundary notificationReadBoundary) []byte {
 	value := make([]byte, 16)
 	binary.BigEndian.PutUint64(value[:8], boundary.targetSequence)
-	binary.BigEndian.PutUint64(value[8:], boundary.observedSequence)
+	// Keep the 16-byte format readable by older replicas. The second word
+	// used to track reactions, which have their own notification state.
+	binary.BigEndian.PutUint64(value[8:], boundary.targetSequence)
 	return value
 }
 
@@ -44,35 +45,13 @@ func decodeNotificationReadBoundary(value []byte) (notificationReadBoundary, err
 		return notificationReadBoundary{}, fmt.Errorf("notification read boundary has invalid length %d", len(value))
 	}
 	return notificationReadBoundary{
-		targetSequence:   binary.BigEndian.Uint64(value[:8]),
-		observedSequence: binary.BigEndian.Uint64(value[8:]),
+		targetSequence: binary.BigEndian.Uint64(value[:8]),
 	}, nil
 }
 
-// recordNotificationReadBoundary durably records both the timeline item the
-// user read through and the EVT horizon visible when they performed the read.
-// The second coordinate lets a later read cover reactions to an older message
-// without incorrectly treating reactions that arrive afterwards as read.
-func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context.Context, userID, roomID, threadRootEventID, targetEventID string) (notificationReadBoundary, error) {
-	entry, ok := m.core.roomModel.timelineEntry(targetEventID)
-	if !ok || entry.RoomID != roomID {
-		return notificationReadBoundary{}, ErrNotFound
-	}
-	// Reactions are coverable only through the local reaction projection's
-	// applied horizon, not merely because a newer fact exists in EVT but has not
-	// yet become observable to this read operation. The boundary only covers
-	// reactions in this room (a reaction and its target message, including an
-	// echo, always share a room), so the room's own applied horizon covers the
-	// same reactions as the stream-wide one. Unlike the stream-wide horizon, it does
-	// not change when only other rooms change, so an unchanged boundary is not
-	// rewritten.
-	next := notificationReadBoundary{
-		targetSequence:   entry.StreamSeq,
-		observedSequence: m.core.roomModel.reactions.Projection().RoomSequence(roomID),
-	}
-	if next.observedSequence < next.targetSequence {
-		next.observedSequence = next.targetSequence
-	}
+// recordNotificationReadBoundary saves the last covered message for late delivery and repair.
+func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context.Context, userID, roomID, threadRootEventID string, targetSequence uint64) (notificationReadBoundary, error) {
+	next := notificationReadBoundary{targetSequence: targetSequence}
 	key := notificationReadBoundaryKey(userID, roomID, threadRootEventID)
 	for range maxNotificationStateWriteRetries {
 		current, err := m.kv.Get(ctx, key)
@@ -94,12 +73,7 @@ func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context
 		if err != nil {
 			return notificationReadBoundary{}, err
 		}
-		if previous.targetSequence > next.targetSequence {
-			next.targetSequence = previous.targetSequence
-		}
-		if previous.observedSequence > next.observedSequence {
-			next.observedSequence = previous.observedSequence
-		}
+		next.targetSequence = max(next.targetSequence, previous.targetSequence)
 		if previous == next {
 			if err := m.core.notificationBoundaries.waitForRevision(ctx, key, current.Revision()); err != nil {
 				return notificationReadBoundary{}, err
@@ -123,7 +97,7 @@ func (m *NotificationOccurrenceModel) notificationReadBoundary(ctx context.Conte
 }
 
 func (m *NotificationOccurrenceModel) occurrenceCoveredByReadBoundary(ctx context.Context, occurrence *notificationv1.NotificationOccurrence) (bool, error) {
-	if occurrence == nil {
+	if occurrence.GetSignal().GetReactionReceived() != nil {
 		return false, nil
 	}
 	message := notificationSignalMessage(occurrence.GetSignal())
@@ -134,14 +108,14 @@ func (m *NotificationOccurrenceModel) occurrenceCoveredByReadBoundary(ctx contex
 	if err != nil || !exists {
 		return false, err
 	}
-	return m.occurrenceCoveredByBoundary(occurrence, boundary), nil
+	return occurrenceCoveredByBoundary(occurrence, boundary), nil
 }
 
-func (m *NotificationOccurrenceModel) occurrenceCoveredByBoundary(occurrence *notificationv1.NotificationOccurrence, boundary notificationReadBoundary) bool {
-	if occurrence == nil || occurrence.GetSourceStreamSequence() == 0 {
-		return false
-	}
-	return m.notificationSignalCoveredByBoundary(occurrence.GetSignal(), occurrence.GetSourceStreamSequence(), boundary)
+// A reaction targets a message, but reading the message never reads the reaction.
+func occurrenceCoveredByBoundary(occurrence *notificationv1.NotificationOccurrence, boundary notificationReadBoundary) bool {
+	signal := occurrence.GetSignal()
+	seq := occurrence.GetSourceStreamSequence()
+	return seq != 0 && seq <= boundary.targetSequence && signal.GetReactionReceived() == nil && notificationSignalMessage(signal) != nil
 }
 
 func (m *NotificationOccurrenceModel) purgeNotificationReadBoundaries(ctx context.Context, userID string) error {
@@ -158,22 +132,4 @@ func (m *NotificationOccurrenceModel) purgeNotificationReadBoundaries(ctx contex
 		}
 	}
 	return nil
-}
-
-// notificationSignalCoveredByBoundary reports whether a read boundary covers a
-// source. A reaction is covered only when both its target message and the
-// reaction itself were observable to the read.
-func (m *NotificationOccurrenceModel) notificationSignalCoveredByBoundary(signal *notificationv1.NotificationSignal, sourceSequence uint64, boundary notificationReadBoundary) bool {
-	if signal == nil || sourceSequence == 0 {
-		return false
-	}
-	message := notificationSignalMessage(signal)
-	if message == nil {
-		return false
-	}
-	if signal.GetReactionReceived() != nil {
-		targetEntry, ok := m.core.roomModel.timelineEntry(message.GetEventId())
-		return ok && targetEntry.StreamSeq <= boundary.targetSequence && sourceSequence <= boundary.observedSequence
-	}
-	return sourceSequence <= boundary.targetSequence
 }

@@ -173,6 +173,7 @@ Invitations grant membership only after the recipient accepts them.
 
 ### CreateRoomInvitation
 
+Conversations do not support invitations. Use RoomService.AddMember instead.
 Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 A pending invitation from a different sender returns INVALID_ARGUMENT.
 
@@ -190,7 +191,7 @@ No message description provided.
 | --- | --- | --- |
 | `room_id` | `string` | No field description provided. |
 | `recipient_id` | `string` | No field description provided. |
-| `include_history` | `bool` | In a private room, share conversations from before the recipient joins. By default, the recipient can read only conversations started after joining. Requires the sender to be able to read the full history. Has no effect in other rooms. |
+| `include_history` | `bool` | In a private room, share the full history. By default, the recipient can read conversations started after the invitation or their last departure, whichever came later. Access starts when they join. Requires the sender to be able to read the full history. Has no effect in other rooms. |
 
 
 <a id="chatto-api-v1-CreateRoomInvitationResponse"></a>
@@ -300,6 +301,46 @@ No message description provided.
 | Field | Type | Description |
 | --- | --- | --- |
 | `invitations` | repeated [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | No field description provided. |
+| `page` | [`PageInfo`](#chatto-api-v1-PageInfo) | No field description provided. |
+
+
+<a id="chatto-api-v1-RoomInvitationService-ListPendingInvitees"></a>
+
+### ListPendingInvitees
+
+Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+Requires membership in an active, non-universal room in a group. Omits
+deleted accounts and current members, regardless of acceptance eligibility.
+While displaying the list, refresh on invitation and membership events.
+Remove rows at expires_at locally. Expiry sends no event. Check again on
+wake and stop timers when closing the list. Clear it on loss of access.
+Servers advertise this optional method as pendingInvitees.
+
+```http
+POST /api/connect/chatto.api.v1.RoomInvitationService/ListPendingInvitees
+```
+
+<a id="chatto-api-v1-ListPendingInviteesRequest"></a>
+
+#### Input: ListPendingInviteesRequest
+
+Selects a page of pending invitees for one room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `page` | [`PageRequest`](#chatto-api-v1-PageRequest) | No field description provided. |
+
+
+<a id="chatto-api-v1-ListPendingInviteesResponse"></a>
+
+#### Result: ListPendingInviteesResponse
+
+Pagination counts only pending recipients outside the current membership.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `invitees` | repeated [`PendingInvitee`](#chatto-api-v1-PendingInvitee) | No field description provided. |
 | `page` | [`PageInfo`](#chatto-api-v1-PageInfo) | No field description provided. |
 
 
@@ -636,8 +677,12 @@ Accessible room read states in first-seen request order.
 
 ### CreateRoom
 
-Creates a new channel room in a room group. The caller must be allowed to
-create rooms in the target group.
+Creates a channel room. The caller needs room.create in the target
+group and, for a Universal room, server.manage. The creator receives
+direct room.manage and room.invite grants for the new room only.
+Invitations also require membership. A human who can start DMs can
+create a private conversation without a group or creator grants.
+Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/CreateRoom
@@ -651,10 +696,10 @@ Request to create a channel room.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | `string` | Required. Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
+| `name` | `string` | Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. A public room requires a name, and ALREADY_EXISTS reports a public room with an equivalent name. A private room in a group can have an empty or shared name. Leave the name empty for a conversation. Clients show the names of the members instead. |
 | `description` | `string` | Optional room description. |
-| `group_id` | `string` | Required. Room group that should contain the new channel. |
-| `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
+| `group_id` | `string` | Room group that should contain the new channel. Required for a public room. Leave it empty with `private` set to create a conversation. |
+| `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. Requires a public room and server.manage. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
 | `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of the new channel. UNSPECIFIED selects CHAT. |
@@ -675,8 +720,9 @@ Result of creating a room.
 
 ### UpdateRoom
 
-Updates a room's editable metadata. The caller must be allowed to manage
-rooms. Direct-message rooms cannot be universal.
+Updates the selected fields together. The caller needs room.manage
+on the room. Turning Universal on or off also requires server.manage.
+A patch that leaves Universal unchanged needs no extra permission.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/UpdateRoom
@@ -693,14 +739,14 @@ mask stay unchanged.
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room to update. |
-| `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
+| `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. An empty value removes the name of a private room in a group. Conversations cannot have a name. A public room requires a name. CreateRoomRequest.name describes the uniqueness rule. |
 | `description` | `optional string` | New room description, when changing it. Empty clears the description. |
-| `universal` | `optional bool` | New universal membership state, when changing it. Direct-message rooms cannot be universal. |
+| `universal` | `optional bool` | Only public rooms can be Universal. Turning Universal on or off also requires server.manage. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |
 | `threading_mode` | optional [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread. The root starts its author's timer. Zero disables it. Updating this field does not change the root interval. |
-| `show_membership_events` | `optional bool` | Whether clients show join/leave activity in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
+| `show_membership_events` | `optional bool` | Whether clients show invitations, joins and departures in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
 | `format` | optional [`RoomFormat`](#chatto-api-v1-RoomFormat) | New channel format. Selecting an absent value resets to CHAT. |
 
 
@@ -893,8 +939,8 @@ Result of starting or fetching a direct-message room.
 
 ### LeaveRoom
 
-Leaves the room as the current user. Direct-message and universal rooms
-cannot be left.
+Leaves the room as the current user. The server archives a conversation
+when its last member leaves. Direct-message and universal rooms cannot be left.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/LeaveRoom
@@ -1032,7 +1078,11 @@ Batch room member response.
 
 ### AddMember
 
-Adds an account as an explicit channel-room member. room.manage for this
+Adds an account immediately. In a conversation, active human members
+can add other active humans unless room.invite is denied. This takes
+precedence over manager access and names the participant in history.
+Adding a current member does not change their history access.
+For other channel-room adds, room.manage for this
 room or user.manage-accounts overrides the target's missing room.join.
 Bot owners and bot.manage holders may also add bots, but without either
 override the acting human needs effective room.join. The bot's own
@@ -1071,9 +1121,11 @@ Result of adding a user to a room.
 
 ### RemoveMember
 
-Removes an explicit channel-room member. Requires room.manage for this room,
-user.manage-accounts, ownership of the target bot, or bot.manage.
-Removal is allowed after room.join is lost and from archived rooms.
+Removes an explicit channel-room member without a suspension. A human
+member of an active conversation can remove any other member.
+Callers with room.manage for this room, user.manage-accounts, ownership
+of the target bot, or bot.manage for a bot can also remove members
+after room.join is lost and from archived rooms.
 Preserves permission grants. Universal and DM membership cannot be edited.
 
 ```http
@@ -1401,6 +1453,32 @@ Response containing a room timeline window around a specific event.
 | `target_index` | `int32` | Zero-based index of the anchor event within page.events. |
 
 
+<a id="chatto-api-v1-RoomService-MarkServerAsRead"></a>
+
+### MarkServerAsRead
+
+Marks all existing room and thread messages as read for the authenticated
+caller, including messages that become accessible later. This grants no
+access and leaves reaction notifications, invitations, and calls unchanged.
+
+```http
+POST /api/connect/chatto.api.v1.RoomService/MarkServerAsRead
+```
+
+<a id="chatto-api-v1-MarkServerAsReadRequest"></a>
+
+#### Input: MarkServerAsReadRequest
+
+Mark all room and thread messages on this server as read for the caller.
+
+
+<a id="chatto-api-v1-MarkServerAsReadResponse"></a>
+
+#### Result: MarkServerAsReadResponse
+
+No message IDs or activity times are disclosed.
+
+
 <a id="chatto-api-v1-RoomService-MarkRoomAsRead"></a>
 
 ### MarkRoomAsRead
@@ -1427,6 +1505,7 @@ Request to mark a room timeline as read.
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room whose timeline should be marked read. |
 | `up_to_event_id` | `string` | Highest room event ID the current user has read. When set, the event must exist as a root event in the room timeline. Leave empty to mark through the room's current latest root event. |
+| `include_threads` | `bool` | Also mark all existing thread messages as read, including messages the caller gains access to later. This does not grant access. Leave up_to_event_id empty. Timestamps refer to the room timeline. |
 
 
 <a id="chatto-api-v1-MarkRoomAsReadResponse"></a>
@@ -2977,7 +3056,7 @@ Request creation of a bot owned by the human caller or a bot caller's human owne
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `login` | `string` | Bot login. Uses the same username rules as a human account. |
+| `login` | `string` | Bot login. Uses the username format described in UpdateUserProfileRequest. |
 | `display_name` | `string` | Public display name. |
 | `api_key_name` | `optional string` | Optional name for the initial API key. Defaults to "Default key". |
 
@@ -4904,7 +4983,7 @@ to apply or reset. Fields outside the mask stay unchanged.
 | --- | --- | --- |
 | `user_id` | `string` | Required target user ID. Self-updates are allowed. Updating another user requires the applicable account-management or bot-management authority. |
 | `display_name` | `optional string` | New non-empty display name. The server also rejects control and confusing invisible characters. |
-| `login` | `optional string` | New login identifier, when changing it. The server accepts ASCII letters, digits, period, underscore, and hyphen, starting with a letter or digit. |
+| `login` | `optional string` | New login identifier, when changing it. A username consists of blocks of ASCII letters and digits, separated by a single period, underscore, or hyphen. An existing username can stay in use if its format differs. |
 | `bio` | `optional string` | New Markdown biography, when changing it. Empty clears the bio. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: display_name, login, bio. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. |
 
@@ -5505,6 +5584,20 @@ Effective decision for one permission key.
 
 
 
+<a id="chatto-api-v1-PendingInvitee"></a>
+
+### PendingInvitee
+
+A room member can see who is invited and when the invitation expires.
+The invitation itself stays private to the sender and recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `recipient_id` | `string` | Resolve this account through UserService. |
+| `expires_at` | `google.protobuf.Timestamp` | Exclusive deadline, seven days after creation. |
+
+
+
 <a id="chatto-api-v1-RoomInvitation"></a>
 
 ### RoomInvitation
@@ -5521,7 +5614,7 @@ An invitation visible only to its sender and recipient.
 | `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
 | `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
 | `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
-| `include_history` | `optional bool` | Whether a private-room invitation includes conversations from before joining. Absent on servers without this history policy. |
+| `include_history` | `optional bool` | Only the sender receives this field. It records whether the invitation includes earlier conversations in a private room. |
 
 
 
@@ -5747,8 +5840,8 @@ be absent while processing is pending or when the source is unavailable.
 | `width` | `int32` | Image or video width in pixels, when known. |
 | `height` | `int32` | Image or video height in pixels, when known. |
 | `asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for the original asset, when available. |
-| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for a thumbnail image, when available. GIFs routed to video processing use the generated video thumbnail. The URL is absent when that thumbnail is unavailable. |
-| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing metadata for videos and animated GIFs. |
+| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for a thumbnail image, when available. Animated images routed to video processing use the generated video thumbnail. The URL is absent when that thumbnail is unavailable. |
+| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing metadata for videos, animated GIFs, and animated PNGs. |
 | `description` | `optional string` | User-provided description for accessibility and attachment details. Absent when the attachment has no description. |
 
 
@@ -5883,8 +5976,8 @@ Room-scoped binary asset metadata and freshly signed URLs.
 | `width` | `int32` | Media width when known. |
 | `height` | `int32` | Media height when known. |
 | `asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for the original asset bytes. |
-| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed thumbnail image URL, when available. GIFs routed to video processing use the generated video thumbnail without image transform options. Absent when that thumbnail is unavailable. |
-| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing state for videos and animated GIFs. |
+| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed thumbnail image URL, when available. Animated images routed to video processing use the generated video thumbnail without image transform options. Absent when that thumbnail is unavailable. |
+| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing state for videos, animated GIFs, and animated PNGs. |
 
 
 
@@ -5950,13 +6043,13 @@ Current viewer's stored room read state.
 
 ### ThreadReadState
 
-Current viewer's stored thread read state.
+Current viewer's effective thread read state, including room-wide reads.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room ID. |
 | `thread_root_event_id` | `string` | Root message ID. |
-| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Absent when no non-empty marker has been stored. Reading never advances it. |
+| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Last covered message in this thread. Absent if no message is covered. |
 
 
 
@@ -6018,8 +6111,9 @@ Clients should inspect the event oneof to choose the renderer for the event.
 | `event.room_archived` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | The room was archived. |
 | `event.room_unarchived` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | The room was unarchived. |
 | `event.room_threading_mode_changed` | [`RoomTimelineThreadingModeChangedEvent`](#chatto-api-v1-RoomTimelineThreadingModeChangedEvent) | The room's Threading Mode changed. |
-| `event.user_joined_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user joined the room. |
-| `event.user_left_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user left the room. |
+| `event.user_joined_room` | [`RoomTimelineUserJoinedEvent`](#chatto-api-v1-RoomTimelineUserJoinedEvent) | A user joined the room. |
+| `event.user_left_room` | [`RoomTimelineUserLeftEvent`](#chatto-api-v1-RoomTimelineUserLeftEvent) | A user left the room. |
+| `event.room_invitation_created` | [`RoomTimelineInvitationCreatedEvent`](#chatto-api-v1-RoomTimelineInvitationCreatedEvent) | A room member sent an invitation. |
 | `event.call_started` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | A voice call started in the room. |
 | `event.call_ended` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | The voice call ended in the room. |
 
@@ -6039,6 +6133,23 @@ includes maps.
 | Field | Type | Description |
 | --- | --- | --- |
 | `users` | map&lt;`string`, [`User`](#chatto-api-v1-User)&gt; | Users keyed by user ID. |
+
+
+
+<a id="chatto-api-v1-RoomTimelineInvitationCreatedEvent"></a>
+
+### RoomTimelineInvitationCreatedEvent
+
+A member sent an invitation. The event actor is the sender. This historical
+row gives no information about the recipient's response or current status.
+Access follows room history. The membership activity setting controls display.
+This row and the realtime refresh event at creation use the invitation ID
+as their event ID, so access checks must never rely on its secrecy.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the recipient was invited to. |
+| `recipient_id` | `string` | Account that received the invitation. |
 
 
 
@@ -6071,7 +6182,7 @@ window.
 
 ### RoomTimelineRoomEvent
 
-Payload for room lifecycle and membership timeline events.
+Payload for room lifecycle events.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -6089,6 +6200,32 @@ Payload for a room Threading Mode change shown in the room timeline.
 | --- | --- | --- |
 | `room_id` | `string` | Room whose Threading Mode changed. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Newly configured Threading Mode. |
+
+
+
+<a id="chatto-api-v1-RoomTimelineUserJoinedEvent"></a>
+
+### RoomTimelineUserJoinedEvent
+
+The event actor joined the room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the actor joined. |
+| `added_by_user_id` | `optional string` | Set only when a conversation participant added the actor as a peer. Absent for manager-only adds, other joins and older events. |
+
+
+
+<a id="chatto-api-v1-RoomTimelineUserLeftEvent"></a>
+
+### RoomTimelineUserLeftEvent
+
+The event actor left the room or was removed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the actor left. |
+| `removed_by_user_id` | `optional string` | Set only when a conversation participant removed the actor as a peer. Absent for voluntary departures, management or moderation actions and older events. |
 
 
 
@@ -6114,17 +6251,17 @@ Public room metadata returned by room commands.
 | --- | --- | --- |
 | `id` | `string` | Stable room ID. |
 | `kind` | [`RoomKind`](#chatto-api-v1-RoomKind) | Room kind. |
-| `name` | `string` | Room name. Direct-message rooms may have an empty name because clients derive their display label from participants. |
+| `name` | `string` | Conversations have no name. DMs and grouped private rooms can also have no name. Clients then derive the display label from the members. |
 | `description` | `string` | Optional room description. |
 | `archived` | `bool` | True when the room is archived and hidden from active room lists. |
-| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms. |
+| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms and for conversations, which are private rooms without a group. Use `kind` to identify a DM. |
 | `universal` | `bool` | True when a channel grants effective membership to eligible server members. |
 | `slow_mode_seconds` | `uint32` | Minimum number of seconds a non-exempt member must wait between root message posts. Channel rooms only; zero means slow mode is disabled. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Effective threading policy for this room. Direct-message rooms always report ENABLED. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread, including its root. Zero disables the interval. Absent on servers without independent thread slow mode. |
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
-| `show_membership_events` | `optional bool` | Whether clients show room join/leave activity. Absence on older servers means true. Membership state and event delivery are not affected. |
-| `private` | `bool` | True when a channel requires an invitation or a manager add for access. This value is fixed at creation. |
+| `show_membership_events` | `optional bool` | Whether clients show room invitations, joins and departures. Absence on older servers means true. Membership state and event delivery are not affected. |
+| `private` | `bool` | True when a channel does not permit self-service joins. This value is fixed at creation. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of this channel. Direct-message rooms report UNSPECIFIED. |
 
 
@@ -6154,7 +6291,7 @@ Lightweight room reference for cross-resource rows.
 | --- | --- | --- |
 | `id` | `string` | Stable room ID. |
 | `kind` | [`RoomKind`](#chatto-api-v1-RoomKind) | Room kind. |
-| `name` | `string` | Room name. Direct-message rooms may have an empty name because clients derive their display label from participants. |
+| `name` | `string` | Conversations have no name. DMs and grouped private rooms can also have no name. Clients then derive the display label from the members. |
 
 
 
@@ -6230,7 +6367,7 @@ Viewer-specific state and permission decisions for one room.
 | --- | --- | --- |
 | `is_member` | `bool` | True when the current user is an effective room member. |
 | `has_unread` | `bool` | True when the room has neutral Badge attention for the current user. This state is independent of the user's last-read message cursor. |
-| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Effective room-scoped permission decisions after room state constraints. |
+| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Effective room-scoped permission decisions after room state constraints. room.invite permits direct additions in conversations and invitations in grouped rooms. |
 | `slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest time the current user may create another root message. Absent when slow mode is disabled, expired, or bypassed by moderation permissions. |
 | `invitation` | [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | Pending invitation for this viewer; does not grant access to room content. |
 | `can_rejoin` | `optional bool` | Whether current permissions and room state allow joining without an invitation, even if already a member. Absent on servers that do not report this decision. |
@@ -6249,10 +6386,11 @@ viewer.
 | --- | --- | --- |
 | `room` | [`Room`](#chatto-api-v1-Room) | Public room metadata. |
 | `viewer_state` | [`RoomViewerState`](#chatto-api-v1-RoomViewerState) | State and permission decisions resolved for the current user. |
-| `member_user_ids` | `repeated string` | Complete participant user IDs for a DM, including participants whose accounts were deleted. Clients show those as deleted users. Empty for channel rooms. |
+| `member_user_ids` | `repeated string` | Complete participant user IDs for a DM, including participants whose accounts were deleted. Clients show those as deleted users. For a private channel without a name, up to 10 active member user IDs, so that clients can make a label from them. The IDs are sorted. Present only for members. Empty for other channel rooms. |
 | `has_message_history` | `optional bool` | Whether this DM has an ordinary root message that the viewer can read. Absent for channel rooms. |
-| `last_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary DM message that the viewer can read, including thread replies. Interaction-only access includes related threads. Edits and retractions do not change this value; historical imports are excluded. Absent for other room kinds or when no ordinary message is readable. Older servers can omit this field. Absence does not prove inactivity. |
-| `last_root_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary DM root message, excluding thread replies. Uses the same visibility, import, and absence rules as last_message_at. |
+| `last_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary message the member can read in a DM or group conversation, including thread replies. Only threads visible in the member's history count. Interaction-only access limits this to related threads. Edits, retractions and historical imports do not change the time. Absent for other rooms, nonmembers or when no ordinary message is readable. Older servers can omit this field. Absence does not prove inactivity. |
+| `last_root_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary root message, excluding thread replies. Uses the same visibility, import, and absence rules as last_message_at. |
+| `member_count` | `optional int32` | Total active members, including the viewer if they are a member. Only members and viewers who can join directly receive the count. A pending invitation alone does not qualify. Deleted DM participants remain in member_user_ids but do not count. Absent for Universal rooms and on older servers. Zero means the room has no active members. |
 
 
 
@@ -6347,6 +6485,7 @@ Self-service decisions for the current viewer. Each action owns its states.
 | `change_username` | [`UsernameChangeAvailability`](#chatto-api-v1-UsernameChangeAvailability) | Changing the username, excluding input-specific exceptions such as case-only edits. |
 | `change_password` | optional [`PasswordChangeAvailability`](#chatto-api-v1-PasswordChangeAvailability) | Setting an initial password or changing an existing password. Absent on older servers. |
 | `delete_account` | optional [`AccountDeletionAvailability`](#chatto-api-v1-AccountDeletionAvailability) | Starting self-service account deletion. Absent on older servers. |
+| `change_display_name` | optional [`DisplayNameChangeAvailability`](#chatto-api-v1-DisplayNameChangeAvailability) | Changing the display name. Absent on older servers, which allow it. |
 
 
 
@@ -7215,6 +7354,20 @@ commands still check authority and authentication.
 | `ACCOUNT_DELETION_AVAILABILITY_ALLOWED` | `1` | The user can attempt to start account deletion. |
 | `ACCOUNT_DELETION_AVAILABILITY_PERMISSION_DENIED` | `2` | The viewer lacks permission to delete this account. |
 | `ACCOUNT_DELETION_AVAILABILITY_UNSUPPORTED_ACCOUNT` | `3` | This account type does not support self-service deletion. |
+
+
+<a id="chatto-api-v1-DisplayNameChangeAvailability"></a>
+
+### DisplayNameChangeAvailability
+
+State of changing the display name. Only ALLOWED enables the action;
+commands still validate the name. Operators can still change a managed name.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED` | `1` | The user can change the display name. |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED` | `2` | A linked provider manages the display name. |
 
 
 <a id="chatto-api-v1-PasswordChangeAvailability"></a>

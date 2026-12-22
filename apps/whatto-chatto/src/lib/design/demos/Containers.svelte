@@ -1,6 +1,5 @@
 <script lang="ts">
-  // The containers: a panel for durable content, nested rows, tiles, and the
-  // placeholder for an empty collection.
+  // Panels with nested rows, an empty state and summary cards.
   import EmptyState from '$chatto/ui/EmptyState.svelte';
   import Panel from '$chatto/ui/Panel.svelte';
   import StatCard from '$chatto/ui/StatCard.svelte';

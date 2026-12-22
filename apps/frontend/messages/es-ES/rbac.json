@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Pertenecer a una sala no concede permisos sobre los mensajes.",
-        "join": "Añadir la cuenta a #{room}",
-        "leave": "Quitar la cuenta de #{room}",
+        "join": "Añadir la cuenta a {room}",
+        "leave": "Quitar la cuenta de {room}",
         "unavailable": "No puedes cambiar esta pertenencia.",
         "universal_joined": "#{room} es universal. room.join añade esta cuenta automáticamente.",
         "universal_not_joined": "#{room} es universal. Permite room.join para añadir esta cuenta automáticamente.",
         "universal_help": "En una sala universal, room.join controla la membresía. Para quitar una cuenta, borra room.join donde esté concedido o suspende la cuenta en esa sala.",
         "confirm_immediate": "Confirma para aplicar este cambio de pertenencia de inmediato. Los permisos configurados no cambiarán."
       },
-      "loading": "Cargando permisos...",
       "no_data": "No hay datos disponibles.",
       "no_roles": "No hay roles aplicables en este ámbito.",
       "permission": "Permiso",
-      "state": "Estado",
-      "decided_by": "Decidido por",
       "granted": "Concedido",
       "denied": "Denegado",
       "no_decision": "Sin decisión",
-      "no_role_decided": "Ningún rol decidido",
-      "hide_trace": "Ocultar rastro",
-      "show_trace": "Mostrar seguimiento",
-      "trace_one": "Seguimiento de resolución (1 entrada)",
-      "trace_many": "Seguimiento de resolución (entradas {count})",
       "allow": "permitir",
       "deny": "negar",
-      "winning_decision": "(decisión ganadora)",
       "included_by": "Incluido en {permission}",
       "level_server": "Servidor",
       "level_group": "Grupo",
       "level_room": "Habitación",
       "level_dm": "DM",
-      "empty_category": "No hay permisos en esta categoría",
       "filter_label": "Filtrar permisos",
       "filter_placeholder": "Filtrar permisos...",
       "no_filter_matches": "Ningún permiso coincide con este filtro.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Permisos del servidor",
-          "description": "Las capacidades a nivel de servidor se mantienen bajo la clave de categoría heredada por compatibilidad"
-        },
-        "room": {
-          "title": "Permisos de Sala",
-          "description": "Valores predeterminados del servidor para descubrir y unirse a salas, además de crear salas. Agregar denegaciones de sala/grupo por restricciones locales"
-        },
-        "message": {
-          "title": "Permisos de mensajes",
-          "description": "Valores predeterminados del servidor para publicaciones, hilos, reacciones, ecos y moderación de mensajes. Las denegaciones de sala/grupo crean excepciones locales"
-        },
-        "member": {
-          "title": "Permisos de miembros",
-          "description": "Controlar quién puede invitar y eliminar miembros del servidor"
-        },
-        "role": {
-          "title": "Permisos de rol",
-          "description": "Controla quién puede editar roles, asignar roles y administrar ajustes preestablecidos de permisos"
-        },
-        "admin": {
-          "title": "Permisos de administrador",
-          "description": "Controlar el acceso a vistas administrativas y diagnósticos de todo el servidor"
-        },
-        "dm": {
-          "title": "Permisos DM",
-          "description": "Controlar el acceso a los puntos de entrada de mensajería directa"
-        },
-        "user": {
-          "title": "Permisos de Usuario",
-          "description": "Controlar cuentas de usuario y operaciones de permisos por usuario"
+          "title": "Permisos del servidor"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Permite a una cuenta enviar audio del micrófono en las llamadas. Sin él, la cuenta puede seguir escuchando.",
       "call_camera": "Permite a una cuenta enviar vídeo de la cámara en las llamadas.",
       "call_screenshare": "Permite a una cuenta compartir una pantalla, ventana, pestaña o aplicación en las llamadas, con su audio. No permite el audio del micrófono; para eso necesita call.voice.",
-      "room_invite": "Invitar a miembros del servidor a salas a las que te has unido."
+      "room_invite": "Invita a personas a las salas a las que perteneces o añádelas a tus conversaciones."
     }
   }
 }

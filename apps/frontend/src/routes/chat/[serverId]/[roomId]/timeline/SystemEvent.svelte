@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
+  import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
+  import { accountNameToken } from '@chatto/client/timeline/accountName';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import {
     TimelineEventKind,
@@ -26,6 +29,8 @@
     onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
   } = $props();
 
+  const wording = useRoomWording();
+
   type Subject = {
     id: string;
     name: string;
@@ -46,19 +51,30 @@
   });
 
   const eventKind = $derived(timelineEventKind(event.event));
+  const recipient = $derived(
+    event.event.kind === TimelineEventKind.RoomInvitationCreated ? event.event.recipient : null
+  );
+  const added = $derived(event.event.kind === TimelineEventKind.UserJoinedRoom);
+  const changedBy = $derived(
+    event.event.kind === TimelineEventKind.UserJoinedRoom
+      ? event.event.addedBy
+      : event.event.kind === TimelineEventKind.UserLeftRoom
+        ? event.event.removedBy
+        : undefined
+  );
 
   const action = $derived.by(() => {
     switch (eventKind) {
       case TimelineEventKind.UserJoinedRoom:
-        return m('room.system_events.joined_count', { count: 1 });
+        return wording.membership('join');
       case TimelineEventKind.UserLeftRoom:
-        return m('room.system_events.left_count', { count: 1 });
+        return wording.membership('leave');
       case TimelineEventKind.RoomArchived:
-        return m('room.system_events.archived');
+        return wording.archived;
       case TimelineEventKind.RoomUnarchived:
-        return m('room.system_events.unarchived');
+        return wording.unarchived;
       case TimelineEventKind.CallStarted:
-        return m('room.system_events.call_started');
+        return wording.callStarted;
       case TimelineEventKind.RoomThreadingModeChanged:
         return event.event.kind === TimelineEventKind.RoomThreadingModeChanged
           ? m('room.system_events.threading_mode_changed', {
@@ -89,6 +105,51 @@
       <span class="iconify icon-[uil--phone-slash] text-base" aria-hidden="true"></span>
     </div>
     <span class="text-sm text-muted">{m('room.system_events.call_ended')}</span>
+  </div>
+{:else if recipient && !recipient.deleted && subject.user}
+  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
+    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
+      <span class="iconify icon-[uil--user-plus] text-base" aria-hidden="true"></span>
+    </div>
+    <span class="text-sm text-muted">
+      <AccountNameTokens
+        text={wording.invitation(accountNameToken(0), accountNameToken(1))}
+        accounts={[
+          { name: subject.name, identity: subject.user },
+          { name: displayName(recipient), identity: recipient }
+        ]}
+      />
+    </span>
+  </div>
+{:else if changedBy !== undefined && (added || subject.user)}
+  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
+    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
+      <span
+        class={['iconify text-base', added ? 'icon-[uil--user-plus]' : 'icon-[uil--user-minus]']}
+        aria-hidden="true"
+      ></span>
+    </div>
+    <span class="text-sm text-muted">
+      <AccountNameTokens
+        text={added
+          ? m('room.system_events.added_member', {
+              sender: accountNameToken(0),
+              member: accountNameToken(1)
+            })
+          : m('room.system_events.removed_member', {
+              remover: accountNameToken(0),
+              member: accountNameToken(1)
+            })}
+        accounts={[
+          {
+            name:
+              changedBy && !changedBy.deleted ? displayName(changedBy) : m('common.unknown_user'),
+            identity: changedBy
+          },
+          { name: subject.name, identity: subject.user }
+        ]}
+      />
+    </span>
   </div>
 {:else if action && !isDeletedJoinLeave}
   <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>

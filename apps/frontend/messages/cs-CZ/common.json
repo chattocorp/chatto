@@ -52,8 +52,7 @@
       "username_min": "Musí mít alespoň 2 znaky",
       "username_max": "Musí mít maximálně {max} znaků",
       "username_charset": "Pouze písmena, čísla, tečky, pomlčky, podtržítka",
-      "username_end_alphanumeric": "Musí končit písmenem nebo číslem",
-      "username_no_consecutive_periods": "Nejsou povolena žádná po sobě jdoucí období",
+      "username_format": "Začátek i konec musí být písmeno nebo číslice. Skupiny odděluje jedna tečka, jedno podtržítko nebo jedna pomlčka.",
       "passwords_match": "Hesla se neshodují",
       "fix_errors": "Opravte prosím výše uvedené chyby"
     },
@@ -72,6 +71,12 @@
     "clear": "Jasný",
     "unknown": "Neznámý",
     "deleted_user": "[smazaný uživatel]",
+    "group_conversation": "Skupinová konverzace",
+    "members_and_others_count": {
+      "one": "{names} a {count} další",
+      "few": "{names} a {count} další",
+      "other": "{names} a {count} dalších"
+    },
     "got_it": "Rozumím",
     "saved": "Uloženo!",
     "rooms": "Pokoje",

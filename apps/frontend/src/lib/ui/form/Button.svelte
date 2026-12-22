@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
 
   let {
+    element = $bindable(),
     type = 'button',
     variant = 'action',
     size = 'md',
@@ -17,9 +18,12 @@
     onclick,
     label,
     describedBy,
+    menuExpanded,
     title,
     children
   }: {
+    /** The rendered control, for callers that manage focus. */
+    element?: HTMLButtonElement | HTMLAnchorElement;
     type?: 'button' | 'submit' | 'reset';
     /**
      * `danger-ghost` rests like a quiet ghost button and turns danger on hover,
@@ -55,6 +59,8 @@
     label?: string;
     /** IDs of elements that describe this action. */
     describedBy?: string;
+    /** Set only on a button that opens a menu. Reports whether the menu is open. */
+    menuExpanded?: boolean;
     /** Optional native hover hint. */
     title?: string;
     children: Snippet;
@@ -109,6 +115,7 @@
 {#if href}
   <!-- eslint-disable svelte/no-navigation-without-resolve -- href is a prop; callers pass resolved app paths or external URLs -->
   <a
+    bind:this={element}
     {href}
     {download}
     target={opensInNewTab ? '_blank' : undefined}
@@ -141,10 +148,13 @@
   <!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
   <button
+    bind:this={element}
     {type}
     {form}
     onclick={handleClick}
     disabled={disabled || loading}
+    aria-haspopup={menuExpanded === undefined ? undefined : 'menu'}
+    aria-expanded={menuExpanded}
     aria-busy={loading || undefined}
     aria-label={label}
     aria-describedby={describedBy}

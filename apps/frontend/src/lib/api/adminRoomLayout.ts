@@ -6,6 +6,7 @@ import {
   type AdminRoomLayoutItem as APIAdminRoomLayoutItem
 } from '@chatto/api-types/admin/v1/room_layout_pb';
 import type { DirectorySidebarLink } from '@chatto/client/api/roomDirectory';
+import { isConversationRoom } from '@chatto/client/api/roomDirectory';
 import { RoomKind, type Room } from '@chatto/api-types/api/v1/rooms_pb';
 import {
   normalizeRoomThreadingMode,
@@ -20,6 +21,7 @@ export type AdminRoomInfo = {
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  isConversation?: boolean;
   slowModeSeconds: number;
   threadSlowModeSeconds?: number;
   threadingMode: RoomThreadingMode;
@@ -138,11 +140,6 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return true;
     },
 
-    async reorderRoomGroups(orderedGroupIds: string[]): Promise<AdminRoomGroup[]> {
-      const response = await layout.reorderRoomGroups({ orderedGroupIds });
-      return response.groups.map(mapAdminRoomLayoutGroup);
-    },
-
     async moveRoomGroup(input: {
       groupId: string;
       beforeGroupId?: string;
@@ -154,32 +151,21 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return response.groups.map(mapAdminRoomLayoutGroup);
     },
 
-    async moveRoomToGroup(input: { roomId: string; groupId: string }): Promise<void> {
-      await layout.moveRoomToGroup(input);
-    },
-
-    async reorderSidebarItemsInGroup(input: {
-      groupId: string;
-      items: AdminRoomLayoutItemMutationInput[];
-    }): Promise<AdminRoomGroup | null> {
-      const response = await layout.reorderSidebarItemsInGroup({
-        groupId: input.groupId,
-        items: input.items.map(adminRoomLayoutItemInput)
-      });
-      return response.group ? mapAdminRoomLayoutGroup(response.group) : null;
-    },
-
+    /** The returned admin snapshot can include rows outside the viewer’s directory. Discard it. */
     async moveSidebarItem(input: {
       item: AdminRoomLayoutItemMutationInput;
       groupId: string;
       before?: AdminRoomLayoutItemMutationInput;
-    }): Promise<AdminRoomGroup | null> {
-      const response = await layout.moveSidebarItem({
-        item: adminRoomLayoutItemInput(input.item),
-        groupId: input.groupId,
-        before: input.before ? adminRoomLayoutItemInput(input.before) : undefined
-      });
-      return response.group ? mapAdminRoomLayoutGroup(response.group) : null;
+    }): Promise<void> {
+      // A reopened Layout tab waits for this queue to finish. Bound each write.
+      await layout.moveSidebarItem(
+        {
+          item: adminRoomLayoutItemInput(input.item),
+          groupId: input.groupId,
+          before: input.before ? adminRoomLayoutItemInput(input.before) : undefined
+        },
+        { timeoutMs: 10_000 }
+      );
     },
 
     async createSidebarLink(input: {
@@ -206,10 +192,6 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
     async deleteSidebarLink(linkId: string): Promise<boolean> {
       await layout.deleteSidebarLink({ linkId });
       return true;
-    },
-
-    async moveSidebarLinkToGroup(input: { linkId: string; groupId: string }): Promise<void> {
-      await layout.moveSidebarLinkToGroup(input);
     }
   };
 }
@@ -257,6 +239,7 @@ function mapAdminRoom(room: Room): AdminRoomInfo {
     archived: room.archived ?? false,
     isUniversal: room.universal ?? false,
     isPrivate: room.private,
+    isConversation: isConversationRoom(room),
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(RoomKind.CHANNEL, room.threadingMode),

@@ -4,7 +4,7 @@
   import BottomSheet from './BottomSheet.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/BottomSheet',
+    title: 'UI/Overlays/BottomSheet',
     component: BottomSheet,
     tags: ['autodocs'],
     parameters: {

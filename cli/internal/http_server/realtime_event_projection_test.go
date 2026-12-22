@@ -17,6 +17,21 @@ import (
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
 )
 
+func TestRoomInvitationEventOmitsHistory(t *testing.T) {
+	want := &realtimev1.RoomInvitationCreatedEvent{RoomId: "room", InvitationId: "invite"}
+	for _, include := range []bool{false, true} {
+		source := &evtv1.Event{ActorId: "sender", Event: &evtv1.Event_RoomInvitationCreated{
+			RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{
+				RoomId: "room", InvitationId: "invite", RecipientId: "recipient", IncludeHistory: include,
+			},
+		}}
+		got := projectRealtimeEvent("recipient", source).GetRoomInvitationCreated()
+		if !proto.Equal(want, got) {
+			t.Fatalf("unexpected public invitation event: %v", got)
+		}
+	}
+}
+
 func TestMembershipEventsVisibilityPublicMapping(t *testing.T) {
 	for _, show := range []bool{false, true} {
 		source := &evtv1.Event{Event: &evtv1.Event_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &evtv1.RoomMembershipEventsVisibilityChangedEvent{RoomId: "room", ShowMembershipEvents: show}}}
@@ -448,6 +463,7 @@ func TestRealtimeEventCatalogueIsDedicatedAndExhaustivelyMapped(t *testing.T) {
 		"room_read_state_changed":            "room_read_state_changed",
 	}
 	evtSourceNames := map[string]string{
+		"pending_invitees_changed":   "room_invitation_created",
 		"role_created":               "rbac_role_created",
 		"role_updated":               "rbac_role_display_name_changed",
 		"role_deleted":               "rbac_role_deleted",
@@ -484,6 +500,14 @@ func TestRealtimeEventCatalogueIsDedicatedAndExhaustivelyMapped(t *testing.T) {
 			var event evtv1.Event
 			if err := proto.Unmarshal(wire, &event); err != nil {
 				t.Fatalf("unmarshal %s: %v", canonicalField.FullName(), err)
+			}
+			switch publicField.Name() {
+			case "room_invitation_created":
+				event.ActorId = "viewer"
+			case "room_invitation_accepted":
+				event.GetRoomInvitationAccepted().RecipientId = "viewer"
+			case "room_invitation_declined":
+				event.GetRoomInvitationDeclined().RecipientId = "viewer"
 			}
 			if publicField.Name() == "role_permissions_changed" {
 				event.GetRbacPermissionGranted().Subject = &evtv1.RbacPermissionSubject{Kind: evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, Id: "helpers"}
@@ -574,4 +598,26 @@ func TestRealtimeSessionTerminationUsesCloseFrame(t *testing.T) {
 
 func containsBytes(value, target []byte) bool {
 	return bytes.Contains(value, target)
+}
+
+func TestPendingInviteesChangedRedaction(t *testing.T) {
+	for _, source := range []*evtv1.Event{
+		{ActorId: "sender", Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: "room", InvitationId: "invite", RecipientId: "recipient", IncludeHistory: true}}},
+		{ActorId: "recipient", Event: &evtv1.Event_RoomInvitationAccepted{RoomInvitationAccepted: &evtv1.RoomInvitationAcceptedEvent{RoomId: "room", InvitationId: "invite", RecipientId: "recipient", SenderId: "sender"}}},
+		{ActorId: "recipient", Event: &evtv1.Event_RoomInvitationDeclined{RoomInvitationDeclined: &evtv1.RoomInvitationDeclinedEvent{RoomId: "room", InvitationId: "invite", RecipientId: "recipient", SenderId: "sender"}}},
+	} {
+		source.Id = "event"
+		original := proto.Clone(source)
+		got := projectRealtimeEvent("member", source)
+		want := &realtimev1.RealtimeEvent{Id: "event", Event: &realtimev1.RealtimeEvent_PendingInviteesChanged{PendingInviteesChanged: &realtimev1.PendingInviteesChangedEvent{RoomId: "room"}}}
+		if !proto.Equal(got, want) || !proto.Equal(original, source) {
+			t.Fatal("unexpected member mapping or shared envelope mutation")
+		}
+		for _, viewer := range []string{"sender", "recipient"} {
+			private := projectRealtimeEvent(viewer, source)
+			if private.GetActorId() != source.ActorId || private.GetRoomInvitationCreated().GetInvitationId()+private.GetRoomInvitationAccepted().GetInvitationId()+private.GetRoomInvitationDeclined().GetInvitationId() != "invite" {
+				t.Fatal("participant lost invitation details")
+			}
+		}
+	}
 }

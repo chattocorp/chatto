@@ -4,7 +4,7 @@
   import AppHeader from './AppHeader.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Frame',
+    title: 'UI/Layout/Frame',
     component: Frame,
     tags: ['autodocs']
   });

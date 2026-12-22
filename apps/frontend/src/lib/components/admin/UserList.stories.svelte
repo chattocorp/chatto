@@ -3,7 +3,7 @@
   import UserList from './UserList.svelte';
 
   const { Story } = defineMeta({
-    title: 'Admin/UserList',
+    title: 'Features/Admin/UserList',
     component: UserList,
     tags: ['autodocs']
   });

@@ -192,6 +192,10 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
           include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
           exclude: ['src/lib/server/**'],
           setupFiles: ['./vitest-setup-client.ts'],
+          // Some components load modules on demand. The default of 1 second is
+          // too short when the full suite runs in parallel. Keep this below the
+          // test timeout, so a failed wait still reports its own error.
+          expect: { poll: { timeout: 10_000 } },
           deps: {
             optimizer: {
               web: {

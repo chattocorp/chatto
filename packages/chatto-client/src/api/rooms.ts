@@ -1,4 +1,5 @@
 import { updateMask } from './updateMask.js';
+import { isConversationRoom } from './roomDirectory.js';
 import { Code, ConnectError, createChattoClient, type ConnectAPIConfig } from './connect.js';
 import { Timestamp } from '@bufbuild/protobuf';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
@@ -33,6 +34,8 @@ export type PublicRoom = {
   universal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /** True for a private channel outside a room group. */
+  isConversation?: boolean;
   slowModeSeconds: number;
   /** Undefined on servers with a shared channel cooldown. Zero means Off. */
   threadSlowModeSeconds?: number;
@@ -79,6 +82,7 @@ function publicRoom(room: Room | undefined): PublicRoom | null {
     groupId: room.groupId,
     universal: room.universal,
     isPrivate: room.private,
+    isConversation: isConversationRoom(room),
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(room.kind, room.threadingMode),
@@ -122,17 +126,28 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
   const rooms = createChattoClient(RoomService, config);
 
   return {
-    /** Create a channel. Private creation checks server support before sending the write. */
+    /**
+     * Create a channel. Private creation checks server support before sending
+     * the write. Without a `groupId`, the room must be private: it is then a
+     * conversation (ADR-134). Pass an empty name for a conversation.
+     */
     async createRoom(input: {
       name: string;
       description?: string | null;
-      groupId: string;
+      /** The room group of the new room. Omit it for a conversation. */
+      groupId?: string;
       universal?: boolean;
       /** Require explicit membership and add the caller as the first member. */
       private?: boolean;
       threadingMode?: RoomThreadingMode;
       format?: RoomFormat;
     }): Promise<PublicRoom | null> {
+      if (!input.groupId && !input.private) {
+        throw new ConnectError('A public room requires a room group.', Code.InvalidArgument);
+      }
+      if (!input.groupId && normalizeRoomName(input.name)) {
+        throw new ConnectError('Conversations cannot have a name.', Code.InvalidArgument);
+      }
       if (input.private) {
         const { version } = await getPublicServerInfo(config.baseUrl);
         const support = privateRoomCreationSupport(version);
@@ -154,7 +169,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
         const response = await rooms.createRoom({
           name: input.name,
           description: input.description ?? '',
-          groupId: input.groupId,
+          groupId: input.groupId ?? '',
           universal: input.universal ?? false,
           private: input.private ?? false,
           threadingMode: input.threadingMode,
@@ -237,6 +252,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       return true;
     },
 
+    /** Add a member immediately. Conversation members can add other people. */
     async addMember(input: {
       roomId: string;
       userId: string;
@@ -246,6 +262,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       return response.member ? mapDirectoryMember(response.member) : null;
     },
 
+    /** Remove a member without a suspension. Human conversation members can remove each other. */
     async removeMember(input: { roomId: string; userId: string }): Promise<boolean> {
       const response = await rooms.removeMember(input);
       return response.removed;

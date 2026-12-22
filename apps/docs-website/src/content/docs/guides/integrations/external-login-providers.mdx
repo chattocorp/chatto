@@ -111,12 +111,14 @@ CHATTO_AUTH_PROVIDERS_1_CLIENT_ID=...
 CHATTO_AUTH_PROVIDERS_1_CLIENT_SECRET=<generate-me>
 ```
 
-Indexes start at `0` and must not have gaps. Fields are `ID`, `TYPE`, `LABEL`,
-`CLIENT_ID`, `CLIENT_SECRET`, `TOKEN_ENDPOINT_AUTH_METHOD`, `ISSUER_URL`,
-`SCOPES` (comma-separated), `REQUEST_EMAIL`, and `AUTO_PROVISION`.
+Indexes start at `0` and must have no gaps. See the
+[supported provider fields](/reference/environment-variables/#authentication).
 
-If you set any `CHATTO_AUTH_PROVIDERS_<index>_*` variable, Chatto ignores the
-providers in `chatto.toml`. Chatto also accepts the older
+If you set a known provider field in the environment, Chatto replaces the
+provider list in `chatto.toml`. Chatto warns about unknown fields and ignores
+them. An index with only unknown fields does not count.
+
+Chatto also accepts the older
 `CHATTO_AUTH_OIDC_ENABLED`, `_ISSUER_URL`, `_CLIENT_ID`, `_CLIENT_SECRET`, and
 `_LABEL` variables. They create one `oidc` provider with `id = "oidc"`. Do not
 use them together with counted variables.
@@ -172,12 +174,17 @@ auto_provision = true
   the link. Members can see linked handles on profile cards and full profiles.
   For profile lookups, the server contacts the identity directory and handle
   domain when it has no cached result.
-- With `manage_usernames = true`, new accounts use the handle as their
-  username. A handle that exceeds the server’s username limit cannot be used
-  to create an account this way. The default limit is 64 characters. Set
+- With `manage_usernames = true`, new accounts get a username from the handle.
+  Chatto applies the [managed username rules](#manage-usernames-and-account-links), so `xn--` in
+  a handle becomes `xn-` in the username. A result longer than the server's
+  username limit prevents account creation. The default limit is 64 characters. Set
   `core.accounts.max_login_length` to a value from 2 to 254 to change it.
 - New accounts get the display name and avatar of the person's public profile
   record (`app.bsky.actor.profile`), when they have one.
+- With `manage_display_names = true`, the profile display name, or the handle
+  when it is empty, becomes the display name and users cannot edit it. Add
+  `update_display_names = true` to apply profile changes at each sign-in. See
+  [Manage display names](#manage-display-names).
 
 During sign-in, the Chatto server contacts the handle's domain, the PLC
 directory (`plc.directory`) for most accounts, and the user's AT Protocol
@@ -265,8 +272,12 @@ username_claim = "preferred_username"
 
 `manage_usernames` defaults to `false`. When enabled, Chatto assigns the username
 at account creation. Users still confirm account creation and can edit their
-display name. Chatto trims spaces, converts the username to lowercase, and
-checks its format. The source depends on the provider:
+display name. Chatto trims spaces around the username and converts it to
+lowercase. For runs of periods, underscores or hyphens, it keeps only the
+first separator in each run. It removes separators from both ends.
+For example, `_foo__bar_` becomes `foo_bar`. The result must follow the
+[username format](/reference/connectrpc-api/users/#updateuserprofile).
+The source depends on the provider:
 
 | Provider | Username source |
 | --- | --- |
@@ -292,11 +303,14 @@ invalid, or reserved names prevent account creation; correct the provider claim.
 Existing usernames stay unchanged by default. Set `update_usernames = true` to
 update them at subsequent sign-ins. This requires `manage_usernames = true`.
 An existing numeric suffix stays unchanged while it matches the provider name.
+A username assigned under earlier separator rules stays unchanged while the
+provider supplies the same name.
 If synchronization fails, the existing name stays and sign-in continues. The
 server logs a synchronization warning without the username.
 
 Users cannot edit their username while any linked provider manages usernames.
-Display names remain editable. If multiple providers synchronize usernames,
+Display names remain editable, unless you also enable
+[managed display names](#manage-display-names). If multiple providers synchronize usernames,
 the provider used at sign-in determines the name. Configure those providers
 consistently to avoid repeated renames.
 
@@ -308,6 +322,49 @@ configuration or disabling `manage_usernames` also removes its edit restriction.
 
 For old OIDC links that contain only an identity hash, Chatto applies configured
 OIDC restrictions until the next verified OIDC sign-in identifies the provider.
+
+## Manage display names
+
+To let a provider set the display names of its users, for example on a server
+where members sign in only with their Bluesky identity:
+
+```toml
+[[auth.providers]]
+# ...
+manage_display_names = true
+update_display_names = true
+```
+
+`manage_display_names` defaults to `false`. When enabled, Chatto sets the
+display name at account creation from the provider, and users cannot edit it
+while the provider is linked. Operators can still change it. Chatto removes
+a trailing email address in angle brackets or parentheses. For example,
+`Foo Bar <foo@bar.com>` becomes `Foo Bar`. If an email address remains,
+Chatto tries the next source. The source depends on the provider.
+
+| Provider | Display name source |
+| --- | --- |
+| OIDC | `name` claim, else `preferred_username` |
+| GitHub | Profile name, else account login |
+| GitLab | Profile name, else account username |
+| Discord | Global display name, else account username |
+| Google | Profile name |
+| AT Protocol | Profile display name, else handle |
+
+Chatto removes surrounding spaces and shortens a name longer than 32
+characters. If the provider supplies no valid name, a new account uses its
+username as the display name.
+
+Existing display names stay unchanged by default. Set
+`update_display_names = true` to update them at each sign-in. This requires
+`manage_display_names = true`. If the provider supplies no valid name, the
+current name stays. If Chatto cannot read the AT Protocol profile, it keeps
+the current name. The same applies if the OIDC ID token has no `name` and
+the UserInfo request fails.
+
+The display-name and username options are independent. Unlinking the provider,
+removing it from the configuration, or disabling `manage_display_names` restores
+local display-name editing.
 
 ## Restrict who can sign in
 

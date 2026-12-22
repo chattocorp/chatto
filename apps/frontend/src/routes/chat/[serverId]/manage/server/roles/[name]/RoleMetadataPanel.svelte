@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Role } from '$lib/components/rbac';
   import { untrack } from 'svelte';
-  import { Panel } from '$lib/ui';
+  import { DetailItem, DetailList, Panel } from '$lib/ui';
   import { Button, Checkbox, TextArea, TextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
 
@@ -80,9 +80,7 @@
             </span>
           </div>
           <div class="min-w-0 space-y-2">
-            <h3
-              class="text-2xl font-semibold tracking-tight break-words text-text-top @min-[24rem]/role:text-3xl"
-            >
+            <h3 class="title-page">
               {role.displayName}
             </h3>
             {#if role.description}
@@ -91,19 +89,17 @@
           </div>
         </div>
         <div class="space-y-3">
-          <dl class="space-y-1">
-            <dt class="text-sm text-muted">{m('rbac.role_form.name')}</dt>
-            <dd><code class="break-all">{role.name}</code></dd>
-          </dl>
+          <DetailList>
+            <DetailItem label={m('rbac.role_form.name')} mono>{role.name}</DetailItem>
+          </DetailList>
           <p class="text-sm text-muted">{m('admin.permissions.system_metadata_locked')}</p>
         </div>
       </div>
     {:else}
       <div class="space-y-2">
-        <dl class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <dt class="text-sm text-muted">{m('rbac.role_form.name')}</dt>
-          <dd><code class="text-sm break-all">{role.name}</code></dd>
-        </dl>
+        <DetailList>
+          <DetailItem label={m('rbac.role_form.name')} mono>{role.name}</DetailItem>
+        </DetailList>
         <p class="flex items-start gap-2 text-sm text-muted">
           <span aria-hidden="true" class="iconify mt-0.5 icon-[uil--lock-alt] shrink-0"></span>
           {m('rbac.role_form.name_locked')}

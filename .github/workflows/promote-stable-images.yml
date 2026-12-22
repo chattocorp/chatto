@@ -1,29 +1,48 @@
 name: Promote Chatto stable images
 
 on:
+  release:
+    types: [published]
+  # Older maintenance tags lack this workflow. workflow_run uses main even
+  # when the publishing CI run used an older branch or retried an old tag.
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main, 'release-[0-9]*']
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
-    inputs:
-      version:
-        description: Exact published Chatto version (for example 0.6.1)
-        type: string
-        required: true
 
 permissions:
   contents: read
   packages: write
 
-concurrency:
-  group: chatto-stable-image-promotion
-  cancel-in-progress: false
-
 jobs:
   promote:
-    if: github.repository == 'chattocorp/chatto' && github.ref == 'refs/heads/main'
+    # CI can fail after publication. Only published releases determine eligibility.
+    # Never use the triggering run's code, artifacts or version as input.
+    if: >-
+      github.repository == 'chattocorp/chatto' &&
+      ((github.event_name == 'release' && github.event.release.prerelease == false &&
+        startsWith(github.event.release.tag_name, 'v')) ||
+       (github.ref == 'refs/heads/main' &&
+        (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+         (github.event_name == 'workflow_run' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          ((github.event.workflow_run.event == 'push' &&
+            startsWith(github.event.workflow_run.head_branch, 'release-')) ||
+           (github.event.workflow_run.event == 'workflow_dispatch' &&
+            github.event.workflow_run.head_branch == 'main'))))))
+    concurrency:
+      group: chatto-stable-image-promotion
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
+          # Release events point at a tag. Always run the current policy from main.
+          ref: main
           persist-credentials: false
 
       - name: Log in to GitHub Container Registry
@@ -33,10 +52,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Promote the selected version
+      - name: Promote the highest patch of the eligible release line
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_VERSION: ${{ inputs.version }}
           PUBLISH: 'true'
-        run: bash tools/release/promote-stable-images.sh "$RELEASE_VERSION"
+        run: bash tools/release/promote-stable-images.sh

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { conversationLeavePrompt, usesMemberNames } from '$lib/render/roomWording';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { LeaveRoomModalState } from '$lib/modal';
@@ -19,10 +20,10 @@
   } = $props();
 
   let leaving = $state(false);
-  const canRejoin = $derived(
+  const room = $derived(
     serverRegistry
       .tryGetStore(modal.serverId)
-      ?.roomList.rooms.find((room) => room.id === modal.roomId)?.viewerCanRejoin
+      ?.roomList.rooms.find((room) => room.id === modal.roomId)
   );
 
   async function leaveRoom() {
@@ -31,7 +32,7 @@
       const api = serverConnectionManager.getClient(modal.serverId).getAPI(createRoomCommandAPI);
       await api.leaveRoom(modal.roomId);
     } catch (error) {
-      toast.error(m('room.leave.failed'));
+      toast.error(m(room?.isConversation ? 'room.conversation.leave_failed' : 'room.leave.failed'));
       console.error('Error leaving room:', error);
       onclose();
       return;
@@ -45,21 +46,27 @@
 </script>
 
 <ConfirmDialog
-  title={m('room.leave.title')}
-  actionLabel={m('room.leave.action')}
+  title={m(room?.isConversation ? 'room.conversation.leave' : 'room.leave.title')}
+  actionLabel={m(room?.isConversation ? 'room.conversation.leave' : 'room.leave.action')}
   actionIcon="iconify icon-[uil--sign-out-alt] rtl:-scale-x-100"
   loading={leaving}
   onconfirm={leaveRoom}
   {onclose}
 >
-  <p>{m('room.leave.prompt', { room: modal.roomName })}</p>
+  <p>
+    {room?.isConversation
+      ? conversationLeavePrompt(modal.roomName, usesMemberNames(room, modal.roomName))
+      : m('room.leave.prompt', { room: modal.roomName })}
+  </p>
   <p class="mt-2">
     {m(
-      canRejoin === undefined
-        ? 'room.leave.rejoin_unknown'
-        : canRejoin
-          ? 'room.leave.join_later'
-          : 'room.leave.need_invite'
+      room?.isConversation
+        ? 'room.leave.conversation'
+        : room?.viewerCanRejoin === undefined
+          ? 'room.leave.rejoin_unknown'
+          : room.viewerCanRejoin
+            ? 'room.leave.join_later'
+            : 'room.leave.need_invite'
     )}
   </p>
 </ConfirmDialog>

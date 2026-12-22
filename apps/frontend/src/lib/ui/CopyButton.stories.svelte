@@ -4,7 +4,7 @@
   import ToastContainer from './toast/ToastContainer.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/CopyButton',
+    title: 'UI/Actions/CopyButton',
     component: CopyButton,
     tags: ['autodocs']
   });

@@ -4,7 +4,11 @@
   import PreviewToolbar from './PreviewToolbar.svelte';
   import AttachmentActions from './AttachmentActions.svelte';
 
-  const { Story } = defineMeta({ title: 'UI/Attachment actions', component: AttachmentActions });
+  const { Story } = defineMeta({
+    title: 'UI/Media/AttachmentActions',
+    tags: ['autodocs'],
+    component: AttachmentActions
+  });
 </script>
 
 {#snippet viewing()}

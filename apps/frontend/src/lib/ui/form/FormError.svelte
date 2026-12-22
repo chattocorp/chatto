@@ -7,5 +7,5 @@
 </script>
 
 {#if error}
-  <div class="form-error" role="alert">{error}</div>
+  <div class="text-sm text-error" role="alert">{error}</div>
 {/if}

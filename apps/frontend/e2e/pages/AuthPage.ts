@@ -199,19 +199,6 @@ export class AuthPage {
   }
 
   /**
-   * Create a registration completion token via the test endpoint (bypasses code entry).
-   */
-  async createRegistrationTokenViaTestEndpoint(email: string): Promise<string> {
-    const response = await this.page.request.post('/auth/test/create-registration-token', {
-      headers: { 'Content-Type': 'application/json' },
-      data: { email }
-    });
-    expect(response.ok()).toBeTruthy();
-    const data = await response.json();
-    return data.token;
-  }
-
-  /**
    * Create a registration code via the test endpoint (bypasses email delivery).
    */
   async createRegistrationCodeViaTestEndpoint(email: string): Promise<string> {
@@ -238,14 +225,6 @@ export class AuthPage {
   }
 
   /**
-   * Navigate to the registration complete page with a token.
-   */
-  async gotoRegisterComplete(token: string): Promise<void> {
-    await this.page.goto(routes.registerComplete(token));
-    await expect(this.completeRegistrationHeading).toBeVisible();
-  }
-
-  /**
    * Fill the verification code step.
    */
   async fillRegistrationCode(code: string): Promise<void> {
@@ -262,6 +241,13 @@ export class AuthPage {
 
   /** Complete the registration form at its current URL. */
   async completeRegistration(username: string, email: string, password: string): Promise<void> {
+    await this.verifyRegistrationEmail(email);
+    await this.fillRegistrationCompleteForm(username, password, password);
+    await this.submitRegistrationComplete();
+  }
+
+  /** Advance the open registration form to account details using its emailed code. */
+  async verifyRegistrationEmail(email: string): Promise<void> {
     await this.emailInput.fill(email);
     await this.clearCapturedEmails();
     await this.continueButton.click();
@@ -271,9 +257,6 @@ export class AuthPage {
     await this.fillRegistrationCode(code);
     await this.submitCodeButton.click();
     await expect(this.completeRegistrationHeading).toBeVisible();
-
-    await this.fillRegistrationCompleteForm(username, password, password);
-    await this.submitRegistrationComplete();
   }
 
   /**

@@ -3,7 +3,6 @@
     "in_threads": "Konularımda ara",
     "no_threads": "Eşleşen konu yok",
     "title": "Mesajlarda ara",
-    "open": "Mesajlarda ara",
     "in_room": "Bu odada ara",
     "action": "Ara",
     "checking": "Arama kullanılabilirliği kontrol ediliyor...",
@@ -18,9 +17,7 @@
       "placeholder": "Kelimeler, ifadeler veya filtreler..."
     },
     "scope": {
-      "all_rooms": "Tüm odalar",
-      "room": "Oda",
-      "clear": "Tüm odaları ara"
+      "room": "Oda"
     },
     "order": {
       "label": "Sonuç sırası",

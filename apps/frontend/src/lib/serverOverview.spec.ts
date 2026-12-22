@@ -67,7 +67,10 @@ describe('catchUpRooms', () => {
 
   it('keeps at most the limit', () => {
     const rooms = ['a', 'b', 'c'].map((id) => listed(id, { viewerNotificationCount: 1 }));
-    expect(catchUpRooms(rooms, () => false, 2).map((room) => room.id)).toEqual(['a', 'b']);
+    expect(catchUpRooms(rooms, () => false, undefined, 2).map((room) => room.id)).toEqual([
+      'a',
+      'b'
+    ]);
   });
 });
 

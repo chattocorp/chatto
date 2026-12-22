@@ -22,23 +22,27 @@ export type SessionGuard = ReturnType<typeof createSessionGuard>;
  * A snapshot is stale after the component is destroyed, after `invalidate()`,
  * and after the server removes or rechecks its private query data. Account
  * settings use the `'server-session'` fence, which ignores changes to admin
- * data only. A change of server or session remounts the route subtree (see
+ * data only. Use 'privacy-reset' for commands that can continue through an
+ * in-place permission refresh without publishing cached private data.
+ * A change of server or session remounts the route subtree (see
  * {@link ServerScope}), so it destroys the component.
  *
  * Call it while a component initializes.
  */
 export function createSessionGuard(
   scope: ServerScope,
-  fence: 'private-data' | 'server-session' = 'private-data'
+  fence: 'private-data' | 'server-session' | 'privacy-reset' = 'private-data'
 ) {
   let generation = 0;
-  const register =
-    fence === 'server-session'
-      ? registerServerQueryCacheRemovalListener
-      : registerQueryCacheRemovalListener;
-  const unregister = register((serverId) => {
+  const invalidateServer = (serverId: string) => {
     if (serverId === scope.serverId) generation++;
-  });
+  };
+  const unregister =
+    fence === 'private-data'
+      ? registerQueryCacheRemovalListener(invalidateServer)
+      : registerServerQueryCacheRemovalListener((serverId, reason) => {
+          if (reason === 'remove' || fence === 'server-session') invalidateServer(serverId);
+        });
   $effect(() => () => {
     generation++;
     unregister();

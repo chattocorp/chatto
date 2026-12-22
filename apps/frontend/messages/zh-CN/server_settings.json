@@ -18,7 +18,6 @@
     "name_empty": "名称不能为空",
     "name_trim": "名称开头或结尾不能有空格",
     "load_failed": "实例加载失败",
-    "not_found": "未找到服务器",
     "manage_denied": "您没有管理此实例的权限",
     "save_failed": "更改保存失败",
     "saving": "正在保存...",

@@ -52,8 +52,7 @@
       "username_min": "Muss mindestens 2 Zeichen lang sein",
       "username_max": "Darf höchstens {max} Zeichen lang sein",
       "username_charset": "Nur Buchstaben, Zahlen, Punkte, Bindestriche und Unterstriche",
-      "username_end_alphanumeric": "Muss mit einem Buchstaben oder einer Zahl enden",
-      "username_no_consecutive_periods": "Keine aufeinanderfolgenden Punkte erlaubt",
+      "username_format": "Muss mit einem Buchstaben oder einer Ziffer beginnen und enden. Zwischen den Blöcken steht jeweils ein Punkt, Unterstrich oder Bindestrich.",
       "passwords_match": "Passwörter stimmen nicht überein",
       "fix_errors": "Bitte behebe die Fehler oben"
     },
@@ -72,6 +71,11 @@
     "clear": "Leeren",
     "unknown": "Unbekannt",
     "deleted_user": "[gelöschter Benutzer]",
+    "group_conversation": "Gruppenkonversation",
+    "members_and_others_count": {
+      "one": "{names} und {count} weitere Person",
+      "other": "{names} und {count} weitere"
+    },
     "got_it": "Verstanden",
     "saved": "Gespeichert!",
     "rooms": "Räume",

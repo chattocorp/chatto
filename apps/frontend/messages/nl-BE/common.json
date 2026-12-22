@@ -52,8 +52,7 @@
       "username_min": "Moet minimaal 2 tekens lang zijn",
       "username_max": "Mag maximaal {max} tekens lang zijn",
       "username_charset": "Alleen letters, cijfers, punten, streepjes en onderstrepingstekens",
-      "username_end_alphanumeric": "Moet eindigen met een letter of cijfer",
-      "username_no_consecutive_periods": "Geen opeenvolgende perioden toegestaan",
+      "username_format": "Moet beginnen en eindigen met een letter of cijfer. Scheid groepen met één punt, onderstrepingsteken of koppelteken.",
       "passwords_match": "Wachtwoorden komen niet overeen",
       "fix_errors": "Los de bovenstaande fouten op"
     },
@@ -72,6 +71,11 @@
     "clear": "Duidelijk",
     "unknown": "Onbekend",
     "deleted_user": "[verwijderde gebruiker]",
+    "group_conversation": "Groepsgesprek",
+    "members_and_others_count": {
+      "one": "{names} en {count} andere",
+      "other": "{names} en {count} anderen"
+    },
     "got_it": "Begrepen",
     "saved": "Opgeslagen!",
     "rooms": "Kamers",

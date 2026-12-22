@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Dalība istabā nepiešķir ziņojumu atļaujas.",
-        "join": "Pievienot kontu istabai #{room}",
-        "leave": "Noņemt kontu no istabas #{room}",
+        "join": "Pievienot kontu istabai {room}",
+        "leave": "Noņemt kontu no istabas {room}",
         "unavailable": "Tu nevari mainīt šo dalību.",
         "universal_joined": "#{room} ir universāla telpa. room.join automātiski pievieno šo kontu.",
         "universal_not_joined": "#{room} ir universāla telpa. Atļaujiet room.join, lai automātiski pievienotu šo kontu.",
         "universal_help": "Universālā telpā dalību nosaka room.join. Lai noņemtu kontu, notīriet room.join tur, kur tas piešķirts, vai apturiet kontu šajā telpā.",
         "confirm_immediate": "Apstiprini, lai nekavējoties piemērotu dalības izmaiņas. Konfigurētās atļaujas nemainīsies."
       },
-      "loading": "Notiek atļauju ielāde...",
       "no_data": "Nav pieejami dati.",
       "no_roles": "Šajā jomā nav piemērojamas lomas.",
       "permission": "Atļauja",
-      "state": "valsts",
-      "decided_by": "Izlēma",
       "granted": "Piešķirts",
       "denied": "Noliegts",
       "no_decision": "Lēmuma nav",
-      "no_role_decided": "Nav noteikta loma",
-      "hide_trace": "Slēpt pēdas",
-      "show_trace": "Rādīt pēdas",
-      "trace_one": "Izšķirtspējas izsekošana (1 ieraksts)",
-      "trace_many": "Izšķirtspējas izsekošana ({count} ieraksti)",
       "allow": "atļaut",
       "deny": "noliegt",
-      "winning_decision": "(uzvarējušais lēmums)",
       "included_by": "Ietverta atļaujā {permission}",
       "level_server": "Serveris",
       "level_group": "Grupa",
       "level_room": "Istaba",
       "level_dm": "DM",
-      "empty_category": "Šajā kategorijā nav atļauju",
       "filter_label": "Filtra atļaujas",
       "filter_placeholder": "Filtrēt atļaujas...",
       "no_filter_matches": "Šim filtram neatbilst neviena atļauja.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Servera atļaujas",
-          "description": "Servera līmeņa iespējas saderības nodrošināšanai tiek saglabātas zem mantotās kategorijas atslēgas"
-        },
-        "room": {
-          "title": "Telpu atļaujas",
-          "description": "Servera noklusējuma iestatījumi telpu atrašanai un pievienošanai, kā arī telpas izveidei. Vietējo ierobežojumu dēļ pievienojiet telpas/grupas aizliegumus"
-        },
-        "message": {
-          "title": "Ziņojumu atļaujas",
-          "description": "Servera noklusējuma iestatījumi publicēšanai, pavedieniem, reakcijām, atbalsošanai un ziņojumu regulēšanai. Telpas/grupas aizliegumi rada lokālus izņēmumus"
-        },
-        "member": {
-          "title": "Dalībnieku atļaujas",
-          "description": "Kontrolējiet, kas var uzaicināt un noņemt servera dalībniekus"
-        },
-        "role": {
-          "title": "Lomas atļaujas",
-          "description": "Kontrolējiet, kas var rediģēt lomas, piešķirt lomas un pārvaldīt atļauju sākotnējos iestatījumus"
-        },
-        "admin": {
-          "title": "Administratora atļaujas",
-          "description": "Kontrolējiet piekļuvi servera mēroga administratīvajiem skatiem un diagnostikai"
-        },
-        "dm": {
-          "title": "DM atļaujas",
-          "description": "Kontrolējiet piekļuvi tiešās ziņojumapmaiņas ieejas punktiem"
-        },
-        "user": {
-          "title": "Lietotāja atļaujas",
-          "description": "Kontrolējiet lietotāja konta un katra lietotāja atļauju darbības"
+          "title": "Servera atļaujas"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Ļauj kontam zvanos sūtīt mikrofona audio. Bez tās konts joprojām var klausīties.",
       "call_camera": "Ļauj kontam zvanos sūtīt kameras video.",
       "call_screenshare": "Ļauj kontam zvanos kopīgot ekrānu, logu, cilni vai lietotni kopā ar audio. Tā neļauj sūtīt mikrofona audio; tam vajadzīga call.voice.",
-      "room_invite": "Uzaicināt servera dalībniekus uz istabām, kurām esat pievienojies."
+      "room_invite": "Uzaiciniet cilvēkus uz telpām, kurās esat dalībnieks, vai pievienojiet viņus savām sarunām."
     }
   }
 }

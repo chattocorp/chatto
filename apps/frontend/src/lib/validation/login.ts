@@ -1,12 +1,13 @@
 /**
  * Login/username validation matching the backend rules.
  *
- * Allowed: ASCII letters, digits, periods, underscores, hyphens.
- * Must start with a letter or digit and must not end with a period.
+ * Blocks of ASCII letters and digits can be separated by one period,
+ * underscore, or hyphen.
  * Each server enforces its configured maximum when assigning a username.
  * Mixed case is preserved; uniqueness and login are case-insensitive.
  */
 
+import { m } from '$lib/i18n/messages';
 import { getLocale } from '$lib/i18n/runtime';
 import type { ValidationResult } from './displayName';
 
@@ -14,56 +15,28 @@ import type { ValidationResult } from './displayName';
 export const MAX_LOGIN_LENGTH = 254;
 
 /** Minimum login length in characters (matching backend) */
-export const MIN_LOGIN_LENGTH = 2;
+const MIN_LOGIN_LENGTH = 2;
 
 /** Cooldown duration in milliseconds (30 days, matching backend) */
 export const LOGIN_CHANGE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** Pattern: must start with letter/digit, followed by letters/digits/periods/underscores/hyphens */
-const LOGIN_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
-
 /**
- * Validate a login/username.
- *
- * Returns { valid: true } if valid, or { valid: false, error: "message" } if invalid.
- * The login should be trimmed before validating (use normalizeLogin).
+ * Validate a new or changed username. Returns a localized error for invalid input.
  */
 export function validateLogin(login: string): ValidationResult {
-  if (login === '') {
-    return { valid: false, error: 'Username cannot be empty' };
-  }
-
   if (login.length < MIN_LOGIN_LENGTH) {
-    return { valid: false, error: `Username must be at least ${MIN_LOGIN_LENGTH} characters` };
+    return { valid: false, error: m('common.validation.username_min') };
   }
-
   if (login.length > MAX_LOGIN_LENGTH) {
-    return { valid: false, error: `Username cannot exceed ${MAX_LOGIN_LENGTH} characters` };
+    return { valid: false, error: m('common.validation.username_max', { max: MAX_LOGIN_LENGTH }) };
   }
-
-  if (!LOGIN_PATTERN.test(login)) {
-    const firstChar = login[0];
-    if (firstChar === '.' || firstChar === '_' || firstChar === '-') {
-      return { valid: false, error: 'Username must start with a letter or number' };
-    }
-    return {
-      valid: false,
-      error: 'Username can only contain letters, numbers, periods, underscores, and hyphens'
-    };
+  if (/[^a-zA-Z0-9._-]/.test(login)) {
+    return { valid: false, error: m('common.validation.username_charset') };
   }
-
-  if (login.endsWith('.')) {
-    return { valid: false, error: 'Username must end with a letter or number' };
+  if (!/^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$/.test(login)) {
+    return { valid: false, error: m('common.validation.username_format') };
   }
-
   return { valid: true };
-}
-
-/**
- * Normalize a login by trimming whitespace. Casing is preserved.
- */
-export function normalizeLogin(login: string): string {
-  return login.trim();
 }
 
 /**
@@ -73,7 +46,7 @@ export function normalizeLogin(login: string): string {
 export function validateAndNormalizeLogin(
   login: string
 ): ValidationResult & { normalized?: string } {
-  const normalized = normalizeLogin(login);
+  const normalized = login.trim();
   const result = validateLogin(normalized);
   if (result.valid) {
     return { ...result, normalized };

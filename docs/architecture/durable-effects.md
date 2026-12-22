@@ -15,8 +15,8 @@ lists every durable consumer for the owner-only diagnostics.
 
 - Ended-call E2EE key shredding: `CallEndedEvent`;
   `chatto-effect-handoff-v2`; `call_key_cleanup` job.
-- LiveKit participant eviction after membership loss: `UserLeftRoomEvent`; the
-  request calls LiveKit, and [LiveKit reconciliation](../../cli/internal/core/call_model.go)
+- A [room departure](../../cli/internal/core/room_membership.go) triggers LiveKit
+  participant eviction. [LiveKit reconciliation](../../cli/internal/core/call_model.go)
   repairs misses.
 - Video derivative processing: the processing-started fact;
   `chatto-effect-handoff-v2`; `media` job. Embedded and standalone media
@@ -39,13 +39,10 @@ lists every durable consumer for the owner-only diagnostics.
   `chatto-effect-handoff-v2`; `push_subscription_cleanup` job.
   The [push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go)
   repairs late writes.
-- Notification materialization: message, policy, and membership facts;
-  `chatto-notification-materializer-v1`. Further consumers of the
-  [materializer](../../cli/internal/core/notification_materializer.go):
-  `chatto-call-notifications-v1`, `chatto-invitation-notifications-v1`,
-  `chatto-role-protection-notifications-v1`, and
-  `chatto-configured-did-owners-v1`. They write to `NOTIFICATIONS` or `EVT`
-  directly (ADR-076, ADR-109).
+- Notification materialization: message, policy, membership, call, invitation,
+  and owner-identity facts; `chatto-notification-materializer-v2`. The
+  [materializer](../../cli/internal/core/notification_materializer.go) writes
+  to `NOTIFICATIONS` or `EVT` directly (ADR-076, ADR-109).
 - Notification alert delivery: `notifications.signalled` on `NOTIFICATIONS`;
   `chatto-notification-alert-delivery-v1`; `notification_alert` job.
 - Outbound bot webhook delivery: message-post facts;

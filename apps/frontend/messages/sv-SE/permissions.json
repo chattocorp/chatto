@@ -22,7 +22,6 @@
       "role_manage": "Skapa, redigera, ta bort och ändra ordning på roller och deras tillstånd",
       "role_assign": "Tilldela och återkalla roller för användare",
       "admin_view_users": "Visa användarsidan i admin",
-      "admin_view_system": "Visa projektionsdiagnostik i admin",
       "admin_view_audit": "Visa granskningsloggningen i admin",
       "user_delete_any": "Ta bort en annan användares konto",
       "user_delete_self": "Radera ditt eget konto",
@@ -37,7 +36,7 @@
       "call_voice": "Använda mikrofonen i samtal",
       "call_camera": "Använda kameran i samtal",
       "call_screenshare": "Dela en skärm eller ett program, inklusive inspelat ljud",
-      "room_invite": "Bjud in servermedlemmar till rum som du har gått med i"
+      "room_invite": "Bjud in personer till rum du är med i eller lägg till dem i dina konversationer."
     }
   }
 }

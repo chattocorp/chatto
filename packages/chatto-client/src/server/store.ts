@@ -3,6 +3,7 @@
  * Created and managed by the ServerRegistry — do not instantiate directly.
  */
 
+import { ReadStateStore, type ReadStateChange } from './readState.js';
 import { TimelineSync, type LocalMessageMutation } from './timelineSync.js';
 import { createMessageResourcesAPI } from '../api/messageResources.js';
 import { createRoomTimelineAPI } from '../api/roomTimeline.js';
@@ -58,7 +59,7 @@ import { RoomStores, type KeepRecent, type RoomStoreAccess } from './roomStores.
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
-import { RoomKind } from '../api/roomDirectory.js';
+import { isConversationRoom, roomActivityAccess, RoomKind } from '../api/roomDirectory.js';
 import { mapDirectoryMember } from '../api/memberDirectory.js';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -185,6 +186,13 @@ export class ServerStateStore {
   };
 
   readonly #events = new StoreEvents();
+  /** Read actions for this viewer on this server. */
+  readonly readState: ReadStateStore;
+
+  /** Refresh host caches after a local read or a realtime read or follow change. */
+  onReadStateChanged(listener: (change: ReadStateChange) => void): () => void {
+    return this.#events.readStateChanged.subscribe(listener);
+  }
 
   /**
    * Receive each realtime event and resource response after the store
@@ -437,6 +445,11 @@ export class ServerStateStore {
     this.#getSession = getSession;
     this.#originServer = originServer;
     this.#serverConnection = serverConnection;
+    this.readState = new ReadStateStore(
+      serverConnection,
+      () => this.#realtimeProjectionGeneration,
+      (change) => this.reconcileReadState(change)
+    );
     this.#realtime = context.realtime;
     this.projection = new ServerProjectionStore(
       getUserStore(this.serverId, serverConnection.queryScope)
@@ -741,6 +754,8 @@ export class ServerStateStore {
     }
     await this.waitForRealtimeReconciliation(transportGeneration);
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
+    // A resumed stream may have no events. Reconcile retained lists at its boundary too.
+    for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
     // load it: its users are not shown, and its presence is not current.
     if (this.#loadUserDirectory && !inactivePoll) {
@@ -1297,16 +1312,34 @@ export class ServerStateStore {
 
   /** Return known follow state from a loaded canonical room timeline. */
   loadedThreadFollowState(roomId: string, threadRootEventId: string): boolean | null {
-    const event = this.#rooms.loaded(roomId)?.messages?.getEventById(threadRootEventId);
+    // Off-window message previews do not receive thread follow changes.
+    const event = this.#rooms
+      .loaded(roomId)
+      ?.messages?.events.find((row) => row.id === threadRootEventId);
     if (event?.event.kind !== TimelineEventKind.MessagePosted) return null;
     return event.event.viewerIsFollowingThread ?? null;
   }
 
   /** Reconcile a successful thread read even when its realtime hint is absent or a no-op. */
   reconcileThreadRead(roomId: string, threadRootEventId: string): void {
-    if (this.#rooms.loaded(roomId)?.messages) {
-      this.#timelines.reconcile(roomId, threadRootEventId);
+    this.reconcileReadState({ scope: 'thread', roomId, threadRootEventId });
+  }
+
+  private reconcileReadState(change: ReadStateChange): void {
+    if (change.scope === 'server') {
+      this.refreshRealtimeResource('rooms');
+      this.refreshRealtimeResource('notifications');
+      for (const [id] of this.#rooms.entries()) this.#timelines.refreshThreadSummaries(id);
+      this.#events.readStateChanged.emit(change);
+      return;
     }
+    const { roomId } = change;
+    if (change.scope === 'roomAndThreads' && this.#rooms.loaded(roomId))
+      this.#timelines.refreshThreadSummaries(roomId);
+    if (change.scope === 'thread') this.#timelines.reconcile(roomId, change.threadRootEventId);
+    if (this.roomAttentionMayChange(roomId)) this.refreshRealtimeRooms(roomId);
+    this.#events.readStateChanged.emit(change);
+    if (change.scope === 'room') return;
     if (
       !this.notifications.hasLoaded ||
       this.notifications.loading ||
@@ -1316,7 +1349,6 @@ export class ServerStateStore {
     ) {
       this.refreshRealtimeResource('notifications');
     }
-    if (this.roomAttentionMayChange(roomId)) this.refreshRealtimeResource('rooms');
   }
 
   /** Do not skip a read based on state that an outstanding response can replace. */
@@ -1416,6 +1448,7 @@ export class ServerStateStore {
 
   /** Scrub every plaintext timeline mirror for a room at an authorization boundary. */
   private clearRoomAccess(roomId: string, forgetStores = false, invitationId?: string): void {
+    this.#rooms.loaded(roomId)?.pendingInvitees?.reset(true);
     this.#rooms.loaded(roomId)?.notice?.reset(true);
     this.#rooms.loaded(roomId)?.members?.resetProjectionState();
     this.projection.removeRoomCalls(roomId);
@@ -1448,6 +1481,7 @@ export class ServerStateStore {
     const members = this.#rooms.loaded(roomId)?.members;
     members?.resumeMentions();
     if (members?.hasRequestedList) this.loadRoomMembers(roomId);
+    this.#rooms.loaded(roomId)?.pendingInvitees?.restoreAccess(this.#currentEventMinimumCursor);
     this.#rooms.loaded(roomId)?.notice?.restoreAccess();
     this.notifications.restoreRoom(roomId);
     this.#rooms.restoreAccess(roomId);
@@ -1478,6 +1512,7 @@ export class ServerStateStore {
     const sourceEvent = update.event;
 
     if (update.reset) {
+      for (const store of this.#rooms.all('pendingInvitees')) store.reset(update.privacyReset);
       this.#timelines.reset();
       this.#permissionCheckGeneration++;
       this.checkingPermissions = false;
@@ -1828,6 +1863,8 @@ export class ServerStateStore {
     this.projection.users.delete(userId);
     for (const [roomId, { members }] of this.#rooms.entries())
       if (members) this.updateRoomMembership(roomId, userId, false);
+    for (const store of this.#rooms.all('pendingInvitees'))
+      store.remove(userId, this.#currentEventMinimumCursor);
     this.notifications.scrubUser(userId);
     // Each timeline makes the account's messages tombstones at once.
     for (const store of this.#rooms.timelines()) store.scrubUserReferences(userId);
@@ -2020,6 +2057,19 @@ export class ServerStateStore {
       { eventId?: string; messageEventId?: string; roomId?: string; userId?: string } | undefined;
     const roomId = rawValue?.roomId ?? '';
 
+    if (payload.case === 'roomInvitationCreated' || payload.case === 'pendingInviteesChanged') {
+      const viewer = this.projection.rooms.get(roomId)?.viewerState;
+      if (
+        viewer?.isMember &&
+        viewer.permissions.some((grant) => grant.permission === 'message.read' && grant.granted)
+      ) {
+        this.#timelines.refreshInvitation(
+          roomId,
+          payload.case === 'roomInvitationCreated' ? event.id || null : null
+        );
+      }
+    }
+
     switch (payload.case) {
       case 'roleAssigned':
       case 'roleRevoked': {
@@ -2065,12 +2115,22 @@ export class ServerStateStore {
         this.refreshRealtimeResource('roomGroups');
         return;
       case 'userLeftRoom':
+        if (event.actorId !== this.realtimeViewerId())
+          this.#rooms.loaded(roomId)?.pendingInvitees?.invalidate(event.cursor);
         if (roomId && event.actorId) this.updateRoomMembership(roomId, event.actorId, false);
-        if (event.actorId === this.realtimeViewerId() && roomId) this.clearRoomAccess(roomId);
-        this.#timelines.refreshWindows(roomId, event.id || null);
+        if (event.actorId === this.realtimeViewerId() && roomId) {
+          // A departing viewer loses access. Do not fetch the leave row after
+          // clearing their timeline, even if the room is still mounted.
+          this.clearRoomAccess(roomId);
+        } else {
+          this.#timelines.refreshWindows(roomId, event.id || null);
+        }
         // Leaving can retain a visible directory entry with new viewer state.
         this.refreshRealtimeRooms(roomId);
         if (event.actorId === this.realtimeViewerId()) this.refreshRealtimeResource('roomGroups');
+        return;
+      case 'pendingInviteesChanged':
+        this.#rooms.loaded(payload.value.roomId)?.pendingInvitees?.invalidate(event.cursor);
         return;
       case 'roomNoticeChanged':
         this.#rooms.loaded(payload.value.roomId)?.notice?.invalidate(event.cursor);
@@ -2103,8 +2163,11 @@ export class ServerStateStore {
         if (payload.case === 'messagePosted') {
           // Posts do not establish viewer attention. Its user-scoped hints arrive
           // after the server applies Badge decisions. Views report reads separately.
-          // Known DM activity is already applied by the room projection.
-          if (!this.projection.rooms.has(roomId)) this.refreshRealtimeRooms(roomId);
+          // The projection updates broad reads locally. Only the server knows
+          // which threads count toward interaction-only activity.
+          const room = this.projection.rooms.get(roomId);
+          if (!room || roomActivityAccess(room) === 'interactions')
+            this.refreshRealtimeRooms(roomId);
         }
         return;
       }
@@ -2153,7 +2216,24 @@ export class ServerStateStore {
       case 'roomThreadingModeChanged':
       case 'roomMembershipEventsVisibilityChanged':
       case 'roomFormatChanged':
-      case 'userJoinedRoom':
+      case 'userJoinedRoom': {
+        const invitees = this.#rooms.loaded(roomId)?.pendingInvitees;
+        if (payload.case === 'userJoinedRoom' && event.actorId) {
+          invitees?.remove(event.actorId, event.cursor);
+        } else if (
+          payload.case === 'roomArchived' ||
+          (payload.case === 'roomUniversalChanged' && payload.value.universal)
+        ) {
+          invitees?.reset();
+        } else if (
+          payload.case === 'roomInvitationCreated' ||
+          payload.case === 'roomInvitationAccepted' ||
+          payload.case === 'roomInvitationDeclined' ||
+          payload.case === 'roomUnarchived' ||
+          payload.case === 'roomUniversalChanged'
+        ) {
+          invitees?.invalidate(event.cursor);
+        }
         if (payload.case === 'roomUniversalChanged' && roomId) {
           this.invalidateRoomMembership(roomId);
           // Effective membership can expose a call that started before access.
@@ -2196,9 +2276,21 @@ export class ServerStateStore {
           this.refreshRealtimeResource('roomGroups');
         }
         return;
-      case 'roomLayoutChanged':
+      }
+      case 'roomLayoutChanged': {
         this.refreshRealtimeResource('roomGroups');
+        // A move can put a conversation into a group (ADR-134). The event has
+        // no room ID, so read the conversations again for their new group.
+        const conversationIds = new Set(
+          [...this.projection.rooms.values()].flatMap(({ room }) =>
+            room && isConversationRoom(room) ? [room.id] : []
+          )
+        );
+        if (conversationIds.size > 0) {
+          this.refreshRealtimeResource('rooms', undefined, conversationIds);
+        }
         return;
+      }
       case 'serverProfileChanged':
         this.refreshRealtimeResource('server');
         return;
@@ -2220,7 +2312,14 @@ export class ServerStateStore {
         if (this.accountId) this.refreshRealtimeUsers([this.accountId]);
         return;
       case 'roomReadStateChanged':
-        if (this.roomAttentionMayChange(payload.value.roomId)) this.refreshRealtimeRooms(roomId);
+        if (payload.value.serverWide) {
+          this.reconcileReadState({ scope: 'server' });
+          return;
+        }
+        this.reconcileReadState({
+          roomId,
+          scope: payload.value.includesThreads ? 'roomAndThreads' : 'room'
+        });
         return;
       case 'threadCreated':
         this.#timelines.reconcile(roomId, payload.value.threadRootEventId);
@@ -2231,6 +2330,7 @@ export class ServerStateStore {
           payload.value.threadRootEventId,
           payload.value.isFollowing
         );
+        this.reconcileThreadRead(roomId, payload.value.threadRootEventId);
         return;
       }
       default:

@@ -3,7 +3,7 @@
 #
 # Environment: VERSION, and PRERELEASE and HIGHEST from Sweet's tag entry.
 # - Every release gets its version tag.
-# - A prerelease also gets `next`.
+# - Only the promotion workflow sets `next`, after GitHub publication.
 # - A stable release gets the server's `<major>.<minor>` tag, and `latest`
 #   only when it is the highest stable version. A maintenance release of an
 #   older line thus does not move `latest` back.
@@ -21,9 +21,7 @@ set -euo pipefail
 for repository in chatto-client chatto; do
   image="ghcr.io/chattocorp/${repository}"
   tags=()
-  if [[ "$PRERELEASE" == true ]]; then
-    tags+=(--tag "${image}:next")
-  else
+  if [[ "$PRERELEASE" == false ]]; then
     if [[ "$repository" == chatto ]]; then
       tags+=(--tag "${image}:${VERSION%.*}")
     fi

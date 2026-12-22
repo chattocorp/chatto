@@ -1,10 +1,9 @@
 <script lang="ts">
   import { getLocale } from '$lib/i18n/runtime';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { beforeNavigate, goto } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Code, ConnectError } from '@connectrpc/connect';
-  import { onDestroy } from 'svelte';
   import type { VerifiedEmail } from '@chatto/client/api/account';
   import { createAccountAPI } from '@chatto/client/api/account';
   import { m } from '$lib/i18n/messages';
@@ -13,7 +12,7 @@
   import { settingsQueryKeys } from '$lib/query/settings';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import type { ServerConnection } from '@chatto/client/server/serverConnection';
+  import { createEmailActionGuard, type EmailActionScope } from './emailActionGuard';
   import { DataTable, FormDialog, Hint, Panel, Pill } from '$lib/ui';
   import { Button, TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
@@ -23,8 +22,6 @@
   } from '$lib/verifiedEmailChallenge';
 
   const serverScope = useServerScope();
-  let componentActive = true;
-  let navigationGeneration = 0;
   let email = $state('');
   let emailConfirmation = $state('');
   let addEmailVisible = $state(false);
@@ -33,43 +30,10 @@
   let requesting = $state(false);
   let selectingEmail = $state('');
 
-  beforeNavigate(() => {
-    navigationGeneration += 1;
-  });
-  onDestroy(() => {
-    componentActive = false;
-    navigationGeneration += 1;
-  });
-
-  type EmailActionScope = {
-    serverId: string;
-    connection: ServerConnection;
-    userId: string;
-    navigationGeneration: number;
-  };
+  const { emailActionScope, isCurrentEmailScope, isCurrentEmailContext, isCurrentEmailAction } =
+    createEmailActionGuard(serverScope, () => viewerUserId);
 
   const viewerUserId = $derived(serverScope.store.accountId ?? '');
-
-  function emailActionScope(): EmailActionScope {
-    return {
-      serverId: serverScope.serverId,
-      connection: serverScope.connection,
-      userId: viewerUserId,
-      navigationGeneration
-    };
-  }
-
-  function isCurrentEmailScope(scope: EmailActionScope): boolean {
-    return serverScope.isCurrent() && scope.userId !== '' && scope.userId === viewerUserId;
-  }
-
-  function isCurrentEmailContext(scope: EmailActionScope): boolean {
-    return componentActive && isCurrentEmailScope(scope);
-  }
-
-  function isCurrentEmailAction(scope: EmailActionScope): boolean {
-    return isCurrentEmailContext(scope) && scope.navigationGeneration === navigationGeneration;
-  }
 
   const verificationPath = $derived(
     resolve('/chat/[serverId]/settings/account/verify-email', {
@@ -214,6 +178,7 @@
   {/if}
 
   <DataTable
+    label={m('settings.account.email.title')}
     items={verifiedEmails}
     columns={2}
     getKey={(verified) => verified.email}

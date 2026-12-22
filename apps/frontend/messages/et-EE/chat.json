@@ -23,7 +23,6 @@
       "next_unread_source": "Minge järgmise lugemata allika juurde",
       "no_unread": "Lugemata teavitusi pole",
       "title": "Märguanded",
-      "subtitle": "Siin on, mis on uut",
       "clear_read": "Kustuta loetud",
       "empty_title": "Märguandeid pole",
       "empty_body": "Olete kõik kinni!",
@@ -70,19 +69,18 @@
           "description": "kirjeldus",
           "welcome_message": "tervitussõnum"
         }
-      }
+      },
+      "rooms_to_join": "Ruumid, millega liituda",
+      "show_all_rooms": "Kuva kõik ruumid"
     },
     "server_nav": {
-      "back_to_server": "Tagasi serverisse",
-      "server_fallback": "Server",
-      "administration": "Serveri haldus"
+      "back_to_server": "Tagasi serverisse"
     },
     "user_menu": {
       "edit_profile": "Muuda profiili",
       "profile": "Kasutajaprofiil",
       "send_message": "Avage vestlus",
       "view_profile": "Vaata profiili",
-      "profile_requires_direct_message": "Selle profiili vaatamiseks on vaja privaatsõnumit.",
       "manage_bot": "Halda botti",
       "view_in_admin": "Vaata serveri halduses",
       "copy_user_id": "Kopeeri kasutaja ID"
@@ -151,10 +149,6 @@
       "required_version_value": "{version} või uuem",
       "check_again": "Kontrollige uuesti"
     },
-    "server_signed_out": {
-      "title": "Olete sellest serverist välja logitud",
-      "body": "Logige sisse, et selles serveris sõnumeid lugeda ja saata."
-    },
     "threads": {
       "sort_label": "Järjesta lõimed",
       "sort_activity": "Tegevus",
@@ -172,11 +166,8 @@
       "empty_title": "Järgitavaid lõime pole",
       "empty_body": "Siin kuvatakse teie jälgitavad lõimed. Jälgite automaatselt lõime, milles osalete.",
       "all_caught_up": "Kõik jõudsid järele",
-      "load_more": "Laadige rohkem",
       "no_unread": "Praegu pole lugemata lõime.",
       "message_missing": "Sõnum pole enam saadaval",
-      "in_room": "sisse",
-      "in_room_capitalized": "sisse",
       "load_failed": "Lõimede laadimine ebaõnnestus",
       "notifications_count": {
         "one": "{count} teatis",
@@ -186,9 +177,7 @@
     "profile": {
       "verified_identities": "Kinnitatud identiteedid",
       "title": "Profiil",
-      "fallback_title": "Profiil",
       "not_found": "Kasutajat ei leitud",
-      "bot": "Bot",
       "local_time": "{time} kohalik aeg",
       "permissions": {
         "title": "Mida ta saab teha",

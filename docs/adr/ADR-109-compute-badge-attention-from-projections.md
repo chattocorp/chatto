@@ -30,8 +30,8 @@ Compute Badge attention when it is read. Do not store per-user Badge state.
 
 The notification decision projection keeps a Badge source index. It records
 root messages, thread replies, and the sources that address one user: direct,
-role, `@here`, and `@all` mentions, replies to the user's messages, reactions
-to the user's messages, and the first reply in a thread that the user started.
+role, `@here`, and `@all` mentions, replies to the user's messages, and
+the first reply in a thread that the user started.
 It also records when each membership, account, universal room, and thread
 follow began. It stores IDs as handles and keeps no message content.
 
@@ -43,7 +43,9 @@ A source gives a user Badge attention when all of these are true:
   occurrences. A direct mention also accepts interaction-scoped read access.
 - The source is after the start of the user's current membership. For a
   followed thread, it is also after the follow began.
-- The read boundary of the source's room or thread scope does not cover it.
+- The latest applicable read boundary does not cover the source. Room and
+  thread sources inherit both the shared room boundary and the server
+  boundary. An automatic room read covers only the room timeline.
 - The user did not create it. It is not retracted, and it is younger than 90
   days. An echo or historical import is never a source.
 
@@ -69,8 +71,7 @@ Realtime hints remain content-free:
   turns attention on.
 - A retraction compares each possible recipient's attention with the message
   counted as not retracted against the current attention. It hints the users
-  whose attention ended. A reaction removal hints the message author if the
-  author can see the room.
+  whose attention ended.
 - A notification policy change compares the actor's room attention in the
   policy scope before and after the change and hints the changed rooms. A
   manual follow or unfollow hints the thread.

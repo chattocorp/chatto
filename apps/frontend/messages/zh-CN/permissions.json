@@ -22,7 +22,6 @@
       "role_manage": "创建、编辑、删除角色并调整角色顺序及其权限授予",
       "role_assign": "为用户分配和撤销角色",
       "admin_view_users": "在管理后台查看用户页面",
-      "admin_view_system": "在管理后台查看投影诊断",
       "admin_view_audit": "在管理后台查看审计日志",
       "user_delete_any": "删除其他用户的账号",
       "user_delete_self": "删除自己的账号",
@@ -37,7 +36,7 @@
       "call_voice": "在通话中使用麦克风",
       "call_camera": "在通话中使用摄像头",
       "call_screenshare": "共享屏幕或应用程序，包括捕获的音频",
-      "room_invite": "邀请服务器成员加入你已加入的聊天室"
+      "room_invite": "邀请他人加入你所在的房间，或将他们添加到你的对话中。"
     }
   }
 }

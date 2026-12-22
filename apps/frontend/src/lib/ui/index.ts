@@ -10,6 +10,8 @@ export { default as ContextMenu } from './ContextMenu.svelte';
 export { default as CopyId } from './CopyId.svelte';
 export { default as CopyButton } from './CopyButton.svelte';
 export { default as DataTable } from './DataTable.svelte';
+export { default as DetailItem } from './DetailItem.svelte';
+export { default as DetailList } from './DetailList.svelte';
 export { default as Dialog } from './Dialog.svelte';
 export { default as PaletteDialog } from './PaletteDialog.svelte';
 export { default as PaletteFrame } from './PaletteFrame.svelte';
@@ -22,7 +24,7 @@ export { default as FormSection } from './FormSection.svelte';
 export { default as FloatingPopover } from './FloatingPopover.svelte';
 export { default as CompactActionButton } from './CompactActionButton.svelte';
 export { default as Frame } from './Frame.svelte';
-export { default as HeaderIconButton } from './HeaderIconButton.svelte';
+export { default as IconButton } from './IconButton.svelte';
 export { default as HelpTooltip } from './HelpTooltip.svelte';
 export { default as Hint } from './Hint.svelte';
 export { default as LoadingPage } from './LoadingPage.svelte';
@@ -51,7 +53,6 @@ export { default as ScrollArea } from './ScrollArea.svelte';
 export { default as SegmentedControl } from './SegmentedControl.svelte';
 export { default as TabNav, type TabNavItem } from './TabNav.svelte';
 export { default as StatCard } from './StatCard.svelte';
-export { default as ToggleChip } from './ToggleChip.svelte';
 export { default as TopOverlayNotice } from './TopOverlayNotice.svelte';
 export { default as UnreadDot } from './UnreadDot.svelte';
 export { default as UserCard } from './UserCard.svelte';
@@ -61,6 +62,8 @@ export { default as PillButtonGroup } from './PillButtonGroup.svelte';
 export { default as WipeReveal } from './WipeReveal.svelte';
 
 // Context menu and menu presentation helpers
+export { menuKeyboard } from './menuKeyboard';
+export { default as MenuSubmenu } from './MenuSubmenu.svelte';
 export { contextMenuTrigger, type ContextMenuTriggerDetails } from './contextMenuTrigger.svelte';
 export {
   provideMenuContext,
@@ -70,3 +73,4 @@ export {
 } from './menuContext.svelte';
 
 export { default as AttachmentActions } from './AttachmentActions.svelte';
+export { default as SortableRow } from './SortableRow.svelte';

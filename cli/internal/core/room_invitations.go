@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -13,7 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// RoomInvitationModel owns invitation commands and participant-only reads.
+// RoomInvitationModel owns invitation commands and reads.
 // All invitation transitions share the room aggregate guard with membership and lifecycle.
 type RoomInvitationModel struct {
 	core       *ChattoCore
@@ -22,6 +23,13 @@ type RoomInvitationModel struct {
 
 // RoomInvitations returns the room invitation command and query model.
 func (c *ChattoCore) RoomInvitations() *RoomInvitationModel { return c.roomInvitations }
+
+// invitationsEnabled uses the current layout. A move into a group can make
+// an unexpired invitation from an earlier development build usable again.
+func (m *RoomInvitationModel) invitationsEnabled(ctx context.Context, roomID string) bool {
+	room, err := m.core.roomModel.GetRoom(ctx, KindChannel, roomID)
+	return err == nil && !isConversation(room)
+}
 
 // Get returns an invitation only to its sender or recipient.
 func (m *RoomInvitationModel) Get(ctx context.Context, actorID, id string) (RoomInvitationState, error) {
@@ -32,7 +40,7 @@ func (m *RoomInvitationModel) Get(ctx context.Context, actorID, id string) (Room
 		return RoomInvitationState{}, err
 	}
 	v, ok := m.projection.Projection().get(id)
-	if !ok || (v.SenderID != actorID && v.RecipientID != actorID) {
+	if !ok || (v.SenderID != actorID && v.RecipientID != actorID) || (v.Status == "pending" && !m.invitationsEnabled(ctx, v.RoomID)) {
 		return RoomInvitationState{}, ErrNotFound
 	}
 	if _, err := m.core.userModel.GetUser(ctx, v.RecipientID); err != nil {
@@ -56,6 +64,9 @@ func (m *RoomInvitationModel) List(ctx context.Context, actorID string, sent, pe
 			matches = v.SenderID == actorID
 		}
 		if matches && (!pendingOnly || v.pending(time.Now())) {
+			if v.Status == "pending" && !m.invitationsEnabled(ctx, v.RoomID) {
+				continue
+			}
 			if _, err := m.core.userModel.GetUser(ctx, v.RecipientID); err == nil {
 				result = append(result, v)
 			} else if !errors.Is(err, ErrNotFound) {
@@ -64,6 +75,50 @@ func (m *RoomInvitationModel) List(ctx context.Context, actorID string, sent, pe
 		}
 	}
 	return result, nil
+}
+
+// PendingInvitee is the complete member-visible part of a pending invitation.
+type PendingInvitee struct {
+	RecipientID string
+	ExpiresAt   time.Time
+}
+
+func (m *RoomInvitationModel) requireInviteeListAccess(ctx context.Context, actorID, roomID string) error {
+	room, kind, err := m.core.authorization.requireRoomMember(ctx, actorID, roomID)
+	if err != nil {
+		return err
+	}
+	if kind != KindChannel || isConversation(room) || room.GetArchived() || room.GetUniversal() {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ListPendingInvitees returns current non-member recipients in ID order.
+// Acceptance eligibility is private and can depend on the sender's history choice.
+func (m *RoomInvitationModel) ListPendingInvitees(ctx context.Context, actorID, roomID string) ([]PendingInvitee, error) {
+	// The minimum cursor covers only the content view. Catch up the independent invitation projection too.
+	if _, err := m.catchUp(ctx, roomID); err != nil {
+		return nil, err
+	}
+	if err := m.requireInviteeListAccess(ctx, actorID, roomID); err != nil {
+		return nil, err
+	}
+	deadlines := m.projection.Projection().pendingInRoom(roomID, time.Now())
+	ids := make([]string, 0, len(deadlines))
+	for id := range deadlines {
+		// A direct join can leave an invitation pending. This room is non-universal.
+		if !m.core.roomModel.hasExplicitRoomMembership(roomID, id) {
+			ids = append(ids, id)
+		}
+	}
+	ids = m.core.userModel.activeIDs(ids)
+	slices.Sort(ids)
+	rows := make([]PendingInvitee, 0, len(ids))
+	for _, id := range ids {
+		rows = append(rows, PendingInvitee{RecipientID: id, ExpiresAt: deadlines[id]})
+	}
+	return rows, nil
 }
 
 // eligible checks present authority without granting message access or overriding suspensions.
@@ -104,12 +159,15 @@ func (m *RoomInvitationModel) eligible(ctx context.Context, sender, recipient, r
 	// An invitation outlives the sending session. Temporary owner elevation
 	// must not create an invitation that its recipient cannot accept.
 	permissionContext := withPrivilegedModeEvaluation(ctx, sender, false)
-	allowed, err := c.permissionResolver.HasRoomPermission(permissionContext, sender, KindChannel, roomID, PermRoomInvite)
+	allowed, err := c.permissionResolver.CanInviteToRoom(permissionContext, sender, roomID, member)
 	if err != nil {
 		return err
 	}
 	if !allowed {
 		return ErrPermissionDenied
+	}
+	if isConversation(room) {
+		return invalidArgument("use RoomService.AddMember to add people to a conversation")
 	}
 	if room.Private && includeHistory {
 		if err := c.authorization.requireRoomHistorySharing(permissionContext, sender, roomID); err != nil {
@@ -212,7 +270,7 @@ func (m *RoomInvitationModel) Respond(ctx context.Context, actorID, id string, a
 			return RoomInvitationState{}, err
 		}
 		v, ok := m.projection.Projection().get(id)
-		if !ok {
+		if !ok || (v.Status == "pending" && !m.invitationsEnabled(ctx, v.RoomID)) {
 			return RoomInvitationState{}, ErrNotFound
 		}
 		desired := "declined"
@@ -242,9 +300,11 @@ func (m *RoomInvitationModel) Respond(ctx context.Context, actorID, id string, a
 			if err != nil {
 				return RoomInvitationState{}, err
 			}
-			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{
-				UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID, HistoryFromJoin: room.Private && !v.IncludeHistory},
-			}}))
+			join := &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID}
+			if room.Private && !v.IncludeHistory {
+				join.HistoryCutoffSeq = v.historyCutoff
+			}
+			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: join}}))
 		}
 		if err = m.append(ctx, v.RoomID, seq, facts...); err != nil {
 			if jetstreamutil.IsSequenceConflict(err) {

@@ -3,8 +3,8 @@
 
 Small rounded badge for inline labels: scope tags ("Instance" / "Space"),
 type tags ("System" / "Custom"), allow/deny override pills, level
-indicators, and similar terse status decorations. Static — for
-clickable toggleable variants use `<ToggleChip>`.
+indicators, and similar terse status decorations. Static — use
+`Button` or `IconButton` for actions.
 
 ```svelte
 <Pill tone="success">Allow from space</Pill>

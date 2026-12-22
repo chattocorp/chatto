@@ -1,5 +1,6 @@
 <!-- @component Entity actions in the target server's scope. Loaded only when a link menu opens. -->
 <script lang="ts">
+  import { roomActionsLabel, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import type { Snippet } from 'svelte';
   import { goto, pushState } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -63,7 +64,7 @@
 
   function leaveRoom() {
     if (!room) return;
-    openLeaveRoomDialog(serverId, room);
+    openLeaveRoomDialog(serverId, room.id, name);
     onclose();
   }
 
@@ -74,7 +75,7 @@
 
   async function archiveRoom() {
     if (!room) return;
-    if (await archiveRoomFromMenu(scope, room.id)) onclose();
+    if (await archiveRoomFromMenu(scope, room)) onclose();
   }
 
   async function markRead() {
@@ -101,25 +102,26 @@
     header={menu.presentation === 'sheet' && sheetPreview ? previewHeader : undefined}
   />
 {:else if dialog === 'archive' && room}
+  {@const archiveLabel = archiveRoomLabel(room.isConversation)}
   <ConfirmDialog
-    title={m('room.management.archive_room')}
-    actionLabel={m('room.management.archive_room')}
+    title={archiveLabel}
+    actionLabel={archiveLabel}
     actionIcon="iconify icon-[uil--archive]"
     tone="warning"
     onconfirm={archiveRoom}
     {onclose}
   >
-    {m('room.management.archive_room_prompt', { room: room.name })}
+    {archiveRoomPrompt(room, name)}
   </ConfirmDialog>
 {:else if dialog === 'invite' && room}
-  <InviteRoomMemberDialog {room} {onclose} />
+  <InviteRoomMemberDialog room={{ ...room, name }} {onclose} />
 {:else}
   <ContextMenu
     role={menu.presentation === 'sheet' ? 'dialog' : 'menu'}
     position={menu.position}
     presentation={menu.presentation}
     ariaLabel={room
-      ? m('room_list.room_actions', { room: name })
+      ? roomActionsLabel(name, room.isConversation)
       : m('room_list.server_actions', { server: name })}
     {onclose}
   >
@@ -130,6 +132,7 @@
         canJoin={room.viewerCanJoinRoom || !!room.viewerInvitation}
         joinLabel={room.viewerInvitation ? m('room.invitation.invited') : m('room.join.action')}
         canInvite={room.viewerCanInvite}
+        isConversation={room.isConversation}
         onInvite={() => (dialog = 'invite')}
         canMarkRead={unread.roomIsUnread(room.id) ||
           (store.notifications.roomUnreadCounts[room.id] ?? 0) > 0}
@@ -177,7 +180,7 @@
         {#if store.isAuthenticated}
           <MenuItem
             icon="icon-[uil--check-circle]"
-            disabled={!unread.hasAnyUnread && store.notifications.unreadNotificationCount === 0}
+            disabled={!store.serverInfo.supportsMarkServerRead}
             onclick={() => void markRead()}>{m('room_list.mark_as_read')}</MenuItem
           >
         {/if}

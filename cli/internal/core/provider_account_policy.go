@@ -4,15 +4,23 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/rivo/uniseg"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
 // ErrUsernameManaged reports that a linked provider controls username editing.
 var ErrUsernameManaged = errors.New("username is managed by a sign-in provider")
+
+// ErrDisplayNameManaged reports that a linked provider controls display-name editing.
+var ErrDisplayNameManaged = errors.New("display name is managed by a sign-in provider")
 
 // ErrProviderUsernameUnavailable identifies a provider configuration or naming
 // conflict that prevents managed account creation.
@@ -38,10 +46,13 @@ func providerMatchesIdentity(provider config.AuthProviderConfig, identity Extern
 	return issuer == identity.Issuer
 }
 
-func (c *ChattoCore) usernameManaged(userID string) bool {
+// providerManaged reports whether a provider that a linked identity of userID
+// matches has the policy that managed selects. It reads the current projection;
+// callers wait for it or run inside the user OCC guard.
+func (c *ChattoCore) providerManaged(userID string, managed func(config.AuthProviderConfig) bool) bool {
 	for _, identity := range c.userModel.externalIdentities(userID) {
 		for _, provider := range c.config.AuthProviders {
-			if provider.ManageUsernames && providerMatchesIdentity(provider, identity) {
+			if managed(provider) && providerMatchesIdentity(provider, identity) {
 				return true
 			}
 		}
@@ -49,10 +60,33 @@ func (c *ChattoCore) usernameManaged(userID string) bool {
 	return false
 }
 
+func manageUsernames(provider config.AuthProviderConfig) bool { return provider.ManageUsernames }
+
+func manageDisplayNames(provider config.AuthProviderConfig) bool { return provider.ManageDisplayNames }
+
+func (c *ChattoCore) usernameManaged(userID string) bool {
+	return c.providerManaged(userID, manageUsernames)
+}
+
+func (c *ChattoCore) displayNameManaged(userID string) bool {
+	return c.providerManaged(userID, manageDisplayNames)
+}
+
 // UsernameManaged returns the effective local-edit restriction after catching
 // up account links. Mutations must recheck it under the user OCC guard.
 func (c *ChattoCore) UsernameManaged(ctx context.Context, userID string) (bool, error) {
-	if err := c.userModel.waitForUsersCurrent(ctx, "username policy", evtstream.UserSubjectFilter()); err != nil {
+	return c.providerManagedCurrent(ctx, userID, "username policy", manageUsernames)
+}
+
+// DisplayNameManaged returns the effective local display-name edit restriction
+// after catching up account links. Mutations must recheck it under the user OCC
+// guard. Operators can still change a managed display name.
+func (c *ChattoCore) DisplayNameManaged(ctx context.Context, userID string) (bool, error) {
+	return c.providerManagedCurrent(ctx, userID, "display name policy", manageDisplayNames)
+}
+
+func (c *ChattoCore) providerManagedCurrent(ctx context.Context, userID, purpose string, managed func(config.AuthProviderConfig) bool) (bool, error) {
+	if err := c.userModel.waitForUsersCurrent(ctx, purpose, evtstream.UserSubjectFilter()); err != nil {
 		return false, err
 	}
 	user, err := c.GetUser(ctx, userID)
@@ -65,10 +99,10 @@ func (c *ChattoCore) UsernameManaged(ctx context.Context, userID string) (bool, 
 	}
 	// The read proved that userID is the ID of a projected user, so it can go
 	// into a subject now.
-	if err := c.userModel.waitForUserAuthSubjectsCurrent(ctx, "username policy", userExternalIdentityAuthSubjects(userID)...); err != nil {
+	if err := c.userModel.waitForUserAuthSubjectsCurrent(ctx, purpose, userExternalIdentityAuthSubjects(userID)...); err != nil {
 		return false, err
 	}
-	return c.usernameManaged(userID), nil
+	return c.providerManaged(userID, managed), nil
 }
 
 // IdentityUnlinkDisabled reports the configured self-service restriction. It
@@ -82,10 +116,17 @@ func (c *ChattoCore) IdentityUnlinkDisabled(identity ExternalIdentity) bool {
 	return false
 }
 
-// NormalizeProviderUsername preserves the provider's name apart from surrounding
-// whitespace and case. It never substitutes an email address or display name.
+var repeatedLoginSeparators = regexp.MustCompile(`[._-]{2,}`)
+
+// NormalizeProviderUsername trims surrounding whitespace and lowercases the
+// name. It keeps only the first separator in each run and removes separators
+// from both ends.
 func NormalizeProviderUsername(username string) string {
-	return strings.ToLower(strings.TrimSpace(username))
+	name := strings.ToLower(strings.TrimSpace(username))
+	name = repeatedLoginSeparators.ReplaceAllStringFunc(name, func(run string) string {
+		return run[:1]
+	})
+	return strings.Trim(name, LoginSeparators)
 }
 
 // ProviderUsernameManaged returns the current creation policy for a provider.
@@ -98,11 +139,142 @@ func (c *ChattoCore) ProviderUsernameManaged(providerID string) bool {
 	return false
 }
 
+// ProviderDisplayNameManaged returns the current creation policy for a provider.
+func (c *ChattoCore) ProviderDisplayNameManaged(providerID string) bool {
+	for _, provider := range c.config.AuthProviders {
+		if provider.ID == providerID {
+			return provider.ManageDisplayNames
+		}
+	}
+	return false
+}
+
+// ProviderDisplayName returns the first candidate that is a valid display name
+// after normalization. A candidate longer than MaxDisplayNameLength is cut at
+// a grapheme-cluster boundary, so that a long provider name stays usable.
+// It removes a trailing address in angle brackets or parentheses and skips
+// candidates that still contain an address. Check before truncation to avoid
+// publishing a partial address.
+// It returns "" when no candidate is valid. Callers pass the provider's display
+// name before its username or handle.
+func ProviderDisplayName(candidates ...string) string {
+	for _, candidate := range candidates {
+		candidate = providerEmailSuffix.ReplaceAllString(NormalizeDisplayName(candidate), "")
+		if providerEmail.MatchString(candidate) {
+			continue
+		}
+		name := truncateGraphemes(NormalizeDisplayName(candidate), MaxDisplayNameLength)
+		name = NormalizeDisplayName(name)
+		if name != "" && ValidateDisplayName(name) == nil {
+			return name
+		}
+	}
+	return ""
+}
+
+// Require text on both sides of @ to preserve "@alice" and "Alice @ Work".
+// Include private provider domains without a dot.
+const providerEmailPattern = `[^\s\p{Z}<>@()]+@[^\s\p{Z}<>@()]+`
+
+var (
+	providerEmail       = regexp.MustCompile(providerEmailPattern)
+	providerEmailSuffix = regexp.MustCompile(`(<` + providerEmailPattern + `>|\(` + providerEmailPattern + `\))$`)
+)
+
+// truncateGraphemes returns the longest prefix of s that has at most limit
+// code points and ends at a grapheme-cluster boundary.
+func truncateGraphemes(s string, limit int) string {
+	if utf8.RuneCountInString(s) <= limit {
+		return s
+	}
+	end, runes := 0, 0
+	state := -1
+	rest := s
+	for len(rest) > 0 {
+		var cluster string
+		cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		runes += utf8.RuneCountInString(cluster)
+		if runes > limit {
+			break
+		}
+		end += len(cluster)
+	}
+	return s[:end]
+}
+
+// SyncProviderDisplayName applies a verified provider display name at sign-in
+// when manage_display_names and update_display_names are enabled. An empty or
+// invalid name leaves the current name unchanged. Callers must authenticate
+// the provider subject (issuer and subject) and select the name with
+// ProviderDisplayName.
+func (c *ChattoCore) SyncProviderDisplayName(ctx context.Context, userID, providerID, issuer, subject, name string) error {
+	enabled := false
+	for _, provider := range c.config.AuthProviders {
+		if provider.ID == providerID {
+			enabled = provider.ManageDisplayNames && provider.UpdateDisplayNames
+		}
+	}
+	subjectHash := ExternalIdentityHash(issuer, subject)
+	name = ProviderDisplayName(name)
+	if !enabled || name == "" {
+		return nil
+	}
+	if _, err := c.ExternalIdentitiesForUser(ctx, userID); err != nil {
+		return err
+	}
+	user, err := c.GetUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user.GetDisplayName() == name {
+		return nil
+	}
+	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserDisplayNameChanged{
+		UserDisplayNameChanged: &evtv1.UserDisplayNameChangedEvent{UserId: userID},
+	}})
+	encrypted, err := c.encryptUserPIIString(ctx, event.GetId(), userID, evtstream.EventUserDisplayNameChanged, "display_name", name)
+	if err != nil {
+		return fmt.Errorf("encrypt display name: %w", err)
+	}
+	event.GetUserDisplayNameChanged().EncryptedDisplayName = encrypted
+	// Recheck the exact authenticated identity under the user guard, so a
+	// concurrent unlink cannot let it write the name. Another linked identity
+	// of the same provider does not count.
+	_, err = c.appendUserEvent(ctx, userID, event, "", func() error {
+		found := false
+		for _, identity := range c.userModel.externalIdentities(userID) {
+			found = found || identity.SubjectHash == subjectHash
+		}
+		if !found {
+			return ErrExternalIdentityNotFound
+		}
+		current, err := c.GetUser(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("user not found: %w", err)
+		}
+		if current.GetDisplayName() == name {
+			return errDisplayNameUnchanged
+		}
+		return nil
+	})
+	if errors.Is(err, errDisplayNameUnchanged) {
+		return nil
+	}
+	return err
+}
+
+// errDisplayNameUnchanged stops a provider sync whose name is already current.
+var errDisplayNameUnchanged = errors.New("display name unchanged")
+
 const maxProviderUsernameCandidates = 1000
 
 // loginCandidate leaves room for the numeric collision suffix. It returns an
 // empty string when the suffix leaves no room for a leading letter or digit.
 func (c *ChattoCore) loginCandidate(base string, number int) string {
+	return c.loginCandidateWithTrim(base, number, LoginSeparators)
+}
+
+func (c *ChattoCore) loginCandidateWithTrim(base string, number int, trim string) string {
 	if number == 1 {
 		return base
 	}
@@ -111,7 +283,7 @@ func (c *ChattoCore) loginCandidate(base string, number int) string {
 	if room < 1 {
 		return ""
 	}
-	return strings.TrimRight(base[:min(len(base), room)], ".") + suffix
+	return strings.TrimRight(base[:min(len(base), room)], trim) + suffix
 }
 
 func (c *ChattoCore) validateProviderUsername(base string) error {
@@ -172,6 +344,7 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 	if err := check(); err != nil {
 		return err
 	}
+	legacyBase := strings.ToLower(strings.TrimSpace(base))
 	base = NormalizeProviderUsername(base)
 	if err := c.validateProviderUsername(base); err != nil {
 		return err
@@ -181,7 +354,9 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 		return err
 	}
 	for number := 1; number <= maxProviderUsernameCandidates; number++ {
-		if user.Login == c.loginCandidate(base, number) {
+		// Older servers trimmed only periods from a truncated base before adding a suffix.
+		if user.Login == c.loginCandidate(base, number) ||
+			user.Login == c.loginCandidateWithTrim(legacyBase, number, ".") {
 			return nil
 		}
 	}
@@ -201,6 +376,10 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 
 func (c *ChattoCore) createProviderUser(ctx context.Context, login, displayName string, flow *PendingExternalIdentityFlow) (*readmodel.User, error) {
 	managed := c.ProviderUsernameManaged(flow.ProviderID)
+	// A managed display name ignores client input. Without a valid provider
+	// name, the account falls back to its username, as for an empty choice.
+	displayNameManaged := c.ProviderDisplayNameManaged(flow.ProviderID)
+	providerName := ProviderDisplayName(flow.ProviderDisplayName)
 	base := NormalizeProviderUsername(flow.ProviderUsername)
 	if managed {
 		if err := c.validateProviderUsername(base); err != nil {
@@ -215,6 +394,9 @@ func (c *ChattoCore) createProviderUser(ctx context.Context, login, displayName 
 			}
 		}
 		name := displayName
+		if displayNameManaged {
+			name = providerName
+		}
 		if name == "" {
 			name = LoginDisplayName(login)
 		}

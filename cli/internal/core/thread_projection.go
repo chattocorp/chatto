@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"slices"
+	"sort"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -49,10 +50,10 @@ func (p *ThreadProjection) latestPostAt(timeline *RoomTimelineProjection, roomID
 // the thread read lock before the timeline read lock, as latestPostAt does.
 // The timeline predicate must use the thread lock already held. Calling
 // HasInteraction would try to acquire that lock again.
-func (p *ThreadProjection) lastInteractionPostedMessageTimes(timeline *RoomTimelineProjection, userID, roomID string) (time.Time, time.Time) {
+func (p *ThreadProjection) lastInteractionPostedMessageTimes(timeline *RoomTimelineProjection, userID, roomID string, cutoff uint64) (time.Time, time.Time) {
 	p.RLock()
 	defer p.RUnlock()
-	return timeline.LastPostedMessageTimes(roomID, func(entry *TimelineEntry) bool {
+	return timeline.LastPostedMessageTimes(roomID, cutoff, func(entry *TimelineEntry) bool {
 		return p.hasInteractionLocked(userID, roomID, entry.ThreadRootEventID)
 	})
 }
@@ -479,6 +480,31 @@ func (p *ThreadProjection) replyRootLocked(eventID string) (eventHandle, bool) {
 	}
 	root, ok := p.replyRoots[handle]
 	return root, ok
+}
+
+// lastReplyThrough locates the last post covered by a room-wide read.
+// Replies stay in stream order, including retracted posts.
+func (p *ThreadProjection) lastReplyThrough(rootID string, through uint64) string {
+	p.RLock()
+	defer p.RUnlock()
+	root, _ := p.eventIDs.Lookup(rootID)
+	replies := p.byThread[root]
+	end := sort.Search(len(replies), func(i int) bool { return replies[i].streamSeq > through })
+	if end == 0 {
+		return rootID
+	}
+	return p.eventIDs.Resolve(replies[end-1].event)
+}
+
+// latestReplyLocked returns the last posted reply, including a retracted one.
+// A read cursor records a position in the timeline. Retraction changes the
+// visible summary but does not move that position backwards.
+func (p *ThreadProjection) latestReplyLocked(root eventHandle) string {
+	replies := p.byThread[root]
+	if len(replies) == 0 {
+		return ""
+	}
+	return p.eventIDs.Resolve(replies[len(replies)-1].event)
 }
 
 // summaryLocked returns the cached summary for a thread root ID.

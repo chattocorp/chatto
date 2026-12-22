@@ -4,7 +4,7 @@
   import PaneSection from './PaneSection.svelte';
 
   const { Story } = defineMeta({
-    title: 'Chat/Pane section',
+    title: 'UI/Layout/PaneSection',
     component: PaneSection,
     tags: ['autodocs'],
     parameters: {

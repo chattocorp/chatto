@@ -49,6 +49,22 @@ func canonicalRoomName(name string) string {
 	return norm.NFKC.String(roomNameCaseFolder.String(compatibilityNormalized))
 }
 
+// isConversation uses the room's current group assignment (ADR-134).
+// A move into a group ends the conversation rules for naming and membership.
+func isConversation(room *readmodel.Room) bool {
+	return KindOfRoom(room) == KindChannel && room.Private && room.GetGroupId() == ""
+}
+
+// validateRoomName checks a room name for a room with the given privacy. A
+// private room can have no name: clients then show a label made from its
+// members. Every other room needs a name.
+func validateRoomName(name string, private bool) error {
+	if private && normalizeRoomName(name) == "" {
+		return nil
+	}
+	return ValidateRoomName(name)
+}
+
 // ValidateRoomName validates a room name and returns an error if invalid.
 // Room names accept visible Unicode text but reject controls and line-breaking
 // separators that would disrupt user-interface layout.
@@ -89,13 +105,19 @@ func ValidateRoomDescription(description string) error {
 const maxRoomNameClaimRetries = 5
 
 type createRoomOptions struct {
+	// Only the public grouped channel command supplies this check. It opts
+	// the creator into room grants and runs again on each commit attempt.
+	authorizeCreator           func() error
 	universal                  bool
 	private                    bool
 	threadingMode              evtv1.RoomThreadingMode
 	format                     evtv1.RoomFormat
 	applyAnnouncementsDefaults bool
-	importContext              *evtv1.ImportContext
-	importReceipt              func(string) evtstream.BatchEntry
+	// conversation creates a private channel room without a room group
+	// (ADR-134). It disables the fallback to the first group.
+	conversation  bool
+	importContext *evtv1.ImportContext
+	importReceipt func(string) evtstream.BatchEntry
 }
 
 // CreateRoomOption customizes room creation for trusted/internal callers.
@@ -197,13 +219,14 @@ func collectCreateRoomOptions(opts []CreateRoomOption) createRoomOptions {
 	return options
 }
 
-// CreateRoom creates a new room.
-// Authorization: Caller must verify CanCreateRoom before calling.
+// CreateRoom creates a room for trusted callers without granting the actor
+// creator permissions. Callers own authorization. Use RoomCommands().CreateRoom
+// for user requests.
 //
 // groupID identifies the RoomGroup the room belongs to. DM rooms pass
 // empty. For channel rooms an empty groupID auto-routes to the first
 // group in the layout (seed "Lobby" group on fresh deployments) — see
-// ADR-031.
+// ADR-031. A conversation has no group (ADR-134).
 //
 // ADR-035 phase 6: event-only. Name uniqueness is enforced via
 // JetStream wildcard OCC against `evt.room.>` — the room service

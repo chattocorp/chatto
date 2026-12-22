@@ -9,7 +9,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Stat card',
+    title: 'UI/Lists and data/StatCard',
     component: StatCard,
     tags: ['autodocs'],
     parameters: {

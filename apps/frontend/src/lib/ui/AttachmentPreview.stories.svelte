@@ -4,7 +4,7 @@
   import pdfUrl from '$lib/test-utils/fixtures/attachment.pdf?url';
 
   const { Story } = defineMeta({
-    title: 'UI/Attachment preview',
+    title: 'UI/Media/AttachmentPreview',
     component: AttachmentPreview,
     tags: ['autodocs']
   });

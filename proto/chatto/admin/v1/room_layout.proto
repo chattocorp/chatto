@@ -59,8 +59,8 @@ message GetRoomGroupRequest {
 
 // Room group metadata and the caller's management capabilities.
 message GetRoomGroupResponse {
-  // Requested room group metadata. Ordered room and link entries are omitted so
-  // role permission managers do not gain visibility into private room names.
+  // The group without its ordered room and link entries. This lets callers
+  // with only role.manage read group settings without receiving the layout.
   AdminRoomLayoutGroup group = 1;
   // Whether the caller can update the room group's general settings.
   bool viewer_can_manage_group = 2;
@@ -323,7 +323,9 @@ service AdminRoomLayoutService {
   // server-scope room.manage.
   rpc MoveRoomGroup(MoveRoomGroupRequest) returns (MoveRoomGroupResponse);
   // Moves a channel room to another room group. Requires room.manage in both
-  // source and destination groups.
+  // source and destination groups. A conversation, a private room without a
+  // group, has no source group: moving it requires room.manage in the room and
+  // in the destination group (ADR-134).
   rpc MoveRoomToGroup(MoveRoomToGroupRequest) returns (MoveRoomToGroupResponse);
   // Replaces the mixed room/link sidebar order in one group. Requires
   // room.manage in that group.

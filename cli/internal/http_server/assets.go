@@ -54,8 +54,8 @@ type transformRequest struct {
 	CachePrefix string
 	// AssetID is used for ETag generation and logging
 	AssetID string
-	// JPEGQuality overrides the default quality for opaque static derivatives.
-	JPEGQuality int
+	// Options selects the preview format. Nil uses the default image transform.
+	Options *assets.TransformOptions
 	// FetchAsset returns the asset data and content type. Concurrent requests
 	// for the same derivative call it only once, after Authorize.
 	// The reader will be closed if it implements io.Closer.
@@ -268,8 +268,9 @@ func serveServerVideoRange(c *gin.Context, contentType string, size int64, reade
 //	/assets/files/{assetID}
 //
 // The URL identifies the binary, while the access ticket (or, for API clients,
-// the request's cookie/bearer token) authorizes access. download=1 streams the
-// original with an attachment disposition, including when storage is on S3.
+// the request's cookie/bearer token) authorizes access. Only Chatto streams
+// include the filename so it stays out of signed S3 URLs. download=1 always
+// streams the original through Chatto.
 func (s *HTTPServer) serveStableAttachment(c *gin.Context) {
 	ctx := c.Request.Context()
 	assetID := c.Param("assetID")
@@ -299,11 +300,13 @@ func (s *HTTPServer) serveStableAttachment(c *gin.Context) {
 	}
 
 	contentType := setOriginalAttachmentSecurityHeaders(c, info.ContentType)
+	disposition := "inline"
 	if download {
-		c.Header("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
-			"filename": attachmentDownloadFilename(attachment.GetFilename()),
-		}))
+		disposition = "attachment"
 	}
+	c.Header("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{
+		"filename": attachmentDownloadFilename(attachment.GetFilename()),
+	}))
 
 	c.Header("Cache-Control", protectedAssetCacheControl)
 	c.Header("ETag", fmt.Sprintf("\"%s\"", assetID))
@@ -398,7 +401,7 @@ func (s *HTTPServer) serveStableTransformedAttachment(c *gin.Context) {
 	s.serveTransformedAssetWithParams(c, transformRequest{
 		CachePrefix: AttachmentStableCachePrefix,
 		AssetID:     assetID,
-		JPEGQuality: AttachmentDerivativeJPEGQuality,
+		Options:     &assets.TransformOptions{JPEGQuality: AttachmentDerivativeJPEGQuality, PreserveAPNG: true},
 		FetchAsset: func(ctx context.Context) (io.Reader, string, error) {
 			reader, info, err := s.core.GetAttachmentReader(ctx, attachment)
 			if err != nil {
@@ -767,7 +770,7 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 
 	// Cache miss. Only the request that does the shared transform opens the
 	// source, so waiting requests do not buffer source bytes.
-	result, err := s.imageTransforms.do(ctx, cacheKey,
+	result, err := s.imageTransforms.do(ctx, cacheKey, req.Options,
 		func() ([]byte, error) {
 			reader, contentType, err := req.FetchAsset(ctx)
 			if err != nil {
@@ -776,7 +779,8 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 			if closer, ok := reader.(io.Closer); ok {
 				defer closer.Close()
 			}
-			if contentType == "" || !isImageContentType(contentType) {
+			allowAPNG := contentType == "image/apng" && req.Options != nil && req.Options.PreserveAPNG
+			if !isImageContentType(contentType) && !allowAPNG {
 				return nil, errTransformSourceNotImage
 			}
 			data, err := io.ReadAll(reader)
@@ -785,26 +789,12 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 			}
 			return data, nil
 		},
-		func(data []byte) (*transformedImage, error) {
-			var result *assets.TransformResult
-			var err error
-			if req.JPEGQuality > 0 {
-				result, err = assets.TransformImageWithOptions(data, params.Width, params.Height, assets.FitMode(params.Fit), assets.TransformOptions{
-					JPEGQuality: req.JPEGQuality,
-				})
-			} else {
-				result, err = assets.TransformImage(data, params.Width, params.Height, assets.FitMode(params.Fit))
-			}
+		func(src *assets.ImageTransform) (*assets.TransformResult, error) {
+			result, err := src.Transform(params.Width, params.Height, assets.FitMode(params.Fit))
 			if err != nil {
 				return nil, fmt.Errorf("transform image: %w", err)
 			}
-			transformedData, err := io.ReadAll(result.Reader)
-			if err != nil {
-				return nil, fmt.Errorf("read transformed image: %w", err)
-			}
-			// Store in cache (fire-and-forget). Animated GIFs are large, so only
-			// remote ones are cached, to spare the remote host.
-			if result.ContentType != "image/gif" || req.Remote {
+			if !result.Original {
 				store := s.core.StoreCachedResize
 				if req.Remote {
 					// Remote keys never change content within a generation, so
@@ -812,12 +802,12 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 					store = s.core.StoreCachedResizeIfAbsent
 				}
 				go func() {
-					if err := store(context.Background(), cacheKey, transformedData); err != nil {
+					if err := store(context.Background(), cacheKey, result.Data); err != nil {
 						s.logger.Warn("Failed to cache transformed image", "error", err, "cache_key", cacheKey)
 					}
 				}()
 			}
-			return &transformedImage{Data: transformedData, ContentType: result.ContentType}, nil
+			return result, nil
 		},
 	)
 	if err != nil && req.StaleAssetID != "" {
@@ -856,6 +846,9 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 		return
 	}
 
+	if result.Original {
+		setOriginalAttachmentSecurityHeaders(c, result.ContentType)
+	}
 	s.writeTransformedImage(c, req, params, result.Data, result.ContentType, "MISS")
 }
 

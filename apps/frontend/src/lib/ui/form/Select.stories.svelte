@@ -3,12 +3,12 @@
   import Select from './Select.svelte';
 
   const componentDescription = `
-    Use Select for compact finite option sets where the user only chooses one value. Keep option
-    labels plain and explicit; use helper text or surrounding copy for longer consequences.
-  `.trim();
+Use Select for compact finite option sets where the user only chooses one value. Keep option
+labels plain and explicit; use helper text or surrounding copy for longer consequences.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/Select',
+    title: 'UI/Forms/Select',
     component: Select,
     tags: ['autodocs'],
     parameters: {
@@ -57,6 +57,18 @@
 >
   <div class="max-w-md">
     <Select id="visibility" label="Visibility" options={visibility} bind:value={v1} />
+  </div>
+</Story>
+
+<Story name="With leading icon" asChild>
+  <div class="max-w-md">
+    <Select
+      id="access"
+      label="Access"
+      options={visibility}
+      bind:value={v1}
+      leadingIcon={v1 === 'public' ? 'icon-[uil--globe]' : 'icon-[uil--lock]'}
+    />
   </div>
 </Story>
 

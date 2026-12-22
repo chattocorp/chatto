@@ -1073,7 +1073,7 @@ func (x *RoomThreadingModeChangedEvent) GetThreadingMode() v1.RoomThreadingMode 
 }
 
 // RoomMembershipEventsVisibilityChangedEvent changes how clients display room
-// join/leave activity, including history. Clients must still process membership
+// invitations, joins and departures, including history. Clients must still process membership
 // events when this setting is false.
 // Values come from the source fact, not a current room read.
 // Read RoomDirectoryService for current room metadata and viewer state.
@@ -3252,8 +3252,12 @@ func (x *NotificationUnreadStateChangedEvent) GetThreadRootEventId() string {
 // Read RoomService.GetRoomReadState for the current read boundary.
 type RoomReadStateChangedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the affected room.
-	RoomId        string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// ID of the affected room. Empty for a server-wide read.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Refresh thread read states as well.
+	IncludesThreads bool `protobuf:"varint,2,opt,name=includes_threads,json=includesThreads,proto3" json:"includes_threads,omitempty"`
+	// Refresh all rooms and threads for this viewer on this server.
+	ServerWide    bool `protobuf:"varint,3,opt,name=server_wide,json=serverWide,proto3" json:"server_wide,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3293,6 +3297,20 @@ func (x *RoomReadStateChangedEvent) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *RoomReadStateChangedEvent) GetIncludesThreads() bool {
+	if x != nil {
+		return x.IncludesThreads
+	}
+	return false
+}
+
+func (x *RoomReadStateChangedEvent) GetServerWide() bool {
+	if x != nil {
+		return x.ServerWide
+	}
+	return false
 }
 
 // An invitation created. Delivered only to its sender and recipient.
@@ -3462,6 +3480,53 @@ func (x *RoomInvitationDeclinedEvent) GetRoomId() string {
 func (x *RoomInvitationDeclinedEvent) GetInvitationId() string {
 	if x != nil {
 		return x.InvitationId
+	}
+	return ""
+}
+
+// Refresh ListPendingInvitees for this room using the event cursor.
+// Members other than the sender and recipient receive this event without
+// an actor. Participants receive the corresponding invitation event instead.
+type PendingInviteesChangedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PendingInviteesChangedEvent) Reset() {
+	*x = PendingInviteesChangedEvent{}
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PendingInviteesChangedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PendingInviteesChangedEvent) ProtoMessage() {}
+
+func (x *PendingInviteesChangedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PendingInviteesChangedEvent.ProtoReflect.Descriptor instead.
+func (*PendingInviteesChangedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_realtime_v1_events_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *PendingInviteesChangedEvent) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
 	}
 	return ""
 }
@@ -3637,9 +3702,12 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\x18_created_notification_id\"o\n" +
 	"#NotificationUnreadStateChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12/\n" +
-	"\x14thread_root_event_id\x18\x02 \x01(\tR\x11threadRootEventId\"4\n" +
+	"\x14thread_root_event_id\x18\x02 \x01(\tR\x11threadRootEventId\"\x80\x01\n" +
 	"\x19RoomReadStateChangedEvent\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\tR\x06roomId\"Z\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12)\n" +
+	"\x10includes_threads\x18\x02 \x01(\bR\x0fincludesThreads\x12\x1f\n" +
+	"\vserver_wide\x18\x03 \x01(\bR\n" +
+	"serverWide\"Z\n" +
 	"\x1aRoomInvitationCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\"[\n" +
@@ -3648,7 +3716,9 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\"[\n" +
 	"\x1bRoomInvitationDeclinedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
-	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId*\xb2\x01\n" +
+	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\"6\n" +
+	"\x1bPendingInviteesChangedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId*\xb2\x01\n" +
 	"\x1aAssetProcessingFailureCode\x12-\n" +
 	")ASSET_PROCESSING_FAILURE_CODE_UNSPECIFIED\x10\x00\x123\n" +
 	"/ASSET_PROCESSING_FAILURE_CODE_PROCESSING_FAILED\x10\x01\x120\n" +
@@ -3668,7 +3738,7 @@ func file_chatto_realtime_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_realtime_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_realtime_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
+var file_chatto_realtime_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(AssetProcessingFailureCode)(0),                    // 0: chatto.realtime.v1.AssetProcessingFailureCode
 	(*RoleCreatedEvent)(nil),                           // 1: chatto.realtime.v1.RoleCreatedEvent
@@ -3731,25 +3801,26 @@ var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(*RoomInvitationCreatedEvent)(nil),                 // 58: chatto.realtime.v1.RoomInvitationCreatedEvent
 	(*RoomInvitationAcceptedEvent)(nil),                // 59: chatto.realtime.v1.RoomInvitationAcceptedEvent
 	(*RoomInvitationDeclinedEvent)(nil),                // 60: chatto.realtime.v1.RoomInvitationDeclinedEvent
-	(v1.RoomKind)(0),                                   // 61: chatto.api.v1.RoomKind
-	(v1.RoomThreadingMode)(0),                          // 62: chatto.api.v1.RoomThreadingMode
-	(v1.RoomFormat)(0),                                 // 63: chatto.api.v1.RoomFormat
-	(v1.PresenceStatus)(0),                             // 64: chatto.api.v1.PresenceStatus
+	(*PendingInviteesChangedEvent)(nil),                // 61: chatto.realtime.v1.PendingInviteesChangedEvent
+	(v1.RoomKind)(0),                                   // 62: chatto.api.v1.RoomKind
+	(v1.RoomThreadingMode)(0),                          // 63: chatto.api.v1.RoomThreadingMode
+	(v1.RoomFormat)(0),                                 // 64: chatto.api.v1.RoomFormat
+	(v1.PresenceStatus)(0),                             // 65: chatto.api.v1.PresenceStatus
 }
 var file_chatto_realtime_v1_events_proto_depIdxs = []int32{
-	61, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
-	62, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	63, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
-	63, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
-	62, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	62, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
+	63, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	64, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	64, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	63, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
 	31, // 5: chatto.realtime.v1.MessagePostedEvent.mentions:type_name -> chatto.realtime.v1.MessageMention
-	61, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind
+	62, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind
 	27, // 7: chatto.realtime.v1.MessageMention.direct:type_name -> chatto.realtime.v1.DirectUserMention
 	28, // 8: chatto.realtime.v1.MessageMention.role:type_name -> chatto.realtime.v1.RoleMessageMention
 	29, // 9: chatto.realtime.v1.MessageMention.here:type_name -> chatto.realtime.v1.HereMessageMention
 	30, // 10: chatto.realtime.v1.MessageMention.all:type_name -> chatto.realtime.v1.AllMessageMention
 	0,  // 11: chatto.realtime.v1.AssetProcessingFailedEvent.failure_code:type_name -> chatto.realtime.v1.AssetProcessingFailureCode
-	64, // 12: chatto.realtime.v1.PresenceChangedEvent.status:type_name -> chatto.api.v1.PresenceStatus
+	65, // 12: chatto.realtime.v1.PresenceChangedEvent.status:type_name -> chatto.api.v1.PresenceStatus
 	13, // [13:13] is the sub-list for method output_type
 	13, // [13:13] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
@@ -3778,7 +3849,7 @@ func file_chatto_realtime_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_realtime_v1_events_proto_rawDesc), len(file_chatto_realtime_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   60,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

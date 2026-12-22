@@ -1385,6 +1385,7 @@ Permission explanations for all permissions applicable at the requested scope.
 
 Sets one role permission decision. Server scope requires role.manage;
 group and room scopes also accept effective room.manage at that resource.
+Returns NOT_FOUND when the role does not exist.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminPermissionService/SetRolePermission
@@ -1523,7 +1524,7 @@ Room group metadata and the caller's management capabilities.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `group` | [`AdminRoomLayoutGroup`](#chatto-admin-v1-AdminRoomLayoutGroup) | Requested room group metadata. Ordered room and link entries are omitted so role permission managers do not gain visibility into private room names. |
+| `group` | [`AdminRoomLayoutGroup`](#chatto-admin-v1-AdminRoomLayoutGroup) | The group without its ordered room and link entries. This lets callers with only role.manage read group settings without receiving the layout. |
 | `viewer_can_manage_group` | `bool` | Whether the caller can update the room group's general settings. |
 | `viewer_can_manage_permissions` | `bool` | Whether the caller can configure role permissions for the room group. |
 
@@ -1725,7 +1726,9 @@ Result of moving one room group.
 ### MoveRoomToGroup
 
 Moves a channel room to another room group. Requires room.manage in both
-source and destination groups.
+source and destination groups. A conversation, a private room without a
+group, has no source group: moving it requires room.manage in the room and
+in the destination group (ADR-134).
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminRoomLayoutService/MoveRoomToGroup
@@ -3090,7 +3093,7 @@ Operator-facing state derived from a durable consumer.
 | `ADMIN_DURABLE_WORKER_HEALTH_HEALTHY` | `2` | A worker is waiting and all known work is acknowledged. |
 | `ADMIN_DURABLE_WORKER_HEALTH_WORKING` | `3` | A worker is available and unacknowledged work remains. |
 | `ADMIN_DURABLE_WORKER_HEALTH_UNCONFIRMED` | `4` | An acknowledgement is pending, but broker state cannot prove whether a handler is active or the delivery is awaiting recovery after a crash. |
-| `ADMIN_DURABLE_WORKER_HEALTH_STALLED` | `5` | The consumer exists but has neither a waiting pull nor an ack-pending delivery. |
+| `ADMIN_DURABLE_WORKER_HEALTH_STALLED` | `5` | The consumer exists but has neither a waiting pull nor an ack-pending delivery, or one delivery that keeps failing holds up all later work. |
 | `ADMIN_DURABLE_WORKER_HEALTH_UNAVAILABLE` | `6` | The required consumer is unavailable. |
 
 

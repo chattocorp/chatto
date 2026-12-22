@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderInlineMarkdown, renderMarkdown } from './markdown';
 import {
-  canHighlightCodeLanguage,
+  resolveCodeLanguage,
   CODE_LANGUAGE_OPTIONS,
   ensureCodeLanguageLoaded,
   isCodeLanguageLoaded,
@@ -730,6 +730,58 @@ describe('renderMarkdown', () => {
       );
     });
 
+    it('loads Isabelle on demand and highlights its syntax without changing source', async () => {
+      expect(isCodeLanguageLoaded('isabelle')).toBe(false);
+      expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'isabelle', label: 'ISABELLE' });
+      const source = [
+        'text ‹Addition ‹commutes› for theorem fans›',
+        '(* outer (* nested *) theorem *)',
+        'theorem add_comm: "m + n = n + m"',
+        '  by induction m auto',
+        'lemma (in monoid) all_eq\': "\\<forall>x. P x ⟹ x = (0::nat)"',
+        'lemma \\<open>True\\<close> by simp',
+        "datatype 'a tree = Leaf | Node 'a",
+        'lemma assumes "(*) x\' = f" shows ?thesis sorry'
+      ].join('\n');
+
+      const html = await renderMarkdown('```isabelle\n' + source + '\n```');
+
+      expect(isCodeLanguageLoaded('isabelle')).toBe(true);
+      expect(html).toContain('data-language="isabelle"');
+      expect(html).toContain('language-isabelle');
+      const keyword = (text: string) => `<span class="hljs-keyword">${text}</span>`;
+      expect(html).toContain(
+        `${keyword('text')} <span class="hljs-comment">‹Addition ‹commutes› for theorem fans›</span>`
+      );
+      expect(html).toContain(
+        `${keyword('theorem')} <span class="hljs-title function_">add_comm</span>`
+      );
+      expect(html).toContain(
+        `${keyword('by')} <span class="hljs-built_in">induction</span> m <span class="hljs-built_in">auto</span>`
+      );
+      expect(html).toContain('<span class="hljs-title function_">all_eq\'</span>');
+      expect(html).toContain(keyword('\\&lt;forall&gt;'));
+      expect(html).toContain(keyword('⟹'));
+      expect(html).toContain('<span class="hljs-type">nat</span>');
+      expect(html).toContain('<span class="hljs-literal">True</span>');
+      expect(html).toContain('<span class="hljs-title class_">tree</span>');
+      // Neither `assumes` nor `(*)` starts a name or a comment.
+      expect(html).toContain(`${keyword('lemma')} ${keyword('assumes')}`);
+      expect(html).toContain(keyword('shows'));
+      expect(html).toContain('<span class="hljs-variable">?thesis</span>');
+      expect(html).toContain(
+        '<span class="hljs-comment">(* outer <span class="hljs-comment">(* nested *)</span> theorem *)</span>'
+      );
+      expect(html).toContain(
+        `data-copy-source="${source.replaceAll("'", '&#39;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}\n"`
+      );
+    });
+
+    it.each(['isar', 'thy'])('highlights Isabelle with the %s label', async (label) => {
+      const html = await renderMarkdown('```' + label + '\nlemma foo: "True"\n```');
+      expect(html).toContain('<span class="hljs-title function_">foo</span>');
+    });
+
     it('loads Lean on demand and highlights its syntax without changing source', async () => {
       expect(isCodeLanguageLoaded('lean')).toBe(false);
       expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'lean', label: 'LEAN' });
@@ -787,8 +839,8 @@ describe('renderMarkdown', () => {
     });
 
     it('derives aliases from Highlight.js supported language metadata', () => {
-      expect(canHighlightCodeLanguage('pas')).toBe(true);
-      expect(canHighlightCodeLanguage('notalanguage')).toBe(false);
+      expect(resolveCodeLanguage('pas')).toBe('delphi');
+      expect(resolveCodeLanguage('notalanguage')).toBeNull();
     });
 
     it('registers aliases on the shared lowlight instance', async () => {

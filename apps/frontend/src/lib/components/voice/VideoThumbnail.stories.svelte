@@ -6,7 +6,7 @@
   import type { Track } from 'livekit-client';
 
   const { Story } = defineMeta({
-    title: 'Voice/Video thumbnail',
+    title: 'Features/Voice/VideoThumbnail',
     component: VideoThumbnail,
     tags: ['autodocs'],
     parameters: {
@@ -68,6 +68,12 @@
 <Story name="Camera cover" asChild>
   <div class="w-96 rounded-md border border-border bg-surface p-1.5">
     <VideoThumbnail track={cameraTrack} name="Alice" {user} showIdentityOverlay={false} />
+  </div>
+</Story>
+
+<Story name="Mirrored camera preview" asChild>
+  <div class="w-96 rounded-md border border-border bg-surface p-1.5">
+    <VideoThumbnail track={cameraTrack} name="Alice" {user} showIdentityOverlay={false} mirrored />
   </div>
 </Story>
 

@@ -3,7 +3,7 @@
   import PageTitle from './PageTitle.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Page title',
+    title: 'UI/Layout/PageTitle',
     component: PageTitle,
     tags: ['autodocs']
   });

@@ -1,6 +1,6 @@
 {
   "overview": {
-    "reviewed": "2026-12-02",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-002": "375bcc5aad7a",
       "ADR-007": "5d2f52eb794e",
@@ -16,18 +16,18 @@
       "ADR-044": "d0439d4ece9d",
       "ADR-045": "11eb3833f5c8",
       "ADR-049": "295f1551c994",
-      "ADR-050": "9b5f53227427",
+      "ADR-050": "9371ce3667d6",
       "ADR-052": "f926d833b17d",
       "ADR-054": "db51d4d35f1f",
       "ADR-073": "21f6e15a646c",
-      "ADR-076": "e3497f64c297",
+      "ADR-076": "9ddb0b48ae68",
       "ADR-087": "6f5c692f2889",
       "ADR-088": "47040f6a54a3",
       "ADR-093": "4cb29864a9a1",
       "ADR-098": "25f201f5300a",
       "ADR-110": "679773a26a72",
       "ADR-115": "574a52d763f5",
-      "ADR-123": "b1cb0fc0a970",
+      "ADR-123": "5a68c44f833d",
       "FDR-045": "ea743d525aad"
     }
   },
@@ -57,16 +57,17 @@
     }
   },
   "projections": {
-    "reviewed": "2026-12-01",
+    "reviewed": "2026-12-19",
     "records": {
       "ADR-033": "19fea2d157b5",
-      "ADR-050": "9b5f53227427",
+      "ADR-050": "9371ce3667d6",
       "ADR-054": "db51d4d35f1f",
       "ADR-073": "21f6e15a646c",
       "ADR-088": "47040f6a54a3",
       "ADR-089": "985d342e46de",
       "ADR-090": "41116f3c536d",
-      "ADR-110": "679773a26a72"
+      "ADR-110": "679773a26a72",
+      "FDR-051": "dd2770487dc7"
     }
   },
   "realtime": {
@@ -85,9 +86,9 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-05",
+    "reviewed": "2026-12-22",
     "records": {
-      "ADR-031": "6537bff11192",
+      "ADR-031": "64b326ae1029",
       "ADR-040": "47495860e72f",
       "ADR-052": "f926d833b17d",
       "ADR-080": "49fb94953fd3",
@@ -96,31 +97,32 @@
       "ADR-096": "4def42baf5d6",
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
-      "FDR-001": "942f0348b28d",
-      "FDR-019": "61b1843301b7",
-      "FDR-039": "f664ddc17ffc",
-      "FDR-051": "a64d317fbbed"
+      "ADR-134": "5789a2815602",
+      "FDR-001": "c7f660004ecf",
+      "FDR-019": "8690af1c7b63",
+      "FDR-039": "e008a3eb1ab3",
+      "FDR-051": "dd2770487dc7"
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-01",
+    "reviewed": "2026-12-19",
     "records": {
       "ADR-007": "5d2f52eb794e",
-      "ADR-050": "9b5f53227427",
+      "ADR-050": "9371ce3667d6",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "573f565f54d5",
       "FDR-018": "882aa20eca68"
     }
   },
   "background-work": {
-    "reviewed": "2026-12-04",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-066": "6e1506dd42c5",
-      "ADR-069": "5e4e11d12d19",
-      "ADR-076": "e3497f64c297",
+      "ADR-069": "7c9086b0b746",
+      "ADR-076": "9ddb0b48ae68",
       "ADR-097": "a201821c265f",
-      "ADR-123": "b1cb0fc0a970",
-      "FDR-008": "f8bd8bd86363",
+      "ADR-123": "5a68c44f833d",
+      "FDR-008": "83454f2c6f56",
       "FDR-009": "f9fd3c612e04",
       "FDR-013": "a42831b3021d",
       "FDR-056": "f5008efe52c4"
@@ -143,34 +145,34 @@
     }
   },
   "more-than-one-process": {
-    "reviewed": "2026-12-02",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-033": "19fea2d157b5",
       "ADR-036": "dbca6283dc86",
       "ADR-049": "295f1551c994",
-      "ADR-069": "5e4e11d12d19",
+      "ADR-069": "7c9086b0b746",
       "ADR-073": "21f6e15a646c",
       "ADR-114": "c98771abb771",
       "ADR-115": "574a52d763f5",
       "ADR-117": "7d5d03e21b20",
-      "ADR-123": "b1cb0fc0a970",
+      "ADR-123": "5a68c44f833d",
       "ADR-127": "a637edbc0e7d"
     }
   },
   "how-chatto-scales": {
-    "reviewed": "2026-12-02",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-021": "e055289af3bb",
       "ADR-034": "51ade708fbc5",
       "ADR-041": "bdb8afff87fd",
       "ADR-049": "295f1551c994",
-      "ADR-050": "9b5f53227427",
+      "ADR-050": "9371ce3667d6",
       "ADR-054": "db51d4d35f1f",
       "ADR-055": "400d2a0a0486",
       "ADR-090": "41116f3c536d",
       "ADR-110": "679773a26a72",
       "ADR-115": "574a52d763f5",
-      "ADR-123": "b1cb0fc0a970"
+      "ADR-123": "5a68c44f833d"
     }
   },
   "the-public-api": {

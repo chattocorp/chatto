@@ -937,7 +937,7 @@ export class RoomThreadingModeChangedEvent extends Message<RoomThreadingModeChan
 
 /**
  * RoomMembershipEventsVisibilityChangedEvent changes how clients display room
- * join/leave activity, including history. Clients must still process membership
+ * invitations, joins and departures, including history. Clients must still process membership
  * events when this setting is false.
  * Values come from the source fact, not a current room read.
  * Read RoomDirectoryService for current room metadata and viewer state.
@@ -2858,11 +2858,25 @@ export class NotificationUnreadStateChangedEvent extends Message<NotificationUnr
  */
 export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent> {
   /**
-   * ID of the affected room.
+   * ID of the affected room. Empty for a server-wide read.
    *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
+
+  /**
+   * Refresh thread read states as well.
+   *
+   * @generated from field: bool includes_threads = 2;
+   */
+  includesThreads = false;
+
+  /**
+   * Refresh all rooms and threads for this viewer on this server.
+   *
+   * @generated from field: bool server_wide = 3;
+   */
+  serverWide = false;
 
   constructor(data?: PartialMessage<RoomReadStateChangedEvent>) {
     super();
@@ -2873,6 +2887,8 @@ export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent
   static readonly typeName = "chatto.realtime.v1.RoomReadStateChangedEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "includes_threads", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "server_wide", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomReadStateChangedEvent {
@@ -3042,5 +3058,46 @@ export class RoomInvitationDeclinedEvent extends Message<RoomInvitationDeclinedE
 
   static equals(a: RoomInvitationDeclinedEvent | PlainMessage<RoomInvitationDeclinedEvent> | undefined, b: RoomInvitationDeclinedEvent | PlainMessage<RoomInvitationDeclinedEvent> | undefined): boolean {
     return proto3.util.equals(RoomInvitationDeclinedEvent, a, b);
+  }
+}
+
+/**
+ * Refresh ListPendingInvitees for this room using the event cursor.
+ * Members other than the sender and recipient receive this event without
+ * an actor. Participants receive the corresponding invitation event instead.
+ *
+ * @generated from message chatto.realtime.v1.PendingInviteesChangedEvent
+ */
+export class PendingInviteesChangedEvent extends Message<PendingInviteesChangedEvent> {
+  /**
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  constructor(data?: PartialMessage<PendingInviteesChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.PendingInviteesChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PendingInviteesChangedEvent {
+    return new PendingInviteesChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PendingInviteesChangedEvent {
+    return new PendingInviteesChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PendingInviteesChangedEvent {
+    return new PendingInviteesChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PendingInviteesChangedEvent | PlainMessage<PendingInviteesChangedEvent> | undefined, b: PendingInviteesChangedEvent | PlainMessage<PendingInviteesChangedEvent> | undefined): boolean {
+    return proto3.util.equals(PendingInviteesChangedEvent, a, b);
   }
 }

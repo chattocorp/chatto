@@ -35,6 +35,7 @@ exposed; clients only need user-facing provider/profile hints.
 | `choose_username` | optional [`UsernameChoiceAvailability`](#chatto-auth-v1-UsernameChoiceAvailability) | Whether the user can choose a username. When externally managed, the server assigns it and ignores client input. The login hint is not a reservation. |
 | `invitation_required` | `bool` | A create flow must first supply an invitation code. Existing-account sign-in is unaffected. |
 | `avatar_url` | `string` | Same-origin URL of a preview of the provider avatar, when the provider supplied one. The server fetches and re-encodes the image, so the browser does not contact the provider. Account creation imports the avatar. |
+| `choose_display_name` | optional [`DisplayNameChoiceAvailability`](#chatto-auth-v1-DisplayNameChoiceAvailability) | Whether the user can choose a display name. When externally managed, the server assigns it and ignores client input. Absent on older servers, which allow the choice. |
 
 <a id="chatto-discovery-v1-NeighborhoodServer"></a>
 
@@ -236,6 +237,18 @@ Effective decision for one permission key.
 | `permission` | `string` | Stable permission key, such as "server.manage". |
 | `granted` | `bool` | Whether the permission is currently granted. |
 
+<a id="chatto-api-v1-PendingInvitee"></a>
+
+### PendingInvitee
+
+A room member can see who is invited and when the invitation expires.
+The invitation itself stays private to the sender and recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `recipient_id` | `string` | Resolve this account through UserService. |
+| `expires_at` | `google.protobuf.Timestamp` | Exclusive deadline, seven days after creation. |
+
 <a id="chatto-api-v1-RoomInvitation"></a>
 
 ### RoomInvitation
@@ -252,7 +265,7 @@ An invitation visible only to its sender and recipient.
 | `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
 | `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
 | `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
-| `include_history` | `optional bool` | Whether a private-room invitation includes conversations from before joining. Absent on servers without this history policy. |
+| `include_history` | `optional bool` | Only the sender receives this field. It records whether the invitation includes earlier conversations in a private room. |
 
 <a id="chatto-api-v1-ImageTransformOptions"></a>
 
@@ -454,8 +467,8 @@ be absent while processing is pending or when the source is unavailable.
 | `width` | `int32` | Image or video width in pixels, when known. |
 | `height` | `int32` | Image or video height in pixels, when known. |
 | `asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for the original asset, when available. |
-| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for a thumbnail image, when available. GIFs routed to video processing use the generated video thumbnail. The URL is absent when that thumbnail is unavailable. |
-| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing metadata for videos and animated GIFs. |
+| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for a thumbnail image, when available. Animated images routed to video processing use the generated video thumbnail. The URL is absent when that thumbnail is unavailable. |
+| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing metadata for videos, animated GIFs, and animated PNGs. |
 | `description` | `optional string` | User-provided description for accessibility and attachment details. Absent when the attachment has no description. |
 
 <a id="chatto-api-v1-MessageReaction"></a>
@@ -574,8 +587,8 @@ Room-scoped binary asset metadata and freshly signed URLs.
 | `width` | `int32` | Media width when known. |
 | `height` | `int32` | Media height when known. |
 | `asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed URL for the original asset bytes. |
-| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed thumbnail image URL, when available. GIFs routed to video processing use the generated video thumbnail without image transform options. Absent when that thumbnail is unavailable. |
-| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing state for videos and animated GIFs. |
+| `thumbnail_asset_url` | [`MessageAssetUrl`](#chatto-api-v1-MessageAssetUrl) | Signed thumbnail image URL, when available. Animated images routed to video processing use the generated video thumbnail without image transform options. Absent when that thumbnail is unavailable. |
+| `video_processing` | [`MessageVideoProcessing`](#chatto-api-v1-MessageVideoProcessing) | Video processing state for videos, animated GIFs, and animated PNGs. |
 
 <a id="chatto-api-v1-RoomAttachmentListItem"></a>
 
@@ -631,13 +644,13 @@ Current viewer's stored room read state.
 
 ### ThreadReadState
 
-Current viewer's stored thread read state.
+Current viewer's effective thread read state, including room-wide reads.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room ID. |
 | `thread_root_event_id` | `string` | Root message ID. |
-| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Absent when no non-empty marker has been stored. Reading never advances it. |
+| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Last covered message in this thread. Absent if no message is covered. |
 
 <a id="chatto-api-v1-ThreadReadStateTarget"></a>
 
@@ -691,8 +704,9 @@ Clients should inspect the event oneof to choose the renderer for the event.
 | `event.room_archived` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | The room was archived. |
 | `event.room_unarchived` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | The room was unarchived. |
 | `event.room_threading_mode_changed` | [`RoomTimelineThreadingModeChangedEvent`](#chatto-api-v1-RoomTimelineThreadingModeChangedEvent) | The room's Threading Mode changed. |
-| `event.user_joined_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user joined the room. |
-| `event.user_left_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user left the room. |
+| `event.user_joined_room` | [`RoomTimelineUserJoinedEvent`](#chatto-api-v1-RoomTimelineUserJoinedEvent) | A user joined the room. |
+| `event.user_left_room` | [`RoomTimelineUserLeftEvent`](#chatto-api-v1-RoomTimelineUserLeftEvent) | A user left the room. |
+| `event.room_invitation_created` | [`RoomTimelineInvitationCreatedEvent`](#chatto-api-v1-RoomTimelineInvitationCreatedEvent) | A room member sent an invitation. |
 | `event.call_started` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | A voice call started in the room. |
 | `event.call_ended` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | The voice call ended in the room. |
 
@@ -710,6 +724,21 @@ includes maps.
 | Field | Type | Description |
 | --- | --- | --- |
 | `users` | map&lt;`string`, [`User`](#chatto-api-v1-User)&gt; | Users keyed by user ID. |
+
+<a id="chatto-api-v1-RoomTimelineInvitationCreatedEvent"></a>
+
+### RoomTimelineInvitationCreatedEvent
+
+A member sent an invitation. The event actor is the sender. This historical
+row gives no information about the recipient's response or current status.
+Access follows room history. The membership activity setting controls display.
+This row and the realtime refresh event at creation use the invitation ID
+as their event ID, so access checks must never rely on its secrecy.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the recipient was invited to. |
+| `recipient_id` | `string` | Account that received the invitation. |
 
 <a id="chatto-api-v1-RoomTimelinePage"></a>
 
@@ -738,7 +767,7 @@ window.
 
 ### RoomTimelineRoomEvent
 
-Payload for room lifecycle and membership timeline events.
+Payload for room lifecycle events.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -754,6 +783,28 @@ Payload for a room Threading Mode change shown in the room timeline.
 | --- | --- | --- |
 | `room_id` | `string` | Room whose Threading Mode changed. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Newly configured Threading Mode. |
+
+<a id="chatto-api-v1-RoomTimelineUserJoinedEvent"></a>
+
+### RoomTimelineUserJoinedEvent
+
+The event actor joined the room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the actor joined. |
+| `added_by_user_id` | `optional string` | Set only when a conversation participant added the actor as a peer. Absent for manager-only adds, other joins and older events. |
+
+<a id="chatto-api-v1-RoomTimelineUserLeftEvent"></a>
+
+### RoomTimelineUserLeftEvent
+
+The event actor left the room or was removed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the actor left. |
+| `removed_by_user_id` | `optional string` | Set only when a conversation participant removed the actor as a peer. Absent for voluntary departures, management or moderation actions and older events. |
 
 <a id="chatto-api-v1-PinnedMessage"></a>
 
@@ -775,17 +826,17 @@ Public room metadata returned by room commands.
 | --- | --- | --- |
 | `id` | `string` | Stable room ID. |
 | `kind` | [`RoomKind`](#chatto-api-v1-RoomKind) | Room kind. |
-| `name` | `string` | Room name. Direct-message rooms may have an empty name because clients derive their display label from participants. |
+| `name` | `string` | Conversations have no name. DMs and grouped private rooms can also have no name. Clients then derive the display label from the members. |
 | `description` | `string` | Optional room description. |
 | `archived` | `bool` | True when the room is archived and hidden from active room lists. |
-| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms. |
+| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms and for conversations, which are private rooms without a group. Use `kind` to identify a DM. |
 | `universal` | `bool` | True when a channel grants effective membership to eligible server members. |
 | `slow_mode_seconds` | `uint32` | Minimum number of seconds a non-exempt member must wait between root message posts. Channel rooms only; zero means slow mode is disabled. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Effective threading policy for this room. Direct-message rooms always report ENABLED. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread, including its root. Zero disables the interval. Absent on servers without independent thread slow mode. |
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
-| `show_membership_events` | `optional bool` | Whether clients show room join/leave activity. Absence on older servers means true. Membership state and event delivery are not affected. |
-| `private` | `bool` | True when a channel requires an invitation or a manager add for access. This value is fixed at creation. |
+| `show_membership_events` | `optional bool` | Whether clients show room invitations, joins and departures. Absence on older servers means true. Membership state and event delivery are not affected. |
+| `private` | `bool` | True when a channel does not permit self-service joins. This value is fixed at creation. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of this channel. Direct-message rooms report UNSPECIFIED. |
 
 <a id="chatto-api-v1-RoomNotice"></a>
@@ -811,7 +862,7 @@ Lightweight room reference for cross-resource rows.
 | --- | --- | --- |
 | `id` | `string` | Stable room ID. |
 | `kind` | [`RoomKind`](#chatto-api-v1-RoomKind) | Room kind. |
-| `name` | `string` | Room name. Direct-message rooms may have an empty name because clients derive their display label from participants. |
+| `name` | `string` | Conversations have no name. DMs and grouped private rooms can also have no name. Clients then derive the display label from the members. |
 
 <a id="chatto-api-v1-RoomSuspension"></a>
 
@@ -877,7 +928,7 @@ Viewer-specific state and permission decisions for one room.
 | --- | --- | --- |
 | `is_member` | `bool` | True when the current user is an effective room member. |
 | `has_unread` | `bool` | True when the room has neutral Badge attention for the current user. This state is independent of the user's last-read message cursor. |
-| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Effective room-scoped permission decisions after room state constraints. |
+| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Effective room-scoped permission decisions after room state constraints. room.invite permits direct additions in conversations and invitations in grouped rooms. |
 | `slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest time the current user may create another root message. Absent when slow mode is disabled, expired, or bypassed by moderation permissions. |
 | `invitation` | [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | Pending invitation for this viewer; does not grant access to room content. |
 | `can_rejoin` | `optional bool` | Whether current permissions and room state allow joining without an invitation, even if already a member. Absent on servers that do not report this decision. |
@@ -894,10 +945,11 @@ viewer.
 | --- | --- | --- |
 | `room` | [`Room`](#chatto-api-v1-Room) | Public room metadata. |
 | `viewer_state` | [`RoomViewerState`](#chatto-api-v1-RoomViewerState) | State and permission decisions resolved for the current user. |
-| `member_user_ids` | `repeated string` | Complete participant user IDs for a DM, including participants whose accounts were deleted. Clients show those as deleted users. Empty for channel rooms. |
+| `member_user_ids` | `repeated string` | Complete participant user IDs for a DM, including participants whose accounts were deleted. Clients show those as deleted users. For a private channel without a name, up to 10 active member user IDs, so that clients can make a label from them. The IDs are sorted. Present only for members. Empty for other channel rooms. |
 | `has_message_history` | `optional bool` | Whether this DM has an ordinary root message that the viewer can read. Absent for channel rooms. |
-| `last_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary DM message that the viewer can read, including thread replies. Interaction-only access includes related threads. Edits and retractions do not change this value; historical imports are excluded. Absent for other room kinds or when no ordinary message is readable. Older servers can omit this field. Absence does not prove inactivity. |
-| `last_root_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary DM root message, excluding thread replies. Uses the same visibility, import, and absence rules as last_message_at. |
+| `last_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary message the member can read in a DM or group conversation, including thread replies. Only threads visible in the member's history count. Interaction-only access limits this to related threads. Edits, retractions and historical imports do not change the time. Absent for other rooms, nonmembers or when no ordinary message is readable. Older servers can omit this field. Absence does not prove inactivity. |
+| `last_root_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary root message, excluding thread replies. Uses the same visibility, import, and absence rules as last_message_at. |
+| `member_count` | `optional int32` | Total active members, including the viewer if they are a member. Only members and viewers who can join directly receive the count. A pending invitation alone does not qualify. Deleted DM participants remain in member_user_ids but do not count. Absent for Universal rooms and on older servers. Zero means the room has no active members. |
 
 <a id="chatto-api-v1-SidebarLink"></a>
 
@@ -980,6 +1032,7 @@ Self-service decisions for the current viewer. Each action owns its states.
 | `change_username` | [`UsernameChangeAvailability`](#chatto-api-v1-UsernameChangeAvailability) | Changing the username, excluding input-specific exceptions such as case-only edits. |
 | `change_password` | optional [`PasswordChangeAvailability`](#chatto-api-v1-PasswordChangeAvailability) | Setting an initial password or changing an existing password. Absent on older servers. |
 | `delete_account` | optional [`AccountDeletionAvailability`](#chatto-api-v1-AccountDeletionAvailability) | Starting self-service account deletion. Absent on older servers. |
+| `change_display_name` | optional [`DisplayNameChangeAvailability`](#chatto-api-v1-DisplayNameChangeAvailability) | Changing the display name. Absent on older servers, which allow it. |
 
 <a id="chatto-api-v1-UsernameChangeAvailability"></a>
 
@@ -2172,6 +2225,19 @@ Runtime-editable server settings.
 
 
 
+<a id="chatto-auth-v1-DisplayNameChoiceAvailability"></a>
+
+### DisplayNameChoiceAvailability
+
+State of choosing a display name during account creation. Only ALLOWED
+enables choice. Unknown states remain disabled.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED` | `1` | The user can choose a display name, subject to validation. |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED` | `2` | The provider supplies the display name. display_name_hint holds the name that the server assigns. An empty hint means that the server uses the username, as for an empty choice. |
+
 <a id="chatto-auth-v1-ExternalIdentityFlowKind"></a>
 
 ### ExternalIdentityFlowKind
@@ -2374,6 +2440,19 @@ commands still check authority and authentication.
 | `ACCOUNT_DELETION_AVAILABILITY_ALLOWED` | `1` | The user can attempt to start account deletion. |
 | `ACCOUNT_DELETION_AVAILABILITY_PERMISSION_DENIED` | `2` | The viewer lacks permission to delete this account. |
 | `ACCOUNT_DELETION_AVAILABILITY_UNSUPPORTED_ACCOUNT` | `3` | This account type does not support self-service deletion. |
+
+<a id="chatto-api-v1-DisplayNameChangeAvailability"></a>
+
+### DisplayNameChangeAvailability
+
+State of changing the display name. Only ALLOWED enables the action;
+commands still validate the name. Operators can still change a managed name.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED` | `1` | The user can change the display name. |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED` | `2` | A linked provider manages the display name. |
 
 <a id="chatto-api-v1-PasswordChangeAvailability"></a>
 
@@ -2597,7 +2676,7 @@ Operator-facing state derived from a durable consumer.
 | `ADMIN_DURABLE_WORKER_HEALTH_HEALTHY` | `2` | A worker is waiting and all known work is acknowledged. |
 | `ADMIN_DURABLE_WORKER_HEALTH_WORKING` | `3` | A worker is available and unacknowledged work remains. |
 | `ADMIN_DURABLE_WORKER_HEALTH_UNCONFIRMED` | `4` | An acknowledgement is pending, but broker state cannot prove whether a handler is active or the delivery is awaiting recovery after a crash. |
-| `ADMIN_DURABLE_WORKER_HEALTH_STALLED` | `5` | The consumer exists but has neither a waiting pull nor an ack-pending delivery. |
+| `ADMIN_DURABLE_WORKER_HEALTH_STALLED` | `5` | The consumer exists but has neither a waiting pull nor an ack-pending delivery, or one delivery that keeps failing holds up all later work. |
 | `ADMIN_DURABLE_WORKER_HEALTH_UNAVAILABLE` | `6` | The required consumer is unavailable. |
 
 <a id="chatto-admin-v1-AdminLiveKitConnectionState"></a>

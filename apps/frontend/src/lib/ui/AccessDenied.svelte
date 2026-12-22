@@ -34,7 +34,7 @@ centers the notice in it.
     <span aria-hidden="true" class="iconify icon-[uil--lock] text-3xl text-danger"></span>
   </div>
   <div class="flex max-w-sm flex-col gap-2">
-    <h1 class="text-2xl font-semibold text-text-top"><bdi>{title}</bdi></h1>
+    <h1 class="title-page"><bdi>{title}</bdi></h1>
     <p class="text-muted">{message}</p>
   </div>
   <Button href={backHref} variant="secondary">

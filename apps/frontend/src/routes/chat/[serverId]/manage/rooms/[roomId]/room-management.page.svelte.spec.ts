@@ -123,6 +123,7 @@ vi.mock('$lib/ui/toast', () => ({
   toast: { success: mocks.success, error: mocks.error }
 }));
 
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import RoomManagementTestHarness from './RoomManagementTestHarness.svelte';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
@@ -131,6 +132,7 @@ function managedRoom(
   overrides: Partial<{
     archived: boolean;
     isUniversal: boolean;
+    isPrivate: boolean;
     threadSlowModeSeconds: number;
     threadingMode: RoomThreadingMode;
     showMembershipEvents: boolean;
@@ -144,6 +146,7 @@ function managedRoom(
     description: null,
     archived: overrides.archived ?? false,
     isUniversal: overrides.isUniversal ?? false,
+    isPrivate: overrides.isPrivate ?? false,
     slowModeSeconds: 0,
     threadSlowModeSeconds: overrides.threadSlowModeSeconds,
     threadingMode: overrides.threadingMode ?? RoomThreadingMode.ENABLED,
@@ -285,7 +288,9 @@ describe('room management page identity and realtime authority', () => {
   it('saves and discards only the membership display setting', async () => {
     serveRoom(managedRoom('general', { showMembershipEvents: true }));
     const view = renderSections('general');
-    await expect.element(view.getByLabelText('Show join/leave events')).toBeChecked();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .toBeChecked();
     const checkbox = view.container.querySelector(
       '#room-settings-membership-events'
     ) as HTMLInputElement;
@@ -293,7 +298,9 @@ describe('room management page identity and realtime authority', () => {
     flushSync();
     expect(mocks.updateRoom).not.toHaveBeenCalled();
     formAction(view.container, '#room-settings-membership-events', 'Discard changes').click();
-    await expect.element(view.getByLabelText('Show join/leave events')).toBeChecked();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .toBeChecked();
     checkbox.click();
     submitSection(view.container, '#room-settings-membership-events');
     await vi.waitFor(() =>
@@ -302,7 +309,9 @@ describe('room management page identity and realtime authority', () => {
         showMembershipEvents: false
       })
     );
-    await expect.element(view.getByLabelText('Show join/leave events')).not.toBeChecked();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .not.toBeChecked();
     await vi.waitFor(() =>
       expect(formAction(view.container, '#room-settings-membership-events').disabled).toBe(true)
     );
@@ -311,7 +320,9 @@ describe('room management page identity and realtime authority', () => {
   it('disables membership display editing on older servers', async () => {
     serveRoom(managedRoom('general'));
     const view = renderSections('general');
-    await expect.element(view.getByLabelText('Show join/leave events')).toBeDisabled();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .toBeDisabled();
     await expect
       .element(view.getByText('Update this server to change how membership activity is shown.'))
       .toBeVisible();
@@ -324,9 +335,9 @@ describe('room management page identity and realtime authority', () => {
     mocks.projectionHandlers = [];
     server = createTestServerScope({
       serverId: 'server-a',
-      permissions: { canManageRooms: true, canAdminManageRoles: true },
+      permissions: { canManageRooms: true, canAdminManageRoles: true, canManageServer: true },
       serverInfo: { limitedFeatures: ['independentSlowMode'] },
-      store: { adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: { roomList: { rooms: [] }, adminRoomLayout: { refresh: mocks.refreshLayout } }
     });
     mocks.refreshLayout.mockResolvedValue(undefined);
     mocks.goto.mockResolvedValue(undefined);
@@ -418,6 +429,55 @@ describe('room management page identity and realtime authority', () => {
         name: 'Team chat 💬 / Küche!'
       });
     });
+  });
+
+  it('only offers the description field for a conversation', async () => {
+    mocks.getRoom.mockResolvedValue({
+      ...managedRoom('', { isPrivate: true, showMembershipEvents: true }),
+      format: RoomFormat.CHAT,
+      isConversation: true
+    });
+    const { container } = renderSections('general');
+    await settle();
+    expect(container.querySelector('#room-settings-name')).toBeNull();
+    expect(container.textContent).toContain('Members can add people directly.');
+    expect(container.textContent).toContain('Show joins and departures');
+    expect(container.textContent).toContain('Conversation format');
+    expect(container.textContent).toContain('conversation history');
+    expect(container.textContent).not.toContain('invitation');
+    expect(container.querySelector('#room-settings-description')).toBeTruthy();
+  });
+
+  it('removes the name of a private room', async () => {
+    mocks.getRoom.mockResolvedValue(managedRoom('general', { isPrivate: true }));
+    const { container } = renderSections('general');
+    await settle();
+
+    const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
+    nameInput.value = '';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+
+    const submit = container.querySelector('form button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await vi.waitFor(() => {
+      expect(mocks.updateRoom).toHaveBeenCalledWith({ roomId: 'shared-room', name: '' });
+    });
+  });
+
+  it('keeps the save action disabled when a public room name is cleared', async () => {
+    mocks.getRoom.mockResolvedValue(managedRoom('general'));
+    const { container } = renderSections('general');
+    await settle();
+
+    const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
+    nameInput.value = '';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+
+    const submit = container.querySelector('form button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
   });
 
   it('saves a numeric slow-mode draft only on submission as a sparse patch', async () => {
@@ -738,6 +798,89 @@ describe('room management page identity and realtime authority', () => {
       )
     );
   });
+
+  it.each([false, true])(
+    'makes Universal read-only without server.manage and drops a stale draft (saved: %s)',
+    async (isUniversal) => {
+      serveRoom(managedRoom('general', { isUniversal }));
+      server.permissions.loaded = false;
+      const { container } = renderSections('general');
+      await settle();
+      const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
+      expect(checkbox.disabled).toBe(true);
+      expect(checkbox.checked).toBe(isUniversal);
+      server.permissions.loaded = true;
+      server.permissions.canManageServer = false;
+      flushSync();
+      expect(checkbox.disabled).toBe(true);
+      expect(checkbox).toHaveAccessibleDescription(
+        'Only people who can manage the server can change this setting.'
+      );
+      server.permissions.canManageServer = true;
+      flushSync();
+      expect(checkbox).toHaveAccessibleDescription(
+        'Every member who can join this room is a member automatically.'
+      );
+      checkbox.click();
+      flushSync();
+      expect(checkbox.checked).toBe(!isUniversal);
+      server.permissions.canManageServer = false;
+      flushSync();
+      expect(checkbox.disabled).toBe(true);
+      expect(checkbox.checked).toBe(isUniversal);
+      expect(formAction(container, '#room-settings-universal').disabled).toBe(true);
+      checkbox.form?.requestSubmit();
+      await settle();
+      expect(mocks.updateRoom).not.toHaveBeenCalled();
+      server.permissions.canManageServer = true;
+      flushSync();
+      expect(checkbox.disabled).toBe(false);
+      expect(checkbox.checked).toBe(isUniversal);
+    }
+  );
+
+  it('lets a room manager rename a Universal room without sending Universal', async () => {
+    server.permissions.canManageServer = false;
+    serveRoom(managedRoom('general', { isUniversal: true }));
+    const { container } = renderSections('general');
+    await settle();
+    const name = container.querySelector('#room-settings-name') as HTMLInputElement;
+    name.value = 'renamed';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    submitSection(container, '#room-settings-name');
+    await vi.waitFor(() =>
+      expect(mocks.updateRoom).toHaveBeenCalledWith({ roomId: 'shared-room', name: 'renamed' })
+    );
+    await vi.waitFor(() => expect(mocks.success).toHaveBeenCalledWith('Room updated'));
+    const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    expect(checkbox.disabled).toBe(true);
+  });
+
+  it('lets a server and room manager disable Universal', async () => {
+    serveRoom(managedRoom('general', { isUniversal: true }));
+    const { container } = renderSections('general');
+    await settle();
+    const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
+    checkbox.click();
+    submitSection(container, '#room-settings-universal');
+    await vi.waitFor(() =>
+      expect(mocks.updateRoom).toHaveBeenCalledWith({ roomId: 'shared-room', universal: false })
+    );
+    await vi.waitFor(() => expect(mocks.success).toHaveBeenCalledWith('Room updated'));
+    expect(checkbox.checked).toBe(false);
+    expect(checkbox.disabled).toBe(false);
+  });
+
+  it('omits Universal for private rooms even with server.manage', async () => {
+    serveRoom(managedRoom('private', { isPrivate: true }));
+    const { container } = renderSections('general');
+    await settle();
+    expect(container.querySelector('#room-settings-name')).not.toBeNull();
+    expect(container.querySelector('#room-settings-universal')).toBeNull();
+  });
+
   it('submits Universal without resetting a dirty name draft', async () => {
     serveRoom(managedRoom('general'));
     const { container } = renderSections('general');

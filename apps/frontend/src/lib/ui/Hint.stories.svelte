@@ -10,7 +10,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Hint',
+    title: 'UI/Status/Hint',
     component: Hint,
     tags: ['autodocs'],
     parameters: {

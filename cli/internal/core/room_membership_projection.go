@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+	"iter"
+	"maps"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -9,7 +11,7 @@ import (
 )
 
 // RoomMembershipProjection is the first event-sourced projection (ADR-033).
-// It consumes UserJoinedRoomEvent / UserLeftRoomEvent / RoomDeletedEvent
+// It consumes joins, leaves, removals, suspensions, and room deletions
 // from the EVT stream and maintains the current set of room
 // memberships in memory.
 //
@@ -59,7 +61,7 @@ func (p *RoomMembershipProjection) Subjects() []string {
 // Apply implements evtstream.Projection. Apply runs from a single
 // goroutine in stream order, so the write path locks only to publish
 // state to concurrent readers.
-func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
+func (p *RoomMembershipProjection) Apply(event *evtv1.Event, _ uint64) error {
 	if event == nil {
 		return nil
 	}
@@ -79,11 +81,7 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if roomID == "" || userID == "" {
 			return fmt.Errorf("UserJoinedRoom missing roomID or userID")
 		}
-		var cutoff uint64
-		if e.UserJoinedRoom.GetHistoryFromJoin() {
-			cutoff = seq
-		}
-		p.addLocked(roomID, userID, cutoff)
+		p.addLocked(roomID, userID, e.UserJoinedRoom.GetHistoryCutoffSeq())
 	case *evtv1.Event_UserLeftRoom:
 		roomID := e.UserLeftRoom.GetRoomId()
 		userID := event.GetActorId()
@@ -92,6 +90,13 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
 		}
 		if !leftDM {
 			p.removeLocked(roomID, userID)
+		}
+	case *evtv1.Event_RoomMemberRemoved:
+		if left, ok := RoomDepartureOf(event); ok {
+			if left.RoomID == "" || left.UserID == "" {
+				return fmt.Errorf("RoomMemberRemoved missing roomID or userID")
+			}
+			p.removeLocked(left.RoomID, left.UserID)
 		}
 	case *evtv1.Event_RoomMemberBanned:
 		roomID := e.RoomMemberBanned.GetRoomId()
@@ -184,6 +189,15 @@ func (p *RoomMembershipProjection) IsMember(roomID, userID string) bool {
 	return ok
 }
 
+// isSoleMember checks the last membership without copying the member list.
+func (p *RoomMembershipProjection) isSoleMember(roomID, userID string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	members := p.byRoom[roomID]
+	_, present := members[userID]
+	return present && len(members) == 1
+}
+
 // historyCutoff returns the current membership's exclusive EVT lower bound.
 func (p *RoomMembershipProjection) historyCutoff(roomID, userID string) uint64 {
 	cutoff, _ := p.historyAccess(roomID, userID)
@@ -196,6 +210,16 @@ func (p *RoomMembershipProjection) historyAccess(roomID, userID string) (uint64,
 	defer p.RUnlock()
 	cutoff, member := p.byRoom[roomID][userID]
 	return cutoff, member
+}
+
+// countMembers checks the viewer and counts the same membership without
+// copying IDs. count must consume the iterator before the read lock is released.
+func (p *RoomMembershipProjection) countMembers(roomID, viewerID string, count func(iter.Seq[string]) int) (int, bool) {
+	p.RLock()
+	defer p.RUnlock()
+	members := p.byRoom[roomID]
+	_, joined := members[viewerID]
+	return count(maps.Keys(members)), joined
 }
 
 // Members returns the user IDs of the room's current members. The returned

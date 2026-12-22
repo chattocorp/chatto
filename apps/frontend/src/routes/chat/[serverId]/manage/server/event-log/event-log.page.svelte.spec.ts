@@ -1,7 +1,6 @@
 import { beforeAll } from 'vitest';
 import { getLocale } from '$lib/i18n/runtime';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
-import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 
 // Standalone management components do not run the route catalog loader.
@@ -210,6 +209,7 @@ describe('server admin event log filters', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     globalThis.IntersectionObserver = originalIntersectionObserver;
   });
 
@@ -287,40 +287,37 @@ describe('server admin event log filters', () => {
     );
   });
 
-  it.each(['en-GB', 'en-US'] as const)(
-    'groups event rows by creation date in %s',
-    async (locale) => {
-      const previousLocale = getLocale();
-      onTestFinished(() => setReactiveLocale(previousLocale));
-      setReactiveLocale(locale);
-      // These are calendar days in the viewer's timezone, including for CI
-      // browsers whose local midnight would split the same two UTC timestamps.
-      const jan2 = new Date(2026, 0, 2, 12).toISOString();
-      const jan1 = new Date(2026, 0, 1, 12).toISOString();
-      mocks.listEvents.mockResolvedValue(
-        pageResult([
-          entry('103', 'LoginSucceededEvent', jan2),
-          entry('102', 'UserJoinedRoomEvent', new Date(2026, 0, 2, 11).toISOString()),
-          entry('101', 'LoginSucceededEvent', jan1)
-        ])
-      );
+  it.each([
+    ['en-GB', 'Friday 2 January', 'Thursday 1 January'],
+    ['en-US', 'Friday, January 2', 'Thursday, January 1']
+  ] as const)('groups event rows by creation date in %s', async (locale, friday, thursday) => {
+    // Keep both dates in the current year and outside Today and Yesterday.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 0, 10, 12));
 
-      const { container } = render(EventLogPage);
-      const settings = timeFormatSettingsFor(null);
-      // Each separator must precede the events from that day, in the
-      // viewer's date format. The page resolves its query asynchronously.
-      await vi.waitFor(() => {
-        const rows = Array.from(container.querySelectorAll('tbody tr'), (row) =>
-          row.querySelector('td')?.textContent?.trim()
-        );
-        expect(rows).toEqual([
-          formatDayLabel(jan2, settings, locale),
-          '103',
-          '102',
-          formatDayLabel(jan1, settings, locale),
-          '101'
-        ]);
-      });
-    }
-  );
+    const previousLocale = getLocale();
+    onTestFinished(() => setReactiveLocale(previousLocale));
+    setReactiveLocale(locale);
+    // These are calendar days in the viewer's timezone, including for CI
+    // browsers whose local midnight would split the same two UTC timestamps.
+    const jan2 = new Date(2026, 0, 2, 12).toISOString();
+    const jan1 = new Date(2026, 0, 1, 12).toISOString();
+    mocks.listEvents.mockResolvedValue(
+      pageResult([
+        entry('103', 'LoginSucceededEvent', jan2),
+        entry('102', 'UserJoinedRoomEvent', new Date(2026, 0, 2, 11).toISOString()),
+        entry('101', 'LoginSucceededEvent', jan1)
+      ])
+    );
+
+    const { container } = render(EventLogPage);
+    // Each separator must precede the events from that day, in the
+    // viewer's date format. The page resolves its query asynchronously.
+    await vi.waitFor(() => {
+      const rows = Array.from(container.querySelectorAll('tbody tr'), (row) =>
+        row.querySelector('td')?.textContent?.trim()
+      );
+      expect(rows).toEqual([friday, '103', '102', thursday, '101']);
+    });
+  });
 });

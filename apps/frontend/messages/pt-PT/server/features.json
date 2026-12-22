@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Salas privadas",
-      "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
+      "description": "Crie salas privadas e conversas de grupo."
+    },
+    "markServerRead": {
+      "name": "Marcar servidor como lido",
+      "description": "Marque todas as salas, mensagens diretas e tópicos como lidos de uma só vez."
+    },
+    "markThreadsRead": {
+      "name": "Marcar tópicos como lidos",
+      "description": "Marque uma sala e os seus tópicos como lidos de uma só vez."
     },
     "privateRoomHistory": {
       "name": "Histórico de salas privadas",
       "description": "Os novos membros podem ler as conversas iniciadas depois de aderirem à sala."
+    },
+    "pendingInvitees": {
+      "name": "Convites para a sala",
+      "description": "Consulte os convites pendentes e veja quem convidou quem no histórico da sala."
     }
   }
 }

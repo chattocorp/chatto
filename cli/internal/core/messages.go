@@ -602,6 +602,10 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 	if inReplyTo != "" {
 		target, err := c.GetRoomEventByEventID(ctx, kind, room_id, inReplyTo)
 		if err == nil && target != nil {
+			// A reply to an invitation would notify the sender as a message author.
+			if target.GetRoomInvitationCreated() != nil {
+				return nil, ErrNotFound
+			}
 			replyTarget = target
 			if msg := target.GetMessagePosted(); msg != nil {
 				targetThreadRootID := msg.GetInThread()

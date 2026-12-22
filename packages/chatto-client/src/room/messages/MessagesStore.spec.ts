@@ -496,6 +496,72 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it('scrubs both parties of invitation activity on account deletion', () => {
+    const fake = new FakeQueryClient();
+    const store = new MessagesStore(
+      fake as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      timelineFromFixtures(fake)
+    );
+    const invite: TimelineEventView = {
+      id: 'invite',
+      createdAt: new Date().toISOString(),
+      actorId: 'u1',
+      actor: {
+        id: 'u1',
+        login: 'alice',
+        displayName: 'Alice',
+        presenceStatus: PresenceStatus.ONLINE
+      },
+      event: {
+        kind: TimelineEventKind.RoomInvitationCreated,
+        roomId: 'room-1',
+        recipient: {
+          id: 'u2',
+          login: 'bob',
+          displayName: 'Bob',
+          presenceStatus: PresenceStatus.OFFLINE
+        }
+      }
+    };
+    store.ingestEvent(invite);
+    store.scrubUserReferences('u2');
+    expect(store.events[0]).toMatchObject({ actorId: 'u1', event: { recipient: null } });
+    store.scrubUserReferences('u1');
+    expect(store.events[0]?.actor).toBeNull();
+    store.dispose();
+  });
+
+  it('scrubs the remover without turning a removal into a voluntary leave', () => {
+    const fake = new FakeQueryClient();
+    const store = new MessagesStore(
+      fake as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      timelineFromFixtures(fake)
+    );
+    store.events = [
+      {
+        ...roomSystemEvent('leave', TimelineEventKind.UserLeftRoom),
+        actor: null,
+        event: {
+          kind: TimelineEventKind.UserLeftRoom,
+          roomId: 'room-1',
+          removedBy: {
+            id: 'u2',
+            login: 'bob',
+            displayName: 'Bob',
+            presenceStatus: PresenceStatus.OFFLINE
+          }
+        }
+      }
+    ];
+    store.scrubUserReferences('u2');
+    expect(store.events[0]).toMatchObject({ actorId: 'u1', event: { removedBy: null } });
+    store.dispose();
+  });
+
   it('scrubs deleted-user actors, thread participants, and reaction previews', () => {
     const fake = new FakeQueryClient();
     const store = new MessagesStore(
@@ -4955,6 +5021,44 @@ describe('MessagesStore — load errors and current windows', () => {
     store.dispose();
   });
 
+  it('tracks a historical window independently of a pending jump or reload', async () => {
+    const around = deferred<EventConnectionPage>();
+    const reload = deferred<EventConnectionPage>();
+    const getThreadEvents = vi
+      .fn<RoomTimelineAPI['getThreadEvents']>()
+      .mockResolvedValueOnce(threadPage('t1', 'latest'))
+      .mockResolvedValueOnce(threadPage('latest'))
+      .mockReturnValueOnce(reload.promise);
+    const { store } = threadStore(getThreadEvents, {
+      getThreadEventsAround: vi.fn(() => around.promise)
+    });
+    await settle();
+    const changes: boolean[] = [];
+    const stop = effect(() => {
+      changes.push(store.needsLatestWindow);
+    });
+    const jump = store.jumpToMessage('old');
+    expect(store.isCurrent).toBe(false);
+    expect(store.needsLatestWindow).toBe(false);
+    around.resolve({ ...threadPage('t1', 'old'), hasNewer: true });
+    await jump;
+    expect(store.needsLatestWindow).toBe(true);
+    await store.loadNewer();
+    expect(store.needsLatestWindow).toBe(false);
+    expect(store.canLoadNewer).toBe(true);
+
+    const hydration = store.hydrateRealtimeProjection('cursor', () => true, true);
+    expect(store.isCurrent).toBe(false);
+    expect(store.isInitialLoading).toBe(false);
+    expect(store.needsLatestWindow).toBe(false);
+    reload.resolve(threadPage('t1', 'latest', 'new'));
+    await hydration;
+    expect(store.isCurrent).toBe(true);
+    expect(changes).toEqual([false, true, false]);
+    stop();
+    store.dispose();
+  });
+
   it('reports a failed first read and reads again on restoreLatestWindow', async () => {
     const failure = new Error('offline');
     const getThreadEvents = vi
@@ -4968,6 +5072,7 @@ describe('MessagesStore — load errors and current windows', () => {
 
     expect(store.loadError).toBe(failure);
     expect(store.isCurrent).toBe(false);
+    expect(store.needsLatestWindow).toBe(true);
     expect(store.isInitialLoading).toBe(false);
     expect(values).not.toContain(true);
 

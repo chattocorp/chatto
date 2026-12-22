@@ -57,7 +57,7 @@ For every ADR, check:
 - **Implementation drift:** current code, schemas, generated APIs, runtime resources, deployment config, or client structure contradict the ADR.
 - **Supersession:** superseded ADRs are marked clearly, replacement ADRs reference the old decisions, and the index title makes supersession discoverable when appropriate.
 - **Consequences:** consequences name real tradeoffs, migration costs, compatibility constraints, operational effects, or maintenance burdens.
-- **Public compatibility:** storage, schemas, discovery, API, protocol, and mixed-version implications are explicit when relevant.
+- **Public compatibility:** check relevant storage, schema, discovery, API, and protocol decisions. For Chatto, report replica lag or mixed-version rollout risks only when they meet the [reporting threshold](../../../AGENTS.md#chatto-replica-lag-and-mixed-version-rollouts).
 - **Cross-references:** related feature/design records, architecture docs, and user-facing docs cite or align with the ADR where appropriate.
 - **Vocabulary:** terms match the project's glossary, domain model, and current product or architecture naming.
 - **Documentation drift:** architecture docs, docs website pages, related decision records, and feature docs do not describe a different current architecture.

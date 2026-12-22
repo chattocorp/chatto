@@ -22,7 +22,6 @@
       "role_manage": "Opprett, rediger, slett og omorganiser roller og deres tillatelser",
       "role_assign": "Tildel og tilbakekall roller for brukere",
       "admin_view_users": "Se brukersiden i admin",
-      "admin_view_system": "Se projeksjonsdiagnostikk i admin",
       "admin_view_audit": "Se revisjonslogg på admin",
       "user_delete_any": "Slett en annen brukers konto",
       "user_delete_self": "Slett din egen konto",
@@ -37,7 +36,7 @@
       "call_voice": "Bruke mikrofonen i samtaler",
       "call_camera": "Bruke kameraet i samtaler",
       "call_screenshare": "Dele en skjerm eller et program, inkludert innspilt lyd",
-      "room_invite": "Inviter servermedlemmer til rom du har blitt med i"
+      "room_invite": "Inviter folk til rom du er med i, eller legg dem til i samtalene dine."
     }
   }
 }

@@ -74,22 +74,21 @@ func (a *API) BuildRealtimeSnapshot(ctx context.Context, userID string) (*Realti
 		}
 		capture.server = server
 
-		rooms, err := a.core.RoomDirectoryReads().ListRooms(readCtx, userID, core.RoomDirectoryListOptions{
-			IncludeChannels: true,
-			IncludeDMs:      true,
-			IncludeEmptyDMs: true,
-		})
+		rooms, groups, err := a.core.RoomDirectoryReads().ListRoomsAndGroups(readCtx, userID)
 		if err != nil {
-			return fmt.Errorf("assemble rooms: %w", err)
+			return fmt.Errorf("assemble room directory: %w", err)
 		}
 		apiRooms := make([]*apiv1.RoomWithViewerState, 0, len(rooms))
+		// Share each response object so filtering missing profiles after
+		// hydration updates the room list and its group entry together.
+		byRoom := make(map[*core.DirectoryRoom]*apiv1.RoomWithViewerState)
 		referencedUserIDs := map[string]struct{}{userID: {}}
 		for _, room := range rooms {
-			apiRoom, err := a.apiRoomWithViewerState(readCtx, userID, room)
-			if err != nil {
-				return fmt.Errorf("assemble room %q: %w", room.Room.GetId(), err)
-			}
+			apiRoom := apiRoomWithViewerState(room)
 			apiRooms = append(apiRooms, apiRoom)
+			if room.Room.GroupId != "" {
+				byRoom[room] = apiRoom
+			}
 			for _, memberUserID := range apiRoom.GetMemberUserIds() {
 				if memberUserID != "" {
 					referencedUserIDs[memberUserID] = struct{}{}
@@ -98,13 +97,10 @@ func (a *API) BuildRealtimeSnapshot(ctx context.Context, userID string) (*Realti
 		}
 		capture.rooms = &apiv1.ListRoomsResponse{Rooms: apiRooms}
 
-		groups, err := a.core.RoomDirectoryReads().ListRoomGroups(readCtx, userID, core.RoomDirectoryGroupOptions{})
-		if err != nil {
-			return fmt.Errorf("assemble room groups: %w", err)
-		}
 		apiGroups := make([]*apiv1.RoomGroup, 0, len(groups))
+		groupRoom := func(room *core.DirectoryRoom) *apiv1.RoomWithViewerState { return byRoom[room] }
 		for _, group := range groups {
-			apiGroups = append(apiGroups, apiRoomGroup(group))
+			apiGroups = append(apiGroups, apiRoomGroupWithRooms(group, groupRoom))
 		}
 		capture.roomGroups = &apiv1.ListRoomGroupsResponse{Groups: apiGroups}
 

@@ -15,30 +15,27 @@ A missing cell renders as an empty placeholder (the permission doesn't
 apply at that scope's tier). Hovering or focusing an available cell highlights
 its permission row and scope column. With `fillHeight`, the matrix fills its
 parent and scrolls internally with a sticky column header.
+`PermissionMatrixPanel` supplies the filter, the permission rows and the help
+dialog.
 -->
 <script lang="ts">
+  import { accountMembershipLabel } from '$lib/render/roomWording';
   import type { Attachment } from 'svelte/attachments';
   /** Client view of membership, loaded through the room APIs. */
   export type AccountRoomMembership = {
     joined: boolean;
+    isConversation?: boolean;
     automatic: boolean;
     canJoin: boolean;
     canLeave: boolean;
     /** Present for private rooms where admission can restrict earlier conversations. */
     privateRoom?: { canShareHistory: boolean };
   };
-  import { Panel, Dialog, Hint } from '$lib/ui';
-  import { MatrixTable } from '$lib/ui/matrix';
-  import { Button, ShortcutTextInput } from '$lib/ui/form';
-  import {
-    getIncludingPermissions,
-    getPermissionCategory,
-    getPermissionCategoryLabel,
-    getPermissionDescription
-  } from '$lib/permissions';
+  import { Dialog, Hint } from '$lib/ui';
+  import { Button } from '$lib/ui/form';
+  import { buildInclusionChains, sortPermissionIds } from './permissionMatrixRows';
   import MatrixCell from './MatrixCell.svelte';
-  import PermissionHelpDialog from './PermissionHelpDialog.svelte';
-  import PermissionRowLabel from './PermissionRowLabel.svelte';
+  import PermissionMatrixPanel from './PermissionMatrixPanel.svelte';
   import { decisionTitle, decisionWord, scopeKindLabel } from './decisionLabels';
   import { m } from '$lib/i18n/messages';
 
@@ -138,45 +135,15 @@ parent and scrolls internally with a sticky column header.
 
   // ----- Row layout -------------------------------------------------------
 
-  const permissions = $derived([...data.applicablePermissions].sort());
-  const inclusionChains = $derived.by(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Map is ephemeral within derived computation
-    const chains = new Map<string, string[]>();
-    for (const permission of permissions) {
-      chains.set(permission, getIncludingPermissions(permissions, permission));
-    }
-    return chains;
-  });
-  let permissionFilter = $state('');
-  let helpPermission = $state<string | null>(null);
-  let helpVisible = $state(false);
+  const permissions = $derived(sortPermissionIds(data.applicablePermissions));
+  const inclusionChains = $derived(buildInclusionChains(permissions));
   let membershipHelpVisible = $state(false);
 
-  function showHelp(permission: string) {
-    if (permission === membershipRow) {
-      membershipHelpVisible = true;
-      return;
-    }
-    helpPermission = permission;
-    helpVisible = true;
-  }
-  const filteredPermissions = $derived.by(() => {
-    const query = permissionFilter.trim().toLowerCase();
-    return query
-      ? permissions.filter(
-          (permission) =>
-            permission.toLowerCase().includes(query) ||
-            getPermissionDescription(permission).toLowerCase().includes(query)
-        )
-      : permissions;
-  });
   const membershipRow = '$membership';
   const showMembership = $derived(
     Boolean(onMembershipChange) && data.scopes.some((s) => s.membership)
   );
-  const rows = $derived(
-    showMembership ? [membershipRow, ...filteredPermissions] : filteredPermissions
-  );
+
   // ----- Cell lookup ------------------------------------------------------
 
   const cellIndex = $derived.by(() => {
@@ -261,241 +228,199 @@ parent and scrolls internally with a sticky column header.
     {#if !loading && orderedScopes.length === 0}
       <Hint tone="info">{m('rbac.permissions.cell.no_scopes', { subject: subjectKind })}</Hint>
     {:else}
-      <Panel title={m('admin.permissions.title')} {fillHeight} noPadding>
-        {#snippet actions()}
-          <div class="w-48 sm:w-64">
-            <ShortcutTextInput
-              id="permission-filter"
-              testid="permission-filter"
-              label={m('rbac.permissions.filter_label')}
-              labelHidden
-              shortcutKey="/"
-              placeholder={m('rbac.permissions.filter_placeholder')}
-              leadingIcon="iconify icon-[uil--search]"
-              autocomplete="off"
-              bind:value={permissionFilter}
-            />
-          </div>
+      <PermissionMatrixPanel
+        title={m('admin.permissions.title')}
+        {permissions}
+        columns={matrixScopes}
+        getColumnKey={(scope) => scope.id}
+        columnAttribute="data-scope"
+        columnClass={(scope) => scopeColumnClass(scope.kind)}
+        isCellInteractive={(permission, scope) =>
+          permission === membershipRow
+            ? Boolean(scope.membership)
+            : Boolean(cellFor(scope.id, permission))}
+        pinnedRow={showMembership
+          ? {
+              key: membershipRow,
+              label: m('room.directory.joined'),
+              onhelp: () => (membershipHelpVisible = true)
+            }
+          : undefined}
+        {loading}
+        {fillHeight}
+        stickyHeader={fillHeight}
+      >
+        {#snippet columnHeader(scope, highlighted)}
+          <span
+            class={[
+              scope.kind === 'SERVER' ? 'font-semibold' : '',
+              scope.kind === 'DM' ? 'font-medium' : '',
+              highlighted ? 'text-action' : '',
+              !highlighted && (scope.kind === 'GROUP' || scope.kind === 'DM')
+                ? 'text-neutral-action'
+                : '',
+              !highlighted && scope.kind === 'ROOM' ? 'text-muted' : ''
+            ]}
+            title={`${scope.label} (${scopeKindLabel(scope.kind)})`}
+          >
+            {#if scope.kind === 'ROOM'}#{/if}{scope.label}
+          </span>
         {/snippet}
-        <MatrixTable
-          {rows}
-          columns={matrixScopes}
-          getRowKey={(permission) => permission}
-          getColumnKey={(scope) => scope.id}
-          getGroupKey={(permission) =>
-            permission === membershipRow ? null : getPermissionCategory(permission)}
-          {loading}
-          emptyMessage={m('rbac.permissions.no_filter_matches')}
-          compact
-          {fillHeight}
-          stickyHeader={fillHeight}
-          stickyHeaderFadeOffset="top-40"
-          columnHeaderHeight="10rem"
-          columnClass={(scope) => scopeColumnClass(scope.kind)}
-          columnAttributes={(scope) => ({ 'data-scope': scope.id })}
-          cellAttributes={(permission, scope) => ({
-            'data-scope': scope.id,
-            'data-permission': permission
-          })}
-          isCellInteractive={(permission, scope) =>
-            permission === membershipRow
-              ? Boolean(scope.membership)
-              : Boolean(cellFor(scope.id, permission))}
-          spacerTestId="permission-matrix-spacer"
-        >
-          {#snippet leadingHeader()}
-            {m('rbac.permissions.permission')}
-          {/snippet}
-          {#snippet group(permission)}
-            <h3 data-testid="permission-section-divider" class="text-sm font-medium text-muted">
-              {getPermissionCategoryLabel(getPermissionCategory(permission))}
-            </h3>
-          {/snippet}
-          {#snippet columnHeader(scope, highlighted)}
-            <span
-              class={[
-                scope.kind === 'SERVER' ? 'font-semibold' : '',
-                scope.kind === 'DM' ? 'font-medium' : '',
-                highlighted ? 'text-action' : '',
-                !highlighted && (scope.kind === 'GROUP' || scope.kind === 'DM')
-                  ? 'text-neutral-action'
-                  : '',
-                !highlighted && scope.kind === 'ROOM' ? 'text-muted' : ''
-              ]}
-              title={`${scope.label} (${scopeKindLabel(scope.kind)})`}
-            >
-              {#if scope.kind === 'ROOM'}#{/if}{scope.label}
-            </span>
-          {/snippet}
-          {#snippet rowHeader(permission, highlighted)}
-            {@const label = permission === membershipRow ? m('room.directory.joined') : permission}
-            <PermissionRowLabel
-              {label}
-              {highlighted}
-              helpLabel={m('rbac.permissions.help.open', { permission: label })}
-              onhelp={() => showHelp(permission)}
+        {#snippet cell(permission, scope)}
+          {@const permissionId = permission}
+          {@const cell = cellFor(scope.id, permission)}
+          {#if permission === membershipRow && scope.membership}
+            {@const membership = scope.membership}
+            {@const action = accountMembershipLabel(
+              !membership.joined,
+              scope.label,
+              membership.isConversation
+            )}
+            <MatrixCell
+              override={membership.joined ? 'allow' : 'neutral'}
+              decisionMode="binary"
+              disabled={readOnly}
+              locked={membership.automatic ||
+                !(membership.joined ? membership.canLeave : membership.canJoin)}
+              updating={updatingKey === `${scope.id}::${membershipRow}`}
+              ariaLabel={action}
+              title={membership.automatic
+                ? m(
+                    membership.joined
+                      ? 'rbac.permissions.membership.universal_joined'
+                      : 'rbac.permissions.membership.universal_not_joined',
+                    { room: scope.label }
+                  )
+                : !(membership.joined ? membership.canLeave : membership.canJoin)
+                  ? m('rbac.permissions.membership.unavailable')
+                  : action}
+              onCycle={() => onMembershipChange?.(scope, !membership.joined)}
             />
-          {/snippet}
-          {#snippet cell(permission, scope)}
-            {@const permissionId = permission}
-            {@const cell = cellFor(scope.id, permission)}
-            {#if permission === membershipRow && scope.membership}
-              {@const membership = scope.membership}
-              {@const action = m(
-                membership.joined
-                  ? 'rbac.permissions.membership.leave'
-                  : 'rbac.permissions.membership.join',
-                { room: scope.label }
-              )}
-              <MatrixCell
-                override={membership.joined ? 'allow' : 'neutral'}
-                decisionMode="binary"
-                disabled={readOnly}
-                locked={membership.automatic ||
-                  !(membership.joined ? membership.canLeave : membership.canJoin)}
-                updating={updatingKey === `${scope.id}::${membershipRow}`}
-                ariaLabel={action}
-                title={membership.automatic
-                  ? m(
-                      membership.joined
-                        ? 'rbac.permissions.membership.universal_joined'
-                        : 'rbac.permissions.membership.universal_not_joined',
-                      { room: scope.label }
-                    )
-                  : !(membership.joined ? membership.canLeave : membership.canJoin)
-                    ? m('rbac.permissions.membership.unavailable')
-                    : action}
-                onCycle={() => onMembershipChange?.(scope, !membership.joined)}
-              />
-            {:else if cell}
-              {@const ov = decisionToState(cell.override)}
-              {@const eff = decisionToState(cell.effective)}
-              {@const parent = parentDecision(scope, permission)}
-              {@const configured = cell.override !== 'NONE' ? cell.override : parent}
-              {@const includedBy = includingPermission(scope, permission)}
-              {@const binaryEnabled = configured === 'ALLOW' || includedBy !== null}
-              {@const inheritedBinaryGrant =
-                decisionMode === 'binary' && cell.override === 'NONE' && binaryEnabled}
-              {@const displayOverride = forceAllow
-                ? 'allow'
-                : decisionMode === 'binary'
-                  ? cell.override === 'ALLOW'
-                    ? 'allow'
-                    : 'neutral'
-                  : ov}
-              {@const displayEffective = forceAllow
-                ? 'neutral'
-                : decisionMode === 'binary'
-                  ? cell.override === 'NONE' && binaryEnabled
-                    ? 'allow'
-                    : 'neutral'
-                  : eff}
-              {@const ariaLabel = forceAllow
-                ? m('rbac.permissions.cell.subject_always_granted', {
-                    subject: subjectKind,
-                    permission: permissionId,
-                    scope: scope.label
-                  })
-                : decisionMode === 'binary'
-                  ? m('rbac.permissions.binary.aria', {
-                      permission: permissionId,
-                      state: binaryEnabled
-                        ? m('rbac.permissions.binary.enabled')
-                        : m('rbac.permissions.binary.disabled'),
-                      subject: subjectKind,
-                      scope: scope.label
-                    })
-                  : ov !== 'neutral'
-                    ? m('rbac.permissions.cell.override_at_scope', {
-                        state: decisionWord(ov),
-                        permission: permissionId,
-                        scope: scope.label
-                      })
-                    : m('rbac.permissions.cell.no_override_at_scope', {
-                        permission: permissionId,
-                        scope: scope.label,
-                        state: decisionWord(eff)
-                      })}
-              {@const ownerBlocked = cell.allowPermitted === false}
-              {@const allowConstraint =
-                ownerBlocked &&
-                m('rbac.permissions.binary.owner_ceiling', {
+          {:else if cell}
+            {@const ov = decisionToState(cell.override)}
+            {@const eff = decisionToState(cell.effective)}
+            {@const parent = parentDecision(scope, permission)}
+            {@const configured = cell.override !== 'NONE' ? cell.override : parent}
+            {@const includedBy = includingPermission(scope, permission)}
+            {@const binaryEnabled = configured === 'ALLOW' || includedBy !== null}
+            {@const inheritedBinaryGrant =
+              decisionMode === 'binary' && cell.override === 'NONE' && binaryEnabled}
+            {@const displayOverride = forceAllow
+              ? 'allow'
+              : decisionMode === 'binary'
+                ? cell.override === 'ALLOW'
+                  ? 'allow'
+                  : 'neutral'
+                : ov}
+            {@const displayEffective = forceAllow
+              ? 'neutral'
+              : decisionMode === 'binary'
+                ? cell.override === 'NONE' && binaryEnabled
+                  ? 'allow'
+                  : 'neutral'
+                : eff}
+            {@const ariaLabel = forceAllow
+              ? m('rbac.permissions.cell.subject_always_granted', {
+                  subject: subjectKind,
                   permission: permissionId,
                   scope: scope.label
-                })}
-              {@const titleParts = forceAllow
+                })
+              : decisionMode === 'binary'
+                ? m('rbac.permissions.binary.aria', {
+                    permission: permissionId,
+                    state: binaryEnabled
+                      ? m('rbac.permissions.binary.enabled')
+                      : m('rbac.permissions.binary.disabled'),
+                    subject: subjectKind,
+                    scope: scope.label
+                  })
+                : ov !== 'neutral'
+                  ? m('rbac.permissions.cell.override_at_scope', {
+                      state: decisionWord(ov),
+                      permission: permissionId,
+                      scope: scope.label
+                    })
+                  : m('rbac.permissions.cell.no_override_at_scope', {
+                      permission: permissionId,
+                      scope: scope.label,
+                      state: decisionWord(eff)
+                    })}
+            {@const ownerBlocked = cell.allowPermitted === false}
+            {@const allowConstraint =
+              ownerBlocked &&
+              m('rbac.permissions.binary.owner_ceiling', {
+                permission: permissionId,
+                scope: scope.label
+              })}
+            {@const titleParts = forceAllow
+              ? [
+                  m('rbac.permissions.cell.owner_allow'),
+                  m('rbac.permissions.cell.owner_not_editable')
+                ]
+              : decisionMode === 'binary'
                 ? [
-                    m('rbac.permissions.cell.owner_allow'),
-                    m('rbac.permissions.cell.owner_not_editable')
-                  ]
-                : decisionMode === 'binary'
-                  ? [
-                      binaryEnabled
-                        ? [
-                            m('rbac.permissions.binary.enabled'),
-                            includedBy
-                              ? m('rbac.permissions.included_by', {
-                                  permission: includedBy
-                                })
-                              : null,
-                            cell.override === 'NONE'
-                              ? m('rbac.permissions.binary.inherited')
-                              : null,
-                            ownerBlocked ? m('rbac.permissions.binary.unavailable') : null
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                        : m('rbac.permissions.binary.disabled'),
-                      allowConstraint
-                    ].filter(Boolean)
-                  : [
-                      ov !== 'neutral'
-                        ? m('rbac.permissions.cell.subject_override_at_scope', {
-                            state: decisionTitle(ov),
-                            subject: subjectKind,
-                            scope: scope.label
-                          })
-                        : null,
-                      includedBy
-                        ? m('rbac.permissions.cell.effective_included_by', {
-                            permission: includedBy
-                          })
-                        : null,
-                      ov === 'neutral' && eff !== 'neutral'
-                        ? m('rbac.permissions.cell.effective_inherited', {
-                            state: decisionTitle(eff)
-                          })
-                        : null,
-                      ov === 'neutral' && eff === 'neutral'
-                        ? m('rbac.permissions.no_decision')
-                        : null,
-                      allowConstraint
-                    ].filter(Boolean)}
-              <MatrixCell
-                override={displayOverride}
-                inherited={displayEffective}
-                updating={updatingKey === `${scope.id}::${permission}`}
-                disabled={readOnly}
-                locked={inheritedBinaryGrant}
-                allowBlocked={ownerBlocked && (decisionMode !== 'binary' || parent !== 'ALLOW')}
-                ceilingBlocked={ownerBlocked &&
-                  (decisionMode === 'binary' ? binaryEnabled : ov === 'allow')}
-                {decisionMode}
-                {ariaLabel}
-                title={titleParts.join(' · ')}
-                onCycle={(next) => cycleCell(scope, permission, cell.override, next)}
-              />
-            {:else}
-              <span class="inline-block h-10 w-10" aria-hidden="true"></span>
-            {/if}
-          {/snippet}
-        </MatrixTable>
-      </Panel>
+                    binaryEnabled
+                      ? [
+                          m('rbac.permissions.binary.enabled'),
+                          includedBy
+                            ? m('rbac.permissions.included_by', {
+                                permission: includedBy
+                              })
+                            : null,
+                          cell.override === 'NONE' ? m('rbac.permissions.binary.inherited') : null,
+                          ownerBlocked ? m('rbac.permissions.binary.unavailable') : null
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : m('rbac.permissions.binary.disabled'),
+                    allowConstraint
+                  ].filter(Boolean)
+                : [
+                    ov !== 'neutral'
+                      ? m('rbac.permissions.cell.subject_override_at_scope', {
+                          state: decisionTitle(ov),
+                          subject: subjectKind,
+                          scope: scope.label
+                        })
+                      : null,
+                    includedBy
+                      ? m('rbac.permissions.cell.effective_included_by', {
+                          permission: includedBy
+                        })
+                      : null,
+                    ov === 'neutral' && eff !== 'neutral'
+                      ? m('rbac.permissions.cell.effective_inherited', {
+                          state: decisionTitle(eff)
+                        })
+                      : null,
+                    ov === 'neutral' && eff === 'neutral'
+                      ? m('rbac.permissions.no_decision')
+                      : null,
+                    allowConstraint
+                  ].filter(Boolean)}
+            <MatrixCell
+              override={displayOverride}
+              inherited={displayEffective}
+              updating={updatingKey === `${scope.id}::${permission}`}
+              disabled={readOnly}
+              locked={inheritedBinaryGrant}
+              allowBlocked={ownerBlocked && (decisionMode !== 'binary' || parent !== 'ALLOW')}
+              ceilingBlocked={ownerBlocked &&
+                (decisionMode === 'binary' ? binaryEnabled : ov === 'allow')}
+              {decisionMode}
+              {ariaLabel}
+              title={titleParts.join(' · ')}
+              onCycle={(next) => cycleCell(scope, permission, cell.override, next)}
+            />
+          {:else}
+            <span class="inline-block h-10 w-10" aria-hidden="true"></span>
+          {/if}
+        {/snippet}
+      </PermissionMatrixPanel>
     {/if}
   </div>
 </div>
 
-<PermissionHelpDialog bind:visible={helpVisible} bind:permission={helpPermission} {permissions} />
 <Dialog bind:visible={membershipHelpVisible} title={m('room.directory.joined')} size="sm">
   <p>{m('rbac.permissions.membership.description')}</p>
   <p class="mt-2">{m('rbac.permissions.membership.universal_help')}</p>

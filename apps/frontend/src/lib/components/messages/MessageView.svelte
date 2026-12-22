@@ -130,7 +130,7 @@ identity, body rendering, and row geometry consistent.
   <div
     class={[
       'group/msg group/badges message-row',
-      hasFooter && 'message-row-footer',
+      hasFooter && 'pb-0.5',
       compact && body ? 'items-baseline' : 'items-start',
       rowClass
     ]}

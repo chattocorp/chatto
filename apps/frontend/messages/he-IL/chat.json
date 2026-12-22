@@ -23,7 +23,6 @@
       "next_unread_source": "עבור למקור הבא שלא נקרא",
       "no_unread": "אין התראות שלא נקראו",
       "title": "התראות",
-      "subtitle": "הנה מה חדש",
       "clear_read": "מחיקת הודעות שנקראו",
       "empty_title": "אין התראות",
       "empty_body": "כולכם מדורגים!",
@@ -71,19 +70,18 @@
           "description": "תיאור",
           "welcome_message": "הודעת פתיחה"
         }
-      }
+      },
+      "rooms_to_join": "חדרים להצטרפות",
+      "show_all_rooms": "הצג את כל החדרים"
     },
     "server_nav": {
-      "back_to_server": "חזרה לשרת",
-      "server_fallback": "שרת",
-      "administration": "ניהול שרת"
+      "back_to_server": "חזרה לשרת"
     },
     "user_menu": {
       "edit_profile": "ערוך פרופיל",
       "profile": "פרופיל משתמש",
       "send_message": "פתח שיחה",
       "view_profile": "הצגת פרופיל",
-      "profile_requires_direct_message": "נדרשת הודעה ישירה כדי להציג את הפרופיל הזה.",
       "manage_bot": "ניהול הבוט",
       "view_in_admin": "הצגה בניהול השרת",
       "copy_user_id": "העתק מזהה משתמש"
@@ -154,10 +152,6 @@
       "required_version_value": "{version} ומעלה",
       "check_again": "בדוק שוב"
     },
-    "server_signed_out": {
-      "title": "אינך מחובר לשרת הזה",
-      "body": "התחבר כדי לקרוא ולשלוח הודעות בשרת הזה."
-    },
     "threads": {
       "sort_label": "מיון שרשורים",
       "sort_activity": "פעילות",
@@ -175,11 +169,8 @@
       "empty_title": "אין שרשורים במעקב",
       "empty_body": "שרשורים שאתה עוקב אחריהם יופיעו כאן. אתה עוקב אוטומטית אחר שרשורים שאתה משתתף בהם.",
       "all_caught_up": "הכל נתפס",
-      "load_more": "טען עוד",
       "no_unread": "אין כרגע שרשורים שלא נקראו.",
       "message_missing": "ההודעה אינה זמינה עוד",
-      "in_room": "in",
-      "in_room_capitalized": "In",
       "load_failed": "טעינת השרשורים נכשלה",
       "notifications_count": {
         "one": "{count} התראה",
@@ -190,9 +181,7 @@
     "profile": {
       "verified_identities": "זהויות מאומתות",
       "title": "פרופיל",
-      "fallback_title": "פרופיל",
       "not_found": "המשתמש לא נמצא",
-      "bot": "בוט",
       "local_time": "{time} שעון מקומי",
       "permissions": {
         "title": "מה הוא יכול לעשות",

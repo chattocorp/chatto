@@ -12,7 +12,12 @@ const { mocks } = vi.hoisted(() => ({
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
     leaveRoom: vi.fn(),
-    leaveRoomDirectory: [] as Array<{ id: string; viewerCanRejoin?: boolean }>,
+    leaveRoomDirectory: [] as Array<{
+      id: string;
+      viewerCanRejoin?: boolean;
+      name?: string;
+      isConversation?: boolean;
+    }>,
     deleteMessage: vi.fn(),
     deleteAttachment: vi.fn(),
     deleteLinkPreview: vi.fn(),
@@ -394,6 +399,35 @@ describe('ModalContainer remove server modal', () => {
 });
 
 describe('ModalContainer leave room modal', () => {
+  it('explains that a member can add you back to a conversation', async () => {
+    mocks.modal = { type: 'leaveRoom', serverId: 'remote', roomId: 'room-1', roomName: 'General' };
+    mocks.leaveRoomDirectory = [
+      { id: 'room-1', viewerCanRejoin: false, name: 'General', isConversation: true }
+    ];
+    const { container } = render(ModalContainer);
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain('Another member can add you again.')
+    );
+    expect(container.textContent).toContain('Leave conversation');
+    expect(container.textContent).toContain('Are you sure you want to leave General?');
+    expect(container.textContent).not.toContain('invitation');
+  });
+  it('identifies a member list as the conversation being left', async () => {
+    mocks.modal = {
+      type: 'leaveRoom',
+      serverId: 'remote',
+      roomId: 'room-1',
+      roomName: 'Carol, Bob'
+    };
+    mocks.leaveRoomDirectory = [{ id: 'room-1', name: '', isConversation: true }];
+    const { container } = render(ModalContainer);
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(
+        'Are you sure you want to leave the conversation with Carol, Bob?'
+      )
+    );
+  });
+
   it.each([true, false, undefined])('explains rejoining with permission=%s', async (canRejoin) => {
     mocks.modal = { type: 'leaveRoom', serverId: 'remote', roomId: 'room-1', roomName: 'General' };
     mocks.leaveRoomDirectory = [{ id: 'room-1', viewerCanRejoin: canRejoin }];
@@ -407,6 +441,8 @@ describe('ModalContainer leave room modal', () => {
             : 'You will need a new invitation to join this room.'
       )
     );
+    expect(container.textContent).toContain('Leave room');
+    expect(container.textContent).toContain('Are you sure you want to leave #General?');
     expect(mocks.leaveRoom).not.toHaveBeenCalled();
   });
 

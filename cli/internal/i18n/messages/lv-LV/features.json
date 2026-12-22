@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Privātas telpas",
-      "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
+      "description": "Izveidojiet privātas telpas un grupu sarunas."
+    },
+    "markServerRead": {
+      "name": "Atzīmēt serveri kā lasītu",
+      "description": "Atzīmē visas telpas, tiešos ziņojumus un pavedienus kā lasītus vienlaikus."
+    },
+    "markThreadsRead": {
+      "name": "Atzīmēt pavedienus kā lasītus",
+      "description": "Atzīmē telpu un tās pavedienus kā lasītus vienlaikus."
     },
     "privateRoomHistory": {
       "name": "Privāto istabu vēsture",
       "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
+    },
+    "pendingInvitees": {
+      "name": "Uzaicinājumi uz telpu",
+      "description": "Skatiet neatbildētos uzaicinājumus un telpas vēsturē uzziniet, kurš kuru uzaicināja."
     }
   }
 }

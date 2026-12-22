@@ -22,7 +22,6 @@
       "role_manage": "Krei, redakti, forigi kaj reordigi rolojn kaj iliajn permesojn.",
       "role_assign": "Asigni kaj nuligi rolojn por uzantoj",
       "admin_view_users": "Rigardu la uzantpaĝon en administranto",
-      "admin_view_system": "Rigardu projekciajn diagnozojn en administranto",
       "admin_view_audit": "Rigardu la revizian protokolon en administranto",
       "user_delete_any": "Forigu la konton de alia uzanto",
       "user_delete_self": "Forigu vian propran konton",
@@ -37,7 +36,7 @@
       "call_voice": "Uzi la mikrofonon dum vokoj",
       "call_camera": "Uzi la kameraon dum vokoj",
       "call_screenshare": "Kunhavigi ekranon aŭ aplikaĵon, inkluzive de kaptita sono",
-      "room_invite": "Invitu servilanojn al ĉambroj, kiujn vi aliĝis"
+      "room_invite": "Invitu homojn al ĉambroj, al kiuj vi aliĝis, aŭ aldonu ilin al viaj konversacioj."
     }
   }
 }

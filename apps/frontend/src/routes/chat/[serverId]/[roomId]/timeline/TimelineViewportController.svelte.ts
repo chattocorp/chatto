@@ -1,7 +1,6 @@
 export type BottomScrollToken = {
   operationId: number;
   roomId: string;
-  intentRevision: number;
 };
 
 export type TimelineScrollObservation = {
@@ -37,10 +36,8 @@ export class TimelineViewportController {
   #lastSeenNewestId: string | null = null;
   #previousOffset: number | null = null;
   #userScrollIntentAt = 0;
-  #intentRevision = 0;
   #scrollUpLockedUntil = 0;
   #bottomScrollOperation = 0;
-  #wasJumpedMode = false;
   /**
    * One-shot landing on the unread separator for `#unreadLandingKey`.
    * `armed` from room entry until the landing starts; `running` until it
@@ -63,7 +60,6 @@ export class TimelineViewportController {
     this.#timelineKey = timelineKey;
     this.#startEntry();
     this.#lastSeenNewestId = null;
-    this.#wasJumpedMode = false;
     this.#enterUnreadLanding(timelineKey);
     return true;
   }
@@ -104,13 +100,11 @@ export class TimelineViewportController {
     this.shouldScrollToBottom = false;
   }
 
-  observeJumpedMode(isJumpedMode: boolean): void {
-    if (this.#wasJumpedMode && !isJumpedMode) this.followBottom();
-    this.#wasJumpedMode = isJumpedMode;
-  }
-
   observeNewestEvent(newestId: string | null): void {
-    if (newestId === null) return;
+    if (newestId === null) {
+      this.#lastSeenNewestId = null;
+      return;
+    }
     if (
       this.#lastSeenNewestId !== null &&
       newestId !== this.#lastSeenNewestId &&
@@ -129,7 +123,9 @@ export class TimelineViewportController {
   requestBottom(): void {
     this.#unreadLanding = 'idle';
     this.followBottom();
-    this.unlockScrollUp();
+    // A scroll correction after the click is not part of an earlier gesture.
+    this.#userScrollIntentAt = 0;
+    this.#scrollUpLockedUntil = 0;
   }
 
   beginJump(): void {
@@ -144,16 +140,14 @@ export class TimelineViewportController {
   }
 
   prepareJumpToPresent(): void {
-    this.#unreadLanding = 'idle';
     this.cancelBottomScroll();
-    this.followBottom();
+    this.requestBottom();
     this.initialScrollDone = false;
-    this.unlockScrollUp();
+    this.#previousOffset = null;
   }
 
   markUserScrollIntent(now = Date.now()): void {
     this.#userScrollIntentAt = now;
-    this.#intentRevision += 1;
     this.#unreadLanding = 'idle';
     this.cancelBottomScroll();
   }
@@ -207,22 +201,14 @@ export class TimelineViewportController {
     }
   }
 
-  captureIntentRevision(): number {
-    return this.#intentRevision;
-  }
-
-  hasIntentRevision(revision: number): boolean {
-    return revision === this.#intentRevision;
-  }
-
-  observeScroll(observation: TimelineScrollObservation): TimelineScrollResult {
+  observeScroll(observation: TimelineScrollObservation, isCurrent = true): TimelineScrollResult {
     const distanceFromBottom =
       observation.scrollSize - observation.offset - observation.viewportSize;
     let reachedBottom = false;
 
     const scrollUpLocked =
       this.#unreadLanding === 'running' || observation.now < this.#scrollUpLockedUntil;
-    if (distanceFromBottom < 10 && !scrollUpLocked) {
+    if (isCurrent && distanceFromBottom < 10 && !scrollUpLocked) {
       const wasScrolledUp = !this.shouldScrollToBottom;
       this.followBottom();
       reachedBottom =
@@ -254,21 +240,19 @@ export class TimelineViewportController {
   beginBottomScroll(roomId: string): BottomScrollToken {
     return {
       operationId: ++this.#bottomScrollOperation,
-      roomId,
-      intentRevision: this.#intentRevision
+      roomId
     };
   }
 
   canContinueBottomScroll(
     token: BottomScrollToken,
     currentRoomId: string,
-    isJumpedMode: boolean
+    canScrollToBottom: boolean
   ): boolean {
     return (
       token.operationId === this.#bottomScrollOperation &&
       token.roomId === currentRoomId &&
-      token.intentRevision === this.#intentRevision &&
-      !isJumpedMode &&
+      canScrollToBottom &&
       this.shouldScrollToBottom
     );
   }
@@ -281,9 +265,5 @@ export class TimelineViewportController {
 
   cancelBottomScroll(): void {
     this.#bottomScrollOperation += 1;
-  }
-
-  private unlockScrollUp(): void {
-    this.#scrollUpLockedUntil = 0;
   }
 }

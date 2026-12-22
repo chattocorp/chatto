@@ -91,8 +91,8 @@ type RoomInvitation struct {
 	Status      RoomInvitationStatus   `protobuf:"varint,7,opt,name=status,proto3,enum=chatto.api.v1.RoomInvitationStatus" json:"status,omitempty"`
 	// True only for the recipient while current room and sender rules permit acceptance.
 	CanAccept bool `protobuf:"varint,8,opt,name=can_accept,json=canAccept,proto3" json:"can_accept,omitempty"`
-	// Whether a private-room invitation includes conversations from before joining.
-	// Absent on servers without this history policy.
+	// Only the sender receives this field. It records whether the invitation
+	// includes earlier conversations in a private room.
 	IncludeHistory *bool `protobuf:"varint,9,opt,name=include_history,json=includeHistory,proto3,oneof" json:"include_history,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -195,8 +195,9 @@ type CreateRoomInvitationRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	RoomId      string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	RecipientId string                 `protobuf:"bytes,2,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
-	// In a private room, share conversations from before the recipient joins.
-	// By default, the recipient can read only conversations started after joining.
+	// In a private room, share the full history. By default, the recipient can
+	// read conversations started after the invitation or their last departure,
+	// whichever came later. Access starts when they join.
 	// Requires the sender to be able to read the full history.
 	// Has no effect in other rooms.
 	IncludeHistory bool `protobuf:"varint,3,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
@@ -589,6 +590,168 @@ func (x *ListRoomInvitationsResponse) GetPage() *PageInfo {
 	return nil
 }
 
+// A room member can see who is invited and when the invitation expires.
+// The invitation itself stays private to the sender and recipient.
+type PendingInvitee struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Resolve this account through UserService.
+	RecipientId string `protobuf:"bytes,1,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	// Exclusive deadline, seven days after creation.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PendingInvitee) Reset() {
+	*x = PendingInvitee{}
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PendingInvitee) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PendingInvitee) ProtoMessage() {}
+
+func (x *PendingInvitee) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PendingInvitee.ProtoReflect.Descriptor instead.
+func (*PendingInvitee) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PendingInvitee) GetRecipientId() string {
+	if x != nil {
+		return x.RecipientId
+	}
+	return ""
+}
+
+func (x *PendingInvitee) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+// Selects a page of pending invitees for one room.
+type ListPendingInviteesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	Page          *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPendingInviteesRequest) Reset() {
+	*x = ListPendingInviteesRequest{}
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPendingInviteesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPendingInviteesRequest) ProtoMessage() {}
+
+func (x *ListPendingInviteesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPendingInviteesRequest.ProtoReflect.Descriptor instead.
+func (*ListPendingInviteesRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListPendingInviteesRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *ListPendingInviteesRequest) GetPage() *PageRequest {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+// Pagination counts only pending recipients outside the current membership.
+type ListPendingInviteesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Invitees      []*PendingInvitee      `protobuf:"bytes,1,rep,name=invitees,proto3" json:"invitees,omitempty"`
+	Page          *PageInfo              `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPendingInviteesResponse) Reset() {
+	*x = ListPendingInviteesResponse{}
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPendingInviteesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPendingInviteesResponse) ProtoMessage() {}
+
+func (x *ListPendingInviteesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPendingInviteesResponse.ProtoReflect.Descriptor instead.
+func (*ListPendingInviteesResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListPendingInviteesResponse) GetInvitees() []*PendingInvitee {
+	if x != nil {
+		return x.Invitees
+	}
+	return nil
+}
+
+func (x *ListPendingInviteesResponse) GetPage() *PageInfo {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
 type AcceptRoomInvitationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InvitationId  string                 `protobuf:"bytes,1,opt,name=invitation_id,json=invitationId,proto3" json:"invitation_id,omitempty"`
@@ -598,7 +761,7 @@ type AcceptRoomInvitationRequest struct {
 
 func (x *AcceptRoomInvitationRequest) Reset() {
 	*x = AcceptRoomInvitationRequest{}
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -610,7 +773,7 @@ func (x *AcceptRoomInvitationRequest) String() string {
 func (*AcceptRoomInvitationRequest) ProtoMessage() {}
 
 func (x *AcceptRoomInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -623,7 +786,7 @@ func (x *AcceptRoomInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptRoomInvitationRequest.ProtoReflect.Descriptor instead.
 func (*AcceptRoomInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{9}
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AcceptRoomInvitationRequest) GetInvitationId() string {
@@ -642,7 +805,7 @@ type AcceptRoomInvitationResponse struct {
 
 func (x *AcceptRoomInvitationResponse) Reset() {
 	*x = AcceptRoomInvitationResponse{}
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -654,7 +817,7 @@ func (x *AcceptRoomInvitationResponse) String() string {
 func (*AcceptRoomInvitationResponse) ProtoMessage() {}
 
 func (x *AcceptRoomInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -667,7 +830,7 @@ func (x *AcceptRoomInvitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptRoomInvitationResponse.ProtoReflect.Descriptor instead.
 func (*AcceptRoomInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{10}
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AcceptRoomInvitationResponse) GetInvitation() *RoomInvitation {
@@ -686,7 +849,7 @@ type DeclineRoomInvitationRequest struct {
 
 func (x *DeclineRoomInvitationRequest) Reset() {
 	*x = DeclineRoomInvitationRequest{}
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +861,7 @@ func (x *DeclineRoomInvitationRequest) String() string {
 func (*DeclineRoomInvitationRequest) ProtoMessage() {}
 
 func (x *DeclineRoomInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +874,7 @@ func (x *DeclineRoomInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclineRoomInvitationRequest.ProtoReflect.Descriptor instead.
 func (*DeclineRoomInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{11}
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DeclineRoomInvitationRequest) GetInvitationId() string {
@@ -730,7 +893,7 @@ type DeclineRoomInvitationResponse struct {
 
 func (x *DeclineRoomInvitationResponse) Reset() {
 	*x = DeclineRoomInvitationResponse{}
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +905,7 @@ func (x *DeclineRoomInvitationResponse) String() string {
 func (*DeclineRoomInvitationResponse) ProtoMessage() {}
 
 func (x *DeclineRoomInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_room_invitations_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +918,7 @@ func (x *DeclineRoomInvitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclineRoomInvitationResponse.ProtoReflect.Descriptor instead.
 func (*DeclineRoomInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{12}
+	return file_chatto_api_v1_room_invitations_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DeclineRoomInvitationResponse) GetInvitation() *RoomInvitation {
@@ -808,6 +971,16 @@ const file_chatto_api_v1_room_invitations_proto_rawDesc = "" +
 	"\fpending_only\x18\x03 \x01(\bR\vpendingOnly\"\x8b\x01\n" +
 	"\x1bListRoomInvitationsResponse\x12?\n" +
 	"\vinvitations\x18\x01 \x03(\v2\x1d.chatto.api.v1.RoomInvitationR\vinvitations\x12+\n" +
+	"\x04page\x18\x02 \x01(\v2\x17.chatto.api.v1.PageInfoR\x04page\"n\n" +
+	"\x0ePendingInvitee\x12!\n" +
+	"\frecipient_id\x18\x01 \x01(\tR\vrecipientId\x129\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"n\n" +
+	"\x1aListPendingInviteesRequest\x12 \n" +
+	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12.\n" +
+	"\x04page\x18\x02 \x01(\v2\x1a.chatto.api.v1.PageRequestR\x04page\"\x85\x01\n" +
+	"\x1bListPendingInviteesResponse\x129\n" +
+	"\binvitees\x18\x01 \x03(\v2\x1d.chatto.api.v1.PendingInviteeR\binvitees\x12+\n" +
 	"\x04page\x18\x02 \x01(\v2\x17.chatto.api.v1.PageInfoR\x04page\"K\n" +
 	"\x1bAcceptRoomInvitationRequest\x12,\n" +
 	"\rinvitation_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\finvitationId\"]\n" +
@@ -826,12 +999,13 @@ const file_chatto_api_v1_room_invitations_proto_rawDesc = "" +
 	"\x1eROOM_INVITATION_STATUS_PENDING\x10\x01\x12#\n" +
 	"\x1fROOM_INVITATION_STATUS_ACCEPTED\x10\x02\x12#\n" +
 	"\x1fROOM_INVITATION_STATUS_DECLINED\x10\x03\x12\"\n" +
-	"\x1eROOM_INVITATION_STATUS_EXPIRED\x10\x042\xbd\x05\n" +
+	"\x1eROOM_INVITATION_STATUS_EXPIRED\x10\x042\xab\x06\n" +
 	"\x15RoomInvitationService\x12o\n" +
 	"\x14CreateRoomInvitation\x12*.chatto.api.v1.CreateRoomInvitationRequest\x1a+.chatto.api.v1.CreateRoomInvitationResponse\x12f\n" +
 	"\x11GetRoomInvitation\x12'.chatto.api.v1.GetRoomInvitationRequest\x1a(.chatto.api.v1.GetRoomInvitationResponse\x12x\n" +
 	"\x17BatchGetRoomInvitations\x12-.chatto.api.v1.BatchGetRoomInvitationsRequest\x1a..chatto.api.v1.BatchGetRoomInvitationsResponse\x12l\n" +
-	"\x13ListRoomInvitations\x12).chatto.api.v1.ListRoomInvitationsRequest\x1a*.chatto.api.v1.ListRoomInvitationsResponse\x12o\n" +
+	"\x13ListRoomInvitations\x12).chatto.api.v1.ListRoomInvitationsRequest\x1a*.chatto.api.v1.ListRoomInvitationsResponse\x12l\n" +
+	"\x13ListPendingInvitees\x12).chatto.api.v1.ListPendingInviteesRequest\x1a*.chatto.api.v1.ListPendingInviteesResponse\x12o\n" +
 	"\x14AcceptRoomInvitation\x12*.chatto.api.v1.AcceptRoomInvitationRequest\x1a+.chatto.api.v1.AcceptRoomInvitationResponse\x12r\n" +
 	"\x15DeclineRoomInvitation\x12+.chatto.api.v1.DeclineRoomInvitationRequest\x1a,.chatto.api.v1.DeclineRoomInvitationResponseB\xc1\x01\n" +
 	"\x11com.chatto.api.v1B\x14RoomInvitationsProtoP\x01Z@github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1;apiv1\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3"
@@ -849,7 +1023,7 @@ func file_chatto_api_v1_room_invitations_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_api_v1_room_invitations_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_api_v1_room_invitations_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_chatto_api_v1_room_invitations_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_api_v1_room_invitations_proto_goTypes = []any{
 	(RoomInvitationStatus)(0),               // 0: chatto.api.v1.RoomInvitationStatus
 	(*RoomInvitation)(nil),                  // 1: chatto.api.v1.RoomInvitation
@@ -861,43 +1035,52 @@ var file_chatto_api_v1_room_invitations_proto_goTypes = []any{
 	(*BatchGetRoomInvitationsResponse)(nil), // 7: chatto.api.v1.BatchGetRoomInvitationsResponse
 	(*ListRoomInvitationsRequest)(nil),      // 8: chatto.api.v1.ListRoomInvitationsRequest
 	(*ListRoomInvitationsResponse)(nil),     // 9: chatto.api.v1.ListRoomInvitationsResponse
-	(*AcceptRoomInvitationRequest)(nil),     // 10: chatto.api.v1.AcceptRoomInvitationRequest
-	(*AcceptRoomInvitationResponse)(nil),    // 11: chatto.api.v1.AcceptRoomInvitationResponse
-	(*DeclineRoomInvitationRequest)(nil),    // 12: chatto.api.v1.DeclineRoomInvitationRequest
-	(*DeclineRoomInvitationResponse)(nil),   // 13: chatto.api.v1.DeclineRoomInvitationResponse
-	(*timestamppb.Timestamp)(nil),           // 14: google.protobuf.Timestamp
-	(*PageRequest)(nil),                     // 15: chatto.api.v1.PageRequest
-	(*PageInfo)(nil),                        // 16: chatto.api.v1.PageInfo
+	(*PendingInvitee)(nil),                  // 10: chatto.api.v1.PendingInvitee
+	(*ListPendingInviteesRequest)(nil),      // 11: chatto.api.v1.ListPendingInviteesRequest
+	(*ListPendingInviteesResponse)(nil),     // 12: chatto.api.v1.ListPendingInviteesResponse
+	(*AcceptRoomInvitationRequest)(nil),     // 13: chatto.api.v1.AcceptRoomInvitationRequest
+	(*AcceptRoomInvitationResponse)(nil),    // 14: chatto.api.v1.AcceptRoomInvitationResponse
+	(*DeclineRoomInvitationRequest)(nil),    // 15: chatto.api.v1.DeclineRoomInvitationRequest
+	(*DeclineRoomInvitationResponse)(nil),   // 16: chatto.api.v1.DeclineRoomInvitationResponse
+	(*timestamppb.Timestamp)(nil),           // 17: google.protobuf.Timestamp
+	(*PageRequest)(nil),                     // 18: chatto.api.v1.PageRequest
+	(*PageInfo)(nil),                        // 19: chatto.api.v1.PageInfo
 }
 var file_chatto_api_v1_room_invitations_proto_depIdxs = []int32{
-	14, // 0: chatto.api.v1.RoomInvitation.created_at:type_name -> google.protobuf.Timestamp
-	14, // 1: chatto.api.v1.RoomInvitation.expires_at:type_name -> google.protobuf.Timestamp
+	17, // 0: chatto.api.v1.RoomInvitation.created_at:type_name -> google.protobuf.Timestamp
+	17, // 1: chatto.api.v1.RoomInvitation.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: chatto.api.v1.RoomInvitation.status:type_name -> chatto.api.v1.RoomInvitationStatus
 	1,  // 3: chatto.api.v1.CreateRoomInvitationResponse.invitation:type_name -> chatto.api.v1.RoomInvitation
 	1,  // 4: chatto.api.v1.GetRoomInvitationResponse.invitation:type_name -> chatto.api.v1.RoomInvitation
 	1,  // 5: chatto.api.v1.BatchGetRoomInvitationsResponse.invitations:type_name -> chatto.api.v1.RoomInvitation
-	15, // 6: chatto.api.v1.ListRoomInvitationsRequest.page:type_name -> chatto.api.v1.PageRequest
+	18, // 6: chatto.api.v1.ListRoomInvitationsRequest.page:type_name -> chatto.api.v1.PageRequest
 	1,  // 7: chatto.api.v1.ListRoomInvitationsResponse.invitations:type_name -> chatto.api.v1.RoomInvitation
-	16, // 8: chatto.api.v1.ListRoomInvitationsResponse.page:type_name -> chatto.api.v1.PageInfo
-	1,  // 9: chatto.api.v1.AcceptRoomInvitationResponse.invitation:type_name -> chatto.api.v1.RoomInvitation
-	1,  // 10: chatto.api.v1.DeclineRoomInvitationResponse.invitation:type_name -> chatto.api.v1.RoomInvitation
-	2,  // 11: chatto.api.v1.RoomInvitationService.CreateRoomInvitation:input_type -> chatto.api.v1.CreateRoomInvitationRequest
-	4,  // 12: chatto.api.v1.RoomInvitationService.GetRoomInvitation:input_type -> chatto.api.v1.GetRoomInvitationRequest
-	6,  // 13: chatto.api.v1.RoomInvitationService.BatchGetRoomInvitations:input_type -> chatto.api.v1.BatchGetRoomInvitationsRequest
-	8,  // 14: chatto.api.v1.RoomInvitationService.ListRoomInvitations:input_type -> chatto.api.v1.ListRoomInvitationsRequest
-	10, // 15: chatto.api.v1.RoomInvitationService.AcceptRoomInvitation:input_type -> chatto.api.v1.AcceptRoomInvitationRequest
-	12, // 16: chatto.api.v1.RoomInvitationService.DeclineRoomInvitation:input_type -> chatto.api.v1.DeclineRoomInvitationRequest
-	3,  // 17: chatto.api.v1.RoomInvitationService.CreateRoomInvitation:output_type -> chatto.api.v1.CreateRoomInvitationResponse
-	5,  // 18: chatto.api.v1.RoomInvitationService.GetRoomInvitation:output_type -> chatto.api.v1.GetRoomInvitationResponse
-	7,  // 19: chatto.api.v1.RoomInvitationService.BatchGetRoomInvitations:output_type -> chatto.api.v1.BatchGetRoomInvitationsResponse
-	9,  // 20: chatto.api.v1.RoomInvitationService.ListRoomInvitations:output_type -> chatto.api.v1.ListRoomInvitationsResponse
-	11, // 21: chatto.api.v1.RoomInvitationService.AcceptRoomInvitation:output_type -> chatto.api.v1.AcceptRoomInvitationResponse
-	13, // 22: chatto.api.v1.RoomInvitationService.DeclineRoomInvitation:output_type -> chatto.api.v1.DeclineRoomInvitationResponse
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	19, // 8: chatto.api.v1.ListRoomInvitationsResponse.page:type_name -> chatto.api.v1.PageInfo
+	17, // 9: chatto.api.v1.PendingInvitee.expires_at:type_name -> google.protobuf.Timestamp
+	18, // 10: chatto.api.v1.ListPendingInviteesRequest.page:type_name -> chatto.api.v1.PageRequest
+	10, // 11: chatto.api.v1.ListPendingInviteesResponse.invitees:type_name -> chatto.api.v1.PendingInvitee
+	19, // 12: chatto.api.v1.ListPendingInviteesResponse.page:type_name -> chatto.api.v1.PageInfo
+	1,  // 13: chatto.api.v1.AcceptRoomInvitationResponse.invitation:type_name -> chatto.api.v1.RoomInvitation
+	1,  // 14: chatto.api.v1.DeclineRoomInvitationResponse.invitation:type_name -> chatto.api.v1.RoomInvitation
+	2,  // 15: chatto.api.v1.RoomInvitationService.CreateRoomInvitation:input_type -> chatto.api.v1.CreateRoomInvitationRequest
+	4,  // 16: chatto.api.v1.RoomInvitationService.GetRoomInvitation:input_type -> chatto.api.v1.GetRoomInvitationRequest
+	6,  // 17: chatto.api.v1.RoomInvitationService.BatchGetRoomInvitations:input_type -> chatto.api.v1.BatchGetRoomInvitationsRequest
+	8,  // 18: chatto.api.v1.RoomInvitationService.ListRoomInvitations:input_type -> chatto.api.v1.ListRoomInvitationsRequest
+	11, // 19: chatto.api.v1.RoomInvitationService.ListPendingInvitees:input_type -> chatto.api.v1.ListPendingInviteesRequest
+	13, // 20: chatto.api.v1.RoomInvitationService.AcceptRoomInvitation:input_type -> chatto.api.v1.AcceptRoomInvitationRequest
+	15, // 21: chatto.api.v1.RoomInvitationService.DeclineRoomInvitation:input_type -> chatto.api.v1.DeclineRoomInvitationRequest
+	3,  // 22: chatto.api.v1.RoomInvitationService.CreateRoomInvitation:output_type -> chatto.api.v1.CreateRoomInvitationResponse
+	5,  // 23: chatto.api.v1.RoomInvitationService.GetRoomInvitation:output_type -> chatto.api.v1.GetRoomInvitationResponse
+	7,  // 24: chatto.api.v1.RoomInvitationService.BatchGetRoomInvitations:output_type -> chatto.api.v1.BatchGetRoomInvitationsResponse
+	9,  // 25: chatto.api.v1.RoomInvitationService.ListRoomInvitations:output_type -> chatto.api.v1.ListRoomInvitationsResponse
+	12, // 26: chatto.api.v1.RoomInvitationService.ListPendingInvitees:output_type -> chatto.api.v1.ListPendingInviteesResponse
+	14, // 27: chatto.api.v1.RoomInvitationService.AcceptRoomInvitation:output_type -> chatto.api.v1.AcceptRoomInvitationResponse
+	16, // 28: chatto.api.v1.RoomInvitationService.DeclineRoomInvitation:output_type -> chatto.api.v1.DeclineRoomInvitationResponse
+	22, // [22:29] is the sub-list for method output_type
+	15, // [15:22] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_room_invitations_proto_init() }
@@ -913,7 +1096,7 @@ func file_chatto_api_v1_room_invitations_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_room_invitations_proto_rawDesc), len(file_chatto_api_v1_room_invitations_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

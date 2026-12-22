@@ -18,7 +18,6 @@
     "direct_messages": "ダイレクトメッセージ",
     "empty_title": "まだ部屋がありません",
     "empty_prefix": "このサーバー上のどのルームにも参加していません。に向かう",
-    "empty_overview": "概要",
     "empty_suffix": "ディレクトリを参照し、興味のあるディレクトリに参加します。",
     "mark_as_read": "既読にする",
     "remove_server": "サーバーを削除",
@@ -26,15 +25,14 @@
     "copy_room_id": "ルームIDをコピー",
     "copy_server_hostname": "サーバーのホスト名をコピー",
     "room_settings": "ルーム設定",
-    "add_to_group": "{group}に追加",
     "group_settings": "{group}の設定",
     "server_actions": "{server}のアクション",
     "room_actions": "#{room}のアクション",
-    "open_group_settings": "グループ設定を開く",
+    "open_group_settings": "グループを管理",
     "open_room_settings": "ルーム設定を開く",
     "activity_now": "今",
-    "older_conversations": "以前の会話",
     "show_older_conversations": "以前の会話を表示（{count}）",
-    "show_fewer_conversations": "表示を減らす"
+    "show_fewer_conversations": "表示を減らす",
+    "manage_group": "{group} を管理"
   }
 }

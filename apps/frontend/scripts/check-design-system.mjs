@@ -85,9 +85,9 @@ const checks = [
     // Door arrows and redo point along the reading direction. MenuItem uses
     // its mirrorIconInRtl prop instead of the utility.
     description:
-      'mirror door-arrow and redo icons in right-to-left layouts: add rtl:-scale-x-100, or mirrorIconInRtl on MenuItem',
+      'mirror door-arrow and redo icons in right-to-left layouts: add rtl:-scale-x-100, mirrorInRtl on IconButton, or mirrorIconInRtl on MenuItem',
     pattern:
-      /icon-\[uil--(?:sign-in-alt|sign-out-alt|signin|signout|redo|undo)\](?![^'"`\n]*rtl:-scale-x-100)(?![^>]*mirrorIconInRtl)/g
+      /icon-\[uil--(?:sign-in-alt|sign-out-alt|signin|signout|redo|undo)\](?![^'"`\n]*rtl:-scale-x-100)(?![^>]*mirror(?:Icon)?InRtl)/g
   },
   {
     description:
@@ -503,6 +503,52 @@ for (const index of storyIndexes) {
     failures.push(
       `${component}: public component exported from ${index} has no story; add ${ownStory}`
     );
+  }
+}
+
+// Storybook groups follow DESIGN_SYSTEM.md, "Storybook Contract". A story next to
+// a component of the same name uses that name, so a search finds both.
+const storyGroups = [
+  'Foundations',
+  ...['Actions', 'Forms', 'Layout', 'Lists and data', 'Media', 'Overlays', 'Status'].map(
+    (name) => `UI/${name}`
+  ),
+  ...[
+    'Accounts',
+    'Admin',
+    'Composer',
+    'Messages',
+    'Navigation',
+    'Rooms',
+    'Servers',
+    'Settings',
+    'Voice'
+  ].map((name) => `Features/${name}`)
+];
+const allFiles = new Set(await sourceFiles(resolve(frontendRoot, 'src')));
+
+for (const file of allFiles) {
+  if (!file.endsWith('.stories.svelte')) continue;
+  const path = relative(frontendRoot, file);
+  const title = (await readFile(file, 'utf8')).match(
+    /defineMeta\(\{[\s\S]*?\btitle:\s*'([^']+)'/
+  )?.[1];
+  if (title === 'Screens') continue;
+
+  const separator = title?.lastIndexOf('/') ?? -1;
+  if (!title || !storyGroups.includes(title.slice(0, separator))) {
+    failures.push(
+      `${path}: story title ${title ?? '(missing)'} is not in a known group; use ${storyGroups.join(', ')}`
+    );
+    continue;
+  }
+  const component = file.replace(/\.stories\.svelte$/, '.svelte');
+  const componentName = component
+    .split('/')
+    .pop()
+    .replace(/\.svelte$/, '');
+  if (allFiles.has(component) && title.slice(separator + 1) !== componentName) {
+    failures.push(`${path}: story title must end with the component name ${componentName}`);
   }
 }
 

@@ -1,20 +1,32 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import type { RoomMember } from '$lib/state/room';
 import { MessageUserInteractionState } from './messageUserInteractions.svelte';
 import UserContextMenuStub from './MessageUserOverlaysUserContextMenuStub.svelte';
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
-  useServerScope: () => ({
-    serverId: 'server-1',
-    store: {},
-    connection: {
-      getAPI: vi.fn()
-    },
-    isCurrent: () => true
-  })
+import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
+import { mockService, receivedRequest } from '$lib/test-utils';
+import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
+
+vi.mock(
+  '$lib/state/server/scope.svelte',
+  async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
+);
+
+vi.mock('$lib/state/userProfiles.svelte', () => ({
+  getLiveBotOwnerUserId: (_userId: string, fallback: string | null) => fallback,
+  getLiveBio: () => null,
+  getLiveTimezone: () => null,
+  getLiveAvatarUrl: (_userId: string, fallback: string | null) => fallback,
+  getLiveAvatarUrlLarge: (_userId: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
+  getLiveCustomStatus: (_userId: string, fallback: unknown) => fallback,
+  getLiveDisplayName: (_userId: string, fallback: string) => fallback,
+  getLiveLogin: (_userId: string, fallback: string) => fallback
 }));
+
+const rooms = mockService(RoomService);
 
 import MessageUserOverlays from './MessageUserOverlays.svelte';
 
@@ -29,6 +41,79 @@ const member: RoomMember = {
 };
 
 describe('MessageUserOverlays', () => {
+  beforeEach(() => {
+    rooms.removeMember.mockReset().mockReturnValue({ removed: true });
+    rooms.removeUser.mockReset().mockReturnValue({});
+    createTestServerScope({
+      viewer: { id: 'current-user' },
+      routes: (router) => router.service(RoomService, rooms)
+    });
+  });
+
+  async function openAuthorMenu(canBanRoomMembers: boolean, members: RoomMember[] = [member]) {
+    const interactions = new MessageUserInteractionState(() => members);
+    interactions.showUser(member, new DOMRect(20, 20, 40, 40));
+    const view = render(MessageUserOverlays, {
+      props: {
+        interactions,
+        serverId: 'server-1',
+        roomId: 'room-1',
+        currentUserId: 'current-user',
+        canStartDMs: true,
+        isConversation: true,
+        isConversationMember: true,
+        canBanRoomMembers
+      }
+    });
+    await expect.element(view.getByTestId('copy-user-id')).toBeInTheDocument();
+    return view;
+  }
+
+  it.each([false, true])(
+    'removes a message author as a participant with moderation=%s',
+    async (canModerate) => {
+      const view = await openAuthorMenu(canModerate);
+      expect(view.container.textContent?.includes('Moderate…')).toBe(canModerate);
+      await view.getByRole('button', { name: 'Remove from conversation' }).click();
+      const confirm = view.getByRole('dialog', { name: 'Remove from conversation' });
+      await expect.element(confirm).toHaveTextContent('others can see that you removed them');
+      await confirm.getByRole('button', { name: 'Remove from conversation' }).click();
+      await vi.waitFor(() => expect(rooms.removeMember).toHaveBeenCalledOnce());
+      expect(receivedRequest(rooms.removeMember)).toMatchObject({
+        roomId: 'room-1',
+        userId: member.id
+      });
+      expect(rooms.removeUser).not.toHaveBeenCalled();
+    }
+  );
+
+  it('moderates a message author without attributing the removal in the conversation', async () => {
+    const view = await openAuthorMenu(true);
+    await view.getByRole('button', { name: 'Moderate…' }).click();
+    const dialog = view.getByRole('dialog', { name: 'Remove Alice from the conversation' });
+    await expect
+      .element(dialog)
+      .toHaveTextContent('The conversation history will not show your name or reason.');
+    const submit = dialog.getByRole('button', { name: 'Remove from conversation' });
+    await expect.element(submit).toBeDisabled();
+    await dialog.getByRole('textbox', { name: 'Reason' }).fill('Spam');
+    await submit.click();
+    await vi.waitFor(() => expect(rooms.removeUser).toHaveBeenCalledOnce());
+    expect(receivedRequest(rooms.removeUser)).toMatchObject({
+      roomId: 'room-1',
+      userId: member.id,
+      reason: 'Spam'
+    });
+    expect(rooms.removeMember).not.toHaveBeenCalled();
+  });
+
+  it('offers no removal for an author who left the conversation', async () => {
+    const view = await openAuthorMenu(true, []);
+    expect(view.container.textContent).not.toContain('Remove from conversation');
+    expect(view.container.textContent).not.toContain('Moderate…');
+    expect(view.container.textContent).not.toContain('Remove from room');
+  });
+
   it('can dismiss the user menu while its deferred module is still loading', async () => {
     let resolveUserMenu!: (
       module: typeof import('$lib/components/menus/UserContextMenu.svelte')

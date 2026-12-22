@@ -4,12 +4,12 @@
   import ConfirmDialog from './ConfirmDialog.svelte';
 
   const componentDescription = `
-    Use ConfirmDialog when a command needs explicit confirmation before continuing. Prefer danger
-    for destructive, warning for disruptive but recoverable, and info for neutral confirmation flows.
-  `.trim();
+Use ConfirmDialog when a command needs explicit confirmation before continuing. Prefer danger
+for destructive, warning for disruptive but recoverable, and info for neutral confirmation flows.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/ConfirmDialog',
+    title: 'UI/Overlays/ConfirmDialog',
     component: ConfirmDialog,
     tags: ['autodocs'],
     parameters: {
@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  let longNameVisible = $state(false);
   let dangerVisible = $state(false);
   let warningVisible = $state(false);
   let infoVisible = $state(false);
@@ -134,5 +135,18 @@
     onclose={() => (loadingVisible = false)}
   >
     Are you sure you want to leave <strong>Acme Inc.</strong>? You'll lose access to all rooms.
+  </ConfirmDialog>
+</Story>
+
+<Story name="Long group name" asChild>
+  <Button onclick={() => (longNameVisible = true)}>Delete group</Button>
+  <ConfirmDialog
+    bind:visible={longNameVisible}
+    title="Delete group"
+    actionLabel="Delete group"
+    onconfirm={() => (longNameVisible = false)}
+    onclose={() => (longNameVisible = false)}
+  >
+    Delete the group “{'W'.repeat(80)}”?
   </ConfirmDialog>
 </Story>

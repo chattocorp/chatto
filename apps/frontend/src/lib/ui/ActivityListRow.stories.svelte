@@ -1,9 +1,10 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import ActivityListRow from './ActivityListRow.svelte';
+  import IconButton from './IconButton.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Activity list row',
+    title: 'UI/Lists and data/ActivityListRow',
     component: ActivityListRow,
     tags: ['autodocs']
   });
@@ -18,9 +19,7 @@
         {/snippet}
         <span class="min-w-0 flex-1 truncate">{summary}</span>
         {#snippet actions()}
-          <button type="button" class="icon-action" aria-label="Dismiss">
-            <span class="iconify icon-[uil--trash-alt]" aria-hidden="true"></span>
-          </button>
+          <IconButton icon="icon-[uil--trash-alt]" label="Dismiss" />
         {/snippet}
       </ActivityListRow>
     {/each}
@@ -35,9 +34,7 @@
       >2m ago</span
     >
     {#snippet actions()}
-      <button type="button" class="icon-action" aria-label="Dismiss">
-        <span class="iconify icon-[uil--trash-alt]" aria-hidden="true"></span>
-      </button>
+      <IconButton icon="icon-[uil--trash-alt]" label="Dismiss" />
     {/snippet}
   </ActivityListRow>
 </Story>
@@ -55,9 +52,7 @@
         <span class="block truncate text-sm text-muted">General · just now</span>
       </span>
       {#snippet actions()}
-        <button type="button" class="icon-action" aria-label="Dismiss">
-          <span class="iconify icon-[uil--trash-alt]" aria-hidden="true"></span>
-        </button>
+        <IconButton icon="icon-[uil--trash-alt]" label="Dismiss" />
       {/snippet}
     </ActivityListRow>
 

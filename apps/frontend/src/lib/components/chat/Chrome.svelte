@@ -49,6 +49,9 @@
     page.url.pathname === resolve('/chat/[serverId]/overview', { serverId: serverSegment })
   );
 
+  const isRoomsActive = $derived(
+    page.url.pathname === resolve('/chat/[serverId]/rooms', { serverId: serverSegment })
+  );
   const searchHref = $derived(resolve('/chat/[serverId]/search', { serverId: serverSegment }));
   const isSearchActive = $derived(page.url.pathname === searchHref);
   // Wait for remote discovery, but allow best-effort feature requests.
@@ -106,7 +109,11 @@
                 serverId: serverSegment,
                 roomId: managedRoom.id
               }),
-              label: m('room_list.open_room_settings'),
+              label: m(
+                managedRoom.isConversation
+                  ? 'room.conversation.settings'
+                  : 'room_list.open_room_settings'
+              ),
               icon: 'iconify icon-[uil--setting]'
             }
           ]
@@ -167,6 +174,14 @@
             <span aria-hidden="true" class="iconify sidebar-icon icon-[uil--estate]"></span>
             {m('chat.overview.title')}
           </a>
+          <a
+            href={resolve('/chat/[serverId]/rooms', { serverId: serverSegment })}
+            aria-current={isRoomsActive ? 'page' : undefined}
+            class="sidebar-item"
+          >
+            <span aria-hidden="true" class="iconify sidebar-icon icon-[uil--comments]"></span>
+            {m('common.rooms')}
+          </a>
           {#if messageSearchAvailable}
             <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- searchHref is resolved above -->
             <a
@@ -184,7 +199,7 @@
         <hr class="border-border" />
 
         <!-- Room List - always visible to server members (shows rooms user has joined) -->
-        <RoomList canReorderGroups={activeStore.permissions.canManageRooms} />
+        <RoomList />
       </ScrollFader>
     {/if}
   {/if}

@@ -74,6 +74,29 @@ describe('Panel inset structure', () => {
     }
   });
 
+  it('fits a short title beside compact actions and still wraps when space runs out', async () => {
+    const { container, rerender } = render(Panel, {
+      title: 'Lobby',
+      count: 8,
+      actions: testSnippet('<button>Join all</button>'),
+      children: testSnippet('<div>Rooms</div>')
+    });
+    container.style.width = '360px';
+    const title = container.querySelector('h2')!;
+    const action = container.querySelector('button')!;
+    const sameLine = () =>
+      action.getBoundingClientRect().top < title.getBoundingClientRect().bottom;
+    expect(sameLine()).toBe(false);
+    await rerender({ compactActions: true });
+    expect(sameLine()).toBe(true);
+    const endGap = () =>
+      container.getBoundingClientRect().right - action.getBoundingClientRect().right;
+    const inlineGap = endGap();
+    container.style.width = '150px';
+    expect(sameLine()).toBe(false);
+    expect(endGap()).toBeCloseTo(inlineGap);
+  });
+
   it('flattens page panels on narrow touch and mouse screens while standalone panels keep their frames', async () => {
     const flat = render(Panel, {
       props: {

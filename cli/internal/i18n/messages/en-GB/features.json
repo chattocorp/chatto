@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Private rooms",
-      "description": "Create rooms that require an invitation or a manager add."
+      "description": "Create private rooms and group conversations."
+    },
+    "markServerRead": {
+      "name": "Mark server as read",
+      "description": "Mark all rooms, direct messages and threads as read together."
+    },
+    "markThreadsRead": {
+      "name": "Mark threads as read",
+      "description": "Mark a room and its threads as read together."
     },
     "privateRoomHistory": {
       "name": "Private room history",
       "description": "Choose whether new private-room members can read earlier conversations."
+    },
+    "pendingInvitees": {
+      "name": "Room invitations",
+      "description": "See pending invitees in the member list and who invited whom in the room history."
     }
   }
 }

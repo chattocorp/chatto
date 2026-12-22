@@ -4,16 +4,16 @@
   import FormDialog from './FormDialog.svelte';
 
   const componentDescription = `
-    Use FormDialog for modal forms with a single submit action and cancel/close behavior. It owns
-    the footer action pattern, loading state, disabled state, and top-level form error treatment.
-    Below 768 px, touch-capable windows use a bottom sheet with full-width submit and Cancel actions.
-    Mouse windows retain the centred dialog.
-    The optional oncloserequest callback runs at dismissal start. Use it to cancel pending
-    work; onclose runs after the closing animation, or immediately for the Cancel action.
-  `.trim();
+Use FormDialog for modal forms with a single submit action and cancel/close behavior. It owns
+the footer action pattern, loading state, disabled state, and top-level form error treatment.
+Below 768 px, touch-capable windows use a bottom sheet with full-width submit and Cancel actions.
+Mouse windows retain the centred dialog.
+The optional oncloserequest callback runs at dismissal start. Use it to cancel pending
+work; onclose runs after the closing animation, or immediately for the Cancel action.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/FormDialog',
+    title: 'UI/Overlays/FormDialog',
     component: FormDialog,
     tags: ['autodocs'],
     parameters: {
@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts">
+  let readyVisible = $state(false);
   let basicVisible = $state(false);
   let basicName = $state('');
   let basicDesc = $state('');
@@ -313,5 +314,19 @@
       label="Send a welcome email to this address"
       bind:checked={inviteSendEmail}
     />
+  </FormDialog>
+</Story>
+
+<Story name="Completed action without Cancel" asChild>
+  <Button onclick={() => (readyVisible = true)}>Show completed action</Button>
+  <FormDialog
+    bind:visible={readyVisible}
+    hideCancel
+    title="#garden is ready"
+    submitLabel="Open room"
+    onsubmit={() => (readyVisible = false)}
+    onclose={() => (readyVisible = false)}
+  >
+    <p role="status">You joined it. You can change its settings and invite people.</p>
   </FormDialog>
 </Story>

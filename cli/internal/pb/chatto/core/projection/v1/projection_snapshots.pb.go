@@ -1058,10 +1058,10 @@ type RoomMembershipSnapshot struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	RoomId  string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	UserIds []string               `protobuf:"bytes,2,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
-	// Exclusive EVT sequence per member with history restricted to their join.
-	HistoryFromJoin map[string]uint64 `protobuf:"bytes,3,rep,name=history_from_join,json=historyFromJoin,proto3" json:"history_from_join,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Exclusive EVT lower bound per member with restricted history.
+	HistoryCutoffSeq map[string]uint64 `protobuf:"bytes,3,rep,name=history_cutoff_seq,json=historyCutoffSeq,proto3" json:"history_cutoff_seq,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *RoomMembershipSnapshot) Reset() {
@@ -1108,9 +1108,9 @@ func (x *RoomMembershipSnapshot) GetUserIds() []string {
 	return nil
 }
 
-func (x *RoomMembershipSnapshot) GetHistoryFromJoin() map[string]uint64 {
+func (x *RoomMembershipSnapshot) GetHistoryCutoffSeq() map[string]uint64 {
 	if x != nil {
-		return x.HistoryFromJoin
+		return x.HistoryCutoffSeq
 	}
 	return nil
 }
@@ -5272,12 +5272,12 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\x05rooms\x18\x01 \x03(\v2'.chatto.core.projection.v1.RoomSnapshotR\x05rooms\x12S\n" +
 	"\vmemberships\x18\x02 \x03(\v21.chatto.core.projection.v1.RoomMembershipSnapshotR\vmemberships\x12>\n" +
 	"\x04bans\x18\x03 \x03(\v2*.chatto.core.projection.v1.RoomBanSnapshotR\x04bans\x12)\n" +
-	"\x10catalog_sequence\x18\x04 \x01(\x04R\x0fcatalogSequence\"\x84\x02\n" +
+	"\x10catalog_sequence\x18\x04 \x01(\x04R\x0fcatalogSequence\"\x88\x02\n" +
 	"\x16RoomMembershipSnapshot\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x19\n" +
-	"\buser_ids\x18\x02 \x03(\tR\auserIds\x12r\n" +
-	"\x11history_from_join\x18\x03 \x03(\v2F.chatto.core.projection.v1.RoomMembershipSnapshot.HistoryFromJoinEntryR\x0fhistoryFromJoin\x1aB\n" +
-	"\x14HistoryFromJoinEntry\x12\x10\n" +
+	"\buser_ids\x18\x02 \x03(\tR\auserIds\x12u\n" +
+	"\x12history_cutoff_seq\x18\x03 \x03(\v2G.chatto.core.projection.v1.RoomMembershipSnapshot.HistoryCutoffSeqEntryR\x10historyCutoffSeq\x1aC\n" +
+	"\x15HistoryCutoffSeqEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x04R\x05value:\x028\x01\"\x8f\x02\n" +
 	"\x0fRoomBanSnapshot\x12\x19\n" +
@@ -5714,7 +5714,7 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_goTypes = []any{
 	(*RoleSnapshot)(nil),                           // 66: chatto.core.projection.v1.RoleSnapshot
 	(*RoomGroupSnapshot)(nil),                      // 67: chatto.core.projection.v1.RoomGroupSnapshot
 	(*SidebarLinkSnapshot)(nil),                    // 68: chatto.core.projection.v1.SidebarLinkSnapshot
-	nil,                                            // 69: chatto.core.projection.v1.RoomMembershipSnapshot.HistoryFromJoinEntry
+	nil,                                            // 69: chatto.core.projection.v1.RoomMembershipSnapshot.HistoryCutoffSeqEntry
 	(*timestamppb.Timestamp)(nil),                  // 70: google.protobuf.Timestamp
 	(v1.CallParticipantEventSource)(0),             // 71: chatto.core.evt.v1.CallParticipantEventSource
 	(*v1.UserDEKGeneratedEvent)(nil),               // 72: chatto.core.evt.v1.UserDEKGeneratedEvent
@@ -5755,7 +5755,7 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
 	63,  // 14: chatto.core.projection.v1.RoomDirectoryProjectionSnapshot.rooms:type_name -> chatto.core.projection.v1.RoomSnapshot
 	14,  // 15: chatto.core.projection.v1.RoomDirectoryProjectionSnapshot.memberships:type_name -> chatto.core.projection.v1.RoomMembershipSnapshot
 	15,  // 16: chatto.core.projection.v1.RoomDirectoryProjectionSnapshot.bans:type_name -> chatto.core.projection.v1.RoomBanSnapshot
-	69,  // 17: chatto.core.projection.v1.RoomMembershipSnapshot.history_from_join:type_name -> chatto.core.projection.v1.RoomMembershipSnapshot.HistoryFromJoinEntry
+	69,  // 17: chatto.core.projection.v1.RoomMembershipSnapshot.history_cutoff_seq:type_name -> chatto.core.projection.v1.RoomMembershipSnapshot.HistoryCutoffSeqEntry
 	70,  // 18: chatto.core.projection.v1.RoomBanSnapshot.created_at:type_name -> google.protobuf.Timestamp
 	70,  // 19: chatto.core.projection.v1.RoomBanSnapshot.expires_at:type_name -> google.protobuf.Timestamp
 	17,  // 20: chatto.core.projection.v1.RoomGroupLayoutProjectionSnapshot.groups:type_name -> chatto.core.projection.v1.RoomGroupStateSnapshot

@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "L’appartenenza a una stanza non concede permessi sui messaggi.",
-        "join": "Aggiungi l’account a #{room}",
-        "leave": "Rimuovi l’account da #{room}",
+        "join": "Aggiungi l’account a {room}",
+        "leave": "Rimuovi l’account da {room}",
         "unavailable": "Non puoi modificare questa appartenenza.",
         "universal_joined": "#{room} è universale. room.join aggiunge questo account automaticamente.",
         "universal_not_joined": "#{room} è universale. Consenti room.join per aggiungere questo account automaticamente.",
         "universal_help": "In una stanza universale, room.join controlla l’appartenenza. Per rimuovere un account, cancella room.join dove è concesso, oppure sospendi l’account in quella stanza.",
         "confirm_immediate": "Conferma per applicare subito questa modifica all’appartenenza. I permessi configurati resteranno invariati."
       },
-      "loading": "Caricamento permessi...",
       "no_data": "Nessun dato disponibile.",
       "no_roles": "Nessun ruolo applicabile in questo ambito.",
       "permission": "Autorizzazione",
-      "state": "Stato",
-      "decided_by": "Deciso da",
       "granted": "Concesso",
       "denied": "Negato",
       "no_decision": "Nessuna decisione",
-      "no_role_decided": "Nessun ruolo deciso",
-      "hide_trace": "Nascondi traccia",
-      "show_trace": "Mostra traccia",
-      "trace_one": "Traccia risoluzione (1 voce)",
-      "trace_many": "Traccia risoluzione ({count} voci)",
       "allow": "consentire",
       "deny": "negare",
-      "winning_decision": "(decisione vincente)",
       "included_by": "Inclusa in {permission}",
       "level_server": "Server",
       "level_group": "Gruppo",
       "level_room": "Stanza",
       "level_dm": "DM",
-      "empty_category": "Nessuna autorizzazione in questa categoria",
       "filter_label": "Filtra i permessi",
       "filter_placeholder": "Filtra autorizzazioni...",
       "no_filter_matches": "Nessuna autorizzazione corrisponde a questo filtro.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Autorizzazioni del server",
-          "description": "Funzionalità a livello di server mantenute nella chiave della categoria legacy per compatibilità"
-        },
-        "room": {
-          "title": "Permessi della stanza",
-          "description": "Le impostazioni predefinite del server consentono di individuare e partecipare alle stanze, oltre alla creazione di stanze. Aggiungi stanze/gruppi negati per restrizioni locali"
-        },
-        "message": {
-          "title": "Autorizzazioni per i messaggi",
-          "description": "Le impostazioni predefinite del server riguardano la pubblicazione, i thread, le reazioni, l'eco e la moderazione dei messaggi. I rifiuti di stanza/gruppo creano eccezioni locali"
-        },
-        "member": {
-          "title": "Autorizzazioni dei membri",
-          "description": "Controlla chi può invitare e rimuovere membri del server"
-        },
-        "role": {
-          "title": "Autorizzazioni del ruolo",
-          "description": "Controlla chi può modificare i ruoli, assegnare ruoli e gestire le preimpostazioni di autorizzazione"
-        },
-        "admin": {
-          "title": "Autorizzazioni di amministratore",
-          "description": "Controlla l'accesso alle visualizzazioni amministrative e alla diagnostica a livello di server"
-        },
-        "dm": {
-          "title": "Autorizzazioni DM",
-          "description": "Controlla l'accesso ai punti di ingresso della messaggistica diretta"
-        },
-        "user": {
-          "title": "Autorizzazioni utente",
-          "description": "Controlla le operazioni relative all'account utente e alle autorizzazioni per utente"
+          "title": "Autorizzazioni del server"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Consente a un account di inviare l’audio del microfono nelle chiamate. Senza di essa, l’account può comunque ascoltare.",
       "call_camera": "Consente a un account di inviare il video della fotocamera nelle chiamate.",
       "call_screenshare": "Consente a un account di condividere uno schermo, una finestra, una scheda o un’applicazione nelle chiamate, con il relativo audio. Non consente l’audio del microfono; per quello serve call.voice.",
-      "room_invite": "Invita i membri del server nelle stanze a cui hai aderito."
+      "room_invite": "Invita persone nelle stanze di cui fai parte o aggiungile alle tue conversazioni."
     }
   }
 }

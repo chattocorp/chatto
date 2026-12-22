@@ -3,7 +3,6 @@
     "in_threads": "Rechercher dans mes fils",
     "no_threads": "Aucun fil correspondant",
     "title": "Rechercher des messages",
-    "open": "Rechercher des messages",
     "in_room": "Rechercher dans ce salon",
     "action": "Rechercher",
     "checking": "Vérification de la disponibilité de la recherche…",
@@ -18,9 +17,7 @@
       "placeholder": "Mots, expressions ou filtres…"
     },
     "scope": {
-      "all_rooms": "Tous les salons",
-      "room": "Salon",
-      "clear": "Rechercher dans tous les salons"
+      "room": "Salon"
     },
     "order": {
       "label": "Ordre des résultats",

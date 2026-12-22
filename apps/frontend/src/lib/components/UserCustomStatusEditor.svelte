@@ -1,7 +1,7 @@
 <script lang="ts">
   import { errorMessage } from '$lib/utils/errorMessage';
   import EmojiPicker from '$lib/components/EmojiPicker.svelte';
-  import { ContextMenu, FormDialog } from '$lib/ui';
+  import { ContextMenu, FormDialog, IconButton } from '$lib/ui';
   import { Button, Select, TextInput } from '$lib/ui/form';
   import {
     deleteCustomStatus as deleteCustomStatusViaAPI,
@@ -269,17 +269,13 @@ touch screens.
 -->
 
 {#snippet emojiTrigger(emoji: string | null | undefined)}
-  <button
-    type="button"
-    class="field-action"
-    title={m('settings.profile.status.emoji.choose')}
-    aria-label={m('settings.profile.status.emoji.choose')}
+  <IconButton
+    size="sm"
+    label={m('settings.profile.status.emoji.choose')}
     disabled={isSaving || isClearing}
     onclick={openEmojiPicker}
-    data-testid="settings-custom-status-emoji-picker"
+    data-testid="settings-custom-status-emoji-picker">{emoji || '🙂'}</IconButton
   >
-    <span aria-hidden="true">{emoji || '🙂'}</span>
-  </button>
 {/snippet}
 
 <FormDialog
@@ -309,16 +305,13 @@ touch screens.
       {/snippet}
       {#snippet trailing()}
         {#if statusText || hasActiveStatus}
-          <button
-            type="button"
-            class="field-action"
-            title={m('settings.profile.status.clear_button')}
-            aria-label={m('settings.profile.status.clear_button')}
+          <IconButton
+            size="sm"
+            icon="icon-[uil--times]"
+            label={m('settings.profile.status.clear_button')}
             disabled={isSaving || isClearing}
             onclick={clearDraftStatus}
-          >
-            <span class="iconify icon-[uil--times]" aria-hidden="true"></span>
-          </button>
+          />
         {/if}
       {/snippet}
     </TextInput>

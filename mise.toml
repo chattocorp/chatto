@@ -14,6 +14,7 @@ frontend_build_environment = "{{ env.CHATTO_BUILD_VERSION | default(value='') | 
 
 [tools]
 "github:chattocorp/sweet-release" = "sweet@0.5.0"
+"github:hmans/means" = "0.6.0"
 actionlint = "1.7.12"
 "aqua:koalaman/shellcheck" = "0.11.0"
 "aqua:axllent/mailpit" = "1.30.6"
@@ -33,8 +34,9 @@ GOFLAGS = "{{env.GOFLAGS | default(value='')}} -trimpath"
 # Use the Go version that mise pins. Do not download other toolchains to the
 # module cache. The cache never removes them.
 GOTOOLCHAIN = "local"
-# Use the numeric release version for development builds, including during a beta.
-CHATTO_DEVELOPMENT_VERSION = "{{ read_file(path='.sweet.yml') | split(pat='version: ') | nth(n=1) | split(pat='\n') | first | trim | regex_replace(pattern='[-+].*', rep='') }}-dev"
+# Keep the core of a prerelease. After a stable release, use the next minor
+# if .sweet.yml has a prerelease key, or the next patch if it does not.
+CHATTO_DEVELOPMENT_VERSION = "{{ exec(command='bash tools/release/development-version.sh') }}"
 # The development stack uses the workspace port block. The base is
 # `GEORDI_PORT`, then `CONDUCTOR_PORT`, or 4000 outside these tools.
 # Each workspace needs ten ports. Tasks and scripts use these names, not offsets.
@@ -79,6 +81,10 @@ CHATTO_DEV_AUTHLING_URL = "http://authling.{{env.CHATTO_DEV_WORKSPACE}}.localhos
 CHATTO_DEV_DATA_ROOT = "{% if env.CHATTO_DEV_DATA_ROOT | default(value='') == '' %}{{config_root}}/cli/data{% else %}{{env.CHATTO_DEV_DATA_ROOT}}{% endif %}"
 CHATTO_DEV_AUTHLING_CLIENT_ID = "chatto-dev"
 CHATTO_DEV_AUTHLING_CLIENT_SECRET = "development-only-chatto-authling-client-secret"
+
+[tasks.memory]
+description = "Use the Chatto Means collection"
+run = 'means --path memory'
 
 # =============================================================================
 # Setup
@@ -463,6 +469,8 @@ dir = "cli"
 run = "go build -trimpath -tags 'bootstrap nomsgpack' -ldflags \"-w -X main.Version=$CHATTO_DEVELOPMENT_VERSION\" -o bin/chatto ."
 # Workspace inputs: see test-cli.
 sources = [
+    "../.sweet.yml",
+    "../tools/release/development-version.sh",
     "go.mod",
     "go.sum",
     "**/*.go",
@@ -500,6 +508,8 @@ dir = "cli"
 run = "CGO_ENABLED=0 go build -trimpath -tags 'bootstrap nomsgpack test_endpoints' -ldflags \"-s -w -X main.Version=$CHATTO_DEVELOPMENT_VERSION\" -o ../apps/frontend/e2e/fixtures/bin/chatto ."
 # Workspace inputs: see test-cli.
 sources = [
+    "../.sweet.yml",
+    "../tools/release/development-version.sh",
     "go.mod",
     "go.sum",
     "**/*.go",
@@ -524,6 +534,8 @@ dir = "cli"
 run = "CGO_ENABLED=0 go build -trimpath -tags nomsgpack -ldflags \"-s -w -X main.Version=$CHATTO_DEVELOPMENT_VERSION\" -o ../apps/frontend/e2e/fixtures/bin/chatto-current ."
 # Workspace inputs: see test-cli.
 sources = [
+    "../.sweet.yml",
+    "../tools/release/development-version.sh",
     "go.mod",
     "go.sum",
     "**/*.go",
@@ -958,6 +970,12 @@ run = "pnpm knip"
 description = "Run TypeScript and ESLint checks on frontend"
 depends = ["setup-frontend"]
 run = ["pnpm run check:frontend", "pnpm run lint:frontend"]
+
+# `mise lint` runs every `lint-*` task, so this name must not match that pattern.
+[tasks.eslint-frontend-changed]
+description = "Run ESLint on frontend files changed since the base branch"
+depends = ["setup-frontend"]
+run = "pnpm run lint:frontend:changed"
 
 [tasks.lint-cli]
 description = "Vet the Chatto CLI module and check it for formatting, unused code, unreachable code, and outdated idioms"

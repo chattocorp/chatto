@@ -152,7 +152,7 @@ describe('NotificationPolicySettings', () => {
     (helpButtons[0] as HTMLButtonElement).dispatchEvent(new MouseEvent('mouseenter'));
     flushSync();
     expect(container.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe(
-      'Messages that other members send in direct-message conversations.'
+      'Messages in DMs and group conversations, except thread replies.'
     );
     expect(container.querySelectorAll('td[data-notification-field] [title]')).toHaveLength(0);
     await page.viewport(1280, 900);

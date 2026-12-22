@@ -16,7 +16,9 @@ Positioning modes (exactly one is required):
 - **`anchor`** — anchor rect with `{ top, bottom, left }`. The popover
   is placed below the anchor by default, or above when `anchorPlacement`
   is `"top"`, with fallback to the opposite side if there is no room. It
-  is horizontally clamped to the viewport.
+  is horizontally clamped to the viewport. For a submenu use "side" and
+  include the right edge. The submenu overlaps the parent frame slightly
+  and flips to the other side if necessary.
 - **`position`** — viewport point `{ x, y }`, with optional
   `alignRight` / `centerX` flags. Used for cursor-driven menus.
 
@@ -40,7 +42,8 @@ handling because its dismissal contract varies between tooltips and menus.
   import { COMPACT_MOTION_DURATION_MS } from './motion';
 
   const PADDING = 8; // Min distance from viewport edge.
-  const GAP = 4; // Space between anchor rect and popover (anchor mode).
+  const GAP = 4; // Space above or below the anchor.
+  const SUBMENU_OVERLAP = 8; // Cover the frame, leaving the commands clear.
 
   let {
     position,
@@ -59,8 +62,8 @@ handling because its dismissal contract varies between tooltips and menus.
     children
   }: {
     position?: { x: number; y: number; alignRight?: boolean; centerX?: boolean };
-    anchor?: { top: number; bottom: number; left: number } | null;
-    anchorPlacement?: 'top' | 'bottom';
+    anchor?: { top: number; bottom: number; left: number; right?: number } | null;
+    anchorPlacement?: 'top' | 'bottom' | 'side';
     open?: boolean;
     /** Zoom-fade when mounted or removed by a parent's conditional block. */
     animate?: boolean;
@@ -103,7 +106,19 @@ handling because its dismissal contract varies between tooltips and menus.
     let top: number;
     let left: number;
 
-    if (anchor) {
+    if (anchor && anchorPlacement === 'side' && anchor.right !== undefined) {
+      const leftEdge = anchor.left + SUBMENU_OVERLAP;
+      const rightEdge = anchor.right - SUBMENU_OVERLAP;
+      const roomLeft = leftEdge - PADDING;
+      const roomRight = window.innerWidth - rightEdge - PADDING;
+      const rtl = getComputedStyle(popover).direction === 'rtl';
+      const useLeft = rtl
+        ? roomLeft >= width || roomLeft > roomRight
+        : roomRight < width && roomLeft > roomRight;
+      const x = useLeft ? leftEdge - width : rightEdge;
+      left = Math.max(PADDING, Math.min(x, window.innerWidth - width - PADDING));
+      top = Math.max(PADDING, Math.min(anchor.top, window.innerHeight - height - PADDING));
+    } else if (anchor) {
       const fitsBelow = anchor.bottom + GAP + height <= window.innerHeight - PADDING;
       const fitsAbove = anchor.top - GAP - height >= PADDING;
       const preferAbove = anchorPlacement === 'top';

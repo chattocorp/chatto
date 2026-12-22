@@ -1,11 +1,8 @@
 <script lang="ts">
+  import { formatBytes } from '$lib/utils/formatNumber';
   import { m } from '$lib/i18n/messages';
   import { PreviewAction } from '$lib/ui';
-  import {
-    formatFileSize,
-    type AttachmentsState,
-    type VideoPreparation
-  } from './attachments.svelte';
+  import { type AttachmentsState, type VideoPreparation } from './attachments.svelte';
   import { uploadPercentage, type AttachmentSubmissionStatus } from './submission.svelte';
 
   let {
@@ -115,7 +112,7 @@
               </div>
             </div>
             <div class={['mt-0.5 truncate text-xs', failed ? 'text-danger' : 'text-muted']}>
-              {statusLabel ?? formatFileSize(file.size)}
+              {statusLabel ?? formatBytes(file.size)}
             </div>
             <div
               data-testid="attachment-upload-progress"

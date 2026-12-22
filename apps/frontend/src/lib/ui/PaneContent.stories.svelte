@@ -4,7 +4,7 @@
   import Panel from './Panel.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/PaneContent',
+    title: 'UI/Layout/PaneContent',
     component: PaneContent,
     tags: ['autodocs'],
     parameters: {

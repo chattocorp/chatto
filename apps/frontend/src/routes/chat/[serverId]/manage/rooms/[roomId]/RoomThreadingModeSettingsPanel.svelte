@@ -61,7 +61,7 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
 
 <Panel
   title={m('admin.rooms_admin.settings.threading_title')}
-  subtitle={m('admin.rooms_admin.settings.threading_subtitle')}
+  subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.threading_subtitle')}
   icon="iconify icon-[uil--comments-alt]"
 >
   <RoomSettingsForm
@@ -89,7 +89,13 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
           />
         {/each}
       </div>
-      <Hint>{m('admin.rooms_admin.settings.threading_help')}</Hint>
+      <Hint
+        >{m(
+          room.isConversation
+            ? 'room.conversation.threading_help'
+            : 'admin.rooms_admin.settings.threading_help'
+        )}</Hint
+      >
     {/snippet}
   </RoomSettingsForm>
 </Panel>

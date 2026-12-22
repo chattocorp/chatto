@@ -22,7 +22,6 @@
       "role_manage": "Criar, editar, excluir e reordenar funções e suas concessões de permissão",
       "role_assign": "Atribuir e revogar funções para usuários",
       "admin_view_users": "Visualize a página de usuários no admin",
-      "admin_view_system": "Ver diagnóstico de projeção no admin",
       "admin_view_audit": "Visualize o log de auditoria no admin",
       "user_delete_any": "Excluir conta de outro usuário",
       "user_delete_self": "Exclua sua própria conta",
@@ -37,7 +36,7 @@
       "call_voice": "Usar o microfone nas chamadas",
       "call_camera": "Usar a câmera nas chamadas",
       "call_screenshare": "Compartilhar uma tela ou aplicativo, incluindo o áudio capturado",
-      "room_invite": "Convidar membros do servidor para salas das quais você participa"
+      "room_invite": "Convide pessoas para as salas de que participa ou adicione-as às suas conversas."
     }
   }
 }

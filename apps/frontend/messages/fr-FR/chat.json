@@ -23,7 +23,6 @@
       "next_unread_source": "Accéder à la prochaine source non lue",
       "no_unread": "Aucune notification non lue",
       "title": "Notifications",
-      "subtitle": "Voici les nouveautés",
       "clear_read": "Effacer les notifications lues",
       "empty_title": "Aucune notification",
       "empty_body": "Vous êtes tous rattrapés !",
@@ -70,19 +69,18 @@
           "description": "description",
           "welcome_message": "message de bienvenue"
         }
-      }
+      },
+      "rooms_to_join": "Salles à rejoindre",
+      "show_all_rooms": "Afficher toutes les salles"
     },
     "server_nav": {
-      "back_to_server": "Retour au serveur",
-      "server_fallback": "Serveur",
-      "administration": "Administration du serveur"
+      "back_to_server": "Retour au serveur"
     },
     "user_menu": {
       "edit_profile": "Modifier le profil",
       "profile": "Profil utilisateur",
       "send_message": "Ouvrir la conversation",
       "view_profile": "Voir le profil",
-      "profile_requires_direct_message": "Un message direct est requis pour voir ce profil.",
       "manage_bot": "Gérer le bot",
       "view_in_admin": "Voir dans l’administration du serveur",
       "copy_user_id": "Copier l’identifiant de l’utilisateur"
@@ -151,10 +149,6 @@
       "required_version_value": "{version} ou plus récente",
       "check_again": "Vérifiez à nouveau"
     },
-    "server_signed_out": {
-      "title": "Vous êtes déconnecté de ce serveur",
-      "body": "Connectez-vous pour lire et envoyer des messages sur ce serveur."
-    },
     "threads": {
       "sort_label": "Trier les fils",
       "sort_activity": "Activité",
@@ -172,11 +166,8 @@
       "empty_title": "Aucun fil de discussion suivi",
       "empty_body": "Les discussions que vous suivez apparaîtront ici. Vous suivez automatiquement les discussions auxquelles vous participez.",
       "all_caught_up": "Tous rattrapés",
-      "load_more": "Charger plus",
       "no_unread": "Aucun fil de discussion non lu pour le moment.",
       "message_missing": "Le message n'est plus disponible",
-      "in_room": "dans",
-      "in_room_capitalized": "Dans",
       "load_failed": "Échec du chargement des discussions",
       "notifications_count": {
         "one": "{count} notification",
@@ -186,9 +177,7 @@
     "profile": {
       "verified_identities": "Identités vérifiées",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Utilisateur introuvable",
-      "bot": "Bot",
       "local_time": "Heure locale : {time}",
       "permissions": {
         "title": "Ce qu’il peut faire",

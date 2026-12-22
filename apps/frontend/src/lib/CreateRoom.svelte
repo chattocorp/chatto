@@ -1,159 +1,149 @@
+<!-- @component Create a chat or voice room in a fixed room group. -->
 <script lang="ts">
-  import { errorMessage } from '$lib/utils/errorMessage';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { m } from '$lib/i18n/messages';
-  import { createRoomCommandAPI } from '@chatto/client/api/rooms';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
-  import { Checkbox, Select, TextInput, createFormState, z } from '$lib/ui/form';
-  import { FormDialog } from '$lib/ui';
-  import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
+  import IsolatedText from '$lib/i18n/IsolatedText.svelte';
+  import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
+  import { m } from '$lib/i18n/messages';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { ChoiceRow, Hint, SegmentedControl } from '$lib/ui';
+  import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
+  import { TextInput } from '$lib/ui/form';
 
   let {
-    groupId,
+    group,
+    initialName = '',
+    canCreate = true,
     visible = $bindable(true),
     onclose,
-    onroomcreated
+    onready,
+    onopenroom,
+    onopensettings
   }: {
-    /** The room group the new channel room is placed into. */
-    groupId?: string;
+    group: { id: string; name: string };
+    initialName?: string;
+    canCreate?: boolean;
     visible?: boolean;
     onclose?: () => void;
-    onroomcreated?: (roomId: string) => void;
+    onready?: () => void;
+    onopenroom: (roomId: string) => void;
+    onopensettings: (roomId: string) => void;
   } = $props();
 
-  const serverScope = useServerScope();
-  const supportsPrivateRooms = $derived(
-    serverScope.store.serverInfo?.supportsPrivateRooms ?? false
+  const scope = useServerScope();
+  const info = $derived(scope.store.serverInfo);
+  const accessLabel = $props.id();
+  let format = $state<'chat' | 'call'>('chat');
+  let isPrivate = $state(false);
+  let name = $derived(initialName);
+  let touched = $state(false);
+  let nameTaken = $state(false);
+  const nameError = $derived.by(() => {
+    if (!isPrivate && nameTaken) return m('room.create.name_taken');
+    const issue = roomNameValidationError(name, { private: isPrivate });
+    if (issue === 'empty') return m('room.create.name_required');
+    if (issue === 'too_long') return m('room.management.room_name_too_long');
+    if (issue) return m('room.management.room_name_invalid');
+  });
+  const valid = $derived(
+    canCreate &&
+      (format === 'chat' || !!info?.supportsRoomFormats) &&
+      (!isPrivate || !!info?.supportsPrivateRooms) &&
+      !nameError
   );
-
-  const supportsRoomFormats = $derived(serverScope.store.serverInfo?.supportsRoomFormats ?? false);
-  const formatOptions = $derived([
-    { value: 'chat', label: m('room.format.chat') },
-    { value: 'call', label: m('room.format.call') }
-  ]);
-
-  const roomNameSchema = z
-    .string()
-    .refine((name) => roomNameValidationError(name) !== 'empty', m('room.create.name_required'))
-    .refine(
-      (name) => roomNameValidationError(name) !== 'too_long',
-      m('room.management.room_name_too_long')
-    )
-    .refine(
-      (name) => roomNameValidationError(name) !== 'invalid',
-      m('room.management.room_name_invalid')
-    );
-
-  const schema = z.object({
-    name: roomNameSchema,
-    private: z.boolean(),
-    format: z.enum(['chat', 'call'])
-  });
-
-  const form = createFormState(schema, {
-    name: '',
-    private: false,
-    format: 'chat'
-  });
-
-  let isLoading = $state(false);
-  /** Server-side / network error from the mutations. Validation errors live on form. */
-  let submitError = $state('');
-
-  function clearSubmitError() {
-    submitError = '';
-  }
-
-  function handleNameInput() {
-    form.touch('name');
-    clearSubmitError();
-  }
-
-  function handleClose() {
-    visible = false;
-    onclose?.();
-  }
-
-  const handleSubmit = form.handleSubmit(async (values) => {
-    isLoading = true;
-    submitError = '';
-
-    try {
-      const targetGroupId = groupId;
-      if (!targetGroupId) {
-        submitError = m('room.create.missing_group');
-        return;
-      }
-
-      const api = serverScope.connection.getAPI(createRoomCommandAPI);
-      const created = await api.createRoom({
-        name: normalizeRoomName(values.name),
-        description: null,
-        groupId: targetGroupId,
-        universal: false,
-        private: values.private,
-        threadingMode: RoomThreadingMode.ENABLED,
-        format: values.format === 'call' ? RoomFormat.CALL : undefined
-      });
-      const roomId = created?.id;
-      if (!roomId) throw new Error(m('room.create.failed'));
-
-      if (!values.private) await api.joinRoom(roomId);
-
-      if (!serverScope.isCurrent()) return;
-      onroomcreated?.(roomId);
-    } catch (err) {
-      submitError = errorMessage(err, m('room.create.failed'));
-    } finally {
-      isLoading = false;
-    }
-  });
 </script>
 
-<FormDialog
+<RoomCreationForm
   bind:visible
-  title={m('room.management.create_room')}
-  size="sm"
-  submitLabel={m('room.create.submit_and_configure')}
+  title={m('room.create.title_in_group', { group: group.name })}
+  submitLabel={m('room.management.create_room')}
   submitIcon="iconify icon-[uil--plus]"
-  submitLoadingText={m('room.create.creating')}
-  loading={isLoading}
-  disabled={!form.isValid ||
-    (form.values.private && !supportsPrivateRooms) ||
-    (form.values.format === 'call' && !supportsRoomFormats)}
-  error={submitError}
-  onsubmit={handleSubmit}
-  onclose={handleClose}
+  room={{
+    name: normalizeRoomName(name),
+    groupId: group.id,
+    private: isPrivate,
+    format: format === 'call' ? RoomFormat.CALL : undefined
+  }}
+  {valid}
+  onnameconflict={() => (nameTaken = true)}
+  {onclose}
+  {onready}
+  {onopenroom}
+  {onopensettings}
 >
-  <TextInput
-    id="room-name"
-    label={m('room.create.name_label')}
-    bind:value={form.values.name}
-    error={form.fieldError('name')}
-    oninput={handleNameInput}
-    placeholder={m('room.create.name_placeholder')}
-    disabled={isLoading}
-  />
-  {#if supportsRoomFormats || form.values.format === 'call'}
-    <Select
-      id="room-format"
-      label={m('room.format.label')}
-      options={formatOptions}
-      value={form.values.format}
-      onValueChange={(value) => {
-        form.values.format = value === 'call' ? 'call' : 'chat';
-      }}
-      disabled={isLoading}
-    />
-  {/if}
-  {#if supportsPrivateRooms || form.values.private}
-    <Checkbox
-      id="room-private"
-      bind:checked={form.values.private}
-      label={m('room.create.private_label')}
-      description={`${m('room.create.private_permanence')} ${m('room.create.private_description')}`}
-      disabled={isLoading}
-    />
-  {/if}
-</FormDialog>
+  {#snippet titleContent()}
+    <IsolatedText text={m('room.create.title_in_group', { group: '{name}' })} name={group.name} />
+  {/snippet}
+  {#snippet children(loading, clearError)}
+    <div class="flex flex-col gap-3 sm:gap-5">
+      {#if !canCreate}
+        <Hint tone="warning">{m('room.create.permission_revoked')}</Hint>
+      {/if}
+      <TextInput
+        id="room-name"
+        autofocus={shouldAutoFocus()}
+        label={isPrivate ? m('room.create.optional_name_label') : m('room.create.name_label')}
+        prominent
+        bind:value={name}
+        error={touched || initialName ? nameError : undefined}
+        oninput={() => {
+          nameTaken = false;
+          touched = true;
+          clearError();
+        }}
+        placeholder={m('room.create.name_placeholder')}
+        disabled={loading}
+      />
+      {#if info?.supportsPrivateRooms}
+        <div role="radiogroup" aria-labelledby={accessLabel} class="flex flex-col gap-1">
+          <span id={accessLabel} class="font-medium">{m('room.create.access_label')}</span>
+          <ChoiceRow
+            label={m('room.create.public')}
+            description={m('room.create.public_hint')}
+            selected={!isPrivate}
+            disabled={loading}
+            onclick={() => {
+              isPrivate = false;
+              clearError();
+            }}
+          />
+          <ChoiceRow
+            label={m('room.create.private')}
+            description={m('room.create.private_hint')}
+            selected={isPrivate}
+            disabled={loading}
+            onclick={() => {
+              isPrivate = true;
+              clearError();
+            }}
+          />
+        </div>
+      {/if}
+      <div class="flex flex-col gap-1">
+        <span aria-hidden="true" class="font-medium">{m('room.format.label')}</span>
+        <div class="segmented-control-group max-md:w-full">
+          <SegmentedControl
+            label={m('room.format.label')}
+            options={[
+              { value: 'chat', label: m('room.create.chat') },
+              { value: 'call', label: m('room.create.call'), disabled: !info?.supportsRoomFormats }
+            ] as const}
+            value={format}
+            disabled={loading || !canCreate}
+            onchange={(value) => {
+              format = value;
+              clearError();
+            }}
+          />
+        </div>
+        <Hint plain
+          >{!info?.supportsRoomFormats
+            ? m('room.create.call_unsupported')
+            : format === 'call'
+              ? m('room.create.call_hint')
+              : m('room.create.chat_hint')}</Hint
+        >
+      </div>
+    </div>
+  {/snippet}
+</RoomCreationForm>

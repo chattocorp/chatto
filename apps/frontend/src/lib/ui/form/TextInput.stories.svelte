@@ -1,15 +1,16 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import TextInput from './TextInput.svelte';
+  import IconButton from '../IconButton.svelte';
 
   const componentDescription = `
-    Use TextInput for short text, search, email, password, and numeric string entry. Labels stay
-    visible, helper text explains constraints, and validation errors are rendered by the field so
-    forms keep one consistent error treatment.
-  `.trim();
+Use TextInput for short text, search, email, password, and numeric string entry. Labels stay
+visible, helper text explains constraints, and validation errors are rendered by the field so
+forms keep one consistent error treatment.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/TextInput',
+    title: 'UI/Forms/TextInput',
     component: TextInput,
     tags: ['autodocs'],
     parameters: {
@@ -46,6 +47,12 @@
 >
   <div class="max-w-md">
     <TextInput id="default" label="Display name" bind:value placeholder="Jane Doe" />
+  </div>
+</Story>
+
+<Story name="Prominent" asChild>
+  <div class="max-w-md">
+    <TextInput id="room-name" label="Room name" prominent value="Garden planning" />
   </div>
 </Story>
 
@@ -117,7 +124,7 @@
     docs: {
       description: {
         story:
-          'Use the leading and trailing snippets for one field-action button each, such as an emoji trigger and a clear button.'
+          'Use the leading and trailing snippets for one small IconButton each, such as an emoji trigger and a clear button.'
       }
     }
   }}
@@ -125,21 +132,16 @@
   <div class="max-w-md">
     <TextInput id="status" label="Status" labelHidden bind:value={status} maxlength={100}>
       {#snippet leading()}
-        <button type="button" class="field-action" aria-label="Choose emoji" title="Choose emoji">
-          <span aria-hidden="true">🌿</span>
-        </button>
+        <IconButton size="sm" label="Choose emoji">🌿</IconButton>
       {/snippet}
       {#snippet trailing()}
         {#if status}
-          <button
-            type="button"
-            class="field-action"
-            aria-label="Clear"
-            title="Clear"
+          <IconButton
+            size="sm"
+            icon="icon-[uil--times]"
+            label="Clear"
             onclick={() => (status = '')}
-          >
-            <span class="iconify icon-[uil--times]" aria-hidden="true"></span>
-          </button>
+          />
         {/if}
       {/snippet}
     </TextInput>

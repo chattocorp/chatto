@@ -188,16 +188,22 @@ the migration steps in [Local Chatto Data](#local-chatto-data).
 
 ### Curated Seed Data
 
-`mise dev` adds a curated dataset on its first start: a server logo and banner,
-profiles for `alice` and `bob`, 24 fictional people with photos, bios, shared
-time zones, and some custom statuses, plus five channels
-with conversations from the last five days. The conversations include threads,
-reactions, Markdown, and mentions. The dataset is in
+On its first start, `mise dev` adds a server logo and banner, profiles for
+`alice` and `bob`, and 24 fictional people with photos, bios, shared time zones,
+and some custom statuses. It also creates six channel rooms and one Call room.
+Five of the six channels have conversations from the last five days, including
+threads, reactions, Markdown, and mentions. The dataset is in
 `tools/fixtures/dev-seed/seed.yaml`, and `[bootstrap].fixture` in
 `cli/chatto.toml` selects it. Chatto applies it once, also to existing
 development data, and skips it when its first login already exists. To apply
-it again, stop the stack and run `mise reset`. Seeded people have no password.
-Sign in as `alice` to browse.
+it again, stop the stack and run `mise reset`. The 24 fictional people have
+no password.
+
+To test room creation as a member, sign in as `bob`. Both `alice` and `bob`
+join the public `community-chat` room so **Community Rooms** appears in their
+sidebar. Select **+** beside the group, then **Create room**. The `everyone`
+role has `room.create` in this group only. Members can manage their own new
+rooms but cannot manage the group or change the Universal setting.
 
 To change the dataset, edit `seed.yaml` and see
 `tools/fixtures/dev-seed/README.md`. Seeding happens before the server accepts
@@ -609,9 +615,11 @@ administrator, operator, or integration author.
 - Use one note per meaningful change, usually one or two short sentences.
   Group supporting changes, such as a button label, with the behavior they
   support when that detail is useful.
-- If a change amends an existing unreleased note in the same release unit,
-  you can update that note or combine the notes and remove duplicates. Describe
-  the final behavior. Preserve required upgrade actions and the release type
+- Before you write a note, read the pending notes in `.sweet/`. Each pending
+  note describes a change that no release contains yet. If a change modifies a
+  feature that has a pending note, update that note instead of adding a note. Do not write compatibility, upgrade, or downgrade text about versions
+  that were never released. You can combine unreleased notes and remove
+  duplicates. Describe the final behavior. Preserve required upgrade actions and the release type
   needed for the combined change. Do not rewrite published release notes.
 - Include conditions only when readers need them to understand the change.
   Always state required upgrade actions.

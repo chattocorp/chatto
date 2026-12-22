@@ -21,6 +21,7 @@ func TestSeedDefaultRooms(t *testing.T) {
 		names := map[string]string{}
 		universal := map[string]bool{}
 		for _, r := range rooms {
+			requireCreatorDecisions(t, ctx, c, r.Id, SystemActorID, DecisionNone)
 			names[r.Name] = r.GroupId
 			universal[r.Name] = r.GetUniversal()
 		}
@@ -35,7 +36,7 @@ func TestSeedDefaultRooms(t *testing.T) {
 			t.Fatalf("ListRoomGroupsOrdered failed: %v", err)
 		}
 		if len(groups) != 1 || groups[0].Name != SeedDefaultRoomGroupName {
-			t.Fatalf("expected single seed Lobby group, got %+v", groups)
+			t.Fatalf("expected seed Lobby group first, got %+v", groups)
 		}
 		lobbyID := groups[0].Id
 		for name, gid := range names {

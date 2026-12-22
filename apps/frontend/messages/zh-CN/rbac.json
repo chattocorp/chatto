@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "加入聊天室不会授予消息权限。",
-        "join": "将账户加入 #{room}",
-        "leave": "将账户移出 #{room}",
+        "join": "将账户加入 {room}",
+        "leave": "将账户移出 {room}",
         "unavailable": "你无法更改此成员资格。",
         "universal_joined": "#{room} 是全员聊天室。room.join 会自动加入此账号。",
         "universal_not_joined": "#{room} 是全员聊天室。允许 room.join 即可自动加入此账号。",
         "universal_help": "在全员聊天室中，成员资格由 room.join 决定。要移除账号，请在授予 room.join 的位置清除它，或在该聊天室中暂停此账号。",
         "confirm_immediate": "确认后将立即应用此成员资格更改。已配置的权限将保持不变。"
       },
-      "loading": "正在加载权限...",
       "no_data": "暂无数据。",
       "no_roles": "此范围内没有适用的角色。",
       "permission": "权限",
-      "state": "状态",
-      "decided_by": "决定方",
       "granted": "已授予",
       "denied": "已拒绝",
       "no_decision": "未决定",
-      "no_role_decided": "无角色决定",
-      "hide_trace": "隐藏解析过程",
-      "show_trace": "显示解析过程",
-      "trace_one": "解析过程（1 条记录）",
-      "trace_many": "解析过程（{count} 条记录）",
       "allow": "允许",
       "deny": "拒绝",
-      "winning_decision": "（最终决定）",
       "included_by": "包含于 {permission}",
       "level_server": "服务器",
       "level_group": "群组",
       "level_room": "聊天室",
       "level_dm": "私信",
-      "empty_category": "此类别中没有权限",
       "filter_label": "筛选权限",
       "filter_placeholder": "筛选权限...",
       "no_filter_matches": "没有符合此筛选条件的权限。",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "服务器权限",
-          "description": "为保持兼容性，服务器级功能仍使用旧版类别键"
-        },
-        "room": {
-          "title": "聊天室权限",
-          "description": "设置聊天室发现、加入及创建的服务器默认权限。可在聊天室或群组级别添加拒绝规则以实施局部限制"
-        },
-        "message": {
-          "title": "消息权限",
-          "description": "设置发布消息、话题串、回应、同步显示和消息管理的服务器默认权限。聊天室或群组级别的拒绝规则可创建局部例外"
-        },
-        "member": {
-          "title": "成员权限",
-          "description": "控制谁可以邀请和移除服务器成员"
-        },
-        "role": {
-          "title": "角色权限",
-          "description": "控制谁可以编辑和分配角色，以及管理权限预设"
-        },
-        "admin": {
-          "title": "管理员权限",
-          "description": "控制对服务器级管理视图和诊断功能的访问"
-        },
-        "dm": {
-          "title": "私信权限",
-          "description": "控制对私信入口的访问"
-        },
-        "user": {
-          "title": "用户权限",
-          "description": "控制用户账号及单个用户的权限操作"
+          "title": "服务器权限"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "允许账户在通话中发送麦克风音频。没有此权限时，账户仍可收听。",
       "call_camera": "允许账户在通话中发送摄像头视频。",
       "call_screenshare": "允许账户在通话中共享屏幕、窗口、标签页或应用程序及其音频。不允许发送麦克风音频；这需要 call.voice。",
-      "room_invite": "邀请服务器成员加入你已加入的聊天室."
+      "room_invite": "邀请他人加入你所在的房间，或将他们添加到你的对话中。"
     }
   }
 }

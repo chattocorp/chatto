@@ -22,7 +22,6 @@
       "role_manage": "Créer, modifier, supprimer et réorganiser les rôles et leurs autorisations accordées",
       "role_assign": "Attribuer et révoquer des rôles pour les utilisateurs",
       "admin_view_users": "Afficher la page des utilisateurs dans l'administration",
-      "admin_view_system": "Afficher les diagnostics de projection dans l'administrateur",
       "admin_view_audit": "Afficher le journal d'audit dans l'administrateur",
       "user_delete_any": "Supprimer le compte d'un autre utilisateur",
       "user_delete_self": "Supprimez votre propre compte",
@@ -37,7 +36,7 @@
       "call_voice": "Utiliser le microphone pendant les appels",
       "call_camera": "Utiliser la caméra pendant les appels",
       "call_screenshare": "Partager un écran ou une application, y compris le son capturé",
-      "room_invite": "Inviter des membres du serveur dans les salons que vous avez rejoints"
+      "room_invite": "Invitez des personnes dans vos salons ou ajoutez-les à vos conversations."
     }
   }
 }

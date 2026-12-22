@@ -1,12 +1,15 @@
 package core
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/stretchr/testify/require"
 )
 
@@ -325,6 +328,44 @@ func TestLowerLoginLimit(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.SuggestProviderUsername("ab")
 	require.ErrorIs(t, err, ErrLoginAlreadyTaken)
+}
+
+func TestChattoCore_UpdateOwnUserProfileWithLegacyLogin(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user := mustCreateUser(t, ctx, c, SystemActorID, "legacy-user", "Legacy", "password123")
+	legacyLogin := "alice_"
+
+	recordLegacyLogin(t, ctx, c, user.Id, legacyLogin)
+
+	signedIn, err := c.VerifyPassword(ctx, legacyLogin, "password123")
+	require.NoError(t, err)
+	require.Equal(t, user.Id, signedIn.GetId())
+
+	displayName := "Updated name"
+	updated, err := c.UpdateOwnUserProfile(ctx, user.Id, &legacyLogin, &displayName, nil)
+	require.NoError(t, err)
+	require.Equal(t, legacyLogin, updated.GetLogin())
+	require.Equal(t, displayName, updated.GetDisplayName())
+
+	newLogin := "a--b"
+	_, err = c.UpdateOwnUserProfile(ctx, user.Id, &newLogin, nil, nil)
+	require.ErrorIs(t, err, ErrLoginInvalidFormat)
+}
+
+func recordLegacyLogin(t *testing.T, ctx context.Context, c *ChattoCore, userID, login string) {
+	t.Helper()
+	// Write a login change from before the current format rules.
+	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserLoginChanged{
+		UserLoginChanged: &evtv1.UserLoginChangedEvent{UserId: userID},
+	}})
+	encrypted, err := c.encryptUserPIIString(ctx, event.GetId(), userID, evtstream.EventUserLoginChanged, "login", login)
+	require.NoError(t, err)
+	event.GetUserLoginChanged().EncryptedLogin = encrypted
+	subject := evtstream.UserAggregate(userID).SubjectFor(event)
+	sequence, err := c.EventPublisher.AppendEventually(ctx, subject, event)
+	require.NoError(t, err)
+	require.NoError(t, c.userModel.users.Projector().WaitFor(ctx, events.SubjectPosition(subject, sequence)))
 }
 
 func TestChattoCore_UpdateUserLogin(t *testing.T) {

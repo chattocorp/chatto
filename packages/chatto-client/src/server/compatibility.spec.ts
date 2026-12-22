@@ -107,7 +107,7 @@ describe('server compatibility evaluation', () => {
     expect(serverFeatureSupport('0.6.0-beta.0', 'backgroundJobs')).toBe('supported');
     expect(serverFeatureSupport('0.6.0-beta.1', 'backgroundJobs')).toBe('supported');
     expect(serverFeatureSupport('0.6.0', 'backgroundJobs')).toBe('supported');
-    expect(serverFeatureSupport('0.6.0-dev', 'backgroundJobs')).toBe('supported');
+    expect(serverFeatureSupport('0.6.2-dev', 'backgroundJobs')).toBe('supported');
     expect(serverFeatureSupport('dev', 'backgroundJobs')).toBe('unknown');
     expect(isConnectableServerVersion('0.5.0')).toBe(true);
     expect(evaluateServerCompatibility({ serverVersion: '0.5.0' })).toEqual({
@@ -174,7 +174,7 @@ describe('server compatibility evaluation', () => {
 
     expect(
       evaluateServerCompatibility({
-        serverVersion: '0.6.0-dev'
+        serverVersion: '0.7.0-dev'
       })
     ).toEqual({
       status: 'supported',
@@ -224,7 +224,7 @@ describe('server compatibility evaluation', () => {
 
   it('reports supported versions only for parseable releases at or above the minimum', () => {
     expect(isSupportedServerVersion('0.6.0')).toBe(true);
-    expect(isSupportedServerVersion('0.6.0-dev')).toBe(true);
+    expect(isSupportedServerVersion('0.7.0-dev')).toBe(true);
     expect(isSupportedServerVersion('0.6.0-beta.0')).toBe(true);
     expect(isSupportedServerVersion('0.6.0-beta.1')).toBe(true);
     expect(isSupportedServerVersion('0.5.0')).toBe(false);

@@ -18,7 +18,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Panel',
+    title: 'UI/Layout/Panel',
     component: Panel,
     tags: ['autodocs'],
     parameters: {
@@ -43,6 +43,15 @@
   <div class="w-72">
     <Panel title="Room notice" subtitle="Published 26 October 2026 at 14:05">
       Welcome to the room.
+    </Panel>
+  </div>
+</Story>
+
+<Story name="Compact actions in a narrow panel" asChild>
+  <div class="max-w-sm">
+    <Panel title="Lobby" count={8} compactActions>
+      {#snippet actions()}<Button size="compact" variant="ghost">Join all</Button>{/snippet}
+      Browse rooms in the lobby.
     </Panel>
   </div>
 </Story>

@@ -1,7 +1,7 @@
 # FDR-007: Direct Messages
 
 **Status:** Active
-**Last reviewed:** 2026-11-05
+**Last reviewed:** 2026-12-19
 
 ## Overview
 
@@ -17,6 +17,7 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
 - A DM is started from user context menus inside the chat UI (member list clicks, @mention clicks, message author clicks, and clicks on user names in system events such as joins, leaves, and call starts, and on the avatar of a single-user system event).
 - A user's page at `/chat/<server>/user/<userId>` shows their profile and the viewing user's direct conversation with them. Opening the page finds or creates that conversation. The URL keeps the target user's ID, including after account deletion.
 - Thread and message links use the same user-page prefix. Old DM entry links and one-to-one room links redirect to the user page and preserve their destinations.
+- In a one-to-one DM with another active human, **Add people** opens **New group conversation** (ADR-134). Select at least one more person. Chatto creates a separate conversation and adds the other DM participant and each selected person immediately. The original DM keeps its participants and messages. Chatto copies no messages into the new conversation. This action requires permission to start DMs and server support for private rooms and restricted history.
 - Human and bot users can start a DM with themselves. New DMs have at most two distinct participants, including the caller. The API rejects new group DMs. Existing group conversations remain accessible through room URLs.
 - Bots use the same DM creation and lookup rules as humans. Creation needs
   an explicit DM-scoped `message.post` grant within the owner's authority.
@@ -24,10 +25,12 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
 - The bundled web client starts DMs through ConnectRPC `RoomService.StartDM`, which delegates to the shared core DM model.
 - Selecting **Send message** or a quick-switcher user result first opens that recipient's DM destination. The destination creates or finds the room, shows a loading state until room data is available, and then opens the conversation. A failed attempt stays at the destination with a retry action. Opening a user menu does not create a room.
 - DM rooms appear in the per-server room sidebar with their participants' names and avatars rather than a room name.
-- DMs are sorted by latest message time, newest first, including thread replies.
-  A new message moves an older conversation into its current position without a
-  page reload. **Show older** uses the same order. Unknown activity times follow
-  known times; equal times keep their existing navigation order.
+- The sidebar sorts DMs and group conversations together (ADR-134). The latest
+  message the member can read comes first. Thread replies count. A reply in a
+  thread hidden by the member's history limit does not change the order.
+  The order updates as messages arrive and also applies after a reload and in
+  **Show older**. Unknown times follow known times. Equal times keep their
+  existing navigation order.
 - The expanded DM section shows conversations with a message in the last seven
   days. Thread replies count. Unread conversations, conversations with
   notifications that need attention, the current conversation, and conversations
@@ -40,9 +43,10 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
   minimum of three conversations. This display choice is local to
   the sidebar and does not archive conversations. The Quick Switcher still
   includes older conversations. The collapsed section keeps its attention rules.
-- When a DM has no notification badge, its row shows the elapsed time since
-  the latest message, including replies: `now` for less than one minute, then
-  `min`, `h`, or `d`. The unread dot
+- When a DM or group conversation has no notification badge, its row shows the elapsed time since
+  the latest message, including replies. It shows a label for less than one
+  minute, then a short count in minutes, hours, or days. The count and unit use
+  the app language. The unread dot
   and active call indicator remain visible. Unknown activity times have no age.
   The full date and time appear on hover. Narrow sidebar rows hide ages to
   leave more space for names; notification badges stay visible.
@@ -76,8 +80,9 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
   value is unknown. The sidebar then applies its activity and attention rules.
   DM history includes only threads that the viewer can read, through either
   `message.read` or `message.read-interactions` with a relationship. Readable
-  DMs also include `last_message_at` for roots and replies and
-  `last_root_message_at` for roots only, limited to these threads. Both exclude
+  DMs and group conversations include `last_message_at` for roots and replies
+  and `last_root_message_at` for roots only. Both times apply only to threads
+  the member can read. Both exclude
   historical imports and remain unchanged by edits and retractions. Servers
   without these fields remain connectable; clients do not interpret absent
   times as old activity.
@@ -200,8 +205,8 @@ writable; a read-only DM state is not part of this decision.
 
 ### 10. Derive sidebar visibility from activity
 
-**Decision:** Use a fixed seven-day window and existing attention state, with
-a minimum of three conversations when available.
+**Decision:** Apply one seven-day window and the same attention rules to DMs
+and group conversations. Show at least three entries in total when available.
 Keep the complete conversation directory available to navigation and search.
 **Why:** This reduces long sidebar lists without a per-conversation archive
 choice that must be stored and shared across clients. Seven days includes a
@@ -232,5 +237,5 @@ the Direct messages scope. No `room.*` permission applies at that scope.
 
 ## Related
 
-- **ADRs:** ADR-033 (event-sourced state), ADR-034 (single event stream), ADR-037 (DM membership boundary), ADR-076 (deterministic notification occurrences), ADR-077 (persistent notification list), ADR-080 (explicit message-read permissions), ADR-093 (public realtime event union), ADR-095 (DM permission scope and threads)
+- **ADRs:** ADR-033 (event-sourced state), ADR-034 (single event stream), ADR-037 (DM membership boundary), ADR-076 (deterministic notification occurrences), ADR-077 (persistent notification list), ADR-080 (explicit message-read permissions), ADR-093 (public realtime event union), ADR-095 (DM permission scope and threads), ADR-134 (conversations without a room group)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-002 (Replies & Threads), FDR-012 (Notifications), FDR-018 (Account Lifecycle), FDR-038 (Bot Accounts), FDR-039 (Message Access & Interactions), FDR-045 (Realtime Event Stream)

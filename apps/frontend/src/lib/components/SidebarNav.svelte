@@ -118,7 +118,7 @@
 
 <PaneHeader {title} {subtitle} {backHref} {onBack} {backLabel} />
 
-<ScrollFader top bottom>
+<ScrollFader top bottom aria-label={title}>
   <nav aria-label={title}>
     {#if items.length > 0}
       <div class="sidebar-nav p-2">

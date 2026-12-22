@@ -18,7 +18,6 @@
     "direct_messages": "Messaggi diretti",
     "empty_title": "Nessuna stanza ancora",
     "empty_prefix": "Non sei entrato in nessuna stanza virtuale su questo server. Dirigiti al",
-    "empty_overview": "Panoramica",
     "empty_suffix": "per sfogliare la directory ed iscriverti a quelli che ti interessano.",
     "mark_as_read": "Segna come letto",
     "remove_server": "Rimuovi server",
@@ -26,15 +25,14 @@
     "copy_room_id": "Copia ID stanza",
     "copy_server_hostname": "Copia nome host del server",
     "room_settings": "Impostazioni della stanza",
-    "add_to_group": "Aggiungi a {group}",
     "group_settings": "Impostazioni per {group}",
     "server_actions": "Azioni per {server}",
     "room_actions": "Azioni per #{room}",
-    "open_group_settings": "Apri impostazioni del gruppo",
+    "open_group_settings": "Gestisci gruppo",
     "open_room_settings": "Apri impostazioni della stanza",
     "activity_now": "ora",
-    "older_conversations": "Conversazioni meno recenti",
     "show_older_conversations": "Mostra meno recenti ({count})",
-    "show_fewer_conversations": "Mostra meno"
+    "show_fewer_conversations": "Mostra meno",
+    "manage_group": "Gestisci {group}"
   }
 }

@@ -3,7 +3,7 @@
   import ComposerFormattingToolbar from './ComposerFormattingToolbar.svelte';
 
   const { Story } = defineMeta({
-    title: 'Composer/Formatting toolbar',
+    title: 'Features/Composer/ComposerFormattingToolbar',
     component: ComposerFormattingToolbar,
     tags: ['autodocs'],
     parameters: {

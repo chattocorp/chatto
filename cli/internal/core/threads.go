@@ -360,16 +360,6 @@ func threadLastOpenedKey(userID, roomID, threadRootEventID string) string {
 	return fmt.Sprintf("read.thread.%s.%s.%s", userID, roomID, threadRootEventID)
 }
 
-// GetThreadLastOpened retrieves the timestamp of the latest thread message the
-// user has seen. Returns zero time if the thread has never been opened.
-//
-// New RUNTIME_STATE markers store the seen message event ID. Values migrated
-// from SERVER_RUNTIME may still be the legacy 8-byte UnixNano timestamp; those
-// are decoded here so existing read state survives the rollout.
-func (c *ChattoCore) GetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
-	return c.readStateModel.GetThreadLastOpened(ctx, kind, userID, roomID, threadRootEventID)
-}
-
 // FollowThread marks a user as following a thread so they receive reply notifications.
 // Stores durable follow state in EVT. Idempotent.
 // Publishes a ThreadViewerStateChangedEvent for multi-tab sync when state changes.

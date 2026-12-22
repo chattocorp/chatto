@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
   import { NotificationSignalKind, type NotificationActor } from '@chatto/client/api/notifications';
-  import { ActivityListRow } from '$lib/ui';
+  import { ActivityListRow, IconButton } from '$lib/ui';
   import ActivityRowText from '$lib/components/ActivityRowText.svelte';
   import ActivityAvatar, { type ActivityServer } from '$lib/components/ActivityAvatar.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
@@ -18,6 +18,8 @@
     reactionEmoji = null,
     roomName,
     roomFormat,
+    roomIsPrivate = false,
+    roomIsConversation = false,
     time,
     unread,
     important,
@@ -37,6 +39,9 @@
     reactionEmoji?: string | null;
     roomName: string | null;
     roomFormat?: RoomFormat;
+    /** Private rooms and conversations use distinct icons. */
+    roomIsPrivate?: boolean;
+    roomIsConversation?: boolean;
     /** Relative time for today's activity; local clock time for older days. */
     time: string;
     unread: boolean;
@@ -79,8 +84,14 @@
 </script>
 
 {#snippet location()}
-  {#if roomName && roomFormat === RoomFormat.CALL}
-    <RoomName name={roomName} format={roomFormat} truncate />
+  {#if roomName && (roomFormat === RoomFormat.CALL || roomIsPrivate)}
+    <RoomName
+      name={roomName}
+      format={roomFormat}
+      isPrivate={roomIsPrivate}
+      isConversation={roomIsConversation}
+      truncate
+    />
   {:else if roomName}
     <bdi dir="auto">#{roomName}</bdi>
   {/if}
@@ -144,15 +155,11 @@
     {/snippet}
   </ActivityRowText>
   {#snippet actions()}
-    <button
-      type="button"
-      class="icon-action"
+    <IconButton
+      icon="icon-[uil--trash-alt]"
       disabled={pending}
-      aria-label={m('common.delete')}
-      title={m('common.delete')}
+      label={m('common.delete')}
       onclick={ondismiss}
-    >
-      <span class="iconify icon-[uil--trash-alt] text-base" aria-hidden="true"></span>
-    </button>
+    />
   {/snippet}
 </ActivityListRow>

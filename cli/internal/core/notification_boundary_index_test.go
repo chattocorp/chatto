@@ -25,7 +25,7 @@ func TestNotificationBoundaryIndexInitialSnapshotAndReplicaChanges(t *testing.T)
 		t.Fatalf("seed visibility boundary: %v", err)
 	}
 	readKey := notificationReadBoundaryKey(userID, roomID, threadRoot)
-	initialRead := notificationReadBoundary{targetSequence: 23, observedSequence: 37}
+	initialRead := notificationReadBoundary{targetSequence: 23}
 	if _, err := kv.Put(ctx, readKey, encodeNotificationReadBoundary(initialRead)); err != nil {
 		t.Fatalf("seed read boundary: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestNotificationBoundaryIndexInitialSnapshotAndReplicaChanges(t *testing.T)
 		t.Fatalf("read boundary = (%+v, %v, %v), want (%+v, true, nil)", boundary, exists, err, initialRead)
 	}
 
-	updatedRead := notificationReadBoundary{targetSequence: 50, observedSequence: 60}
+	updatedRead := notificationReadBoundary{targetSequence: 50}
 	revision, err := kv.Put(ctx, readKey, encodeNotificationReadBoundary(updatedRead))
 	if err != nil {
 		t.Fatalf("update read boundary: %v", err)

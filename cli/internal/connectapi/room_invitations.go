@@ -13,6 +13,8 @@ import (
 
 type roomInvitationService struct{ api *API }
 
+// apiRoomInvitation builds the recipient view, also used in the room
+// directory and realtime snapshots. It must omit the sender's history choice.
 func apiRoomInvitation(v core.RoomInvitationState, canAccept bool) *apiv1.RoomInvitation {
 	status := apiv1.RoomInvitationStatus_ROOM_INVITATION_STATUS_PENDING
 	switch v.Status {
@@ -25,15 +27,25 @@ func apiRoomInvitation(v core.RoomInvitationState, canAccept bool) *apiv1.RoomIn
 			status = apiv1.RoomInvitationStatus_ROOM_INVITATION_STATUS_EXPIRED
 		}
 	}
-	return &apiv1.RoomInvitation{Id: v.ID, RoomId: v.RoomID, SenderId: v.SenderID, RecipientId: v.RecipientID, CreatedAt: timestamppb.New(v.CreatedAt), ExpiresAt: timestamppb.New(v.ExpiresAt), Status: status, CanAccept: canAccept, IncludeHistory: new(v.IncludeHistory)}
+	return &apiv1.RoomInvitation{
+		Id: v.ID, RoomId: v.RoomID, SenderId: v.SenderID, RecipientId: v.RecipientID,
+		CreatedAt: timestamppb.New(v.CreatedAt), ExpiresAt: timestamppb.New(v.ExpiresAt),
+		Status: status, CanAccept: canAccept,
+	}
 }
+
 func (s *roomInvitationService) assemble(ctx context.Context, actor string, v core.RoomInvitationState) (*apiv1.RoomInvitation, error) {
 	can, err := s.api.core.RoomInvitations().CanAccept(ctx, actor, v)
 	if err != nil {
 		return nil, err
 	}
-	return apiRoomInvitation(v, can), nil
+	invitation := apiRoomInvitation(v, can)
+	if actor == v.SenderID {
+		invitation.IncludeHistory = new(v.IncludeHistory)
+	}
+	return invitation, nil
 }
+
 func (s *roomInvitationService) CreateRoomInvitation(ctx context.Context, req *connect.Request[apiv1.CreateRoomInvitationRequest]) (*connect.Response[apiv1.CreateRoomInvitationResponse], error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
@@ -109,6 +121,26 @@ func (s *roomInvitationService) ListRoomInvitations(ctx context.Context, req *co
 	}
 	return connect.NewResponse(result), nil
 }
+
+func (s *roomInvitationService) ListPendingInvitees(ctx context.Context, req *connect.Request[apiv1.ListPendingInviteesRequest]) (*connect.Response[apiv1.ListPendingInviteesResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.api.core.RoomInvitations().ListPendingInvitees(ctx, caller.UserID, req.Msg.RoomId)
+	if err != nil {
+		return nil, err
+	}
+	limit, offset := apiPagination(req.Msg.Page, 50, 100)
+	start := min(offset, len(rows))
+	end := min(start+limit, len(rows))
+	result := &apiv1.ListPendingInviteesResponse{Page: apiPageInfo(len(rows), end < len(rows))}
+	for _, v := range rows[start:end] {
+		result.Invitees = append(result.Invitees, &apiv1.PendingInvitee{RecipientId: v.RecipientID, ExpiresAt: timestamppb.New(v.ExpiresAt)})
+	}
+	return connect.NewResponse(result), nil
+}
+
 func (s *roomInvitationService) AcceptRoomInvitation(ctx context.Context, req *connect.Request[apiv1.AcceptRoomInvitationRequest]) (*connect.Response[apiv1.AcceptRoomInvitationResponse], error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {

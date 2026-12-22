@@ -216,12 +216,12 @@ describe('TimelineViewportController', () => {
     const first = controller.beginBottomScroll('R1');
     const second = controller.beginBottomScroll('R1');
 
-    expect(controller.canContinueBottomScroll(first, 'R1', false)).toBe(false);
-    expect(controller.canContinueBottomScroll(second, 'R1', false)).toBe(true);
-    expect(controller.canContinueBottomScroll(second, 'R2', false)).toBe(false);
+    expect(controller.canContinueBottomScroll(first, 'R1', true)).toBe(false);
+    expect(controller.canContinueBottomScroll(second, 'R1', true)).toBe(true);
+    expect(controller.canContinueBottomScroll(second, 'R2', true)).toBe(false);
 
     controller.markUserScrollIntent(1_000);
-    expect(controller.canContinueBottomScroll(second, 'R1', false)).toBe(false);
+    expect(controller.canContinueBottomScroll(second, 'R1', true)).toBe(false);
     controller.completeBottomScroll(second);
     expect(controller.initialScrollDone).toBe(false);
   });
@@ -245,15 +245,30 @@ describe('TimelineViewportController', () => {
     expect(controller.initialScrollDone).toBe(false);
   });
 
-  it('follows the latest window when jumped mode ends', () => {
+  it('ignores a wheel gesture from before the click when the window changes', () => {
     const controller = new TimelineViewportController();
     controller.enterRoom('R1');
-    controller.observeJumpedMode(true);
-    controller.stopFollowingBottom();
+    controller.markUserScrollIntent(1_000);
+    const list = { scrollSize: 1_000, viewportSize: 300, firstVisibleAt: null };
+    controller.observeScroll({ ...list, offset: 500, now: 1_010 });
+    controller.prepareJumpToPresent();
+    const token = controller.beginBottomScroll('R1');
+    // Replacing the list clamps its old offset before the first scroll frame.
+    controller.observeScroll({ ...list, offset: 0, now: 1_200 });
+    expect(controller.canContinueBottomScroll(token, 'R1', true)).toBe(true);
+  });
 
-    controller.observeJumpedMode(false);
-
-    expect(controller.shouldScrollToBottom).toBe(true);
+  it('does not follow the bottom of a page with newer messages still missing', () => {
+    const controller = new TimelineViewportController();
+    controller.enterRoom('R1');
+    controller.beginJump();
+    controller.markUserScrollIntent(1_000);
+    const result = controller.observeScroll(
+      { offset: 700, scrollSize: 1_000, viewportSize: 300, firstVisibleAt: null, now: 1_010 },
+      false
+    );
+    expect(result.reachedBottom).toBe(false);
+    expect(controller.shouldScrollToBottom).toBe(false);
   });
 
   it('detects bottom drift after a hidden tab resumes', () => {

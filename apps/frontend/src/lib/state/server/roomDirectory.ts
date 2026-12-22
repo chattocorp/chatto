@@ -9,10 +9,14 @@ export type DirectoryRoom = {
   id: string;
   name: string;
   description?: string | null;
+  memberCount?: number;
   archived: boolean;
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  isConversation?: boolean;
+  /** Whether the displayed name lists participants. */
+  usesMemberNames?: boolean;
   /** Default channel experience used to render the room icon. */
   format?: RoomsListItem['format'];
   viewerCanJoinRoom: boolean;
@@ -62,7 +66,9 @@ export class RoomDirectoryStore {
   constructor(
     private readonly navigation: RoomDirectoryNavigation,
     private readonly memberDirectoryAPI: Pick<MemberDirectoryAPI, 'listRoomMembers'>,
-    private readonly roomAPI: Pick<RoomCommandAPI, 'joinRoom' | 'leaveRoom' | 'joinGroup'>
+    private readonly roomAPI: Pick<RoomCommandAPI, 'joinRoom' | 'leaveRoom' | 'joinGroup'>,
+    /** Returns the label of a room for the viewer. */
+    private readonly nameOf: (room: RoomsListItem) => string = (room) => room.name
   ) {}
 
   get allRooms(): DirectoryRoom[] {
@@ -70,13 +76,21 @@ export class RoomDirectoryStore {
       .filter((room) => room.type === RoomKind.CHANNEL)
       .map((room) => ({
         id: room.id,
-        name: room.name,
+        name: this.nameOf(room),
+        usesMemberNames:
+          !!room.isConversation && !room.name && room.members.some((member) => !member.deleted),
         description: room.description,
         archived: false,
+        memberCount: room.memberCount,
         isUniversal: room.isUniversal,
         isPrivate: room.isPrivate,
+        isConversation: room.isConversation,
         format: room.format,
-        viewerCanJoinRoom: room.viewerCanJoinRoom,
+        // A projected member has canJoinRoom=false. Bridge a confirmed leave
+        // until its membership update arrives using the server's rejoin decision.
+        viewerCanJoinRoom:
+          room.viewerCanJoinRoom ||
+          (room.viewerCanRejoin === true && this.justLeftIds.has(room.id)),
         viewerInvitation: room.viewerInvitation,
         createdAt: room.createdAt
       }));

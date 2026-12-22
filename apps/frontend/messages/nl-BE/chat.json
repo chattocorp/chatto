@@ -23,7 +23,6 @@
       "next_unread_source": "Ga naar de volgende ongelezen bron",
       "no_unread": "Geen ongelezen meldingen",
       "title": "Meldingen",
-      "subtitle": "Dit is wat er nieuw is",
       "clear_read": "Gelezen wissen",
       "empty_title": "Geen meldingen",
       "empty_body": "Jullie zijn helemaal in beslag genomen!",
@@ -70,19 +69,18 @@
           "description": "beschrijving",
           "welcome_message": "welkomstbericht"
         }
-      }
+      },
+      "rooms_to_join": "Kamers waarvan je lid kunt worden",
+      "show_all_rooms": "Alle kamers tonen"
     },
     "server_nav": {
-      "back_to_server": "Terug naar de server",
-      "server_fallback": "Server",
-      "administration": "Serverbeheer"
+      "back_to_server": "Terug naar de server"
     },
     "user_menu": {
       "edit_profile": "Profiel bewerken",
       "profile": "Gebruikersprofiel",
       "send_message": "Gesprek openen",
       "view_profile": "Profiel bekijken",
-      "profile_requires_direct_message": "Een rechtstreeks bericht is nodig om dit profiel te bekijken.",
       "manage_bot": "Bot beheren",
       "view_in_admin": "Bekijken in serverbeheer",
       "copy_user_id": "Gebruikers-ID kopiëren"
@@ -151,10 +149,6 @@
       "required_version_value": "{version} of nieuwer",
       "check_again": "Opnieuw controleren"
     },
-    "server_signed_out": {
-      "title": "Je bent afgemeld bij deze server",
-      "body": "Meld je aan om berichten op deze server te lezen en te versturen."
-    },
     "threads": {
       "sort_label": "Threads sorteren",
       "sort_activity": "Activiteit",
@@ -172,11 +166,8 @@
       "empty_title": "Geen gevolgde discussies",
       "empty_body": "Discussies die je volgt, verschijnen hier. Je volgt automatisch de discussies waaraan je deelneemt.",
       "all_caught_up": "Allemaal ingehaald",
-      "load_more": "Laad meer",
       "no_unread": "Er zijn momenteel geen ongelezen discussies.",
       "message_missing": "Bericht niet langer beschikbaar",
-      "in_room": "binnen",
-      "in_room_capitalized": "Binnen",
       "load_failed": "Kan discussies niet laden",
       "notifications_count": {
         "one": "{count} melding",
@@ -186,9 +177,7 @@
     "profile": {
       "verified_identities": "Geverifieerde identiteiten",
       "title": "Profiel",
-      "fallback_title": "Profiel",
       "not_found": "Gebruiker niet gevonden",
-      "bot": "Bot",
       "local_time": "{time} lokale tijd",
       "permissions": {
         "title": "Wat hij kan doen",

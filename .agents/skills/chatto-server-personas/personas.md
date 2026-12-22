@@ -66,8 +66,7 @@ LiveKit, and a reverse proxy.
 - One script generates all secrets with matching values for each service.
 - Image versions are pinned. An upgrade happens only when the operator
   decides to upgrade.
-- The upgrade procedure is documented in the Compose guide, including
-  releases that do not permit a rolling upgrade.
+- The upgrade procedure is documented in the Compose guide.
 - Backup, restore, and operator commands work through `docker compose`.
 - The operator can replace Caddy with an existing proxy, such as nginx or
   Traefik, from a documented example.
@@ -111,8 +110,6 @@ hosted NATS, LiveKit Cloud, and a hosted email provider.
 
 **Requirements:**
 
-- Rolling upgrades are possible, or the release notes clearly say when they
-  are not.
 - A failure of one Chatto replica or one NATS node does not stop the service.
 - The move from embedded NATS to a cluster is a documented step-by-step
   procedure.

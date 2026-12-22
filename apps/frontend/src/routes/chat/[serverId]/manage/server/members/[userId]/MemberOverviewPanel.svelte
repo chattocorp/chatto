@@ -1,7 +1,7 @@
 <script lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
   import type { AdminMember, AdminRoleDetails } from '$lib/api/adminUsers';
-  import { CopyButton, CopyId, Panel, Pill } from '$lib/ui';
+  import { CopyButton, CopyId, DetailItem, DetailList, Panel, Pill } from '$lib/ui';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
@@ -81,7 +81,7 @@
 
       <div class="min-w-0 flex-1">
         <div class="flex flex-col gap-1">
-          <h3 class="min-w-0 text-2xl font-semibold">
+          <h3 class="min-w-0 title-page">
             <AccountName name={member.displayName} identity={member} />
           </h3>
           <div class="truncate text-muted">@{getLiveLogin(member.id, member.login)}</div>
@@ -125,41 +125,30 @@
       </div>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-2">
-      <div class="min-w-0">
-        <div class="text-sm text-muted">{m('common.user_id')}</div>
-        <div class="mt-1 min-w-0">
-          <CopyId value={member.id} />
-        </div>
-      </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.common.joined')}</div>
-        <div class="mt-1">{formatOptionalDate(member.createdAt)}</div>
-      </div>
+    <DetailList layout="stacked">
+      <DetailItem label={m('common.user_id')}><CopyId value={member.id} /></DetailItem>
+      <DetailItem label={m('admin.common.joined')}>
+        {formatOptionalDate(member.createdAt)}
+      </DetailItem>
       {#if !isBot}
-        <div class="min-w-0">
-          <div class="text-sm text-muted">{m('admin.members.verified_email')}</div>
-          <div class="mt-1 flex min-w-0 items-center gap-1.5">
+        <DetailItem label={m('admin.members.verified_email')}>
+          <div class="flex min-w-0 items-center gap-1.5">
             <span class="truncate" title={emailSummary()}>{emailSummary()}</span>
             {#if canViewMemberEmails && member.verifiedEmails.length > 0}
               <CopyButton value={member.verifiedEmails.join(', ')} />
             {/if}
           </div>
-        </div>
-        <div>
-          <div class="text-sm text-muted">{m('admin.members.username_changes')}</div>
-          <div class="mt-1">{cooldownSummary}</div>
-        </div>
-        <div class="min-w-0 md:col-span-2">
-          <div class="text-sm text-muted">{m('admin.members.server_roles')}</div>
-          <div class="mt-1 flex flex-wrap gap-1">
+        </DetailItem>
+        <DetailItem label={m('admin.members.username_changes')}>{cooldownSummary}</DetailItem>
+        <DetailItem label={m('admin.members.server_roles')} class="sm:col-span-2">
+          <div class="flex flex-wrap gap-1">
             {#each sortedServerRoles as roleName (roleName)}
               <Pill tone="neutral">{roleDisplayName(roleName)}</Pill>
             {/each}
             <Pill>{m('admin.members.member')}</Pill>
           </div>
-        </div>
+        </DetailItem>
       {/if}
-    </div>
+    </DetailList>
   </div>
 </Panel>

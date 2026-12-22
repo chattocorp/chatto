@@ -18,7 +18,6 @@
     "name_empty": "Naam mag niet leeg zijn",
     "name_trim": "Naam mag geen witruimte vooraan of achteraan bevatten",
     "load_failed": "Kan exemplaar niet laden",
-    "not_found": "Server niet gevonden",
     "manage_denied": "U heeft geen toestemming om deze instantie te beheren",
     "save_failed": "Kan wijzigingen niet opslaan",
     "saving": "Opslaan...",

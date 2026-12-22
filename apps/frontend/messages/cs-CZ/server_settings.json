@@ -18,7 +18,6 @@
     "name_empty": "Název nemůže být prázdný",
     "name_trim": "Název nesmí mít na začátku ani na konci mezery",
     "load_failed": "Načtení instance se nezdařilo",
-    "not_found": "Server nenalezen",
     "manage_denied": "Nemáte oprávnění ke správě této instance",
     "save_failed": "Změny se nepodařilo uložit",
     "saving": "Ukládání...",

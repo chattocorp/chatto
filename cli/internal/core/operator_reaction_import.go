@@ -71,7 +71,7 @@ func (c *ChattoCore) ImportHistoricalReaction(ctx context.Context, input Histori
 		if err != nil {
 			return nil, err
 		}
-		if target.GetMessagePosted() == nil && target.GetUserJoinedRoom() == nil && target.GetUserLeftRoom() == nil {
+		if _, left := RoomDepartureOf(target); target.GetMessagePosted() == nil && target.GetUserJoinedRoom() == nil && !left {
 			return nil, ErrMessageNotFound
 		}
 		if c.roomModel.reactionMutationSnapshot(input.RoomID, messageID, emoji, input.UserID).Exists {

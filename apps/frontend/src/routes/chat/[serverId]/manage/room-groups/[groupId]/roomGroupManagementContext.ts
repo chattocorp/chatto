@@ -1,9 +1,12 @@
+import type { roomGroupLayout } from './roomGroupLayout.svelte';
 import { createContext } from 'svelte';
 import type { AdminRoomGroup } from '$lib/api/adminRoomLayout';
 import type { buildRoomGroupSettingsUpdate } from './roomGroupSettings';
 
 /** Live layout state. Children mount only with access and a loaded group. */
 export interface RoomGroupManagementContext {
+  readonly layout: ReturnType<typeof roomGroupLayout>;
+  readonly backHref: string;
   readonly groupId: string;
   readonly group: AdminRoomGroup;
   readonly canManageGroup: boolean;

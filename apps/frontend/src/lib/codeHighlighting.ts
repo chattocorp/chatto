@@ -1,5 +1,8 @@
 import { createLowlight } from 'lowlight';
-import { aliasesByLanguage, languageAliases } from 'virtual:chatto-highlight-language-metadata';
+import {
+  aliasesByLanguage,
+  languageAliases as bundledLanguageAliases
+} from 'virtual:chatto-highlight-language-metadata';
 import type { LanguageFn } from 'highlight.js';
 
 type HighlightLanguageModule = {
@@ -28,8 +31,17 @@ languageImporters.set('mermaid', () => import('./mermaid/highlight'));
 languageImporters.set('lean', () => import('highlightjs-lean'));
 languageImporters.set('odin', () => import('highlightjs-odinlang'));
 
-// No Bend grammar exists for Highlight.js. Load the local one the same way.
+// No Bend or Isabelle grammar exists for Highlight.js. Load the local ones the
+// same way.
 languageImporters.set('bend', () => import('./bendHighlight'));
+languageImporters.set('isabelle', () => import('./isabelleHighlight'));
+
+// The generated aliases cover only the languages that Highlight.js bundles.
+const languageAliases: Record<string, string> = {
+  ...bundledLanguageAliases,
+  isar: 'isabelle',
+  thy: 'isabelle'
+};
 
 function normalizeLanguageToken(value: string): string | null {
   return (
@@ -104,10 +116,6 @@ export function resolveCodeLanguage(language: string | null | undefined): string
   const normalized = normalizeCodeLanguage(language);
   if (languageImporters.has(normalized)) return normalized;
   return languageAliases[normalized] ?? null;
-}
-
-export function canHighlightCodeLanguage(language: string): boolean {
-  return resolveCodeLanguage(language) !== null;
 }
 
 export function isCodeLanguageLoaded(language: string | null | undefined): boolean {

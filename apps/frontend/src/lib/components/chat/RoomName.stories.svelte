@@ -3,7 +3,7 @@
   import RoomName from './RoomName.svelte';
 
   const { Story } = defineMeta({
-    title: 'Chat/Room name',
+    title: 'Features/Rooms/RoomName',
     component: RoomName,
     tags: ['autodocs']
   });

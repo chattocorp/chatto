@@ -66,11 +66,8 @@
       "title": "Nastavení",
       "back_to_server": "Zpět na Server",
       "profile": "Profil",
-      "display": "Předvolby",
       "notifications": "Oznámení",
       "account": "účet",
-      "bots": "Boti",
-      "user_preferences": "Uživatelské předvolby",
       "app_preferences": "Předvolby aplikace",
       "your_account": "Váš účet",
       "server_configuration": "Server"
@@ -92,7 +89,6 @@
         "title": "Avatar",
         "drop_title": "Pusťte obrázek",
         "drop_subtitle": "Nahrajte jako svůj avatar",
-        "alt": "Váš avatar",
         "description": "Nahrajte avatara. Velikost obrázků bude změněna na 512 x 512 pixelů.",
         "uploading": "Nahrávání...",
         "upload": "Nahrát Avatar",
@@ -115,7 +111,6 @@
         "label": "Uživatelské jméno",
         "placeholder": "Zadejte své uživatelské jméno",
         "invalid": "Neplatné uživatelské jméno",
-        "cooldown_error": "Uživatelské jméno můžete změnit pouze jednou za 30 dní. Zkuste to znovu za {remaining}.",
         "cooldown_notice": "Své uživatelské jméno můžete znovu změnit v {remaining}.",
         "confirm_title": "Změnit uživatelské jméno",
         "confirm_prompt": "Opravdu chcete změnit své uživatelské jméno na @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Změnit uživatelské jméno"
       },
       "status": {
-        "title": "Vlastní stav",
         "dialog_title": "Nastavte stav",
         "set_custom_status": "Nastavit vlastní stav",
         "edit_button": "Upravit stav",
         "emoji": {
-          "label": "Stav emodži",
-          "placeholder": "🌿",
           "choose": "Vyberte emotikony"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Návrhy",
         "template": {
-          "label": "Šablona",
-          "none": "Žádný stav",
           "out_for_lunch": "Ven na oběd",
           "vacation": "Dovolená",
-          "sick": "Nemocný",
-          "custom": "Vlastní"
+          "sick": "Nemocný"
         },
         "emoji_required": "Vyberte emodži pro svůj stav",
         "text_required": "Zadejte text stavu",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Přítomnost na tomto serveru",
         "button": "Přítomnost: {status}",
-        "title": "Přítomnost",
         "online": "Online",
         "away": "Pryč",
         "do_not_disturb": "Nerušit",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Čas a oblast",
       "subtitle": "Zvolte, jak tento server zobrazuje data a časy",
-      "browser_scope": "Tato volba platí pro všechny servery Chatto v tomto prohlížeči.",
       "theme": {
         "title": "téma",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Jazyk",
-        "description": "Vyberte jazyk a regionální znění pro tento prohlížeč.",
-        "english_uk": "angličtina (Spojené království)",
-        "english_us": "angličtina (Spojené státy americké)",
-        "german": "německy"
+        "description": "Vyberte jazyk a regionální znění pro tento prohlížeč."
       },
       "timezone": {
         "title": "Časové pásmo",
@@ -266,7 +250,6 @@
         "browser_default": "Výchozí nastavení prohlížeče",
         "clear": "Vymazat časové pásmo (použít výchozí prohlížeč)",
         "invalid": "Vyberte prosím platné časové pásmo ze seznamu",
-        "more_results": "{count} více – zadejte pro zúžení výsledků",
         "current_time": "Aktuální čas: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Zvolte způsob upozornění pro každou aktivitu na úrovni serveru, skupiny místností a místnosti. Místnosti dědí ze své skupiny a potom ze serveru.",
         "load_failed": "Pravidla oznámení se nepodařilo načíst",
         "save_failed": "Pravidla oznámení se nepodařilo uložit",
-        "effective": "Výsledné: {mode}",
         "filter_label": "Filtrovat rozsahy oznámení",
         "filter_placeholder": "Filtrovat skupiny a místnosti…",
         "no_filter_matches": "Tomuto filtru neodpovídají žádné rozsahy oznámení.",
@@ -450,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Hlavní zprávy, které ostatní členové posílají přímo do místností kanálů, nikoli do vláken.",
-          "direct_message": "Zprávy, které ostatní členové posílají v konverzacích s přímými zprávami.",
+          "direct_message": "Nové zprávy mimo vlákna v přímých zprávách a skupinových konverzacích.",
           "direct_mention": "Zprávy, které přímo zmiňují vaše uživatelské jméno.",
           "reply": "Zprávy, které odpovídají na některou z vašich zpráv.",
           "role_mention": "Zprávy, které zmiňují roli, jež vám byla přiřazena.",
@@ -462,6 +444,24 @@
           "room_call": "Hovory zahájené v místnosti kanálu.",
           "room_invitation": "Pozvánky ke vstupu do místností."
         }
+      },
+      "quick": {
+        "change": "Změnit oznámení",
+        "inherit": "Použít výchozí nastavení",
+        "all": "Všechny zprávy",
+        "mentions": "Zmínky a odpovědi",
+        "otherwise": "Jinak jen tečka u nepřečtených zpráv",
+        "dot": "Jen tečka u nepřečtených zpráv",
+        "custom": "Vlastní",
+        "server": "Server",
+        "group": "Skupina „{group}“",
+        "mixed": "Skupina a server",
+        "messages": "Zprávy a reakce",
+        "details": "Zobrazit podrobnosti",
+        "confirm": "Nahradit vaše nastavení zpráv a reakcí volbou „{preset}“?",
+        "replace": "Nahradit",
+        "default_mode": "Nové zprávy – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {
@@ -477,7 +477,6 @@
         "add_description": "Zadejte novou e-mailovou adresu, kterou chcete propojit se svým účtem. Na tuto adresu pošleme šestimístný ověřovací kód.",
         "confirm_address_label": "Potvrdit e-mailovou adresu",
         "addresses_mismatch": "Zadané e-mailové adresy se neshodují",
-        "loading": "Načítání e-mailových adres...",
         "load_failed": "E-mailové adresy se nepodařilo načíst",
         "none": "Zatím nemáte žádné ověřené e-mailové adresy.",
         "primary": "Primární",
@@ -489,7 +488,6 @@
         "code_sent": "Ověřovací kód byl odeslán",
         "request_failed": "Ověřovací kód se nepodařilo odeslat",
         "code_label": "Ověřovací kód",
-        "code_description": "Zadejte kód odeslaný na adresu {email}.",
         "verify": "Ověřit e-mail",
         "verified": "E-mail byl ověřen",
         "already_verified": "Tato e-mailová adresa je již ověřena.",
@@ -521,6 +519,7 @@
       "sso": {
         "username_unavailable": "Uživatelské jméno od poskytovatele přihlášení nelze přiřadit. Kontaktujte provozovatele serveru.",
         "username_managed": "Vaše uživatelské jméno spravuje poskytovatel přihlášení a nelze je zde změnit.",
+        "display_name_managed": "Váš zobrazovaný název spravuje poskytovatel přihlášení a nelze jej zde změnit.",
         "unlink_disabled": "Provozovatel serveru nepovoluje odpojení tohoto poskytovatele.",
         "popup_blocked": "Povol vyskakovací okna pro tento web a zkus propojení znovu.",
         "account_mismatch": "Přihlas se ke správnému účtu na tomto serveru a pak spusť propojení znovu z původního okna.",
@@ -550,7 +549,6 @@
         "disconnect_button": "Odpojit",
         "disconnecting": "Odpojování...",
         "disconnect_failed": "Nepodařilo se odpojit poskytovatele přihlášení",
-        "disconnect_last_method": "Před odpojením tohoto poskytovatele přidejte heslo nebo jiný způsob přihlášení.",
         "disconnect_fresh_auth_required": "Před odpojením tohoto poskytovatele se znovu přihlaste.",
         "disconnect_modal": {
           "title": "Odpojit poskytovatele",
@@ -582,7 +580,6 @@
         "delete_profile": "Smažte svůj profil, avatar a související data",
         "confirm_label": "Potvrďte zadáním DELETE",
         "confirm_placeholder": "DELETE",
-        "cancel": "Zrušit",
         "deleting": "Mazání..."
       }
     },
@@ -593,8 +590,6 @@
       "list_title": "Účty robotů",
       "deactivated": "Deaktivován",
       "deactivated_notice": "Tento bot je deaktivován. Server odmítá jeho klíče API a příchozí webhooky, dokud ho správce znovu neaktivuje.",
-      "loading": "Načítání robotů...",
-      "empty_title": "Zatím žádní roboti",
       "empty_body": "Vytvořte robota, když integrace potřebuje vlastní identitu a oprávnění.",
       "create_permission_required": "Můžete spravovat existující roboty, ale nemáte oprávnění vytvořit nového.",
       "create": "Vytvořit robota",
@@ -620,7 +615,6 @@
       "owner_reassign_failed": "Vlastníka bota se nepodařilo změnit",
       "api_key_title": "Uložit tento klíč API",
       "api_key_warning": "Tento klíč se zobrazuje pouze jednou. Než toto okno zavřete, uložte jej na bezpečném místě.",
-      "default_key_name": "Výchozí klíč API",
       "key_title": "Klíče API",
       "key_description": "Každé integraci dejte vlastní pojmenovaný klíč API, abyste mohli přístup odvolat samostatně.",
       "key_create": "Vytvořit klíč API",
@@ -649,8 +643,7 @@
       "deleted": "Bobot byl smazán",
       "delete_failed": "Smazání robota se nezdařilo",
       "permissions": {
-        "owner_ceiling": "Vyberte, co tento bot smí dělat. Můžete mu udělit jen oprávnění, která sami máte. Pokud o některé oprávnění přijdete, nebude ho moci používat ani bot.",
-        "save_failed": "Nepodařilo se aktualizovat oprávnění robota"
+        "owner_ceiling": "Vyberte, co tento bot smí dělat. Můžete mu udělit jen oprávnění, která sami máte. Pokud o některé oprávnění přijdete, nebude ho moci používat ani bot."
       },
       "webhook_empty_description": "Zatím nebyly vytvořeny žádné příchozí webhooky.",
       "webhook_create": "Vytvořit webhook",

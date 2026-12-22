@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomReference } from '$lib/render/roomWording';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -189,10 +190,16 @@
             </td>
             <td class="max-w-56 px-3 py-2">
               <div class="truncate">
-                {#if ban.room?.format === RoomFormat.CALL}
-                  <RoomName name={ban.room.name} format={ban.room.format} truncate />
+                {#if ban.room?.format === RoomFormat.CALL || ban.room?.isPrivate}
+                  <RoomName
+                    name={ban.room.name || m('common.group_conversation')}
+                    format={ban.room.format}
+                    isPrivate={ban.room.isPrivate}
+                    isConversation={ban.room.isConversation}
+                    truncate
+                  />
                 {:else}
-                  {ban.room ? `#${ban.room.name}` : ban.roomId}
+                  {ban.room ? roomReference(ban.room.name, ban.room.isConversation) : ban.roomId}
                 {/if}
               </div>
             </td>

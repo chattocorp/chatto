@@ -295,8 +295,8 @@ test.describe('Authentication', () => {
     test('shows validation error for invalid username', async ({ authPage }) => {
       const timestamp = Date.now();
       const testEmail = `invaliduser${timestamp}@example.com`;
-      const token = await authPage.createRegistrationTokenViaTestEndpoint(testEmail);
-      await authPage.gotoRegisterComplete(token);
+      await authPage.gotoRegister();
+      await authPage.verifyRegistrationEmail(testEmail);
 
       // Try an invalid username with special characters
       await authPage.completeUsernameInput.fill('invalid@user!');
@@ -306,13 +306,16 @@ test.describe('Authentication', () => {
 
       // Should show validation error
       await authPage.expectError(/only letters, numbers, dots, dashes, underscores/i);
+
+      await authPage.completeUsernameInput.fill('invalid--user');
+      await authPage.expectError(/start and end with a letter or number/i);
     });
 
     test('shows validation error for short password', async ({ authPage }) => {
       const timestamp = Date.now();
       const testEmail = `shortpw${timestamp}@example.com`;
-      const token = await authPage.createRegistrationTokenViaTestEndpoint(testEmail);
-      await authPage.gotoRegisterComplete(token);
+      await authPage.gotoRegister();
+      await authPage.verifyRegistrationEmail(testEmail);
 
       // Try a short password
       await authPage.passwordInput.fill('short');
@@ -327,8 +330,8 @@ test.describe('Authentication', () => {
     test('shows validation error for password mismatch', async ({ authPage }) => {
       const timestamp = Date.now();
       const testEmail = `mismatch${timestamp}@example.com`;
-      const token = await authPage.createRegistrationTokenViaTestEndpoint(testEmail);
-      await authPage.gotoRegisterComplete(token);
+      await authPage.gotoRegister();
+      await authPage.verifyRegistrationEmail(testEmail);
 
       await authPage.passwordInput.fill('testpassword123');
       await authPage.completeConfirmPasswordInput.fill('differentpassword');
@@ -348,10 +351,10 @@ test.describe('Authentication', () => {
       // First, create a user via API
       await authPage.createUserViaApi(testLogin, testPassword);
 
-      // Create a registration completion token and try to use the same username
+      // Verify a new email and try to use the same username
       const testEmail = `dupuser${timestamp}@example.com`;
-      const token = await authPage.createRegistrationTokenViaTestEndpoint(testEmail);
-      await authPage.gotoRegisterComplete(token);
+      await authPage.gotoRegister();
+      await authPage.verifyRegistrationEmail(testEmail);
       await authPage.fillRegistrationCompleteForm(testLogin, testPassword, testPassword);
       await authPage.createAccountButton.click();
 
@@ -359,20 +362,18 @@ test.describe('Authentication', () => {
       await authPage.expectError(/already taken/i);
     });
 
-    test('shows invalid token message when token is missing', async ({ page }) => {
-      await page.goto('/register/complete');
-
-      // Should show invalid registration code message
-      await expect(page.getByText('Invalid registration code')).toBeVisible();
-    });
-
-    test('shows error for invalid token on submit', async ({ authPage }) => {
-      await authPage.gotoRegisterComplete('invalid-token');
+    test('shows error for invalid token on submit', async ({ page, authPage }) => {
+      // Supply an invalid completion token while leaving the completion endpoint real.
+      await page.route('**/auth/register/verify-code', (route) =>
+        route.fulfill({ json: { completionToken: 'invalid-token' } })
+      );
+      await authPage.gotoRegister();
+      await authPage.verifyRegistrationEmail(`invalidtoken${Date.now()}@example.com`);
       await authPage.fillRegistrationCompleteForm('someuser', 'testpassword123', 'testpassword123');
       await authPage.createAccountButton.click();
 
       // Should show error about invalid token
-      await authPage.expectError(/invalid|expired|not found/i);
+      await authPage.expectError(/invalid or expired registration code/i);
     });
   });
 

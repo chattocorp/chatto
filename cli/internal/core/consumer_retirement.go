@@ -20,8 +20,8 @@ const (
 	retiredConsumerGrace = 15 * time.Minute
 	// retiredConsumerCheckEvery is the time between two retirement passes in
 	// each replica. A pass reads the info of each retired consumer that still
-	// exists, and deletes those that the grace period allows: at most 28
-	// JetStream API requests for the two retirements. A replica stops its
+	// exists, and deletes those that the grace period allows: at most two
+	// JetStream API requests for each retired consumer. A replica stops its
 	// passes when no retired consumer exists. An earlier version creates them
 	// again only while it runs, and a later start of this version checks again.
 	retiredConsumerCheckEvery = 5 * time.Minute
@@ -30,7 +30,8 @@ const (
 // consumerRetirement names durable consumers of one stream that a replacement
 // consumer replaced. Deleting them skips the rollback window of ADR-069 on
 // purpose (ADR-123): an earlier version creates them again at their configured
-// start, and its idempotent handlers repeat retained work.
+// start. Idempotent handlers then repeat retained work, or, for the
+// notification consumers, skip the facts before the rollback.
 type consumerRetirement struct {
 	stream jetstream.Stream
 	names  []string
@@ -40,6 +41,7 @@ type consumerRetirement struct {
 func (c *ChattoCore) retiredConsumers() []consumerRetirement {
 	return []consumerRetirement{
 		{stream: c.storage.serverEvtStream, names: retiredEffectConsumerNames},
+		{stream: c.storage.serverEvtStream, names: retiredNotificationConsumerNames},
 		{stream: c.storage.jobsStream, names: retiredCleanupJobConsumerNames},
 	}
 }

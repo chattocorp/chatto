@@ -80,9 +80,30 @@ func sortedUniqueStrings(values []string) []string {
 	return result
 }
 
+// A delayed worker can see the join before it processes a message from
+// the invitation period. That history is readable, but does not notify.
+func (s *notificationDecisionSnapshot) predatesRestrictedMembership(userID, roomID string, seq uint64) bool {
+	if s.rooms.Membership.historyCutoff(roomID, userID) == 0 {
+		return false
+	}
+	user, _ := s.badges.ids.Lookup(userID)
+	room, _ := s.badges.ids.Lookup(roomID)
+	return seq <= s.badgeMembershipStart(user, room, userID, roomID)
+}
+
+// canNotifyReaction checks the message author's eligibility at delivery time
+// before applying their reaction notification preferences.
+func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, roomID string, seq uint64) bool {
+	_, active := s.activeUsers[authorID]
+	return authorID != "" && active && authorID != reactorID &&
+		s.notificationVisibilityExists(authorID, roomID) &&
+		!s.predatesRestrictedMembership(authorID, roomID, seq)
+}
+
 func buildMessageNotificationDecisions(
 	snapshot *notificationDecisionSnapshot,
 	source *evtv1.Event,
+	sourceSeq uint64,
 	parentActorID string,
 ) []notificationRecipientDecision {
 	message := source.GetMessagePosted()
@@ -129,9 +150,10 @@ func buildMessageNotificationDecisions(
 		// deliveries conservatively omit only the ambiguous mention kind.
 	}
 
-	// Root activity has one room-kind base cause. Thread replies use followed
-	// thread activity in both channel rooms and DMs.
-	if roomKind == KindDM && message.GetInThread() == "" {
+	// Root activity has one base cause. DMs and conversations (ADR-134) use
+	// direct-message policy; other rooms use room-message policy. Thread
+	// replies use followed thread activity in all rooms.
+	if snapshot.rootMessagesAreDirect(roomID) && message.GetInThread() == "" {
 		for _, userID := range snapshot.roomMemberIDs(roomID) {
 			add(userID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_DirectMessageReceived{DirectMessageReceived: &notificationv1.DirectMessageReceived{Message: proto.Clone(reference).(*notificationv1.NotificationMessageReference)}}})
 		}
@@ -158,6 +180,9 @@ func buildMessageNotificationDecisions(
 	recipientIDs := sortedMapKeys(signalsByRecipient)
 	decisions := make([]notificationRecipientDecision, 0)
 	for _, userID := range recipientIDs {
+		if snapshot.predatesRestrictedMembership(userID, roomID, sourceSeq) {
+			continue
+		}
 		identities := make([]string, 0, len(signalsByRecipient[userID]))
 		for identity := range signalsByRecipient[userID] {
 			identities = append(identities, identity)

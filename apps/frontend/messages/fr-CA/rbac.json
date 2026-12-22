@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "L’appartenance à un salon n’accorde pas de permissions sur les messages.",
-        "join": "Ajouter le compte à #{room}",
-        "leave": "Retirer le compte de #{room}",
+        "join": "Ajouter le compte à {room}",
+        "leave": "Retirer le compte de {room}",
         "unavailable": "Tu ne peux pas modifier cette appartenance.",
         "universal_joined": "#{room} est universel. room.join ajoute ce compte automatiquement.",
         "universal_not_joined": "#{room} est universel. Autorisez room.join pour ajouter ce compte automatiquement.",
         "universal_help": "Dans un salon universel, room.join contrôle l’adhésion. Pour retirer un compte, effacez room.join là où il est accordé, ou suspendez le compte dans ce salon.",
         "confirm_immediate": "Confirme pour appliquer immédiatement ce changement d’appartenance. Les permissions configurées resteront inchangées."
       },
-      "loading": "Chargement des autorisations...",
       "no_data": "Aucune donnée disponible.",
       "no_roles": "Aucun rôle applicable dans cette étendue.",
       "permission": "Autorisation",
-      "state": "État",
-      "decided_by": "Décidé par",
       "granted": "Accordé",
       "denied": "Refusé",
       "no_decision": "Aucune décision",
-      "no_role_decided": "Aucun rôle déterminé",
-      "hide_trace": "Cacher la trace",
-      "show_trace": "Afficher la trace",
-      "trace_one": "Trace de résolution (1 entrée)",
-      "trace_many": "Trace de résolution (entrées {count})",
       "allow": "autoriser",
       "deny": "refuser",
-      "winning_decision": "(décision gagnante)",
       "included_by": "Incluse dans {permission}",
       "level_server": "Serveur",
       "level_group": "Groupe",
       "level_room": "Chambre",
       "level_dm": "DM",
-      "empty_category": "Aucune permission dans cette catégorie",
       "filter_label": "Filtrer les autorisations",
       "filter_placeholder": "Filtrer les autorisations...",
       "no_filter_matches": "Aucune autorisation ne correspond à ce filtre.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Autorisations du serveur",
-          "description": "Fonctionnalités au niveau du serveur conservées sous la clé de catégorie héritée pour des raisons de compatibilité"
-        },
-        "room": {
-          "title": "Autorisations de salle",
-          "description": "Paramètres par défaut du serveur pour la découverte et l'adhésion à une salle, ainsi que la création de salle. Ajouter des refus de chambres/groupes pour les restrictions locales"
-        },
-        "message": {
-          "title": "Autorisations de messages",
-          "description": "Paramètres par défaut du serveur pour la publication, les fils de discussion, les réactions, l'écho et la modération des messages. Les refus de salle/groupe créent des exceptions locales"
-        },
-        "member": {
-          "title": "Autorisations des membres",
-          "description": "Contrôler qui peut inviter et supprimer des membres du serveur"
-        },
-        "role": {
-          "title": "Autorisations de rôle",
-          "description": "Contrôler qui peut modifier les rôles, attribuer des rôles et gérer les préréglages d'autorisations"
-        },
-        "admin": {
-          "title": "Autorisations d'administrateur",
-          "description": "Contrôler l'accès aux vues administratives et aux diagnostics à l'échelle du serveur"
-        },
-        "dm": {
-          "title": "Autorisations DM",
-          "description": "Contrôler l'accès aux points d'entrée de messagerie directe"
-        },
-        "user": {
-          "title": "Autorisations de l'utilisateur",
-          "description": "Contrôlez les opérations de compte d'utilisateur et d'autorisation par utilisateur"
+          "title": "Autorisations du serveur"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Permet à un compte d’envoyer le son de son micro pendant les appels. Sans elle, le compte peut quand même écouter.",
       "call_camera": "Permet à un compte d’envoyer la vidéo de sa caméra pendant les appels.",
       "call_screenshare": "Permet à un compte de partager un écran, une fenêtre, un onglet ou une application pendant les appels, avec le son. Elle ne permet pas d’envoyer le son du micro ; il faut pour cela call.voice.",
-      "room_invite": "Inviter des membres du serveur dans les salons que vous avez rejoints."
+      "room_invite": "Invitez des personnes dans vos salons ou ajoutez-les à vos conversations."
     }
   }
 }

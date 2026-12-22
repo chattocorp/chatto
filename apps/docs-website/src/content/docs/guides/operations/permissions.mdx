@@ -98,8 +98,32 @@ messages value, the Server setting applies.
 
 ## Check room access
 
-Private rooms require an invitation or a manager add. The room directory
+In a room group, private rooms require an invitation or a manager add. The room directory
 shows a private room to its members and to people with a pending invitation.
+
+Private means that people cannot join the room on their own. It does not mean
+that the room is secret from managers and permission editors:
+
+- `room.manage` in a room group or on the server includes the private and
+  archived rooms there. Managers can read their names, descriptions, settings,
+  and member lists. They can add members, including themselves, to rooms that
+  are not archived. A room suspension blocks this for the suspended person.
+- People with `role.manage` see the names of private rooms in the permissions
+  of a role. They can also read the description and settings of each channel
+  room through the management API, also of archived rooms and conversations if
+  they know the room ID. `role.manage` does not permit reading the member list
+  or messages of a private room.
+- People with `user.manage-permissions` see the names of private rooms in the
+  permissions of a user. This permission alone gives no other room data.
+- Archived rooms and conversations do not show in the permissions of a role or
+  user.
+- A deny of `room.manage` for one room stops a manager from managing that
+  room. It does not hide the room. The group layout responses of the
+  management API still contain its name and settings. A manager of the group
+  can still change its position and move it to another group that they manage.
+
+Do not put confidential information in the name or description of a room.
+
 Upgrade all serving replicas to Chatto 0.7.0-beta.0 or later before you create
 a private room. An earlier replica reads the room as an ordinary channel and
 uses its regular room permissions.
@@ -120,6 +144,34 @@ A universal room adds members according to `room.join`. Members cannot leave it;
 to remove access, change the relevant permissions or suspend the member in that
 room. Archiving hides a room from active lists but does not erase its data.
 
+To turn universal on or off, a person needs `room.manage` for the room and
+`server.manage`. `room.manage` alone, for the room or its room group, does not
+permit it. Other room settings, such as the name, need only `room.manage`.
+
+## Let members create rooms
+
+Allow `room.create` in a room group to let members create rooms there. Members
+select **Rooms** in the sidebar and then **New room** above the list or in the
+panel of the group.
+The panel also shows when the group is not in their sidebar. When a
+person creates a public or private room in a group, Chatto grants them
+`room.manage` and `room.invite` directly for that room. They can manage and
+invite people to their own room, but not to other rooms in the group. They
+must be a member of the room to invite people. They cannot remove members
+with a reason or suspend them, because Chatto does not grant
+`room.remove-member`.
+
+- The creator's `room.manage` also lets them change the room's role
+  permissions and its member list.
+- You can remove each grant in the creator's permissions for that room, or
+  grant the same permissions to other people. Removing the creator's grant does
+  not remove allows that the creator gets from a role. To stop an action, also
+  check the role settings, or set a deny.
+- Rooms that existed before the upgrade get no creator grants. Conversations
+  and rooms that Chatto creates for the server get none.
+- To create a universal room, a person needs `room.create` in the room group
+  and `server.manage`.
+
 ## Threading Mode
 
 A room's Threading Mode controls whether threads are required, encouraged,
@@ -136,9 +188,40 @@ not a federation or data-replication setting.
 
 ## Room invitations
 
-Grant `room.invite` only to members who can admit other server members to a room.
+A conversation is a private channel room without a group. Each active human
+member can add other active people immediately unless a room suspension
+or a `room.invite` deny prevents it. To restrict this action, set an explicit
+deny. Removing an allow alone does not prevent it.
+
+In a room group, grant `room.invite` only to members who can admit other server members to a room.
 An accepted invitation bypasses `room.join`, but does not grant message or call
 permissions. Check invitations and current membership when you restrict access.
+
+All current members of an active, non-universal grouped room can see who has
+a pending invitation and when it expires. This includes invitations sent before
+the upgrade. Members need no additional permission. A manager must join the
+room to see this list. Only the sender and recipient can read the invitation.
+Only the sender can see the history choice.
+
+## Delegate a room group
+
+Allow `room.manage` in a room group to let a person manage that group without
+access to the other groups. They select **Rooms** in the sidebar and then the
+settings button of the group. On the **Layout** tab, they change the order of
+rooms and links, add links, and move items to other groups that they manage.
+To let them create rooms there, also allow `room.create`.
+
+`room.manage` in a group includes the management of all its rooms, also private
+and archived rooms. A deny of `room.manage` for one room does not hide that
+room from them (see [Check room access](#check-room-access)).
+
+The **Layout** tab does not yet show them private rooms that they are not a
+member of or invited to
+([#4110](https://github.com/chattocorp/chatto/issues/4110)). A person with a
+server-wide `room.manage` sees all rooms there.
+
+When a room moves, the permissions of the new group apply. Chatto does not list
+who gains or loses access, so check the new group first.
 
 ## Where to configure permissions
 
@@ -152,7 +235,9 @@ permissions. Check invitations and current membership when you restrict access.
 | Set permissions for one user | Server Administration → **Members** → member → **Permissions** |
 | Set permissions for one bot | Server Administration → **Bots** → bot → **Permissions** |
 | Set room permissions | The room's settings → **Permissions** |
-| Set room-group permissions | The room group's settings |
+| Set room-group permissions | The room group's settings → **Permissions** |
+| Arrange the rooms and links of a group | The room group's settings → **Layout** |
+| Create, delete, and order room groups | Server Administration → **Rooms** |
 | Set recovery owners | `owners.emails` in `chatto.toml` |
 
 To add an account to a room or remove it, use the **Joined** row in the

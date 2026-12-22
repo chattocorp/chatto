@@ -106,7 +106,11 @@ func TestSeedDataCreatesReadableReproducibleState(t *testing.T) {
 		require.NoError(t, err)
 		require.NotContains(t, roles, RoleOwner)
 	}
+	lobbyID := seedLobbyID(t, c)
 	for _, room := range first.Rooms {
+		channel, err := c.GetRoom(ctx, KindChannel, room.ID)
+		require.NoError(t, err)
+		require.Equal(t, lobbyID, channel.GroupId)
 		for _, user := range first.Users {
 			member, err := c.RoomMembershipExists(ctx, KindChannel, user.ID, room.ID)
 			require.NoError(t, err)

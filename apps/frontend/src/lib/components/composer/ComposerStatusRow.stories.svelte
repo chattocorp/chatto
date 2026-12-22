@@ -2,7 +2,11 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import ComposerStatusRow from './ComposerStatusRow.svelte';
   import ComposerStatusRowMock from './ComposerStatusRowMock.svelte';
-  const { Story } = defineMeta({ title: 'Composer/Status badges', component: ComposerStatusRow });
+  const { Story } = defineMeta({
+    title: 'Features/Composer/ComposerStatusRow',
+    tags: ['autodocs'],
+    component: ComposerStatusRow
+  });
 </script>
 
 <Story name="Ready with typing" asChild><ComposerStatusRowMock /></Story>

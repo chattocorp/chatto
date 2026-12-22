@@ -48,6 +48,13 @@ func (s *externalIdentityAuthService) GetPendingExternalIdentity(ctx context.Con
 	if s.api.core.ProviderUsernameManaged(flow.ProviderID) {
 		pending.ChooseUsername = authv1.UsernameChoiceAvailability_USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED.Enum()
 	}
+	pending.ChooseDisplayName = authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED.Enum()
+	if s.api.core.ProviderDisplayNameManaged(flow.ProviderID) {
+		pending.ChooseDisplayName = authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED.Enum()
+		// The name that creation assigns. Empty means that creation uses the
+		// username, which the user can still change when it is not managed.
+		pending.DisplayNameHint = core.ProviderDisplayName(flow.ProviderDisplayName)
+	}
 	if err := s.api.core.WaitForRegistrationPolicy(ctx); err != nil {
 		return nil, err
 	}
@@ -65,7 +72,7 @@ func (s *externalIdentityAuthService) GetPendingExternalIdentity(ctx context.Con
 
 func availableExternalIdentityLogin(chattoCore *core.ChattoCore, token, hint string) string {
 	hint = strings.TrimSpace(hint)
-	hint = strings.TrimRight(hint[:min(len(hint), chattoCore.LoginLengthLimit())], ".")
+	hint = strings.TrimRight(hint[:min(len(hint), chattoCore.LoginLengthLimit())], core.LoginSeparators)
 	if chattoCore.IsLoginAvailable(hint) {
 		return hint
 	}
@@ -78,7 +85,7 @@ func availableExternalIdentityLogin(chattoCore *core.ChattoCore, token, hint str
 	if chattoCore.LoginLengthLimit() <= suffixLength {
 		return hint
 	}
-	base := strings.TrimRight(hint[:min(len(hint), chattoCore.LoginLengthLimit()-suffixLength)], ".")
+	base := strings.TrimRight(hint[:min(len(hint), chattoCore.LoginLengthLimit()-suffixLength)], core.LoginSeparators)
 	for offset := range uint32(100) {
 		candidate := fmt.Sprintf("%s-%04d", base, (seed+offset)%10000)
 		if chattoCore.IsLoginAvailable(candidate) {
@@ -117,6 +124,7 @@ func (s *externalIdentityAuthService) CreateExternalIdentityAccount(ctx context.
 	if s.api.core.ProviderUsernameManaged(flow.ProviderID) {
 		requestedLogin = ""
 	}
+	// Core assigns a provider-managed display name and ignores this one.
 	displayName := externalIdentityCreateDisplayName(requestedLogin, req.Msg.GetDisplayName(), flow.DisplayNameHint)
 	user, err := s.api.core.CreateUserForExternalIdentity(ctx, requestedLogin, displayName, flow)
 	if err != nil {

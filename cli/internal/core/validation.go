@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -107,10 +108,17 @@ func LoginDisplayName(login string) string {
 	return login[:min(len(login), MaxDisplayNameLength)]
 }
 
-// ValidateLogin validates a login/username for allowed characters and length.
-// Allowed: ASCII letters, digits, periods, underscores, hyphens.
-// Must start with a letter or digit and must not end with a period.
-// Length: MinLoginLength to maxLength characters.
+// LoginSeparators can occur singly between blocks of ASCII letters and digits.
+const LoginSeparators = "._-"
+
+var (
+	loginPattern      = regexp.MustCompile(`^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$`)
+	invalidLoginChars = regexp.MustCompile(`[^a-zA-Z0-9._-]`)
+)
+
+// ValidateLogin checks the length and format of a new or changed username.
+// A username consists of blocks of ASCII letters and digits separated by one
+// period, underscore, or hyphen.
 func ValidateLogin(login string, maxLength int) error {
 	if len(login) < MinLoginLength {
 		return ErrLoginTooShort
@@ -118,24 +126,13 @@ func ValidateLogin(login string, maxLength int) error {
 	if len(login) > maxLength {
 		return fmt.Errorf("%w (maximum %d characters)", ErrLoginTooLong, maxLength)
 	}
-
-	for i, r := range login {
-		isLetterOrDigit := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
-
-		if i == 0 && !isLetterOrDigit {
-			return ErrLoginInvalidCharacter
-		}
-
-		if !isLetterOrDigit && r != '.' && r != '_' && r != '-' {
-			return ErrLoginInvalidCharacter
-		}
+	if loginPattern.MatchString(login) {
+		return nil
 	}
-
-	if strings.HasSuffix(login, ".") {
+	if invalidLoginChars.MatchString(login) {
 		return ErrLoginInvalidCharacter
 	}
-
-	return nil
+	return ErrLoginInvalidFormat
 }
 
 // ValidatePassword validates that a password meets length requirements.

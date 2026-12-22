@@ -4,7 +4,7 @@
   import TabNav from './TabNav.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/TabNav',
+    title: 'UI/Layout/TabNav',
     component: TabNav,
     tags: ['autodocs'],
     parameters: {

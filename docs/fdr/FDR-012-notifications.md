@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-23
+**Last reviewed:** 2026-12-19
 
 ## Overview
 
@@ -122,21 +122,26 @@ targets, unread counts, read state, or deletion semantics.
   event. The occurrence is marked Read only after the target is visible and
   highlighted. An interrupted load keeps the selected target until navigation
   completes or the user leaves the destination or selects another target.
+  For a reaction group, a successful jump marks all unread reactions in
+  the group at click time Read. Later reactions stay Unread.
   A failed jump does not itself mark the occurrence Read.
 - Invitation notifications use Push by default and support the same delivery
   preferences. They open the room without a message target and become Read
   after successful navigation. Reading or deleting them does not resolve the
   invitation. Acceptance, decline, or expiry removes them from history.
   Invitation Unread dot attention lasts while the invitation is pending.
-- Reading a room or thread marks covered occurrences Read. A reaction is
-  covered according to the reacted-to message and reaction horizon.
-- While the viewer is present at the latest message of an open thread, the
-  bundled client marks each unread reaction occurrence on its root and replies
-  Read, including reactions that arrive after the last message read. A thread
-  root belongs to its room, so a thread read alone does not cover reactions to
-  the root. Other unread activity in the room stays unread. A
-  failed read stays unread until the viewer opens the thread again, returns to
-  it, or scrolls back to the latest message.
+- **Mark as read** on a room includes all existing thread messages. If a
+  member gains access to a thread later, earlier replies are already read.
+  On a server, one action covers all existing messages in rooms, direct
+  messages and threads, including messages that become visible later.
+  The bundled frontend enables the server action only if the server advertises
+  `markServerRead`. It never retries the action as separate room reads.
+  Neither action changes access. New messages can still cause an Unread dot.
+  Reading the room timeline normally does not mark its threads as read.
+- Reading a room or thread marks covered message notifications Read.
+  Reactions never add an Unread dot. A reaction notification stays Unread
+  when you view the message or mark the thread, room, or server as read.
+  Open the notification to display its target or mark it Read directly.
 - The bundled client reads a room or thread only up to the newest message that
   the viewer can see. While the timeline shows the latest message, the read
   covers the full conversation. After a jump to an older message, newer
@@ -215,7 +220,9 @@ replay cannot recreate a deleted item.
 A room uses its override, its current room-group override, and the user's server
 preference in that order. A direct-message room skips the room-group level. If
 the user has no server preference, the concrete product default supplies the
-server value.
+server value. A conversation, which is a private room without a room group
+([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)),
+also has no room-group level.
 
 - **Off** — do not create attention for this cause.
 - **Unread dot** — add only a neutral unread dot. Do not create a notification
@@ -230,6 +237,7 @@ server value.
 | Direct calls                   | Push notification   |
 | Room calls                     | Off                 |
 | Root direct message            | Push notification   |
+| Root message in a conversation | Push notification   |
 | Root message in a channel room | Unread dot          |
 | Direct username mention        | Push notification   |
 | Reply to the user's message    | Push notification   |
@@ -239,10 +247,12 @@ server value.
 | Followed thread activity       | In-app notification |
 | Reaction to the user's message | In-app notification |
 
-Both call rows support Off, In-app notification, and Push notification.
+The reaction row and both call rows support Off, In-app notification, and Push notification.
 Direct calls use the server setting and an optional override for the individual DM.
 Room calls also support a room-group override. These settings apply when a member
-starts a call. The Direct messages row still controls root messages in a DM.
+starts a call. The Direct messages row still controls root messages in a DM. It also
+controls root messages in a conversation, because the sidebar shows
+conversations with the DMs. The Room messages row does not apply to them.
 The alert offers **Open room** and **Dismiss**. Open room takes the member to the
 conversation, where they can see the current call and choose whether to join.
 
@@ -270,6 +280,20 @@ modes when the notification has Important attention.
 **Tradeoff:** More than one policy dimension exists conceptually, although the
 current product exposes only delivery-mode preferences.
 
+Members can select **Change notifications** in the sidebar menu of a joined room, a DM or a conversation. A right-click or a long press opens this menu. On desktop, the choices open beside the menu. On touch devices and in narrow windows, they use the same panel with a back button. The bell in the room header opens the choices directly. The selection applies only to the current user in that room. It changes the same delivery settings as the matrix.
+
+| Choice               | Main messages | Direct mentions and replies to you | Role mentions, `@here`, `@all` and followed threads | Reactions |
+| -------------------- | ------------- | ---------------------------------- | --------------------------------------------------- | --------- |
+| Use default          | Inherit       | Inherit                            | Inherit                                             | Inherit   |
+| All messages         | Push          | Push                               | Push                                                | In-app    |
+| Mentions and replies | Unread dot    | Push                               | Unread dot                                          | Off       |
+| Unread dot only      | Unread dot    | Unread dot                         | Unread dot                                          | Off       |
+| Off                  | Off           | Off                                | Off                                                 | Off       |
+
+The menu marks the current choice with a check. On desktop, hover over **Use default** to see the source of the default and the inherited preset. If the inherited settings do not match a preset, the hint shows the delivery mode for main messages. **Use default** clears only the room overrides in the table. Calls, invitations and thread subscriptions stay unchanged. An explicit choice stays selected even if it matches the inherited settings.
+
+For a custom combination of room overrides, the check appears on **Open details**. The user must confirm before a choice replaces it. Other choices save immediately. If a save fails, the menu announces the error and keeps keyboard focus on the command. **Open details** opens the matrix for the selected room and its parent scopes. Clearing the filter shows all scopes.
+
 The notification settings page shows the supported causes as matrix rows.
 It shows the server, visible room groups, joined or invited channel rooms, and
 current-member direct-message rooms as columns. Each group column is followed
@@ -279,14 +303,15 @@ inheritance marker. Server cells cycle through Off, Unread dot, In-app notificat
 Push notification.
 
 Room-group and room cells cycle through Inherit, Off, Unread dot, In-app notification,
-Push notification, and back to Inherit. Direct calls and Room calls skip Unread dot at every scope. Off uses a neutral crossed-out bell,
+Push notification, and back to Inherit. Reactions, Direct calls, and Room calls skip Unread dot at every scope.
+Chatto treats a saved Unread dot setting for reactions as Off. Off uses a neutral crossed-out bell,
 and Unread dot uses a neutral small filled dot. In-app notification uses an
 orange bell, and Push notification uses an orange phone. These icons show
 delivery mode; their colour does not show the activity's attention level.
 An inherited cell shows the effective mode at reduced intensity.
 The legend and distinct icons make the state clear without colour alone.
 
-Unread dot decisions use the existing room and thread read boundaries. A thread
+Unread dot decisions use the latest applicable server, room or thread read boundary. A thread
 Unread dot rolls up to its parent room. Reading the thread clears its contribution
 to the room indicator. The Message Read Cursor remains separate and places the
 New messages separator. Cursor lag alone does not create a room dot. Thus,
@@ -304,10 +329,16 @@ This keeps sending independent of which messages the viewer has seen.
 
 The scope filter always keeps the server column. A room match also keeps its
 parent group. A group match keeps all current-member rooms in that group.
-Direct-message policy applies at server scope and to individual direct-message
-rooms. Its room-group and channel-room cells are not applicable and cannot be
-changed. Room-message policy applies at server, room-group, and channel-room
-scope. Its direct-message-room cells are not applicable and cannot be changed.
+Direct-message policy applies at server scope, to individual direct-message
+rooms, and to individual conversations ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). Its room-group cells
+and the cells of other channel rooms are not applicable and cannot be changed.
+Room-message policy applies at server, room-group, and channel-room scope. Its
+direct-message-room and conversation cells are not applicable and cannot be
+changed. The Room calls row applies to conversations. The Direct calls and
+Room invitations rows do not. Saved invitation settings have no effect
+while the room is a conversation. Adding a person and sharing earlier
+history do not create a notification, unread dot or push. The next root
+message follows the Direct messages setting.
 
 A room uses the group that contains it when the durable notification
 materializer processes the source activity. Deleting a group leaves its saved user preferences
@@ -374,7 +405,7 @@ reappearing after a quick regain of room access.
 Actor identity is hydrated from current account data; an unavailable or deleted
 actor does not by itself expose copied profile data or make an otherwise valid
 occurrence invisible. Unread dot attention is computed from the current room,
-target, reaction, and read state, the current membership start, and the
+target, and read state, the current membership start, and the
 current notification policy (ADR-109). It does not use visibility-loss
 boundaries: an unread message counts again when the user can read it again.
 

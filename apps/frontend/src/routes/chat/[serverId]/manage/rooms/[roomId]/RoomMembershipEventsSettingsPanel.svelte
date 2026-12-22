@@ -48,8 +48,14 @@
         id="room-settings-membership-events"
         bind:checked={showEvents.value}
         disabled={saving || !supported}
-        label={m('admin.rooms_admin.settings.show_membership_events')}
-        description={m('admin.rooms_admin.settings.membership_events_description')}
+        label={room.isConversation
+          ? m('admin.rooms_admin.settings.show_conversation_events')
+          : m('admin.rooms_admin.settings.show_membership_events')}
+        description={m(
+          room.isConversation
+            ? 'room.conversation.membership_history'
+            : 'admin.rooms_admin.settings.membership_events_description'
+        )}
       />
       {#if !supported}
         <Hint>{m('admin.rooms_admin.settings.membership_events_unavailable')}</Hint>

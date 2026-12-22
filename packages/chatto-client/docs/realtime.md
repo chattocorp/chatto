@@ -258,9 +258,11 @@ at the newest event cursor. Both the collection delay and follow-up reads are
 part of cursor reconciliation. Notification invalidations still require an
 authoritative notification-list read because their events carry no replacement
 notification data. Only occurrence-change hints request that list. Badge hints
-request room state, not notifications. A message post requests room state only
-when the room is missing from the retained directory; known DM activity is
-applied locally. The user-scoped post-commit hint reconciles the poster's
+request room state, not notifications. A post requests room state if the room
+is missing from the directory. For DMs and group conversations, the client
+updates activity locally with `message.read`. With interaction-only access it
+reads the affected room again at the event cursor to get the times for related
+threads. The user-scoped post-commit hint reconciles the poster's
 Slow Mode deadline and thread-follow changes. Posting does not write read
 markers or notification read boundaries. The conversation pane uses its
 normal arrival handler for every author, including the viewer, when the app
@@ -369,6 +371,16 @@ posts leave file rows unchanged. File and pin updates preserve loaded pages;
 they do not restart the lists. Initial loads, pagination, system-event rows,
 and snapshot recovery still use their collection APIs. Message updates do not
 replace pagination cursors or imply that a gap in a loaded window is complete.
+The Threads indicator checks the current viewer's follow state for each loaded
+unread message notification in a thread. For roots outside the room timeline,
+it batches message reads by room without fetching user profiles. It reads
+an omitted root through the thread timeline because a deleted root can still
+have visible replies. The transport handles network retries within a single
+10-second deadline for each read. If a read fails, the next refresh checks
+the root again. A viewer-state event supersedes a pending read. Unmounting
+the indicator, resetting the store or losing room access cancels the affected
+reads and retries. These checks do not advance a read cursor.
+
 After a successful thread-read acknowledgement, the root message also uses
 this queue. Acknowledgements that arrive during an active read can require a
 follow-up batch; they do not refresh the timeline window.
@@ -420,13 +432,53 @@ Late bootstrap, user, resource, and timeline responses from an older
 generation cannot change the newer projection.
 
 The room family of a snapshot includes joined DMs that do not yet contain a
-message. Each DM summary says whether it has root-message history and gives
-the latest message and root-message posting times. The server derives these
-times from retained timeline facts, including replies, without a new event or
-a persisted marker. Current `message.read` authority protects this
-message-derived value. The bundled client retains an
-empty DM for routing but omits it from navigation until it contains a root
-message.
+message. Only DM summaries report whether the DM has root-message history.
+The bundled client retains an empty DM for routing but omits it from
+navigation until it contains a root message.
+
+DM and group conversation summaries give members the latest readable post
+time, including replies, and the latest readable root post time. The server
+uses the same thread and history limits as the timeline. A reply in a hidden
+thread does not advance either time. The server omits these times for
+nonmembers and when no post qualifies.
+
+Room summaries include `memberCount` when the viewer belongs to the room
+or can join it directly. The count excludes deleted accounts, even in DMs
+that keep a placeholder for a deleted participant. A zero count means the
+room is empty. Universal rooms and older servers omit the count. An invitation
+alone does not give access to it.
+
+For a private room without a name, only members receive up to 10 sorted
+active member IDs. Room summaries expose these IDs as `memberUserIds`,
+including in room group entries. If a realtime snapshot lacks a profile,
+both entries omit that ID. The room list exposes the profiles as `members`.
+Use `memberCount` for the total. It includes the viewer even when the
+viewer's ID is outside the first 10.
+For more than 10 members, `roomDisplayName` passes up to two other names and
+the number of remaining people to `RoomLabels.membersAndOthers`. It excludes
+the viewer from both. If the server omits the total or the client omits the
+formatter, the label uses the available names.
+
+## Pending room invitees
+
+Call `store.rooms.pendingInvitees(roomId).retain()` while the member list is
+open. Call the returned function on close. The
+[invitee store](../src/room/pendingInvitees.ts) loads all pages and resolves
+profiles through the shared user directory. Use `filtered(search)` to read
+the matching profiles separately from room membership.
+
+The store refreshes on participant invitation events, `pendingInviteesChanged`,
+joins and departures. It uses the event cursor for each page and reconciles at
+catch-up after reconnect. Reset fences earlier reads. Membership loss or room
+deletion clears the list. The store removes expired rows on a timer and checks
+again when the document becomes visible. Last release cancels the timer and
+clears the rows. Older servers can return `UNIMPLEMENTED` and the list stays empty.
+
+An invitation creation event or a room-only change also refreshes the loaded
+room timeline with the event cursor, independently of the member list. The
+room-only change loads the latest page because a response has no row. Only a
+timeline read can supply the sender and recipient together. The client hides
+the row if either profile is missing or deleted or membership activity is off.
 
 ## Permission changes
 

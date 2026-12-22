@@ -4,7 +4,11 @@
   import UserCard from './UserCard.svelte';
   import CompactActionButton from './CompactActionButton.svelte';
 
-  const { Story } = defineMeta({ title: 'UI/UserCard', component: UserCard, tags: ['autodocs'] });
+  const { Story } = defineMeta({
+    title: 'Features/Accounts/UserCard',
+    component: UserCard,
+    tags: ['autodocs']
+  });
 </script>
 
 <script lang="ts">

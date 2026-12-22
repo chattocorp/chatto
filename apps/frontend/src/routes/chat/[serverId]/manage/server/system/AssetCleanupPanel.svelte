@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatNumber } from '$lib/utils/formatNumber';
   import type { AdminAssetCleanupStatus } from '$lib/api/adminDiagnostics';
   import { Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
@@ -59,7 +60,7 @@
       <div>
         <div class="text-sm text-muted">{m('admin.system.asset_cleanup_pending')}</div>
         <div class={['font-mono text-lg', status.pendingCount > 0 ? 'text-warning' : '']}>
-          {status.available ? status.pendingCount.toLocaleString() : '-'}
+          {status.available ? formatNumber(status.pendingCount) : '-'}
         </div>
       </div>
       <div>

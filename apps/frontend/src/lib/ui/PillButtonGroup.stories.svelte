@@ -3,7 +3,7 @@
   import PillButtonGroup from './PillButtonGroup.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/PillButtonGroup',
+    title: 'UI/Actions/PillButtonGroup',
     component: PillButtonGroup,
     tags: ['autodocs']
   });

@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Oda üyeliği mesaj izinleri vermez.",
-        "join": "Hesabı #{room} odasına ekle",
-        "leave": "Hesabı #{room} odasından çıkar",
+        "join": "Hesabı {room} odasına ekle",
+        "leave": "Hesabı {room} odasından çıkar",
         "unavailable": "Bu üyeliği değiştiremezsin.",
         "universal_joined": "#{room} evrensel bir odadır. room.join bu hesabı otomatik olarak ekler.",
         "universal_not_joined": "#{room} evrensel bir odadır. Bu hesabı otomatik olarak eklemek için room.join iznini verin.",
         "universal_help": "Evrensel bir odada üyeliği room.join belirler. Bir hesabı kaldırmak için room.join iznini verildiği yerde temizleyin veya hesabı o odada askıya alın.",
         "confirm_immediate": "Bu üyelik değişikliğini hemen uygulamak için onayla. Yapılandırılmış izinler değişmeyecek."
       },
-      "loading": "İzinler yükleniyor...",
       "no_data": "Veri yok.",
       "no_roles": "Bu kapsamda uygulanabilir rol yok.",
       "permission": "İzin",
-      "state": "Eyalet",
-      "decided_by": "Karar veren",
       "granted": "İzin verildi",
       "denied": "Reddedildi",
       "no_decision": "Karar yok",
-      "no_role_decided": "Rol belirlenmedi",
-      "hide_trace": "İzi gizle",
-      "show_trace": "İzi göster",
-      "trace_one": "Çözünürlük izleme (1 giriş)",
-      "trace_many": "Çözünürlük izleme ({count} girişleri)",
       "allow": "izin ver",
       "deny": "inkar etmek",
-      "winning_decision": "(kazanan karar)",
       "included_by": "{permission} kapsamında",
       "level_server": "Sunucu",
       "level_group": "Grup",
       "level_room": "Oda",
       "level_dm": "DM",
-      "empty_category": "Bu kategoride izin yok",
       "filter_label": "İzinleri filtrele",
       "filter_placeholder": "İzinleri filtrele...",
       "no_filter_matches": "Bu filtreyle eşleşen izin yok.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Sunucu İzinleri",
-          "description": "Uyumluluk için eski kategori anahtarı altında tutulan sunucu düzeyindeki yetenekler"
-        },
-        "room": {
-          "title": "Oda İzinleri",
-          "description": "Oda keşfi ve katılımına ek olarak oda oluşturma için sunucu varsayılanları. Yerel kısıtlamalar için oda/grup reddetmelerini ekleyin"
-        },
-        "message": {
-          "title": "Mesaj İzinleri",
-          "description": "Gönderim, ileti dizileri, tepkiler, yankılama ve ileti denetimi için sunucu varsayılanları. Oda/grup, yerel istisnalar oluşturmayı reddediyor"
-        },
-        "member": {
-          "title": "Üye İzinleri",
-          "description": "Sunucu üyelerini kimlerin davet edip kaldırabileceğini kontrol edin"
-        },
-        "role": {
-          "title": "Rol İzinleri",
-          "description": "Rolleri kimin düzenleyebileceğini, rol atayabileceğini ve izin ön ayarlarını kimin yönetebileceğini kontrol edin"
-        },
-        "admin": {
-          "title": "Yönetici İzinleri",
-          "description": "Sunucu genelindeki yönetim görünümlerine ve tanılamalara erişimi kontrol edin"
-        },
-        "dm": {
-          "title": "DM İzinleri",
-          "description": "Doğrudan mesajlaşma giriş noktalarına erişimi kontrol edin"
-        },
-        "user": {
-          "title": "Kullanıcı İzinleri",
-          "description": "Kullanıcı hesabını ve kullanıcı başına izin işlemlerini kontrol edin"
+          "title": "Sunucu İzinleri"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Bir hesabın aramalarda mikrofon sesi göndermesine izin verir. Bu izin olmadan hesap yine de dinleyebilir.",
       "call_camera": "Bir hesabın aramalarda kamera görüntüsü göndermesine izin verir.",
       "call_screenshare": "Bir hesabın aramalarda bir ekranı, pencereyi, sekmeyi veya uygulamayı sesiyle birlikte paylaşmasına izin verir. Mikrofon sesine izin vermez; bunun için call.voice gerekir.",
-      "room_invite": "Sunucu üyelerini katıldığınız odalara davet edin."
+      "room_invite": "Üyesi olduğunuz odalara kişi davet edin veya sohbetlerinize kişi ekleyin."
     }
   }
 }

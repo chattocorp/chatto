@@ -1,4 +1,7 @@
+<!-- @component The Threads sidebar link counts unread message notifications in followed threads. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { NotificationThreadFollows } from '@chatto/client/server/notificationThreadFollows';
   import { resolve } from '$app/paths';
   import { serverUi } from '$lib/state/server/serverUi';
   import { serverIdToSegment } from '$lib/navigation';
@@ -15,18 +18,23 @@
 
   const serverScope = useServerScope();
   const serverId = serverScope.serverId;
-  const threadNotifications = $derived(
-    serverUi(serverScope.store).attention.occurrences.filter((notification) => {
-      if (!isNewMessageNotification(notification)) return false;
-      const target = notificationTarget(notification);
-      if (!target.roomId || !target.threadRootId) return false;
-      // A loaded room timeline can prove that a thread is not followed. When
-      // the timeline is not loaded, trust the authoritative notification
-      // occurrence until the explicit thread read supplies that state.
-      return (
-        serverScope.store.loadedThreadFollowState(target.roomId, target.threadRootId) !== false
-      );
+  const follows = new NotificationThreadFollows(serverScope.store);
+  onMount(() => follows.connect());
+  const candidates = $derived(
+    serverUi(serverScope.store).attention.occurrences.flatMap((notification) => {
+      if (!isNewMessageNotification(notification)) return [];
+      const { roomId, threadRootId } = notificationTarget(notification);
+      if (!roomId || !threadRootId) return [];
+      const following = serverScope.store.loadedThreadFollowState(roomId, threadRootId);
+      return [{ roomId, threadRootId, following, attentionLevel: notification.attentionLevel }];
     })
+  );
+  // reactive-escape-hatch: Start and retire follow lookups as notification targets enter or leave the badge.
+  $effect(() => follows.sync(candidates.filter(({ following }) => following === null)));
+  const threadNotifications = $derived(
+    candidates.filter(
+      ({ roomId, threadRootId, following }) => following ?? follows.follows(roomId, threadRootId)
+    )
   );
   const notificationCount = $derived(threadNotifications.length);
 

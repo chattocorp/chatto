@@ -36,14 +36,22 @@ func TestImageProcessingRejectsOversizedDecodedDimensions(t *testing.T) {
 	if _, err := InspectImage(bytes.NewReader(data)); err == nil {
 		t.Fatal("InspectImage accepted oversized decoded dimensions")
 	}
-	if _, err := TransformImage(data, 100, 100, FitContain); err == nil {
+	if _, err := transformTestImage(data, 100, 100, FitContain); err == nil {
 		t.Fatal("TransformImage accepted oversized decoded dimensions")
 	}
 }
 
+func transformTestImage(data []byte, width, height int, fit FitMode) (*TransformResult, error) {
+	src, err := PrepareTransform(data, nil)
+	if err != nil {
+		return nil, err
+	}
+	return src.Transform(width, height, fit)
+}
+
 func TestTransformImageRejectsTooManyAnimationFrames(t *testing.T) {
 	data := createAnimatedGIF(1, 1, MaxAnimatedImageFrames+1)
-	if _, err := TransformImage(data, 1, 1, FitContain); err == nil {
+	if _, err := transformTestImage(data, 1, 1, FitContain); err == nil {
 		t.Fatal("TransformImage accepted too many animation frames")
 	}
 }
@@ -331,13 +339,12 @@ func TestTransformImage_FitContain(t *testing.T) {
 			// Create a fresh test image for each subtest (2:1 aspect ratio)
 			testImg := createTestImage(400, 200)
 
-			result, err := TransformImage(testImg, tt.targetWidth, tt.targetHeight, FitContain)
+			result, err := transformTestImage(testImg, tt.targetWidth, tt.targetHeight, FitContain)
 			if err != nil {
 				t.Fatalf("TransformImage failed: %v", err)
 			}
 
-			data, _ := io.ReadAll(result.Reader)
-			img, _, err := image.Decode(bytes.NewReader(data))
+			img, _, err := image.Decode(bytes.NewReader(result.Data))
 			if err != nil {
 				t.Fatalf("Failed to decode transformed image: %v", err)
 			}
@@ -359,7 +366,7 @@ func TestTransformImageAcceptsFilesAboveDefaultUploadSize(t *testing.T) {
 	// must not stop display derivatives for such stored images.
 	data := append(createTestImage(400, 200), make([]byte, DefaultMaxUploadSize)...)
 
-	if _, err := TransformImage(data, 200, 200, FitContain); err != nil {
+	if _, err := transformTestImage(data, 200, 200, FitContain); err != nil {
 		t.Fatalf("TransformImage() error = %v", err)
 	}
 }
@@ -392,13 +399,12 @@ func TestTransformImage_FitCover(t *testing.T) {
 			// Create a fresh test image for each subtest (2:1 aspect ratio)
 			testImg := createTestImage(400, 200)
 
-			result, err := TransformImage(testImg, tt.targetWidth, tt.targetHeight, FitCover)
+			result, err := transformTestImage(testImg, tt.targetWidth, tt.targetHeight, FitCover)
 			if err != nil {
 				t.Fatalf("TransformImage failed: %v", err)
 			}
 
-			data, _ := io.ReadAll(result.Reader)
-			img, _, err := image.Decode(bytes.NewReader(data))
+			img, _, err := image.Decode(bytes.NewReader(result.Data))
 			if err != nil {
 				t.Fatalf("Failed to decode transformed image: %v", err)
 			}
@@ -444,13 +450,12 @@ func TestTransformImage_FitExact(t *testing.T) {
 			// Create a fresh test image for each subtest (2:1 aspect ratio)
 			testImg := createTestImage(400, 200)
 
-			result, err := TransformImage(testImg, tt.targetWidth, tt.targetHeight, FitExact)
+			result, err := transformTestImage(testImg, tt.targetWidth, tt.targetHeight, FitExact)
 			if err != nil {
 				t.Fatalf("TransformImage failed: %v", err)
 			}
 
-			data, _ := io.ReadAll(result.Reader)
-			img, _, err := image.Decode(bytes.NewReader(data))
+			img, _, err := image.Decode(bytes.NewReader(result.Data))
 			if err != nil {
 				t.Fatalf("Failed to decode transformed image: %v", err)
 			}
@@ -471,7 +476,7 @@ func TestTransformImage_FitExact(t *testing.T) {
 func TestTransformImage_InvalidFitMode(t *testing.T) {
 	testImg := createTestImage(100, 100)
 
-	_, err := TransformImage(testImg, 50, 50, FitMode("invalid"))
+	_, err := transformTestImage(testImg, 50, 50, FitMode("invalid"))
 	if err == nil {
 		t.Error("Expected error for invalid fit mode, got nil")
 	}
@@ -482,7 +487,7 @@ func TestTransformImage_OutputFormat(t *testing.T) {
 	testImg := createTestImage(200, 200)
 
 	// Transform it
-	result, err := TransformImage(testImg, 100, 100, FitContain)
+	result, err := transformTestImage(testImg, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -492,11 +497,7 @@ func TestTransformImage_OutputFormat(t *testing.T) {
 		t.Errorf("Expected content type image/jpeg, got %s", result.ContentType)
 	}
 
-	// Read the result to verify it's valid JPEG
-	data, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	data := result.Data
 
 	// JPEG files start with FFD8FF magic bytes
 	if len(data) < 3 {
@@ -509,54 +510,63 @@ func TestTransformImage_OutputFormat(t *testing.T) {
 	}
 }
 
-func TestTransformImageWithOptions_UsesSelectedJPEGQuality(t *testing.T) {
+func TestPrepareTransformPixelWeight(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		data []byte
+		want int64
+	}{
+		{"static PNG", createPNGHeader(20, 10), 200},
+		{"largest image", createPNGHeader(8000, 5000), MaxDecodedImagePixels},
+		{"static GIF", createStaticGIF(10, 10), 100},
+		{"animated GIF", createAnimatedGIF(10, 10, 3), 300},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src, err := PrepareTransform(tc.data, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := src.PixelWeight(); got != tc.want {
+				t.Fatalf("pixel weight = %d, want %d", got, tc.want)
+			}
+		})
+	}
+	if _, err := PrepareTransform([]byte("not an image"), nil); err == nil {
+		t.Fatal("accepted invalid image")
+	}
+}
+
+func TestPrepareTransform_UsesSelectedJPEGQuality(t *testing.T) {
 	testImg := createTestImage(1200, 800)
-
-	defaultResult, err := TransformImage(testImg, 960, 400, FitContain)
-	if err != nil {
-		t.Fatalf("TransformImage failed: %v", err)
+	encode := func(options *TransformOptions) []byte {
+		t.Helper()
+		src, err := PrepareTransform(testImg, options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := src.Transform(960, 400, FitContain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Data
 	}
-	defaultData, err := io.ReadAll(defaultResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read default transform: %v", err)
+	defaultData := encode(nil)
+	if !bytes.Equal(defaultData, encode(&TransformOptions{JPEGQuality: DefaultTransformJPEGQuality})) {
+		t.Fatal("default JPEG quality changed")
 	}
-
-	explicitDefaultResult, err := TransformImageWithOptions(testImg, 960, 400, FitContain, TransformOptions{
-		JPEGQuality: DefaultTransformJPEGQuality,
-	})
-	if err != nil {
-		t.Fatalf("TransformImageWithOptions default quality failed: %v", err)
-	}
-	explicitDefaultData, err := io.ReadAll(explicitDefaultResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read explicit default transform: %v", err)
-	}
-	if !bytes.Equal(defaultData, explicitDefaultData) {
-		t.Fatal("TransformImage did not preserve the default JPEG quality")
-	}
-
-	compressedResult, err := TransformImageWithOptions(testImg, 960, 400, FitContain, TransformOptions{
-		JPEGQuality: 75,
-	})
-	if err != nil {
-		t.Fatalf("TransformImageWithOptions quality 75 failed: %v", err)
-	}
-	compressedData, err := io.ReadAll(compressedResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read compressed transform: %v", err)
-	}
+	compressedData := encode(&TransformOptions{JPEGQuality: 75})
 	if len(compressedData) >= len(defaultData) {
 		t.Fatalf("quality 75 output size = %d, want less than quality %d output size %d", len(compressedData), DefaultTransformJPEGQuality, len(defaultData))
 	}
 }
 
-func TestTransformImageWithOptions_RejectsInvalidJPEGQuality(t *testing.T) {
+func TestPrepareTransform_RejectsInvalidJPEGQuality(t *testing.T) {
 	testImg := createTestImage(100, 100)
-	if _, err := TransformImageWithOptions(testImg, 50, 50, FitContain, TransformOptions{}); err == nil {
-		t.Fatal("TransformImageWithOptions accepted zero JPEG quality")
+	if _, err := PrepareTransform(testImg, &TransformOptions{}); err == nil {
+		t.Fatal("PrepareTransform accepted zero JPEG quality")
 	}
-	if _, err := TransformImageWithOptions(testImg, 50, 50, FitContain, TransformOptions{JPEGQuality: 101}); err == nil {
-		t.Fatal("TransformImageWithOptions accepted JPEG quality above 100")
+	if _, err := PrepareTransform(testImg, &TransformOptions{JPEGQuality: 101}); err == nil {
+		t.Fatal("PrepareTransform accepted JPEG quality above 100")
 	}
 }
 
@@ -564,7 +574,7 @@ func TestTransformImage_TransparentPNG_OutputsWebP(t *testing.T) {
 	// Create a PNG with transparent pixels
 	testImg := createTransparentTestImage(200, 200)
 
-	result, err := TransformImage(testImg, 100, 100, FitContain)
+	result, err := transformTestImage(testImg, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -574,11 +584,7 @@ func TestTransformImage_TransparentPNG_OutputsWebP(t *testing.T) {
 		t.Errorf("Expected content type image/webp for transparent image, got %s", result.ContentType)
 	}
 
-	// Read the result and verify it's valid WebP
-	data, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	data := result.Data
 
 	// WebP files start with "RIFF....WEBP" magic bytes
 	if len(data) < 12 || string(data[0:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
@@ -601,12 +607,12 @@ func TestTransformImage_TransparentPNG_PreservesAlpha(t *testing.T) {
 	// Create a PNG with transparent pixels
 	testImg := createTransparentTestImage(100, 100)
 
-	result, err := TransformImage(testImg, 100, 100, FitContain)
+	result, err := transformTestImage(testImg, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
 
-	data, _ := io.ReadAll(result.Reader)
+	data := result.Data
 	decoded, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		t.Fatalf("Failed to decode output: %v", err)
@@ -637,7 +643,7 @@ func TestTransformImage_OpaquePNG_OutputsJPEG(t *testing.T) {
 	// Create a fully opaque PNG (no transparency)
 	testImg := createTestImage(200, 200)
 
-	result, err := TransformImage(testImg, 100, 100, FitContain)
+	result, err := transformTestImage(testImg, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -647,10 +653,7 @@ func TestTransformImage_OpaquePNG_OutputsJPEG(t *testing.T) {
 		t.Errorf("Expected content type image/jpeg for opaque image, got %s", result.ContentType)
 	}
 
-	data, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	data := result.Data
 
 	// JPEG files start with FFD8FF magic bytes
 	if len(data) < 3 || data[0] != 0xFF || data[1] != 0xD8 || data[2] != 0xFF {
@@ -665,7 +668,7 @@ func TestTransformImage_TransparentPNG_AllFitModes(t *testing.T) {
 		t.Run(string(fit), func(t *testing.T) {
 			testImg := createTransparentTestImage(200, 100)
 
-			result, err := TransformImage(testImg, 100, 100, fit)
+			result, err := transformTestImage(testImg, 100, 100, fit)
 			if err != nil {
 				t.Fatalf("TransformImage failed for %s: %v", fit, err)
 			}
@@ -730,13 +733,12 @@ func TestTransformImage_MinimalDimensions(t *testing.T) {
 	testImg := createTestImage(100, 100)
 
 	// Test 1x1 transformation
-	result, err := TransformImage(testImg, 1, 1, FitExact)
+	result, err := transformTestImage(testImg, 1, 1, FitExact)
 	if err != nil {
 		t.Fatalf("Failed to transform to 1x1: %v", err)
 	}
 
-	data, _ := io.ReadAll(result.Reader)
-	img, _, err := image.Decode(bytes.NewReader(data))
+	img, _, err := image.Decode(bytes.NewReader(result.Data))
 	if err != nil {
 		t.Fatalf("Failed to decode 1x1 image: %v", err)
 	}
@@ -751,13 +753,12 @@ func TestTransformImage_LargeDimensions(t *testing.T) {
 	testImg := createTestImage(100, 100)
 
 	// Test large transformation with FitContain (should not upscale)
-	result, err := TransformImage(testImg, 2048, 2048, FitContain)
+	result, err := transformTestImage(testImg, 2048, 2048, FitContain)
 	if err != nil {
 		t.Fatalf("Failed to transform to large size: %v", err)
 	}
 
-	data, _ := io.ReadAll(result.Reader)
-	img, _, err := image.Decode(bytes.NewReader(data))
+	img, _, err := image.Decode(bytes.NewReader(result.Data))
 	if err != nil {
 		t.Fatalf("Failed to decode large image: %v", err)
 	}
@@ -831,16 +832,13 @@ func TestAllFitModes(t *testing.T) {
 			// Create a fresh test image for each fit mode
 			testImg := createTestImage(200, 100)
 
-			result, err := TransformImage(testImg, 100, 100, fit)
+			result, err := transformTestImage(testImg, 100, 100, fit)
 			if err != nil {
 				t.Fatalf("TransformImage failed for %s: %v", fit, err)
 			}
 
 			// Just verify it produces valid output
-			data, err := io.ReadAll(result.Reader)
-			if err != nil {
-				t.Fatalf("Failed to read result: %v", err)
-			}
+			data := result.Data
 
 			if len(data) == 0 {
 				t.Error("TransformImage returned empty data")
@@ -853,38 +851,10 @@ func TestAllFitModes(t *testing.T) {
 // Animated GIF Tests
 // ============================================================================
 
-func TestIsAnimatedGIF_WithAnimatedGIF(t *testing.T) {
-	data := createAnimatedGIF(100, 100, 5)
-	if !IsAnimatedGIF(data) {
-		t.Error("IsAnimatedGIF should return true for animated GIF")
-	}
-}
-
-func TestIsAnimatedGIF_WithStaticGIF(t *testing.T) {
-	data := createStaticGIF(100, 100)
-	if IsAnimatedGIF(data) {
-		t.Error("IsAnimatedGIF should return false for static GIF (1 frame)")
-	}
-}
-
-func TestIsAnimatedGIF_WithPNG(t *testing.T) {
-	data := createTestImage(100, 100)
-	if IsAnimatedGIF(data) {
-		t.Error("IsAnimatedGIF should return false for PNG")
-	}
-}
-
-func TestIsAnimatedGIF_WithInvalidData(t *testing.T) {
-	data := []byte("not an image")
-	if IsAnimatedGIF(data) {
-		t.Error("IsAnimatedGIF should return false for invalid data")
-	}
-}
-
 func TestTransformImage_AnimatedGIF_OutputsWebP(t *testing.T) {
 	data := createAnimatedGIF(200, 200, 3)
 
-	result, err := TransformImage(data, 100, 100, FitContain)
+	result, err := transformTestImage(data, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -894,10 +864,7 @@ func TestTransformImage_AnimatedGIF_OutputsWebP(t *testing.T) {
 		t.Errorf("Expected content type image/webp, got %s", result.ContentType)
 	}
 
-	outputData, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	outputData := result.Data
 
 	// Verify WebP magic bytes: "RIFF....WEBP"
 	if len(outputData) < 12 || string(outputData[0:4]) != "RIFF" || string(outputData[8:12]) != "WEBP" {
@@ -909,15 +876,12 @@ func TestTransformImage_AnimatedGIF_PreservesFrameCount(t *testing.T) {
 	frameCount := 5
 	data := createAnimatedGIF(200, 200, frameCount)
 
-	result, err := TransformImage(data, 100, 100, FitContain)
+	result, err := transformTestImage(data, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
 
-	outputData, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	outputData := result.Data
 
 	// Count ANMF chunks in the WebP output to verify frame count
 	got := countANMFChunks(outputData)
@@ -929,15 +893,12 @@ func TestTransformImage_AnimatedGIF_PreservesFrameCount(t *testing.T) {
 func TestTransformImage_AnimatedGIF_ResizesDimensions(t *testing.T) {
 	data := createAnimatedGIF(400, 200, 3)
 
-	result, err := TransformImage(data, 200, 200, FitContain)
+	result, err := transformTestImage(data, 200, 200, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
 
-	outputData, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	outputData := result.Data
 
 	// golang.org/x/image/webp can't decode animated WebP, so extract
 	// canvas dimensions from the VP8X chunk directly.
@@ -953,7 +914,7 @@ func TestTransformImage_AnimatedGIF_NoResizeNeeded(t *testing.T) {
 	data := createAnimatedGIF(100, 100, 3)
 
 	// Request larger than actual size with FitContain (no upscaling)
-	result, err := TransformImage(data, 200, 200, FitContain)
+	result, err := transformTestImage(data, 200, 200, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -963,10 +924,7 @@ func TestTransformImage_AnimatedGIF_NoResizeNeeded(t *testing.T) {
 		t.Errorf("Expected content type image/webp, got %s", result.ContentType)
 	}
 
-	outputData, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	outputData := result.Data
 
 	// Verify dimensions are preserved (no upscaling)
 	w, h := animatedWebPCanvasSize(outputData)
@@ -979,7 +937,7 @@ func TestTransformImage_StaticGIF_ConvertsToJPEG(t *testing.T) {
 	// Static GIF (1 frame) should be converted to JPEG like other images
 	data := createStaticGIF(100, 100)
 
-	result, err := TransformImage(data, 50, 50, FitContain)
+	result, err := transformTestImage(data, 50, 50, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -1043,16 +1001,13 @@ func TestTransformImage_ExifOrientation(t *testing.T) {
 	data := testJPEGWithOrientation6
 
 	// Transform with dimensions larger than the corrected size (no resize, just orientation fix)
-	result, err := TransformImage(data, 100, 100, FitContain)
+	result, err := transformTestImage(data, 100, 100, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
 
 	// Decode the output to verify dimensions
-	outputData, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	outputData := result.Data
 
 	img, _, err := image.Decode(bytes.NewReader(outputData))
 	if err != nil {
@@ -1091,6 +1046,42 @@ func TestInspectImageReadsOnlyHeaders(t *testing.T) {
 	}
 	if info.Width != 6000 || info.Height != 6000 || info.Format != "png" || info.Frames != 0 {
 		t.Fatalf("got %+v, expected a 6000x6000 png", info)
+	}
+}
+
+func TestInspectPNGAnimationHeader(t *testing.T) {
+	control := func(count uint32) []byte {
+		payload := binary.BigEndian.AppendUint32([]byte("acTL"), count)
+		payload = binary.BigEndian.AppendUint32(payload, 0)
+		chunk := binary.BigEndian.AppendUint32(nil, 8)
+		chunk = append(chunk, payload...)
+		return binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(payload))
+	}
+	for _, tc := range []struct {
+		name   string
+		chunks []byte
+		frames int
+	}{
+		{"single frame", control(1), 1},
+		{"above GIF decoder limits", control(300), 300},
+		{"missing control", []byte("IDAT"), 0},
+		{"truncated control", control(2)[:10], 0},
+		{"bad checksum", append(control(2)[:16], 0, 0, 0, 0), 0},
+		{"control after image data", append([]byte("\x00\x00\x00\x00IDAT"), control(2)...), 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := append(createPNGHeader(1280, 720), tc.chunks...)
+			src, err := PrepareTransform(data, &TransformOptions{JPEGQuality: 75, PreserveAPNG: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if src.info.Frames != tc.frames {
+				t.Fatalf("frames = %d, want %d", src.info.Frames, tc.frames)
+			}
+			if (src.PixelWeight() == 0) != (tc.frames > 1) {
+				t.Fatalf("unexpected decoder weight %d", src.PixelWeight())
+			}
+		})
 	}
 }
 
@@ -1144,7 +1135,7 @@ func TestInspectImageForVideoAcceptsGIFAboveImageLimits(t *testing.T) {
 			if _, err := InspectImage(bytes.NewReader(data)); err == nil {
 				t.Fatal("InspectImage accepted an animation above the image limits")
 			}
-			if _, err := TransformImage(data, 2, 2, FitContain); err == nil {
+			if _, err := transformTestImage(data, 2, 2, FitContain); err == nil {
 				t.Fatal("TransformImage accepted an animation above the image limits")
 			}
 		})
@@ -1462,7 +1453,7 @@ func TestTransformImage_AnimatedGIF_SubRectangles(t *testing.T) {
 		{rect: image.Rect(60, 60, 90, 90), palette: testPalette, colorIdx: 3, disposal: gif.DisposalBackground, delay: 10},
 	})
 
-	result, err := TransformImage(data, 50, 50, FitContain)
+	result, err := transformTestImage(data, 50, 50, FitContain)
 	if err != nil {
 		t.Fatalf("TransformImage failed: %v", err)
 	}
@@ -1471,10 +1462,7 @@ func TestTransformImage_AnimatedGIF_SubRectangles(t *testing.T) {
 		t.Errorf("Expected image/webp, got %s", result.ContentType)
 	}
 
-	outputData, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read result: %v", err)
-	}
+	outputData := result.Data
 
 	if countANMFChunks(outputData) != 3 {
 		t.Errorf("Expected 3 ANMF frames, got %d", countANMFChunks(outputData))

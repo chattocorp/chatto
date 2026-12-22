@@ -18,7 +18,6 @@
     "name_empty": "El nombre no puede estar vacío",
     "name_trim": "El nombre no puede tener espacios en blanco al principio o al final",
     "load_failed": "No se pudo cargar la instancia",
-    "not_found": "Servidor no encontrado",
     "manage_denied": "No tienes permiso para administrar esta instancia",
     "save_failed": "No se pudieron guardar los cambios",
     "saving": "Guardando...",

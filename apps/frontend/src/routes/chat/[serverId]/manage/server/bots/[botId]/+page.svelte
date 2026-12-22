@@ -18,7 +18,16 @@ owner reassignment, deactivation, and deletion actions.
     type UpdateUserProfileInput,
     type UserSummary
   } from '@chatto/client/api/users';
-  import { CopyId, Panel, ConfirmDialog, FormDialog, Hint, LoadingDots } from '$lib/ui';
+  import {
+    ConfirmDialog,
+    CopyId,
+    DetailItem,
+    DetailList,
+    FormDialog,
+    Hint,
+    LoadingDots,
+    Panel
+  } from '$lib/ui';
   import BotProfileSection from '$lib/components/bots/BotProfileSection.svelte';
   import AvatarEditor from '$lib/components/users/AvatarEditor.svelte';
   import UserCombobox from '$lib/components/users/UserCombobox.svelte';
@@ -243,24 +252,18 @@ owner reassignment, deactivation, and deletion actions.
         </Button>
       {/if}
     {/snippet}
-    <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <dt class="text-muted">{m('common.user_id')}</dt>
-        <dd class="mt-1"><CopyId value={bot.id} /></dd>
-      </div>
-      <div>
-        <dt class="text-muted">{m('settings.bots.owner')}</dt>
-        <dd class="mt-1">
-          {#if owner}
-            <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
-          {:else if ownerQuery.isPending}
-            <LoadingDots class="h-5 w-28" />
-          {:else}
-            <span class="text-muted">{m('common.unknown')}</span>
-          {/if}
-        </dd>
-      </div>
-    </dl>
+    <DetailList layout="stacked">
+      <DetailItem label={m('common.user_id')}><CopyId value={bot.id} /></DetailItem>
+      <DetailItem label={m('settings.bots.owner')}>
+        {#if owner}
+          <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
+        {:else if ownerQuery.isPending}
+          <LoadingDots class="h-5 w-28" />
+        {:else}
+          <span class="text-muted">{m('common.unknown')}</span>
+        {/if}
+      </DetailItem>
+    </DetailList>
   </Panel>
 
   {#if detail.canEditIdentity}

@@ -108,7 +108,9 @@ export const AdminRoomLayoutService = {
     },
     /**
      * Moves a channel room to another room group. Requires room.manage in both
-     * source and destination groups.
+     * source and destination groups. A conversation, a private room without a
+     * group, has no source group: moving it requires room.manage in the room and
+     * in the destination group (ADR-134).
      *
      * @generated from rpc chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup
      */

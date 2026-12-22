@@ -93,12 +93,10 @@ surface-specific sizing and menu semantics.
 
   async function handleCopyTargetLink() {
     if (!linkUrl) return;
-    try {
-      await navigator.clipboard.writeText(linkUrl);
-      toast.success(m('room.message.actions.link_copied'));
-    } catch {
-      toast.error(m('room.message.actions.copy_link_failed'));
-    }
+    await copyToClipboard(linkUrl, {
+      success: m('room.message.actions.link_copied'),
+      failure: m('room.message.actions.copy_link_failed')
+    });
     onClose();
   }
 

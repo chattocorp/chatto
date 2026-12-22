@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomReference } from '$lib/render/roomWording';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import type { RoomIconInput } from '$lib/render/roomIcon';
@@ -92,10 +93,16 @@
     <div class="min-w-0 flex-1">
       <AccountName name={displayName} identity={user} class="font-medium text-text" />
       <div class="truncate text-sm text-muted">
-        {#if room?.format === RoomFormat.CALL}
-          <RoomName name={room.name} format={room.format} truncate />
+        {#if room?.format === RoomFormat.CALL || room?.isPrivate}
+          <RoomName
+            name={room.name || m('common.group_conversation')}
+            format={room.format}
+            isPrivate={room.isPrivate}
+            isConversation={room.isConversation}
+            truncate
+          />
         {:else}
-          {room ? `#${room.name}` : roomId}
+          {room ? roomReference(room.name, room.isConversation) : roomId}
         {/if}
       </div>
     </div>

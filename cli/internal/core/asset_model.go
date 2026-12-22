@@ -322,7 +322,10 @@ func (s *AssetModel) UnmanifestedVideoAttachments() []VideoProcessingRequest {
 			continue
 		}
 		contentType := asset.GetContentType()
-		if !strings.HasPrefix(contentType, "video/") && contentType != "image/gif" {
+		// Images share their MIME type with still files. Only recover a conversion
+		// requested at upload or already started by an earlier server.
+		animation := AnimationContentType(contentType) && (declared.GetNeedsVideoProcessing() || (manifest != nil && manifest.Started != nil))
+		if !strings.HasPrefix(contentType, "video/") && !animation {
 			continue
 		}
 		out = append(out, VideoProcessingRequest{

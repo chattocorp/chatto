@@ -52,8 +52,7 @@
       "username_min": "Musi zawierać co najmniej 2 znaki",
       "username_max": "Musi mieć maksymalnie {max} znaki",
       "username_charset": "Tylko litery, cyfry, kropki, myślniki, podkreślenia",
-      "username_end_alphanumeric": "Musi kończyć się literą lub cyfrą",
-      "username_no_consecutive_periods": "Niedozwolone są następujące po sobie kropki",
+      "username_format": "Zacznij i zakończ literą lub cyfrą. Oddziel grupy pojedynczą kropką, podkreśleniem lub łącznikiem.",
       "passwords_match": "Hasła nie pasują",
       "fix_errors": "Popraw powyższe błędy"
     },
@@ -72,6 +71,12 @@
     "clear": "Wyczyść",
     "unknown": "Nieznane",
     "deleted_user": "[usunięty użytkownik]",
+    "group_conversation": "Rozmowa grupowa",
+    "members_and_others_count": {
+      "one": "{names} i jeszcze {count} osoba",
+      "few": "{names} i jeszcze {count} osoby",
+      "other": "{names} i jeszcze {count} osób"
+    },
     "got_it": "Rozumiem",
     "saved": "Zapisano!",
     "rooms": "Pokoje",

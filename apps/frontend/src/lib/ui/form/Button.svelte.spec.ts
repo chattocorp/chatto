@@ -5,6 +5,18 @@ import { testSnippet } from '$lib/test-utils';
 import Button from './Button.svelte';
 
 describe('Button', () => {
+  it('announces a menu only when the button is a menu trigger', async () => {
+    const view = render(Button, { children: testSnippet('<span>Choose</span>') });
+    const button = view.getByRole('button', { name: 'Choose' });
+    await expect.element(button).not.toHaveAttribute('aria-haspopup');
+    await expect.element(button).not.toHaveAttribute('aria-expanded');
+    await view.rerender({ menuExpanded: false });
+    await expect.element(button).toHaveAttribute('aria-haspopup', 'menu');
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    await view.rerender({ menuExpanded: true });
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('renders small primary buttons at 32px instead of the default 40px height', async () => {
     const view = render(Button, {
       props: { size: 'sm', children: testSnippet('<span>Dismiss</span>') }

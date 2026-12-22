@@ -165,7 +165,7 @@ func (c *ChattoCore) SeedData(ctx context.Context, o SeedOptions) (*SeedResult, 
 		}
 	}
 	for i := 0; i < o.Rooms; i++ {
-		room, err := c.createSeedRoom(ctx, seedName(faker.Hobby()), faker.Sentence())
+		room, err := c.createSeedRoom(ctx, "", seedName(faker.Hobby()), faker.Sentence())
 		if err != nil {
 			return result, fmt.Errorf("seed room %d: %w", i+1, err)
 		}
@@ -276,11 +276,15 @@ func seedNameCandidate(base string, attempt int) string {
 }
 
 func (c *ChattoCore) createSeedUser(ctx context.Context, base, displayName string) (*readmodel.User, error) {
+	base = strings.TrimRight(base[:min(len(base), c.LoginLengthLimit())], LoginSeparators)
+	if len(base) < MinLoginLength {
+		base = "chat"[:min(len("chat"), c.LoginLengthLimit())]
+	}
 	for attempt := range 10000 {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		login := c.loginCandidate(base[:min(len(base), c.LoginLengthLimit())], attempt+1)
+		login := c.loginCandidate(base, attempt+1)
 		if login == "" {
 			break
 		}
@@ -292,12 +296,12 @@ func (c *ChattoCore) createSeedUser(ctx context.Context, base, displayName strin
 	return nil, fmt.Errorf("could not allocate a unique permitted synthetic login")
 }
 
-func (c *ChattoCore) createSeedRoom(ctx context.Context, base, description string) (*readmodel.Room, error) {
+func (c *ChattoCore) createSeedRoom(ctx context.Context, groupID, base, description string) (*readmodel.Room, error) {
 	for attempt := range 10000 {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", seedNameCandidate(base, attempt), description)
+		room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, groupID, seedNameCandidate(base, attempt), description)
 		if !errors.Is(err, ErrRoomNameExists) {
 			return room, err
 		}

@@ -154,6 +154,10 @@ const (
 	timelineUserLeftRoom
 	timelineCallStarted
 	timelineCallEnded
+	// Hydration verifies the original EVT subject and actor before the
+	// public mapper turns standalone removals into ordinary leave events.
+	timelineRoomMemberRemoved
+	timelineRoomInvitationCreated
 )
 
 func timelineKind(eventType string) timelineEventKind {
@@ -174,8 +178,12 @@ func timelineKind(eventType string) timelineEventKind {
 		return timelineRoomThreadingModeChanged
 	case evtstream.EventUserJoinedRoom:
 		return timelineUserJoinedRoom
+	case evtstream.EventRoomInvitationCreated:
+		return timelineRoomInvitationCreated
 	case evtstream.EventUserLeftRoom:
 		return timelineUserLeftRoom
+	case evtstream.EventRoomMemberRemoved:
+		return timelineRoomMemberRemoved
 	case evtstream.EventCallStarted:
 		return timelineCallStarted
 	case evtstream.EventCallEnded:
@@ -203,8 +211,12 @@ func (k timelineEventKind) eventType() string {
 		return evtstream.EventRoomThreadingModeChanged
 	case timelineUserJoinedRoom:
 		return evtstream.EventUserJoinedRoom
+	case timelineRoomInvitationCreated:
+		return evtstream.EventRoomInvitationCreated
 	case timelineUserLeftRoom:
 		return evtstream.EventUserLeftRoom
+	case timelineRoomMemberRemoved:
+		return evtstream.EventRoomMemberRemoved
 	case timelineCallStarted:
 		return evtstream.EventCallStarted
 	case timelineCallEnded:
@@ -923,6 +935,19 @@ func (p *RoomTimelineProjection) Get(eventID string) (*TimelineEntry, bool) {
 	return entry, ok
 }
 
+// lastServerPostID is an internal cutoff. The post can be in a private room.
+// Never expose its ID or timestamp in the read response or a live event.
+func (p *RoomTimelineProjection) lastServerPostID() string {
+	p.RLock()
+	defer p.RUnlock()
+	for _, row := range slices.Backward(p.entries) {
+		if row.bodyIndex != 0 {
+			return p.eventIDs.Resolve(row.event)
+		}
+	}
+	return ""
+}
+
 // LastRoomMessageEntry returns the newest non-hidden ordinary post in a room,
 // including thread replies that are intentionally absent from byRoom.
 // Historical imports do not count as new room activity.
@@ -949,28 +974,30 @@ func (p *RoomTimelineProjection) LastRoomMessageEntry(roomID string) (*TimelineE
 // LastPostedMessageTimes returns the creation times of the latest ordinary
 // message and root message in commit order. It reads retained posting facts:
 // edits, retractions, and hidden echoes do not change activity. Historical
-// imports are excluded. A non-nil visible predicate limits both times to
+// imports and threads that started at or before the membership cutoff are
+// excluded. A non-nil visible predicate limits both times to
 // readable threads. It runs under the timeline read lock and must not acquire
 // another projection lock or call back into this projection. Zero means no
 // qualifying post.
-func (p *RoomTimelineProjection) LastPostedMessageTimes(roomID string, visible func(*TimelineEntry) bool) (lastMessage, lastRoot time.Time) {
+func (p *RoomTimelineProjection) LastPostedMessageTimes(roomID string, cutoff uint64, visible func(*TimelineEntry) bool) (time.Time, time.Time) {
 	p.RLock()
 	defer p.RUnlock()
-	for _, index := range slices.Backward(p.messagePostsByRoom[roomID]) {
-		entry := p.entryAtLocked(int(index))
-		if !entry.HistoricalImport && (visible == nil || visible(entry)) {
-			lastMessage = entry.CreatedAt
-			break
+	latest := func(indexes []uint32) time.Time {
+		for _, index := range slices.Backward(indexes) {
+			entry := p.entryAtLocked(int(index))
+			if cutoff != 0 && entry.StreamSeq <= cutoff {
+				break
+			}
+			if !entry.IsMessagePost() || entry.HistoricalImport || !p.historyVisibleLocked(entry, cutoff) {
+				continue
+			}
+			if visible == nil || visible(entry) {
+				return entry.CreatedAt
+			}
 		}
+		return time.Time{}
 	}
-	for _, index := range slices.Backward(p.byRoom[roomID]) {
-		entry := p.entryAtLocked(int(index))
-		if entry.IsMessagePost() && !entry.HistoricalImport && (visible == nil || visible(entry)) {
-			lastRoot = entry.CreatedAt
-			break
-		}
-	}
-	return
+	return latest(p.messagePostsByRoom[roomID]), latest(p.byRoom[roomID])
 }
 
 // LatestRootPostAt returns the latest committed non-echo root message time for
@@ -1531,9 +1558,21 @@ func (p *RoomTimelineProjection) LastVisibleRoomEntry(
 	afterStreamSeq uint64,
 	visible func(*TimelineEntry) bool,
 ) (*TimelineEntry, bool) {
+	return p.lastVisibleRoomEntryThrough(roomID, afterStreamSeq, 0, visible)
+}
+
+// lastVisibleRoomEntryThrough limits the search to (after, through]. Zero
+// means no upper bound. Seek past newer messages before checking visibility.
+func (p *RoomTimelineProjection) lastVisibleRoomEntryThrough(roomID string, after, through uint64, visible func(*TimelineEntry) bool) (*TimelineEntry, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	entryIndexes := p.entriesAfterLocked(roomID, afterStreamSeq)
+	entryIndexes := p.entriesAfterLocked(roomID, after)
+	if through != 0 {
+		end := sort.Search(len(entryIndexes), func(i int) bool {
+			return p.entries[entryIndexes[i]].streamSeq > through
+		})
+		entryIndexes = entryIndexes[:end]
+	}
 	for _, entryIndex := range slices.Backward(entryIndexes) {
 		e := p.entryAtLocked(int(entryIndex))
 		if e == nil {

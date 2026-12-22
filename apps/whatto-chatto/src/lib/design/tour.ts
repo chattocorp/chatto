@@ -98,14 +98,14 @@ export const DESIGN_SECTIONS: DesignSection[] = [
     demo: 'status',
     icon: 'icon-[lucide--bell-dot]',
     title: 'Small signals',
-    lede: 'Small parts tell the user what the state is: a chip, a badge, a bar, a notice.',
+    lede: 'Small parts tell the user what the state is: a label, a badge, a bar, a notice.',
     rules: [
-      'A `ToggleChip` is a label that the user can switch on and off.',
+      'A `Pill` is a short label for a status or a category. It is not a control.',
       'A `Hint` is a notice in its context. A plain `Hint` is a short note below a form or an action. A panel is not an alert.',
       '`LoadingDots` shows that content loads. Chatto does not draw rows in the shape of the content that will come.'
     ],
     sources: [
-      'apps/frontend/src/lib/ui/ToggleChip.svelte',
+      'apps/frontend/src/lib/ui/Pill.svelte',
       'apps/frontend/src/lib/ui/Hint.svelte',
       'apps/frontend/src/lib/ui/NotificationBadge.svelte',
       'apps/frontend/src/lib/ui/ProgressBar.svelte',

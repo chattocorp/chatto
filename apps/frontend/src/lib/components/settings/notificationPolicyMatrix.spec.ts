@@ -103,4 +103,27 @@ describe('notificationPolicyColumns', () => {
       });
     }
   );
+
+  it('gives a conversation the direct-message row and calls without invitations', () => {
+    const withConversation = [
+      ...rooms,
+      {
+        id: 'c1',
+        name: 'Weekend trip',
+        viewerIsMember: true,
+        type: RoomKind.CHANNEL,
+        isPrivate: true,
+        isConversation: true
+      }
+    ] as Parameters<typeof notificationPolicyColumns>[2];
+    const conversation = notificationPolicyColumns('Server', groups, withConversation, '').find(
+      (column) => column.key === 'room:c1'
+    )!;
+
+    expect(notificationPolicyCellApplicable('directMessages', conversation)).toBe(true);
+    expect(notificationPolicyCellApplicable('roomMessages', conversation)).toBe(false);
+    expect(notificationPolicyCellApplicable('directCalls', conversation)).toBe(false);
+    expect(notificationPolicyCellApplicable('roomCalls', conversation)).toBe(true);
+    expect(notificationPolicyCellApplicable('roomInvitations', conversation)).toBe(false);
+  });
 });

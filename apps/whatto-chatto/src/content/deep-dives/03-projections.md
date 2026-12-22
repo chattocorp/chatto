@@ -10,7 +10,7 @@ A projection is state that Chatto computes from the log. It reads the facts in o
 
 ## From facts to state
 
-Take the members of a room. The projection starts empty. It reads a `user_joined` fact and adds the user. It reads a `user_left` fact and removes the user. After the last fact, it holds the current member list.
+Take the members of a room. The projection starts empty. It reads a `user_joined` fact and adds the user. A `user_left` fact removes the user who left. When one member removes another, the projection removes the person named in the payload. The actor is the person who performed the action. After the last fact, it holds the current member list.
 
 Most projections are Go data structures in the memory of the process. Each Chatto process builds and owns its own projections (ADR-033). No process shares them with another.
 
@@ -32,7 +32,7 @@ The important part is the apply barrier. For each event, the projector takes an 
 
 Thus all components always show the same position in the log. A reader never sees a new message in a room that does not exist yet in the room directory.
 
-Some state stays outside the Server Content View and has its own projector, for example authentication data, invitations, and notifications. The reasons are privacy or a different lifecycle (ADR-089).
+Some state stays outside the Server Content View and has its own projector, for example authentication data, invitations, and notifications. The reasons are privacy or a different lifecycle (ADR-089). The room timeline only indexes the fact that created an invitation, so room history can show who invited whom (FDR-051).
 
 ## How a writer sees its own write
 

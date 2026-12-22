@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "ルームへの参加ではメッセージの権限は付与されません。",
-        "join": "アカウントを #{room} に追加",
-        "leave": "アカウントを #{room} から削除",
+        "join": "アカウントを {room} に追加",
+        "leave": "アカウントを {room} から削除",
         "unavailable": "このメンバーシップは変更できません。",
         "universal_joined": "#{room} はユニバーサルルームです。room.join によりこのアカウントは自動的に追加されます。",
         "universal_not_joined": "#{room} はユニバーサルルームです。このアカウントを自動的に追加するには room.join を許可してください。",
         "universal_help": "ユニバーサルルームでは room.join がメンバーシップを決めます。アカウントを外すには、付与されている場所で room.join を解除するか、そのルームでアカウントを停止してください。",
         "confirm_immediate": "確認すると、このメンバーシップの変更がすぐに適用されます。設定済みの権限は変更されません。"
       },
-      "loading": "権限を読み込み中...",
       "no_data": "利用可能なデータがありません。",
       "no_roles": "このスコープに適用できるロールはありません。",
       "permission": "許可",
-      "state": "状態",
-      "decided_by": "決定者",
       "granted": "許可されました",
       "denied": "拒否されました",
       "no_decision": "決定なし",
-      "no_role_decided": "役割が決まっていません",
-      "hide_trace": "トレースを非表示にする",
-      "show_trace": "トレースを表示",
-      "trace_one": "解決トレース (1 エントリ)",
-      "trace_many": "解決トレース ({count} エントリ)",
       "allow": "許可します",
       "deny": "拒否",
-      "winning_decision": "(優勝決定)",
       "included_by": "{permission} に含まれる",
       "level_server": "サーバー",
       "level_group": "グループ",
       "level_room": "部屋",
       "level_dm": "DM",
-      "empty_category": "このカテゴリには権限がありません",
       "filter_label": "権限を絞り込む",
       "filter_placeholder": "権限を絞り込む...",
       "no_filter_matches": "このフィルターに一致する権限はありません。",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "サーバー権限",
-          "description": "サーバーレベルの機能は互換性のために従来のカテゴリキーの下に保持されます"
-        },
-        "room": {
-          "title": "ルーム権限",
-          "description": "サーバーのデフォルトでは、ルームの検出と参加、およびルームの作成が行われます。ローカル制限のために部屋/グループの拒否を追加する"
-        },
-        "message": {
-          "title": "メッセージ権限",
-          "description": "サーバーのデフォルトは、投稿、スレッド、反応、エコー、メッセージ管理です。ルーム/グループがローカル例外を作成することを拒否する"
-        },
-        "member": {
-          "title": "メンバー権限",
-          "description": "サーバーメンバーを招待および削除できるユーザーを制御します"
-        },
-        "role": {
-          "title": "ロール権限",
-          "description": "ロールの編集、ロールの割り当て、権限プリセットの管理を行えるユーザーを制御します"
-        },
-        "admin": {
-          "title": "管理者権限",
-          "description": "サーバー全体の管理ビューと診断へのアクセスを制御します"
-        },
-        "dm": {
-          "title": "DMの権限",
-          "description": "ダイレクト メッセージング エントリ ポイントへのアクセスを制御する"
-        },
-        "user": {
-          "title": "ユーザー権限",
-          "description": "ユーザーアカウントとユーザーごとの権限操作を制御します"
+          "title": "サーバー権限"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "通話でマイクの音声を送信できます。この権限がなくても聞くことはできます。",
       "call_camera": "通話でカメラの映像を送信できます。",
       "call_screenshare": "通話で画面、ウィンドウ、タブ、またはアプリケーションを音声付きで共有できます。マイクの音声は含まれません。マイクには call.voice が必要です。",
-      "room_invite": "参加しているルームにサーバーメンバーを招待します."
+      "room_invite": "参加中のルームに他の人を招待したり、会話に追加したりできます。"
     }
   }
 }

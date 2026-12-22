@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Die Raummitgliedschaft erteilt keine Nachrichtenberechtigungen.",
-        "join": "Account zu #{room} hinzufügen",
-        "leave": "Account aus #{room} entfernen",
+        "join": "Account zu {room} hinzufügen",
+        "leave": "Account aus {room} entfernen",
         "unavailable": "Du kannst diese Mitgliedschaft nicht ändern.",
         "universal_joined": "#{room} ist universell. room.join fügt dieses Konto automatisch hinzu.",
         "universal_not_joined": "#{room} ist universell. Erlaube room.join, um dieses Konto automatisch hinzuzufügen.",
         "universal_help": "In einem universellen Raum steuert room.join die Mitgliedschaft. Um ein Konto zu entfernen, entferne room.join dort, wo es gewährt ist, oder sperre das Konto in diesem Raum.",
         "confirm_immediate": "Bestätige, um diese Mitgliedschaft sofort zu ändern. Die konfigurierten Berechtigungen bleiben unverändert."
       },
-      "loading": "Berechtigungen werden geladen...",
       "no_data": "Keine Daten verfügbar.",
       "no_roles": "Keine Rollen für diesen Bereich anwendbar.",
       "permission": "Berechtigung",
-      "state": "Status",
-      "decided_by": "Entschieden durch",
       "granted": "Erlaubt",
       "denied": "Verweigert",
       "no_decision": "Keine Entscheidung",
-      "no_role_decided": "Keine Rolle hat entschieden",
-      "hide_trace": "Nachverfolgung ausblenden",
-      "show_trace": "Nachverfolgung anzeigen",
-      "trace_one": "Auflösungspfad (1 Eintrag)",
-      "trace_many": "Auflösungspfad ({count} Einträge)",
       "allow": "erlauben",
       "deny": "verweigern",
-      "winning_decision": "(entscheidende Entscheidung)",
       "included_by": "Enthalten in {permission}",
       "level_server": "Server",
       "level_group": "Gruppe",
       "level_room": "Raum",
       "level_dm": "DM",
-      "empty_category": "Keine Berechtigungen in dieser Kategorie",
       "filter_label": "Berechtigungen filtern",
       "filter_placeholder": "Berechtigungen filtern...",
       "no_filter_matches": "Keine Berechtigungen entsprechen diesem Filter.",
@@ -74,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Serverberechtigungen",
-          "description": "Serverweite Fähigkeiten, die aus Kompatibilitätsgründen unter dem alten Kategorieschlüssel geführt werden"
-        },
-        "room": {
-          "title": "Raumberechtigungen",
-          "description": "Servervorgaben für Raumsuche, Beitritt und Raumerstellung. Verweigerungen auf Raum- oder Gruppenebene setzen lokale Einschränkungen"
-        },
-        "message": {
-          "title": "Nachrichtenberechtigungen",
-          "description": "Servervorgaben für Schreiben, Threads, Reaktionen, Echo und Nachrichtenmoderation. Verweigerungen auf Raum- oder Gruppenebene setzen lokale Ausnahmen"
-        },
-        "member": {
-          "title": "Mitgliederberechtigungen",
-          "description": "Steuert, wer Servermitglieder einladen und entfernen kann"
-        },
-        "role": {
-          "title": "Rollenberechtigungen",
-          "description": "Steuert, wer Rollen bearbeiten, Rollen zuweisen und Berechtigungsvorlagen verwalten kann"
-        },
-        "admin": {
-          "title": "Adminberechtigungen",
-          "description": "Steuert den Zugriff auf serverweite Administrationsansichten und Diagnose"
-        },
-        "dm": {
-          "title": "DM-Berechtigungen",
-          "description": "Steuert den Zugriff auf Direktnachrichten-Einstiegspunkte"
-        },
-        "user": {
-          "title": "Benutzerberechtigungen",
-          "description": "Steuert Benutzerkonto- und benutzerbezogene Berechtigungsvorgänge"
+          "title": "Serverberechtigungen"
         }
       },
       "cell": {
@@ -184,7 +145,7 @@
       "call_voice": "Erlaubt einem Konto, in Anrufen Mikrofonaudio zu senden. Ohne sie kann das Konto trotzdem zuhören.",
       "call_camera": "Erlaubt einem Konto, in Anrufen Kameravideo zu senden.",
       "call_screenshare": "Erlaubt einem Konto, in Anrufen einen Bildschirm, ein Fenster, einen Tab oder eine Anwendung samt Audio zu teilen. Mikrofonaudio erlaubt sie nicht; dafür ist call.voice nötig.",
-      "room_invite": "Servermitglieder in Räume einladen, denen du beigetreten bist."
+      "room_invite": "Personen in deine Räume einladen oder zu deinen Konversationen hinzufügen."
     }
   }
 }
