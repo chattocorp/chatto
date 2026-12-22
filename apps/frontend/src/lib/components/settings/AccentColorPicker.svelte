@@ -36,7 +36,7 @@ The owner applies and saves changes. Samples retain their own palette colours.
         />
         <span
           class={[
-            'shimmer-hover relative flex h-20 hover-lift items-end justify-end overflow-hidden rounded-lg accent-swatch p-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-text motion-reduce:before:animate-none',
+            'shimmer-hover relative flex h-20 hover-lift items-end justify-end overflow-hidden rounded-lg bg-(--accent-strong) p-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-text motion-reduce:before:animate-none',
             value === color && 'ring-2 ring-text ring-offset-2 ring-offset-background'
           ]}
           aria-hidden="true"

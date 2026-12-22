@@ -11,7 +11,7 @@
       docs: {
         description: {
           component:
-            'Shared server cards for the Server Directory and Neighbors admin. The Inset Frame surrounds a recessed banner and optional status footer; identity, description, and actions sit on the raised surface.'
+            'Shared server cards for the Server Directory and Neighbors admin. The Inset Frame surrounds an inset banner and optional status footer; identity, description, and actions sit on the outer surface.'
         }
       }
     }

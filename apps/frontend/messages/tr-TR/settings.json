@@ -310,13 +310,6 @@
         "softer": "daha yumuşak kontrast",
         "current": "mevcut kontrast",
         "stronger": "daha güçlü kontrast"
-      },
-      "depth": {
-        "title": "Arayüz stili",
-        "label": "Derinlik",
-        "flat": "Düz",
-        "three_d": "Biraz 3D",
-        "very_3d": "Belirgin 3D"
       }
     },
     "notifications": {

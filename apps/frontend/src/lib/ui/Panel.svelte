@@ -40,10 +40,7 @@ their frames.
 
 <div
   data-panel
-  class={[
-    'overflow-hidden panel-shell panel-shell-raised',
-    fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'shrink-0'
-  ]}
+  class={['overflow-hidden panel-shell', fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'shrink-0']}
 >
   {#if title}
     <div

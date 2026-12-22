@@ -26,7 +26,7 @@
  * geometry for forms, tables, and dense lists.
  */
 @utility panel-shell {
-  @apply rounded-lg border border-border floating-frame;
+  @apply rounded-lg border border-border bg-surface;
 
   /* The title is part of this continuous frame, not a separate solid band. */
   & > .panel-header {
@@ -35,15 +35,11 @@
   }
 }
 
-@utility panel-shell-raised {
-  @apply shadow-sm;
-}
-
 /* Page sections are flat below 768px, for both mouse and touch input.
  * PaneContent keeps one gutter for free-standing controls. Panel sections
  * extend across that gutter, then give their titles and padded content the
  * same inset. Only Panel's own frame changes; controls and standalone panels
- * retain their borders and depth. Native dialogs form a separate surface,
+ * retain their borders. Native dialogs form a separate surface,
  * even when their DOM remains inside the page. */
 @utility pane-content {
   @variant max-md {
@@ -52,7 +48,6 @@
       border-radius: 0;
       border-width: 0 0 1px;
       background: none;
-      box-shadow: none;
 
       & > .panel-header {
         @apply flex-row flex-wrap items-center justify-between px-4;
@@ -67,7 +62,6 @@
         border-radius: 0;
         background: none;
         outline: none;
-        box-shadow: none;
       }
 
       & > [data-panel-frame] > .panel-inset:not(.panel-inset-flush) {

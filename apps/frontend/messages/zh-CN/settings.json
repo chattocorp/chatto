@@ -310,13 +310,6 @@
         "softer": "较柔和的对比度",
         "current": "当前对比度",
         "stronger": "更强的对比度"
-      },
-      "depth": {
-        "title": "界面风格",
-        "label": "深度",
-        "flat": "平面",
-        "three_d": "有点 3D",
-        "very_3d": "强烈 3D"
       }
     },
     "notifications": {

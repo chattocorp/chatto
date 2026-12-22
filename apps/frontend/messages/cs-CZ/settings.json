@@ -310,13 +310,6 @@
         "softer": "jemnější kontrast",
         "current": "současný kontrast",
         "stronger": "výraznější kontrast"
-      },
-      "depth": {
-        "title": "Styl rozhraní",
-        "label": "Hloubka",
-        "flat": "Plochý",
-        "three_d": "Trochu 3D",
-        "very_3d": "Výrazné 3D"
       }
     },
     "notifications": {

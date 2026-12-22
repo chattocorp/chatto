@@ -4,8 +4,8 @@
 Standard labeled range control for settings. Owns the value readout, optional
 icon, disabled state, and field spacing.
 
-The field has no background of its own. A slim recessed rail, a lit fill, and
-a round raised grip use the shared control primitives. The transparent native
+The field has no background of its own. A slim rail, a fill, and
+a round grip use the shared control primitives. The transparent native
 range input covers a 44px-high travel area. Its thumb has the grip's width, so
 pointer positions match the drawn grip while keyboard behaviour stays native.
 -->

@@ -56,12 +56,8 @@
   let anchor = $state<DOMRect | null>(null);
 </script>
 
-{#snippet comparison(strength: number, width: number)}
-  <div
-    class="flex flex-wrap items-start gap-6 p-6"
-    style:--depth-strength={strength}
-    style:--depth-width={width}
-  >
+<Story name="Shared treatment" asChild play={compareFrames}>
+  <div class="flex flex-wrap items-start gap-6 p-6">
     <section class="min-h-60 w-64">
       <p class="mb-3 text-sm font-medium">Context menu</p>
       <button
@@ -116,8 +112,4 @@
       </PaletteFrame>
     </section>
   </div>
-{/snippet}
-
-<Story name="Shared treatment" asChild play={compareFrames}>{@render comparison(0.75, 1)}</Story>
-<Story name="Flat" asChild play={compareFrames}>{@render comparison(0, 1)}</Story>
-<Story name="Strong depth" asChild play={compareFrames}>{@render comparison(1.75, 1.5)}</Story>
+</Story>

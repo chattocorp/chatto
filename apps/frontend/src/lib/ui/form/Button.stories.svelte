@@ -8,8 +8,8 @@
 Use Button for committed actions, form submits, destructive commands, and link-styled calls to
 action. Keep modal footer actions visible and horizontal, using secondary for cancel and the
 strongest applicable tone for the action. Labelled buttons share the rounded-xl radius
-of chat input surfaces; icon-only buttons keep rounded-md corners. Filled buttons have a
-quiet shell lighting without a cast shadow. Ghost buttons stay flat; disabled buttons lose the raised finish.
+of chat input surfaces; icon-only buttons keep rounded-md corners. Buttons are flat:
+the fill alone sets the emphasis, without gradients or shadows.
 For a button that opens a menu, set menuExpanded to the menu’s open state.
 Press a button with touch to see opacity feedback and a 1 px push down and right.
 Mouse and pen input do not trigger these effects.
@@ -80,7 +80,7 @@ Disabled and loading buttons keep their existing opacity while pressed.
     docs: {
       description: {
         story:
-          'Filled buttons share the soft rim and lighting of the composer. Fill changes give press feedback. Secondary buttons keep a quiet surface fill; ghost buttons stay flat and use an action tint on hover.'
+          'Fill changes give press feedback. Secondary buttons keep a quiet surface fill; ghost buttons have no fill and use an action tint on hover.'
       }
     }
   }}
@@ -92,40 +92,31 @@ Disabled and loading buttons keep their existing opacity while pressed.
   </div>
 </Story>
 
-<Story name="Shared quiet depth" asChild>
-  <div class="flex flex-col gap-6">
-    {#each [{ label: 'Flat', strength: 0, width: 1 }, { label: 'Kinda 3D', strength: 0.75, width: 1 }, { label: 'Very 3D', strength: 1.75, width: 1.5 }] as mode (mode.label)}
-      <section
-        class="flex flex-col gap-3"
-        style:--depth-strength={mode.strength}
-        style:--depth-width={mode.width}
-      >
-        <h2 class="font-semibold">{mode.label}</h2>
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex chat-input-surface items-center px-4 text-muted">Composer surface</div>
-          <button type="button" class="shell-action">Start call</button>
-          <Button variant="secondary">Cancel</Button>
-          <Button>Current Server</Button>
-          <Button variant="danger">All Servers</Button>
-        </div>
-        <div class="flex flex-wrap items-end gap-3">
-          <Select
-            id={`quiet-depth-${mode.strength}`}
-            label="Visibility"
-            value="public"
-            options={[
-              { value: 'public', label: 'Public' },
-              { value: 'private', label: 'Private' }
-            ]}
-          />
-          <Button variant="ghost">Save draft</Button>
-          <Button href="#">Button link</Button>
-          <Button disabled>Disabled</Button>
-          <Button loading loadingText="Saving…">Save</Button>
-          <Button href="#" disabled>Disabled link</Button>
-        </div>
-      </section>
-    {/each}
+<Story name="With shell surfaces and fields" asChild>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex chat-input-surface items-center px-4 text-muted">Composer surface</div>
+      <button type="button" class="shell-action">Start call</button>
+      <Button variant="secondary">Cancel</Button>
+      <Button>Current Server</Button>
+      <Button variant="danger">All Servers</Button>
+    </div>
+    <div class="flex flex-wrap items-end gap-3">
+      <Select
+        id="button-visibility"
+        label="Visibility"
+        value="public"
+        options={[
+          { value: 'public', label: 'Public' },
+          { value: 'private', label: 'Private' }
+        ]}
+      />
+      <Button variant="ghost">Save draft</Button>
+      <Button href="#">Button link</Button>
+      <Button disabled>Disabled</Button>
+      <Button loading loadingText="Saving…">Save</Button>
+      <Button href="#" disabled>Disabled link</Button>
+    </div>
   </div>
 </Story>
 

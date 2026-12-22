@@ -28,7 +28,8 @@ export const DESIGN_SECTIONS: DesignSection[] = [
       'A nested element goes up one level at most. `background` contains `surface`, `surface` contains `surface-emphasized`, and `surface-emphasized` contains `surface-strong`.',
       'If one level does not separate two areas sufficiently, add a border or change the composition. Do not skip a level.',
       'The light theme and the dark theme are not mirror images. In the light theme, `surface` is a tinted grey for the parts that stay on the screen. In the dark theme, each level is lighter than the level below it.',
-      'In the light theme, white is for form fields.'
+      'In the light theme, white is for form fields.',
+      'Surfaces are flat. Feature code does not add decorative gradients, bevels, or inner shadows. An outer shadow is only for a surface that floats, such as a menu.'
     ],
     sources: ['apps/frontend/src/styles/themes.css', 'apps/frontend/src/styles/tokens.css']
   },
@@ -45,19 +46,6 @@ export const DESIGN_SECTIONS: DesignSection[] = [
       'A `Pill` is the label for a status or a scope. It replaces each one-off coloured badge.'
     ],
     sources: ['apps/frontend/src/lib/ui/Pill.svelte', 'apps/frontend/src/styles/themes.css']
-  },
-  {
-    id: 'depth',
-    demo: 'depth',
-    icon: 'icon-[lucide--box]',
-    title: 'Depth is a setting',
-    lede: 'Raised controls have a faint highlight at the top and a soft rim. Empty indicators look recessed. The user decides how much.',
-    rules: [
-      'The Depth setting goes from 0 to 100. At 0 the app is flat, 50 is the default, and 100 is very 3D. Move the slider above.',
-      'Feature code does not add its own gradient or shadow. It uses the shared depth utilities, such as `control-raised` and `surface-lowered`.',
-      'Buttons have no cast shadow. A pressed button changes its fill. A ghost button stays flat, and a disabled control has no depth.'
-    ],
-    sources: ['apps/frontend/src/styles/controls.css', 'apps/frontend/src/styles/themes.css']
   },
   {
     id: 'actions',

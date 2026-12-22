@@ -195,11 +195,7 @@ for (const [consumer, primitive] of Object.entries(insetConsumers)) {
   if (!applied.includes(primitive)) {
     failures.push(`src/app.css: ${consumer} must compose ${primitive}`);
   }
-  if (
-    applied.some((token) =>
-      /^(?:rounded(?:-|$)|border(?:-|$)|bg-|floating-(?:frame|inset)$)/.test(token)
-    )
-  ) {
+  if (applied.some((token) => /^(?:rounded(?:-|$)|border(?:-|$)|bg-)/.test(token))) {
     failures.push(`src/app.css: ${consumer} must inherit its surface recipe from ${primitive}`);
   }
 }

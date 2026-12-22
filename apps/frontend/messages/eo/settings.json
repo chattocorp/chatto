@@ -310,13 +310,6 @@
         "softer": "pli milda kontrasto",
         "current": "nuna kontrasto",
         "stronger": "pli forta kontrasto"
-      },
-      "depth": {
-        "title": "Interfaca stilo",
-        "label": "Profundo",
-        "flat": "Plata",
-        "three_d": "Iom 3D",
-        "very_3d": "Tre 3D"
       }
     },
     "notifications": {

@@ -310,13 +310,6 @@
         "softer": "łagodniejszy kontrast",
         "current": "obecny kontrast",
         "stronger": "silniejszy kontrast"
-      },
-      "depth": {
-        "title": "Styl interfejsu",
-        "label": "Głębia",
-        "flat": "Płaski",
-        "three_d": "Trochę 3D",
-        "very_3d": "Wyraźne 3D"
       }
     },
     "notifications": {

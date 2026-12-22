@@ -47,7 +47,7 @@ card. Callers supply trusted badges and actions through explicit props.
     /** `undefined` means loading; `null` means that discovery failed. */
     profile?: ServerProfileCardProfile | null;
     badge?: string;
-    /** Optional status content in a recessed, centred footer. */
+    /** Optional status content in a centred footer. */
     footer?: Snippet;
     actions?: Snippet;
     /** Makes the whole card perform the caller's existing open or join action. */
@@ -100,7 +100,7 @@ card. Callers supply trusted badges and actions through explicit props.
 <article
   data-press-surface
   class={[
-    '@container/card relative isolate flex h-full min-w-0 flex-col overflow-hidden inset-frame text-start shadow-[var(--depth-shadow-sm)]',
+    '@container/card relative isolate flex h-full min-w-0 flex-col overflow-hidden inset-frame text-start',
     interactive && !disabled && 'shimmer-group hover-lift'
   ]}
   data-testid={testId}

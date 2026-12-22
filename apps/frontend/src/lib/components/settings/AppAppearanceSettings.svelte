@@ -4,7 +4,6 @@
   import {
     userPreferences,
     contrastAgeStep,
-    surfaceDepthStep,
     type DisplayTheme,
     type ThreadPanePresentation
   } from '$lib/state/userPreferences.svelte';
@@ -44,21 +43,6 @@
     )}`
   );
   const contrastTicks = Array.from({ length: 11 }, (_, index) => 20 + index * contrastAgeStep);
-  const depthTicks = Array.from({ length: 11 }, (_, index) => index * surfaceDepthStep);
-  const depthDisplayValue = $derived(`${userPreferences.surfaceDepth}%`);
-  // Name the former modes where the slider matches them exactly.
-  const depthName = $derived(
-    userPreferences.surfaceDepth === 0
-      ? m('settings.preferences.depth.flat')
-      : userPreferences.surfaceDepth === 50
-        ? m('settings.preferences.depth.three_d')
-        : userPreferences.surfaceDepth === 100
-          ? m('settings.preferences.depth.very_3d')
-          : undefined
-  );
-  const depthValueText = $derived(
-    depthName ? `${depthDisplayValue}, ${depthName}` : depthDisplayValue
-  );
   const themeOptions = $derived([
     {
       value: 'system',
@@ -186,42 +170,23 @@
               />
             {/if}
           </FormSection>
-          <FormSection title={m('settings.preferences.depth.title')}>
-            <div class="@container">
-              <div class="grid gap-3 @min-[36rem]:grid-cols-2">
-                <RangeField
-                  id="ui-depth"
-                  label={m('settings.preferences.depth.label')}
-                  min={0}
-                  max={100}
-                  step={surfaceDepthStep}
-                  ticks={depthTicks}
-                  value={userPreferences.surfaceDepth}
-                  displayValue={depthDisplayValue}
-                  ariaValueText={depthValueText}
-                  oninput={(event) =>
-                    (userPreferences.surfaceDepth = (
-                      event.currentTarget as HTMLInputElement
-                    ).valueAsNumber)}
-                />
-                <RangeField
-                  id="ui-contrast"
-                  label={m('settings.preferences.contrast.label')}
-                  min={20}
-                  max={40}
-                  step={contrastAgeStep}
-                  ticks={contrastTicks}
-                  value={userPreferences.contrastAge}
-                  displayValue={contrastDisplayValue}
-                  ariaValueText={contrastValueText}
-                  oninput={(event) =>
-                    (userPreferences.contrastAge = (
-                      event.currentTarget as HTMLInputElement
-                    ).valueAsNumber)}
-                />
-              </div>
-            </div>
-          </FormSection>
+          <div class="max-w-md">
+            <RangeField
+              id="ui-contrast"
+              label={m('settings.preferences.contrast.label')}
+              min={20}
+              max={40}
+              step={contrastAgeStep}
+              ticks={contrastTicks}
+              value={userPreferences.contrastAge}
+              displayValue={contrastDisplayValue}
+              ariaValueText={contrastValueText}
+              oninput={(event) =>
+                (userPreferences.contrastAge = (
+                  event.currentTarget as HTMLInputElement
+                ).valueAsNumber)}
+            />
+          </div>
         </div>
       </Panel>
 

@@ -73,7 +73,7 @@
 >
   {#if room.viewerCanJoinRoom}
     <div
-      class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center panel-shell-raised sm:p-8"
+      class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center sm:p-8"
       data-testid="room-join-preview"
     >
       <h1 class="title-page">

@@ -310,13 +310,6 @@
         "softer": "maigāks kontrasts",
         "current": "pašreizējais kontrasts",
         "stronger": "izteiktāks kontrasts"
-      },
-      "depth": {
-        "title": "Saskarnes stils",
-        "label": "Dziļums",
-        "flat": "Plakans",
-        "three_d": "Nedaudz 3D",
-        "very_3d": "Izteikts 3D"
       }
     },
     "notifications": {
