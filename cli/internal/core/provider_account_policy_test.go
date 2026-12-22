@@ -248,7 +248,7 @@ func TestManagedProviderLegacyOIDCRestrictions(t *testing.T) {
 	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "company", Type: "oidc", IssuerURL: "https://company.example", ManageUsernames: true, AllowUnlinking: new(false)}}
 	user, err := c.CreateUser(ctx, SystemActorID, "legacy-managed", "Legacy", "password123")
 	require.NoError(t, err)
-	hash := externalIdentityHash("https://company.example", "legacy-subject")
+	hash := ExternalIdentityHash("https://company.example", "legacy-subject")
 	_, err = c.appendUserEvent(ctx, user.Id, newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserOidcSubjectLinked{
 		UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{UserId: user.Id, SubjectHash: hash},
 	}}), "", nil)
