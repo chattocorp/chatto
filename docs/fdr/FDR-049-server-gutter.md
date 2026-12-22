@@ -1,7 +1,7 @@
 # FDR-049: Server Gutter
 
 **Status:** Active
-**Last reviewed:** 2026-11-13
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -30,11 +30,34 @@ frontend. The order belongs to this browser or app installation.
 - If browser storage is unavailable, users can still change the order in
   the current tab.
 - The Add Server action stays at the bottom and opens the Server Directory.
+  A locked list of preconfigured servers hides this action.
 - A Chatto server shows the gutter in its bundled frontend only when the
   operator sets `frontend.gutter.enabled` to `true`. The default is
   `false`. Without the gutter, the frontend shows only its own server, and
   `/chat/servers` redirects to `/`. The standalone frontend and the desktop
   app always show the gutter.
+- The operator of a standalone frontend can supply a list of preconfigured
+  servers. At each page load, the frontend adds each listed server that is not
+  registered. The new entry is signed out. Existing entries and sessions do
+  not change.
+- When the list is not locked, users can add servers and remove listed
+  servers. A listed server that the user removed stays removed on this device
+  until the user adds it again. If browser storage is unavailable, the removal
+  lasts until the next page load.
+- When the operator locks the list, users cannot add servers and cannot remove
+  listed servers. A listed server that the user removed before the lock
+  returns. The start page, the sign-in page, and the Server Directory address
+  open a signed-in server. When there is none, they open the first listed
+  server. The server opens at its last room, or at its Overview when no last
+  room is known (FDR-026).
+- When the list is locked, a web link to an unregistered server shows that the
+  server is not available here. This also applies to links to its Overview and
+  its rooms. A link to the server that hosts the frontend (`/chat/-`) shows the
+  same message when that host is not a Chatto server. The frontend does not
+  open a different server instead.
+- Servers that are not in the list stay visible and removable, also when the
+  list is locked. This includes servers that the operator removes from the
+  list.
 - When the gutter is off and the active server is signed out, the app header
   shows Settings and Help. It hides Notifications and the Quick Switcher.
   The sidebar toggle stays available on Help and App Preferences pages.
@@ -77,11 +100,37 @@ the bundled frontend shows no control to switch to them while the setting is
 off. Server actions, including Sign out, stay available in the Server Menu of
 the Server Sidebar header and in the settings navigation.
 
+### 5. Let the operator of a standalone frontend supply servers
+
+**Decision:** The standalone frontend image accepts a list of server origins
+and an optional lock. The frontend compares the list with the registered
+servers at each page load. It stores only explicit removals. The bundled
+frontend, Desktop, and Mobile have no such list.
+**Why:** An organization with several servers can give its users a ready list,
+without a list that synchronizes between devices (ADR-074). A comparison at
+each page load also restores entries that a different tab overwrote.
+**Tradeoff:** The browser contacts every listed server at page load, before the
+user acts. Each server receives the user's IP address, so the operator must
+tell the users.
+
+### 6. Make the lock an interface policy
+
+**Decision:** The lock removes the actions that add servers or remove listed
+servers. It does not remove or hide servers that are not in the list.
+**Why:** The frontend cannot control access, because users can select a
+different frontend. Each server controls its own access. To delete a
+registration also ends its session on the device, so that choice stays with
+the user.
+**Tradeoff:** A server that the operator removes from the list stays on each
+device until the user removes it.
+
 ## Related
 
 - **ADRs:** [ADR-074](../adr/ADR-074-keep-server-catalogue-device-local.md),
   [ADR-112](../adr/ADR-112-keep-the-server-catalogue-in-the-frontend.md)
+- **Operator reference:** [Docker assets](../../docker/README.md#standalone-frontend-preconfigured-servers)
 - **FDRs:** [FDR-023](FDR-023-authentication-and-sessions.md),
+  [FDR-026](FDR-026-last-room-memory.md),
   [FDR-031](FDR-031-client-server-compatibility-discovery.md),
   [FDR-042](FDR-042-chatto-neighbors.md)
 - **Issue:** [#2856](https://github.com/chattocorp/chatto/issues/2856)

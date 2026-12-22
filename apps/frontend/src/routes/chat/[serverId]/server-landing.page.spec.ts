@@ -1,3 +1,4 @@
+import { serverConfig } from '$lib/frontendConfig';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mocks } = vi.hoisted(() => ({
@@ -47,6 +48,15 @@ describe('server landing load', () => {
   ])('shows the handoff state for an unsaved %s', async (segment, origin) => {
     mocks.serverId = null;
     await expect(routeLoad('https://app.example/chat/' + segment)).resolves.toEqual({ origin });
+  });
+
+  it('shows the unavailable card for a missing origin when locked', async ({ onTestFinished }) => {
+    serverConfig.locked = true;
+    onTestFinished(() => {
+      serverConfig.locked = false;
+    });
+    mocks.serverId = null;
+    await expect(routeLoad()).resolves.toEqual({ origin: null });
   });
 
   it('opens login when the origin shortcut has no registration', async () => {

@@ -6,6 +6,7 @@ server. The Server Gutter icon and the Server Sidebar header open it. Pass
 gutter-only actions, such as reordering, in `ordering`.
 -->
 <script lang="ts">
+  import { canRemoveServer } from '$lib/serverCatalogue';
   import { pushState } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { Snippet } from 'svelte';
@@ -44,6 +45,7 @@ gutter-only actions, such as reordering, in `ordering`.
 
   const serverId = $derived(status.serverId);
   const serverSegment = $derived(serverIdToSegment(serverId));
+  const removable = $derived(canRemoveServer(serverId));
   const stores = $derived(status.stores);
   const host = $derived(status.host);
   const problem = $derived(status.problem?.message);
@@ -72,7 +74,7 @@ gutter-only actions, such as reordering, in `ordering`.
   }
 
   function handleRemoveServer(): void {
-    if (status.isOrigin) return;
+    if (!removable) return;
     onclose();
     pushState('', { modal: { type: 'removeServer', serverId, spaceName: status.name } });
   }
@@ -170,7 +172,7 @@ gutter-only actions, such as reordering, in `ordering`.
     {/if}
   </MenuSection>
   {@render ordering?.()}
-  {#if status.recoveryNeeded || status.signInRequired || stores.isAuthenticated || !status.isOrigin}
+  {#if status.recoveryNeeded || status.signInRequired || stores.isAuthenticated || removable}
     <MenuSection>
       {#if status.recoveryNeeded}
         <MenuItem
@@ -203,7 +205,7 @@ gutter-only actions, such as reordering, in `ordering`.
           {m('chat.server_gutter.sign_out')}
         </MenuItem>
       {/if}
-      {#if !status.isOrigin}
+      {#if removable}
         <MenuItem icon="icon-[uil--minus-circle]" tone="danger" onclick={handleRemoveServer}>
           {m('room_list.remove_server')}
         </MenuItem>

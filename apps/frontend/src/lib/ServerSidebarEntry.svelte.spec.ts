@@ -1,3 +1,4 @@
+import { serverConfig } from './frontendConfig';
 import '../app.css';
 import ServerSignOutModal from '../routes/chat/modals/ServerSignOutModal.svelte';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -546,6 +547,22 @@ describe('ServerSidebarEntry', () => {
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="copy-server-link"]')).toBeNull()
     );
+  });
+
+  it('hides Remove server for a locked registration', async ({ onTestFinished }) => {
+    serverConfig.origins = [mocks.server.url];
+    serverConfig.locked = true;
+    onTestFinished(() => {
+      serverConfig.origins = [];
+      serverConfig.locked = false;
+    });
+    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
+    icon.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="copy-server-link"]')).not.toBeNull()
+    );
+    expect(document.body.textContent).not.toContain('Remove server');
   });
 
   it('opens the remove-server confirmation for the selected server', async () => {

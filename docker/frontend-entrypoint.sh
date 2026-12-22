@@ -13,10 +13,10 @@ runtime=/var/run/chatto-frontend
 metadata=$runtime/oauth/frontend-client-metadata.json
 origin=${CHATTO_FRONTEND_ORIGIN:-}
 
-if [ -n "$origin" ]; then
+canonical_origin() {
     # Accept a DNS hostname and optional port, not a URL with credentials,
     # paths, queries, or fragments. The allowlist also makes JSON insertion safe.
-    if ! printf '%s\n' "$origin" | awk '
+    if ! printf '%s\n' "$1" | awk '
         NR != 1 { invalid = 1 }
         {
             if ($0 !~ /^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?\/?$/) invalid = 1
@@ -41,13 +41,63 @@ if [ -n "$origin" ]; then
         }
         END { exit invalid || NR != 1 }
     '; then
-        echo 'CHATTO_FRONTEND_ORIGIN must be an HTTPS origin with a DNS hostname and optional port (1-65535), without credentials, path, query, or fragment.' >&2
+        echo "$2" 'must be an HTTPS origin with a DNS hostname and optional port (1-65535), without credentials, path, query, or fragment.' >&2
         exit 1
     fi
 
     # Match the canonical origin that browsers use to construct the client ID.
-    origin=$(printf '%s' "${origin%/}" | tr '[:upper:]' '[:lower:]')
-    origin=${origin%:443}
+    origin=$(printf '%s' "${1%/}" | tr '[:upper:]' '[:lower:]')
+    printf '%s' "${origin%:443}"
+}
+
+locked=${CHATTO_FRONTEND_SERVERS_LOCKED:-false}
+case $locked in
+    true|false) ;;
+    *) echo 'CHATTO_FRONTEND_SERVERS_LOCKED must be true or false.' >&2; exit 1 ;;
+esac
+
+servers=
+hostnames=
+entry=0
+remaining=${CHATTO_FRONTEND_SERVERS:-}
+if [ -n "$remaining" ]; then
+    while :; do
+        entry=$((entry + 1))
+        value=${remaining%%,*}
+        value=${value#"${value%%[! ]*}"}
+        value=${value%"${value##*[! ]}"}
+        # Identify invalid input by position. It may contain credentials.
+        server=$(canonical_origin "$value" "CHATTO_FRONTEND_SERVERS entry $entry")
+        case ,$servers, in
+            *,"$server",*) ;;
+            *)
+                authority=${server#https://}
+                hostname=${authority%:*}
+                case ,$hostnames, in
+                    *,"$hostname",*)
+                        echo "CHATTO_FRONTEND_SERVERS entry $entry repeats a hostname with a different port. Use one origin per hostname." >&2
+                        exit 1
+                        ;;
+                esac
+                hostnames=${hostnames:+$hostnames,}$hostname
+                servers=${servers:+$servers,}$server
+                ;;
+        esac
+        case $remaining in
+            *,*) remaining=${remaining#*,} ;;
+            *) break ;;
+        esac
+    done
+    if [ -z "$origin" ]; then
+        echo 'Warning: CHATTO_FRONTEND_ORIGIN is unset. Remote sign-in will not work.' >&2
+    fi
+elif [ "$locked" = true ]; then
+    echo 'CHATTO_FRONTEND_SERVERS_LOCKED=true requires CHATTO_FRONTEND_SERVERS.' >&2
+    exit 1
+fi
+
+if [ -n "$origin" ]; then
+    origin=$(canonical_origin "$origin" CHATTO_FRONTEND_ORIGIN)
     mkdir -p "$(dirname "$metadata")"
     cat > "$metadata" <<EOF
 {
@@ -113,16 +163,29 @@ tags=$(
 )
 # Replace the block of default tags, including its markers. index() matches
 # literal text, and ENVIRON avoids escape processing of the values.
-if ! TAGS=$tags awk '
+config=$(
+    meta name chatto-servers "$servers"
+    meta name chatto-servers-locked "$locked"
+)
+if ! TAGS=$tags CONFIG=$config SERVERS=$servers awk '
     { doc = doc $0 "\n" }
     END {
+        marker = "<!-- FRONTEND_CONFIG_PLACEHOLDER -->"
+        pos = index(doc, marker)
+        if (pos) doc = substr(doc, 1, pos - 1) ENVIRON["CONFIG"] substr(doc, pos + length(marker))
+        else if (ENVIRON["SERVERS"] != "") {
+            print "Missing FRONTEND_CONFIG_PLACEHOLDER." > "/dev/stderr"
+            exit 1
+        }
         start = index(doc, "<!-- OG_META_START -->")
         end = index(doc, "<!-- OG_META_END -->")
-        if (!start || end < start) exit 1
+        if (!start || end < start) {
+            print FILENAME " has no OG_META_START and OG_META_END block." > "/dev/stderr"
+            exit 1
+        }
         printf "%s%s%s", substr(doc, 1, start - 1), ENVIRON["TAGS"], substr(doc, end + 20)
     }
 ' "$template" > "$document.tmp"; then
-    echo "$template has no OG_META_START and OG_META_END block." >&2
     exit 1
 fi
 mv "$document.tmp" "$document"

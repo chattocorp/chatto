@@ -16,6 +16,8 @@ trap 'docker rm -f "$container" > /dev/null 2>&1 || true; rm -rf "$scratch"' EXI
 docker run -d --name "$container" --read-only \
     --tmpfs /var/cache/nginx --tmpfs /var/run \
     -e CHATTO_FRONTEND_ORIGIN=https://app.example.org \
+    -e CHATTO_FRONTEND_SERVERS=https://ONE.example:443/,https://two.example,https://one.example \
+    -e CHATTO_FRONTEND_SERVERS_LOCKED=true \
     -e CHATTO_FRONTEND_TITLE='Acme Chat' \
     "$image" > /dev/null
 
@@ -41,7 +43,9 @@ for path in / /chat/servers /chat/book-club.example.com /chat/example/room /200.
     fetch "http://127.0.0.1$path" > "$scratch/page"
     grep -q '<title>Acme Chat</title>' "$scratch/page"
     grep -q '<meta property="og:image" content="https://app.example.org/icons/social-preview.png" />' "$scratch/page"
-    if grep -q 'OG_META_' "$scratch/page"; then exit 1; fi
+    grep -Fq '<meta name="chatto-servers" content="https://one.example,https://two.example" />' "$scratch/page"
+    grep -Fq '<meta name="chatto-servers-locked" content="true" />' "$scratch/page"
+    if grep -Eq 'OG_META_|FRONTEND_CONFIG_PLACEHOLDER' "$scratch/page"; then exit 1; fi
     test "$(grep -c '<title>' "$scratch/page")" = 1
 done
 fetch http://127.0.0.1/oauth/frontend-client-metadata.json | grep -q '"client_uri": "https://app.example.org"'

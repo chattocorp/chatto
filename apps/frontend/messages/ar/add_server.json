@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "هذا الخادم غير متاح هنا.",
     "handoff_notice": "سيرى الخادم عنوان IP الخاص بك.",
     "sign_in": "تسجيل الدخول",
     "connecting": "جارٍ الاتصال...",

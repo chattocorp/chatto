@@ -1,3 +1,4 @@
+import { serverConfig } from '$lib/frontendConfig';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mocks } = vi.hoisted(() => ({
@@ -27,7 +28,8 @@ vi.mock('$lib/client', async () => ({
 }));
 
 vi.mock('$app/paths', () => ({
-  resolve: (path: string) => path
+  resolve: (path: string, params?: { serverId: string }) =>
+    params ? path.replace('[serverId]', params.serverId) : path
 }));
 
 vi.mock('$lib/auth/returnNavigation', () => ({
@@ -47,7 +49,7 @@ function routeLoad(
   roomId?: string
 ) {
   return load({
-    params: { serverId: '-', roomId },
+    params: { serverId: path.split('/')[2], roomId },
     parent: async () => ({ user, serverInfo: { setupRequired } }),
     url: new URL(path, 'https://chat.example.test')
   } as never);
@@ -74,6 +76,22 @@ describe('server route layout load', () => {
     mocks.serverId = 'remote';
     await expect(routeLoad(null, true)).resolves.toMatchObject({ serverSegment: '-' });
   });
+
+  it.each(['/chat/unknown.example/room', '/chat/unknown.example/overview', '/chat/-/room'])(
+    'shows the unavailable card for locked %s',
+    async (path) => {
+      serverConfig.locked = true;
+      mocks.serverId = null;
+      try {
+        await expect(routeLoad(null, false, path)).rejects.toMatchObject({
+          location: path.slice(0, path.lastIndexOf('/'))
+        });
+        expect(mocks.saveReturnUrl).not.toHaveBeenCalled();
+      } finally {
+        serverConfig.locked = false;
+      }
+    }
+  );
 
   it('redirects an unresolved server before the layout component mounts', async () => {
     mocks.serverId = null;

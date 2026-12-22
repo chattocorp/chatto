@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canRemoveServer, rememberServerRemoval } from '$lib/serverCatalogue';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { RemoveServerModalState } from '$lib/modal';
@@ -24,12 +25,13 @@
   let removing = $state(false);
 
   async function removeServer() {
-    if (removing) return;
+    if (removing || !canRemoveServer(modal.serverId)) return;
     removing = true;
     try {
       const removingActiveServer = modal.serverId === activeServerId;
       await unsubscribePushBeforeLeaving(modal.serverId);
       clearLastRoom(modal.serverId);
+      rememberServerRemoval(modal.serverId);
       serverRegistry.removeServer(modal.serverId);
       serverGutterOrder.forget(modal.serverId);
 

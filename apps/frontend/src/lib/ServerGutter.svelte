@@ -6,6 +6,7 @@ is connected to, plus the add-server button pinned to the bottom. See the
 "UI" section of `docs/GLOSSARY.md`.
 -->
 <script lang="ts">
+  import { canAddServers } from '$lib/serverCatalogue';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { serverRegistry } from '$lib/client';
@@ -133,16 +134,18 @@ is connected to, plus the add-server button pinned to the bottom. See the
     </div>
   </ScrollFader>
 
-  <!-- Add Server - pinned to the bottom -->
-  <div class="flex shrink-0 flex-col items-center gap-2 p-2 max-md:ps-3">
-    <a
-      href={directoryHref}
-      title={m('chat.server_gutter.add_server')}
-      aria-label={m('chat.server_gutter.add_server')}
-      aria-current={directoryActive ? 'page' : undefined}
-      class="server-gutter-item cursor-pointer"
-    >
-      <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
-    </a>
-  </div>
+  {#if canAddServers()}
+    <!-- Add Server - pinned to the bottom -->
+    <div class="flex shrink-0 flex-col items-center gap-2 p-2 max-md:ps-3">
+      <a
+        href={directoryHref}
+        title={m('chat.server_gutter.add_server')}
+        aria-label={m('chat.server_gutter.add_server')}
+        aria-current={directoryActive ? 'page' : undefined}
+        class="server-gutter-item cursor-pointer"
+      >
+        <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
+      </a>
+    </div>
+  {/if}
 </div>

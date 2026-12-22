@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { serverConfig } from '$lib/frontendConfig';
 import { q } from '$lib/test-utils';
 
 const { mocks } = vi.hoisted(() => ({
@@ -70,7 +71,8 @@ vi.mock('$lib/client', async () => ({
   }
 }));
 
-vi.mock('$lib/serverCatalogue', () => ({
+vi.mock('$lib/serverCatalogue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$lib/serverCatalogue')>()),
   firstAuthenticatedServerId: vi.fn((excludedId: string) => {
     const originId = mocks.originServer?.id;
     if (originId && originId !== excludedId && mocks.authenticated[originId]) return originId;
@@ -321,6 +323,27 @@ describe('ModalContainer recommendation info', () => {
 });
 
 describe('ModalContainer remove server modal', () => {
+  it('records a preconfigured removal before deleting the registration', async ({
+    onTestFinished
+  }) => {
+    const remote = { id: 'listed', url: 'https://listed.example', name: 'Listed', token: null };
+    const key = 'chatto:removedPreconfiguredServers:https://listed.example';
+    serverConfig.origins = [remote.url];
+    onTestFinished(() => {
+      serverConfig.origins = [];
+      localStorage.removeItem(key);
+    });
+    mocks.servers = [mocks.originServer!, remote];
+    mocks.modal = { type: 'removeServer', serverId: remote.id, spaceName: remote.name };
+    let recorded: string | null = null;
+    mocks.removeServer.mockImplementationOnce(() => {
+      recorded = localStorage.getItem(key);
+    });
+    const { container } = render(ModalContainer);
+    clickButton(container, 'Remove Server');
+    await vi.waitFor(() => expect(recorded).toBe('1'));
+  });
+
   it('removes an inactive selected server without navigating away from the active server', async () => {
     const remote = {
       id: 'remote',

@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "Šis serveris šeit nav pieejams.",
     "handoff_notice": "Serveris redzēs jūsu IP adresi.",
     "sign_in": "Pierakstīties",
     "connecting": "Notiek savienojuma izveide...",

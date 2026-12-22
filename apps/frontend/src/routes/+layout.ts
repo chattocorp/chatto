@@ -4,7 +4,7 @@ import { getPublicServerInfo } from '@chatto/client/api/server';
 import { preloadPublicLocaleMessages } from '$lib/i18n/messages';
 import { originCanHostServer } from '$lib/runtimeOrigin';
 import { serverRegistry } from '$lib/client';
-import { registerOriginServer } from '$lib/serverCatalogue';
+import { reconcilePreconfiguredServers, registerOriginServer } from '$lib/serverCatalogue';
 import { deleteLegacySavedViews } from '$lib/storage/legacySavedViews';
 import { confirmPendingAtprotoHandle } from '$lib/atproto/rememberedHandle';
 import type { LayoutLoad } from './$types';
@@ -24,6 +24,7 @@ export const load: LayoutLoad = async ({ url, depends }) => {
   // Initialise persisted remote sessions before child route loads read them.
   // This is idempotent across SPA navigations.
   serverRegistry.init();
+  reconcilePreconfiguredServers();
   const origin = serverRegistry.originServer;
   const originInfo = origin ? serverRegistry.getStore(origin.id).serverInfo : null;
   // Registry startup owns discovery for an existing origin. New origins need

@@ -1,7 +1,7 @@
 # FDR-023: Authentication & Sessions
 
 **Status:** Active
-**Last reviewed:** 2026-11-28
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -136,9 +136,9 @@ providers, and a bootstrap path for first-boot operator setup.
   still apply, and administrators can block the client. The server records its
   authorization as a built-in client.
 
-- The standalone welcome page shows an introduction and a Connect to a server
-  action. The action opens the Server Directory. The welcome page does not list
-  or check saved servers; saved entries remain available in the directory.
+- The standalone frontend opens the Server Directory as its start page
+  (FDR-042). When the operator locks a list of preconfigured servers, it opens
+  a signed-in server or the first listed server instead (FDR-049).
 
 - **Login** — users sign in on the `/login` page. Without configured external providers, the page shows the password form, the recovery link, and the email registration link when direct registration is enabled. With providers, `/login` shows each configured name once. When email registration or a known provisioning provider is available, the heading offers sign-in and account creation. “Existing accounts only” identifies providers that explicitly disable provisioning. Providers on older servers that omit the flag have no caption. The email registration link opens the email flow directly. The registration page links back to sign-in. At email verification, users can edit the address and request a code for the corrected address. If password login is enabled, it also shows a **Password** button that opens `/login/password`. That page holds the password form, the recovery link, the email registration link when enabled, and a link back to the provider choices. Both pages keep the return path. A completed password reset opens `/login/password`. `/login/password` redirects to `/login` when password login is disabled. Operators can disable password login. When disabled, the server rejects password-login requests before credential validation, public discovery tells clients not to render the password form or recovery link, and direct registration is disabled too (§8d). Existing sessions and stored passwords remain. The page is also used for redirect-after-signup.
 - **External provider login** — operators configure repeated `[[auth.providers]]` entries or equivalent counted `CHATTO_AUTH_PROVIDERS_<index>_<field>` environment variables. Supported provider types are `oidc`, `github`, `gitlab`, `google`, and `discord`. The login page renders buttons from `chatto.discovery.v1.ServerDiscoveryService.GetServer` login providers, and provider flows use `/auth/providers/{providerID}` plus `/auth/providers/{providerID}/callback`. OIDC also keeps `/auth/oidc` and `/auth/oidc/callback` as compatibility aliases for older clients and provider registrations. A matched browser login establishes the HTTP-only cookie session and redirects without a bearer credential; when provider login is nested inside Chatto OAuth authorization, the existing PKCE authorization-code flow continues instead.

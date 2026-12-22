@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "此處無法使用這個伺服器。",
     "handoff_notice": "伺服器將會看到你的 IP 位址。",
     "sign_in": "登入",
     "connecting": "正在連線...",

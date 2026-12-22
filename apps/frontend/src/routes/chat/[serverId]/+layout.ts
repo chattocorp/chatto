@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { saveReturnUrl } from '$lib/auth/returnNavigation';
 import { segmentToServerId } from '$lib/navigation';
+import { serverConfig } from '$lib/frontendConfig';
 import { serverRegistry } from '$lib/client';
 import type { LayoutLoad } from './$types';
 
@@ -21,6 +22,10 @@ export const load: LayoutLoad = async ({ params, parent, url }) => {
   const serverId = segmentToServerId(params.serverId);
   const serverStore = serverId ? serverRegistry.tryGetStore(serverId) : undefined;
 
+  if (!serverId && serverConfig.locked) {
+    // The server root can explain an unknown destination without sending users to another server.
+    redirect(302, resolve('/chat/[serverId]', { serverId: params.serverId }));
+  }
   if (!serverId || !serverStore) redirectToLogin(url);
 
   if (serverRegistry.isOriginServer(serverId) && serverInfo?.setupRequired) {

@@ -9,9 +9,53 @@
 import { getPublicServerInfo, type PublicServerInfo } from '@chatto/client/api/server';
 import type { RegisteredServer } from '@chatto/client/server/registry';
 import { generateServerId } from '@chatto/client/server/serverIds';
+import { Codecs, globalSlot } from '@chatto/client/storage/slot';
+import { serverConfig } from '$lib/frontendConfig';
 import { originCanHostServer } from '$lib/runtimeOrigin';
 import { serverRegistry } from '$lib/client';
-import { canonicalServerOrigin } from '$lib/serverUrl';
+import { canonicalServerOrigin, serverHost } from '$lib/serverUrl';
+
+/** Users can add servers unless the deployment locks the list. */
+export function canAddServers(): boolean {
+  return !serverConfig.locked;
+}
+
+function listedOrigin(url: string): string | undefined {
+  const origin = canonicalServerOrigin(url);
+  return origin && serverConfig.origins.includes(origin) ? origin : undefined;
+}
+
+/** Keep the origin and locked entries, but let users remove other registrations. */
+export function canRemoveServer(id: string): boolean {
+  if (serverRegistry.isOriginServer(id)) return false;
+  const server = serverRegistry.getServer(id);
+  return !!server && (!serverConfig.locked || !listedOrigin(server.url));
+}
+
+// One key per removal so tabs cannot overwrite choices about other servers.
+// Keep removals in memory too when storage cannot persist them.
+const removedOnPage = new Set<string>();
+function removalSlot(origin: string) {
+  return globalSlot(`removedPreconfiguredServers:${origin}`, false, Codecs.boolean);
+}
+
+/** Record the user's choice while the registry still knows the server URL. */
+export function rememberServerRemoval(id: string): void {
+  const server = serverRegistry.getServer(id);
+  const origin = server && listedOrigin(server.url);
+  if (!origin || serverConfig.locked) return;
+  removedOnPage.add(origin);
+  removalSlot(origin).set(true);
+}
+
+/** Restore missing entries before route lookup. Discovery runs in the registry. */
+export function reconcilePreconfiguredServers(): void {
+  for (const origin of serverConfig.origins) {
+    if (findServerByUrl(origin)) continue;
+    if (!serverConfig.locked && (removedOnPage.has(origin) || removalSlot(origin).get())) continue;
+    addServer(origin, { name: serverHost(origin) });
+  }
+}
 
 /** Public data that names a server in the catalogue. */
 type ServerProfile = Pick<PublicServerInfo, 'name'> & { iconUrl?: string | null };
@@ -118,13 +162,19 @@ export function findServerByUrl(url: string): RegisteredServer | undefined {
  * in from its signed-out view; a later sign-in adds its session to this
  * registration.
  *
- * @throws Error when the registry refuses the server.
+ * @throws Error when the deployment locks the list or the registry refuses the server.
  */
 export function addSignedOutServer(url: string, profile: ServerProfile): string {
   const existing = findServerByUrl(url);
   if (existing) return existing.id;
+  if (!canAddServers()) throw new Error('The server list is locked.');
   const id = addServer(url, profile);
   if (!id) throw new Error('The server could not be registered.');
+  const origin = canonicalServerOrigin(url);
+  if (origin) {
+    removedOnPage.delete(origin);
+    removalSlot(origin).remove();
+  }
   return id;
 }
 

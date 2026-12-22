@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "See server pole siin saadaval.",
     "handoff_notice": "Server näeb teie IP-aadressi.",
     "sign_in": "Logi sisse",
     "connecting": "Ühendamine...",

@@ -1,7 +1,7 @@
 # FDR-026: Last-Room Memory
 
 **Status:** Active
-**Last reviewed:** 2026-06-16
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -12,6 +12,7 @@ The frontend remembers, per connected server, the last room the user was in. Whe
 - Visiting a channel or DM room records it as the server's last room. The record is per-server, not global.
 - Visiting `/chat/{server}` (the server root) redirects to the recorded last room. If none is stored, it falls through to the server's Overview page at `/chat/{server}/overview`.
 - Visiting `/` (the app root) after sign-in redirects to the home server's last room when one exists. Otherwise it lands on the home server's root, which itself falls through to Overview.
+- In a standalone frontend with a locked server list, `/`, `/login`, and `/chat/servers` select a signed-in server, or the first listed server when none is signed in. They open its last room, or its Overview when none is stored. (See FDR-049.)
 - The Overview page is reachable directly at `/chat/{server}/overview` — typing that URL, or clicking the sidebar "Overview" entry, never bounces to the last room.
 - The record is cleared when:
   - The room becomes inaccessible (deleted, the user lost access, or the server says it can't be loaded). The user is redirected back to the server root, which then falls through to Overview.
@@ -55,4 +56,4 @@ The frontend remembers, per connected server, the last room the user was in. Whe
 ## Related
 
 - **ADRs:** ADR-025 (multi-instance client architecture)
-- **FDRs:** FDR-015 (Quick Switcher), FDR-019 (Room Lifecycle)
+- **FDRs:** FDR-015 (Quick Switcher), FDR-019 (Room Lifecycle), FDR-049 (Server Gutter)

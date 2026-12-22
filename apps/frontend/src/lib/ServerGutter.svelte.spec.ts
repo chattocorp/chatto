@@ -1,3 +1,4 @@
+import { serverConfig } from './frontendConfig';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SvelteMap } from 'svelte/reactivity';
@@ -81,6 +82,17 @@ describe('ServerGutter', () => {
       (entry) => entry.textContent
     );
   }
+
+  it('hides Add Server when the list is locked', ({ onTestFinished }) => {
+    serverConfig.locked = true;
+    onTestFinished(() => {
+      serverConfig.locked = false;
+    });
+    register('remote');
+    const { container } = render(ServerGutter);
+    expect(entries(container)).toEqual(['remote']);
+    expect(container.querySelector('a[href="/chat/servers"]')).toBeNull();
+  });
 
   it('fades added and removed entries and resumes dragging after removal', async () => {
     vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(false);

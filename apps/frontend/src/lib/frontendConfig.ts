@@ -1,9 +1,5 @@
-/**
- * Frontend settings that the serving Chatto server supplies. The server
- * writes them as meta elements into the app document when it serves the
- * bundled frontend. The standalone frontend and the desktop app get no
- * meta elements and use the defaults below.
- */
+/** Settings supplied by the serving Chatto server or standalone frontend image. */
+import { canonicalServerOrigin } from '$lib/serverUrl';
 
 /** Meta element name that `cli/internal/http_server/frontend_config.go` writes. */
 const GUTTER_META_NAME = 'chatto-gutter';
@@ -20,7 +16,22 @@ export function readGutterEnabled(doc: Document | undefined): boolean {
   return meta?.content !== 'false';
 }
 
-/** The value for this page load. The document does not change it later. */
-export const gutterEnabled = readGutterEnabled(
-  typeof document === 'undefined' ? undefined : document
-);
+/** The standalone image supplies an ordered list of HTTPS origins. */
+export function readServerConfig(doc: Document | undefined) {
+  const list = doc?.querySelector<HTMLMetaElement>('meta[name="chatto-servers"]')?.content;
+  const origins = new Map<string, string>();
+  for (const entry of list?.split(',') ?? []) {
+    const origin = canonicalServerOrigin(entry);
+    if (!origin?.startsWith('https://')) continue;
+    // Server routes identify registrations by hostname alone.
+    const hostname = new URL(origin).hostname;
+    if (!origins.has(hostname)) origins.set(hostname, origin);
+  }
+  const lock = doc?.querySelector<HTMLMetaElement>('meta[name="chatto-servers-locked"]');
+  // A locked directory needs a valid landing server.
+  return { origins: [...origins.values()], locked: origins.size > 0 && lock?.content === 'true' };
+}
+
+/** Settings stay fixed for the lifetime of the page. */
+export const gutterEnabled = readGutterEnabled(globalThis.document);
+export const serverConfig = readServerConfig(globalThis.document);

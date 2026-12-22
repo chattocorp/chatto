@@ -1,3 +1,5 @@
+import { setLastRoom, clearLastRoom } from '$lib/storage/lastRoom';
+import { serverConfig } from './frontendConfig';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicServerInfo } from '@chatto/client/api/server';
 import type { ChattoClient } from '@chatto/client';
@@ -30,9 +32,15 @@ vi.mock('$lib/client', async () => {
 });
 
 import { serverRegistry } from '$lib/client';
+import { load as rootLoad } from '../routes/+page';
+import { load as loginLoad } from '../routes/login/+layout';
+import { load as directoryLoad } from '../routes/chat/servers/+page';
 import { load } from '../routes/+layout';
 import {
   addSignedOutServer,
+  canRemoveServer,
+  rememberServerRemoval,
+  reconcilePreconfiguredServers,
   findServerByUrl,
   firstAuthenticatedServerId,
   registerOriginServer
@@ -268,5 +276,102 @@ describe('firstAuthenticatedServerId', () => {
 
     expect(firstAuthenticatedServerId()).toBe(originId);
     expect(firstAuthenticatedServerId(originId)).toBe('remote');
+  });
+});
+
+describe('preconfigured servers', () => {
+  const listed = 'https://listed.example';
+  const key = 'chatto:removedPreconfiguredServers:https://listed.example';
+
+  beforeEach(() => {
+    serverConfig.origins = [listed];
+  });
+  afterEach(() => {
+    serverConfig.origins = [];
+    serverConfig.locked = false;
+    localStorage.removeItem(key);
+  });
+
+  it('adds missing entries synchronously at startup and keeps existing registrations', async () => {
+    addRemote('other', 'https://other.example', 'kept');
+    const pending = load({ depends: vi.fn(), url: new URL('/', origin) } as never);
+    expect(findServerByUrl(listed)).toMatchObject({ name: 'listed.example', token: null });
+    await pending;
+    reconcilePreconfiguredServers();
+    expect(serverRegistry.servers).toHaveLength(2);
+    expect(serverRegistry.getServer('other')?.token).toBe('kept');
+  });
+
+  it('keeps the port in the fallback name', () => {
+    serverConfig.origins = ['https://listed.example:8443'];
+    reconcilePreconfiguredServers();
+    expect(serverRegistry.servers[0].name).toBe('listed.example:8443');
+  });
+
+  it('remembers a removal until an explicit re-add', () => {
+    reconcilePreconfiguredServers();
+    const id = findServerByUrl(listed)!.id;
+    rememberServerRemoval(id);
+    serverRegistry.removeServer(id);
+    reconcilePreconfiguredServers();
+    expect(findServerByUrl(listed)).toBeUndefined();
+    expect(localStorage.getItem(key)).toBe('1');
+    const added = addSignedOutServer('https://LISTED.example:443/', { name: 'Listed' });
+    expect(localStorage.getItem(key)).toBeNull();
+    serverRegistry.removeServer(added);
+    reconcilePreconfiguredServers();
+    expect(findServerByUrl(listed)).toBeDefined();
+  });
+
+  it('keeps a removal on this page if storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    reconcilePreconfiguredServers();
+    const id = findServerByUrl(listed)!.id;
+    rememberServerRemoval(id);
+    serverRegistry.removeServer(id);
+    reconcilePreconfiguredServers();
+    expect(findServerByUrl(listed)).toBeUndefined();
+    addSignedOutServer(listed, { name: 'Listed' });
+  });
+
+  it('ignores stored removals under lock and keeps other servers removable', () => {
+    localStorage.setItem(key, '1');
+    reconcilePreconfiguredServers();
+    expect(findServerByUrl(listed)).toBeUndefined();
+    addRemote('other', 'https://other.example');
+    serverConfig.locked = true;
+    reconcilePreconfiguredServers();
+    expect(canRemoveServer(findServerByUrl(listed)!.id)).toBe(false);
+    expect(canRemoveServer('other')).toBe(true);
+    expect(() => addSignedOutServer('https://new.example', { name: 'New' })).toThrow(/locked/);
+    expect(localStorage.getItem(key)).toBe('1');
+  });
+
+  it.each([
+    ['/', rootLoad],
+    ['/login', loginLoad],
+    ['/chat/servers', directoryLoad]
+  ] as const)('redirects locked %s directly to a registered server', async (path, route) => {
+    serverConfig.locked = true;
+    addRemote('other', 'https://other.example');
+    reconcilePreconfiguredServers();
+    const event = { parent: async () => ({ user: null }), url: new URL(path, origin) };
+    await expect(route(event as never)).rejects.toMatchObject({
+      location: '/chat/listed.example/overview'
+    });
+    addRemote('signed-in', 'https://signed-in.example', 'kept');
+    await expect(route(event as never)).rejects.toMatchObject({
+      location: '/chat/signed-in.example/overview'
+    });
+    setLastRoom('signed-in', 'room-1');
+    try {
+      await expect(route(event as never)).rejects.toMatchObject({
+        location: '/chat/signed-in.example/room-1'
+      });
+    } finally {
+      clearLastRoom('signed-in');
+    }
   });
 });

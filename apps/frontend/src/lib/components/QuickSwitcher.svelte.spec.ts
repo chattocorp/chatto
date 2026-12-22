@@ -450,6 +450,20 @@ describe('QuickSwitcher', () => {
     expect(dialog(container).hasAttribute('open')).toBe(false);
   });
 
+  it('shows the saved name when discovery still has the default name', async ({
+    onTestFinished
+  }) => {
+    mocks.store.serverInfo.name = 'Chatto';
+    onTestFinished(() => {
+      mocks.store.serverInfo.name = 'Workspace Server';
+    });
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'fallback');
+    expect(
+      resultButtons(container).some((button) => button.textContent?.includes('Fallback Server'))
+    ).toBe(true);
+  });
+
   it('navigates to the server overview from the server result', async () => {
     const { container } = await renderOpenSwitcher();
 
