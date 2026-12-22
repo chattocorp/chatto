@@ -113,7 +113,7 @@ func TestRoomDepartureUpgrade(t *testing.T) {
 func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 	directory := NewRoomDirectoryProjection()
 	timeline := NewRoomTimelineProjection()
-	notifications := NewNotificationDecisionProjection()
+	notifications := newNotificationSourceProjection(nil)
 	records := make(map[string]*evtstream.SubjectEvent)
 	var seq uint64
 	var liveLeaves []string
@@ -170,7 +170,6 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 	check := func() {
 		t.Helper()
 		require.Empty(t, directory.Membership.Members("R"))
-		require.Empty(t, notifications.rooms.Membership.Members("R"))
 		require.Empty(t, notifications.badges.memberSince)
 		require.Len(t, directory.Bans.ActiveRoomBans("R", time.Now()), 2)
 		var ids []string
@@ -187,7 +186,7 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, to.Restore(data))
 	}
-	d, tl, n := NewRoomDirectoryProjection(), NewRoomTimelineProjection(), NewNotificationDecisionProjection()
+	d, tl, n := NewRoomDirectoryProjection(), NewRoomTimelineProjection(), newNotificationSourceProjection(nil)
 	restore(directory, d)
 	restore(timeline, tl)
 	restore(notifications, n)

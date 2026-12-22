@@ -25,8 +25,8 @@ func registeredProjector(t *testing.T, core *ChattoCore, key string) *events.Pro
 func TestProjectionRegistryDrivesAdminStates(t *testing.T) {
 	core, _ := setupTestCore(t)
 
-	if len(core.projections) != 9 {
-		t.Fatalf("registered projections = %d, want 9", len(core.projections))
+	if len(core.projections) != 8 {
+		t.Fatalf("registered projections = %d, want 8", len(core.projections))
 	}
 
 	registryNames := make(map[string]struct{}, len(core.projections))
@@ -78,8 +78,8 @@ func TestProjectionRegistryDrivesAdminStates(t *testing.T) {
 	if !core.contentView.OwnsProjection(core.roomInvitations.projection.Projection()) {
 		t.Fatal("room invitations must belong to the server content view")
 	}
-	if _, ok := registryNames["Notification Decisions"]; !ok {
-		t.Fatal("Notification Decisions projection is not registered")
+	if _, ok := registryKeys[projectionsnapshot.ProjectionNotificationDecisionsKey]; ok || !core.contentView.OwnsProjection(core.notificationMaterializer.decisions.Projection()) || core.notificationMaterializer.decisions.Projector() != core.contentView.projector {
+		t.Fatal("notification sources must share the content projector")
 	}
 	if _, ok := registryNames["Notifications"]; !ok {
 		t.Fatal("Notifications projection is not registered")
@@ -144,9 +144,9 @@ func TestProjectionRegistryDefinesSnapshotEligibility(t *testing.T) {
 	core, _ := setupTestCore(t)
 
 	wantEligible := map[string]struct{}{
-		projectionsnapshot.ProjectionServerContentViewKey:     {},
-		projectionsnapshot.ProjectionNotificationDecisionsKey: {},
-		projectionsnapshot.ProjectionNotificationsKey:         {},
+		projectionsnapshot.ProjectionServerContentViewKey: {},
+
+		projectionsnapshot.ProjectionNotificationsKey: {},
 	}
 
 	for _, registration := range core.projections {

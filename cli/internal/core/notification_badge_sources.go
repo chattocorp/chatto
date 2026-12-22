@@ -165,8 +165,8 @@ type badgeFollowKey struct {
 // notificationBadgeSources indexes every fact that can give a user Badge
 // attention or decide thread notification recipients, so Badge attention is
 // computed from current state when it is read instead of being stored per
-// recipient. The NotificationDecisionProjection lock guards it, except for
-// the event ID table, which synchronizes itself because it can be shared.
+// recipient. Decisions read under the content-view barrier. The component
+// lock also protects snapshots and admin estimates from concurrent writes.
 type notificationBadgeSources struct {
 	// ids interns user, room, and emoji IDs.
 	ids projectionIDTable[badgeIDKind]
@@ -589,7 +589,7 @@ type badgeQuery struct {
 	before uint64
 	now    time.Time
 	// readBoundary returns the user's read boundary for a scope of the room.
-	// It must not block, because the decision projection lock is held.
+	// It must not block, because the content-view read barrier is held.
 	readBoundary func(threadRootEventID string) (notificationReadBoundary, bool)
 	// unretracted names a message handle that counts as not retracted. A
 	// retraction compares attention with and without it to find the users
@@ -610,7 +610,7 @@ type badgeQuery struct {
 // qualifying source or at the first source that a bound excludes.
 func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	b := s.badges
-	if _, active := s.activeUsers[q.userID]; !active {
+	if active := s.activeUser(q.userID); !active {
 		return false
 	}
 	room, roomKnown := b.ids.Lookup(q.roomID)

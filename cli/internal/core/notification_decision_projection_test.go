@@ -14,7 +14,7 @@ import (
 )
 
 func TestNotificationDecisionUsesCurrentPolicyAfterSourceEvent(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	const (
 		roomID      = "R1"
 		recipientID = "U1"
@@ -58,7 +58,7 @@ func TestNotificationDecisionUsesCurrentPolicyAfterSourceEvent(t *testing.T) {
 }
 
 func TestNotificationDecisionRequiresMembershipSinceBeforeTheSource(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	const (
 		roomID    = "R1"
 		memberID  = "member"
@@ -133,7 +133,7 @@ func TestRestrictedMembershipNotificationDecisions(t *testing.T) {
 }
 
 func TestLegacyMessageMentionIDsDoNotGuessRichMentionCause(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	const (
 		roomID      = "R1"
 		recipientID = "U1"
@@ -163,7 +163,7 @@ func TestLegacyMessageMentionIDsDoNotGuessRichMentionCause(t *testing.T) {
 }
 
 func TestDirectMentionAllowsCurrentInteractionScopedVisibility(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	const (
 		roomID      = "R1"
 		recipientID = "U1"
@@ -199,7 +199,7 @@ func TestDirectMentionAllowsCurrentInteractionScopedVisibility(t *testing.T) {
 }
 
 func TestThreadMessageDoesNotProduceRoomMessageSignal(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	source := &evtv1.Event{Id: "reply", ActorId: "author", CreatedAt: timestamppb.Now(), Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "root"}}}
 	applyNotificationDecisionEvents(t, p, []*evtv1.Event{
 		{Id: "user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: "recipient"}}},
@@ -222,18 +222,18 @@ func TestThreadMessageDoesNotProduceRoomMessageSignal(t *testing.T) {
 }
 
 func TestNotificationDecisionSnapshotRestoresCurrentState(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	applyNotificationDecisionEvents(t, p, []*evtv1.Event{
 		{Id: "user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: "U1"}}},
 		{Id: "room", Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: "R1", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL}}},
 		{Id: "join", ActorId: "U1", Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: "R1"}}},
 	})
-	data, err := p.Snapshot()
+	data, err := p.view.SnapshotComponents()
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
 	}
-	restored := NewNotificationDecisionProjection()
-	if err := restored.Restore(data); err != nil {
+	restored := newDecisionTestView(nil)
+	if err := restored.view.RestoreComponents(data); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 	if err := restored.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
@@ -265,7 +265,7 @@ func TestNotificationOccurrenceInputRetainsRoleMentionNames(t *testing.T) {
 	}
 }
 
-func applyNotificationDecisionEvents(t *testing.T, projection *NotificationDecisionProjection, events []*evtv1.Event) {
+func applyNotificationDecisionEvents(t *testing.T, projection *decisionTestView, events []*evtv1.Event) {
 	t.Helper()
 	for index, event := range events {
 		if err := projection.Apply(event, uint64(index+1)); err != nil {
@@ -277,7 +277,7 @@ func applyNotificationDecisionEvents(t *testing.T, projection *NotificationDecis
 // Notification delivery is not bound to a privileged session, so owners get
 // the same visibility as any other member.
 func TestNotificationDecisionDoesNotApplyOwnerOverride(t *testing.T) {
-	p := NewNotificationDecisionProjection()
+	p := newDecisionTestView(nil)
 	const (
 		roomID   = "R1"
 		ownerID  = "U-owner"
@@ -362,7 +362,7 @@ func TestThreadReplyDecisionsDoNotDependOnLaterFacts(t *testing.T) {
 		{name: "root author unfollowed later", later: append(slices.Clone(later), unfollowed), want: want[:2]},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			p := NewNotificationDecisionProjection()
+			p := newDecisionTestView(nil)
 			applyNotificationDecisionEvents(t, p, append(slices.Clone(history), tc.later...))
 			var got []string
 			if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
@@ -386,8 +386,8 @@ func TestThreadReplyDecisionsDoNotDependOnLaterFacts(t *testing.T) {
 // outside the old notification projector's filter.
 func TestNotificationDecisionContentViewParity(t *testing.T) {
 	at := time.Unix(1700000000, 0).UTC()
-	legacy := NewNotificationDecisionProjection()
-	shared := NewNotificationDecisionProjection()
+	replica := newDecisionTestView(nil)
+	shared := newDecisionTestView(nil)
 	join := func() *evtv1.Event {
 		return &evtv1.Event{ActorId: "U1", Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: "R1"}}}
 	}
@@ -431,26 +431,16 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 			aggregate = evtstream.RBACServerAggregate()
 		}
 		subject := aggregate.SubjectFor(event)
-		if projectionBenchmarkMatchesAnySubject(legacy.Subjects(), subject) {
-			require.NoError(t, legacy.Apply(event, seq))
+		for _, p := range []*decisionTestView{shared, replica} {
+			mutation, err := p.view.PrepareSubject(event, subject, seq)
+			require.NoError(t, err)
+			mutation.Commit()
 		}
-		view := newServerContentView(
-			newServerContentComponent("rooms", shared.rooms, shared.rooms),
-			newInfallibleServerContentComponent("groups", shared.groups, shared.groups.Apply),
-			newInfallibleServerContentComponent("config", shared.config, shared.config.Apply),
-			newInfallibleServerContentComponent("rbac", shared.rbac, shared.rbac.Apply),
-		)
-		mutation, err := view.PrepareSubject(event, subject, seq)
-		require.NoError(t, err)
-		mutation.Commit()
-		require.NoError(t, applyNotificationDecisionState(NewConfigProjection(), shared.activeUsers, event, seq))
-		shared.badges.apply(event, seq)
 		if event == first {
-			for _, p := range []*NotificationDecisionProjection{legacy, shared} {
-				data, err := p.Snapshot()
-				require.NoError(t, err)
-				require.NoError(t, p.Restore(data))
-			}
+			data, err := shared.view.SnapshotComponents()
+			require.NoError(t, err)
+			replica = newDecisionTestView(nil)
+			require.NoError(t, replica.view.RestoreComponents(data))
 		}
 		if event.GetMessagePosted() != nil {
 			sources = append(sources, event)
@@ -463,7 +453,7 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 				rooms      []string
 				recipients []notificationRecipientDecision
 			}
-			read := func(p *NotificationDecisionProjection) (out result) {
+			read := func(p *decisionTestView) (out result) {
 				require.NoError(t, p.withCurrent(at, func(s *notificationDecisionSnapshot) error {
 					out.badge = s.hasBadgeAttention(badgeQuery{userID: "U1", roomID: "R1", now: at})
 					out.rooms = s.badgeRoomsForUser("U1")
@@ -473,9 +463,14 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 				}))
 				return
 			}
-			want := read(legacy)
+			want := read(replica)
 			require.Equal(t, want, read(shared), "sequence %d, source %s", seq, source.Id)
-			if event == source {
+			// Updating metadata leaves the first message eligible. Restoring
+			// read access only revives the message from the current membership.
+			eligible := event == source || source == first && event.GetRoomUpdated() != nil || source == second && event.GetRbacPermissionGranted() != nil
+			if !eligible {
+				require.Empty(t, want.recipients, "sequence %d, source %s", seq, source.Id)
+			} else {
 				require.Len(t, want.recipients, 1)
 				require.Equal(t, "U1", want.recipients[0].recipientID)
 				require.Equal(t, mode, want.recipients[0].mode)
@@ -483,4 +478,45 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 			}
 		}
 	}
+}
+
+// decisionTestView drives the notification subset of the content view without
+// a running projector. Tests commit and read on the same goroutine.
+type decisionTestView struct {
+	view *ServerContentView
+	*NotificationSourceProjection
+	rooms  *RoomDirectoryProjection
+	groups *RoomGroupLayoutProjection
+	config *ConfigProjection
+	rbac   *RBACProjection
+}
+
+func newDecisionTestView(ids *eventIDTable) *decisionTestView {
+	p := &decisionTestView{
+		NotificationSourceProjection: newNotificationSourceProjection(ids),
+		rooms:                        NewRoomDirectoryProjection(),
+		groups:                       NewRoomGroupLayoutProjection(),
+		config:                       NewConfigProjection(),
+		rbac:                         NewRBACProjection(),
+	}
+	p.view = newServerContentView(
+		newServerContentComponent("rooms", p.rooms, p.rooms),
+		newInfallibleServerContentComponent("groups", p.groups, p.groups.Apply),
+		newInfallibleServerContentComponent("config", p.config, p.config.Apply),
+		newInfallibleServerContentComponent("rbac", p.rbac, p.rbac.Apply),
+		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply))
+	return p
+}
+
+func (p *decisionTestView) Apply(event *evtv1.Event, seq uint64) error {
+	m, err := p.view.Prepare(event, seq)
+	if err != nil {
+		return err
+	}
+	m.Commit()
+	return nil
+}
+
+func (p *decisionTestView) withCurrent(at time.Time, read func(*notificationDecisionSnapshot) error) error {
+	return read(&notificationDecisionSnapshot{rooms: p.rooms, groups: p.groups, config: p.config, rbac: p.rbac, badges: p.badges, at: at})
 }

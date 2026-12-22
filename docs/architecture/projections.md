@@ -25,7 +25,7 @@ token as the first argument of its `snapshotContractID` call.
 
 [Room invitations](../../cli/internal/core/room_invitation_projection.go) share the content-view projector and snapshot cohort; registration invitation capabilities remain independent (ADR-089).
 
-Room Timeline, Threads, Reactions, Notification Decisions, and Notifications
+Room Timeline, Threads, Reactions, [notification sources](../../cli/internal/core/notification_decision_projection.go), and Notifications
 share one process-wide event ID table (ADR-110).
 
 Room Timeline stores [retention deadlines](../../cli/internal/core/deletion_grace.go) by body event ID. The snapshot includes these deadlines. A key revocation only adds a deadline to a version that is still active.

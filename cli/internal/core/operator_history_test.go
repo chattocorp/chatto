@@ -279,10 +279,10 @@ func TestHistoricalThreadAndReactionBadgeReplay(t *testing.T) {
 	f.apply(newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_ReactionAdded{ReactionAdded: &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "root", Emoji: "heart", UserId: "U2", HistoricalImport: true}}}))
 	require.False(t, f.unread("U1", "root"))
 	require.False(t, f.unread("U1", ""))
-	snapshot, err := f.p.Snapshot()
+	snapshot, err := f.p.view.SnapshotComponents()
 	require.NoError(t, err)
-	f.p = NewNotificationDecisionProjection()
-	require.NoError(t, f.p.Restore(snapshot))
+	f.p = newDecisionTestView(nil)
+	require.NoError(t, f.p.view.RestoreComponents(snapshot))
 	require.False(t, f.unread("U1", "root"))
 	require.False(t, f.unread("U1", ""))
 	// A legacy reaction policy cannot create a dot, even after restore.

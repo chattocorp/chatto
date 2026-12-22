@@ -74,7 +74,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{configSnapshotContractID, "v3", &projectionv1.ConfigProjectionSnapshot{}},
 		{contentKeySnapshotContractID, "v1", &projectionv1.ContentKeyProjectionSnapshot{}},
 		{mentionablesSnapshotContractID, "v2", &projectionv1.MentionablesProjectionSnapshot{}},
-		{notificationDecisionSnapshotContractID, "v8", &projectionv1.NotificationDecisionProjectionSnapshot{}},
+		{notificationDecisionSnapshotContractID, "v9", &projectionv1.NotificationDecisionProjectionSnapshot{}},
 		{notificationSnapshotContractID, "v2", &projectionv1.NotificationProjectionSnapshot{}},
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
 		{reactionSnapshotContractID, "v3", &projectionv1.ReactionProjectionSnapshot{}},
@@ -332,8 +332,8 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Groups.seq = 42
 			p.Layout.groupIDs = []string{"G1"}
 		}},
-		{"notification_decisions", func() snapshotProjection { return NewNotificationDecisionProjection() }, func(raw snapshotProjection) {
-			p := raw.(*NotificationDecisionProjection)
+		{"notification_decisions", func() snapshotProjection { return newNotificationSourceProjection(nil) }, func(raw snapshotProjection) {
+			p := raw.(*NotificationSourceProjection)
 			event := &evtv1.Event{Id: "R1-created", Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: "R1", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, Universal: true}}}
 			if err := p.Apply(event, 41); err != nil {
 				t.Fatal(err)
@@ -440,7 +440,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 
 	expectedContractPrefix := map[string]string{
 		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
-		"notification_decisions": "v8-", "notifications": "v2-",
+		"notification_decisions": "v9-", "notifications": "v2-",
 		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v4-",
 	}

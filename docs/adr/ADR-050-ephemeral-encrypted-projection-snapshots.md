@@ -317,10 +317,9 @@ live events even when they begin waiting while restore is in flight.
 
 Most Chatto projections own an `EVT` frontier. The notification occurrence
 projection instead binds its snapshot to the independent `NOTIFICATIONS` stream
-name, incarnation, and sequence. The EVT-backed Notification Decisions
-projection remains capped at the notification materializer's confirmed EVT
-consumer floor, so restoring or publishing a snapshot can never skip source
-facts whose notification effects are still pending.
+name, incarnation, and sequence. Notification sources share the Server Content
+View snapshot and its EVT sequence (ADR-089). The durable materializer tracks
+its own acknowledgments. Restoring the view does not acknowledge pending work.
 
 Every registered projection must still become current before Chatto completes
 boot. A cold projection can therefore determine total startup wall time, but it

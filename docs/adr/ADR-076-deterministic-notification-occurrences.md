@@ -4,7 +4,7 @@
 
 > **Amended 2026-09-27:** [ADR-109](ADR-109-compute-badge-attention-from-projections.md)
 > replaces the stored Badge marker. Badge attention is computed from the
-> notification decision projection and the read boundary when it is read. The materializer no longer writes Badge state.
+> Server Content View and the read boundary when it is read. The materializer no longer writes Badge state.
 
 **Updated:** 2026-09-05
 
@@ -134,14 +134,12 @@ root-room, reply, and follow signal kinds that remain independently knowable
 are still derived.
 Current writers populate `mentions` with every rich cause.
 
-The EVT-backed Notification Decisions projection consumes the compact current
-state needed for notification derivation: active accounts, room membership and
-kind, universal-room authorization, room-group layout, RBAC, notification
-policy, thread followers, and reply counts. The materializer waits until this
-projection includes the delivered source fact, then makes one decision from its
-current state. Later facts that the projection has already applied intentionally
-affect that decision. This avoids retaining historical decision boundaries or
-putting notification plans in permanent domain history.
+The materializer waits until the Server Content View (ADR-089) includes
+the delivered source fact. It then reads the notification sources, active
+accounts, room directory, group layout, RBAC and notification policy in one
+view transaction. Later facts that the view has already applied intentionally
+affect that decision. The source index keeps membership and account boundaries
+so that a later join cannot create attention for an earlier message.
 
 The shared `chatto-notification-materializer-v4` durable consumer reads only
 existing domain-changing `EVT` facts. It derives durable delivery output from

@@ -69,7 +69,7 @@ var errUnsupportedNotificationEvent = errors.New("unsupported notification event
 // notification work queue.
 type NotificationMaterializer struct {
 	core      *ChattoCore
-	decisions events.ProjectionHandle[*NotificationDecisionProjection]
+	decisions events.ProjectionHandle[*NotificationSourceProjection]
 	ready     chan struct{}
 	consumer  jetstream.Consumer
 	// setAside runs the facts that kept failing in the worker.
@@ -78,7 +78,7 @@ type NotificationMaterializer struct {
 	retryDelay time.Duration
 }
 
-func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHandle[*NotificationDecisionProjection]) *NotificationMaterializer {
+func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHandle[*NotificationSourceProjection]) *NotificationMaterializer {
 	return &NotificationMaterializer{
 		core:       core,
 		decisions:  decisions,
@@ -227,10 +227,7 @@ func (m *NotificationMaterializer) applyDelivery(ctx context.Context, delivery e
 	if err != nil {
 		return fmt.Errorf("wait for source projections: %w", err)
 	}
-	// Every subject that reaches this point is also a logical Notification
-	// Decisions subject. Wait until the local current-state projection includes
-	// this source fact; it may include later facts too, which intentionally
-	// affect the decision.
+	// The content view may already include later facts that affect this decision.
 	if err := m.decisions.Projector().WaitFor(ctx, position); err != nil {
 		return fmt.Errorf("wait for notification decision projection: %w", err)
 	}
@@ -312,14 +309,16 @@ func (m *NotificationMaterializer) removeReaction(ctx context.Context, event *ev
 // retracted message ended: they had attention in its scope while the message
 // counted as not retracted and have none now.
 func (m *NotificationMaterializer) publishBadgeAudienceInvalidations(ctx context.Context, messageEventID, actorID string) {
-	decisions := m.decisions.Projection()
 	var roomID, threadRootEventID string
 	var message eventHandle
 	var userIDs []string
-	_ = decisions.withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
+	if err := m.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
 		roomID, threadRootEventID, message, userIDs = snapshot.badgeAudience(messageEventID)
 		return nil
-	})
+	}); err != nil {
+		m.core.logger.Warn("Cannot read Badge audience", "error", err)
+		return
+	}
 	queries := make([]badgeQuery, 0, len(userIDs))
 	for _, userID := range userIDs {
 		query, err := m.core.notificationOccurrences.badgeQueryFor(ctx, userID, roomID, threadRootEventID)
@@ -329,7 +328,7 @@ func (m *NotificationMaterializer) publishBadgeAudienceInvalidations(ctx context
 		queries = append(queries, query)
 	}
 	var invalidations []notificationUnreadInvalidation
-	_ = decisions.withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
+	if err := m.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
 		for _, query := range queries {
 			live := query
 			live.unretracted = message
@@ -340,7 +339,10 @@ func (m *NotificationMaterializer) publishBadgeAudienceInvalidations(ctx context
 			}
 		}
 		return nil
-	})
+	}); err != nil {
+		m.core.logger.Warn("Cannot read Badge audience", "error", err)
+		return
+	}
 	m.core.publishNotificationUnreadInvalidations(ctx, invalidations)
 }
 
@@ -371,7 +373,7 @@ func (m *NotificationMaterializer) materializeMessage(ctx context.Context, event
 		parentActorID = messageAuthorID(parent)
 	}
 	var decisions []notificationRecipientDecision
-	if err := m.decisions.Projection().withCurrent(evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
+	if err := m.withCurrent(ctx, evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
 		decisions = buildMessageNotificationDecisions(snapshot, event, streamSequence, parentActorID)
 		return nil
 	}); err != nil {
@@ -410,7 +412,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 		return nil
 	}
 	var inputs []CreateNotificationOccurrenceInput
-	if err := m.decisions.Projection().withCurrent(evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
+	if err := m.withCurrent(ctx, evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
 		recipientID := messageAuthorID(target)
 		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), streamSequence) {
 			return nil
@@ -497,7 +499,7 @@ func (m *NotificationMaterializer) badgeTransitions(ctx context.Context, inputs 
 		queries[i] = query
 	}
 	var invalidations []notificationUnreadInvalidation
-	err := m.decisions.Projection().withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
+	err := m.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
 		for i, query := range queries {
 			before := query
 			before.before = streamSequence

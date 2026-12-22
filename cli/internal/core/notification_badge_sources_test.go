@@ -1,8 +1,8 @@
 package core
 
 import (
-	"bytes"
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -12,22 +12,22 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-// badgeTestFixture drives a NotificationDecisionProjection with stream
+// badgeTestFixture drives a decisionTestView with stream
 // sequences and answers Badge queries against it.
 type badgeTestFixture struct {
 	t    *testing.T
-	p    *NotificationDecisionProjection
+	p    *decisionTestView
 	seq  uint64
 	read map[string]notificationReadBoundary
 }
 
 func newBadgeTestFixture(t *testing.T) *badgeTestFixture {
 	t.Helper()
-	return newBadgeTestFixtureFor(t, NewNotificationDecisionProjection())
+	return newBadgeTestFixtureFor(t, newDecisionTestView(nil))
 }
 
 // newBadgeTestFixtureFor prepares a room with two members in p.
-func newBadgeTestFixtureFor(t *testing.T, p *NotificationDecisionProjection) *badgeTestFixture {
+func newBadgeTestFixtureFor(t *testing.T, p *decisionTestView) *badgeTestFixture {
 	t.Helper()
 	f := &badgeTestFixture{t: t, p: p, read: make(map[string]notificationReadBoundary)}
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", RoleEveryone, PermMessageRead)}})
@@ -78,7 +78,7 @@ func (f *badgeTestFixture) unread(userID, threadRootEventID string) bool {
 	})
 }
 
-func badgeUnread(t *testing.T, p *NotificationDecisionProjection, query badgeQuery) bool {
+func badgeUnread(t *testing.T, p *decisionTestView, query badgeQuery) bool {
 	t.Helper()
 	var unread bool
 	if err := p.withCurrent(query.now, func(snapshot *notificationDecisionSnapshot) error {
@@ -228,19 +228,19 @@ func TestBadgeSourcesSurviveSnapshotRestore(t *testing.T) {
 	f.post("ROOT2", "U2", "")
 	f.apply(&evtv1.Event{Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "ROOT2"}}})
 
-	data, err := f.p.Snapshot()
+	data, err := f.p.view.SnapshotComponents()
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
 	}
-	restored := NewNotificationDecisionProjection()
-	if err := restored.Restore(data); err != nil {
+	restored := newDecisionTestView(nil)
+	if err := restored.view.RestoreComponents(data); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
-	again, err := restored.Snapshot()
+	again, err := restored.view.SnapshotComponents()
 	if err != nil {
 		t.Fatalf("Snapshot after restore: %v", err)
 	}
-	if !bytes.Equal(data, again) {
+	if !reflect.DeepEqual(data, again) {
 		t.Fatal("restored snapshot differs from the original")
 	}
 	for _, query := range []badgeQuery{
@@ -256,7 +256,7 @@ func TestBadgeSourcesSurviveSnapshotRestore(t *testing.T) {
 }
 
 // BenchmarkBadgeAttentionFromStore replays a real EVT stream into the
-// notification decision projection and measures room-level Badge evaluation
+// content components for notifications and measures room-level Badge evaluation
 // for every (member, room) pair, as a room list does. Set
 // CHATTO_BENCH_EVT_STORE_DIR to a copied NATS data directory.
 func BenchmarkBadgeAttentionFromStore(b *testing.B) {
@@ -265,7 +265,7 @@ func BenchmarkBadgeAttentionFromStore(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	p := targets[0].projection.(*NotificationDecisionProjection)
+	p := targets[0].projection.(*decisionTestView)
 	var queries []badgeQuery
 	now := time.Now()
 	if err := p.withCurrent(now, func(snapshot *notificationDecisionSnapshot) error {
@@ -414,7 +414,7 @@ func threadFollowEvent(userID, rootID string, follow bool) *evtv1.Event {
 }
 
 // threadState reads the follow state, followers, and reply count of ROOT.
-func threadState(t *testing.T, p *NotificationDecisionProjection, userID string) (ThreadFollowState, []string, uint64) {
+func threadState(t *testing.T, p *decisionTestView, userID string) (ThreadFollowState, []string, uint64) {
 	t.Helper()
 	var (
 		state     ThreadFollowState
@@ -464,12 +464,12 @@ func TestNotificationThreadFollowStateTransitions(t *testing.T) {
 }
 
 // TestNotificationDecisionsShareEventIDsAcrossRestore verifies that the
-// decision projection adds no event IDs that the content view already holds
+// source component adds no event IDs that the content view already holds
 // and keeps sharing the table after a snapshot restore.
 func TestNotificationDecisionsShareEventIDsAcrossRestore(t *testing.T) {
 	eventIDs := newEventIDTable()
 	timeline := newRoomTimelineProjection(eventIDs)
-	f := newBadgeTestFixtureFor(t, newNotificationDecisionProjection(eventIDs))
+	f := newBadgeTestFixtureFor(t, newDecisionTestView(eventIDs))
 	f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode, Reactions: badgeMode})
 	posts := []*evtv1.Event{
 		postedEvent(postedOpts{envelopeID: "ROOT", roomID: "R1", actorID: "U1"}),
@@ -491,22 +491,22 @@ func TestNotificationDecisionsShareEventIDsAcrossRestore(t *testing.T) {
 		t.Fatalf("shared event IDs after decision replay = %d, want %d", got, known)
 	}
 
-	data, err := f.p.Snapshot()
+	data, err := f.p.view.SnapshotComponents()
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
 	}
-	restored := newNotificationDecisionProjection(eventIDs)
-	if err := restored.Restore(data); err != nil {
+	restored := newDecisionTestView(eventIDs)
+	if err := restored.view.RestoreComponents(data); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 	if restored.badges.eventIDs != eventIDs || eventIDs.Len() != known {
 		t.Fatalf("restore used table %p with %d IDs, want shared table with %d IDs", restored.badges.eventIDs, eventIDs.Len(), known)
 	}
-	again, err := restored.Snapshot()
+	again, err := restored.view.SnapshotComponents()
 	if err != nil {
 		t.Fatalf("Snapshot after restore: %v", err)
 	}
-	if !bytes.Equal(data, again) {
+	if !reflect.DeepEqual(data, again) {
 		t.Fatal("restored snapshot differs from the original")
 	}
 	if state, followers, replies := threadState(t, restored, "U1"); state != ThreadFollowStateFollowing || !slices.Equal(followers, []string{"U1"}) || replies != 1 {
@@ -592,7 +592,7 @@ func TestBadgeAudienceIgnoresExpiredTargetedSources(t *testing.T) {
 	f.post("ROOT2", "U1", "")
 	f.post("NEW", "U1", "ROOT2", mentionU2...)
 
-	audience := func(p *NotificationDecisionProjection, messageEventID string) []string {
+	audience := func(p *decisionTestView, messageEventID string) []string {
 		t.Helper()
 		var users []string
 		if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
@@ -603,15 +603,15 @@ func TestBadgeAudienceIgnoresExpiredTargetedSources(t *testing.T) {
 		}
 		return users
 	}
-	data, err := f.p.Snapshot()
+	data, err := f.p.view.SnapshotComponents()
 	if err != nil {
 		t.Fatal(err)
 	}
-	restored := NewNotificationDecisionProjection()
-	if err := restored.Restore(data); err != nil {
+	restored := newDecisionTestView(nil)
+	if err := restored.view.RestoreComponents(data); err != nil {
 		t.Fatal(err)
 	}
-	for name, p := range map[string]*NotificationDecisionProjection{"live": f.p, "restored": restored} {
+	for name, p := range map[string]*decisionTestView{"live": f.p, "restored": restored} {
 		// The root author U1 is in the audience of every reply. The expired
 		// mention no longer adds U2; the current one does.
 		if got := audience(p, "OLD"); !slices.Equal(got, []string{"U1"}) {

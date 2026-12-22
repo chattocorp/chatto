@@ -15,12 +15,6 @@ func NewMentionablesProjection(keyWrapper kms.KeyWrapper, dekStore dekstore.Read
 	return newMentionablesProjectionWithDEKResolver(newUnwrappedDEKResolver(keyWrapper, dekStore))
 }
 
-// NewNotificationDecisionProjection returns an empty projection with a private
-// event ID table.
-func NewNotificationDecisionProjection() *NotificationDecisionProjection {
-	return newNotificationDecisionProjection(nil)
-}
-
 // NewReactionProjection returns an empty projection with a private message ID
 // table.
 func NewReactionProjection() *ReactionProjection {
