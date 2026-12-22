@@ -18,7 +18,7 @@
     LoadingDots,
     EmptyState
   } from '$lib/ui';
-  import { TextArea, Button, Select } from '$lib/ui/form';
+  import { Select } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
@@ -27,6 +27,8 @@
   import { m } from '$lib/i18n/messages';
   import { useLoadMoreWhenVisible } from '$lib/hooks/useLoadMoreWhenVisible.svelte';
   import { parseWebLink } from '$lib/navigation/webLink';
+  import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
+  import BlockedUsernamesSettingsPanel from './BlockedUsernamesSettingsPanel.svelte';
 
   const PAGE_SIZE = 20;
 
@@ -128,14 +130,8 @@
   }));
 
   const securityConfig = $derived(securityQuery.data ?? null);
-  let blockedUsernames = $derived(securityConfig?.blockedUsernames ?? '');
   const loading = $derived(securityQuery.isPending);
-  const saving = $derived(
-    securityMutation.isPending && session.isCurrent(securityMutation.variables)
-  );
-  const changed = $derived(
-    securityConfig !== null && blockedUsernames !== securityConfig.blockedUsernames
-  );
+  let blockedUsernamesPanel = $state<BlockedUsernamesSettingsPanel>();
   const error = $derived.by(() => {
     const queryError = securityQuery.error;
     if (queryError) return errorMessage(queryError);
@@ -151,15 +147,20 @@
   const oauthClientsLoadingMore = $derived(oauthClientsQuery.isFetchingNextPage);
   const oauthClientsHasMore = $derived(oauthClientsQuery.hasNextPage);
 
-  function save(e: Event) {
-    e.preventDefault();
-    if (!changed || saving) return;
+  async function saveBlockedUsernames(blockedUsernames: string): Promise<boolean> {
     const snapshot = session.snapshot();
-    securityMutation.mutate({
+    const variables = {
       ...snapshot,
       queryKey: adminQueryKeys.securityConfig(snapshot),
       blockedUsernames
-    });
+    };
+    try {
+      await securityMutation.mutateAsync(variables);
+    } catch {
+      // The mutation reports the failure.
+      return false;
+    }
+    return session.isCurrent(variables);
   }
 
   /**
@@ -229,41 +230,35 @@
   title={m('admin.common.server_admin_page_title', { title: m('admin.security.title') })}
 />
 
+<UnsavedChangesGuard
+  enabled={serverScope.store.permissions.canManageServer}
+  hasChanges={() => blockedUsernamesPanel?.hasChanges()}
+/>
+
 <div class="pane-page">
   <PaneHeader title={m('admin.security.title')} subtitle={m('admin.security.subtitle')} />
 
   <PaneContent>
     <div class="flex flex-col gap-6">
-      <Panel
-        title={m('admin.security.blocked_usernames')}
-        icon="iconify icon-[uil--shield-exclamation]"
-      >
-        {#if loading}
-          <LoadingDots class="h-32 w-full" />
-        {:else}
-          <form onsubmit={save} class="flex flex-col gap-4">
-            {#if error}
-              <Hint tone="danger">{error}</Hint>
-            {/if}
-
-            <TextArea
-              label={m('admin.security.blocked_usernames')}
-              id="blocked-usernames"
-              bind:value={blockedUsernames}
-              rows={6}
-              disabled={saving}
-              description={m('admin.security.blocked_usernames_description')}
-            />
-
-            <div class="flex items-center gap-3">
-              <Button type="submit" disabled={!changed || saving} loading={saving}>
-                <span aria-hidden="true" class="iconify icon-[uil--check]"></span>
-                {m('rbac.role_form.save')}
-              </Button>
-            </div>
-          </form>
-        {/if}
-      </Panel>
+      {#if securityConfig}
+        <BlockedUsernamesSettingsPanel
+          bind:this={blockedUsernamesPanel}
+          blockedUsernames={securityConfig.blockedUsernames}
+          {error}
+          onSave={saveBlockedUsernames}
+        />
+      {:else}
+        <Panel
+          title={m('admin.security.blocked_usernames')}
+          icon="iconify icon-[uil--shield-exclamation]"
+        >
+          {#if loading}
+            <LoadingDots class="h-32 w-full" />
+          {:else if error}
+            <Hint tone="danger">{error}</Hint>
+          {/if}
+        </Panel>
+      {/if}
 
       <Panel
         title={m('admin.security.oauth_clients.title')}
