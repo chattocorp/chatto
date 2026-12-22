@@ -24,12 +24,19 @@ type HistoricalReactionInput struct {
 // idempotent. Names outside the bundled emoji catalogue are preserved.
 // The event time is the import time, not an invented source time.
 func (c *ChattoCore) ImportHistoricalReaction(ctx context.Context, input HistoricalReactionInput) (bool, error) {
+	_, sequence, err := c.importHistoricalReaction(ctx, input)
+	return sequence != 0, err
+}
+
+// importHistoricalReaction returns the committed source for development fixtures.
+// A duplicate import returns no source and a zero sequence.
+func (c *ChattoCore) importHistoricalReaction(ctx context.Context, input HistoricalReactionInput) (*evtv1.Event, uint64, error) {
 	if input.RoomID == "" || input.MessageEventID == "" || input.UserID == "" {
-		return false, invalidArgument("room_id, message_event_id, and user_id are required")
+		return nil, 0, invalidArgument("room_id, message_event_id, and user_id are required")
 	}
 	emoji, err := resolveReactionName(input.Emoji)
 	if err != nil {
-		return false, err
+		return nil, 0, err
 	}
 	agg := evtstream.RoomAggregate(input.RoomID)
 	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_ReactionAdded{ReactionAdded: &evtv1.ReactionAddedEvent{
@@ -74,20 +81,20 @@ func (c *ChattoCore) ImportHistoricalReaction(ctx context.Context, input Histori
 		if _, left := RoomDepartureOf(target); target.GetMessagePosted() == nil && target.GetUserJoinedRoom() == nil && !left {
 			return nil, ErrMessageNotFound
 		}
-		if c.roomModel.reactionMutationSnapshot(input.RoomID, messageID, emoji, input.UserID).Exists {
+		if c.roomModel.reactionMutationSnapshot(messageID, emoji, input.UserID).Exists {
 			return nil, nil
 		}
 		event.GetReactionAdded().MessageEventId = messageID
 		return []evtstream.MutationEntry{{Subject: subject, Event: event}}, nil
 	})
 	if err != nil || !result.Committed {
-		return false, err
+		return nil, 0, err
 	}
 	if len(result.Sequences) == 0 {
-		return false, fmt.Errorf("historical reaction committed without a sequence")
+		return nil, 0, fmt.Errorf("historical reaction committed without a sequence")
 	}
 	if err := c.roomModel.waitForReactions(ctx, events.SubjectPosition(subject, result.Sequences[0])); err != nil {
-		return false, err
+		return nil, 0, err
 	}
-	return true, nil
+	return event, result.Sequences[0], nil
 }

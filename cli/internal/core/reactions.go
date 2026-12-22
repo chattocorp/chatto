@@ -210,7 +210,7 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 			event.GetReactionRemoved().MessageEventId = messageEventID
 		}
 
-		snapshot := s.core.roomModel.reactionMutationSnapshot(input.RoomID, messageEventID, emojiName, input.ActorID)
+		snapshot := s.core.roomModel.reactionMutationSnapshot(messageEventID, emojiName, input.ActorID)
 		if add {
 			if snapshot.Exists {
 				return nil, nil

@@ -4,6 +4,7 @@ package core
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/brianvoe/gofakeit/v7"
@@ -72,13 +73,15 @@ func (c *ChattoCore) seedNotifications(ctx context.Context, o SeedOptions, recip
 			signal.Kind = &notificationv1.NotificationSignal_ReplyReceived{ReplyReceived: &notificationv1.ReplyReceived{Message: ref}}
 		case 2:
 			emoji := []string{"thumbsup", "heart", "tada", "fire"}[i%4]
-			if _, err := c.ImportHistoricalReaction(ctx, HistoricalReactionInput{RoomID: room.ID, MessageEventID: root.Id, UserID: actor.ID, Emoji: emoji}); err != nil {
+			source, sequence, err := c.importHistoricalReaction(ctx, HistoricalReactionInput{RoomID: room.ID, MessageEventID: root.Id, UserID: actor.ID, Emoji: emoji})
+			if err != nil {
 				return err
 			}
-			// Reaction visibility requires the identity of the current add event,
-			// not the reacted-to message. Re-adding a reaction changes this identity.
-			reaction := c.roomModel.reactionMutationSnapshot(room.ID, root.Id, emoji, actor.ID)
-			sourceID, sourceSequence = reaction.SourceEventID, reaction.Seq
+			if source == nil || sequence == 0 {
+				return fmt.Errorf("seed reaction did not commit a new source event")
+			}
+			// Use this add's committed position, not a later room aggregate tail.
+			sourceID, sourceSequence = source.GetId(), sequence
 			signal.Kind = &notificationv1.NotificationSignal_ReactionReceived{ReactionReceived: &notificationv1.ReactionReceived{Message: ref, Emoji: emoji}}
 			attention = notificationv1.NotificationAttentionLevel_NOTIFICATION_ATTENTION_LEVEL_AMBIENT
 		}

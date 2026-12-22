@@ -143,7 +143,7 @@ func BenchmarkProjectionReadsFromStore(b *testing.B) {
 		b.ReportAllocs()
 		for i := range b.N {
 			q := queries.reactions[i%len(queries.reactions)]
-			reactions.ReactionMutationSnapshot(q.roomID, q.messageID, q.emoji, q.userID)
+			reactions.ReactionMutationSnapshot(q.messageID, q.emoji, q.userID)
 		}
 	})
 	b.Logf("queries: %d messages, %d thread replies, %d reactions", len(queries.messages), len(queries.threadRoots), len(queries.reactions))

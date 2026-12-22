@@ -5,9 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
 func TestReactionProjection_AddRemoveAndBatch(t *testing.T) {
@@ -110,55 +113,6 @@ func TestReactionProjection_CanonicalizesEchoReactionReplay(t *testing.T) {
 	}
 }
 
-func TestReactionProjection_MutationSnapshotTracksRoomSeq(t *testing.T) {
-	p := NewReactionProjection()
-
-	roomEvent := &evtv1.Event{
-		Event: &evtv1.Event_RoomUpdated{
-			RoomUpdated: &evtv1.RoomUpdatedEvent{RoomId: "R1", Name: "general"},
-		},
-	}
-	if err := p.Apply(roomEvent, 7); err != nil {
-		t.Fatalf("apply room event: %v", err)
-	}
-
-	snapshot := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1")
-	if snapshot.Exists {
-		t.Fatal("fresh reaction snapshot unexpectedly exists")
-	}
-	if snapshot.Seq != 7 {
-		t.Fatalf("fresh reaction snapshot seq = %d, want 7", snapshot.Seq)
-	}
-
-	event := reactionAddedProjectionEvent("E1", "M1", "U1", "heart", 1)
-	if err := p.Apply(event, 8); err != nil {
-		t.Fatalf("apply reaction event: %v", err)
-	}
-
-	snapshot = p.ReactionMutationSnapshot("R1", "M1", "heart", "U1")
-	if !snapshot.Exists {
-		t.Fatal("reaction snapshot should report existing reaction")
-	}
-	if snapshot.Seq != 8 {
-		t.Fatalf("reaction snapshot seq = %d, want 8", snapshot.Seq)
-	}
-
-	otherRoomEvent := &evtv1.Event{
-		Event: &evtv1.Event_RoomUpdated{
-			RoomUpdated: &evtv1.RoomUpdatedEvent{RoomId: "R2", Name: "other"},
-		},
-	}
-	if err := p.Apply(otherRoomEvent, 9); err != nil {
-		t.Fatalf("apply other room event: %v", err)
-	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1").Seq; got != 8 {
-		t.Fatalf("R1 reaction snapshot seq after R2 event = %d, want 8", got)
-	}
-	if got := p.ReactionMutationSnapshot("R2", "M1", "heart", "U1").Seq; got != 9 {
-		t.Fatalf("R2 reaction snapshot seq = %d, want 9", got)
-	}
-}
-
 func TestReactionProjection_MutationSnapshotCountsUserReactionsOnCanonicalMessage(t *testing.T) {
 	p := NewReactionProjection()
 
@@ -169,7 +123,7 @@ func TestReactionProjection_MutationSnapshotCountsUserReactionsOnCanonicalMessag
 	applyReactionProjectionEvent(t, p, reactionAddedProjectionEvent("R3", "M1", "U2", "tada", 3))
 	applyReactionProjectionEvent(t, p, reactionAddedProjectionEvent("R4", "M2", "U1", "rocket", 4))
 
-	snapshot := p.ReactionMutationSnapshot("R1", "ECHO1", "fire", "U1")
+	snapshot := p.ReactionMutationSnapshot("ECHO1", "fire", "U1")
 	if snapshot.Exists {
 		t.Fatal("fire reaction unexpectedly exists")
 	}
@@ -177,89 +131,15 @@ func TestReactionProjection_MutationSnapshotCountsUserReactionsOnCanonicalMessag
 		t.Fatalf("U1 canonical-message reaction count = %d, want 2", snapshot.UserReactionCount)
 	}
 
-	existing := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1")
+	existing := p.ReactionMutationSnapshot("M1", "heart", "U1")
 	if !existing.Exists || existing.UserReactionCount != 2 {
 		t.Fatalf("existing reaction snapshot = %+v, want exists with count 2", existing)
 	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "fire", "U2").UserReactionCount; got != 1 {
+	if got := p.ReactionMutationSnapshot("M1", "fire", "U2").UserReactionCount; got != 1 {
 		t.Fatalf("U2 M1 reaction count = %d, want 1", got)
 	}
-	if got := p.ReactionMutationSnapshot("R1", "M2", "fire", "U1").UserReactionCount; got != 1 {
+	if got := p.ReactionMutationSnapshot("M2", "fire", "U1").UserReactionCount; got != 1 {
 		t.Fatalf("U1 M2 reaction count = %d, want 1", got)
-	}
-}
-
-func TestReactionProjection_IgnoresNonRoomEventsForSnapshotSeq(t *testing.T) {
-	p := NewReactionProjection()
-
-	assetEvent := &evtv1.Event{
-		Event: &evtv1.Event_AssetCreated{
-			AssetCreated: &evtv1.AssetCreatedEvent{
-				Asset: &evtv1.AssetRecord{Id: "A1"},
-			},
-		},
-	}
-	if err := p.Apply(assetEvent, 10); err != nil {
-		t.Fatalf("apply asset aggregate event: %v", err)
-	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1").Seq; got != 0 {
-		t.Fatalf("snapshot seq after asset aggregate event = %d, want 0", got)
-	}
-}
-
-func TestReactionProjection_MutationSnapshotTracksLegacyRoomAssetEvents(t *testing.T) {
-	p := NewReactionProjection()
-
-	message := &evtv1.Event{
-		Id: "M1",
-		Event: &evtv1.Event_MessagePosted{
-			MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1"},
-		},
-	}
-	if err := p.Apply(message, 9); err != nil {
-		t.Fatalf("apply message event: %v", err)
-	}
-
-	assetCreated := &evtv1.Event{
-		Event: &evtv1.Event_AssetCreated{
-			AssetCreated: &evtv1.AssetCreatedEvent{
-				RoomId: "R1",
-				Asset:  &evtv1.AssetRecord{Id: "A1"},
-			},
-		},
-	}
-	if err := p.Apply(assetCreated, 10); err != nil {
-		t.Fatalf("apply legacy room asset-created event: %v", err)
-	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1").Seq; got != 10 {
-		t.Fatalf("snapshot seq after legacy asset-created event = %d, want 10", got)
-	}
-
-	assetStarted := &evtv1.Event{
-		Event: &evtv1.Event_AssetProcessingStarted{
-			AssetProcessingStarted: &evtv1.AssetProcessingStartedEvent{
-				AssetId:        "A2",
-				MessageEventId: "M1",
-			},
-		},
-	}
-	if err := p.Apply(assetStarted, 11); err != nil {
-		t.Fatalf("apply legacy room asset-processing event: %v", err)
-	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1").Seq; got != 11 {
-		t.Fatalf("snapshot seq after legacy asset-processing event = %d, want 11", got)
-	}
-
-	assetDeleted := &evtv1.Event{
-		Event: &evtv1.Event_AssetDeleted{
-			AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: "A1"},
-		},
-	}
-	if err := p.Apply(assetDeleted, 12); err != nil {
-		t.Fatalf("apply legacy room asset-deleted event: %v", err)
-	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "heart", "U1").Seq; got != 12 {
-		t.Fatalf("snapshot seq after legacy asset-deleted event = %d, want 12", got)
 	}
 }
 
@@ -339,7 +219,7 @@ func TestReactionProjection_KeepsReactionsSortedAcrossRemoval(t *testing.T) {
 	if got := summaries[0].UserIDs; len(got) != 2 || got[0] != "U1" || got[1] != "U3" {
 		t.Fatalf("tada users = %v, want [U1 U3]", got)
 	}
-	if got := p.ReactionMutationSnapshot("R1", "M1", "heart", "U2"); !got.Exists || got.UserReactionCount != 1 || got.SourceEventID != "E3" {
+	if got := p.ReactionMutationSnapshot("M1", "heart", "U2"); !got.Exists || got.UserReactionCount != 1 || got.SourceEventID != "E3" {
 		t.Fatalf("U2 heart snapshot = %+v, want existing E3 with one reaction", got)
 	}
 }
@@ -378,4 +258,62 @@ func applyReactionProjectionEvent(t *testing.T, p *ReactionProjection, event *ev
 	if err := p.Apply(event, 0); err != nil {
 		t.Fatalf("apply event: %v", err)
 	}
+}
+
+// A v2 snapshot can contain ownership indexes that newer readers no longer need.
+// Restoring it must preserve reactions, echo identity, and replay deduplication.
+func TestReactionProjection_LegacySnapshotAndTailReplay(t *testing.T) {
+	live := NewReactionProjection()
+	prefix := []*evtv1.Event{
+		messagePostedProjectionEvent("M1", ""),
+		messagePostedProjectionEvent("ECHO1", "M1"),
+		reactionAddedProjectionEvent("A1", "ECHO1", "U1", "heart", 1),
+		reactionAddedProjectionEvent("A1", "ECHO1", "U1", "heart", 1), // Historical duplicate enables compatibility mode.
+	}
+	for i, event := range prefix {
+		require.NoError(t, live.Apply(event, uint64(i+1)))
+	}
+	data, err := live.Snapshot()
+	require.NoError(t, err)
+	legacy := &projectionv1.ReactionProjectionSnapshot{}
+	require.NoError(t, proto.Unmarshal(data, legacy))
+	legacy.RoomSequences = []*projectionv1.StringUint64Snapshot{{Key: "R1", Value: 4}}
+	legacy.MessageRooms = []*projectionv1.StringStringSnapshot{{Key: "M1", Value: "R1"}, {Key: "ECHO1", Value: "R1"}}
+	legacy.AssetRooms = []*projectionv1.StringStringSnapshot{{Key: "asset", Value: "R1"}}
+	data, err = proto.Marshal(legacy)
+	require.NoError(t, err)
+	restored := NewReactionProjection()
+	require.NoError(t, restored.Restore(data))
+	check := func() {
+		for _, id := range []string{"M1", "ECHO1"} {
+			require.Equal(t, live.Reactions(id), restored.Reactions(id))
+			require.Equal(t, live.ReactionMutationSnapshot(id, "heart", "U1"), restored.ReactionMutationSnapshot(id, "heart", "U1"))
+		}
+	}
+	check()
+	tail := []*evtv1.Event{
+		reactionRemovedProjectionEvent("D1", "ECHO1", "U1", "heart"),
+		prefix[2], // A duplicate historical add must not undo the removal.
+		{Event: &evtv1.Event_AssetProcessingStarted{AssetProcessingStarted: &evtv1.AssetProcessingStartedEvent{AssetId: "asset", MessageEventId: "M1"}}},
+		reactionAddedProjectionEvent("A2", "M1", "U1", "heart", 2),
+	}
+	for i, event := range tail {
+		require.NoError(t, live.Apply(event, uint64(i+5)))
+		require.NoError(t, restored.Apply(event, uint64(i+5)))
+		check()
+		if i == 1 {
+			require.False(t, restored.HasReaction("M1", "heart", "U1"))
+		}
+	}
+	require.Equal(t, "A2", restored.ReactionMutationSnapshot("ECHO1", "heart", "U1").SourceEventID)
+	data, err = restored.Snapshot()
+	require.NoError(t, err)
+	current := &projectionv1.ReactionProjectionSnapshot{}
+	require.NoError(t, proto.Unmarshal(data, current))
+	require.Empty(t, current.RoomSequences)
+	require.Empty(t, current.MessageRooms)
+	require.Empty(t, current.AssetRooms)
+	require.NotEqual(t, snapshotContractID("v2", current), restored.SnapshotContractID())
+	require.NoError(t, restored.Restore(data))
+	check()
 }

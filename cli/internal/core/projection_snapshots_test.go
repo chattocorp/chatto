@@ -77,7 +77,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{notificationDecisionSnapshotContractID, "v8", &projectionv1.NotificationDecisionProjectionSnapshot{}},
 		{notificationSnapshotContractID, "v2", &projectionv1.NotificationProjectionSnapshot{}},
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
-		{reactionSnapshotContractID, "v2", &projectionv1.ReactionProjectionSnapshot{}},
+		{reactionSnapshotContractID, "v3", &projectionv1.ReactionProjectionSnapshot{}},
 		{roomDirectorySnapshotContractID, "v5", &projectionv1.RoomDirectoryProjectionSnapshot{}},
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v13", &projectionv1.RoomTimelineProjectionSnapshot{}},
@@ -405,10 +405,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p := raw.(*ReactionProjection)
 			message := p.messages.Intern("M1")
 			p.byMessage[message] = []reactionProjectionEntry{{addedAtNanos: now.UnixNano(), emoji: p.ids.Intern("+1"), user: p.ids.Intern("U1"), source: "E-reaction"}}
-			p.roomSeq["R1"] = 41
-			p.messageRooms.set(message, p.ids.Intern("R1"))
 			p.echoOriginal[p.messages.Intern("M2")] = message
-			p.assetRoom["A1"] = "R1"
 			p.replayGuard.highestSeq = 41
 			p.replayGuard.completeReplay()
 		}},
@@ -442,7 +439,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	expectedContractPrefix := map[string]string{
 		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
 		"notification_decisions": "v8-", "notifications": "v2-",
-		"room_timeline": "v13-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v2-",
+		"room_timeline": "v13-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v4-",
 	}
 	for _, tt := range tests {
