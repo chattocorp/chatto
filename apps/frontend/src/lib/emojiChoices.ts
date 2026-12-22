@@ -14,7 +14,7 @@ export function usePickerSource() {
   return (serverId: string) => (scope?.serverId === serverId ? scope.store : undefined);
 }
 
-function choice(row: CustomEmoji, base: string): EmojiResult | undefined {
+export function choice(row: CustomEmoji, base: string): EmojiResult | undefined {
   const display = row.display;
   if (!display) return;
   const imageUrl = emojiAssetUrl(display.imageUrl, base);

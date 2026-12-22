@@ -10,6 +10,17 @@
     "search_placeholder": "Meklēt emocijzīmes...",
     "no_results": "Emocijas netika atrastas",
     "custom": "Pielāgotas emocijzīmes",
-    "recently_used": "Nesen izmantotās"
+    "recently_used": "Nesen izmantotās",
+    "add": "Pievienot emocijzīmi",
+    "manage": "Pārvaldīt servera emocijzīmes",
+    "replace": "Aizstāt attēlu",
+    "name": "Nosaukums",
+    "taken": "Nosaukums jau tiek lietots",
+    "choose": "Izvēlies, ievelc vai ielīmē attēlu",
+    "crop": "Apgriezt",
+    "zoom": "Tālummaiņa",
+    "sample": "Sveiki!",
+    "remove": "Dzēst :{name}:?",
+    "wait": "Mēģini vēlreiz pēc {seconds} s"
   }
 }

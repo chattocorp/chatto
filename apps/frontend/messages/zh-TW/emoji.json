@@ -10,6 +10,17 @@
     "search_placeholder": "搜尋表情符號...",
     "no_results": "找不到表情符號",
     "custom": "自訂表情符號",
-    "recently_used": "最近使用"
+    "recently_used": "最近使用",
+    "add": "新增表情符號",
+    "manage": "管理伺服器表情符號",
+    "replace": "取代圖片",
+    "name": "名稱",
+    "taken": "名稱已被使用",
+    "choose": "選取、拖放或貼上圖片",
+    "crop": "裁剪",
+    "zoom": "縮放",
+    "sample": "你好！",
+    "remove": "刪除 :{name}:？",
+    "wait": "請在 {seconds} 秒後重試"
   }
 }

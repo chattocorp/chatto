@@ -10,6 +10,17 @@
     "search_placeholder": "絵文字を検索...",
     "no_results": "絵文字が見つかりませんでした",
     "custom": "カスタム絵文字",
-    "recently_used": "最近使用したもの"
+    "recently_used": "最近使用したもの",
+    "add": "絵文字を追加",
+    "manage": "サーバーの絵文字を管理",
+    "replace": "画像を置換",
+    "name": "名前",
+    "taken": "使用中の名前です",
+    "choose": "画像を選択、ドロップまたは貼り付け",
+    "crop": "切り抜き",
+    "zoom": "ズーム",
+    "sample": "こんにちは！",
+    "remove": ":{name}: を削除しますか？",
+    "wait": "{seconds} 秒後に再試行してください"
   }
 }

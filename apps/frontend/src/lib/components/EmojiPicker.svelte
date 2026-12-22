@@ -12,6 +12,8 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
 - `onClose` - Callback to dismiss the picker (Escape key)
 -->
 <script lang="ts">
+  import { hasEmojiUpload, useEmojiUpload } from './emojiUpload';
+  const upload = hasEmojiUpload() ? useEmojiUpload() : undefined;
   import {
     customChoices,
     recentChoices,
@@ -52,6 +54,9 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   const recentStore = $derived(getRecentEmojis(serverId));
   const catalogue = $derived(mode === 'unicode' ? undefined : (source ?? scopedSource(serverId)));
   const recent = $derived(recentChoices(recentStore.recent, catalogue));
+  const canUpload = $derived(
+    upload && mode !== 'unicode' && scopedSource(serverId)?.permissions?.canCreateEmojis
+  );
   const custom = $derived(customChoices(catalogue));
 
   const searchResults = $derived(
@@ -189,11 +194,23 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
             </div>
             {@render grid(recent, true)}
           {/if}
-          {#if custom.length}
+          {#if custom.length || canUpload}
             <div
               class="mt-1 mb-1 px-1 text-sm font-medium text-muted compact-density:mt-0 compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs"
             >
-              {m('emoji.custom')}
+              <div class="flex items-center justify-between">
+                {m('emoji.custom')}
+                {#if canUpload}<button
+                    type="button"
+                    class="flex size-9 cursor-pointer items-center justify-center rounded hover:bg-surface"
+                    title={m('emoji.add')}
+                    aria-label={m('emoji.add')}
+                    onclick={() => {
+                      onClose();
+                      upload?.();
+                    }}><span aria-hidden="true" class="iconify icon-[uil--plus]"></span></button
+                  >{/if}
+              </div>
             </div>
             {@render grid(custom)}
           {/if}

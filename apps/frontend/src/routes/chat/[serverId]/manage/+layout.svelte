@@ -44,6 +44,14 @@
       return () => permissions.canManageNeighbors;
     }
 
+    if (pathname.startsWith(serverBase + '/emoji'))
+      return () =>
+        !!(
+          permissions.canCreateEmojis ||
+          permissions.canManageEmojis ||
+          serverScope.store.customEmojis?.hasCreator(serverScope.store.viewerId) ||
+          serverScope.store.customEmojis?.status === 'loading'
+        );
     // Bot owners retain management of existing bots after losing bot.create.
     // The bot APIs enforce ownership and bot.manage for each returned resource
     // and mutation, so reaching this page does not grant additional authority.

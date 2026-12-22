@@ -44,6 +44,12 @@ export class CustomEmojiStore {
   get byName() {
     return this.#names.get();
   }
+  /** Ownership outlives the grant to upload new emoji. */
+  hasCreator(id: string | null) {
+    if (!id) return false;
+    for (const row of this.byId.values()) if (row.creatorId === id) return true;
+    return false;
+  }
   resolve(name: string) {
     return /^[a-zA-Z0-9_-]{2,64}$/.test(name) ? this.byName.get(name.toLowerCase()) : undefined;
   }

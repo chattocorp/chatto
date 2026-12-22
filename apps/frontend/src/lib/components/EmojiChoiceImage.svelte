@@ -6,8 +6,14 @@
   let {
     custom,
     name,
+    management = false,
     selected = false
-  }: { custom: NonNullable<EmojiResult['custom']>; name: string; selected?: boolean } = $props();
+  }: {
+    custom: NonNullable<EmojiResult['custom']>;
+    name: string;
+    management?: boolean;
+    selected?: boolean;
+  } = $props();
   let active = $state(false);
   const src = $derived(
     !userPreferences.reducedMotion && (active || selected)
@@ -16,12 +22,12 @@
   );
   let failed = $state<string>();
   function trackButton(image: HTMLImageElement) {
-    const button = image.closest('button');
+    const button = image.closest(management ? 'li' : 'button');
     if (!button || !custom.stillUrl) return;
     const update = () => {
-      active = button.matches(':hover, :focus-visible');
+      active = button.matches(':hover, :focus-within');
     };
-    const events = ['pointerenter', 'pointerleave', 'focus', 'blur'];
+    const events = ['pointerenter', 'pointerleave', 'focusin', 'focusout'];
     for (const event of events) button.addEventListener(event, update);
     update();
     return () => {
@@ -39,7 +45,7 @@
     alt={`:${name}:`}
     loading="lazy"
     referrerpolicy="no-referrer"
-    class="size-[1.25em] object-contain"
+    class="size-[1.25em] object-contain outline-none"
     onerror={() => (failed = src)}
   />
 {/if}

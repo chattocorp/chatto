@@ -68,6 +68,7 @@ export function mapOptionalUserSummary(user: APIUser | undefined): UserSummary |
 /** A user's custom status. `expiresAt` is an ISO timestamp; absent or `null` means no expiry. */
 export type CustomUserStatus = {
   emoji: string;
+  customEmojiId?: string;
   text: string;
   expiresAt?: string | null;
 };
@@ -88,6 +89,7 @@ export function mapUserPresenceView(user: APIUser | undefined): UserPresenceView
     presenceStatus: presenceStatusOrOffline(user?.presenceStatus ?? PresenceStatus.UNSPECIFIED),
     customStatus: user?.customStatus
       ? {
+          customEmojiId: user.customStatus.customEmojiId,
           emoji: user.customStatus.emoji,
           text: user.customStatus.text,
           expiresAt: user.customStatus.expiresAt?.toDate().toISOString() ?? null

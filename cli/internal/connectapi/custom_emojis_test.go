@@ -12,7 +12,18 @@ import (
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
 	"github.com/stretchr/testify/require"
 	"testing"
+	"time"
 )
+
+func TestEmojiUploadError(t *testing.T) {
+	for delay, seconds := range map[time.Duration]string{0: "1", 1500 * time.Millisecond: "2"} {
+		var mapped *connect.Error
+		require.ErrorAs(t, emojiUploadError(&core.RateLimitedError{RetryAfter: delay}), &mapped)
+		require.Equal(t, connect.CodeResourceExhausted, mapped.Code())
+		require.Equal(t, seconds, mapped.Meta().Get("Retry-After"))
+	}
+	require.ErrorIs(t, emojiUploadError(core.ErrEmojiNameTaken), core.ErrEmojiNameTaken)
+}
 
 func TestCustomEmojiService(t *testing.T) {
 	e := newConnectAPITestEnv(t)

@@ -194,6 +194,7 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
       publicTimezone: user.timezone ?? null,
       customStatus: user.customStatus
         ? {
+            customEmojiId: user.customStatus.customEmojiId,
             emoji: user.customStatus.emoji,
             text: user.customStatus.text,
             expiresAt: user.customStatus.expiresAt?.toDate().toISOString() ?? null

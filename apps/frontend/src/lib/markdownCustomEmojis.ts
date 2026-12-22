@@ -89,7 +89,7 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     }
     if (current instanceof HTMLImageElement && current.src === url) continue;
     const image = new Image();
-    image.className = 'inline-block size-[1.25em] align-[-0.25em] object-contain';
+    image.className = 'inline-block size-[1.25em] align-[-0.25em] object-contain outline-none';
     image.alt = literal;
     image.referrerPolicy = 'no-referrer';
     image.onerror = () => {

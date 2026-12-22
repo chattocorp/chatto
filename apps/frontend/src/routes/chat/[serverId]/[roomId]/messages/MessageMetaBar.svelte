@@ -9,6 +9,9 @@ context-menu, and touch surfaces. Thread navigation and tooltip state remain
 local to the footer.
 -->
 <script lang="ts">
+  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  const emojiScope = hasServerScope() ? useServerScope() : undefined;
+  import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import { isPlainClick } from '$lib/navigation/isPlainClick';
   import { accountNameToken, isBotAccount } from '@chatto/client/timeline/accountName';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -295,14 +298,17 @@ local to the footer.
         }}
         onfocus={(e) => showReactionTooltip(e, reaction)}
         onblur={hideReactionTooltip}
-        disabled={!action?.canReact}
+        disabled={!action?.canReact ||
+          (!reaction.hasReacted &&
+            !getEmojiByName(reaction.emoji) &&
+            !emojiScope?.store.customEmojis?.resolve(reaction.emoji))}
         aria-describedby={tooltipReactionEmoji === reaction.emoji ? reactionTooltipId : undefined}
         aria-label={`${getReactionDisplay(reaction.emoji)} ${reaction.count}`}
         aria-pressed={reaction.hasReacted}
       >
         <!-- Give emoji glyphs room above and below the baseline before truncation clips overflow. -->
         <span class="max-w-48 truncate leading-normal" aria-hidden="true"
-          >{getReactionDisplay(reaction.emoji)}</span
+          ><ServerEmoji name={reaction.emoji} /></span
         >
         <span class="shrink-0 text-xs" aria-hidden="true">{reaction.count}</span>
       </button>
@@ -345,7 +351,9 @@ local to the footer.
 >
   {#if tooltipReaction}
     {@const tooltipUsers = reactionTooltipUsers(tooltipReaction)}
-    {@const glyph = getEmojiByName(tooltipReaction.emoji)}
+    {@const glyph =
+      getEmojiByName(tooltipReaction.emoji) ||
+      emojiScope?.store.customEmojis?.resolve(tooltipReaction.emoji)}
     {@const accounts = tooltipUsers.users.map((user) => ({
       name: user.displayName,
       identity: user
@@ -363,7 +371,7 @@ local to the footer.
       {#if glyph}
         <span
           class="flex h-11 w-11 shrink-0 items-center justify-center text-4xl"
-          aria-hidden="true">{glyph}</span
+          aria-hidden="true"><ServerEmoji name={tooltipReaction.emoji} /></span
         >
       {/if}
       <p class="min-w-0 flex-1 leading-relaxed text-muted">

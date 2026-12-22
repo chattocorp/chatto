@@ -12,13 +12,15 @@ export async function setCustomStatus(
   config: CustomUserStatusAPIConfig,
   input: {
     emoji: string;
+    customEmojiId?: string;
     text: string;
     expiresAt?: string | null;
   }
 ): Promise<CustomUserStatus | null> {
   const client = createChattoClient(MyAccountService, config);
   const response = await client.setCustomStatus({
-    emoji: input.emoji,
+    customEmojiId: input.customEmojiId,
+    emoji: input.customEmojiId ? '' : input.emoji,
     text: input.text,
     expiresAt: input.expiresAt ? Timestamp.fromDate(new Date(input.expiresAt)) : undefined
   });
@@ -37,6 +39,7 @@ function apiStatus(
   status:
     | {
         emoji: string;
+        customEmojiId?: string;
         text: string;
         expiresAt?: { toDate(): Date };
       }
@@ -44,6 +47,7 @@ function apiStatus(
 ): CustomUserStatus | null {
   if (!status) return null;
   return {
+    customEmojiId: status.customEmojiId,
     emoji: status.emoji,
     text: status.text,
     expiresAt: status.expiresAt ? status.expiresAt.toDate().toISOString() : null

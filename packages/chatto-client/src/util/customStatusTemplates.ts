@@ -57,7 +57,7 @@ export function getCustomStatusTemplate(
 ): CustomStatusTemplate | undefined {
   if (!status) return undefined;
   const template = getCustomStatusTemplateByToken(status.text);
-  return template?.emoji === status.emoji ? template : undefined;
+  return !status.customEmojiId && template?.emoji === status.emoji ? template : undefined;
 }
 
 /** Status text to store for a template. */

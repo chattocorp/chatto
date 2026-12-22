@@ -6,8 +6,11 @@ package connectapi
 
 import (
 	"context"
+	"errors"
 	"image"
+	"math"
 	"regexp"
+	"strconv"
 	"unicode"
 	"unicode/utf8"
 
@@ -136,6 +139,16 @@ func (s *customEmojiService) BatchGetCustomEmojis(ctx context.Context, req *conn
 	return connect.NewResponse(&apiv1.BatchGetCustomEmojisResponse{Emojis: out}), nil
 }
 
+// Only uploads expose the account-specific retry time.
+func emojiUploadError(err error) error {
+	if limited, ok := errors.AsType[*core.RateLimitedError](err); ok {
+		result := connect.NewError(connect.CodeResourceExhausted, core.ErrRateLimited)
+		result.Meta().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
+		return result
+	}
+	return err
+}
+
 func (s *customEmojiService) CreateCustomEmoji(ctx context.Context, req *connect.Request[apiv1.CreateCustomEmojiRequest]) (*connect.Response[apiv1.CreateCustomEmojiResponse], error) {
 	viewer, manager, err := s.viewer(ctx)
 	c := s.api.core
@@ -144,7 +157,7 @@ func (s *customEmojiService) CreateCustomEmoji(ctx context.Context, req *connect
 	}
 	row, err := c.UploadCustomEmoji(ctx, viewer, "", req.Msg.Name, emojiSource(req.Msg.Image))
 	if err != nil {
-		return nil, err
+		return nil, emojiUploadError(err)
 	}
 	return connect.NewResponse(&apiv1.CreateCustomEmojiResponse{Emoji: s.resource(ctx, row, viewer, manager)}), nil
 }
@@ -157,7 +170,7 @@ func (s *customEmojiService) ReplaceCustomEmojiImage(ctx context.Context, req *c
 	}
 	row, err := c.UploadCustomEmoji(ctx, viewer, req.Msg.CustomEmojiId, "", emojiSource(req.Msg.Image))
 	if err != nil {
-		return nil, err
+		return nil, emojiUploadError(err)
 	}
 	return connect.NewResponse(&apiv1.ReplaceCustomEmojiImageResponse{Emoji: s.resource(ctx, row, viewer, manager)}), nil
 }

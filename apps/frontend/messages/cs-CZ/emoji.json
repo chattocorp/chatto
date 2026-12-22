@@ -10,6 +10,17 @@
     "search_placeholder": "Hledat emotikony...",
     "no_results": "Nebyly nalezeny žádné emotikony",
     "custom": "Vlastní emoji",
-    "recently_used": "Nedávno použité"
+    "recently_used": "Nedávno použité",
+    "add": "Přidat emoji",
+    "manage": "Správa emoji serveru",
+    "replace": "Nahradit obrázek",
+    "name": "Název",
+    "taken": "Název se již používá",
+    "choose": "Vyberte, přetáhněte nebo vložte obrázek",
+    "crop": "Oříznout",
+    "zoom": "Přiblížení",
+    "sample": "Ahoj!",
+    "remove": "Smazat :{name}:?",
+    "wait": "Zkuste to za {seconds} s"
   }
 }

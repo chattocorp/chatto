@@ -138,7 +138,9 @@ describe('CustomEmojiStore', () => {
     store.permissionsChanged('rights');
     expect(store.resolve('mycat')?.creatorId).toBe('user');
     deleted.add('user');
+    expect(store.hasCreator('user')).toBe(true);
     store.removeCreator('user');
+    expect(store.hasCreator('user')).toBe(false);
     expect(store.resolve('mycat')?.creatorId).toBeUndefined();
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     expect(store.byId.get('x')?.creatorId).toBeUndefined();

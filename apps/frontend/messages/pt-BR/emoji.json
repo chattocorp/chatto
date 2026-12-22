@@ -10,6 +10,17 @@
     "search_placeholder": "Pesquisar emojis...",
     "no_results": "Nenhum emoji encontrado",
     "custom": "Emojis personalizados",
-    "recently_used": "Usados recentemente"
+    "recently_used": "Usados recentemente",
+    "add": "Adicionar emoji",
+    "manage": "Gerenciar emojis do servidor",
+    "replace": "Substituir imagem",
+    "name": "Nome",
+    "taken": "Nome em uso",
+    "choose": "Escolha, solte ou cole uma imagem",
+    "crop": "Recortar",
+    "zoom": "Zoom",
+    "sample": "Olá!",
+    "remove": "Excluir :{name}:?",
+    "wait": "Tente novamente em {seconds} s"
   }
 }

@@ -31,6 +31,23 @@ import { testSnippet } from '$lib/test-utils';
 
 let originalClipboard: PropertyDescriptor | undefined;
 
+it('renders adjacent custom emoji without the global image outline', async () => {
+  const html = await renderMarkdown('💩:Bird::Bird:', { customEmojis: true });
+  const { container } = render(MarkdownHtml, {
+    html,
+    emojiImage: () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+  });
+  container.classList.add('prose');
+  const images = container.querySelectorAll<HTMLImageElement>('[data-custom-emoji] img');
+  expect(images).toHaveLength(2);
+  for (const image of images) {
+    const style = getComputedStyle(image);
+    expect(style.outlineStyle).toBe('none');
+    expect(style.borderWidth).toBe('0px');
+    expect(image.width).toBeCloseTo(parseFloat(style.fontSize) * 1.25, 0);
+  }
+});
+
 describe('Sanitized SVG previews', () => {
   it.each(['blocked', 'missing-policy'])(
     'reveals source for a %s animation frame',

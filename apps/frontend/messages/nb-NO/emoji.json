@@ -10,6 +10,17 @@
     "search_placeholder": "Søk etter emojier...",
     "no_results": "Ingen emojier funnet",
     "custom": "Egne emojier",
-    "recently_used": "Nylig brukt"
+    "recently_used": "Nylig brukt",
+    "add": "Legg til emoji",
+    "manage": "Administrer serverens emojier",
+    "replace": "Erstatt bilde",
+    "name": "Navn",
+    "taken": "Navnet er i bruk",
+    "choose": "Velg, slipp eller lim inn et bilde",
+    "crop": "Beskjær",
+    "zoom": "Zoom",
+    "sample": "Hei!",
+    "remove": "Slett :{name}:?",
+    "wait": "Prøv igjen om {seconds} s"
   }
 }

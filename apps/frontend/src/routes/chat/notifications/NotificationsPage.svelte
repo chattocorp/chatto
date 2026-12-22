@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { emojiImages } from '$lib/markdownCustomEmojis';
+  import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { notificationActivitySummary } from '$lib/notifications/activitySummary';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
@@ -614,6 +616,14 @@
                       {actor}
                       signalKind={occurrence?.signalKind}
                       reactionEmoji={emoji}
+                      reactionImage={isReaction && !emoji
+                        ? emojiImages(
+                            itemStore,
+                            userPreferences.reducedMotion
+                          )?.(
+                            item.group.occurrences.find((o) => o.reactionEmoji)?.reactionEmoji ?? ''
+                          )
+                        : undefined}
                       roomName={room && itemStore
                         ? roomNameById(serverUi(itemStore).navigation, room.id, room.name) || null
                         : (room?.name ?? null)}

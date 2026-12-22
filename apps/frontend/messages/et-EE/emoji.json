@@ -10,6 +10,17 @@
     "search_placeholder": "Otsi emotikone...",
     "no_results": "Emotikone ei leitud",
     "custom": "Kohandatud emojid",
-    "recently_used": "Hiljuti kasutatud"
+    "recently_used": "Hiljuti kasutatud",
+    "add": "Lisa emotikon",
+    "manage": "Halda serveri emotikone",
+    "replace": "Asenda pilt",
+    "name": "Nimi",
+    "taken": "Nimi on kasutusel",
+    "choose": "Vali, lohista või kleebi pilt",
+    "crop": "Kärbi",
+    "zoom": "Suum",
+    "sample": "Tere!",
+    "remove": "Kustuta :{name}:?",
+    "wait": "Proovi {seconds} s pärast uuesti"
   }
 }
