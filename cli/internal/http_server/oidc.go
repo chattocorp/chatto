@@ -1392,6 +1392,7 @@ func (s *HTTPServer) completeProviderLogin(c *gin.Context, session sessions.Sess
 		clearCSRFCookie(c)
 		return fmt.Errorf("create csrf token: %w", err)
 	}
+	s.core.RepairConfiguredOwnerAtSignIn(ctx, userID)
 	if err := s.core.RecordLoginSucceeded(ctx, userID, providerConfig.Type+":"+providerConfig.ID); err != nil {
 		session = sessions.Default(c)
 		cookieCredentialID, _ := s.browserSessionID(c)

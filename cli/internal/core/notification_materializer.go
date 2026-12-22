@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -21,8 +22,8 @@ const (
 	// The durable name and its filter set form one schema-capability
 	// generation. Adding a source event that older binaries cannot decode must
 	// use a new consumer name so those binaries cannot acknowledge its work.
-	// v2 merged retiredNotificationConsumerNames into one consumer.
-	notificationWorkerConsumerName = "chatto-notification-materializer-v2"
+	// v3 replaces retiredNotificationConsumerNames.
+	notificationWorkerConsumerName = "chatto-notification-materializer-v3"
 	notificationWorkerAckWait      = time.Minute
 	notificationWorkerHeartbeat    = 15 * time.Second
 	notificationWorkerRetryDelay   = 10 * time.Second
@@ -33,13 +34,18 @@ const (
 	// wait for this consumer's own progress (WaitThrough, WaitCurrent): the
 	// facts behind its delivery cannot be acknowledged before it returns.
 	notificationWorkerMaxPending = 1
+	// notificationWorkerStalledAttempts is the number of failed attempts of one
+	// delivery after which the diagnostics report the worker as stalled. With
+	// notificationWorkerRetryDelay, this is approximately five minutes.
+	notificationWorkerStalledAttempts = 30
 )
 
 // retiredNotificationConsumerNames are the durable EVT consumers that
-// chatto-notification-materializer-v2 replaced. Replicas delete them when they
+// chatto-notification-materializer-v3 replaced. Replicas delete them when they
 // are unused (consumer_retirement.go, ADR-123).
 var retiredNotificationConsumerNames = []string{
 	"chatto-notification-materializer-v1",
+	"chatto-notification-materializer-v2",
 	"chatto-call-notifications-v1",
 	"chatto-invitation-notifications-v1",
 	"chatto-role-protection-notifications-v1",
@@ -54,20 +60,18 @@ var errUnsupportedNotificationEvent = errors.New("unsupported notification event
 // contains no notification-only planning events and RUNTIME_STATE contains no
 // notification work queue.
 type NotificationMaterializer struct {
-	core                      *ChattoCore
-	decisions                 events.ProjectionHandle[*NotificationDecisionProjection]
-	assignConfiguredOwnerRole func(context.Context, string) error
-	ready                     chan struct{}
-	consumer                  jetstream.Consumer
-	consumerInfoMu            sync.Mutex
+	core           *ChattoCore
+	decisions      events.ProjectionHandle[*NotificationDecisionProjection]
+	ready          chan struct{}
+	consumer       jetstream.Consumer
+	consumerInfoMu sync.Mutex
 }
 
 func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHandle[*NotificationDecisionProjection]) *NotificationMaterializer {
 	return &NotificationMaterializer{
-		core:                      core,
-		decisions:                 decisions,
-		assignConfiguredOwnerRole: core.AssignConfiguredOwnerRole,
-		ready:                     make(chan struct{}),
+		core:      core,
+		decisions: decisions,
+		ready:     make(chan struct{}),
 	}
 }
 
@@ -201,8 +205,6 @@ func notificationWorkerFilterSubjects() []string {
 		evtstream.GroupEventTypeFilter(evtstream.EventRoomRemovedFromGroup),
 		evtstream.GroupEventTypeFilter(evtstream.EventRoomGroupDeleted),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
-		evtstream.UserEventTypeFilter(evtstream.EventUserVerifiedEmailAdded),
-		evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityLinked),
 		evtstream.RBACEventTypeFilter(evtstream.EventRBACRoleDeleted),
 		evtstream.RBACEventTypeFilter(evtstream.EventRBACRoleAssigned),
 		evtstream.RBACEventTypeFilter(evtstream.EventRBACRoleRevoked),
@@ -244,7 +246,18 @@ func sameNotificationWorkerFilterSubjects(left, right []string) bool {
 	return slices.Equal(slices.Sorted(slices.Values(left)), slices.Sorted(slices.Values(right)))
 }
 
+// processDelivery drops a source fact whose notification output is invalid.
+// Every attempt would build the same output, and a fact that keeps failing
+// holds up all later notification work. Other errors retry.
 func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery events.DurableDelivery) error {
+	err := m.applyDelivery(ctx, delivery)
+	if errors.Is(err, notificationstream.ErrInvalidEvent) {
+		return events.TerminateDelivery("invalid notification", err)
+	}
+	return err
+}
+
+func (m *NotificationMaterializer) applyDelivery(ctx context.Context, delivery events.DurableDelivery) error {
 	var event evtv1.Event
 	if err := proto.Unmarshal(delivery.Data, &event); err != nil {
 		m.core.logger.Error("Terminating malformed notification delivery", "error", err)
@@ -260,9 +273,7 @@ func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery
 		return m.processCall(ctx, &event)
 	case *evtv1.Event_RoomInvitationCreated, *evtv1.Event_RoomInvitationAccepted, *evtv1.Event_RoomInvitationDeclined:
 		return m.processInvitation(ctx, &event, delivery.StreamSequence)
-	case *evtv1.Event_UserExternalIdentityLinked:
-		err = m.core.userModel.waitForUserAuth(ctx, position)
-	case *evtv1.Event_UserAccountDeleted, *evtv1.Event_UserVerifiedEmailAdded:
+	case *evtv1.Event_UserAccountDeleted:
 		err = m.core.userModel.waitForUsers(ctx, position)
 	case *evtv1.Event_RbacRoleProtectionChanged, *evtv1.Event_RbacRoleDeleted,
 		*evtv1.Event_RbacRoleAssigned, *evtv1.Event_RbacRoleRevoked,
@@ -342,10 +353,6 @@ func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *
 			return err
 		}
 		return m.purgeVisibilityBoundaries(ctx, userID)
-	case *evtv1.Event_UserExternalIdentityLinked:
-		return m.materializeConfiguredOwner(ctx, payload.UserExternalIdentityLinked.GetUserId())
-	case *evtv1.Event_UserVerifiedEmailAdded:
-		return m.materializeConfiguredOwner(ctx, payload.UserVerifiedEmailAdded.GetUserId())
 	case *evtv1.Event_RbacRoleAssigned:
 		return m.reconcileOccurrenceVisibility(ctx, payload.RbacRoleAssigned.GetUserId(), "", streamSequence, visibilityAt)
 	case *evtv1.Event_RbacRoleRevoked:
@@ -358,23 +365,6 @@ func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *
 		return m.reconcilePermissionVisibility(ctx, payload.RbacPermissionDenied.GetPermission(), payload.RbacPermissionDenied.GetScope(), payload.RbacPermissionDenied.GetSubject(), streamSequence, visibilityAt)
 	case *evtv1.Event_RbacPermissionCleared:
 		return m.reconcilePermissionVisibility(ctx, payload.RbacPermissionCleared.GetPermission(), payload.RbacPermissionCleared.GetScope(), payload.RbacPermissionCleared.GetSubject(), streamSequence, visibilityAt)
-	}
-	return nil
-}
-
-// materializeConfiguredOwner keeps configured-owner authorization represented by
-// the same durable RBAC fact used by current notification visibility. The
-// source email or identity fact remains pending until this converges.
-func (m *NotificationMaterializer) materializeConfiguredOwner(ctx context.Context, userID string) error {
-	if userID == "" {
-		return nil
-	}
-	configured, err := m.core.isConfiguredOwner(ctx, userID)
-	if err != nil {
-		return err
-	}
-	if configured && !m.core.rbacModel.hasRole(userID, RoleOwner) {
-		return m.assignConfiguredOwnerRole(ctx, userID)
 	}
 	return nil
 }

@@ -200,12 +200,12 @@ ADR-052, and ADR-091.
 
 ### 5. Config-designated owners converge on the durable role
 
-**Decision:** `owners.emails` is materialized as durable `owner` role assignments. Existing verified matches are repaired at boot; a new matching verification is processed by a retryable durable worker and waits for that source fact before returning. Permission checks use only the durable role, and the role cannot be revoked while the matching verified email remains configured.
-**Why:** One durable representation keeps live authorization, current
-notification visibility, and recovery behavior consistent. A transient role
-append failure remains pending for redelivery instead of creating a live-only
-owner that notification cleanup cannot recognize.
-**Tradeoff:** A transient materialization failure can delay completion of email verification. Removing an email from `owners.emails` does not automatically revoke an already materialized owner role; operators may revoke it after updating configuration. New owner assignments record the configuration as their reason, so they can be told apart from manual ones. Assignments from older versions have no reason.
+**Decision:** `owners.emails` and `owners.dids` are materialized as durable `owner` role assignments. The request that verifies the email, links the identity, or creates the account assigns the role before it returns. If that assignment fails, the request fails. A repeated request, the next sign-in, or the next boot then assigns the role. Permission checks use only the durable role, and the role cannot be revoked while the matching email or identity remains configured.
+**Why:** One durable representation keeps live authorization and current
+notification visibility consistent. No worker or job is necessary: a process
+that stops between the two facts starts again, and each boot repairs all
+matching accounts.
+**Tradeoff:** After a failed assignment, the account exists or the email is verified without the role until one of these repairs. Removing an email from `owners.emails` does not automatically revoke an already materialized owner role; operators may revoke it after updating configuration. New owner assignments record the configuration as their reason, so they can be told apart from manual ones. Assignments from older versions have no reason.
 
 ### 6. Target-user mutations are permission-gated and role assignment is bounded
 

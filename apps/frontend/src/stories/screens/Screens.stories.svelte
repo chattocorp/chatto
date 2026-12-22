@@ -4,6 +4,7 @@
   import AppearanceScreen from './AppearanceScreen.svelte';
   import LoginScreen from './LoginScreen.svelte';
   import MembersScreen from './MembersScreen.svelte';
+  import NotificationsScreen from './NotificationsScreen.svelte';
   import OverviewScreen from './OverviewScreen.svelte';
   import RolesScreen from './RolesScreen.svelte';
   import RoomDirectoryScreen from './RoomDirectoryScreen.svelte';
@@ -46,6 +47,9 @@
 </Story>
 <Story name="Threads" parameters={routeParameters('/chat/[serverId]/threads')} asChild>
   <ThreadsScreen />
+</Story>
+<Story name="Notifications" parameters={routeParameters('/chat/[serverId]/notifications')} asChild>
+  <NotificationsScreen />
 </Story>
 <Story
   name="Appearance settings"

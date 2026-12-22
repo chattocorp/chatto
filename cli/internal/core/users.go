@@ -419,14 +419,8 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 			return nil, err
 		}
 	}
-	configuredOwner, err := c.isConfiguredOwner(ctx, userID)
-	if err != nil {
+	if err := c.ensureConfiguredOwner(ctx, userID); err != nil {
 		return nil, err
-	}
-	if configuredOwner {
-		if err := c.waitConfiguredOwner(ctx, userID, 0); err != nil {
-			return nil, err
-		}
 	}
 
 	c.logger.Info("Created user", "id", userID)
