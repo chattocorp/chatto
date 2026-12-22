@@ -13,7 +13,7 @@ sed -e "s|/usr/share/nginx|$scratch|g" -e "s|/var/run|$scratch/run|g" \
 metadata=$scratch/run/chatto-frontend/oauth/frontend-client-metadata.json
 document=$scratch/run/chatto-frontend/200.html
 printf '%s\n' '<html><head>' '    <!-- OG_META_START -->' '    <title>Default</title>' \
-    '    <!-- OG_META_END -->' '</head><body></body></html>' > "$scratch/200.html.template"
+    '    <!-- OG_META_END -->' '<!-- FRONTEND_CONFIG_PLACEHOLDER -->' '</head><body></body></html>' > "$scratch/200.html.template"
 
 for origin in https://app.chatto.run https://APP.CHATTO.RUN:443/; do
     CHATTO_FRONTEND_ORIGIN=$origin sh "$scratch/entrypoint.sh" printf '%s\n' 'argument with spaces' > "$scratch/command"
@@ -60,6 +60,28 @@ https://other.chatto.run'; do
     test "$(wc -l < "$scratch/error" | tr -d ' ')" = 1
 done
 
+CHATTO_FRONTEND_SERVERS=https://ONE.example:443/,https://two.example:8080,https://one.example \
+    CHATTO_FRONTEND_SERVERS_LOCKED=true sh "$scratch/entrypoint.sh" true 2> "$scratch/error"
+grep -q 'Remote sign-in will not work' "$scratch/error"
+grep -Fq '<meta name="chatto-servers" content="https://one.example,https://two.example:8080" />' "$document"
+grep -Fq '<meta name="chatto-servers-locked" content="true" />' "$document"
+
+for servers in 'https://one.example,http://two.example' 'https://one.example,' ',https://one.example' 'https://one.example/path'; do
+    if CHATTO_FRONTEND_SERVERS=$servers sh "$scratch/entrypoint.sh" true 2> "$scratch/error"; then exit 1; fi
+    grep -q '^CHATTO_FRONTEND_SERVERS must be' "$scratch/error"
+done
+for locked in true yes 1 ''; do
+    if CHATTO_FRONTEND_SERVERS_LOCKED=$locked sh "$scratch/entrypoint.sh" true 2> "$scratch/error"; then exit 1; fi
+    grep -q '^CHATTO_FRONTEND_SERVERS_LOCKED' "$scratch/error"
+done
+
+cp "$scratch/200.html.template" "$scratch/template.orig"
+grep -v FRONTEND_CONFIG_PLACEHOLDER "$scratch/template.orig" > "$scratch/200.html.template"
+sh "$scratch/entrypoint.sh" true
+if CHATTO_FRONTEND_SERVERS=https://one.example sh "$scratch/entrypoint.sh" true 2> "$scratch/error"; then exit 1; fi
+grep -q 'Missing FRONTEND_CONFIG_PLACEHOLDER' "$scratch/error"
+mv "$scratch/template.orig" "$scratch/200.html.template"
+
 # Link previews: defaults with an origin.
 description='Chat with your teams and communities. Sign in to any Chatto server and keep all your conversations in one place.'
 mkdir -p "$(dirname "$document")"
@@ -79,6 +101,8 @@ cat > "$scratch/expected" <<EOF
 <meta name="twitter:image" content="https://app.chatto.run/icons/social-preview.png" />
 <meta name="twitter:title" content="Chatto" />
 <meta name="twitter:description" content="$description" />
+<meta name="chatto-servers" content="" />
+<meta name="chatto-servers-locked" content="false" />
 </head><body></body></html>
 EOF
 diff -u "$scratch/expected" "$document"
