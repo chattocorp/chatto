@@ -351,8 +351,8 @@ func (x *GetRoomGroupRequest) GetGroupId() string {
 // Room group metadata and the caller's management capabilities.
 type GetRoomGroupResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Requested room group metadata. Ordered room and link entries are omitted so
-	// role permission managers do not gain visibility into private room names.
+	// The group without its ordered room and link entries. This lets callers
+	// with only role.manage read group settings without receiving the layout.
 	Group *AdminRoomLayoutGroup `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
 	// Whether the caller can update the room group's general settings.
 	ViewerCanManageGroup bool `protobuf:"varint,2,opt,name=viewer_can_manage_group,json=viewerCanManageGroup,proto3" json:"viewer_can_manage_group,omitempty"`

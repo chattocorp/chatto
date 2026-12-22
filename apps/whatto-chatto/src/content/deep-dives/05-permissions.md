@@ -53,6 +53,11 @@ the room directory. Permission grants, including the owner override,
 cannot let a person join it on their own. A private room stays private for its
 lifetime.
 
+Private limits who can join. It does not hide the room from people who manage
+it or edit permissions. `room.manage` in the group or on the server includes
+its private rooms, and the permission matrices of roles and human users list
+them (FDR-001, FDR-019).
+
 In a conversation, the creator has the same rights as other members.
 Conversations have no invitations. Each active human member can add
 another active human immediately unless a decision denies `room.invite`

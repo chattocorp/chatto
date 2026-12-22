@@ -284,8 +284,8 @@ export class GetRoomGroupRequest extends Message<GetRoomGroupRequest> {
  */
 export class GetRoomGroupResponse extends Message<GetRoomGroupResponse> {
   /**
-   * Requested room group metadata. Ordered room and link entries are omitted so
-   * role permission managers do not gain visibility into private room names.
+   * The group without its ordered room and link entries. This lets callers
+   * with only role.manage read group settings without receiving the layout.
    *
    * @generated from field: chatto.admin.v1.AdminRoomLayoutGroup group = 1;
    */

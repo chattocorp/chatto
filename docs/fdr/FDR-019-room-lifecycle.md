@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-21
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -43,7 +43,8 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   shows the room to its recipient. Private rooms do not appear in ordinary
   room discovery before an invitation or membership. Role and direct user
   grants cannot allow self-service joining or discovery. Shield Mode does not
-  change this rule. Room management remains available to authorized managers.
+  change this rule. Private limits who can join. It does not hide the room
+  from people who manage it or edit permissions (Decision 20).
   Private rooms cannot be Universal. The Private setting is fixed at creation.
   A private room stays private for its lifetime. In a room group, its name
   is optional and its managers can remove the name later. Outside a room
@@ -311,6 +312,37 @@ until a use case needs it
 `room.manage` in a group or on a room now also needs `server.manage`. A
 room manager without it cannot undo Universal on their own room. An older replica still
 applies its earlier rule. Stop old replicas before you start this version.
+
+### 20. Private limits joining, not management
+
+**Decision:** `room.manage` in a room group or on the server includes the
+management of the private and archived rooms there. It also includes their
+metadata, such as the name, description and settings, through the management
+API. A room-level deny of `room.manage` stops a manager from managing that
+room, but does not hide it. The layout responses for the group still contain
+the room, and group authority still permits its reorder or move (FDR-017).
+The role and user permission matrices list private rooms for viewers who can
+open them (FDR-001). `role.manage` also permits reading the name, description
+and settings of each channel room by its ID, also of private rooms, archived
+rooms and conversations. It does not permit reading the member list or
+messages of a private room. `user.manage-permissions` alone gives only the
+room names and IDs in the user matrix. The room directory stays filtered by
+visibility for all viewers.
+**Why:** Private means that people cannot join the room on their own. It does
+not mean that the room is secret from the people who operate the server.
+Managers must be able to arrange, archive and repair each room in their area.
+Permission editors must see each scope where a decision can apply.
+**Rejected alternatives:** A filter for each room in the layout responses
+gives a manager an incomplete order and hides rooms that block the deletion
+of the group.
+**Tradeoff:** Managers and holders of `role.manage` can read the name and
+description of a private room. Holders of `user.manage-permissions` can read
+the name. Do not put secrets in them.
+Management authority alone does not permit reading messages, but a manager
+with `room.manage` on the room can add any person as a member, also
+themselves, if the room is not archived and the person has no active room
+suspension. The Layout tab does not yet show all private rooms to a manager
+of only one group ([#4110](https://github.com/chattocorp/chatto/issues/4110)).
 
 ## Permissions
 
