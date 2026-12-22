@@ -101,7 +101,8 @@ const (
 	// An acknowledgement is pending, but broker state cannot prove whether a
 	// handler is active or the delivery is awaiting recovery after a crash.
 	AdminDurableWorkerHealth_ADMIN_DURABLE_WORKER_HEALTH_UNCONFIRMED AdminDurableWorkerHealth = 4
-	// The consumer exists but has neither a waiting pull nor an ack-pending delivery.
+	// The consumer exists but has neither a waiting pull nor an ack-pending
+	// delivery, or one delivery that keeps failing holds up all later work.
 	AdminDurableWorkerHealth_ADMIN_DURABLE_WORKER_HEALTH_STALLED AdminDurableWorkerHealth = 5
 	// The required consumer is unavailable.
 	AdminDurableWorkerHealth_ADMIN_DURABLE_WORKER_HEALTH_UNAVAILABLE AdminDurableWorkerHealth = 6

@@ -104,7 +104,8 @@ enum AdminDurableWorkerHealth {
   // An acknowledgement is pending, but broker state cannot prove whether a
   // handler is active or the delivery is awaiting recovery after a crash.
   ADMIN_DURABLE_WORKER_HEALTH_UNCONFIRMED = 4;
-  // The consumer exists but has neither a waiting pull nor an ack-pending delivery.
+  // The consumer exists but has neither a waiting pull nor an ack-pending
+  // delivery, or one delivery that keeps failing holds up all later work.
   ADMIN_DURABLE_WORKER_HEALTH_STALLED = 5;
   // The required consumer is unavailable.
   ADMIN_DURABLE_WORKER_HEALTH_UNAVAILABLE = 6;

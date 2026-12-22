@@ -396,7 +396,7 @@ func (m *NotificationOccurrenceModel) createMany(ctx context.Context, inputs []C
 	active := false
 	for _, input := range inputs {
 		if err := validateNotificationCreateInput(input); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %w", notificationstream.ErrInvalidEvent, err)
 		}
 		active = active || notificationModeProducesOccurrence(input.Mode)
 	}

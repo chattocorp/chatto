@@ -171,8 +171,12 @@ that it supersedes, for all kinds of notification.
 
 - A handler must never wait for the progress of its own consumer. Facts behind
   its delivery cannot be acknowledged before it returns.
-- A fact that fails is retried without a limit and stops the facts behind it,
-  of all kinds. Separate consumers gave little isolation: alert delivery
+- A fact whose notification output is invalid is dropped with an error log,
+  because each attempt would fail in the same way. Any other fact that fails is
+  retried without a limit and stops the facts behind it, of all kinds. This
+  includes an event type that an earlier version does not know: a newer replica
+  can handle it. The diagnostics show the worker as stalled after approximately
+  five minutes. Separate consumers gave little isolation: alert delivery
   already waited for the progress of all of them.
 - Configured owners stay here and not on the effect handoff. Login and email
   verification wait until the role exists. An acknowledgement by the handoff
