@@ -176,7 +176,9 @@ supersedes, for all kinds of notification.
   shows again if the access returns before it expires. No push follows, because
   the alert was already resolved or expired.
 - A source does not notify a user whose current membership began after it. The
-  decision projection has this start for Badge attention (ADR-109). It replaces
+  decision projection has this start for Badge attention (ADR-109). Implicit
+  membership of a universal room does not restart after a suspension, so a
+  delayed source can then still notify. This start replaces
   the visibility-loss boundaries in `RUNTIME_STATE`, so leaving a room no longer
   writes one. Existing records expire through their 90-day TTL.
 - A handler must never wait for the progress of its own consumer. Facts behind
@@ -232,28 +234,22 @@ acknowledgements are not counted as a second successful deletion. The private
 secure-delete coordinate remains projected through the broker's physical
 cleanup grace even after the tombstone stops affecting application state.
 
-Room/thread read boundaries and Badge output remain bounded latest-value records in `RUNTIME_STATE`. The boundary records
-are cross-stream coordination state, not notification history. A Badge record
-stores only the latest source needed to compute neutral unread attention. One
-process-wide index watches them; successful local
-writes wait for their exact KV
-revision to enter that index before dependent work continues. Badge marker
-keys use bounded concurrent OCC writes and one collective applied-revision
-barrier. Because the read boundary is recorded before matching
-`NotificationRead` facts, every replica performs one startup repair and
-thereafter reconciles only the room/thread scope whose watched boundary
-changed. Large occurrence fanouts publish their coalesced realtime invalidations with one flush rather
-than one broker round trip per recipient.
+Room/thread read boundaries remain bounded latest-value records in
+`RUNTIME_STATE`. They are cross-stream coordination state, not notification
+history. One process-wide index watches them; successful local writes wait for
+their exact KV revision to enter that index before dependent work continues.
+Because the read boundary is recorded before matching `NotificationRead` facts,
+every replica performs one startup repair and thereafter reconciles only the
+room/thread scope whose watched boundary changed. Large occurrence fanouts
+publish their coalesced realtime invalidations with one flush rather than one
+broker round trip per recipient.
 
-Badge uses the same room/thread read coordinates and visibility rules as
-occurrences. A thread marker contributes to the parent room. A source sequence
-can only replace an older marker in the same scope, so delayed delivery cannot
-regress attention. The public room `has_unread` value reports this Badge
-attention only. The independent Message Read Cursor continues to place the New
-messages separator and cannot create a room dot by itself. The marker expires
-90 days after its latest source and account deletion removes it. A content-free
-transient invalidation rebuilds the affected room state and followed-thread
-viewer state.
+Badge attention uses the same read boundaries and visibility rules as
+occurrences and is computed when it is read (ADR-109). The public room
+`has_unread` value reports this Badge attention only. The independent Message
+Read Cursor continues to place the New messages separator and cannot create a
+room dot by itself. A content-free transient invalidation rebuilds the affected
+room state and followed-thread viewer state.
 
 Posting a room message records a covered-read boundary through the poster's new
 root event, in addition to advancing the Message Read Cursor. This operation

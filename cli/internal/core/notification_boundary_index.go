@@ -66,9 +66,7 @@ func (i *notificationBoundaryIndex) run(ctx context.Context) error {
 
 	var pendingResync chan error
 	for {
-		watcher, err := watchKeyFilters(ctx, i.kv, []string{
-			notificationReadBoundaryFilterAll,
-		})
+		watcher, err := i.kv.WatchFiltered(ctx, []string{notificationReadBoundaryFilterAll})
 		if err != nil {
 			if pendingResync != nil {
 				select {

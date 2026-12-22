@@ -42,8 +42,8 @@ func (m *NotificationMaterializer) processInvitation(ctx context.Context, source
 		return events.TerminateDelivery("invalid invitation notification coordinates", errors.New("missing required identifier"))
 	}
 	if source.GetRoomInvitationCreated() == nil {
-		_, err := m.core.notificationOccurrences.removeMatching(ctx, func(occurrence *notificationv1.NotificationOccurrence) bool {
-			return occurrence.GetRecipientId() == recipientID && occurrence.GetSignal().GetRoomInvitationReceived().GetInvitationId() == id
+		_, err := m.core.notificationOccurrences.removeForRecipient(ctx, recipientID, func(occurrence *notificationv1.NotificationOccurrence) bool {
+			return occurrence.GetSignal().GetRoomInvitationReceived().GetInvitationId() == id
 		})
 		if err != nil {
 			return err

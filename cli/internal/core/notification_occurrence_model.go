@@ -1078,36 +1078,19 @@ func (m *NotificationOccurrenceModel) RemoveTarget(ctx context.Context, roomID, 
 }
 
 func (m *NotificationOccurrenceModel) RemoveReaction(ctx context.Context, recipientID, roomID, messageEventID, actorID, emoji string, removedAtSequence uint64) (int, error) {
-	occurrences, err := m.List(ctx, recipientID)
-	if err != nil {
-		return 0, err
-	}
-	matches := make([]*notificationv1.NotificationOccurrence, 0)
-	for _, occurrence := range occurrences {
+	return m.removeForRecipient(ctx, recipientID, func(occurrence *notificationv1.NotificationOccurrence) bool {
 		message := notificationSignalMessage(occurrence.GetSignal())
 		reaction := occurrence.GetSignal().GetReactionReceived()
-		if message == nil || reaction == nil || occurrence.GetActorId() != actorID || reaction.GetEmoji() != emoji || message.GetRoomId() != roomID || message.GetEventId() != messageEventID || occurrence.GetSourceStreamSequence() >= removedAtSequence {
-			continue
-		}
-		matches = append(matches, occurrence)
-	}
-	return m.deleteOccurrences(ctx, matches)
+		return message != nil && reaction != nil && occurrence.GetActorId() == actorID && reaction.GetEmoji() == emoji &&
+			message.GetRoomId() == roomID && message.GetEventId() == messageEventID && occurrence.GetSourceStreamSequence() < removedAtSequence
+	})
 }
 
 func (m *NotificationOccurrenceModel) RemoveRoomForUser(ctx context.Context, userID, roomID string, removedThroughSequence uint64) (int, error) {
-	occurrences, err := m.List(ctx, userID)
-	if err != nil {
-		return 0, err
-	}
-	matches := make([]*notificationv1.NotificationOccurrence, 0)
-	for _, occurrence := range occurrences {
-		targetRoomID := NotificationOccurrenceRoomID(occurrence)
-		if targetRoomID != roomID || (removedThroughSequence != 0 && occurrence.GetSourceStreamSequence() >= removedThroughSequence) {
-			continue
-		}
-		matches = append(matches, occurrence)
-	}
-	return m.deleteOccurrences(ctx, matches)
+	return m.removeForRecipient(ctx, userID, func(occurrence *notificationv1.NotificationOccurrence) bool {
+		return NotificationOccurrenceRoomID(occurrence) == roomID &&
+			(removedThroughSequence == 0 || occurrence.GetSourceStreamSequence() < removedThroughSequence)
+	})
 }
 
 func (m *NotificationOccurrenceModel) RemoveRoom(ctx context.Context, roomID string) (int, error) {
@@ -1117,23 +1100,35 @@ func (m *NotificationOccurrenceModel) RemoveRoom(ctx context.Context, roomID str
 }
 
 func (m *NotificationOccurrenceModel) PurgeUser(ctx context.Context, userID string) (int, error) {
-	occurrences, err := m.List(ctx, userID)
+	return m.removeForRecipient(ctx, userID, func(*notificationv1.NotificationOccurrence) bool { return true })
+}
+
+// removeForRecipient removes the matching occurrences of one recipient. Like
+// removeMatching, it first waits for all stored notifications: another replica
+// can have created an occurrence that this one has not applied yet, and nothing
+// repeats the removal after the worker acknowledges its fact.
+func (m *NotificationOccurrenceModel) removeForRecipient(ctx context.Context, recipientID string, match func(*notificationv1.NotificationOccurrence) bool) (int, error) {
+	if err := m.WaitCurrent(ctx); err != nil {
+		return 0, err
+	}
+	occurrences, err := m.List(ctx, recipientID)
 	if err != nil {
 		return 0, err
 	}
-	return m.deleteOccurrences(ctx, occurrences)
+	return m.deleteOccurrences(ctx, matchingOccurrences(occurrences, match))
 }
 
+// removeMatching removes the matching occurrences of all recipients.
 func (m *NotificationOccurrenceModel) removeMatching(ctx context.Context, match func(*notificationv1.NotificationOccurrence) bool) (int, error) {
-	occurrences := m.projection.Projection().allOccurrences(m.now().UTC())
-	matches := make([]*notificationv1.NotificationOccurrence, 0)
-	for _, occurrence := range occurrences {
-		if !match(occurrence) {
-			continue
-		}
-		matches = append(matches, occurrence)
+	if err := m.WaitCurrent(ctx); err != nil {
+		return 0, err
 	}
-	return m.deleteOccurrences(ctx, matches)
+	occurrences := m.projection.Projection().allOccurrences(m.now().UTC())
+	return m.deleteOccurrences(ctx, matchingOccurrences(occurrences, match))
+}
+
+func matchingOccurrences(occurrences []*notificationv1.NotificationOccurrence, match func(*notificationv1.NotificationOccurrence) bool) []*notificationv1.NotificationOccurrence {
+	return slices.DeleteFunc(occurrences, func(occurrence *notificationv1.NotificationOccurrence) bool { return !match(occurrence) })
 }
 
 // alertDeliveryCurrent reports whether expected is still stored with a pending

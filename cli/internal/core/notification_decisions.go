@@ -84,6 +84,9 @@ func sortedUniqueStrings(values []string) []string {
 // began after seq. A delayed worker can see a join, or a departure and a new
 // join, before it processes an earlier message. That history can be readable,
 // but it does not notify. Badge attention uses the same start.
+//
+// Implicit membership of a universal room has no start after a suspension or a
+// loss of room.join, so a delayed source from before its end can notify.
 func (s *notificationDecisionSnapshot) predatesMembership(userID, roomID string, seq uint64) bool {
 	user, _ := s.badges.ids.Lookup(userID)
 	room, _ := s.badges.ids.Lookup(roomID)
