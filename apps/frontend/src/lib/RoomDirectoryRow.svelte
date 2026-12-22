@@ -56,6 +56,8 @@
         : undefined
   );
 
+  const hasDetails = $derived(!!(members || room.description || result?.groupName));
+
   async function handleJoin() {
     const restoreFocus = document.activeElement === statusControl;
     onjoin?.();
@@ -106,7 +108,14 @@
 <li
   data-directory-room={room.id}
   data-press-surface
-  class="relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item py-2 ps-2 pe-4 max-md:in-[.pane-content]:pe-3 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1"
+  class={[
+    'relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item py-2 ps-2 pe-4 max-md:in-[.pane-content]:pe-3 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1',
+    // Offscreen estimates exclude padding. Match the two lines (24 + 20px)
+    // or the button (32px) so Back can restore scroll before rows render.
+    hasDetails
+      ? '[contain-intrinsic-block-size:auto_2.75rem]'
+      : '[contain-intrinsic-block-size:auto_2rem]'
+  ]}
 >
   <span class="flex size-5 items-center justify-center text-muted/70">
     {#if joined && activeCall && room.format === RoomFormat.CALL}
@@ -147,7 +156,7 @@
     {/if}
   </div>
 
-  {#if members || room.description || result?.groupName}
+  {#if hasDetails}
     <div
       class="col-start-2 row-start-2 flex min-w-0 items-baseline gap-x-1.5 text-sm text-muted @min-[40rem]:contents"
     >
