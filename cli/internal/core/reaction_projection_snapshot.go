@@ -12,8 +12,6 @@ import (
 
 // v3 omits obsolete ownership indexes. Older readers must cold-replay rather
 // than restore a snapshot without their required room sequence state.
-// v3 omits obsolete room-sequence and ownership indexes. A separate contract
-// keeps older readers from restoring snapshots without their required indexes.
 var reactionSnapshotContractID = snapshotContractID("v3", &projectionv1.ReactionProjectionSnapshot{})
 
 func (*ReactionProjection) SnapshotContractID() string { return reactionSnapshotContractID }
