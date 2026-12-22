@@ -174,10 +174,11 @@ the URL of each request that it receives.
 
 On Cloudflare, a challenge response has the header `cf-mitigated: challenge`.
 Open **Security → Analytics → Events** to see which service challenged the
-request. Then use the applicable remedy:
+request. The path in these events contains the webhook credential, so do not
+share the event details. Then use the applicable remedy:
 
 - **Bot Fight Mode:** WAF custom rules cannot skip this Free plan feature.
-  Turn it off, or use a plan with Super Bot Fight Mode.
+  Turn it off for the whole domain, or use a plan with Super Bot Fight Mode.
 - **Super Bot Fight Mode:** Create a
   [WAF custom rule with the **Skip** action](https://developers.cloudflare.com/waf/custom-rules/skip/)
   for the webhook path. Select **All Super Bot Fight Mode rules**.
@@ -186,10 +187,13 @@ request. Then use the applicable remedy:
 - **Other services:** Select only the necessary
   [skip options](https://developers.cloudflare.com/waf/custom-rules/skip/options/).
 
+Turn off **Log matching requests** in the skip rule. Otherwise, Security Events
+can show the webhook credential.
+
 If your callers have stable IP addresses, also limit the exemption to those
-addresses. GitHub publishes its Actions runner ranges in the `actions` field of
-`https://api.github.com/meta`. These ranges change, and other GitHub users share
-them. Update your rule regularly, and do not use the ranges as proof of identity.
+addresses. GitHub-hosted runners use shared addresses that change. If you use
+the `actions` ranges from `https://api.github.com/meta`, update your rule
+regularly and do not treat them as proof of identity.
 
 ## Send Grafana alerts
 
