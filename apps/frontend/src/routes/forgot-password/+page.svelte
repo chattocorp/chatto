@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { postAuthRequest } from '$lib/auth/authRequest';
   import { getLocale } from '$lib/i18n/runtime';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { resolve } from '$app/paths';
@@ -17,8 +18,7 @@
   const emailError = $derived(email ? validate(emailSchema, email) : undefined);
   const canSubmit = $derived(email && !emailError);
 
-  async function handleSubmit(e: Event) {
-    e.preventDefault();
+  async function handleSubmit() {
     if (emailError) {
       error = emailError;
       return;
@@ -28,20 +28,10 @@
     isLoading = true;
 
     try {
-      const response = await fetch('/auth/forgot-password', {
-        method: 'POST',
+      await postAuthRequest('/auth/forgot-password', { email }, m('common.error.generic'), {
         // The server writes the reset email in this language.
-        headers: { 'Content-Type': 'application/json', 'Accept-Language': getLocale() },
-        body: JSON.stringify({ email })
+        'Accept-Language': getLocale()
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        error = data.error || m('common.error.generic');
-        return;
-      }
-
       submitted = true;
     } catch (err) {
       error = errorMessage(err, m('common.error.network'));

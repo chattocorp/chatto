@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { passwordValidationError as validateNewPassword } from '$lib/passwordValidation';
+  import { NewPassword } from '$lib/auth/newPassword.svelte';
+  import NewPasswordFields from '$lib/components/auth/NewPasswordFields.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { passwordChangeUnavailableMessage } from '$lib/actionAvailability';
   import {
@@ -29,8 +30,7 @@
   } = $props();
 
   let currentPassword = $state('');
-  let password = $state('');
-  let confirmPassword = $state('');
+  const newPassword = new NewPassword();
   let passwordError = $state('');
   let passwordSubmitting = $state(false);
 
@@ -41,25 +41,16 @@
       directLoginEnabled
     )
   );
-  const passwordValidationError = $derived(password ? validateNewPassword(password) : undefined);
   const currentPasswordError = $derived(
-    hasPassword && password && !currentPassword
+    hasPassword && newPassword.value && !currentPassword
       ? m('settings.account.password.current_required')
-      : undefined
-  );
-  const confirmPasswordError = $derived(
-    confirmPassword && password !== confirmPassword
-      ? m('common.validation.passwords_match')
       : undefined
   );
   const canChangePassword = $derived(
     passwordAvailability === PasswordChangeAvailability.ALLOWED &&
-      password !== '' &&
-      confirmPassword !== '' &&
+      newPassword.ready &&
       (!hasPassword || currentPassword !== '') &&
-      !passwordValidationError &&
       !currentPasswordError &&
-      !confirmPasswordError &&
       !passwordSubmitting
   );
 
@@ -68,9 +59,9 @@
     if (passwordAvailability !== PasswordChangeAvailability.ALLOWED) return;
     if (!canChangePassword) {
       passwordError =
-        passwordValidationError ||
+        newPassword.valueError ||
         currentPasswordError ||
-        confirmPasswordError ||
+        newPassword.confirmationError ||
         m('common.validation.fix_errors');
       return;
     }
@@ -80,12 +71,11 @@
     passwordError = '';
     try {
       await getAccountAPI().changePassword({
-        password,
+        password: newPassword.value,
         currentPassword: wasChangingPassword ? currentPassword : undefined
       });
       currentPassword = '';
-      password = '';
-      confirmPassword = '';
+      newPassword.clear();
       if (!wasChangingPassword) {
         await currentUser.load();
         await onPasswordSet?.();
@@ -137,25 +127,10 @@
         error={currentPasswordError}
       />
     {/if}
-    <TextInput
+    <NewPasswordFields
       id="add-password"
-      label={m('common.new_password')}
-      type="password"
-      bind:value={password}
-      placeholder={m('common.password_bytes_placeholder')}
+      {newPassword}
       disabled={passwordAvailability !== PasswordChangeAvailability.ALLOWED || passwordSubmitting}
-      autocomplete="new-password"
-      error={passwordValidationError}
-    />
-    <TextInput
-      id="add-password-confirm"
-      label={m('common.confirm_password')}
-      type="password"
-      bind:value={confirmPassword}
-      placeholder={m('common.password_confirm_placeholder')}
-      disabled={passwordAvailability !== PasswordChangeAvailability.ALLOWED || passwordSubmitting}
-      autocomplete="new-password"
-      error={confirmPasswordError}
     />
     {#if passwordError}
       <FormError error={passwordError} />
