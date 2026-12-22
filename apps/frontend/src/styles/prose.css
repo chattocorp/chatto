@@ -342,6 +342,10 @@
       font-size: var(--message-emoji-font);
     }
 
+    & [data-custom-emoji] img:not(a *) {
+      cursor: text;
+    }
+
     & [data-custom-emoji] img {
       width: var(--message-emoji-size);
       height: var(--message-emoji-size);
