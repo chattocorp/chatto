@@ -111,17 +111,14 @@
       "restricted_title": "Teil pole luba selle ruumiga liitumiseks",
       "search_placeholder": "Otsi ruume...",
       "empty": "Selles serveris pole veel ruume.",
-      "no_results": "Ükski tuba ei vasta teie filtrile.",
       "universal": "Universaalne",
       "leaving": "Lahkumine",
       "joining": "Liitumine",
       "join": "Liitu",
       "restricted": "Piiratud",
-      "join_all": "Liituge kõigiga",
       "already_in_group": "Juba igas toas {group}",
       "joined_group_one": "Liitus 1 ruumiga {group}",
       "joined_group_many": "Liitusid {count} ruumiga {group}",
-      "join_group_failed": "Grupiga liitumine ebaõnnestus",
       "left": "Lahkusite ruumist #{room}",
       "left_generic": "Lahkusite ruumist",
       "leave_confirm": "Kas soovite kindlasti #{room} lahkuda?",
@@ -139,9 +136,37 @@
       "everyone": "Kõik",
       "join_room": "Liituge ruumiga {room}",
       "joined_leave": "Liitunud: lahkuge ruumist {room}",
-      "join_all_in_group": "Liituge rühma {group} kõigi ruumidega",
       "group_empty": "Selles rühmas pole veel ruume.",
-      "group_no_match_named": "Sobivaid ruume ei leitud. „Uus ruum“ kasutab nime „{name}“."
+      "results": "Tulemused",
+      "results_count": {
+        "one": "Leiti {count} tuba",
+        "other": "Leiti {count} tuba"
+      },
+      "no_match": "Otsingule „{query}“ ei vasta ükski tuba.",
+      "no_match_joined": "Ükski teie tuba ei vasta otsingule „{query}“.",
+      "no_match_not_joined": "Otsingule „{query}“ ei vasta ükski tuba, millega saate liituda.",
+      "search_all": "Otsi kõigist tubadest",
+      "clear_search": "Tühjenda otsing",
+      "nothing_suitable": "Kas ei leidnud sobivat?",
+      "new_room_named": "Uus tuba „{name}“",
+      "join_all_count": {
+        "one": "Liitu kõigi {count} toaga",
+        "other": "Liitu kõigi {count} toaga"
+      },
+      "join_all_in_group_count": {
+        "one": "Liitu rühma {group} {count} toaga",
+        "other": "Liitu rühma {group} kõigi {count} toaga"
+      },
+      "join_all_title_count": {
+        "one": "Kas liituda {count} toaga?",
+        "other": "Kas liituda {count} toaga?"
+      },
+      "join_all_action_count": {
+        "one": "Liitu {count} toaga",
+        "other": "Liitu {count} toaga"
+      },
+      "join_all_body": "Liitute rühmas {group} kõigi tubadega, millega saate liituda. Need ilmuvad külgribale. Igast toast tuleb lahkuda eraldi.",
+      "join_group_partial": "Rühma {group} kõigi tubadega ei saanud liituda. Kontrollige, milliste tubadega liitusite."
     },
     "server": {
       "remove_title": "Eemalda server",

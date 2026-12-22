@@ -111,17 +111,14 @@
       "restricted_title": "Du har inte behörighet att gå med i det här rummet",
       "search_placeholder": "Sök rum...",
       "empty": "Inga rum på den här servern än.",
-      "no_results": "Inga rum matchar ditt filter.",
       "universal": "Universal",
       "leaving": "Lämnar",
       "joining": "Går med",
       "join": "Gå med",
       "restricted": "Begränsad",
-      "join_all": "Gå med alla",
       "already_in_group": "Redan i alla rum i {group}",
       "joined_group_one": "Anslöt sig till ett rum i {group}",
       "joined_group_many": "Anslöt sig till {count} rum i {group}",
-      "join_group_failed": "Det gick inte att gå med i gruppen",
       "left": "Du lämnade #{room}",
       "left_generic": "Du lämnade rummet",
       "leave_confirm": "Är du säker på att du vill lämna #{room}?",
@@ -139,9 +136,37 @@
       "everyone": "Alla",
       "join_room": "Gå med i {room}",
       "joined_leave": "Redan medlem: lämna {room}",
-      "join_all_in_group": "Gå med i alla rum i {group}",
       "group_empty": "Det finns inga rum i den här gruppen än.",
-      "group_no_match_named": "Inga rum matchar sökningen. ”Nytt rum” använder namnet ”{name}”."
+      "results": "Resultat",
+      "results_count": {
+        "one": "{count} rum hittades",
+        "other": "{count} rum hittades"
+      },
+      "no_match": "Inga rum matchar ”{query}”.",
+      "no_match_joined": "Inga av dina rum matchar ”{query}”.",
+      "no_match_not_joined": "Inga rum att gå med i matchar ”{query}”.",
+      "search_all": "Sök i alla rum",
+      "clear_search": "Rensa sökning",
+      "nothing_suitable": "Inget som passar?",
+      "new_room_named": "Nytt rum ”{name}”",
+      "join_all_count": {
+        "one": "Gå med i alla {count}",
+        "other": "Gå med i alla {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Gå med i alla {count} rum i {group}",
+        "other": "Gå med i alla {count} rum i {group}"
+      },
+      "join_all_title_count": {
+        "one": "Gå med i {count} rum?",
+        "other": "Gå med i {count} rum?"
+      },
+      "join_all_action_count": {
+        "one": "Gå med i {count} rum",
+        "other": "Gå med i {count} rum"
+      },
+      "join_all_body": "Du går med i alla rum i {group} som du kan gå med i. De visas i sidofältet. Du måste lämna varje rum för sig.",
+      "join_group_partial": "Det gick inte att gå med i alla rum i {group}. Kontrollera vilka rum du gick med i."
     },
     "server": {
       "remove_title": "Ta bort server",

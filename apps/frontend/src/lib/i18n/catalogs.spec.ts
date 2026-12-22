@@ -178,6 +178,11 @@ describe('translated message catalogs', () => {
       const admin = JSON.parse(readFileSync(join(messagesRoot, locale, 'admin.json'), 'utf8'));
       const layout = admin.admin.layout;
       const keys = {
+        'room.directory.results_count': catalog.room.directory.results_count,
+        'room.directory.join_all_count': catalog.room.directory.join_all_count,
+        'room.directory.join_all_in_group_count': catalog.room.directory.join_all_in_group_count,
+        'room.directory.join_all_title_count': catalog.room.directory.join_all_title_count,
+        'room.directory.join_all_action_count': catalog.room.directory.join_all_action_count,
         'room.join.member_count': catalog.room.join.member_count,
         'admin.layout.rooms_count': layout.rooms_count,
         'admin.layout.links_count': layout.links_count,

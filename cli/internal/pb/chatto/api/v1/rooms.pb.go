@@ -1364,10 +1364,10 @@ func (x *JoinRoomResponse) GetRoom() *Room {
 	return nil
 }
 
-// Request to join all joinable rooms in one room group.
+// Request to join rooms in one group through the room directory.
 type JoinRoomGroupRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. Room group whose rooms should be joined.
+	// Required. ID of the room group.
 	GroupId       string `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1410,10 +1410,10 @@ func (x *JoinRoomGroupRequest) GetGroupId() string {
 	return ""
 }
 
-// Result of joining all joinable rooms in one room group.
+// Result of joining rooms in one group.
 type JoinRoomGroupResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Room IDs that transitioned from not joined to joined.
+	// IDs of the rooms the current user joined through this request.
 	JoinedRoomIds []string `protobuf:"bytes,1,rep,name=joined_room_ids,json=joinedRoomIds,proto3" json:"joined_room_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -29,7 +29,7 @@ import type { CallPermissions } from './callTypes';
 import { NavigationStore } from './navigation';
 import { NotificationAttention } from './notificationAttention';
 import { ReadViewRegistry } from './readViews';
-import { RoomDirectoryStore } from './roomDirectory';
+import { DirectoryVisits, RoomDirectoryStore } from './roomDirectory';
 import { RoomUnreadStore } from './roomUnread';
 import { MessageSearchStore } from './messageSearch';
 import { PendingHighlightStore } from './pendingHighlight';
@@ -88,6 +88,8 @@ export class ServerUi {
   readonly navigation: NavigationStore;
   /** Optimistic unread state of rooms over the projection. */
   readonly roomUnread: RoomUnreadStore;
+  /** Rooms page history for this server and viewer. */
+  readonly directoryVisits = new DirectoryVisits();
   /** Optimistic room membership commands and join previews. */
   readonly roomDirectory: RoomDirectoryStore;
   /** One-shot highlight targets for in-app navigation. */
@@ -128,7 +130,10 @@ export class ServerUi {
     this.adminRoomLayout = new AdminRoomLayoutStore(connection.getAPI(createAdminRoomLayoutAPI));
 
     store.onReset(({ privacy, retainView }) => {
-      if (privacy) this.draftReplies.clear();
+      if (privacy) {
+        this.directoryVisits.clear();
+        this.draftReplies.clear();
+      }
       // Navigation targets contain no cached message content. Keep an unfinished
       // jump through snapshot recovery, but never across a viewer privacy reset.
       if (privacy) this.pendingHighlights.clear();
@@ -159,6 +164,7 @@ export class ServerUi {
       this.#forEachSearch((search) => search.invalidateAuthor(userId));
     });
     store.onSessionEnded(() => {
+      this.directoryVisits.clear();
       this.draftReplies.clear();
       this.messageSearch.availability.reset();
     });

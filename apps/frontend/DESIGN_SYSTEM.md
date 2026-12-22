@@ -223,6 +223,7 @@ rows without handles, for example for archived rooms.
 | Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
 | Transient feedback | `toast` | Persistent inline copy that disappears automatically |
 | Empty collection or search result | `EmptyState` | Bespoke centered placeholder markup |
+| Text that matches a search | `search-match` through `SearchMatch` | A coloured background, bold text or a changed text colour |
 | Loading content | `LoadingDots` sized to the content area | Rows shaped like future content; `LoadingFog` on non-media |
 | Loading conversation timeline | `LoadingDots` at the bottom of the timeline | A fixed-height placeholder block |
 | Loading image | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size |
@@ -1009,6 +1010,14 @@ Page searches use the standard bordered input treatment. Use `TextInput` or
 the `bordered` appearance of `ChatSearchInput` when a clear action is needed.
 The composer surface remains specific to chat rails.
 
+Use `SearchMatch` to mark the matching text in the rows of a list that the user
+filters with text. It wraps each match in a `mark` with the `search-match`
+utility: an accent underline without a background. The underline works in both
+themes, does not depend on colour alone and does not change the text width. Mark
+complete characters of the original text, and give a link that contains marks
+an `aria-label` with the plain name. Do not use `search-match` for selection,
+links or status.
+
 Surfaces form a small semantic ladder:
 
 ### Surface Escalation Rule — Mandatory
@@ -1070,6 +1079,12 @@ Standard record-table headings use `table-header-cell`; matrix headings remain
 bespoke because their vertical labels have different spatial needs.
 Use `DataTableDateTime` for a date with a time in a cell. It keeps each on its
 own line, so a narrow table does not break them.
+
+`MatrixTable` uses `columnHeaderHeight` for the height of the vertical headings
+and the start of the scroll fade. The default is 12rem, including padding.
+Supply each heading as one element with `dir="auto"`, the full label and a
+`title`. Long labels end in an ellipsis. Keep the full text in the accessible
+name.
 
 When a matrix container is narrower than 640px, each row label occupies a
 separate line above its cells. Labels wrap and stay visible during horizontal
@@ -1209,9 +1224,10 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
   and links of a room group. Say on the page that changes save immediately.
   Show the new order at once, and restore the server's order after a failure.
   Do not put these actions in one panel with unsaved form fields.
-- Room, room-group and role settings use this pattern through `SettingsForm` and
-  `DraftField`. Put Save and Discard below all controls that they apply to.
-  Migrate other administrative settings as separate changes; existing immediate-save forms are not the target pattern.
+- Room, room-group, role and blocked-username settings use this pattern through
+  `SettingsForm` and `DraftField`. Put Save and Discard below all controls that
+  they apply to. Migrate other administrative settings as separate changes;
+  existing immediate-save forms are not the target pattern.
 - Treat each settings panel as one action scope. Its recommended committing
   action uses `action`, whether it submits a form or starts an immediate upload.
   A page can contain one recommended action in each independent panel.

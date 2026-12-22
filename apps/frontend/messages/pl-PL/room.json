@@ -113,17 +113,14 @@
       "restricted_title": "Nie masz uprawnień, aby dołączyć do tego pokoju",
       "search_placeholder": "Wyszukaj pokoje...",
       "empty": "Nie ma jeszcze pokoi na tym serwerze.",
-      "no_results": "Żadne pokoje nie pasują do Twojego filtra.",
       "universal": "Uniwersalny",
       "leaving": "Wychodzę",
       "joining": "Dołączam",
       "join": "Dołącz",
       "restricted": "Ograniczone",
-      "join_all": "Dołącz do wszystkich",
       "already_in_group": "Już w każdym pokoju w {group}",
       "joined_group_one": "Dołączył do 1 pokoju w {group}",
       "joined_group_many": "Dołączono do pokoi {count} w {group}",
-      "join_group_failed": "Nie udało się dołączyć do grupy",
       "left": "Opuszczono pokój #{room}",
       "left_generic": "Opuścił pokój",
       "leave_confirm": "Czy na pewno chcesz opuścić #{room}?",
@@ -141,9 +138,47 @@
       "everyone": "Wszyscy",
       "join_room": "Dołącz do pokoju {room}",
       "joined_leave": "Należysz do pokoju: opuść {room}",
-      "join_all_in_group": "Dołącz do wszystkich pokoi w grupie {group}",
       "group_empty": "W tej grupie nie ma jeszcze pokoi.",
-      "group_no_match_named": "Brak pasujących pokoi. Opcja „Nowy pokój” użyje nazwy „{name}”."
+      "results": "Wyniki",
+      "results_count": {
+        "one": "Znaleziono {count} pokój",
+        "few": "Znaleziono {count} pokoje",
+        "many": "Znaleziono {count} pokoi",
+        "other": "Znaleziono {count} pokoi"
+      },
+      "no_match": "Brak pokoi pasujących do „{query}”.",
+      "no_match_joined": "Żaden z twoich pokoi nie pasuje do „{query}”.",
+      "no_match_not_joined": "Brak dostępnych pokoi pasujących do „{query}”.",
+      "search_all": "Szukaj we wszystkich pokojach",
+      "clear_search": "Wyczyść wyszukiwanie",
+      "nothing_suitable": "Nic odpowiedniego?",
+      "new_room_named": "Nowy pokój „{name}”",
+      "join_all_count": {
+        "one": "Dołącz do wszystkich {count}",
+        "few": "Dołącz do wszystkich {count}",
+        "many": "Dołącz do wszystkich {count}",
+        "other": "Dołącz do wszystkich {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Dołącz do {count} pokoju w grupie {group}",
+        "few": "Dołącz do wszystkich {count} pokoi w grupie {group}",
+        "many": "Dołącz do wszystkich {count} pokoi w grupie {group}",
+        "other": "Dołącz do wszystkich {count} pokoi w grupie {group}"
+      },
+      "join_all_title_count": {
+        "one": "Dołączyć do {count} pokoju?",
+        "few": "Dołączyć do {count} pokoi?",
+        "many": "Dołączyć do {count} pokoi?",
+        "other": "Dołączyć do {count} pokoi?"
+      },
+      "join_all_action_count": {
+        "one": "Dołącz do {count} pokoju",
+        "few": "Dołącz do {count} pokoi",
+        "many": "Dołącz do {count} pokoi",
+        "other": "Dołącz do {count} pokoi"
+      },
+      "join_all_body": "Dołączysz do wszystkich dostępnych pokoi w grupie {group}. Pojawią się na pasku bocznym. Każdy pokój musisz opuścić osobno.",
+      "join_group_partial": "Nie udało się dołączyć do wszystkich pokoi w grupie {group}. Sprawdź, do których udało ci się dołączyć."
     },
     "server": {
       "remove_title": "Usuń serwer",

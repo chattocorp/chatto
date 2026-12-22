@@ -1170,13 +1170,13 @@ export class JoinRoomResponse extends Message<JoinRoomResponse> {
 }
 
 /**
- * Request to join all joinable rooms in one room group.
+ * Request to join rooms in one group through the room directory.
  *
  * @generated from message chatto.api.v1.JoinRoomGroupRequest
  */
 export class JoinRoomGroupRequest extends Message<JoinRoomGroupRequest> {
   /**
-   * Required. Room group whose rooms should be joined.
+   * Required. ID of the room group.
    *
    * @generated from field: string group_id = 1;
    */
@@ -1211,13 +1211,13 @@ export class JoinRoomGroupRequest extends Message<JoinRoomGroupRequest> {
 }
 
 /**
- * Result of joining all joinable rooms in one room group.
+ * Result of joining rooms in one group.
  *
  * @generated from message chatto.api.v1.JoinRoomGroupResponse
  */
 export class JoinRoomGroupResponse extends Message<JoinRoomGroupResponse> {
   /**
-   * Room IDs that transitioned from not joined to joined.
+   * IDs of the rooms the current user joined through this request.
    *
    * @generated from field: repeated string joined_room_ids = 1;
    */

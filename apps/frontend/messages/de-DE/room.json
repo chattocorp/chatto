@@ -111,17 +111,14 @@
       "restricted_title": "Du hast keine Berechtigung, diesem Raum beizutreten",
       "search_placeholder": "Räume suchen...",
       "empty": "Noch keine Räume auf diesem Server.",
-      "no_results": "Keine Räume passen zu deinem Filter.",
       "universal": "Universell",
       "leaving": "Wird verlassen",
       "joining": "Beitritt läuft",
       "join": "Beitreten",
       "restricted": "Eingeschränkt",
-      "join_all": "Allen beitreten",
       "already_in_group": "Du bist bereits in jedem Raum in {group}",
       "joined_group_one": "1 Raum in {group} beigetreten",
       "joined_group_many": "{count} Räumen in {group} beigetreten",
-      "join_group_failed": "Gruppe konnte nicht beigetreten werden",
       "left": "#{room} verlassen",
       "left_generic": "Raum verlassen",
       "leave_confirm": "Möchtest du #{room} wirklich verlassen?",
@@ -139,9 +136,37 @@
       "everyone": "Alle",
       "join_room": "{room} beitreten",
       "joined_leave": "Beigetreten: {room} verlassen",
-      "join_all_in_group": "Allen Räumen in {group} beitreten",
       "group_empty": "In dieser Gruppe gibt es noch keine Räume.",
-      "group_no_match_named": "Keine passenden Räume. „Neuer Raum“ übernimmt „{name}“ als Namen."
+      "results": "Ergebnisse",
+      "results_count": {
+        "one": "{count} Raum gefunden",
+        "other": "{count} Räume gefunden"
+      },
+      "no_match": "Keine Räume für „{query}“.",
+      "no_match_joined": "Keiner deiner Räume passt zu „{query}“.",
+      "no_match_not_joined": "Keine Räume zum Beitreten für „{query}“.",
+      "search_all": "Alle Räume durchsuchen",
+      "clear_search": "Suche löschen",
+      "nothing_suitable": "Nichts dabei?",
+      "new_room_named": "Neuer Raum „{name}“",
+      "join_all_count": {
+        "one": "{count} Raum beitreten",
+        "other": "Allen {count} Räumen beitreten"
+      },
+      "join_all_in_group_count": {
+        "one": "{count} Raum in {group} beitreten",
+        "other": "Allen {count} Räumen in {group} beitreten"
+      },
+      "join_all_title_count": {
+        "one": "{count} Raum beitreten?",
+        "other": "{count} Räumen beitreten?"
+      },
+      "join_all_action_count": {
+        "one": "{count} Raum beitreten",
+        "other": "{count} Räumen beitreten"
+      },
+      "join_all_body": "Du trittst allen Räumen in {group} bei, denen du beitreten kannst. Sie erscheinen in deiner Seitenleiste. Du musst jeden Raum einzeln verlassen.",
+      "join_group_partial": "Du konntest nicht allen Räumen in {group} beitreten. Prüfe, welchen du beigetreten bist."
     },
     "server": {
       "remove_title": "Server entfernen",

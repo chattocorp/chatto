@@ -273,25 +273,36 @@ filter, the permission rows and the help dialog.
       {#if handle}
         <button
           type="button"
+          dir="auto"
           class={['cursor-pointer hover:underline', highlighted ? 'text-action' : '']}
           onclick={() => handle(role)}
-          title={m('rbac.permissions.cell.manage_role', { role: role.displayName })}
+          title={m('rbac.permissions.cell.manage_role', {
+            role: `${role.displayName} (@${role.roleName})`
+          })}
         >
           @{role.roleName}
         </button>
       {:else}
-        <span class={highlighted ? 'text-action' : ''}>@{role.roleName}</span>
+        <span dir="auto" class={highlighted ? 'text-action' : ''} title={`@${role.roleName}`}
+          >@{role.roleName}</span
+        >
       {/if}
     {/snippet}
     {#snippet trailingHeader()}
       {#if newRoleHref}
         <th
-          class="bg-background px-0 py-3 text-center align-bottom font-medium"
-          style="width: 2rem; min-width: 2rem; height: 10rem"
+          class="relative h-(--matrix-header-height) bg-background px-0 py-3 text-center font-medium"
+          style="width: 2rem; min-width: 2rem"
         >
           <MatrixColumnHeading>
             <!-- eslint-disable svelte/no-navigation-without-resolve -- newRoleHref is resolved by the owning route -->
-            <a href={newRoleHref} class="font-medium link" data-testid="new-role-column">
+            <a
+              href={newRoleHref}
+              dir="auto"
+              title={m('admin.permissions.new_role_action')}
+              class="font-medium link"
+              data-testid="new-role-column"
+            >
               {m('admin.permissions.new_role_action')}
             </a>
             <!-- eslint-enable svelte/no-navigation-without-resolve -->

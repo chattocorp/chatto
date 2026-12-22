@@ -62,10 +62,7 @@ test('a member can discover an empty group and create its first room', async ({
   await expect(page.getByRole('heading', { name: 'Rooms', exact: true, level: 1 })).toBeVisible();
   await expect(sidebar.getByText('Projects', { exact: true })).not.toBeAttached();
   await page.getByPlaceholder('Search rooms...').fill('  board-night  ');
-  const create = page.getByRole('button', { name: 'New room in Projects' });
-  await expect(create).toHaveAccessibleDescription(
-    'No rooms match. New room uses “board-night” as the name.'
-  );
+  const create = page.getByRole('button', { name: 'New room “board-night”' });
   await create.press('Enter');
   await expect(chatPage.roomNameInput).toHaveValue('board-night');
   await expect(chatPage.roomNameInput).toBeFocused();
