@@ -33,6 +33,8 @@ export type ServerQueryCache = {
   removeProfile(serverId: string, userId: string): void;
   /** Remove admin snapshots that can retain a removed user's private data. */
   removeAdminUser(serverId: string, userId: string): void;
+  /** Refresh the active editor even when the sidebar projection has not changed. */
+  refreshRoomLayouts(serverId: string): void;
   /** Reconcile visible room groups and refresh matrix columns after layout changes. */
   reconcileAdminRoomGroups(serverId: string, visibleGroupIds: readonly string[]): void;
 };
@@ -146,16 +148,30 @@ export function registerServerQueryCacheRemovalListener(listener: ServerCacheLis
  */
 export function connectQueryCaches(store: ServerStateStore): () => void {
   const serverId = store.serverId;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  function cancelLayouts() {
+    clearTimeout(pending);
+    pending = undefined;
+  }
+  function refreshLayouts() {
+    pending ??= setTimeout(() => {
+      pending = undefined;
+      queryCaches.server?.refreshRoomLayouts(serverId);
+    }, 50);
+  }
   const stops = [
+    cancelLayouts,
     store.onReset(({ privacy, retainView }) => {
+      if (privacy) cancelLayouts();
       if (privacy && !removeRegisteredServerQueries(serverId)) {
         throw new Error('Query cleanup incomplete');
       }
-      if (retainView) return;
+      if (retainView) return refreshLayouts();
       queryCaches.followedThreads?.reset(serverId);
       refreshRegisteredAdminQueries(serverId);
     }),
     store.onSessionEnded(() => {
+      cancelLayouts();
       if (!removeRegisteredServerQueries(serverId)) throw new Error('Query cleanup incomplete');
     }),
     store.onRoomAccessLost(({ roomId, removed }) => {
@@ -176,8 +192,13 @@ export function connectQueryCaches(store: ServerStateStore): () => void {
     store.onReadStateChanged((change) => {
       if (change.scope !== 'room') queryCaches.followedThreads?.refresh(serverId, change);
     }),
-    store.onUpdate((update) => refreshAfterUpdate(serverId, update)),
+    store.onUpdate((update) => {
+      if (update.event?.event.case === 'roomLayoutChanged' || update.resource?.case === 'rooms')
+        refreshLayouts();
+      refreshAfterUpdate(serverId, update);
+    }),
     store.onDispose(() => {
+      cancelLayouts();
       removeRegisteredServerQueries(serverId);
     })
   ];

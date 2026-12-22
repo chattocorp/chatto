@@ -20,6 +20,7 @@ const membersKey = adminQueryKeys.roleMembers(scope, 'moderator');
 const roleDetailsKey = adminQueryKeys.role(scope, 'moderator');
 const userKey = adminQueryKeys.userPermissions(scope, 'user-1');
 const roomKey = adminQueryKeys.room(scope, 'room-1');
+const layoutKey = adminQueryKeys.roomGroupLayout(scope, 'group-1');
 const groupKey = adminQueryKeys.roomGroup(scope, 'group-1');
 const roomPermissionsKey = adminQueryKeys.permissionTier(scope, 'room-1', null);
 const groupPermissionsKey = adminQueryKeys.permissionTier(scope, null, 'group-1');
@@ -40,16 +41,20 @@ beforeEach(() => {
 
 describe('admin room-layout query invalidation', () => {
   it('invalidates only the named room and group snapshots', () => {
+    queryClient.setQueryData(layoutKey, { items: ['private'] });
     invalidateAdminRoomLayoutQueries(scope, 'room-1', 'group-1');
 
     expect(queryClient.getQueryState(roomKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(layoutKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(groupKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(tierKey)?.isInvalidated).toBe(false);
   });
 
   it('synchronously purges removed room and group snapshots', () => {
     purgeAdminRoomQuery(scope, 'room-1');
+    queryClient.setQueryData(layoutKey, { items: ['private'] });
     purgeAdminRoomGroupQuery(scope, 'group-1');
+    expect(queryClient.getQueryData(layoutKey)).toBeUndefined();
 
     expect(queryClient.getQueryData(roomKey)).toBeNull();
     expect(queryClient.getQueryData(groupKey)).toBeNull();

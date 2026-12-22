@@ -9,7 +9,7 @@
   import { createAdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
   import { createRoomCommandAPI } from '@chatto/client/api/rooms';
   import { useRoomGroupManagement } from '../roomGroupManagementContext';
-  import { reference, type LayoutEntry } from '../roomGroupLayout.svelte';
+  import type { LayoutEntry } from '../roomGroupLayout.svelte';
   import { archiveRoomPrompt, roomReference } from '$lib/render/roomWording';
   import { roomIcon } from '$lib/render/roomIcon';
   import { m } from '$lib/i18n/messages';
@@ -151,7 +151,7 @@
     try {
       if (kind === 'move' && selected) {
         const group = selected;
-        await api.moveSidebarItem({ item: reference(entry), groupId: group.value });
+        await layout.move(sourceId, entry, undefined, group.value);
         toast.success(m('admin.layout.moved', { group: group.label }));
       } else if (kind === 'delete' && entry.kind === 'link') {
         await api.deleteSidebarLink(entry.link.id);
@@ -167,8 +167,9 @@
         }
       }
       close();
-      layout.refreshArchives();
+      if (kind !== 'move') layout.refresh();
     } catch (error) {
+      if (kind !== 'move') layout.refresh();
       const args = { error: errorMessage(error) };
       toast.error(
         kind === 'move'

@@ -49,6 +49,7 @@ const caches = {
     refreshRoles: vi.fn(),
     removeProfile: vi.fn(),
     removeAdminUser: vi.fn(),
+    refreshRoomLayouts: vi.fn(),
     reconcileAdminRoomGroups: vi.fn()
   },
   followedThreads: {
@@ -148,6 +149,18 @@ describe('connectQueryCaches', () => {
       expect(caches.roomMembers.refreshRoom).toHaveBeenCalledExactlyOnceWith('S1', 'R1');
     }
   );
+
+  it('coalesces layout events independently of the visible room groups', async () => {
+    const { store, emit } = fakeStore();
+    const stop = connectQueryCaches(store);
+    const change = { event: { event: { case: 'roomLayoutChanged', value: {} } } };
+    emit('onUpdate', change);
+    emit('onUpdate', change);
+    await vi.waitFor(() =>
+      expect(caches.server.refreshRoomLayouts).toHaveBeenCalledExactlyOnceWith('S1')
+    );
+    stop();
+  });
 
   it('refreshes reads that realtime changes make stale', () => {
     const { store, emit } = fakeStore();

@@ -175,8 +175,16 @@ export class ServerStateStore {
   #disposed = false;
   #invitationExpiryTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #realtime: EventBusManager;
+  #latestEventCursor: string | undefined;
+  /** Minimum cursor for snapshot reads triggered by or mounted after a realtime event. */
+  get latestEventCursor(): string | undefined {
+    return this.#latestEventCursor;
+  }
+
   /** Stable canonical reducer installed before a projection transport starts. */
   readonly realtimeProjectionHandler: ProjectionHandler = (update) => {
+    if (update.reset) this.#latestEventCursor = undefined;
+    if (update.event && update.cursor) this.#latestEventCursor = update.cursor;
     const applied = this.ingestProjectionEvent(update);
     const event = update.event;
     if (event?.event.case === 'presenceChanged' && event.actorId) {

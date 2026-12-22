@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   getRoomGroup: vi.fn(),
   listRooms: vi.fn(),
   getOrder: vi.fn(),
+  getLayout: vi.fn(),
+  listGroups: vi.fn(),
   move: vi.fn(),
   updateLink: vi.fn(),
   updateRoomGroup: vi.fn(),
@@ -71,6 +73,8 @@ vi.mock('$lib/api/adminRoomLayout', () => ({
   createAdminRoomLayoutAPI: ({ serverId }: { serverId: string }) => ({
     getRoomGroup: (groupId: string, options?: { signal?: AbortSignal }) =>
       mocks.getRoomGroup(serverId, groupId, options),
+    getRoomGroupLayout: mocks.getLayout,
+    listRoomGroups: mocks.listGroups,
     moveSidebarItem: mocks.move,
     updateSidebarLink: mocks.updateLink,
     updateRoomGroup: (input: unknown) => mocks.updateRoomGroup(serverId, input)
@@ -150,6 +154,7 @@ describe('room-group management query lifecycle', () => {
       }
     });
     mocks.listRooms.mockResolvedValue([]);
+    mocks.getLayout.mockRejectedValue(new ConnectError('old server', Code.Unimplemented));
     mocks.getRoomGroup.mockResolvedValue(managedGroup('Lobby'));
     mocks.updateRoomGroup.mockResolvedValue(managedGroup('Projects').group);
     mocks.refreshLayout.mockResolvedValue(undefined);
@@ -183,6 +188,111 @@ describe('room-group management query lifecycle', () => {
     expect(container.textContent).toContain('New link');
     expect(container.textContent).not.toContain('New room');
     expect(mocks.refreshLayout).not.toHaveBeenCalled();
+  });
+
+  it('uses the complete layout even when the sidebar is empty and gates archived actions by room', async () => {
+    routeId += '/layout';
+    mocks.getLayout.mockResolvedValue({
+      ...managedGroup('Lobby').group,
+      items: [
+        {
+          kind: 'room',
+          id: 'room:private',
+          room: { id: 'private', name: 'Private' },
+          manageable: false
+        },
+        {
+          kind: 'room',
+          id: 'room:old',
+          room: { id: 'old', name: 'Old', archived: true },
+          manageable: true
+        },
+        {
+          kind: 'room',
+          id: 'room:denied',
+          room: { id: 'denied', name: 'Denied', archived: true },
+          manageable: false
+        }
+      ]
+    });
+    const view = render(RoomGroupPage);
+    await expect.element(view.getByRole('button', { name: 'Unarchive room #Old' })).toBeVisible();
+    expect(view.container.textContent).toContain('Denied');
+    expect(view.container.textContent).toContain('Private');
+    expect(view.container.querySelector('[aria-label="Unarchive room #Denied"]')).toBeNull();
+    expect(mocks.listRooms).not.toHaveBeenCalled();
+    expect(mocks.listGroups).not.toHaveBeenCalled();
+  });
+
+  it('keeps the older server-wide list but never assumes room authority', async () => {
+    routeId += '/layout';
+    createTestServerScope({
+      serverId: 'server-a',
+      serverInfo: { supportsRoomGroupLayout: false },
+      store: {
+        permissions: { canManageRooms: true },
+        navigation: { rooms: [], roomGroups: [] },
+        adminRoomLayout: { pendingMoves: new Map() }
+      }
+    });
+    mocks.listGroups.mockResolvedValue([
+      {
+        ...managedGroup('Lobby').group,
+        items: [
+          {
+            kind: 'room',
+            id: 'room:archived',
+            room: { id: 'archived', name: 'Archived private', archived: true }
+          }
+        ]
+      }
+    ]);
+    const view = render(RoomGroupPage);
+    await vi.waitFor(() => expect(view.container.textContent).toContain('Archived private'));
+    expect(
+      view.container.querySelector('[aria-label="Unarchive room #Archived private"]')
+    ).toBeNull();
+    expect(mocks.getLayout).not.toHaveBeenCalled();
+    expect(mocks.listRooms).not.toHaveBeenCalled();
+  });
+
+  it('does not replace a successful empty layout with the directory', async () => {
+    mocks.getLayout.mockResolvedValue(managedGroup('Lobby').group);
+    const { view } = openLayout();
+    await expect.element(view.getByRole('button', { name: 'New link' })).toBeVisible();
+    expect(view.container.textContent).not.toContain('Docs');
+    expect(mocks.listRooms).not.toHaveBeenCalled();
+  });
+
+  it.each([Code.PermissionDenied, Code.NotFound, Code.DeadlineExceeded])(
+    'does not fall back on error %s',
+    async (code) => {
+      mocks.getLayout.mockRejectedValue(new ConnectError('layout unavailable', code));
+      const { view } = openLayout();
+      await vi.waitFor(() => expect(view.container.textContent).toContain('Try Again'), {
+        timeout: 3000
+      });
+      expect(mocks.listRooms).not.toHaveBeenCalled();
+      expect(mocks.listGroups).not.toHaveBeenCalled();
+      expect(view.container.textContent).not.toContain('Docs');
+    }
+  );
+
+  it('ignores a late response from before a layout event even without a sidebar change', async () => {
+    const pending = deferred<unknown>();
+    const row = (label: string) => ({
+      ...managedGroup('Lobby').group,
+      items: [{ kind: 'link', id: 'link:docs', link: { id: 'docs', label, url: '/docs' } }]
+    });
+    mocks.getLayout.mockReturnValueOnce(pending.promise).mockResolvedValue(row('Current'));
+    const { view } = openLayout();
+    await vi.waitFor(() => expect(mocks.getLayout).toHaveBeenCalledOnce());
+    const { queryCaches } = await import('$lib/query/cacheRegistry');
+    queryCaches.server!.refreshRoomLayouts('server-a');
+    await vi.waitFor(() => expect(view.container.textContent).toContain('Current'));
+    pending.resolve(row('Stale'));
+    await settle();
+    expect(view.container.textContent).not.toContain('Stale');
   });
 
   function openLayout() {

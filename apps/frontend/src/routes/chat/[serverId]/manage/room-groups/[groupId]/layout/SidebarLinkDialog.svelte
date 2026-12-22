@@ -1,5 +1,6 @@
 <!-- @component Create or edit one sidebar link using the same URL rules as navigation. -->
 <script lang="ts">
+  import { useRoomGroupManagement } from '../roomGroupManagementContext';
   import { serverRegistry } from '$lib/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createAdminRoomLayoutAPI, type AdminSidebarLinkInfo } from '$lib/api/adminRoomLayout';
@@ -15,6 +16,7 @@
     onclose
   }: { groupId: string; link?: AdminSidebarLinkInfo; onclose: () => void } = $props();
   const scope = useServerScope();
+  const { layout } = useRoomGroupManagement();
   const api = scope.connection.getAPI(createAdminRoomLayoutAPI);
   // Snapshot the initial fields once. A live layout refresh replaces the link object.
   function initialDraft() {
@@ -36,6 +38,7 @@
     } catch (error) {
       toast.error(m('room.management.save_link_failed', { error: errorMessage(error) }));
     } finally {
+      layout.refresh();
       saving = false;
     }
   }
