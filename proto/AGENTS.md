@@ -35,7 +35,9 @@ internal events, stored records and transient messages as well as public APIs.
 ## Public API Protos
 
 Follow the local package instructions and `chatto-api-rules` for public APIs.
-Use `chatto-api-compatibility` when reviewing API changes.
+Use `chatto-api-compatibility` when reviewing API changes. Check canonical
+resources, RPC semantics, update masks and consistent access and absence
+rules across clients. Check public comments, generated bindings and references.
 
 - `chatto.realtime.v1.RealtimeEvent.event` is the public realtime catalogue.
   Every member uses a dedicated payload from
@@ -141,6 +143,7 @@ Use `chatto-api-compatibility` when reviewing API changes.
 ## Code Generation
 
 - Run `mise codegen-proto` for public and internal `.proto` changes.
+  Follow the [tooling rules](../CONTRIBUTING.md#tooling-rules) for exclusive access.
 - Commit all generated Go/TypeScript bindings and docs-website ConnectRPC
   reference outputs.
 - `mise codegen-proto` does not remove stale generated Go files. When a symbol

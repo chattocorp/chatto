@@ -1,29 +1,24 @@
 # Instructions for Agents
 
-Follow the `AGENTS.md` files along each affected path. The nearest file
-gives the specific rules for its scope. Load only relevant guides.
+Follow each affected path's `AGENTS.md`. The nearest file gives local rules.
+Use [bazinga](.agents/skills/bazinga/SKILL.md) for delivery, planning or review.
+Load only relevant guides.
 
 ## Scope
 
-- Chatto owns the server, CLI, bundled frontend, client and public protocols.
-- [Authling](authling/AGENTS.md) is an independent identity provider here
-  temporarily. Keep it easy to move. Run its mise tasks from `authling/`.
-- [Runling](packages/runling/AGENTS.md) is an independent workflow library,
-  CLI and console. Keep both products independent of Chatto and each other.
-  Each product owns its records and glossary. Root decisions apply to the
-  other products only when they explicitly cover the repository.
-- [Shared Go modules](pkg/AGENTS.md) contain application-neutral mechanics.
-- Skills with the `chatto-` prefix apply to Chatto. Treat skills in
-  `skills-lock.json` as dependencies. Change them upstream and reinstall.
+- Keep [Authling](authling/AGENTS.md) (identity provider hosted here temporarily) and
+  [Runling](packages/runling/AGENTS.md) (workflow library, CLI and console)
+  independent of Chatto and each other. Keep Authling movable and run its
+  mise tasks from `authling/`. Each product owns its glossary and decisions.
+  Only explicit repository-wide decisions cross products.
+- Keep [shared Go modules](pkg/AGENTS.md) application-neutral.
+  Change skills in `skills-lock.json` upstream and reinstall.
 
 ## Working rules
 
-- Make reversible choices within scope. Ask only when a material decision
-  needs the user or an action requires permission.
-- Before changing behavior or architecture, check the relevant tests and
-  decisions. For Chatto, start at the [ADR](docs/adr/INDEX.md) and
-  [FDR](docs/fdr/INDEX.md) indexes. Cite decisions that explain a design
-  choice or conflict.
+- Make reversible choices. Ask for material decisions, required approvals
+  and permission for irreversible actions. Before behavior or architecture
+  changes, check relevant tests and decisions. Cite decisions behind choices or conflicts.
 - Never log personal data, login identifiers, tokens, provider subjects, secrets,
   auth codes, reset links, raw IP addresses or full query strings. Avoid
   unnecessary external connections. Tell users which services receive
@@ -35,37 +30,34 @@ gives the specific rules for its scope. Load only relevant guides.
   product glossary. Preserve license boundaries in [REUSE.toml](REUSE.toml)
   and SPDX metadata. Run `mise license-check` for new files or license changes.
   Update `NOTICE` for changes to bundled dependencies or assets.
-
-## Tooling
-
-- Prefer mise tasks. Use `mise x -- ...` for individual tools. Keep scratch
-  files in the worktree's ignored `.context/` directory. Avoid fixed paths in `/tmp`.
-- Keep `-trimpath` in Go flags. Do not set user-wide Go flags or use
-  `t.Parallel()`. Let Go run packages with its default concurrency.
-- Each pnpm package needs a `check` script covering source, tests and examples.
-  Use `mise check-workspace` or `mise x -- pnpm turbo run check --filter=...<package>`
-  for a package and its dependents. A trailing `...` selects dependencies
-  instead. Use `pnpm -w turbo` in package scripts.
-  Workspace API types, Translatto and Chatto client exports need a compiling loader.
-- Run `mise codegen-proto` separately from builds, `mise test-cli` and other
-  readers of `packages/api-types`. It replaces the generated files.
-- Start Chatto with `mise dev` or `mise dev-full` for email, LiveKit, Authling
-  or the Runling bot. Stop the stack before handoff. Verify browser changes
+- Prefer mise tasks and `mise x -- ...`. Keep scratch files in `.context/`.
+  Avoid fixed `/tmp` paths. Follow [tooling rules](CONTRIBUTING.md#tooling-rules)
+  for Go, pnpm, code generation and local servers. Verify browser changes
   in a browser. Use research tools for public documentation.
 
 ## Chatto
 
-- Use [Means](memory/MEANS.md) as the only Chatto memory. Before planning,
-  implementation, debugging or review, read the collection guide, run
-  `mise memory search "term"` and read matches with `mise memory show <id>`.
-  Check them against current code and tests. Save durable lessons and
-  correct errors when edits are allowed. For read-only work, report corrections. If Means fails,
-  search the Markdown files and report pending writes.
-- Use `chatto-client-placement` before adding or moving client or frontend code.
-  Behavior a bot or another frontend needs belongs in `@chatto/client`.
+These rules and `chatto-*` skills cover the server, CLI, bundled frontend,
+client and public protocols.
+
+- Before planning, implementation, debugging or review, read and follow
+  [Means](memory/MEANS.md), the only Chatto memory. Search and read matches.
+  Save durable lessons and correct errors when edits are allowed.
+- Start decisions at the [ADR](docs/adr/INDEX.md) and [FDR](docs/fdr/INDEX.md)
+  indexes. Update ADRs for architecture, FDRs for behavior and the
+  [glossary](docs/GLOSSARY.md) for terms.
+- Before adding or moving client or frontend code use `chatto-client-placement`.
+  Put behavior needed by bots or other frontends in `@chatto/client`.
   The client must never depend on the frontend.
-- Use `chatto-code-review` for all Chatto reviews, including self-review.
-  Include `chatto-frontend-review` for `apps/frontend/`.
+- For server runtime, route, effect, aggregate, subject or state key changes
+  use `chatto-architecture-inventory`.
+- Update [operator docs](apps/docs-website/AGENTS.md) only when readers
+  must learn or do something different.
+  Respect human-authored pages. Document required API migrations and refresh generated references.
+- Use `chatto-whatto-review` for described behavior changes or failed stamps.
+  Compare page and record before stamping.
+- Use `chatto-code-review` for every review, including self-review.
+  For releases and hotfixes follow `chatto-release-checklist`. Never set `stable` manually.
 
 ### Chatto Replica Lag And Mixed-Version Rollouts
 
@@ -82,40 +74,16 @@ and extra coordination for brief stale reads or temporary feature differences.
   generation and again during self-review.
 - Protect existing data and supported upgrades. Follow ADR-045 and
   [protocol rules](proto/AGENTS.md) for public and stored contracts.
-- Raise the connection floor only as a last resort, including prereleases.
-  First consider a compatible design, existing APIs or deferral. Avoid complex
-  workarounds. Document the incompatibility, rejected alternatives, oldest
-  working release and required upgrade in the PR. Use that release as the
-  floor. See [FDR-031](docs/fdr/FDR-031-client-server-compatibility-discovery.md).
-- Test and explain any threshold change, including decreases. Label changes
-  to `MINIMUM_SUPPORTED_SERVER_VERSION` with `server-compatibility:full-support`
-  and `MINIMUM_CONNECTABLE_SERVER_VERSION` with `server-compatibility:connection-floor`.
-  Apply both labels when both change.
-
-### Documentation
-
-- Update FDRs for behavior, ADRs for architectural decisions and the
-  [glossary](docs/GLOSSARY.md) for terms. For server runtime, route, effect,
-  aggregate, subject or state key changes, use `chatto-architecture-inventory`.
-- Update [operator docs](apps/docs-website/AGENTS.md) only when readers must
-  learn or do something different. Respect human-authored pages. Document
-  required API migrations and keep generated references current.
-- Use `chatto-whatto-review` when described behavior changes or a review
-  stamp fails. Compare the page with the record before updating the stamp.
-- Final release notes cover changes since the previous stable release.
-  For Chatto releases and hotfixes use `chatto-release-checklist`. Verify
-  automatic stable promotion. Never set `stable` manually.
+- For server version thresholds follow the
+  [connection policy](.agents/skills/chatto-api-compatibility/SKILL.md#server-version-thresholds)
+  before changing values.
 
 ## Delivery
 
-- For user-visible changes, follow [Sweet Release](CONTRIBUTING.md#writing-change-notes)
-  in each affected release unit. Check pending notes first. Update the existing
-  note for the feature or run `mise x -- sweet change <package-path>`. Keep
-  each paragraph and list item on one line. Preserve required upgrade actions
-  and release type. Omit unreleased migrations and leave published notes alone.
-- Use Conventional Commits for commits and PR titles. Mark only actual
-  breaking changes with `!`. Open ready-for-review
-  PRs unless asked for a draft. For Chatto use `chatto-pr-checklist`.
-  Summarize what changed, why and verification in bullets. Link relevant
+- For user-visible changes follow [Sweet Release](CONTRIBUTING.md#release-notes)
+  in each affected unit. Check pending notes first.
+- Use Conventional Commits for commits and PR titles. Reserve `!` for breaking changes.
+  Open ready-for-review PRs unless asked for drafts. For Chatto use `chatto-pr-checklist`.
+- Summarize what changed, why and verification in bullets. Link relevant
   records and issues. Use closing keywords for resolved issues.
 - Link issues and PRs in chat. Use full URLs in milestone descriptions.

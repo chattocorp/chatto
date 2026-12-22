@@ -52,6 +52,9 @@ collection and uses your local Means settings. If you enable embeddings,
 Means sends entry titles, text, and semantic search queries to your
 configured provider.
 
+For read-only work, report corrections instead of writing. If Means fails,
+search the Markdown files and report pending writes.
+
 1. Search before you start work and again before you write. Use
    `mise memory search "term"`. Try a shorter term if
    necessary. Use `mise memory show <id> --json` to read

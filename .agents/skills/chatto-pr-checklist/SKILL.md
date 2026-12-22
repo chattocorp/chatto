@@ -8,27 +8,17 @@ description: Check a Chatto pull request before review or merge. Use when openin
 Use this checklist during the full review against the target branch.
 For later fixes, recheck affected paths and confirm the final scope.
 
-- Check tests for the changed behavior. Add missing coverage within the task.
-- Check the documentation listed in root `AGENTS.md`. Update affected records
-  and public docs within the task.
-- If the change affects behavior that Whatto Chatto describes, or a review
-  stamp test fails, use
-  [chatto-whatto-review](../chatto-whatto-review/SKILL.md).
-- Review Sweet notes using
-  [Writing change notes](../../../CONTRIBUTING.md#writing-change-notes).
-- Review the code with
-  [chatto-code-review](../chatto-code-review/SKILL.md).
-- For Chatto `.proto` changes, confirm the
-  [schema design review](../../../proto/AGENTS.md#schema-design-review)
-  covers the final diff. Include material schema decisions, compatibility
-  effects and verification results in the PR description.
-- For public API or protocol changes, use
-  [chatto-api-compatibility](../chatto-api-compatibility/SKILL.md).
-- For Chatto release PRs, run the
-  [chatto-release-checklist](../chatto-release-checklist/SKILL.md).
-- For frontend changes, use
-  [chatto-frontend-review](../chatto-frontend-review/SKILL.md).
-- Follow root `AGENTS.md` for commit titles, PR status, and issue links.
+Use the results of the existing `chatto-code-review` pass. If it is missing,
+perform it now. Check the following against the final diff.
+
+- Verify test coverage, documentation and release notes against
+  [root instructions](../../../AGENTS.md). Fix gaps within the requested scope.
+- For schema changes, include design decisions, compatibility effects and
+  verification in the description. Confirm the final schema review.
+- For any server threshold change, verify the
+  [required labels and explanation](../../../CONTRIBUTING.md#server-compatibility-threshold-changes).
+- For release PRs, confirm the `chatto-release-checklist` results.
+- Check the [delivery requirements](../../../AGENTS.md#delivery).
 
 For a review-only request, report findings without edits. Report only items
 that need action. This checklist does not authorize changes to agent

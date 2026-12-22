@@ -1,12 +1,11 @@
 ---
 name: chatto-api-compatibility
-description: Review Chatto public API and protocol changes for compatibility, migration needs, and generated output.
+description: Review Chatto public APIs, protocols and server version thresholds for compatibility, migration needs and generated output.
 ---
 
 # Chatto API Compatibility
 
-Read root `AGENTS.md` for the current release policy. Follow
-[proto/AGENTS.md](../../../proto/AGENTS.md) for shared API rules and the
+Follow [proto/AGENTS.md](../../../proto/AGENTS.md) for shared API rules and the
 affected package's instructions for local requirements. Read ADR-045 for the
 decision history. Do not repeat these policies in the review.
 
@@ -28,3 +27,12 @@ Review the local Operator API separately because it grants root-level access.
 Report the classification, affected callers, required migration actions,
 checks run, and unresolved risks. For a breaking public change, check the
 approval, PR label, and documentation requirements in `proto/AGENTS.md`.
+
+## Server version thresholds
+
+Test and explain every threshold change, including decreases. Follow the
+[threshold rules](../../../CONTRIBUTING.md#server-compatibility-threshold-changes)
+for labels and upgrade instructions. Before raising the connection floor,
+even in prereleases, consider a compatible design, existing APIs or deferral.
+Avoid complex workarounds. Discuss any increase with the user. If necessary,
+use the oldest working release as the floor.
