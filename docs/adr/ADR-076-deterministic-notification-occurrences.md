@@ -177,12 +177,16 @@ that it supersedes, for all kinds of notification.
 - Configured owners stay here and not on the effect handoff. Login and email
   verification wait until the role exists. An acknowledgement by the handoff
   proves only that a job was accepted.
-- `-v2` starts after the lowest position of the consumers that it replaces, or
-  with new facts when none exists. It can process some facts again; the
-  handlers are idempotent. ADR-123 gives the retirement of the replaced
-  consumers. After a rollback, an earlier version that must create them again
-  starts with new facts. It skips the facts since the last acknowledgement of
-  `-v2` until the server is upgraded again and `-v2` continues.
+- `-v2` always starts with new facts, also on an upgrade. It does not take over
+  facts that the replaced consumers had not handled, so an upgrade can lose the
+  notification work of those few facts. An account deletion among them can leave
+  notification records until they expire. This is simpler than a transfer of
+  positions, and an upgrade can never process old facts again. During a rolling
+  upgrade, both versions can process a fact; the handlers are idempotent.
+- ADR-123 gives the retirement of the replaced consumers. After a rollback, an
+  earlier version that must create them again starts with new facts. It skips
+  the facts since the last acknowledgement of `-v2` until the server is
+  upgraded again and `-v2` continues.
 
 Current list and push-delivery reads still fence the user, room,
 room-group-layout, and RBAC projections before treating a target as visible or

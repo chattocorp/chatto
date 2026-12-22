@@ -95,7 +95,7 @@ func TestRetiredEffectConsumerStartSkipsCaughtUpConsumers(t *testing.T) {
 	if _, err := stream.CreateConsumer(ctx, jetstream.ConsumerConfig{Durable: retiredEffectConsumerNames[0], FilterSubject: "evt.none", AckPolicy: jetstream.AckExplicitPolicy}); err != nil {
 		t.Fatal(err)
 	}
-	start, found, err := retiredConsumersStart(ctx, js, stream, retiredEffectConsumerNames)
+	start, found, err := retiredEffectConsumersStart(ctx, js, stream)
 	if err != nil || !found || start != 6 {
 		t.Fatalf("start = %d, %v, %v; want 6 after the tail", start, found, err)
 	}

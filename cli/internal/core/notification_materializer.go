@@ -36,9 +36,8 @@ const (
 )
 
 // retiredNotificationConsumerNames are the durable EVT consumers that
-// chatto-notification-materializer-v2 replaced. Their positions set its start
-// once. Replicas delete them when they are unused (consumer_retirement.go,
-// ADR-123).
+// chatto-notification-materializer-v2 replaced. Replicas delete them when they
+// are unused (consumer_retirement.go, ADR-123).
 var retiredNotificationConsumerNames = []string{
 	"chatto-notification-materializer-v1",
 	"chatto-call-notifications-v1",
@@ -79,7 +78,7 @@ func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHa
 // closes the gap in which a source fact could commit before durable work
 // discovery exists.
 func (m *NotificationMaterializer) Initialize(ctx context.Context) error {
-	consumer, err := ensureNotificationConsumer(ctx, m.core.js, m.core.storage.serverEvtStream)
+	consumer, err := ensureNotificationConsumer(ctx, m.core.storage.serverEvtStream)
 	if err != nil {
 		return err
 	}
@@ -219,45 +218,30 @@ func notificationWorkerFilterSubjects() []string {
 }
 
 // ensureNotificationConsumer returns the existing consumer, or creates it. A
-// new consumer starts after the lowest position of the retired consumers that
-// still exist. It delivers some facts again that another retired consumer had
-// handled; the handlers are idempotent. Without a retired consumer it starts
-// with new facts, because Chatto never derives notifications for history from
-// before the first notification consumer.
-func ensureNotificationConsumer(ctx context.Context, js jetstream.JetStream, stream jetstream.Stream) (jetstream.Consumer, error) {
+// new consumer always starts with new facts, also on an upgrade: it does not
+// take over facts that a retired consumer had not handled (ADR-076).
+func ensureNotificationConsumer(ctx context.Context, stream jetstream.Stream) (jetstream.Consumer, error) {
 	filterSubjects := notificationWorkerFilterSubjects()
-	config, err := evtstream.EffectConsumerConfig{
+	existing, err := stream.Consumer(ctx, notificationWorkerConsumerName)
+	if err == nil {
+		if !sameNotificationWorkerFilterSubjects(filterSubjects, existing.CachedInfo().Config.FilterSubjects) {
+			return nil, fmt.Errorf("notification materializer filter contract changed without a new consumer generation")
+		}
+	} else if !errors.Is(err, jetstream.ErrConsumerNotFound) {
+		return nil, fmt.Errorf("read notification materializer consumer: %w", err)
+	}
+	consumer, err := evtstream.CreateEffectConsumer(ctx, stream, evtstream.EffectConsumerConfig{
 		Name:           notificationWorkerConsumerName,
 		Description:    "Shared durable worker for Chatto notification materialization",
 		FilterSubjects: filterSubjects,
 		AckWait:        notificationWorkerAckWait,
 		MaxAckPending:  notificationWorkerMaxPending,
 		DeliverPolicy:  jetstream.DeliverNewPolicy,
-	}.ConsumerConfig()
+	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create notification materializer consumer: %w", err)
 	}
-	for {
-		existing, err := stream.Consumer(ctx, notificationWorkerConsumerName)
-		if err == nil {
-			if !sameNotificationWorkerFilterSubjects(filterSubjects, existing.CachedInfo().Config.FilterSubjects) {
-				return nil, fmt.Errorf("notification materializer filter contract changed without a new consumer generation")
-			}
-			return existing, nil
-		}
-		if !errors.Is(err, jetstream.ErrConsumerNotFound) {
-			return nil, fmt.Errorf("read notification materializer consumer: %w", err)
-		}
-		consumer, err := createReplacementConsumer(ctx, js, stream, config, retiredNotificationConsumerNames)
-		if errors.Is(err, jetstream.ErrConsumerExists) {
-			// Another replica created it with a different start. Use that one.
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("create notification materializer consumer: %w", err)
-		}
-		return consumer, nil
-	}
+	return consumer, nil
 }
 
 func sameNotificationWorkerFilterSubjects(left, right []string) bool {

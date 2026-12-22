@@ -177,8 +177,7 @@ consumers that still exist, or at the start of EVT when none exists. The
 position of a retired consumer is its acknowledgement floor. A retired
 consumer with no pending and no unacknowledged facts is at the stream tail
 instead: a filtered consumer that never received a fact keeps floor zero, and
-that floor would replay all of EVT. With pending or unacknowledged facts, the
-position is directly before the first matching fact after the floor. The new consumer hands off some facts
+that floor would replay all of EVT. The new consumer hands off some facts
 again. Those handoffs make no new job while JOBS keeps the job, and the
 handlers are idempotent.
 

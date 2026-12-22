@@ -4,10 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
-	"github.com/nats-io/nats-server/v2/server"
-	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -19,90 +16,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 )
-
-// TestRetiredConsumersStartWithPendingRareFacts pins the start of a
-// replacement when a consumer with rare facts has pending work. Its
-// acknowledgement floor is far behind the stream tail, or zero when it never
-// acknowledged a fact. The replacement must not read the facts between again.
-// The broker reports other values for a new consumer after a restart, so the
-// test covers both.
-func TestRetiredConsumersStartWithPendingRareFacts(t *testing.T) {
-	ctx := testContext(t)
-	options := &server.Options{JetStream: true, DontListen: true, StoreDir: testutil.StoreDir(t), NoSigs: true}
-	start := func() (*server.Server, *nats.Conn, jetstream.JetStream) {
-		ns, err := server.NewServer(options)
-		require.NoError(t, err)
-		ns.Start()
-		require.True(t, ns.ReadyForConnections(5*time.Second))
-		nc, err := nats.Connect(nats.DefaultURL, nats.InProcessServer(ns))
-		require.NoError(t, err)
-		js, err := jetstream.New(nc)
-		require.NoError(t, err)
-		return ns, nc, js
-	}
-	stop := func(ns *server.Server, nc *nats.Conn) {
-		nc.Close()
-		ns.Shutdown()
-		ns.WaitForShutdown()
-	}
-
-	ns, nc, js := start()
-	stream, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: "RARE", Subjects: []string{"evt.>"}, AllowDirect: true})
-	require.NoError(t, err)
-	publish := func(subject string, count int) {
-		for range count {
-			_, err := js.Publish(ctx, subject, nil)
-			require.NoError(t, err)
-		}
-	}
-	consumer := func(name string, filters ...string) jetstream.Consumer {
-		config, err := evtstream.EffectConsumerConfig{
-			Name: name, FilterSubjects: filters, AckWait: time.Minute, MaxAckPending: 1, DeliverPolicy: jetstream.DeliverNewPolicy,
-		}.ConsumerConfig()
-		require.NoError(t, err)
-		c, err := stream.CreateConsumer(ctx, config)
-		require.NoError(t, err)
-		return c
-	}
-
-	publish("evt.call.a", 1) // 1: before every consumer
-	publish("evt.message", 9)
-	consumer("never-delivered", "evt.call.*", "evt.invite.*")
-	held := consumer("first-delivery-held", "evt.call.*")
-	acked := consumer("acknowledged-once", "evt.other", "evt.call.*")
-	consumer("idle", "evt.none")
-	publish("evt.other", 1) // 11
-	msg, err := acked.Next()
-	require.NoError(t, err)
-	require.NoError(t, msg.DoubleAck(ctx))
-	publish("evt.message", 9)
-	publish("evt.call.a", 1) // 21
-	publish("evt.message", 4)
-	_, err = held.Next()
-	require.NoError(t, err)
-
-	check := func() {
-		t.Helper()
-		for name, want := range map[string]uint64{
-			"never-delivered": 21, "first-delivery-held": 21, "acknowledged-once": 21, "idle": 26,
-		} {
-			got, found, err := retiredConsumersStart(ctx, js, stream, []string{"missing", name})
-			require.NoError(t, err)
-			require.True(t, found)
-			require.Equal(t, want, got, name)
-		}
-		got, _, err := retiredConsumersStart(ctx, js, stream, []string{"idle", "acknowledged-once"})
-		require.NoError(t, err)
-		require.EqualValues(t, 21, got)
-	}
-	check()
-	stop(ns, nc)
-	ns, nc, js = start()
-	t.Cleanup(func() { stop(ns, nc) })
-	stream, err = js.Stream(ctx, "RARE")
-	require.NoError(t, err)
-	check()
-}
 
 func TestNotificationConsumerStart(t *testing.T) {
 	_, nc := testutil.StartNATS(t)
@@ -116,22 +29,15 @@ func TestNotificationConsumerStart(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	// A new server must not derive notifications from history.
-	consumer, err := ensureNotificationConsumer(ctx, js, stream)
+	// The consumer starts with new facts, also while a retired consumer has
+	// pending work.
+	_, err = stream.CreateConsumer(ctx, jetstream.ConsumerConfig{Durable: retiredNotificationConsumerNames[0], AckPolicy: jetstream.AckExplicitPolicy})
 	require.NoError(t, err)
-	require.Equal(t, jetstream.DeliverNewPolicy, consumer.CachedInfo().Config.DeliverPolicy)
-
-	// An upgraded server continues after the retired consumers.
-	require.NoError(t, stream.DeleteConsumer(ctx, notificationWorkerConsumerName))
-	for _, name := range retiredNotificationConsumerNames {
-		_, err = stream.CreateConsumer(ctx, jetstream.ConsumerConfig{Durable: name, FilterSubject: "evt.none", AckPolicy: jetstream.AckExplicitPolicy, DeliverPolicy: jetstream.DeliverNewPolicy})
-		require.NoError(t, err)
-	}
+	var consumer jetstream.Consumer
 	for range 2 { // The second call returns the existing consumer.
-		consumer, err = ensureNotificationConsumer(ctx, js, stream)
+		consumer, err = ensureNotificationConsumer(ctx, stream)
 		require.NoError(t, err)
-		require.Equal(t, jetstream.DeliverByStartSequencePolicy, consumer.CachedInfo().Config.DeliverPolicy)
-		require.EqualValues(t, 4, consumer.CachedInfo().Config.OptStartSeq)
+		require.Equal(t, jetstream.DeliverNewPolicy, consumer.CachedInfo().Config.DeliverPolicy)
 	}
 
 	// A filter change needs a new consumer generation.
@@ -139,7 +45,7 @@ func TestNotificationConsumerStart(t *testing.T) {
 	config.FilterSubjects = config.FilterSubjects[1:]
 	_, err = stream.UpdateConsumer(ctx, config)
 	require.NoError(t, err)
-	_, err = ensureNotificationConsumer(ctx, js, stream)
+	_, err = ensureNotificationConsumer(ctx, stream)
 	require.ErrorContains(t, err, "filter contract changed")
 }
 
@@ -192,9 +98,9 @@ func TestRoleProtectionDoesNotWaitForLaterDeliveries(t *testing.T) {
 	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
 }
 
-// TestNotificationReplayChangesNothing covers the overlap after a migration:
-// the replacement consumer delivers facts of every kind again that a retired
-// consumer had handled.
+// TestNotificationReplayChangesNothing covers repeated deliveries of facts of
+// every kind. They occur after a crash, and during a rolling upgrade, when
+// replicas of two versions process the same facts through different consumers.
 func TestNotificationReplayChangesNothing(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "internet", Type: "atproto"}}
