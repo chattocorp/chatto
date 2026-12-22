@@ -397,6 +397,7 @@
       "take_action": "İşlem yap",
       "empty_reports": "Açık şikâyet yok",
       "share": "Moderatörler adınızı, nedeni, notunuzu, bu mesajı ve eklerini görür.",
+      "no_retention": "Saklama süresi ayarlanmamış. Birisi bildirilen mesajı düzenler veya silerse bildirilen sürüme erişiminizi hemen kaybedersiniz.",
       "case_unavailable": "Bu vaka yüklenemedi.",
       "version_unavailable": "Bu sürüm artık kullanılamıyor.",
       "retention": "Moderatörler bildirilen içeriği silindikten sonra inceleyebilir. Gün olarak saklama süresi: {days}.",

@@ -167,6 +167,20 @@ describe('server admin moderation bans', () => {
     globalThis.IntersectionObserver = originalIntersectionObserver;
   });
 
+  it.each([0, 7, undefined])(
+    'shows the retention notice only for zero days (received %s)',
+    async (days) => {
+      createTestServerScope({
+        serverId: 'origin',
+        viewer: { canReviewReports: true, deletionGraceDays: days },
+        api: { list: async () => ({ total: 0, entries: [] }) }
+      });
+      const { container } = render(ModerationPage);
+      await vi.waitFor(() => expect(container.textContent).toContain('No open reports'));
+      expect(container.textContent?.includes('No retention period is set.')).toBe(days === 0);
+    }
+  );
+
   it('returns to the last available page when another reviewer closes a case', async () => {
     const entries = Array.from({ length: 21 }, (_, id) => ({
       id: String(id),

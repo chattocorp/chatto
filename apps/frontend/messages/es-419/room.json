@@ -398,6 +398,7 @@
       "take_action": "Tomar medidas",
       "empty_reports": "Sin denuncias pendientes",
       "share": "El equipo de moderación ve tu nombre, motivo, nota, este mensaje y sus adjuntos.",
+      "no_retention": "No hay un periodo de conservación configurado. Si alguien edita o elimina un mensaje denunciado, pierdes el acceso a la versión denunciada de inmediato.",
       "case_unavailable": "No se pudo cargar este caso.",
       "version_unavailable": "Esta versión ya no está disponible.",
       "retention": "El equipo puede revisar el contenido denunciado tras su eliminación. Plazo en días: {days}.",

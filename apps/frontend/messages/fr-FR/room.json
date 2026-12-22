@@ -398,6 +398,7 @@
       "take_action": "Prendre une mesure",
       "empty_reports": "Aucun signalement ouvert",
       "share": "Les modérateurs voient votre nom, le motif, votre note, ce message et ses pièces jointes.",
+      "no_retention": "Aucun délai de conservation n’est défini. Dès que quelqu’un modifie ou supprime un message signalé, vous perdez l’accès à la version signalée.",
       "case_unavailable": "Impossible de charger ce dossier.",
       "version_unavailable": "Cette version n’est plus disponible.",
       "retention": "Les modérateurs peuvent examiner les contenus signalés après suppression. Durée en jours : {days}.",

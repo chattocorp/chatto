@@ -397,6 +397,7 @@
       "take_action": "Actie ondernemen",
       "empty_reports": "Geen openstaande meldingen",
       "share": "Moderators zien je naam, reden, toelichting, dit bericht en de bijlagen.",
+      "no_retention": "Er is geen bewaartermijn ingesteld. Zodra iemand een gemeld bericht bewerkt of verwijdert, heb je geen toegang meer tot de gemelde versie.",
       "case_unavailable": "Deze zaak kon niet worden geladen.",
       "version_unavailable": "Deze versie is niet meer beschikbaar.",
       "retention": "Moderators kunnen gemelde inhoud na verwijdering nog bekijken. Bewaartermijn in dagen: {days}.",

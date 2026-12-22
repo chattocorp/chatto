@@ -397,6 +397,7 @@
       "take_action": "Vali meede",
       "empty_reports": "Avatud teateid pole",
       "share": "Moderaatorid näevad sinu nime, põhjust, märkust, sõnumit ja manuseid.",
+      "no_retention": "Säilitusaega pole määratud. Kui keegi muudab sõnumit, millest on teatatud, või kustutab selle, kaotate kohe juurdepääsu algsele versioonile.",
       "case_unavailable": "Seda juhtumit ei saanud laadida.",
       "version_unavailable": "See versioon pole enam saadaval.",
       "retention": "Moderaatorid saavad teatatud sisu vaadata ka pärast kustutamist. Säilitusaeg päevades: {days}.",

@@ -399,6 +399,7 @@
       "take_action": "Vybrat opatření",
       "empty_reports": "Žádná otevřená hlášení",
       "share": "Moderátoři uvidí vaše jméno, důvod, poznámku, tuto zprávu a přílohy.",
+      "no_retention": "Není nastavena doba uchovávání. Jakmile někdo nahlášenou zprávu upraví nebo smaže, k nahlášené verzi už nebudete mít přístup.",
       "case_unavailable": "Tento případ nelze načíst.",
       "version_unavailable": "Tato verze již není dostupná.",
       "retention": "Moderátoři mohou nahlášený obsah zkontrolovat i po smazání. Doba uchování ve dnech: {days}.",

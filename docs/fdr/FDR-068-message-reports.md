@@ -20,6 +20,7 @@ Members can ask server moderators to review a specific message. Moderators work 
 ### Review reports
 
 - The active **Reports** tab under **Moderation** shows the number of open cases available to the reviewer. Keep all reports about one message in one case, even after an edit.
+- When the server sets the retention period to zero days, show a notice in the Reports tab, even when the inbox is empty. Explain that editing or deleting a message immediately ends access to the reported version.
 - Show the reported content and attachments, author, message time and room or **Direct message**. Show each reported version once, in order of first report. Show its edit time if available. Put each reporter, reason, note and report time below the version that the member reported. A reviewer cannot review their own messages.
 - When a version expires, keep the author and timestamps visible. If private case data cannot be read, show a separate warning for that case and offer only dismissal. Keep the rest of the inbox usable. Show a service failure for errors that affect the whole inbox.
 - Link to the original message only when the reviewer can read the room. A DM report never links to the conversation or reveals adjacent messages.

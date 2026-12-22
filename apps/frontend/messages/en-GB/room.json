@@ -397,6 +397,7 @@
       "take_action": "Take action",
       "empty_reports": "No open reports",
       "share": "Moderators can see your name, reason, note, this message and its attachments.",
+      "no_retention": "No retention period is set. If someone edits or deletes a reported message, you immediately lose access to the reported version.",
       "case_unavailable": "This case could not be loaded.",
       "version_unavailable": "This version is no longer available.",
       "retention": "Moderators can still review reported content after deletion. Retention in days: {days}.",

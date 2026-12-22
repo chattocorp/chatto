@@ -397,6 +397,7 @@
       "take_action": "Velg tiltak",
       "empty_reports": "Ingen åpne rapporter",
       "share": "Moderatorer ser navnet ditt, årsaken, merknaden, meldingen og vedleggene.",
+      "no_retention": "Ingen lagringstid er angitt. Hvis noen redigerer eller sletter en rapportert melding, mister du straks tilgangen til den rapporterte versjonen.",
       "case_unavailable": "Kunne ikke laste inn denne saken.",
       "version_unavailable": "Denne versjonen er ikke lenger tilgjengelig.",
       "retention": "Moderatorer kan se rapportert innhold etter sletting. Lagringstid i dager: {days}.",

@@ -397,6 +397,7 @@
       "take_action": "採取措施",
       "empty_reports": "沒有待處理的檢舉",
       "share": "管理員可以查看你的姓名、原因、備註、這則訊息和附件。",
+      "no_retention": "未設定保留期限。只要有人編輯或刪除遭檢舉的訊息，你就無法再查看遭檢舉的版本。",
       "case_unavailable": "無法載入此案件。",
       "version_unavailable": "此版本已無法使用。",
       "retention": "刪除後，管理員仍可在 {days} 天內審查被檢舉的內容。",

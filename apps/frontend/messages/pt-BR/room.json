@@ -398,6 +398,7 @@
       "take_action": "Tomar providências",
       "empty_reports": "Nenhuma denúncia pendente",
       "share": "A moderação vê o nome, o motivo, a nota, esta mensagem e os anexos.",
+      "no_retention": "Nenhum período de retenção foi definido. Se alguém editar ou excluir uma mensagem denunciada, você perde imediatamente o acesso à versão denunciada.",
       "case_unavailable": "Não foi possível carregar este caso.",
       "version_unavailable": "Esta versão já não está disponível.",
       "retention": "A moderação pode rever conteúdo denunciado após a eliminação. Prazo em dias: {days}.",

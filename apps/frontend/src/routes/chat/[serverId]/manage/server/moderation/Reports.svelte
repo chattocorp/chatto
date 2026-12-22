@@ -74,6 +74,9 @@
   <Hint tone="danger">{m('common.error.generic')}</Hint>
   <Button variant="secondary" onclick={() => inbox.refetch()}>{m('common.retry')}</Button>
 {:else}
+  {#if scope.store.currentUser.user?.deletionGraceDays === 0}
+    <Hint>{m('room.moderation.no_retention')}</Hint>
+  {/if}
   {#each inbox.data?.entries ?? [] as entry (entry.id)}
     {#if entry.unreadable}
       <Hint tone="danger">{m('room.moderation.case_unavailable')}</Hint>

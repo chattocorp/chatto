@@ -397,6 +397,7 @@
       "take_action": "Elekti agon",
       "empty_reports": "Neniuj malfermitaj raportoj",
       "share": "Kontrolantoj vidas vian nomon, kialon, noton, ĉi tiun mesaĝon kaj aldonaĵojn.",
+      "no_retention": "Neniu konservoperiodo estas agordita. Se iu redaktas aŭ forigas raportitan mesaĝon, vi tuj perdas aliron al la raportita versio.",
       "case_unavailable": "Ne eblis ŝargi ĉi tiun kazon.",
       "version_unavailable": "Ĉi tiu versio ne plu disponeblas.",
       "retention": "Kontrolantoj povas revizii raportitan enhavon post forigo. Konservodaŭro en tagoj: {days}.",
