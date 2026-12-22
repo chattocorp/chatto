@@ -245,15 +245,15 @@ message JoinRoomResponse {
   Room room = 1;
 }
 
-// Request to join all joinable rooms in one room group.
+// Request to join rooms in one group through the room directory.
 message JoinRoomGroupRequest {
-  // Required. Room group whose rooms should be joined.
+  // Required. ID of the room group.
   string group_id = 1 [(buf.validate.field).string.min_len = 1];
 }
 
-// Result of joining all joinable rooms in one room group.
+// Result of joining rooms in one group.
 message JoinRoomGroupResponse {
-  // Room IDs that transitioned from not joined to joined.
+  // IDs of the rooms the current user joined through this request.
   repeated string joined_room_ids = 1;
 }
 
@@ -543,8 +543,12 @@ service RoomService {
   rpc UnarchiveRoom(UnarchiveRoomRequest) returns (UnarchiveRoomResponse);
   // Joins the room as the current user when room permissions allow it.
   rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponse);
-  // Joins every unarchived room in a group that the current user can join.
-  // Already-joined and non-joinable rooms are skipped.
+  // Joins each room in the group for which the room directory offers the
+  // current user a Join action. This requires both room.list and room.join.
+  // Skips archived rooms, Universal rooms, rooms the user has already joined,
+  // and rooms where the user has a pending invitation.
+  // Older servers join every unarchived room in the group that the user can
+  // join, even if the room directory does not show it.
   rpc JoinRoomGroup(JoinRoomGroupRequest) returns (JoinRoomGroupResponse);
   // Starts a direct-message room for the current human user and the requested
   // participant set, or fetches its existing DM. message.post is required

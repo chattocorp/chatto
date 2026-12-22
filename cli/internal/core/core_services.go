@@ -173,17 +173,17 @@ func initializeCoreServices(
 		core.readStateModel, core.callModel, core.logger,
 	)
 	core.roomLayout = newRoomLayoutModel(core.roomModel, core.EventPublisher, core.authorization, core.logger)
-	core.roomCommands = newRoomCommandModel(
-		core.roomModel, core.permissionResolver, infra.eventPublisher, core.userModel,
-		core.rbacModel, core.readStateModel, core.authorization, core.roomMemberships,
-		core, core.logger,
-	)
 	core.messageModel = &MessageModel{core: core}
 	core.roomInvitations = &RoomInvitationModel{core: core, projection: projections.roomInvitations}
 	core.userDirectoryChanges = projections.userDirectoryChanges
 	core.roomDirectoryReads = newRoomDirectoryReadModel(
 		core.roomModel, core.permissionResolver, core.messageModel,
 		core.authorization, core.roomMemberships, core.readStateModel, core.roomInvitations,
+	)
+	core.roomCommands = newRoomCommandModel(
+		core.roomModel, core.roomDirectoryReads, core.permissionResolver, infra.eventPublisher, core.userModel,
+		core.rbacModel, core.readStateModel, core.authorization, core.roomMemberships,
+		core, core.logger,
 	)
 	core.notificationPolicy = &NotificationPolicyModel{core: core}
 	core.roomTimelineReads = newRoomTimelineReadModel(core, core.roomModel)

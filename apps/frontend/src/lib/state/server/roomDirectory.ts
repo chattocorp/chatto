@@ -5,6 +5,32 @@ import type { RoomCommandAPI } from '@chatto/client/api/rooms';
 import type { UserAvatarUserView } from '@chatto/client/timeline/users';
 import type { RoomsListGroup, RoomsListItem } from './navigation';
 
+export type DirectoryVisit = {
+  text: string;
+  filter: 'all' | 'joined' | 'not_joined';
+  heldIds: string[];
+  top: number;
+  roomId?: string;
+};
+
+/** Only the random key goes in the router snapshot. Search text stays in memory. */
+export class DirectoryVisits {
+  #entries = new Map<string, DirectoryVisit>();
+  save(visit: DirectoryVisit, id: string = crypto.randomUUID()) {
+    // Keep insertion order in sync with the most recent save of each visit.
+    this.#entries.delete(id);
+    this.#entries.set(id, visit);
+    if (this.#entries.size > 20) this.#entries.delete(this.#entries.keys().next().value!);
+    return id;
+  }
+  get(id: string) {
+    return this.#entries.get(id);
+  }
+  clear() {
+    this.#entries.clear();
+  }
+}
+
 export type DirectoryRoom = {
   id: string;
   name: string;

@@ -111,17 +111,14 @@
       "restricted_title": "Je hebt geen toestemming om deel te nemen aan deze chatruimte",
       "search_placeholder": "Kamers zoeken...",
       "empty": "Nog geen kamers op deze server.",
-      "no_results": "Er zijn geen kamers die overeenkomen met je filter.",
       "universal": "Universeel",
       "leaving": "Vertrek",
       "joining": "Deelnemen",
       "join": "Doe mee",
       "restricted": "Beperkt",
-      "join_all": "Doe mee met iedereen",
       "already_in_group": "Al in elke kamer in {group}",
       "joined_group_one": "Deelgenomen aan 1 kamer in {group}",
       "joined_group_many": "Deelgenomen aan {count}-ruimten in {group}",
-      "join_group_failed": "Kan niet deelnemen aan de groep",
       "left": "Je hebt #{room} verlaten",
       "left_generic": "Je hebt de ruimte verlaten",
       "leave_confirm": "Weet je zeker dat je #{room} wilt verlaten?",
@@ -139,9 +136,37 @@
       "everyone": "Iedereen",
       "join_room": "Lid worden van {room}",
       "joined_leave": "Al lid: {room} verlaten",
-      "join_all_in_group": "Lid worden van alle kamers in {group}",
       "group_empty": "Er zijn nog geen kamers in deze groep.",
-      "group_no_match_named": "Geen kamers gevonden. ‘Nieuwe kamer’ gebruikt ‘{name}’ als naam."
+      "results": "Resultaten",
+      "results_count": {
+        "one": "{count} ruimte gevonden",
+        "other": "{count} ruimtes gevonden"
+      },
+      "no_match": "Geen ruimtes gevonden voor ‘{query}’.",
+      "no_match_joined": "Geen van je ruimtes komt overeen met ‘{query}’.",
+      "no_match_not_joined": "Geen ruimtes om lid van te worden voor ‘{query}’.",
+      "search_all": "Alle ruimtes doorzoeken",
+      "clear_search": "Zoekopdracht wissen",
+      "nothing_suitable": "Niets gevonden?",
+      "new_room_named": "Nieuwe ruimte ‘{name}’",
+      "join_all_count": {
+        "one": "Lid worden van alle {count}",
+        "other": "Lid worden van alle {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Lid worden van {count} ruimte in {group}",
+        "other": "Lid worden van alle {count} ruimtes in {group}"
+      },
+      "join_all_title_count": {
+        "one": "Lid worden van {count} ruimte?",
+        "other": "Lid worden van {count} ruimtes?"
+      },
+      "join_all_action_count": {
+        "one": "Lid worden van {count} ruimte",
+        "other": "Lid worden van {count} ruimtes"
+      },
+      "join_all_body": "Je wordt lid van alle ruimtes in {group} waarvan je lid kunt worden. Ze verschijnen in de zijbalk. Je moet elke ruimte afzonderlijk verlaten.",
+      "join_group_partial": "Je kon niet van alle ruimtes in {group} lid worden. Controleer van welke ruimtes je lid bent geworden."
     },
     "server": {
       "remove_title": "Server verwijderen",

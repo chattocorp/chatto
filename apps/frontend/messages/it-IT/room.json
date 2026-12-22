@@ -112,17 +112,14 @@
       "restricted_title": "Non hai l'autorizzazione per entrare in questa stanza virtuale",
       "search_placeholder": "Cerca stanze...",
       "empty": "Ancora nessuna stanza in questo server.",
-      "no_results": "Nessuna stanza corrisponde al filtro.",
       "universal": "Universale",
       "leaving": "In partenza",
       "joining": "Unirsi",
       "join": "Partecipa",
       "restricted": "Limitato",
-      "join_all": "Unisciti a tutti",
       "already_in_group": "Già in ogni stanza di {group}",
       "joined_group_one": "Ti sei unito a 1 stanza in {group}",
       "joined_group_many": "Ti sei iscritto alle {count} stanze in {group}",
-      "join_group_failed": "Impossibile unirsi al gruppo",
       "left": "Hai lasciato #{room}",
       "left_generic": "Hai lasciato la stanza",
       "leave_confirm": "Sei sicuro di voler lasciare #{room}?",
@@ -140,9 +137,42 @@
       "everyone": "Tutti",
       "join_room": "Unisciti a {room}",
       "joined_leave": "Iscritto: lascia {room}",
-      "join_all_in_group": "Unisciti a tutte le stanze di {group}",
       "group_empty": "Non ci sono ancora stanze in questo gruppo.",
-      "group_no_match_named": "Nessuna stanza corrisponde alla ricerca. «Nuova stanza» userà «{name}» come nome."
+      "results": "Risultati",
+      "results_count": {
+        "one": "{count} stanza trovata",
+        "many": "{count} stanze trovate",
+        "other": "{count} stanze trovate"
+      },
+      "no_match": "Nessuna stanza corrisponde a “{query}”.",
+      "no_match_joined": "Nessuna delle tue stanze corrisponde a “{query}”.",
+      "no_match_not_joined": "Nessuna stanza a cui puoi unirti corrisponde a “{query}”.",
+      "search_all": "Cerca in tutte le stanze",
+      "clear_search": "Cancella ricerca",
+      "nothing_suitable": "Non trovi quello che cerchi?",
+      "new_room_named": "Nuova stanza “{name}”",
+      "join_all_count": {
+        "one": "Entra in tutte e {count}",
+        "many": "Entra in tutte e {count}",
+        "other": "Entra in tutte e {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Entra in {count} stanza di {group}",
+        "many": "Entra in tutte e {count} stanze di {group}",
+        "other": "Entra in tutte e {count} stanze di {group}"
+      },
+      "join_all_title_count": {
+        "one": "Entrare in {count} stanza?",
+        "many": "Entrare in {count} stanze?",
+        "other": "Entrare in {count} stanze?"
+      },
+      "join_all_action_count": {
+        "one": "Entra in {count} stanza",
+        "many": "Entra in {count} stanze",
+        "other": "Entra in {count} stanze"
+      },
+      "join_all_body": "Entrerai in tutte le stanze di {group} a cui puoi accedere. Appariranno nella barra laterale. Dovrai uscire da ciascuna separatamente.",
+      "join_group_partial": "Non è stato possibile entrare in tutte le stanze di {group}. Controlla in quali sei entrato."
     },
     "server": {
       "remove_title": "Rimuovi server",

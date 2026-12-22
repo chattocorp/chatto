@@ -863,8 +863,12 @@ Result of joining a room.
 
 ### JoinRoomGroup
 
-Joins every unarchived room in a group that the current user can join.
-Already-joined and non-joinable rooms are skipped.
+Joins each room in the group for which the room directory offers the
+current user a Join action. This requires both room.list and room.join.
+Skips archived rooms, Universal rooms, rooms the user has already joined,
+and rooms where the user has a pending invitation.
+Older servers join every unarchived room in the group that the user can
+join, even if the room directory does not show it.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/JoinRoomGroup
@@ -874,22 +878,22 @@ POST /api/connect/chatto.api.v1.RoomService/JoinRoomGroup
 
 #### Input: JoinRoomGroupRequest
 
-Request to join all joinable rooms in one room group.
+Request to join rooms in one group through the room directory.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `group_id` | `string` | Required. Room group whose rooms should be joined. |
+| `group_id` | `string` | Required. ID of the room group. |
 
 
 <a id="chatto-api-v1-JoinRoomGroupResponse"></a>
 
 #### Result: JoinRoomGroupResponse
 
-Result of joining all joinable rooms in one room group.
+Result of joining rooms in one group.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `joined_room_ids` | `repeated string` | Room IDs that transitioned from not joined to joined. |
+| `joined_room_ids` | `repeated string` | IDs of the rooms the current user joined through this request. |
 
 
 <a id="chatto-api-v1-RoomService-StartDM"></a>

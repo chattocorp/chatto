@@ -111,17 +111,14 @@
       "restricted_title": "You don't have permission to join this room",
       "search_placeholder": "Search rooms...",
       "empty": "No rooms in this server yet.",
-      "no_results": "No rooms match your filter.",
       "universal": "Universal",
       "leaving": "Leaving",
       "joining": "Joining",
       "join": "Join",
       "restricted": "Restricted",
-      "join_all": "Join all",
       "already_in_group": "Already in every room in {group}",
       "joined_group_one": "Joined 1 room in {group}",
       "joined_group_many": "Joined {count} rooms in {group}",
-      "join_group_failed": "Failed to join group",
       "left": "Left #{room}",
       "left_generic": "Left room",
       "leave_confirm": "Are you sure you want to leave #{room}?",
@@ -139,9 +136,37 @@
       "everyone": "Everyone",
       "join_room": "Join {room}",
       "joined_leave": "Joined: leave {room}",
-      "join_all_in_group": "Join all rooms in {group}",
       "group_empty": "No rooms in this group yet.",
-      "group_no_match_named": "No rooms match. New room uses “{name}” as the name."
+      "results": "Results",
+      "results_count": {
+        "one": "{count} room found",
+        "other": "{count} rooms found"
+      },
+      "no_match": "No rooms match “{query}”.",
+      "no_match_joined": "No joined rooms match “{query}”.",
+      "no_match_not_joined": "No rooms to join match “{query}”.",
+      "search_all": "Search all rooms",
+      "clear_search": "Clear search",
+      "nothing_suitable": "Nothing suitable?",
+      "new_room_named": "New room “{name}”",
+      "join_all_count": {
+        "one": "Join all {count}",
+        "other": "Join all {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Join {count} room in {group}",
+        "other": "Join all {count} rooms in {group}"
+      },
+      "join_all_title_count": {
+        "one": "Join {count} room?",
+        "other": "Join {count} rooms?"
+      },
+      "join_all_action_count": {
+        "one": "Join {count} room",
+        "other": "Join {count} rooms"
+      },
+      "join_all_body": "You will join every room in {group} that you can join. All of them will appear in your sidebar. To leave, you must leave each room separately.",
+      "join_group_partial": "Could not join all rooms in {group}. Check which rooms you joined."
     },
     "server": {
       "remove_title": "Remove Server",

@@ -89,7 +89,7 @@ describe('ServerOverviewRooms', () => {
     ];
     const { getByRole, container, directory, unmount } = preview(initialRooms);
     const names = (root: Element) =>
-      [...root.querySelectorAll('li')].map((e) => e.querySelector('bdi')?.textContent);
+      [...root.querySelectorAll('li')].map((e) => e.querySelector('a')?.textContent);
     const order = ['also-invited', 'invite', 'latest', 'recent', 'large'];
     expect(names(container)).toEqual(order);
     await expect.element(getByRole('heading', { name: 'Rooms to join (6)' })).toBeVisible();

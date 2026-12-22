@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import type { RoomCommandAPI } from '@chatto/client/api/rooms';
 import type { RoomsListItem } from './navigation';
-import { RoomDirectoryStore, type RoomDirectoryNavigation } from './roomDirectory';
+import { DirectoryVisits, RoomDirectoryStore, type RoomDirectoryNavigation } from './roomDirectory';
 
 function room(id: string, member = false): RoomsListItem {
   return {
@@ -224,4 +224,26 @@ describe('RoomDirectoryStore', () => {
     });
     expect(api.listRoomMembers).toHaveBeenCalledWith('R1', '', 5, 0);
   });
+});
+
+it('evicts the least recently saved visit when a 21st visit arrives', () => {
+  const visits = new DirectoryVisits();
+  const entry = { text: 'cafe', filter: 'joined' as const, top: 136, roomId: 'a', heldIds: ['a'] };
+  const first = visits.save(entry);
+  const second = visits.save(entry);
+  for (let i = 0; i < 18; i++) visits.save(entry);
+  const updated = { ...entry, top: 200 };
+  expect(visits.save(updated, first)).toBe(first);
+  expect(visits.get(second)).toEqual(entry);
+  visits.save(entry);
+  expect(visits.get(second)).toBeUndefined();
+  expect(visits.get(first)).toEqual(updated);
+});
+
+it('keeps search text out of the snapshot key and discards visits at a privacy boundary', () => {
+  const visits = new DirectoryVisits();
+  const id = visits.save({ text: 'project', filter: 'all', top: 0, heldIds: [] });
+  expect(id).not.toContain('project');
+  visits.clear();
+  expect(visits.get(id)).toBeUndefined();
 });

@@ -111,17 +111,14 @@
       "restricted_title": "Du har ikke tillatelse til å bli med i dette rommet",
       "search_placeholder": "Søk etter rom...",
       "empty": "Ingen rom på denne serveren ennå.",
-      "no_results": "Ingen rom samsvarer med filteret ditt.",
       "universal": "Universal",
       "leaving": "Forlater",
       "joining": "Blir med",
       "join": "Bli med",
       "restricted": "Begrenset",
-      "join_all": "Bli med alle sammen",
       "already_in_group": "Allerede i alle rom i {group}",
       "joined_group_one": "Ble med 1 rom i {group}",
       "joined_group_many": "Ble med {count} rom i {group}",
-      "join_group_failed": "Kunne ikke bli med i gruppen",
       "left": "Du forlot #{room}",
       "left_generic": "Du forlot rommet",
       "leave_confirm": "Er du sikker på at du vil forlate #{room}?",
@@ -139,9 +136,37 @@
       "everyone": "Alle",
       "join_room": "Bli med i {room}",
       "joined_leave": "Allerede medlem: forlat {room}",
-      "join_all_in_group": "Bli med i alle rom i {group}",
       "group_empty": "Det er ingen rom i denne gruppen ennå.",
-      "group_no_match_named": "Ingen rom passer til søket. «Nytt rom» bruker «{name}» som navn."
+      "results": "Resultater",
+      "results_count": {
+        "one": "{count} rom funnet",
+        "other": "{count} rom funnet"
+      },
+      "no_match": "Ingen rom samsvarer med «{query}».",
+      "no_match_joined": "Ingen av rommene dine samsvarer med «{query}».",
+      "no_match_not_joined": "Ingen rom du kan bli med i, samsvarer med «{query}».",
+      "search_all": "Søk i alle rom",
+      "clear_search": "Tøm søket",
+      "nothing_suitable": "Fant du ikke noe som passet?",
+      "new_room_named": "Nytt rom «{name}»",
+      "join_all_count": {
+        "one": "Bli med i alle {count}",
+        "other": "Bli med i alle {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Bli med i alle {count} rom i {group}",
+        "other": "Bli med i alle {count} rom i {group}"
+      },
+      "join_all_title_count": {
+        "one": "Bli med i {count} rom?",
+        "other": "Bli med i {count} rom?"
+      },
+      "join_all_action_count": {
+        "one": "Bli med i {count} rom",
+        "other": "Bli med i {count} rom"
+      },
+      "join_all_body": "Du blir med i alle rom i {group} som du kan bli med i. De vises i sidefeltet. Du må forlate hvert rom separat.",
+      "join_group_partial": "Kunne ikke bli med i alle rommene i {group}. Sjekk hvilke rom du ble med i."
     },
     "server": {
       "remove_title": "Fjern server",

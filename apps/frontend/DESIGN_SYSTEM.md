@@ -223,6 +223,7 @@ rows without handles, for example for archived rooms.
 | Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
 | Transient feedback | `toast` | Persistent inline copy that disappears automatically |
 | Empty collection or search result | `EmptyState` | Bespoke centered placeholder markup |
+| Text that matches a search | `search-match` through `SearchMatch` | A coloured background, bold text or a changed text colour |
 | Loading content | `LoadingDots` sized to the content area | Rows shaped like future content; `LoadingFog` on non-media |
 | Loading conversation timeline | `LoadingDots` at the bottom of the timeline | A fixed-height placeholder block |
 | Loading image | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size |
@@ -1008,6 +1009,14 @@ not use `control-frame`.
 Page searches use the standard bordered input treatment. Use `TextInput` or
 the `bordered` appearance of `ChatSearchInput` when a clear action is needed.
 The composer surface remains specific to chat rails.
+
+Use `SearchMatch` to mark the matching text in the rows of a list that the user
+filters with text. It wraps each match in a `mark` with the `search-match`
+utility: an accent underline without a background. The underline works in both
+themes, does not depend on colour alone and does not change the text width. Mark
+complete characters of the original text, and give a link that contains marks
+an `aria-label` with the plain name. Do not use `search-match` for selection,
+links or status.
 
 Surfaces form a small semantic ladder:
 
