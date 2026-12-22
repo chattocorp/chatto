@@ -1413,6 +1413,8 @@ describe('MessageComposer', () => {
       await pressEditorKey(editor, 'Enter');
       await userEvent.type(editor, 'second');
 
+      // One real click covers the pointer path. Each real click waits for several
+      // frames, which are slow when the full suite runs in parallel.
       await userEvent.click(indent);
       await vi.waitFor(() =>
         expect([...editor.querySelectorAll('.cm-line')].map((line) => line.textContent)).toEqual([
@@ -1421,22 +1423,22 @@ describe('MessageComposer', () => {
         ])
       );
 
-      await userEvent.click(outdent);
+      outdent.click();
       await vi.waitFor(() =>
         expect([...editor.querySelectorAll('.cm-line')].map((line) => line.textContent)).toEqual([
           'first',
           'second'
         ])
       );
-      await userEvent.click(indent);
-      await userEvent.click(outdent);
+      indent.click();
+      outdent.click();
       await vi.waitFor(() =>
         expect([...editor.querySelectorAll('.cm-line')].map((line) => line.textContent)).toEqual([
           'first',
           'second'
         ])
       );
-      await userEvent.click(outdent);
+      outdent.click();
       await vi.waitFor(() =>
         expect([...editor.querySelectorAll('.cm-line')].map((line) => line.textContent)).toEqual([
           'first',
@@ -4410,6 +4412,8 @@ describe('MessageComposer', () => {
       document.execCommand('insertText', false, 'second');
       await vi.waitFor(() => expect(indent.disabled).toBe(false));
 
+      // One real click covers the pointer path. Each real click waits for several
+      // frames, which are slow when the full suite runs in parallel.
       await userEvent.click(indent);
       await vi.waitFor(() => expect(editor.querySelectorAll('ul ul li')).toHaveLength(1));
       await pressEditorKey(editor, 'Tab', { shiftKey: true });
@@ -4417,7 +4421,7 @@ describe('MessageComposer', () => {
 
       await pressEditorKey(editor, 'Tab');
       await vi.waitFor(() => expect(editor.querySelectorAll('ul ul li')).toHaveLength(1));
-      await userEvent.click(outdent);
+      outdent.click();
       await vi.waitFor(() => expect(editor.querySelectorAll(':scope > ul > li')).toHaveLength(2));
     });
 
