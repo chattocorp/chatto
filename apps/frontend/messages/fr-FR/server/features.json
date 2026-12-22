@@ -48,6 +48,10 @@
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
     },
+    "roomGroupLayout": {
+      "name": "Disposition du groupe de salons",
+      "description": "Organisez tous les salons et les liens d’un groupe que vous gérez."
+    },
     "pendingInvitees": {
       "name": "Invitations au salon",
       "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."

@@ -48,6 +48,10 @@
       "name": "Historia prywatnych pokoi",
       "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
     },
+    "roomGroupLayout": {
+      "name": "Układ grupy pokoi",
+      "description": "Uporządkuj wszystkie pokoje i linki w grupie, którą zarządzasz."
+    },
     "pendingInvitees": {
       "name": "Zaproszenia do pokoju",
       "description": "Sprawdź oczekujące zaproszenia i zobacz w historii pokoju, kto kogo zaprosił."
