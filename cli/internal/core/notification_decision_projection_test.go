@@ -380,3 +380,78 @@ func TestThreadReplyDecisionsDoNotDependOnLaterFacts(t *testing.T) {
 		})
 	}
 }
+
+// Compare the same message at each later decision point, including events
+// outside the old notification projector's filter.
+func TestNotificationDecisionContentViewParity(t *testing.T) {
+	at := time.Unix(1700000000, 0).UTC()
+	legacy := NewNotificationDecisionProjection()
+	shared := NewNotificationDecisionProjection()
+	join := func() *evtv1.Event {
+		return &evtv1.Event{ActorId: "U1", Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: "R1"}}}
+	}
+	post := func(id string) *evtv1.Event {
+		return &evtv1.Event{Id: id, ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", AuthorId: "U2"}}}
+	}
+	first, second := post("first"), post("second")
+	mode := evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_IN_APP_NOTIFICATION
+	history := []*evtv1.Event{
+		{Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: "U1"}}},
+		{Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: "R1", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, Private: true}}},
+		{Event: &evtv1.Event_RoomGroupCreated{RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: "G1"}}},
+		{Event: &evtv1.Event_RoomAddedToGroup{RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{GroupId: "G1", RoomId: "R1"}}},
+		{Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", RoleEveryone, PermMessageRead)}},
+		join(),
+		{Event: &evtv1.Event_UserNotificationPolicyChanged{UserNotificationPolicyChanged: &evtv1.UserNotificationPolicyChangedEvent{UserId: "U1", RoomId: new("R1"), Overrides: &evtv1.NotificationDeliveryModes{RoomMessages: mode.Enum()}}}},
+		first,
+		{Event: &evtv1.Event_RoomUpdated{RoomUpdated: &evtv1.RoomUpdatedEvent{RoomId: "R1", Name: "updated"}}},
+		{ActorId: "U1", Event: &evtv1.Event_UserLeftRoom{UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: "R1"}}},
+		join(), second,
+		{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeRoom, "R1", RoleEveryone, PermMessageRead)}},
+		{Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeRoom, "R1", RoleEveryone, PermMessageRead)}},
+		{Event: &evtv1.Event_RoomMemberBanned{RoomMemberBanned: &evtv1.RoomMemberBannedEvent{RoomId: "R1", UserId: "U1", Reason: "test"}}},
+		{Event: &evtv1.Event_RoomMemberUnbanned{RoomMemberUnbanned: &evtv1.RoomMemberUnbannedEvent{RoomId: "R1", UserId: "U1"}}},
+		join(),
+	}
+	var sources []*evtv1.Event
+	var positions []uint64
+	for i, event := range history {
+		seq := uint64(i + 1)
+		event.CreatedAt = timestamppb.New(at)
+		if event.GetRoomUpdated() == nil {
+			require.NoError(t, legacy.Apply(event, seq))
+		}
+		require.NoError(t, shared.rooms.Apply(event, seq))
+		require.NoError(t, shared.groups.Apply(event, seq))
+		require.NoError(t, shared.config.Apply(event, seq))
+		require.NoError(t, shared.rbac.Apply(event, seq))
+		require.NoError(t, applyNotificationDecisionState(NewConfigProjection(), shared.activeUsers, event, seq))
+		shared.badges.apply(event, seq)
+		if event.GetMessagePosted() != nil {
+			sources = append(sources, event)
+			positions = append(positions, seq)
+		}
+		for j, source := range sources {
+			type result struct {
+				visible    bool
+				recipients []notificationRecipientDecision
+			}
+			read := func(p *NotificationDecisionProjection) (out result) {
+				require.NoError(t, p.withCurrent(at, func(s *notificationDecisionSnapshot) error {
+					out.visible = s.notificationVisibilityExists("U1", "R1")
+					out.recipients = buildMessageNotificationDecisions(s, source, positions[j], "")
+					return nil
+				}))
+				return
+			}
+			want := read(legacy)
+			require.Equal(t, want, read(shared), "sequence %d, source %s", seq, source.Id)
+			if event == source {
+				require.Len(t, want.recipients, 1)
+				require.Equal(t, "U1", want.recipients[0].recipientID)
+				require.Equal(t, mode, want.recipients[0].mode)
+				require.Equal(t, string(notificationTestSignalRoomMessage), notificationSignalIdentity(want.recipients[0].signal))
+			}
+		}
+	}
+}
