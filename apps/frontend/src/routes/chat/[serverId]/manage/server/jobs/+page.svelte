@@ -15,6 +15,7 @@
   import {
     ConfirmDialog,
     DataTable,
+    DataTableDateTime,
     Hint,
     IconButton,
     PageTitle,
@@ -24,7 +25,7 @@
     SegmentedControl
   } from '$lib/ui';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { JOBS_POLL_INTERVAL_MS, jobAttemptsLabel, jobTypeLabel } from './jobPresentation';
   import { canDeleteJob, canRetryJob, createJobActions } from './jobActions.svelte';
   import JobStatusPill from './JobStatusPill.svelte';
@@ -110,10 +111,6 @@
     if (jobToDelete) jobActions.delete(jobToDelete);
     jobToDelete = null;
   }
-
-  function timestamp(value: Date | null): string {
-    return value ? formatDateTime(value.toISOString(), timeSettings, locale) : '—';
-  }
 </script>
 
 <PageTitle title={m('admin.common.page_title', { title: m('admin.jobs.title') })} />
@@ -166,6 +163,7 @@
               >
             {/snippet}
             {#snippet row(job)}
+              {@const updatedAt = job.updatedAt ?? job.createdAt}
               <td class="px-4 py-3 text-sm font-medium">
                 <a class="data-table-row-link" href={jobHref(job)}>{jobTypeLabel(job)}</a>
               </td>
@@ -175,7 +173,13 @@
               <td class="px-4 py-3 text-sm tabular-nums">
                 {jobAttemptsLabel(job, locale)}
               </td>
-              <td class="px-4 py-3 text-sm">{timestamp(job.updatedAt ?? job.createdAt)}</td>
+              <td class="px-4 py-2 text-sm">
+                {#if updatedAt}
+                  <DataTableDateTime value={updatedAt} settings={timeSettings} />
+                {:else}
+                  —
+                {/if}
+              </td>
               <td class="px-4 py-3 font-mono text-xs text-muted">{job.failure || '—'}</td>
               <td class="px-3 py-2">
                 {#if job.status === JobStatus.FAILED}
