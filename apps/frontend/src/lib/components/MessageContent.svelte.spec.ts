@@ -1062,6 +1062,18 @@ it('hands explicit mailto links to the browser mail handler', async () => {
 });
 
 describe('custom emoji in message prose', () => {
+  function expectSelectable(image: HTMLImageElement) {
+    expect(image.draggable).toBe(false);
+    expect(getComputedStyle(image).pointerEvents).toBe('none');
+    image.scrollIntoView({ block: 'center' });
+    const { left, top, width, height } = image.getBoundingClientRect();
+    for (const fraction of [0.05, 0.5, 0.95]) {
+      const target = document.elementFromPoint(left + width / 2, top + height * fraction);
+      expect(target).toBe(image.parentElement);
+      expect(getComputedStyle(target!).cursor).toBe('text');
+    }
+  }
+
   it('keeps emoji in shared previews at the surrounding text size', async () => {
     const { container } = render(MessageContent, { body: ':wave:' });
     await expect.poll(() => container.textContent?.trim()).toBe('👋');
@@ -1149,9 +1161,7 @@ describe('custom emoji in message prose', () => {
       const custom = () =>
         view.container.querySelector<HTMLImageElement>('[data-custom-emoji] img');
       await expect.poll(() => custom()?.width).toBe(48);
-      expect(getComputedStyle(custom()!).cursor).toBe('text');
-      expect(custom()!.draggable).toBe(false);
-      expect(getComputedStyle(custom()!).pointerEvents).toBe('none');
+      expectSelectable(custom()!);
       custom()?.dispatchEvent(new Event('error'));
       expect(view.container.textContent).toContain(':MyCat:');
       expect(getComputedStyle(view.container.querySelector('.message-emoji')!).fontSize).toBe(
@@ -1159,9 +1169,7 @@ describe('custom emoji in message prose', () => {
       );
       await view.rerender({ body: 'Hi :MyCat:', emojiSource: source('/assets/emoji/id/next') });
       await expect.poll(() => custom()?.width).toBe(22);
-      expect(getComputedStyle(custom()!).cursor).toBe('text');
-      expect(custom()!.draggable).toBe(false);
-      expect(getComputedStyle(custom()!).pointerEvents).toBe('none');
+      expectSelectable(custom()!);
       await view.rerender({ body: '[:MyCat:](https://example.com)' });
       await expect.poll(() => custom()?.closest('a')).toBeTruthy();
       expect(getComputedStyle(custom()!).cursor).not.toBe('text');
