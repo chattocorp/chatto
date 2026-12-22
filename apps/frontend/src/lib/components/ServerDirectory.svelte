@@ -18,6 +18,7 @@ single directory surface for every host and the standalone start page. See FDR-0
     type NeighborhoodServerProfile,
     type PublicServerInfo
   } from '@chatto/client/api/server';
+  import { profileEmojis } from '$lib/markdownCustomEmojis';
   import ServerProfileCard from '$lib/components/ServerProfileCard.svelte';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
@@ -460,12 +461,13 @@ single directory surface for every host and the standalone start page. See FDR-0
       data-testid="server-directory-grid"
     >
       {#each savedServers as server (server.id)}
-        {@const info = serverRegistry.tryGetStore(server.id)?.serverInfo}
+        {@const savedStore = serverRegistry.tryGetStore(server.id)}
+        {@const info = savedStore?.serverInfo}
         {@const profile = {
           name: info ? serverDisplayName(info, server.name) : server.name,
           iconUrl: info?.iconUrl ?? server.iconUrl,
           bannerUrl: info?.bannerUrl ?? null,
-          customEmojis: info?.discovery?.customEmojis,
+          customEmojis: profileEmojis(savedStore, 'description'),
           description: info?.description ?? null
         }}
         {@const href = resolve('/chat/[serverId]', { serverId: serverIdToSegment(server.id) })}

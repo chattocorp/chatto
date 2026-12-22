@@ -1,14 +1,12 @@
-<!-- @component A public description is plain text. Only discovery can supply images. -->
+<!-- @component A public description is plain text. Use only images from the server that supplied the text. -->
 <script lang="ts">
-  import type { PublicEmojiDisplay } from '@chatto/client/api/server';
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
   import { emojiShortcodes } from '@chatto/client/messaging/emojiShortcodes';
   import { publicEmojiImages, updateCustomEmojis } from '$lib/markdownCustomEmojis';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
 
-  let {
-    description,
-    customEmojis
-  }: { description: string; customEmojis?: readonly PublicEmojiDisplay[] } = $props();
+  let { description, customEmojis }: { description: string; customEmojis?: ProfileEmojis } =
+    $props();
   const parts = $derived.by(() => {
     const result: { text: string; name?: string }[] = [];
     let start = 0;

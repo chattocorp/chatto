@@ -11,7 +11,8 @@
   import { CompactActionButton, Hint, LoadingDots, PaneContent, PaneHeader, Panel } from '$lib/ui';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import ServerBranding from '$lib/components/ServerBranding.svelte';
-  import type { PublicServerFeature, PublicEmojiDisplay } from '@chatto/client/api/server';
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
+  import type { PublicServerFeature } from '@chatto/client/api/server';
   import { Button } from '$lib/ui/form';
 
   let {
@@ -20,7 +21,8 @@
     bannerUrl = null,
     description = null,
     welcomeMessage = null,
-    customEmojis,
+    welcomeEmojis,
+    descriptionEmojis,
     host,
     version,
     compatibility,
@@ -37,7 +39,8 @@
     bannerUrl?: string | null;
     description?: string | null;
     welcomeMessage?: string | null;
-    customEmojis?: readonly PublicEmojiDisplay[];
+    welcomeEmojis?: ProfileEmojis;
+    descriptionEmojis?: ProfileEmojis;
     /** Configured hostname, including a non-default port. Never a full request URL. */
     host: string;
     version: string;
@@ -113,7 +116,8 @@
           {bannerUrl}
           {description}
           {welcomeMessage}
-          {customEmojis}
+          {welcomeEmojis}
+          {descriptionEmojis}
           headingLevel={2}
         />
         <div class="flex min-w-0 flex-col gap-6">

@@ -15,7 +15,7 @@ Members can upload individual images, including animated GIFs, for use as emoji 
 - Apply the Markdown boundaries and code exclusions in FDR-032 to messages, replies and edits. Show images in reaction counts, details and notifications. Use the shortcode as accessible text and as a fallback if the image is unavailable.
 - Use the same picker for personal status. Deleting the emoji clears only the image. Keep the status text and expiry visible. To save an edited status, select a new emoji. Clearing the status still works.
 - Mix custom and built-in emoji in each server's recent lists. Include custom emoji in recent quick reactions. Replacement updates the image. Deletion removes the item. Registering the name again does not restore a previous status or history entry.
-- Render emoji in public server descriptions and welcome messages before sign-in or registration. The public profile response includes display data only for custom emoji used in these two texts. Repeated uses and different spellings of the same name share one entry. Image URLs remain public. Missing images fall back to the original shortcode. No extra upload notice or confirmation is required.
+- Render emoji in public server descriptions and welcome messages before sign-in or registration. The public profile response includes display data only for custom emoji used in these two texts. Repeated uses and different spellings of the same name share one entry. Image URLs remain public. Missing images fall back to the original shortcode. Cached Neighborhood descriptions keep literal shortcodes until the client gets the profile directly from that server. No extra upload notice or confirmation is required.
 
 ### Upload and manage
 

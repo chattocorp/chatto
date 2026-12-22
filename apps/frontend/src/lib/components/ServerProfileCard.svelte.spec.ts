@@ -228,3 +228,33 @@ it('keeps descriptions plain and resolves only the profile’s own shortcodes', 
   await expect.poll(() => text.textContent).toBe(description);
   expect(text.querySelector('strong')).toBeNull();
 });
+
+it('uses discovery only for matching text and follows the completed server catalogue', async () => {
+  const { profileEmojis, publicEmojiImages } = await import('$lib/markdownCustomEmojis');
+  const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+  const origin = 'https://chat.example';
+  const discovery = profile({
+    description: ':CatMeow:',
+    customEmojis: [{ name: 'CatMeow', imageUrl: origin + '/assets/emoji/id/old' }]
+  });
+  const byName = new Map<string, InstanceType<typeof CustomEmoji>>();
+  const store = {
+    connection: { connectBaseUrl: origin + '/api/connect' },
+    serverInfo: { discovery, description: discovery.description, welcomeMessage: null },
+    customEmojis: { byName, status: 'complete' as const },
+    isAuthenticated: false
+  };
+  const lookup = () => publicEmojiImages(profileEmojis(store, 'description'), false)?.('catmeow');
+  expect(lookup()).toBe(origin + '/assets/emoji/id/old');
+  store.serverInfo.description = 'New :CatMeow:';
+  expect(lookup()).toBeUndefined();
+  store.isAuthenticated = true;
+  byName.set(
+    'catmeow',
+    new CustomEmoji({ display: { name: 'CatMeow', imageUrl: '/assets/emoji/id/new' } })
+  );
+  expect(lookup()).toBe(origin + '/assets/emoji/id/new');
+  store.serverInfo.description = discovery.description;
+  byName.clear();
+  expect(lookup()).toBeUndefined();
+});

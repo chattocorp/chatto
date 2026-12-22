@@ -5,14 +5,15 @@ One public Chatto server profile. Server-supplied content stays inside the
 card. Callers supply trusted badges and actions through explicit props.
 -->
 <script lang="ts" module>
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
   import type { PublicServerInfo } from '@chatto/client/api/server';
   import { serverHost } from '$lib/serverUrl';
 
   /** Public profile fields that the card renders. */
   export type ServerProfileCardProfile = Pick<
     PublicServerInfo,
-    'name' | 'description' | 'iconUrl' | 'bannerUrl' | 'customEmojis'
-  >;
+    'name' | 'description' | 'iconUrl' | 'bannerUrl'
+  > & { customEmojis?: ProfileEmojis };
 </script>
 
 <script lang="ts">

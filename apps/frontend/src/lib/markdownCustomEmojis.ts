@@ -24,11 +24,40 @@ export function emojiImages(
   };
 }
 
-/** Discovery entries belong only to the two texts in the same response. */
+export type ProfileEmojis = readonly PublicEmojiDisplay[] | EmojiSource;
+type ProfileInfo = Pick<
+  ServerStateStore['serverInfo'],
+  'discovery' | 'description' | 'welcomeMessage'
+>;
+
+/** Never pair a newer projected text with emoji from an earlier discovery response. */
+export function discoveryEmojis(info: ProfileInfo, field: 'description' | 'welcomeMessage') {
+  const snapshot = info.discovery;
+  return snapshot && snapshot[field] === info[field] ? snapshot.customEmojis : undefined;
+}
+
+/** Signed-in views follow replacements and deletions as soon as the catalogue is ready. */
+export function profileEmojis(
+  store:
+    | {
+        connection: EmojiSource['connection'];
+        isAuthenticated: boolean;
+        customEmojis: Pick<ServerStateStore['customEmojis'], 'byName' | 'status'>;
+        serverInfo: ProfileInfo;
+      }
+    | undefined,
+  field: 'description' | 'welcomeMessage'
+): ProfileEmojis | undefined {
+  if (!store) return;
+  if (store.isAuthenticated && store.customEmojis?.status === 'complete') return store;
+  return discoveryEmojis(store.serverInfo, field);
+}
+
 export function publicEmojiImages(
-  entries: readonly PublicEmojiDisplay[] | undefined,
+  entries: ProfileEmojis | undefined,
   reducedMotion: boolean
 ): EmojiImage | undefined {
+  if (entries && 'customEmojis' in entries) return emojiImages(entries, reducedMotion);
   if (!entries?.length) return;
   const images = new Map(
     entries.map(({ name, imageUrl, stillUrl }) => [

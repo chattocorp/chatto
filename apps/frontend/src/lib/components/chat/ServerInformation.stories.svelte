@@ -63,7 +63,8 @@
     ...example('0.5.0-beta.16'),
     iconUrl: exampleIcon,
     bannerUrl: exampleBanner,
-    customEmojis: [{ name: 'ChattoMark', imageUrl: exampleIcon }],
+    descriptionEmojis: [{ name: 'ChattoMark', imageUrl: exampleIcon }],
+    welcomeEmojis: [{ name: 'ChattoMark', imageUrl: exampleIcon }],
     description: ':chattomark: A place to share projects and meet other makers.',
     welcomeMessage:
       'Welcome to **Example community**! :ChattoMark:\n\nIntroduce yourself and share what you are working on.'

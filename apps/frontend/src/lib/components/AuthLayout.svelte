@@ -62,7 +62,7 @@
           {iconUrl}
           {bannerUrl}
           {welcomeMessage}
-          customEmojis={serverInfo?.customEmojis}
+          welcomeEmojis={serverInfo?.customEmojis}
         />
       </div>
     </div>
@@ -83,7 +83,7 @@
                 {iconUrl}
                 {bannerUrl}
                 {welcomeMessage}
-                customEmojis={serverInfo?.customEmojis}
+                welcomeEmojis={serverInfo?.customEmojis}
                 compact
               />
             </div>
@@ -99,7 +99,7 @@
               {iconUrl}
               {bannerUrl}
               {welcomeMessage}
-              customEmojis={serverInfo?.customEmojis}
+              welcomeEmojis={serverInfo?.customEmojis}
             />
           </div>
         {/if}

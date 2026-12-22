@@ -19,6 +19,7 @@ window; an optional native host capability enables inline password submission.
   import AuthPopupNotice from '$lib/components/auth/AuthPopupNotice.svelte';
   import { Button } from '$lib/ui/form';
   import { Divider, PageTitle } from '$lib/ui';
+  import { discoveryEmojis } from '$lib/markdownCustomEmojis';
   import AuthLayout from '$lib/components/AuthLayout.svelte';
   import { serverHost } from '$lib/serverUrl';
   import { serverDisplayName } from '@chatto/client/server/state';
@@ -64,7 +65,7 @@ window; an optional native host capability enables inline password submission.
     name: serverDisplayName(store.serverInfo, registration.name),
     iconUrl: store.serverInfo.iconUrl ?? registration.iconUrl,
     bannerUrl: store.serverInfo.bannerUrl,
-    customEmojis: store.serverInfo.discovery?.customEmojis,
+    customEmojis: discoveryEmojis(store.serverInfo, 'welcomeMessage'),
     welcomeMessage: store.serverInfo.welcomeMessage
   });
 
