@@ -110,10 +110,8 @@
   play={async ({ canvasElement }) => {
     // Wait for async previews before auditing the scroll area's keyboard access.
     // Loaded previews are native buttons; the loading placeholders are not controls.
-    await waitFor(
-      () =>
-        expect(canvasElement.querySelector('button.rendered-image:not(:disabled)')).not.toBeNull(),
-      { timeout: 10_000 }
+    await waitFor(() =>
+      expect(canvasElement.querySelector('button.rendered-image:not(:disabled)')).not.toBeNull()
     );
   }}
 >
