@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Najbaroj",
       "subtitle": "Reklamu amikajn Chatto-servilojn en via publika katalogo",
+      "removal_notice": "Chatto Neighbors estos forigita en Chatto 0.8.0. La servila katalogo tiam ĉesos rekomendi la servilojn listigitajn ĉi tie.",
       "add_title": "Aldoni najbaron",
       "list_title": "Najbaroj",
       "origin": "Servila adreso",

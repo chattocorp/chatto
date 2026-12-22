@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "ネイバー",
       "subtitle": "公開ディレクトリで、交流のある Chatto サーバーを紹介します",
+      "removal_notice": "Chatto 0.8.0 で Chatto Neighbors が廃止されます。以降、ここに登録したサーバーはサーバーディレクトリでおすすめされなくなります。",
       "add_title": "ネイバーを追加",
       "list_title": "ネイバー",
       "origin": "サーバーアドレス",

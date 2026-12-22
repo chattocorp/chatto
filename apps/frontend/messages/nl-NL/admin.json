@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Buren",
       "subtitle": "Promoot bevriende Chatto-servers in je openbare gids",
+      "removal_notice": "Chatto Neighbors verdwijnt in Chatto 0.8.0. De servergids zal de servers op deze lijst dan niet meer aanbevelen.",
       "add_title": "Buur toevoegen",
       "list_title": "Buren",
       "origin": "Serveradres",

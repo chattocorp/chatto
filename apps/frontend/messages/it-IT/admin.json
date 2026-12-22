@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Vicini",
       "subtitle": "Pubblica server Chatto amici nella directory pubblica",
+      "removal_notice": "Chatto Neighbors sarà rimosso in Chatto 0.8.0. La directory dei server non consiglierà più i server elencati qui.",
       "add_title": "Aggiungi vicino",
       "list_title": "Vicini",
       "origin": "Indirizzo del server",

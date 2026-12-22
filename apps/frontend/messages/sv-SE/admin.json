@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Grannar",
       "subtitle": "Marknadsför vänliga Chatto-servrar i din offentliga katalog",
+      "removal_notice": "Chatto Neighbors tas bort i Chatto 0.8.0. Serverkatalogen kommer då inte längre att rekommendera servrarna i den här listan.",
       "add_title": "Lägg till granne",
       "list_title": "Grannar",
       "origin": "Serveradress",

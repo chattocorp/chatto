@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Neighbors",
       "subtitle": "Advertise friendly Chatto servers in your public directory",
+      "removal_notice": "Chatto Neighbors will be removed in Chatto 0.8.0. The Server Directory will then stop recommending the servers listed here.",
       "add_title": "Add Neighbor",
       "list_title": "Neighbors",
       "origin": "Server address",

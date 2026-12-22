@@ -1,7 +1,7 @@
 # FDR-042: Chatto Neighbors
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-27
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -13,6 +13,7 @@ recommendation, not a trust or reciprocal relationship.
 
 - An administrator can create, read, update, and delete Neighbors in Server
   Configuration.
+- A warning above the Neighbors form explains that [Chatto 0.8.0 will remove Chatto Neighbors](https://github.com/chattocorp/chatto/issues/4125) and the Server Directory will stop recommending the listed servers. GitHub receives the administrator’s IP address only when they open the link.
 - The administration form accepts a server hostname or URL. The client sends
   only the canonical HTTP or HTTPS origin for storage.
 - Each Neighbor contains one canonical HTTP or HTTPS server origin. A server

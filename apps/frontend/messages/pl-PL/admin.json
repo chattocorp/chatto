@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Sąsiedzi",
       "subtitle": "Promuj zaprzyjaźnione serwery Chatto w swoim publicznym katalogu",
+      "removal_notice": "W wersji Chatto 0.8.0 funkcja Chatto Neighbors zostanie usunięta. Katalog serwerów przestanie wtedy polecać serwery z tej listy.",
       "add_title": "Dodaj sąsiada",
       "list_title": "Sąsiedzi",
       "origin": "Adres serwera",

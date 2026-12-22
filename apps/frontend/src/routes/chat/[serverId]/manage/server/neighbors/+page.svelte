@@ -206,6 +206,16 @@ polls the cache briefly after a change. See FDR-042.
 
   <PaneContent fluid>
     <div class="flex flex-col gap-6">
+      <Hint tone="warning">
+        {m('admin.neighbors.removal_notice')}
+        <a
+          class="link"
+          href="https://github.com/chattocorp/chatto/issues/4125"
+          target="_blank"
+          rel="noopener noreferrer">GitHub #4125</a
+        >
+      </Hint>
+
       <Panel title={m('admin.neighbors.add_title')} icon="iconify icon-[uil--server-connection]">
         <form
           class="flex max-w-3xl flex-col gap-4"

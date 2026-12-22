@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Naabrid",
       "subtitle": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis",
+      "removal_notice": "Versioonis Chatto 0.8.0 eemaldatakse funktsioon Chatto Neighbors. Serverite kataloog ei soovita siis enam siin loetletud servereid.",
       "add_title": "Lisa naaber",
       "list_title": "Naabrid",
       "origin": "Serveri aadress",

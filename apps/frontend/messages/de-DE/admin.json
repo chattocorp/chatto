@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Nachbarn",
       "subtitle": "Bewirb befreundete Chatto-Server in deinem öffentlichen Verzeichnis",
+      "removal_notice": "Mit Chatto 0.8.0 entfällt Chatto Neighbors. Das Serververzeichnis empfiehlt die hier aufgeführten Server dann nicht mehr.",
       "add_title": "Nachbarn hinzufügen",
       "list_title": "Nachbarn",
       "origin": "Serveradresse",
