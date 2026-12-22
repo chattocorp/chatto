@@ -107,9 +107,7 @@
     <kbd class="keycap hidden md:inline-flex">Esc</kbd>
   </PaletteSearch>
 
-  <MenuSection
-    class="max-h-[min(20rem,55dvh)] min-h-0 overflow-y-auto max-md:max-h-none max-md:flex-1"
-  >
+  <MenuSection class="max-h-[min(20rem,55dvh)] min-h-0 max-md:max-h-none max-md:flex-1">
     {#if !model.filtered.length}
       {#if model.loading}
         <LoadingDots class="m-2 h-24" />
@@ -126,8 +124,9 @@
     </div>
     <div
       {@attach activateResults}
-      class="sidebar-nav"
+      class="sidebar-nav min-h-0 overflow-y-auto"
       role="listbox"
+      tabindex="-1"
       id={listboxId}
       aria-label={m('quick_switcher.title')}
     >
@@ -238,36 +237,45 @@
                 <span class="min-w-0 flex-1 truncate"
                   ><IsolatedText text={item.label} name={item.detail} /></span
                 >
-              {:else if item.discovery}
-                {@const { match, membership } = item.discovery}
+              {:else if item.kind === 'room'}
+                {@const match = item.discovery?.match}
                 <span class="flex min-w-0 flex-1 items-baseline">
-                  <RoomName
-                    name={item.label}
-                    ranges={match.name}
-                    format={item.roomFormat}
-                    isPrivate={item.roomIsPrivate}
-                    truncate
-                  />
-                  <span class="min-w-0 flex-1 truncate text-muted">
-                    {#if match.groupName}&nbsp;· <bdi
-                        ><SearchMatch text={match.groupName} ranges={match.group} /></bdi
-                      >{/if}{#if membership}&nbsp;· <bdi>{membership}</bdi
-                      >{/if}{#if item.detail}&nbsp;· <bdi>{item.detail}</bdi>{/if}
-                  </span>
-                </span>
-              {:else}
-                <span class="min-w-0 flex-1 truncate">
-                  {#if item.kind === 'room' && (item.roomFormat === RoomFormat.CALL || item.roomIsPrivate)}<RoomName
+                  {#if item.roomFormat === RoomFormat.CALL || item.roomIsPrivate}
+                    <RoomName
                       name={item.label}
+                      ranges={match?.name}
                       format={item.roomFormat}
                       isPrivate={item.roomIsPrivate}
                       isConversation={item.roomIsConversation}
                       truncate
-                    />{:else if item.kind === 'dm'}<DirectMessageName
+                    />
+                  {:else}
+                    <span class="text-muted">#</span><bdi class="truncate"
+                      >{#if match}<SearchMatch
+                          text={item.label}
+                          ranges={match.name}
+                        />{:else}{item.label}{/if}</bdi
+                    >
+                  {/if}
+                  <span class="flex min-w-0 flex-1 items-baseline overflow-hidden text-muted">
+                    {#if match?.groupName}
+                      <span class="shrink-0">&nbsp;·&nbsp;</span>
+                      <bdi dir="auto" class="truncate"
+                        ><SearchMatch text={match.groupName} ranges={match.group} /></bdi
+                      >
+                    {/if}
+                    <span class="min-w-0 flex-1 truncate">
+                      {#if item.discovery?.membership}&nbsp;· <bdi>{item.discovery.membership}</bdi
+                        >{/if}{#if item.detail}&nbsp;· <bdi>{item.detail}</bdi>{/if}
+                    </span>
+                  </span>
+                </span>
+              {:else}
+                <span class="min-w-0 flex-1 truncate">
+                  {#if item.kind === 'dm'}<DirectMessageName
                       participants={item.participants ?? []}
                       currentUserId={item.currentUserId}
-                    />{:else}{#if item.kind === 'room'}<span class="text-muted">#</span
-                      >{/if}<AccountName
+                    />{:else}<AccountName
                       name={item.label}
                       identity={item.kind === 'user' ? item.participants?.[0] : undefined}
                     />{/if}{#if item.detail}<span class="text-muted"

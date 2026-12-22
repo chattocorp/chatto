@@ -263,8 +263,19 @@ test.describe('Quick switcher room discovery', () => {
     await search.fill('project-nova');
     await expect(switcherResults(dialog)).toContainText('project-nova');
     await expect(group).not.toBeAttached();
-    await search.press('Tab');
-    await expect(dialog.locator('[role=option]:focus')).toHaveCount(0);
+  });
+
+  test('Tab skips the results even when the palette scrolls', async ({ page, chatPage }) => {
+    await page.setViewportSize({ width: 1024, height: 320 });
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    const dialog = await openSwitcher(page);
+    const results = dialog.getByRole('listbox');
+    await expect.poll(() => results.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await dialog.getByRole('combobox').press('Tab');
+    await expect(
+      dialog.locator('.menu-section:focus, [role=listbox]:focus, [role=option]:focus')
+    ).toHaveCount(0);
   });
 
   test('excludes restricted, hidden and archived rooms and opens pending invitations', async ({

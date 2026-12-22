@@ -1188,6 +1188,25 @@ describe('Rooms to join', () => {
       members: []
     };
   }
+  it.each([
+    ['rtl', 'ltr', 'International customer success and partnerships', 'international'],
+    ['ltr', 'rtl', 'الدولية لخدمة العملاء والشراكات والتعاون', 'الدولية']
+  ])('truncates the group in its own direction on a %s page', async (dir, textDir, name, query) => {
+    const nav = mocks.store.navigation;
+    nav.rooms.push(suggestion('quarterly-ops'));
+    nav.roomGroups = [{ name: name.repeat(3), roomIds: ['quarterly-ops'] }];
+    const { container } = await renderOpenSwitcher();
+    dialog(container).dir = dir;
+    setSearch(container, query);
+    const row = resultButtons(container)[0];
+    const mark = q(row, 'mark')!;
+    const group = mark.parentElement!;
+    expect(getComputedStyle(group).direction).toBe(textDir);
+    expect(getComputedStyle(group).textOverflow).toBe('ellipsis');
+    expect(group.scrollWidth).toBeGreaterThan(group.clientWidth);
+    expect(row.textContent).toContain('#quarterly-ops');
+  });
+
   it('names the listbox and groups and keeps the selected option in the input', async () => {
     const nav = mocks.store.navigation;
     nav.rooms.push(suggestion('Café crew'), {

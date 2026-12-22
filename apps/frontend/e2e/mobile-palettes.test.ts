@@ -89,9 +89,7 @@ for (const help of [false, true]) {
     await page.evaluate(() => document.body.setAttribute('data-keyboard-open', ''));
     await expect(page.locator('.app-header')).toBeVisible();
     await search.fill('');
-    const list = help
-      ? dialog.locator('.dialog-body')
-      : dialog.locator('.command-palette > .menu-section').last();
+    const list = help ? dialog.locator('.dialog-body') : dialog.getByRole('listbox');
     await expect
       .poll(() => list.evaluate((element) => element.scrollHeight > element.clientHeight))
       .toBe(true);
