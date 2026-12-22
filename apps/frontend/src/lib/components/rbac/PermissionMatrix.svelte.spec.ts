@@ -399,6 +399,7 @@ describe('PermissionMatrix', () => {
         applicablePermissions: Object.keys(PERMISSION_DEFINITIONS)
       };
       const host = document.createElement('div');
+      host.dir = 'rtl';
       host.style.cssText = `width: ${width}px; height: 520px; display: flex; flex-direction: column`;
       document.body.append(host);
       try {
@@ -408,6 +409,7 @@ describe('PermissionMatrix', () => {
         });
         const role = page.getByRole('button', { name: `@${roleName}`, exact: true });
         await expect.element(role).toBeVisible();
+        expect(getComputedStyle(role.element()).direction).toBe('ltr');
         expect(role.element().scrollHeight).toBeGreaterThan(role.element().clientHeight);
 
         const viewport = container.querySelector<HTMLElement>('.data-table-viewport')!;

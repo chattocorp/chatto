@@ -30,12 +30,12 @@ isolates user-authored text from the surrounding reading direction.
   );
 </script>
 
-<span class="inline-flex max-w-full min-w-0 items-baseline gap-2">
+<span class="inline-flex items-baseline gap-2 max-inline-full min-inline-0">
   <span
     class={['shrink-0 text-muted', iconLabel && 'self-center', icon.className]}
     role={iconLabel ? 'img' : undefined}
     aria-label={iconLabel}
     aria-hidden={iconLabel ? undefined : true}>{icon.text}</span
   >
-  <bdi class={truncate ? 'min-w-0 truncate' : 'min-w-0 break-words'}>{name}</bdi>
+  <bdi class={['min-inline-0', truncate ? 'truncate' : 'break-words']}>{name}</bdi>
 </span>

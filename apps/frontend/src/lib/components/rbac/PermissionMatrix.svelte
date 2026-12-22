@@ -273,6 +273,7 @@ filter, the permission rows and the help dialog.
       {#if handle}
         <button
           type="button"
+          dir="auto"
           class={['cursor-pointer hover:underline', highlighted ? 'text-action' : '']}
           onclick={() => handle(role)}
           title={m('rbac.permissions.cell.manage_role', {
@@ -282,7 +283,7 @@ filter, the permission rows and the help dialog.
           @{role.roleName}
         </button>
       {:else}
-        <span class={highlighted ? 'text-action' : ''} title={`@${role.roleName}`}
+        <span dir="auto" class={highlighted ? 'text-action' : ''} title={`@${role.roleName}`}
           >@{role.roleName}</span
         >
       {/if}
@@ -297,6 +298,7 @@ filter, the permission rows and the help dialog.
             <!-- eslint-disable svelte/no-navigation-without-resolve -- newRoleHref is resolved by the owning route -->
             <a
               href={newRoleHref}
+              dir="auto"
               title={m('admin.permissions.new_role_action')}
               class="font-medium link"
               data-testid="new-role-column"

@@ -252,6 +252,7 @@ dialog.
       >
         {#snippet columnHeader(scope, highlighted)}
           <span
+            dir="auto"
             class={[
               scope.kind === 'SERVER' ? 'font-semibold' : '',
               scope.kind === 'DM' ? 'font-medium' : '',

@@ -1,3 +1,6 @@
+import '../../../app.css';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+import { serverUi } from '$lib/state/server/serverUi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -226,6 +229,20 @@ describe('NotificationPolicySettings', () => {
     );
   });
 
+  it('truncates the call room name inside the vertical heading', () => {
+    const room = serverUi(server.scope.store).navigation.rooms[0];
+    room.name = 'Community workshop voice room';
+    room.format = RoomFormat.CALL;
+    const { container } = render(NotificationPolicySettings);
+    const name = container.querySelector<HTMLElement>(
+      'th[data-notification-scope="room:room-1"] bdi'
+    )!;
+
+    expect(name.textContent).toBe(room.name);
+    expect(name.scrollHeight).toBeGreaterThan(name.clientHeight);
+    expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+  });
+
   it('highlights the active column heading together with its cells', () => {
     const { container } = render(NotificationPolicySettings);
     const cell = container.querySelector(
@@ -235,6 +252,8 @@ describe('NotificationPolicySettings', () => {
       'th[data-notification-scope="room:room-1"] span[title]'
     ) as HTMLElement;
 
+    container.dir = 'rtl';
+    expect(getComputedStyle(heading).direction).toBe('ltr');
     expect(heading.className).toContain('text-muted');
     cell.dispatchEvent(new MouseEvent('mouseenter'));
     flushSync();

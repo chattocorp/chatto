@@ -231,7 +231,8 @@
 {/snippet}
 
 {#snippet labelColumn(column: Column, highlighted: boolean)}
-  <span title={column.label} class={highlighted ? 'text-action' : 'text-muted'}>{column.label}</span
+  <span dir="auto" title={column.label} class={highlighted ? 'text-action' : 'text-muted'}
+    >{column.label}</span
   >
 {/snippet}
 

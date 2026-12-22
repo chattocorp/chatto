@@ -503,6 +503,7 @@ it('fills the parent and keeps column headings visible while permission rows scr
       onCycle: vi.fn()
     }
   });
+  container.dir = 'rtl';
   container.style.cssText = 'display: flex; flex-direction: column; height: 300px; width: 900px;';
   const matrix = container.querySelector<HTMLElement>(
     '[data-testid="subject-permissions-matrix"]'
@@ -524,6 +525,7 @@ it('fills the parent and keeps column headings visible while permission rows scr
   const room = page.getByRole('columnheader', { name: `#${label}` });
   const text = room.element().querySelector<HTMLElement>('[title]')!;
   expect(text.title).toContain(label);
+  expect(getComputedStyle(text).direction).toBe('ltr');
   expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
   expect(getComputedStyle(text).textOverflow).toBe('ellipsis');
   expect(matrix.getBoundingClientRect().bottom).toBeLessThanOrEqual(
