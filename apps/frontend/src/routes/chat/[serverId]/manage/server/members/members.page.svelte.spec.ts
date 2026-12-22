@@ -7,7 +7,9 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
+import { page } from 'vitest/browser';
 import MembersPage from './+page.svelte';
+import '../../../../../../app.css';
 
 type Member = {
   id: string;
@@ -294,6 +296,28 @@ describe('server admin members pagination', () => {
     await settle();
 
     expect(container.querySelector('.min-h-0.flex-1.overflow-y-auto')).toBeTruthy();
+  });
+
+  it('fits the search hint and keeps dates on one line on phones', async () => {
+    queueResults(result([member(0)]));
+    await page.viewport(390, 800);
+    try {
+      const { container } = render(MembersPage);
+      await settle();
+      const input = container.querySelector('input')!;
+      expect(input.closest('[data-panel]')).toBeNull();
+      const style = getComputedStyle(input);
+      const text = new OffscreenCanvas(1, 1).getContext('2d')!;
+      text.font = style.font;
+      expect(text.measureText(input.placeholder).width).toBeLessThanOrEqual(
+        input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      );
+      const dateText = document.createRange();
+      dateText.selectNodeContents(container.querySelectorAll('tbody tr:has(a) td')[3]);
+      expect(dateText.getClientRects()).toHaveLength(1);
+    } finally {
+      await page.viewport(1280, 720);
+    }
   });
 
   it('marks bots and links each account to its own editor', async () => {

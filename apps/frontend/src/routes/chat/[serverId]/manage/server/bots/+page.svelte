@@ -185,25 +185,24 @@
         <Hint tone="danger">{errorMessage(botsQuery.error)}</Hint>
       {/if}
 
+      <div class="list-toolbar">
+        <TextInput
+          id="bot-search"
+          label={m('settings.bots.list_title')}
+          labelHidden
+          leadingIcon="iconify icon-[uil--search]"
+          bind:value={searchInput}
+          oninput={scheduleSearch}
+        />
+        {#if canCreateBots}
+          <Button size="sm" onclick={openCreate}>
+            <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
+            {m('settings.bots.create')}
+          </Button>
+        {/if}
+      </div>
+
       <Panel title={m('settings.bots.list_title')} count={totalCount} noPadding>
-        {#snippet actions()}
-          <div class="w-48 sm:w-64">
-            <TextInput
-              id="bot-search"
-              label={m('settings.bots.list_title')}
-              labelHidden
-              leadingIcon="iconify icon-[uil--search]"
-              bind:value={searchInput}
-              oninput={scheduleSearch}
-            />
-          </div>
-          {#if canCreateBots}
-            <Button size="sm" onclick={openCreate}>
-              <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
-              {m('settings.bots.create')}
-            </Button>
-          {/if}
-        {/snippet}
         <DataTable
           items={bots}
           columns={3}
