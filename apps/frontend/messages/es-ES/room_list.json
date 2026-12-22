@@ -25,14 +25,14 @@
     "copy_room_id": "Copiar ID de la sala",
     "copy_server_hostname": "Copiar nombre de host del servidor",
     "room_settings": "Configuración de la sala",
-    "add_to_group": "Añadir a {group}",
     "group_settings": "Configuración de {group}",
     "server_actions": "Acciones para {server}",
     "room_actions": "Acciones para #{room}",
-    "open_group_settings": "Abrir configuración del grupo",
+    "open_group_settings": "Gestionar grupo",
     "open_room_settings": "Abrir configuración de la sala",
     "activity_now": "ahora",
     "show_older_conversations": "Mostrar anteriores ({count})",
-    "show_fewer_conversations": "Mostrar menos"
+    "show_fewer_conversations": "Mostrar menos",
+    "manage_group": "Gestionar {group}"
   }
 }

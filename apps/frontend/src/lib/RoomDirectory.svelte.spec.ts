@@ -203,11 +203,14 @@ describe('RoomDirectory', () => {
         }
       ]
     });
-    await expect.element(getByRole('heading', { name: /Lobby/ })).not.toBeInTheDocument();
-    await expect.element(page.getByText('No rooms in this group yet.')).toBeVisible();
+    await expect
+      .element(getByRole('link', { name: 'Manage Lobby' }))
+      .toHaveAttribute('href', '/chat/-/manage/room-groups/b');
+    await expect.element(page.getByText('No rooms in this group yet.').first()).toBeVisible();
     await getByRole('textbox').fill('  board  ');
     await getByRole('radio', { name: 'Joined', exact: true }).click();
     await expect.element(getByRole('heading', { name: /Art/ })).not.toBeInTheDocument();
+    await expect.element(getByRole('link', { name: 'Manage Lobby' })).not.toBeInTheDocument();
     await expect.element(getByRole('button', { name: 'New room', exact: true })).toBeVisible();
     await expect.element(page.getByText('No rooms match your filter.')).toBeVisible();
     for (const name of ['Not joined', 'All']) {

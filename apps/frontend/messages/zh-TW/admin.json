@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "聊天室",
-      "subtitle": "建立、編輯、整理及封存聊天室",
+      "subtitle": "排列、建立和刪除聊天室群組",
       "group_permissions_subtitle": "各群組的角色權限允許與拒絕設定",
       "room_permissions_subtitle": "各聊天室的覆寫權限（疊加於聊天室所屬群組之上）",
       "back_to_rooms": "返回聊天室",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "這些設定只在此聊天室中生效。對於同一角色或使用者，它們會取代聊天室群組和伺服器的設定。如果只想讓部分角色在這裡執行某項操作，請為 everyone 設定「拒絕」，並為這些角色設定「允許」。",
       "loading": "正在載入聊天室...",
       "empty_groups": "尚無聊天室群組",
-      "empty_groups_body": "建立一個群組以開始整理聊天室。",
-      "drag_hint": "拖曳聊天室可將其移至不同群組。拖曳群組標題可調整群組順序。已封存的聊天室仍會留在原群組中，但成員看不到。",
-      "rename_group_action": "重新命名群組",
-      "delete_group_blocked": "刪除前請先移出此群組中的所有項目",
+      "empty_groups_body": "建立群組以整理聊天室。",
       "universal_room": "全員聊天室",
       "universal": "全員",
       "archived": "已封存",
-      "drop_rooms": "將聊天室拖放到這裡",
       "edit_room_action": "編輯聊天室",
       "room_description_placeholder": "此聊天室的選填說明",
       "slow_mode": "慢速模式",
@@ -218,12 +214,10 @@
       "threading_mode_disabled_description": "討論串不可用。",
       "room_name_empty": "聊天室名稱不可為空白",
       "room_name_trim": "聊天室名稱開頭或結尾不可有空白字元",
-      "rename_group": "重新命名群組",
       "unarchive_room": "取消封存聊天室",
+      "unarchive_named": "取消封存聊天室{room}",
       "unarchive_room_prompt": "確定要取消封存 {room} 嗎？成員將可再次存取此聊天室。",
       "group_renamed": "群組已重新命名",
-      "item_moved_one": "項目已移動",
-      "item_moved_many": "已移動 {count} 個項目",
       "room_updated": "聊天室已更新",
       "room_unarchived": "已取消封存聊天室",
       "rename_group_failed": "無法重新命名群組：{error}",
@@ -607,6 +601,43 @@
       "detail_subtitle": "此工作的狀態、嘗試次數與最近一次失敗原因。",
       "not_found": "此工作已不存在。",
       "all": "全部"
+    },
+    "layout": {
+      "tab": "版面配置",
+      "items": "聊天室和連結",
+      "hint": "側邊欄會依此順序顯示。變更會立即儲存。",
+      "empty": "此群組還沒有聊天室或連結。",
+      "link": "連結",
+      "to_group": "移至群組…",
+      "move": "移動 {name}",
+      "destination": "目的地群組",
+      "select_group": "選取群組",
+      "room_warning": "聊天室將移至群組末端。新群組的權限將生效，因此其他人可能可以查看或加入此聊天室。",
+      "link_warning": "連結將移至群組末端。",
+      "move_room": "移動聊天室",
+      "move_link": "移動連結",
+      "moved": "已移至 {group}。",
+      "reorder": "調整 {name} 的順序",
+      "pickup": "已選取 {name}。第 {position} 項，共 {count} 項。使用方向鍵移動，空白鍵放下，Esc 鍵取消。",
+      "position": "{name}，第 {position} 項，共 {count} 項。",
+      "cancelled": "已取消移動。",
+      "gone": "此項目已不在這個群組中。",
+      "archive_error": "無法載入已封存的聊天室。",
+      "delete_hint": "只能刪除不含聊天室和連結的群組。",
+      "blocked": "此群組仍有聊天室或連結，你可能看不到其中一些。",
+      "groups": "聊天室群組",
+      "groups_hint": "開啟群組以排列聊天室和連結。變更會立即儲存。",
+      "empty_group": "空白",
+      "actions": "{name} 的操作",
+      "rooms_count": {
+        "other": "{count} 個聊天室"
+      },
+      "links_count": {
+        "other": "{count} 個連結"
+      },
+      "archived_count": {
+        "other": "{count} 個已封存"
+      }
     }
   }
 }

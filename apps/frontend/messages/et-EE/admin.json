@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Toad",
-      "subtitle": "Looge, redigeerige, korraldage ja arhiivige ruume",
+      "subtitle": "Järjestage, looge ja kustutage ruumirühmi",
       "group_permissions_subtitle": "Grupipõhiste rollide lubade andmine ja keelamine",
       "room_permissions_subtitle": "Ruumipõhised alistamise load (kihina ruumi rühma peal)",
       "back_to_rooms": "Tagasi tubadesse",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Need seaded kehtivad ainult selles ruumis. Need asendavad sama rolli või kasutaja puhul ruumirühma ja serveri seaded. Kui soovite, et siin saaksid midagi teha ainult mõned rollid, määrake everyone jaoks Keela ja nende rollide jaoks Luba.",
       "loading": "Ruumide laadimine...",
       "empty_groups": "Ruumigruppe pole veel",
-      "empty_groups_body": "Ruumide korraldamise alustamiseks looge komplekt.",
-      "drag_hint": "Nende korraldamiseks lohistage ruume rühmade vahel. Rühmade ümberjärjestamiseks lohistage rühmapäised. Arhiivitud ruumid jäävad oma komplekti, kuid on liikmete eest peidetud.",
-      "rename_group_action": "Nimeta grupp ümber",
-      "delete_group_blocked": "Enne kustutamist teisaldage kõik üksused sellest grupist välja",
+      "empty_groups_body": "Ruumide korraldamiseks looge rühm.",
       "universal_room": "Universaalne tuba",
       "universal": "Universaalne",
       "archived": "Arhiveeritud",
-      "drop_rooms": "Loobuge toad siia",
       "edit_room_action": "Redigeeri tuba",
       "room_description_placeholder": "Selle ruumi valikuline kirjeldus",
       "slow_mode": "Aeglane režiim",
@@ -218,12 +214,10 @@
       "threading_mode_disabled_description": "Lõimed pole saadaval.",
       "room_name_empty": "Ruumi nimi ei tohi olla tühi",
       "room_name_trim": "Ruumi nime ees või lõpus ei tohi olla tühikuid",
-      "rename_group": "Nimeta grupp ümber",
-      "unarchive_room": "Arhiivi tühistamine",
+      "unarchive_room": "Taasta ruum arhiivist",
+      "unarchive_named": "Taasta ruum arhiivist {room}",
       "unarchive_room_prompt": "Kas soovite kindlasti {room} arhiivist eemaldada? Liikmed pääsevad sellele uuesti juurde.",
       "group_renamed": "Grupp nimetati ümber",
-      "item_moved_one": "Üksus teisaldatud",
-      "item_moved_many": "{count} üksust teisaldati",
       "room_updated": "Tuba värskendatud",
       "room_unarchived": "Ruumi arhiivimine tühistati",
       "rename_group_failed": "Grupi ümbernimetamine ebaõnnestus: {error}",
@@ -619,6 +613,46 @@
       "detail_subtitle": "Selle töö olek, katsed ja viimane tõrke põhjus.",
       "not_found": "Seda tööd enam ei ole.",
       "all": "Kõik"
+    },
+    "layout": {
+      "tab": "Paigutus",
+      "items": "Ruumid ja lingid",
+      "hint": "Seda järjestust kasutatakse külgribal. Muudatused salvestatakse kohe.",
+      "empty": "Selles rühmas pole veel ruume ega linke.",
+      "link": "Link",
+      "to_group": "Teisalda rühma…",
+      "move": "Teisalda {name}",
+      "destination": "Sihtrühm",
+      "select_group": "Vali rühm",
+      "room_warning": "Ruum liigub rühma lõppu. Kehtima hakkavad uue rühma õigused, mistõttu võivad teised inimesed ruumi näha või sellega liituda.",
+      "link_warning": "Link liigub rühma lõppu.",
+      "move_room": "Teisalda ruumi",
+      "move_link": "Teisalda link",
+      "moved": "Teisaldatud rühma {group}.",
+      "reorder": "Muuda üksuse {name} asukohta",
+      "pickup": "Valitud {name}. Asukoht {position}/{count}. Liigutage nooleklahvidega, asetage tühikuklahviga ja tühistage paoklahviga.",
+      "position": "{name}, asukoht {position}/{count}.",
+      "cancelled": "Teisaldamine tühistati.",
+      "gone": "Seda üksust pole enam rühmas.",
+      "archive_error": "Arhiveeritud ruumide laadimine nurjus.",
+      "delete_hint": "Kustutada saab ainult rühma, kus pole ruume ega linke.",
+      "blocked": "Rühmas on veel ruume või linke. Mõni neist ei pruugi teile nähtav olla.",
+      "groups": "Ruumirühmad",
+      "groups_hint": "Avage rühm, et järjestada ruume ja linke. Muudatused salvestatakse kohe.",
+      "empty_group": "Tühi",
+      "actions": "Toimingud: {name}",
+      "rooms_count": {
+        "one": "{count} ruum",
+        "other": "{count} ruumi"
+      },
+      "links_count": {
+        "one": "{count} link",
+        "other": "{count} linki"
+      },
+      "archived_count": {
+        "one": "{count} arhiveeritud",
+        "other": "{count} arhiveeritud"
+      }
     }
   }
 }

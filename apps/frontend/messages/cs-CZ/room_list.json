@@ -25,14 +25,14 @@
     "copy_room_id": "Zkopírovat ID místnosti",
     "copy_server_hostname": "Zkopírovat název hostitele serveru",
     "room_settings": "Nastavení místnosti",
-    "add_to_group": "Přidat do {group}",
     "group_settings": "Nastavení pro {group}",
     "server_actions": "Akce pro {server}",
     "room_actions": "Akce pro #{room}",
-    "open_group_settings": "Otevřít nastavení skupiny",
+    "open_group_settings": "Spravovat skupinu",
     "open_room_settings": "Otevřít nastavení místnosti",
     "activity_now": "teď",
     "show_older_conversations": "Zobrazit starší ({count})",
-    "show_fewer_conversations": "Zobrazit méně"
+    "show_fewer_conversations": "Zobrazit méně",
+    "manage_group": "Spravovat skupinu {group}"
   }
 }

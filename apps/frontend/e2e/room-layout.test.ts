@@ -1,3 +1,4 @@
+import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './setup';
 import { createAndLoginTestUser, loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
@@ -414,25 +415,6 @@ async function dragWithPointer(
   await page.mouse.move(targetX, targetY, { steps: 12 });
 }
 
-async function expectActiveSidebarDropTarget(target: Locator): Promise<void> {
-  await expect(target).toHaveClass(/sidebar-drop-target-active/);
-  await expect(target).toHaveCSS('outline-width', '2px');
-  await expect(target).toHaveCSS('outline-offset', '-2px');
-  await expect(target).toHaveCSS('outline-style', 'dashed');
-  await expect(target).toHaveCSS('border-radius', '6px');
-  await expect(target).toHaveCSS('transition-property', 'outline-color');
-  await expect(target).toHaveCSS('transition-duration', '0.12s');
-}
-
-async function expectInactiveSidebarDropTarget(target: Locator): Promise<void> {
-  await expect(target).not.toHaveClass(/sidebar-drop-target-active/);
-  await expect(target).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
-}
-
-// ============================================================================
-// Tests
-// ============================================================================
-
 test.describe('Room Layout', () => {
   test.describe('Sidebar Display', () => {
     test('rooms render in their seed-set insertion order', async ({ page }) => {
@@ -585,194 +567,318 @@ test.describe('Room Layout', () => {
     });
   });
 
-  test.describe('Sidebar Management', () => {
-    test('admin can move a room between groups without losing sidebar content', async ({
-      page
+  test.describe('Group layout', () => {
+    test('reorders groups and mixed items with relative pointer moves', async ({
+      page,
+      browser,
+      serverURL,
+      serverAdminRoomsPage: editor
     }) => {
       await loginAsAdminAndUsePrimaryServer(page);
-      const { generalId, announcementsId } = await getDefaultRoomIds(page);
-      const alphaId = await createRoomViaAPI(page, 'alpha');
-      const bravoId = await createRoomViaAPI(page, 'bravo');
-      const seedSetId = await getSeedSetId(page);
-      await updateRoomLayoutViaAPI(page, [
-        {
-          id: seedSetId,
-          name: 'Main',
-          roomIds: [announcementsId, generalId, alphaId]
-        },
-        { id: 'sidebar-projects', name: 'Projects', roomIds: [bravoId] }
-      ]);
-      await navigateToSpace(page);
-
-      await sidebarGroup(page, 'Main').getByTestId('room-group-more').click();
-      const alphaRow = page.locator('.room-list a.sidebar-item', { hasText: 'alpha' });
-      await alphaRow.hover();
-      const handle = alphaRow.getByTestId('room-drag-handle');
-      await expect(handle).toHaveCSS('opacity', '1');
-      await expect(alphaRow.getByTestId('room-actions-button')).toHaveCount(0);
-
-      await dragWithPointer(
-        page,
-        handle,
-        sidebarGroup(page, 'Projects').getByTestId('pane-section-items-dropzone'),
-        0.8
-      );
-
-      const projectsDropTarget = sidebarGroup(page, 'Projects').getByTestId(
-        'pane-section-items-dropzone'
-      );
-      await expectActiveSidebarDropTarget(projectsDropTarget);
-      await expect(
-        sidebarGroup(page, 'Projects').locator('[data-is-dnd-shadow-item-hint="true"]')
-      ).toHaveCount(1);
-      await expect(page.locator('#dnd-action-dragged-el')).toBeVisible();
-      await expect(sidebarGroup(page, 'Main')).toBeVisible();
-      await expect(sidebarGroup(page, 'Projects')).toBeVisible();
+      await editor.returnToOverview();
+      await editor.createGroup('Projects');
+      await expect(editor.groupHeader('Projects')).toBeFocused();
+      const handle = (name: string) =>
+        page.getByRole('button', { name: 'Reorder ' + name, exact: true });
+      await dragWithPointer(page, handle('Projects'), editor.roomRow('Lobby'), 0.2);
+      await expect(page.locator('ul > li[data-sort-id]').last()).toContainText('Lobby');
       await page.mouse.up();
-      await expectInactiveSidebarDropTarget(projectsDropTarget);
-
-      await expect(async () => {
-        const layout = await getAdminRoomLayoutViaAPI(page);
-        const projects = layout?.groups.find((group) => group.name === 'Projects');
-        expect(projects?.rooms.map((room) => room.id)).toContain(alphaId);
-      }).toPass({ timeout: TIMEOUTS.SERVER_MUTATION_SYNC, intervals: [100, 250, 500] });
-
-      await page.reload();
-      await expect(sidebarGroup(page, 'Main')).toBeVisible();
-      const projects = sidebarGroup(page, 'Projects');
-      await expect(projects).toBeVisible();
-      await expect(projects.locator('a.sidebar-item', { hasText: 'alpha' })).toHaveCount(0);
-      await projects.getByTestId('room-group-more').click();
-      await expect(projects.locator('a.sidebar-item', { hasText: 'alpha' })).toBeVisible();
-      await expect(
-        page.getByTestId('room-groups-dropzone').locator(':scope > [data-testid="pane-section"]')
-      ).toHaveCount(2);
-    });
-
-    test('admin can create and move a sidebar link from its icon drag handle', async ({ page }) => {
-      await loginAsAdminAndUsePrimaryServer(page);
-      const { generalId, announcementsId } = await getDefaultRoomIds(page);
-      const alphaId = await createRoomViaAPI(page, 'alpha');
-      const seedSetId = await getSeedSetId(page);
-      await updateRoomLayoutViaAPI(page, [
-        { id: seedSetId, name: 'Main', roomIds: [announcementsId, generalId] },
-        { id: 'sidebar-projects', name: 'Projects', roomIds: [alphaId] }
-      ]);
-      await navigateToSpace(page);
-
-      const main = sidebarGroup(page, 'Main');
-      const projects = sidebarGroup(page, 'Projects');
-      await main.getByRole('button', { name: 'Main', exact: true }).click({ button: 'right' });
-      await page.getByRole('menuitem', { name: 'New link', exact: true }).click();
-
-      const dialog = page.getByRole('dialog', { name: 'Create link' });
-      await dialog.getByLabel('Label').fill('Docs');
-      await dialog.getByLabel('URL').fill('docs.example.test/guide');
-      await dialog.getByRole('button', { name: 'Create link', exact: true }).click();
-
-      const linkRow = main.locator('a.sidebar-item', { hasText: 'Docs' });
-      await expect(linkRow).toHaveAttribute('href', 'https://docs.example.test/guide');
-      await linkRow.hover();
-      const handle = linkRow.getByTestId('sidebar-link-drag-handle');
-      await expect(handle).toHaveCSS('opacity', '1');
-      await expect(
-        linkRow.getByTestId('sidebar-link-leading-icon').locator(':scope > span.iconify')
-      ).toHaveCSS('opacity', '0');
-      await expect(linkRow.getByTestId('sidebar-link-actions-button')).toHaveCount(0);
-
-      await dragWithPointer(page, handle, projects.getByTestId('pane-section-items-dropzone'), 0.8);
-      await expect(projects.getByTestId('pane-section-items-dropzone')).toHaveCSS(
-        'outline-style',
-        'dashed'
-      );
-      await expect(projects.locator('[data-is-dnd-shadow-item-hint="true"]')).toHaveCount(1);
-      await expect(page.locator('#dnd-action-dragged-el')).toBeVisible();
-      await page.mouse.up();
-
-      await expect(projects.locator('a.sidebar-item', { hasText: 'Docs' })).toBeVisible();
-      await expect(main.locator('a.sidebar-item', { hasText: 'Docs' })).toHaveCount(0);
-
-      await page.reload();
-      await expect(
-        sidebarGroup(page, 'Projects').locator('a.sidebar-item', { hasText: 'Docs' })
-      ).toHaveAttribute('href', 'https://docs.example.test/guide');
-      await expect(
-        sidebarGroup(page, 'Main').locator('a.sidebar-item', { hasText: 'Docs' })
-      ).toHaveCount(0);
-    });
-
-    test('admin can reorder room groups with a visible landing indicator', async ({ page }) => {
-      await loginAsAdminAndUsePrimaryServer(page);
-      const { generalId, announcementsId } = await getDefaultRoomIds(page);
-      const alphaId = await createRoomViaAPI(page, 'alpha');
-      const seedSetId = await getSeedSetId(page);
-      await updateRoomLayoutViaAPI(page, [
-        { id: seedSetId, name: 'Main', roomIds: [announcementsId, generalId] },
-        { id: 'sidebar-projects', name: 'Projects', roomIds: [alphaId] }
-      ]);
-      await navigateToSpace(page);
-
-      const main = sidebarGroup(page, 'Main');
-      const projects = sidebarGroup(page, 'Projects');
-      const disclosureIcon = projects.getByTestId('pane-section-disclosure-icon');
-      await expect(disclosureIcon).toHaveCSS('opacity', '1');
-      await projects.getByRole('button', { name: 'Projects', exact: true }).hover();
-      await expect(projects.getByTestId('room-group-drag-handle')).toHaveCSS('opacity', '1');
-      await expect(disclosureIcon).toHaveCSS('opacity', '0');
-      await expect(projects.getByTestId('room-group-actions-button')).toHaveCount(0);
-
-      const newGroupControl = page.getByTestId('create-room-group-control');
-      await expect(newGroupControl).toBeVisible();
-      expect(
-        await newGroupControl.evaluate((element) =>
-          element.previousElementSibling?.getAttribute('data-testid')
-        )
-      ).toBe('room-groups-dropzone');
-
-      const landingIndicator = page.getByTestId('room-groups-dropzone');
-      await dragWithPointer(
-        page,
-        projects.getByTestId('room-group-drag-handle'),
-        landingIndicator,
-        0.01
-      );
-
-      await expectActiveSidebarDropTarget(landingIndicator);
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expect(landingIndicator).toHaveCSS('transition-duration', '0s');
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await expect(
-        landingIndicator.locator(':scope > [data-is-dnd-shadow-item-hint="true"]')
-      ).toHaveCount(1);
-      await expect(page.locator('#dnd-action-dragged-el')).toBeVisible();
-      await expect(main).toBeVisible();
-      await expect(landingIndicator.locator(':scope > [data-testid="pane-section"]')).toHaveCount(
-        2
-      );
-      await expect(landingIndicator.locator(':scope > :first-child')).toHaveAttribute(
-        'data-is-dnd-shadow-item-hint',
-        'true'
-      );
-      await page.mouse.up();
-      await expectInactiveSidebarDropTarget(landingIndicator);
-
-      await expect(async () => {
-        const layout = await getAdminRoomLayoutViaAPI(page);
-        expect(layout?.groups.map((group) => group.name)).toEqual(['Projects', 'Main']);
-      }).toPass({ timeout: TIMEOUTS.SERVER_MUTATION_SYNC, intervals: [100, 250, 500] });
-
-      await page.reload();
-      // The saved layout can contain both groups in their previous order.
-      // Wait for the reordered layout to arrive through realtime catch-up.
-      await expect(page.locator(ROOM_GROUP_HEADERS)).toHaveText(['Projects', 'Main'], {
-        timeout: TIMEOUTS.SERVER_MUTATION_SYNC
+      await expect
+        .poll(async () => (await getAdminRoomLayoutViaAPI(page))?.groups[0].name)
+        .toBe('Projects');
+      await editor.openLayout();
+      await page.getByRole('button', { name: 'New link' }).click();
+      await page.locator('#sidebar-link-label').fill('Docs');
+      await page.locator('#sidebar-link-url').fill('example.org');
+      await editor.dialog.getByRole('button', { name: 'Create link' }).click();
+      const requests: string[] = [];
+      page.on('request', (req) => {
+        if (req.url().endsWith('/MoveSidebarItem')) requests.push(req.method());
       });
-      await expect(
-        page.locator('.room-list [data-room-group-sections] > [data-testid="pane-section"]')
-      ).toHaveCount(2);
+      await expect(handle('Docs')).toBeVisible();
+      await dragWithPointer(page, handle('Docs'), editor.roomRow('general'), 0.2);
+      const floating = page.locator('#dnd-action-dragged-el');
+      await expect(floating).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(floating.locator(':scope > div').first()).toHaveCSS('display', 'grid');
+      await expect(page.locator('ul > li[data-sort-id]').last()).toContainText('general');
+      await page.mouse.up();
+      await expect.poll(() => requests.length).toBe(1);
+      await expect(page.locator('ul[aria-busy=true]')).toHaveCount(0);
+      await page.reload();
+      await expect(page.locator('ul > li[data-sort-id]').last()).toContainText('general');
+      await withServerUser(browser!, serverURL, async ({ page: member }) => {
+        await navigateToSpace(member);
+        await expect(sidebarGroup(member, 'Lobby').locator('a.sidebar-item')).toHaveText([
+          /announcements/,
+          /Docs/,
+          /general/
+        ]);
+        await editor.menu('Docs');
+        await page.getByRole('menuitem', { name: 'Move to group…' }).click();
+        await expect(page.getByLabel('Destination group').locator('option:checked')).toHaveText(
+          'Select a group'
+        );
+        await page.locator('#destination-group').selectOption({ label: 'Projects' });
+        await editor.dialog.getByRole('button', { name: 'Move link' }).click();
+        await expect(sidebarGroup(member, 'Projects').getByText('Docs')).toBeVisible();
+        // The member can see Docs before the editor has finished sliding general
+        // into its place. Scrolling the moving row into view dismisses its menu.
+        await expect(editor.roomRow('Docs')).toHaveCount(0);
+        await expect
+          .poll(() => editor.roomRow('general').evaluate((row) => row.getAnimations().length))
+          .toBe(0);
+        await editor.menu('general');
+        await page.getByRole('menuitem', { name: 'Move to group…' }).click();
+        await page.locator('#destination-group').selectOption({ label: 'Projects' });
+        await editor.dialog.getByRole('button', { name: 'Move room' }).click();
+        await expect(sidebarGroup(member, 'Projects').getByText('general')).toBeVisible();
+      });
+    });
+
+    test('waits for queued moves before editing the same group again', async ({
+      page,
+      serverAdminRoomsPage: editor
+    }) => {
+      await loginAsAdminAndUsePrimaryServer(page);
+      await createRoomViaAPI(page, 'last');
+      await editor.returnToOverview();
+      await editor.openLayout();
+      const rows = page.locator('ul > li[data-sort-id]');
+      const tabs = page.getByRole('navigation', { name: 'Manage group' });
+      const move = async (direction: string) => {
+        await editor.menu('announcements');
+        await page.getByRole('menuitem', { name: direction }).click();
+      };
+      const hold = Promise.withResolvers<void>();
+      await page.route(
+        '**/MoveSidebarItem',
+        async (route) => {
+          await hold.promise;
+          await route.continue();
+        },
+        { times: 1 }
+      );
+      try {
+        await move('Move down');
+        await move('Move down');
+        await expect(rows.last()).toContainText('announcements');
+        await tabs.getByRole('link', { name: 'General', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Delete group' })).toBeVisible();
+        await tabs.getByRole('link', { name: 'Layout' }).click();
+        await expect(page.getByRole('status', { name: 'Loading rooms...' })).toBeVisible();
+        await expect(rows).toHaveCount(0);
+      } finally {
+        hold.resolve();
+      }
+      await expect(rows).toHaveText([/general/, /last/, /announcements/]);
+      await move('Move up');
+      await expect(page.getByRole('list', { name: 'Rooms and links' })).toHaveAttribute(
+        'aria-busy',
+        'false'
+      );
+      await page.reload();
+      await expect(rows).toHaveText([/general/, /announcements/, /last/]);
+    });
+
+    test('keeps long group titles on one line beside the tabs', async ({
+      page,
+      serverAdminRoomsPage: editor
+    }) => {
+      const name = 'A very long group name with many words and a very long last word';
+      await loginAsAdminAndUsePrimaryServer(page);
+      await editor.returnToOverview();
+      await editor.createGroup(name);
+      await editor.openLayout(name);
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 750 });
+        for (const tab of ['General', 'Layout']) {
+          await page
+            .getByRole('navigation', { name: 'Manage group' })
+            .getByRole('link', { name: tab, exact: true })
+            .click();
+          const title = page.getByRole('heading', { name, exact: true });
+          await expect(title).toBeVisible();
+          const line = await title.evaluate((el) => ({
+            height: el.clientHeight,
+            line: parseFloat(getComputedStyle(el).lineHeight)
+          }));
+          expect(line.height).toBeLessThanOrEqual(Math.ceil(line.line));
+        }
+      }
+    });
+
+    for (const touch of [false, true]) {
+      test.describe(touch ? 'touch drag' : 'mouse drag', () => {
+        test.use({ hasTouch: touch });
+        test('releases the floating row when another session deletes it mid-drag', async ({
+          page,
+          serverURL,
+          serverAdminRoomsPage: editor
+        }) => {
+          const errors: Error[] = [];
+          page.on('pageerror', (error) => errors.push(error));
+          const requests: string[] = [];
+          page.on('request', (req) => {
+            if (req.url().endsWith('/MoveSidebarItem')) requests.push(req.method());
+          });
+          await loginAsAdminAndUsePrimaryServer(page);
+          const groupId = await getDefaultRoomGroupIdViaConnect(page);
+          await withBootstrapAdminRequest(serverURL, async (admin) => {
+            const { sidebarLink } = await connectPost<{ sidebarLink: { id: string } }>(
+              admin,
+              'chatto.admin.v1.AdminRoomLayoutService/CreateSidebarLink',
+              { groupId, label: 'Temporary', url: '/docs' }
+            );
+            await editor.returnToOverview();
+            await editor.openLayout();
+            const handle = page.getByRole('button', { name: 'Reorder Temporary' });
+            const floating = page.locator('#dnd-action-dragged-el');
+            const session = touch ? await page.context().newCDPSession(page) : null;
+            if (session) {
+              await expect(handle).toBeVisible();
+              const box = (await handle.boundingBox())!;
+              const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+              await session.send('Input.dispatchTouchEvent', {
+                type: 'touchStart',
+                touchPoints: [point]
+              });
+              await session.send('Input.dispatchTouchEvent', {
+                type: 'touchMove',
+                touchPoints: [{ ...point, y: point.y - 32 }]
+              });
+            } else await dragWithPointer(page, handle, editor.roomRow('general'), 0.2);
+            await expect(floating).toBeVisible();
+            await createRoomViaConnect(admin, 'new-live', groupId);
+            await expect(page.getByRole('heading', { name: /Rooms and links.*4/ })).toBeVisible();
+            await expect(editor.roomRow('new-live')).toHaveCount(0);
+            await connectPost(admin, 'chatto.admin.v1.AdminRoomLayoutService/DeleteSidebarLink', {
+              linkId: sidebarLink.id
+            });
+            await expect(page.getByText('This item is no longer in the group.')).toBeVisible();
+            if (session) {
+              await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+              await session.detach();
+            } else await page.mouse.up();
+            await expect(floating).toHaveCount(0);
+            await expect(editor.roomRow('Temporary')).toHaveCount(0);
+            await expect(editor.roomRow('new-live')).toBeVisible();
+            expect(requests).toHaveLength(0);
+            // Wait for the displaced target to finish animating back into place.
+            await editor.roomRow('general').hover({ trial: true });
+            await dragWithPointer(
+              page,
+              page.getByRole('button', { name: 'Reorder new-live' }),
+              editor.roomRow('general'),
+              0.2
+            );
+            await expect(page.locator('ul > li[data-sort-id]').last()).toContainText('general');
+            await page.mouse.up();
+            await expect.poll(() => requests.length).toBe(1);
+            expect(errors).toEqual([]);
+          });
+        });
+      });
+    }
+    test.describe('delegated manager', () => {
+      test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+      test('manages an empty group on touch without server-wide management', async ({
+        page,
+        serverURL
+      }) => {
+        const member = await createAndLoginTestUser(page);
+        await withBootstrapAdminRequest(serverURL, async (admin) => {
+          const { group } = await connectPost<{ group: { id: string } }>(
+            admin,
+            'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
+            { name: 'Studio' }
+          );
+
+          const grant = (id: string, permission: string) =>
+            connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetUserPermission', {
+              userId: member.id,
+              permission,
+              decision: 'PERMISSION_DECISION_ALLOW',
+              scope: { kind: 'PERMISSION_SCOPE_KIND_GROUP', id }
+            });
+          const order = async (id: string) => {
+            const { groups } = await connectPost<{
+              groups: {
+                id: string;
+                items?: { room?: { name: string }; sidebarLink?: { label: string } }[];
+              }[];
+            }>(admin, 'chatto.admin.v1.AdminRoomLayoutService/ListRoomGroups', {});
+            return groups
+              .find((g) => g.id === id)
+              ?.items?.map((item) => item.room?.name ?? item.sidebarLink?.label);
+          };
+          const moved = () =>
+            page.waitForResponse((r) => r.url().endsWith('/MoveSidebarItem') && r.ok());
+          await grant(group.id, 'room.manage');
+          await page.goto(routes.serverRooms);
+          await page.getByRole('link', { name: 'Manage Studio' }).tap();
+          await page.getByRole('link', { name: 'Layout' }).tap();
+          const create = page.getByRole('button', { name: 'New room', exact: true });
+          await expect(page.getByRole('button', { name: 'New link' })).toBeVisible();
+          await expect(create).toHaveCount(0);
+          const layoutURL = page.url();
+          await connectPost(admin, 'chatto.api.v1.RoomService/CreateRoom', {
+            groupId: group.id,
+            name: 'invisible',
+            private: true
+          });
+          for (const name of ['First', 'Second']) {
+            await page.getByRole('button', { name: 'New link' }).tap();
+            await page.locator('#sidebar-link-label').fill(name);
+            await page.locator('#sidebar-link-url').fill('/docs');
+            await page.getByRole('button', { name: 'Create link' }).tap();
+          }
+          const rows = page.locator('ul > li[data-sort-id]');
+          const sheet = page.locator('[data-menu-presentation=sheet]');
+          await page.getByRole('button', { name: 'Actions for Second' }).tap();
+          await expect(sheet.getByText('Move to group…')).toHaveCount(0);
+          await Promise.all([moved(), sheet.getByText('Move up').tap()]);
+          await page.reload();
+          await expect(rows).toHaveText([/Second/, /First/]);
+          expect(await order(group.id)).toEqual(['invisible', 'Second', 'First']);
+
+          const { group: other } = await connectPost<{ group: { id: string } }>(
+            admin,
+            'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
+            { name: 'Other' }
+          );
+          await grant(group.id, 'room.create');
+          await grant(other.id, 'room.manage');
+          await page.reload();
+          await create.tap();
+          await page.getByLabel('Room name').fill('workshop');
+          await page.getByRole('button', { name: 'Create room', exact: true }).tap();
+          await page.getByRole('button', { name: 'Open room', exact: true }).tap();
+          await expect(page).not.toHaveURL(layoutURL);
+          await page.goto(layoutURL);
+          await page.getByRole('button', { name: 'Actions for workshop' }).tap();
+          await Promise.all([moved(), sheet.getByText('Move up').tap()]);
+          await page.reload();
+          await expect(rows).toHaveText([/Second/, /workshop/, /First/]);
+          expect(await order(group.id)).toEqual(['invisible', 'Second', 'workshop', 'First']);
+          await page.getByRole('button', { name: 'Actions for First' }).tap();
+          await sheet.getByText('Move to group…').tap();
+          await page.locator('#destination-group').selectOption({ label: 'Other' });
+          await Promise.all([moved(), page.getByRole('button', { name: 'Move link' }).tap()]);
+          await page.reload();
+          await expect(rows).toHaveText([/Second/, /workshop/]);
+          expect(await order(other.id)).toEqual(['First']);
+          await page.getByRole('button', { name: 'Actions for workshop' }).tap();
+          await sheet.getByText('Move to group…').tap();
+          await page.locator('#destination-group').selectOption({ label: 'Other' });
+          await Promise.all([moved(), page.getByRole('button', { name: 'Move room' }).tap()]);
+          await page.reload();
+          await expect(rows).toHaveText([/Second/]);
+          expect(await order(group.id)).toEqual(['invisible', 'Second']);
+          expect(await order(other.id)).toEqual(['First', 'workshop']);
+        });
+      });
     });
   });
-
   test.describe('Real-time Sync', () => {
     test('layout change propagates to other users in real-time', async ({
       page,
@@ -1049,7 +1155,12 @@ test.describe('Room Layout', () => {
       await serverAdminRoomsPage.goto(space.id);
 
       // Archive the room via UI (click Archive, confirm dialog)
+      await page.route('**/ArchiveRoom', (route) => route.abort(), { times: 1 });
       await serverAdminRoomsPage.archiveRoom('to-archive');
+      await expect(page.getByText(/Failed to archive room/)).toBeVisible();
+      const retry = serverAdminRoomsPage.dialog.getByRole('button', { name: 'Archive room' });
+      await expect(retry).toBeFocused();
+      await retry.click();
 
       // Room stays in its set (archive only flips the archived flag) but
       // its row now shows the Unarchive affordance instead of Archive.
@@ -1061,7 +1172,7 @@ test.describe('Room Layout', () => {
           expect(allRoomIds).toContain(roomId);
         }
         await expect(
-          serverAdminRoomsPage.roomRow('to-archive').getByTitle('Unarchive room')
+          serverAdminRoomsPage.roomRow('to-archive').getByRole('button', { name: 'Unarchive room' })
         ).toBeVisible();
       }).toPass({ timeout: TIMEOUTS.UI_STANDARD, intervals: [100, 250, 500, 1000] });
     });
@@ -1072,13 +1183,23 @@ test.describe('Room Layout', () => {
       const roomId = await createRoomViaAPI(page, 'was-archived');
       await joinRoomViaAPI(page, roomId);
 
-      // Archive via API first
+      // Restore two rooms in sequence to exercise both focus destinations.
       await archiveRoomViaAPI(page, roomId);
+      await archiveRoomViaAPI(page, await createRoomViaAPI(page, 'another-archive'));
 
       await serverAdminRoomsPage.goto(space.id);
 
-      // Unarchive the room via UI
-      await serverAdminRoomsPage.unarchiveRoom('was-archived');
+      await serverAdminRoomsPage.unarchiveRoom('another-archive');
+      const remaining = page.getByRole('button', { name: 'Unarchive room #was-archived' });
+      await expect(remaining).toBeFocused();
+      await page.route('**/UnarchiveRoom', (route) => route.abort(), { times: 1 });
+      await remaining.click();
+      await serverAdminRoomsPage.dialog.getByRole('button', { name: 'Unarchive room' }).click();
+      await expect(page.getByText(/Failed to unarchive room/)).toBeVisible();
+      const retry = serverAdminRoomsPage.dialog.getByRole('button', { name: 'Unarchive room' });
+      await expect(retry).toBeFocused();
+      await retry.click();
+      await expect(page.getByRole('button', { name: 'Reorder was-archived' })).toBeFocused();
 
       // Room should be unarchived via API
       await expect(async () => {
@@ -1275,9 +1396,8 @@ test.describe('Room Layout', () => {
 
       // With Unsorted gone, deletion of a non-empty set would orphan the
       // contents — so the Delete button is disabled until they're moved out.
-      const deleteBtn = serverAdminRoomsPage
-        .groupHeaderRow('Has Rooms')
-        .getByTitle('Move all items out of this group before deleting');
+      await serverAdminRoomsPage.menu('Has Rooms');
+      const deleteBtn = page.getByRole('menuitem', { name: 'Delete group' });
       await expect(deleteBtn).toBeVisible();
       await expect(deleteBtn).toBeDisabled();
     });

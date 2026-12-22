@@ -25,14 +25,14 @@
     "copy_room_id": "Ruimte-ID kopiëren",
     "copy_server_hostname": "Serverhostnaam kopiëren",
     "room_settings": "Ruimte-instellingen",
-    "add_to_group": "Toevoegen aan {group}",
     "group_settings": "Instellingen voor {group}",
     "server_actions": "Acties voor {server}",
     "room_actions": "Acties voor #{room}",
-    "open_group_settings": "Groepsinstellingen openen",
+    "open_group_settings": "Groep beheren",
     "open_room_settings": "Kamerinstellingen openen",
     "activity_now": "nu",
     "show_older_conversations": "Oudere tonen ({count})",
-    "show_fewer_conversations": "Minder tonen"
+    "show_fewer_conversations": "Minder tonen",
+    "manage_group": "{group} beheren"
   }
 }

@@ -26,7 +26,9 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
     element.setAttribute('data-privileged-mode-mount', 'original');
   });
   await expect(enable).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Group' })).not.toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).not.toBeVisible();
 
   await enable.click();
   const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
@@ -37,12 +39,16 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
 
   const disable = page.getByRole('button', { name: 'Disable privileged mode' });
   await expect(disable).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).toBeVisible();
   await expect(roomHeading).toHaveAttribute('data-privileged-mode-mount', 'original');
 
   await disable.click();
   await expect(enable).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Group' })).not.toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).not.toBeVisible();
   await expect(roomHeading).toHaveAttribute('data-privileged-mode-mount', 'original');
 
   await enable.click();
@@ -52,7 +58,9 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
     .getByRole('button', { name: 'Enable privileged mode' })
     .click();
   await expect(disable).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).toBeVisible();
 
   for (const eventType of ['PrivilegedModeActivatedEvent', 'PrivilegedModeDeactivatedEvent']) {
     const response = await connectPost<{ entries?: Array<{ eventType?: string }> }>(

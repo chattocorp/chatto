@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  let longNameVisible = $state(false);
   let dangerVisible = $state(false);
   let warningVisible = $state(false);
   let infoVisible = $state(false);
@@ -134,5 +135,18 @@
     onclose={() => (loadingVisible = false)}
   >
     Are you sure you want to leave <strong>Acme Inc.</strong>? You'll lose access to all rooms.
+  </ConfirmDialog>
+</Story>
+
+<Story name="Long group name" asChild>
+  <Button onclick={() => (longNameVisible = true)}>Delete group</Button>
+  <ConfirmDialog
+    bind:visible={longNameVisible}
+    title="Delete group"
+    actionLabel="Delete group"
+    onconfirm={() => (longNameVisible = false)}
+    onclose={() => (longNameVisible = false)}
+  >
+    Delete the group “{'W'.repeat(80)}”?
   </ConfirmDialog>
 </Story>

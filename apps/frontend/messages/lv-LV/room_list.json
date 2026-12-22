@@ -25,14 +25,14 @@
     "copy_room_id": "Kopēt telpas ID",
     "copy_server_hostname": "Kopēt servera resursdatora nosaukumu",
     "room_settings": "Telpas iestatījumi",
-    "add_to_group": "Pievienot grupai {group}",
     "group_settings": "Iestatījumi {group}",
     "server_actions": "Darbības {server}",
     "room_actions": "Darbības ar #{room}",
-    "open_group_settings": "Atveriet grupas iestatījumus",
+    "open_group_settings": "Pārvaldīt grupu",
     "open_room_settings": "Atveriet istabas iestatījumus",
     "activity_now": "tagad",
     "show_older_conversations": "Rādīt vecākas ({count})",
-    "show_fewer_conversations": "Rādīt mazāk"
+    "show_fewer_conversations": "Rādīt mazāk",
+    "manage_group": "Pārvaldīt grupu {group}"
   }
 }

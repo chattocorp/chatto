@@ -1,5 +1,7 @@
 <!-- @component Shared room-group frame and data lifecycle for its routed sections. -->
 <script lang="ts">
+  import { roomGroupLayout } from './roomGroupLayout.svelte';
+  import { goto } from '$app/navigation';
   import type { Snippet } from 'svelte';
   import { provideRoomGroupManagement } from './roomGroupManagementContext';
   import { errorMessage } from '$lib/utils/errorMessage';
@@ -39,7 +41,11 @@
   const groupId = $derived(page.params.groupId!);
   const activeServerId = serverScope.serverId;
   const serverSegment = $derived(serverIdToSegment(activeServerId));
-  const backHref = $derived(resolve('/chat/[serverId]/manage/rooms', { serverId: serverSegment }));
+  const backHref = $derived(
+    !serverScope.store.permissions.canManageRooms
+      ? resolve('/chat/[serverId]/rooms', { serverId: serverSegment })
+      : resolve('/chat/[serverId]/manage/rooms', { serverId: serverSegment })
+  );
 
   const session = createSessionGuard(serverScope);
   /** Increases when the group snapshot changes, so an older save does not overwrite it. */
@@ -103,7 +109,8 @@
         formRevision += 1;
       }
       invalidateAdminRoomLayoutQueries(variables, undefined, variables.groupId);
-      void serverUi(serverScope.store).adminRoomLayout.refresh();
+      if (serverScope.store.permissions.canManageRooms)
+        void serverUi(serverScope.store).adminRoomLayout.refresh();
       toast.success(m('admin.rooms_admin.group_renamed'));
     },
     onError: (error, variables) => {
@@ -145,7 +152,33 @@
     updateGroupMutation.isPending && isCurrentGroup(updateGroupMutation.variables)
   );
 
+  const isPermissionsSection = $derived(
+    page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]/permissions'
+  );
+  const layout = roomGroupLayout(
+    serverScope,
+    () => groupId,
+    () => canManageGroup && !isPermissionsSection
+  );
+  const permissionsOnly = $derived(
+    group && canManagePermissions && !canManageGroup && !isPermissionsSection
+  );
+  // reactive-escape-hatch: redirect an open editor when the viewer only has permission access.
+  $effect(() => {
+    if (!permissionsOnly) return;
+    void goto(
+      resolve('/chat/[serverId]/manage/room-groups/[groupId]/permissions', {
+        serverId: serverSegment,
+        groupId
+      }),
+      { replaceState: true }
+    );
+  });
   provideRoomGroupManagement({
+    layout,
+    get backHref() {
+      return backHref;
+    },
     get groupId() {
       return groupId;
     },
@@ -163,9 +196,6 @@
     },
     saveGeneralSettings
   });
-  const isPermissionsSection = $derived(
-    page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]/permissions'
-  );
   const sectionTabs = $derived.by<TabNavItem[]>(() => {
     if (!group) return [];
     const params = { serverId: serverSegment, groupId };
@@ -175,7 +205,14 @@
         href: resolve('/chat/[serverId]/manage/room-groups/[groupId]', params),
         label: m('admin.rooms_admin.tabs.general'),
         icon: 'icon-[uil--sliders-v-alt]',
-        current: !isPermissionsSection
+        current: page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]'
+      });
+    if (canManageGroup)
+      items.push({
+        href: resolve('/chat/[serverId]/manage/room-groups/[groupId]/layout', params),
+        label: m('admin.layout.tab'),
+        icon: 'icon-[uil--list-ul]',
+        current: page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]/layout'
       });
     items.push({
       href: resolve('/chat/[serverId]/manage/room-groups/[groupId]/permissions', params),
@@ -187,8 +224,8 @@
   });
   const pageTitle = $derived(
     group
-      ? `${group.name} · ${m('admin.rooms_admin.rename_group')}`
-      : m('admin.rooms_admin.rename_group')
+      ? `${group.name} · ${m('room_list.open_group_settings')}`
+      : m('room_list.open_group_settings')
   );
 </script>
 
@@ -212,19 +249,19 @@
 {:else}
   <div class="pane-page">
     <PaneHeader
-      title={group?.name ?? m('admin.rooms_admin.rename_group')}
-      subtitle={m('admin.rooms_admin.rename_group')}
+      title={group?.name ?? m('room_list.open_group_settings')}
+      subtitle={m('room_list.open_group_settings')}
       {backHref}
       backLabel={m('admin.rooms_admin.back_to_rooms')}
     >
       {#snippet tabs()}
-        <TabNav label={m('admin.rooms_admin.rename_group')} items={sectionTabs} />
+        <TabNav label={m('room_list.open_group_settings')} items={sectionTabs} />
       {/snippet}
     </PaneHeader>
     <PaneContent fillHeight={isPermissionsSection}>
       <div class={['flex flex-col gap-6', isPermissionsSection && 'min-h-0 flex-1']}>
-        {#if group}
-          {@render children()}
+        {#if group && !permissionsOnly}
+          {#key groupId}{@render children()}{/key}
         {:else}
           <LoadingDots class="h-40 w-full" />
         {/if}

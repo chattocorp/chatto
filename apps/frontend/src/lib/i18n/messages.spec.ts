@@ -18,7 +18,7 @@ describe('regional English messages', () => {
     await selectLocale('en-GB');
 
     expect(m('voice.screen_share_blocked')).toBe('Screen sharing was cancelled or blocked.');
-    expect(m('admin.rooms_admin.subtitle')).toContain('organise');
+    expect(m('admin.rooms_admin.empty_groups_body')).toContain('organising');
     expect(m('settings.profile.status.template.vacation')).toBe('Holiday');
   });
 
@@ -26,7 +26,7 @@ describe('regional English messages', () => {
     await selectLocale('en-US');
 
     expect(m('voice.screen_share_blocked')).toBe('Screen sharing was canceled or blocked.');
-    expect(m('admin.rooms_admin.subtitle')).toContain('organize');
+    expect(m('admin.rooms_admin.empty_groups_body')).toContain('organizing');
     expect(m('settings.profile.status.template.vacation')).toBe('Vacation');
     expect(m('common.cancel')).toBe('Cancel');
   });

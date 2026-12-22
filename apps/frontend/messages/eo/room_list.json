@@ -25,14 +25,14 @@
     "copy_room_id": "Kopii identigilon de ĉambro",
     "copy_server_hostname": "Kopii la gastigantonomon de la servilo",
     "room_settings": "Agordoj de ĉambro",
-    "add_to_group": "Aldoni al {group}",
     "group_settings": "Agordoj por {group}",
     "server_actions": "Agoj por {server}",
     "room_actions": "Agoj por #{room}",
-    "open_group_settings": "Malfermi agordojn de grupo",
+    "open_group_settings": "Administri grupon",
     "open_room_settings": "Malfermi agordojn de ĉambro",
     "activity_now": "nun",
     "show_older_conversations": "Montri pli malnovajn ({count})",
-    "show_fewer_conversations": "Montri malpli"
+    "show_fewer_conversations": "Montri malpli",
+    "manage_group": "Administri {group}"
   }
 }

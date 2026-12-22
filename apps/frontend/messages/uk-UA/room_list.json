@@ -25,14 +25,14 @@
     "copy_room_id": "Копіювати ID кімнати",
     "copy_server_hostname": "Копіювати ім’я хоста сервера",
     "room_settings": "Налаштування кімнати",
-    "add_to_group": "Додати до {group}",
     "group_settings": "Налаштування для {group}",
     "server_actions": "Дії для {server}",
     "room_actions": "Дії для #{room}",
-    "open_group_settings": "Відкрити налаштування групи",
+    "open_group_settings": "Керувати групою",
     "open_room_settings": "Відкрити налаштування кімнати",
     "activity_now": "зараз",
     "show_older_conversations": "Показати старі ({count})",
-    "show_fewer_conversations": "Показати менше"
+    "show_fewer_conversations": "Показати менше",
+    "manage_group": "Керувати групою {group}"
   }
 }

@@ -25,14 +25,14 @@
     "copy_room_id": "Copia ID stanza",
     "copy_server_hostname": "Copia nome host del server",
     "room_settings": "Impostazioni della stanza",
-    "add_to_group": "Aggiungi a {group}",
     "group_settings": "Impostazioni per {group}",
     "server_actions": "Azioni per {server}",
     "room_actions": "Azioni per #{room}",
-    "open_group_settings": "Apri impostazioni del gruppo",
+    "open_group_settings": "Gestisci gruppo",
     "open_room_settings": "Apri impostazioni della stanza",
     "activity_now": "ora",
     "show_older_conversations": "Mostra meno recenti ({count})",
-    "show_fewer_conversations": "Mostra meno"
+    "show_fewer_conversations": "Mostra meno",
+    "manage_group": "Gestisci {group}"
   }
 }

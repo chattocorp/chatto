@@ -1,3 +1,4 @@
+import { ServerAdminRoomsPage } from './pages/ServerAdminRoomsPage';
 import { roomHeaderAction } from './pages/RoomPage';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { createAndLoginTestUser, loginAsAdmin, openServer } from './fixtures/testUser';
@@ -225,9 +226,9 @@ test.describe('Message Threading', () => {
     try {
       await loginAsAdmin(adminPage);
       await openServer(adminPage);
-      await adminPage.goto(routes.serverAdminRooms);
-      const generalRow = adminPage.locator('.cursor-grab', { hasText: 'general' });
-      await generalRow.getByTitle('Edit room').click();
+      const editor = new ServerAdminRoomsPage(adminPage);
+      await editor.returnToOverview();
+      await editor.clickEdit('general');
 
       const threadingModes = adminPage.getByRole('radiogroup', { name: 'Threading Mode' });
       const setThreadingMode = async (mode: 'Encouraged' | 'Required' | 'Disabled') => {

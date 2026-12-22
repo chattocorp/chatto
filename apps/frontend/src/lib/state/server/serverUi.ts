@@ -125,10 +125,7 @@ export class ServerUi {
     );
     this.#searchAPI = connection.getAPI(createMessageSearchAPI);
     this.messageSearch = new MessageSearchStore(this.#searchAPI, () => store.isAuthenticated);
-    this.adminRoomLayout = new AdminRoomLayoutStore(
-      connection.getAPI(createAdminRoomLayoutAPI),
-      connection.getAPI(createRoomCommandAPI)
-    );
+    this.adminRoomLayout = new AdminRoomLayoutStore(connection.getAPI(createAdminRoomLayoutAPI));
 
     store.onReset(({ privacy, retainView }) => {
       if (privacy) this.draftReplies.clear();
@@ -168,7 +165,8 @@ export class ServerUi {
     store.onPermissionsChanged(() => {
       // Search holds plaintext outside the projection: fence it at once.
       this.#forEachSearch((search) => search.refreshPermissions());
-      if (this.#adminRoomLayoutActive) return this.adminRoomLayout.refreshPermissions();
+      if (this.#adminRoomLayoutActive && store.permissions.canManageRooms)
+        return this.adminRoomLayout.refreshPermissions();
       this.adminRoomLayout.resetProjectionState();
     });
     store.onUpdate((update) => {

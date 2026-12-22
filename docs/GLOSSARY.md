@@ -28,7 +28,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Room invitation** — A request for an existing human server member to join a channel room in a room group. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. All current room members can see pending invitees and their invitation expiry. Only the sender and recipient can read the invitation. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
 
-**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group, with search, **Join**, **Join all** and a **New room** action where the viewer has `room.create`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
+**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group, with search, **Join**, **Join all**, a **New room** action where the viewer has `room.create` and a **Manage group** button where the viewer has `room.manage`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Room View** — The main central area showing the current room: message list plus the composer at the bottom. Not "the chat area" — _Room View_ is the canonical name.
 
@@ -133,7 +133,7 @@ another address does not change the selection. See
 
 **Room suspension** — A block on rejoining a channel room after a moderator removes the user. It ends at a set time or when a moderator lifts it; an indefinite suspension has no set end time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Room Group** — Named collection of rooms within a server, with its own per-group permission overrides. See [ADR-031](adr/ADR-031-room-group-centric-acl.md) and [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
+**Room Group** — Named collection of rooms within a server, with its own per-group permission overrides. Managers arrange its rooms and sidebar links on the **Layout** tab of the group settings. See [ADR-031](adr/ADR-031-room-group-centric-acl.md) and [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Sidebar Link** — Operator-managed link shown in the Server Sidebar inside a Room Group, ordered alongside rooms and stored as a durable group aggregate fact. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 

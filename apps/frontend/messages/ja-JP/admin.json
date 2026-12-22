@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "部屋",
-      "subtitle": "ルームの作成、編集、整理、アーカイブ",
+      "subtitle": "ルームグループの並べ替え、作成、削除",
       "group_permissions_subtitle": "グループごとのロール権限の付与と拒否",
       "room_permissions_subtitle": "ルームごとの上書き権限 (ルームのグループの上に階層化)",
       "back_to_rooms": "部屋に戻る",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "これらの設定はこのルームでのみ適用されます。同じロールまたはユーザーについて、ルームグループとサーバーの設定に代わります。ここで一部のロールだけに操作を許可するには、everyone に拒否を、それらのロールに許可を設定します。",
       "loading": "ルームを読み込み中...",
       "empty_groups": "ルームグループはまだありません",
-      "empty_groups_body": "セットを作成してルームの整理を始めます。",
-      "drag_hint": "グループ間でルームをドラッグして整理します。グループヘッダーをドラッグしてグループを並べ替えます。アーカイブされたルームはセット内に残りますが、メンバーには表示されません。",
-      "rename_group_action": "グループ名の変更",
-      "delete_group_blocked": "削除する前に、すべてのアイテムをこのグループから移動してください",
+      "empty_groups_body": "グループを作成してルームを整理しましょう。",
       "universal_room": "ユニバーサルルーム",
       "universal": "ユニバーサル",
       "archived": "アーカイブ済み",
-      "drop_rooms": "ここに部屋をドロップします",
       "edit_room_action": "編集室",
       "room_description_placeholder": "このルームの説明 (オプション)",
       "slow_mode": "低速モード",
@@ -218,12 +214,10 @@
       "threading_mode_disabled_description": "スレッドは利用できません。",
       "room_name_empty": "ルーム名を空にすることはできません",
       "room_name_trim": "ルーム名の先頭または末尾に空白を含めることはできません",
-      "rename_group": "グループ名の変更",
       "unarchive_room": "ルームのアーカイブを解除",
+      "unarchive_named": "ルーム「{room}」のアーカイブを解除",
       "unarchive_room_prompt": "{room} を解凍してもよろしいですか?会員は再びアクセスできるようになります。",
       "group_renamed": "グループの名前が変更されました",
-      "item_moved_one": "アイテムが移動されました",
-      "item_moved_many": "{count} アイテムが移動されました",
       "room_updated": "ルームを更新しました",
       "room_unarchived": "ルームのアーカイブが解除されました",
       "rename_group_failed": "グループ名の変更に失敗しました: {error}",
@@ -607,6 +601,43 @@
       "detail_subtitle": "このジョブの状態、試行回数、最後の失敗理由です。",
       "not_found": "このジョブはもう存在しません。",
       "all": "すべて"
+    },
+    "layout": {
+      "tab": "レイアウト",
+      "items": "ルームとリンク",
+      "hint": "サイドバーにこの順序で表示されます。変更はすぐに保存されます。",
+      "empty": "このグループにはまだルームもリンクもありません。",
+      "link": "リンク",
+      "to_group": "グループに移動…",
+      "move": "{name} を移動",
+      "destination": "移動先のグループ",
+      "select_group": "グループを選択",
+      "room_warning": "ルームはグループの末尾に移動します。新しいグループの権限が適用されるため、別の人がルームを表示したり参加したりできるようになる場合があります。",
+      "link_warning": "リンクはグループの末尾に移動します。",
+      "move_room": "ルームを移動",
+      "move_link": "リンクを移動",
+      "moved": "{group} に移動しました。",
+      "reorder": "{name} の順序を変更",
+      "pickup": "{name} を選択しました。全 {count} 件中 {position} 番目です。矢印キーで移動、スペースキーで確定、Esc キーでキャンセルします。",
+      "position": "{name}、全 {count} 件中 {position} 番目です。",
+      "cancelled": "移動をキャンセルしました。",
+      "gone": "この項目はグループにありません。",
+      "archive_error": "アーカイブ済みのルームを読み込めませんでした。",
+      "delete_hint": "ルームもリンクもないグループのみ削除できます。",
+      "blocked": "グループにルームまたはリンクが残っています。表示されない項目がある場合があります。",
+      "groups": "ルームグループ",
+      "groups_hint": "グループを開いてルームとリンクを並べ替えます。変更はすぐに保存されます。",
+      "empty_group": "空",
+      "actions": "{name}のアクション",
+      "rooms_count": {
+        "other": "ルーム {count} 件"
+      },
+      "links_count": {
+        "other": "リンク {count} 件"
+      },
+      "archived_count": {
+        "other": "アーカイブ済み {count} 件"
+      }
     }
   }
 }

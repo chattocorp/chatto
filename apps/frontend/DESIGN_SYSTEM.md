@@ -145,6 +145,44 @@ a side stripe or cast shadow for navigation selection.
 The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 `rounded-xl` radius. This keeps the frame and artwork corners concentric.
 
+### Sortable rows
+
+Use `SortableRow` when users change the order of a list, for example the rooms
+and links of a room group or the groups of a server. Put it in
+`Panel noPadding`. The component renders the complete list. Do not use it for a
+list with a fixed order that only navigates. Without `move`, it shows the same
+rows without handles, for example for archived rooms.
+
+- The drag handle has its own column and is always visible. A drag starts only
+  on the handle, so a swipe elsewhere scrolls the page.
+- Each row menu has **Move up** and **Move down**. Add other commands with the
+  `commands` snippet. Rows do not move between lists by drag. Use a menu
+  command and a dialog.
+- On the handle, Space or Enter picks up the row and the up and down arrows move
+  it. Space or Enter drops the row and Escape cancels.
+- Only an explicit drop saves. For the keyboard, this is Space or Enter. Arrow
+  steps change the local order only. Escape, a pointer press during a keyboard
+  drag, the removal of the row, or the removal of the list during a drag must
+  not save.
+- Accepted drops continue to save after the list is removed, for example after
+  navigation in the same server. Supply `canSave` to check the original server
+  scope and permission before each request. When it returns `false`, for example
+  after a change to a different server, the component drops the moves that wait.
+  Bind `move` and `canSave` to the original list, not to the current route.
+- If the user can open the same list again while drops still save, supply
+  `onqueue`. It receives one promise for each queue. The promise also covers
+  drops that the user adds before the queue is empty. Keep it outside the page
+  and show `LoadingDots` in place of the reopened list until it resolves. Do not
+  block the list that started the queue.
+- `move` receives the item and the next visible row, or no row at the end. Save
+  a relative move, so rows that the viewer cannot see keep their place. Resolve
+  it after the server order is current. Reject it after a failure: the
+  component then drops the moves that wait.
+- The component announces each move and keeps focus on the moved row. Supply
+  `fallback` to focus a control outside the list when no row remains. Call
+  `focusHandle(id)` to focus a row that returns to the list, for example after
+  **Unarchive**.
+
 ## Choosing A Primitive
 
 | Need                                        | Use                                                                             | Avoid                                                        |
@@ -156,6 +194,7 @@ The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 | Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
 | Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
 | Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
+| List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation          |
 | Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
 | Modal form                                  | `FormDialog`                                                                    | A dialog containing an unrelated hand-rolled form footer     |
 | Confirmation                                | `ConfirmDialog`                                                                 | A custom destructive modal                                   |
@@ -980,8 +1019,8 @@ level.
 clipped `panel-inset` work plane with `px-1 pb-1`; omitting top padding prevents
 the frame gap from visually adding to the title band's bottom padding. Untitled
 edge-to-edge panels use the same rule so the gap does not add to a table header's
-top padding. Untitled padded panels retain `p-1`. Custom shells such as draggable
-room groups must compose the same structure instead of approximating it.
+top padding. Untitled padded panels retain `p-1`. Custom shells
+must compose the same structure instead of approximating it.
 `DataTable` owns only its scrollable table viewport and keeps a radius when used
 standalone or inside padded content. Inside `Panel noPadding`, the panel owns the
 single outer radius and clipping boundary: the table viewport becomes square so
@@ -1132,6 +1171,11 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
   actions. Disable Save until the form has valid changes; disable Discard when
   it has no edits. Disable that form during a save, keep drafts after a failed
   save, and warn before leaving with unsaved changes.
+- Exception: list order and structure save immediately. This includes the order,
+  moves, creation, archiving and deletion of items in a list, such as the rooms
+  and links of a room group. Say on the page that changes save immediately.
+  Show the new order at once, and restore the server's order after a failure.
+  Do not put these actions in one panel with unsaved form fields.
 - Room General settings use this pattern. Migrate other administrative settings
   as separate changes; existing immediate-save forms are not the target pattern.
 - Treat each settings panel as one action scope. Its recommended committing
@@ -1547,7 +1591,6 @@ to the standard primitives unless their purpose changes.
 | Attachment actions                  | `attachment-action-button` pairs with a `btn-*` tone by design.                                                                                                           |
 | Physical coordinates                | `FloatingPopover`, `SegmentedControl`, `ZoomableImage`, `TopOverlayNotice`, centred overlays, media controls, and the app-header title-bar insets use physical positions. |
 | Custom native dialogs               | `QuickSwitcher` owns a native `<dialog>` for the command palette.                                                                                                         |
-| Draggable room groups               | `AdminRoomLayoutEditor` assembles `panel-shell` directly, as described in the panel rules above.                                                                          |
 | First-run setup                     | `setup/+page.svelte` uses a pane page instead of `AuthLayout` because it runs inside the client shell.                                                                    |
 
 ## Automated Guardrails

@@ -2,7 +2,7 @@ import { roomHeaderAction } from './pages/RoomPage';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './setup';
-import { connectPost } from './fixtures/connectHelpers';
+import { connectPost, getDefaultRoomGroupIdViaConnect } from './fixtures/connectHelpers';
 import { createAndLoginTestUser, loginAsAdmin, verifyAdminEmail } from './fixtures/testUser';
 import * as routes from './routes';
 
@@ -385,7 +385,13 @@ test.describe('Route accessibility', () => {
       ['system projections', `${routes.serverAdminSystem}/projections`],
       ['system workers', `${routes.serverAdminSystem}/workers`],
       ['system livekit', `${routes.serverAdminSystem}/livekit`],
-      ['room layout editor', routes.serverAdminRooms],
+      ['room groups', routes.serverAdminRooms],
+      [
+        'room layout editor',
+        routes.serverAdmin(
+          'room-groups/' + (await getDefaultRoomGroupIdViaConnect(page)) + '/layout'
+        )
+      ],
       ['room management', `${routes.serverAdminRooms}/${roomId}`],
       ['room members', `${routes.serverAdminRooms}/${roomId}/members`],
       ['room permissions', `${routes.serverAdminRooms}/${roomId}/permissions`]

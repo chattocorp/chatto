@@ -4,7 +4,7 @@ type: feature
 
 The sidebar now has a **Rooms** entry below **Overview**. It opens the room directory, where you can find and join rooms. Each room group is a panel with a row for each room. A row shows the room's description, its member count ("Everyone" for universal rooms) and whether you joined it. If you can create rooms in a room group, its panel has a **New room** button, also when the group is not in your sidebar. The **New room** button above the room list opens the dialog directly when you can create rooms in one group. Otherwise, it shows a menu of those groups. Text that you search for becomes the proposed room name when it is a valid room name.
 
-**New room** now names its room group. Enter the room name, choose who can join (public or private) and choose **Chat room** or **Voice room**. After you create the room, you can invite people before it opens. If a room group in the sidebar offers only **New room**, its **+** opens the dialog directly.
+**New room** now names its room group. Enter the room name, choose who can join (public or private) and choose **Chat room** or **Voice room**. After you create the room, you can invite people before it opens. The **+** of a room group in the sidebar opens the dialog directly.
 
 If you can start direct messages, select **New conversation** in Direct Messages to start a private group conversation. The people you select join immediately. If you cannot add someone, retry in the same conversation. In a one-to-one direct message, choose **Add people** to start a separate group conversation. Your direct messages stay private.
 

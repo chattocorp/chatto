@@ -172,14 +172,20 @@ describe('translated message catalogs', () => {
     }
   });
 
-  it('defines every cardinal category for room directory member counts', () => {
+  it('defines every cardinal category for directory and group layout counts', () => {
     for (const locale of selectableLocales.filter((locale) => !sparseLocales.has(locale))) {
       const catalog = JSON.parse(readFileSync(join(messagesRoot, locale, 'room.json'), 'utf8'));
-      const forms = catalog.room.join.member_count;
+      const admin = JSON.parse(readFileSync(join(messagesRoot, locale, 'admin.json'), 'utf8'));
+      const layout = admin.admin.layout;
+      const keys = {
+        'room.join.member_count': catalog.room.join.member_count,
+        'admin.layout.rooms_count': layout.rooms_count,
+        'admin.layout.links_count': layout.links_count,
+        'admin.layout.archived_count': layout.archived_count
+      };
       for (const category of new Intl.PluralRules(locale).resolvedOptions().pluralCategories) {
-        expect(forms[category], `${locale}.room.join.member_count.${category}`).toBeTypeOf(
-          'string'
-        );
+        for (const [key, forms] of Object.entries(keys))
+          expect(forms[category], `${locale}.${key}.${category}`).toBeTypeOf('string');
       }
     }
   });

@@ -199,7 +199,7 @@
         <hr class="border-border" />
 
         <!-- Room List - always visible to server members (shows rooms user has joined) -->
-        <RoomList canReorderGroups={activeStore.permissions.canManageRooms} />
+        <RoomList />
       </ScrollFader>
     {/if}
   {/if}

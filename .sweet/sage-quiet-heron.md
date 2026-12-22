@@ -2,4 +2,8 @@
 type: feature
 ---
 
-The sidebar now shows a room group when you have joined one of its rooms, have an invitation to one, are viewing one, when the group has a sidebar link, or when you manage the group. Find rooms in other groups in the room directory: select **Rooms** in the sidebar.
+The sidebar now shows a room group when you have joined one of its rooms, have an invitation to one, are viewing one, or when the group has a sidebar link. Managers see the same groups as members. Find rooms in other groups in the room directory: select **Rooms** in the sidebar.
+
+If you manage a room group, arrange its rooms and links on the new **Layout** tab of the group settings. The sidebar no longer has layout tools. To open the settings, right-click or long-press the group in the sidebar and select **Manage group**, or use the settings button of the group in the room directory. The tab also works on touch devices and for managers of a single group. There you can also create rooms and links, move them to other groups that you manage, and unarchive rooms. Changes save immediately.
+
+**Server Admin → Rooms** now lists the room groups. Create, order and delete groups there, and open a group to arrange its rooms. You can also delete an empty group in the **General** tab of its settings.

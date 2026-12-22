@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Chambres",
-      "subtitle": "Créer, modifier, organiser et archiver des salles",
+      "subtitle": "Organiser, créer et supprimer des groupes de salles",
       "group_permissions_subtitle": "Octroi et refus d'autorisations de rôle par groupe",
       "room_permissions_subtitle": "Autorisations de remplacement par salle (superposées au groupe de la salle)",
       "back_to_rooms": "Retour aux chambres",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Ces paramètres s’appliquent uniquement dans cette salle. Ils remplacent les paramètres du groupe de salles et du serveur pour le même rôle ou le même utilisateur. Pour que seuls certains rôles puissent faire une action ici, définissez Refuser pour everyone et Autoriser pour ces rôles.",
       "loading": "Chargement des salles...",
       "empty_groups": "Aucun groupe de salles pour l'instant",
-      "empty_groups_body": "Créer un ensemble pour commencer à organiser les salles.",
-      "drag_hint": "Faites glisser les salles entre les groupes pour les organiser. Faites glisser les en-têtes de groupe pour réorganiser les groupes. Les salles archivées restent dans leur ensemble, mais sont cachées aux membres.",
-      "rename_group_action": "Renommer le groupe",
-      "delete_group_blocked": "Déplacez tous les éléments de ce groupe avant de les supprimer",
+      "empty_groups_body": "Créez un groupe pour commencer à organiser les salles.",
       "universal_room": "Salle universelle",
       "universal": "Universel",
       "archived": "Archivé",
-      "drop_rooms": "Déposez des salles ici",
       "edit_room_action": "Modifier la salle",
       "room_description_placeholder": "Description facultative pour cette salle",
       "slow_mode": "Mode lent",
@@ -218,12 +214,10 @@
       "threading_mode_disabled_description": "Les fils ne sont pas disponibles.",
       "room_name_empty": "Le nom de la salle ne peut pas être vide",
       "room_name_trim": "Le nom de la salle ne peut pas avoir d'espaces de début ou de fin.",
-      "rename_group": "Renommer le groupe",
       "unarchive_room": "Désarchiver la salle",
+      "unarchive_named": "Désarchiver la salle {room}",
       "unarchive_room_prompt": "Êtes-vous certain de vouloir désarchiver {room} ? Les membres pourront de nouveau y accéder.",
       "group_renamed": "Groupe renommé",
-      "item_moved_one": "Élément déplacé",
-      "item_moved_many": "Éléments {count} déplacés",
       "room_updated": "Salle mise à jour",
       "room_unarchived": "Salle désarchivée",
       "rename_group_failed": "Échec du changement de nom du groupe : {error}",
@@ -619,6 +613,49 @@
       "detail_subtitle": "État, tentatives et dernière cause d’échec de cette tâche.",
       "not_found": "Cette tâche n’existe plus.",
       "all": "Toutes"
+    },
+    "layout": {
+      "tab": "Disposition",
+      "items": "Salles et liens",
+      "hint": "Cet ordre s’applique à la barre latérale. Les modifications sont enregistrées immédiatement.",
+      "empty": "Aucune salle ni lien dans ce groupe pour le moment.",
+      "link": "Lien",
+      "to_group": "Déplacer vers un groupe…",
+      "move": "Déplacer {name}",
+      "destination": "Groupe de destination",
+      "select_group": "Sélectionnez un groupe",
+      "room_warning": "La salle sera placée à la fin du groupe. Les permissions du nouveau groupe s’appliqueront. D’autres personnes pourront donc voir ou rejoindre la salle.",
+      "link_warning": "Le lien sera placé à la fin du groupe.",
+      "move_room": "Déplacer la salle",
+      "move_link": "Déplacer le lien",
+      "moved": "Déplacement vers {group} effectué.",
+      "reorder": "Réorganiser {name}",
+      "pickup": "{name} sélectionné. Position {position} sur {count}. Flèches pour déplacer, espace pour déposer, Échap pour annuler.",
+      "position": "{name}, position {position} sur {count}.",
+      "cancelled": "Déplacement annulé.",
+      "gone": "Cet élément ne fait plus partie du groupe.",
+      "archive_error": "Impossible de charger les salles archivées.",
+      "delete_hint": "Vous pouvez supprimer uniquement un groupe sans salles ni liens.",
+      "blocked": "Ce groupe contient encore des salles ou des liens, dont certains ne sont peut-être pas visibles pour vous.",
+      "groups": "Groupes de salles",
+      "groups_hint": "Ouvrez un groupe pour organiser ses salles et liens. Les modifications sont enregistrées immédiatement.",
+      "empty_group": "Vide",
+      "actions": "Actions pour {name}",
+      "rooms_count": {
+        "one": "{count} salle",
+        "many": "{count} salles",
+        "other": "{count} salles"
+      },
+      "links_count": {
+        "one": "{count} lien",
+        "many": "{count} liens",
+        "other": "{count} liens"
+      },
+      "archived_count": {
+        "one": "{count} archivée",
+        "many": "{count} archivées",
+        "other": "{count} archivées"
+      }
     }
   }
 }
