@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: 2026-present Chatto contributors
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package assets
+
+import (
+	"bytes"
+	"errors"
+	"image"
+	"image/color"
+	"image/gif"
+	"image/png"
+	"math/rand/v2"
+	"slices"
+	"testing"
+
+	"github.com/HugoSmits86/nativewebp"
+)
+
+func renderTestEmoji(t *testing.T, data []byte, crop *image.Rectangle) *TransformResult {
+	t.Helper()
+	src, err := PrepareTransform(data, &TransformOptions{Emoji: &EmojiOptions{Crop: crop}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := src.Transform(MaxEmojiDim, MaxEmojiDim, FitContain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestEmojiStaticFit(t *testing.T) {
+	var webp bytes.Buffer
+	if err := nativewebp.Encode(&webp, image.NewNRGBA(image.Rect(0, 0, 9, 7)), nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		data []byte
+		side int
+	}{
+		{"small PNG", createTestImage(12, 6), 12},
+		{"thin PNG", createTestImage(1, 2048), 128},
+		{"oriented JPEG", testJPEGWithOrientation6, 70},
+		{"WebP", webp.Bytes(), 9},
+		{"single frame GIF", createStaticGIF(10, 6), 10},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := renderTestEmoji(t, tc.data, nil)
+			if out.ContentType != "image/png" || out.StillPNG != nil {
+				t.Fatalf("unexpected output %q or extra still", out.ContentType)
+			}
+			img, err := png.Decode(bytes.NewReader(out.Data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if img.Bounds() != image.Rect(0, 0, tc.side, tc.side) {
+				t.Fatal(img.Bounds())
+			}
+			if _, _, _, a := img.At(0, 0).RGBA(); a != 0 {
+				t.Fatal("expected transparent padding")
+			}
+			if tc.name == "thin PNG" {
+				if _, _, _, a := img.At(63, 64).RGBA(); a == 0 {
+					t.Fatal("thin image disappeared")
+				}
+			}
+		})
+	}
+}
+
+func TestEmojiCropAndAnimation(t *testing.T) {
+	data := createAnimatedGIFWithSubFrames(8, 6, []testSubFrame{
+		{rect: image.Rect(2, 1, 6, 5), palette: testPalette, colorIdx: 1, delay: 5},
+		{rect: image.Rect(2, 1, 4, 3), palette: testPalette, colorIdx: 2, delay: 7, disposal: gif.DisposalBackground},
+		{rect: image.Rect(5, 4, 6, 5), palette: testPalette, colorIdx: 3, delay: 9},
+	})
+	g, err := gif.DecodeAll(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.LoopCount = 3
+	var buf bytes.Buffer
+	if err := gif.EncodeAll(&buf, g); err != nil {
+		t.Fatal(err)
+	}
+	out := renderTestEmoji(t, buf.Bytes(), new(image.Rect(2, 1, 6, 5)))
+	got, err := gif.DecodeAll(bytes.NewReader(out.Data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Config.Width != 4 || got.Config.Height != 4 || !slices.Equal(got.Delay, g.Delay) || got.LoopCount != 3 || out.ContentType != "image/gif" {
+		t.Fatal("incorrect crop, timing, loop count or format")
+	}
+	still, err := png.Decode(bytes.NewReader(out.StillPNG))
+	if err != nil {
+		t.Fatal(err)
+	}
+	frames := compositeGIFFrames(got)
+	check := func(img image.Image, x, y, index int) {
+		t.Helper()
+		if c := color.NRGBAModel.Convert(img.At(x, y)); c != testPalette[index] {
+			t.Fatalf("at %d,%d got %v want %v", x, y, c, testPalette[index])
+		}
+	}
+	check(still, 0, 0, 1)
+	check(frames[0], 0, 0, 1)
+	check(frames[1], 0, 0, 2)
+	check(frames[1], 3, 3, 1)
+	check(frames[2], 0, 0, 0)
+	check(frames[2], 3, 3, 3)
+}
+
+func TestEmojiRejectsBeforeDecode(t *testing.T) {
+	opts := &TransformOptions{Emoji: &EmojiOptions{}}
+	for _, data := range [][]byte{make([]byte, MaxEmojiUploadBytes+1), createPNGHeader(2049, 10), createAnimatedGIF(1, 1, 101)} {
+		if _, err := PrepareTransform(data, opts); err == nil {
+			t.Fatal("accepted oversized emoji")
+		}
+	}
+	for _, r := range []image.Rectangle{{}, image.Rect(0, 0, 1, 2), image.Rect(-1, 0, 2, 3), image.Rect(0, 49, 22, 71)} {
+		if _, err := PrepareTransform(testJPEGWithOrientation6, &TransformOptions{Emoji: &EmojiOptions{Crop: &r}}); err == nil {
+			t.Fatalf("accepted crop %v", r)
+		}
+	}
+	renderTestEmoji(t, testJPEGWithOrientation6, new(image.Rect(0, 50, 20, 70)))
+}
+
+func TestEmojiCanvasBudget(t *testing.T) {
+	frame := testSubFrame{rect: image.Rect(0, 0, 1, 1), palette: testPalette, colorIdx: 1}
+	frames := slices.Repeat([]testSubFrame{frame}, 100)
+	for _, width := range []int{400, 401} {
+		data := createAnimatedGIFWithSubFrames(width, 400, frames)
+		if _, err := PrepareTransform(data, nil); err != nil {
+			t.Fatal(err)
+		}
+		src, err := PrepareTransform(data, &TransformOptions{Emoji: &EmojiOptions{}})
+		if width == 400 {
+			if err != nil || src.PixelWeight() != 16_000_000 {
+				t.Fatalf("at limit: %v", err)
+			}
+		} else if err == nil {
+			t.Fatal("accepted too many full canvas pixels")
+		}
+	}
+}
+
+func TestEmojiOutputLimit(t *testing.T) {
+	g := &gif.GIF{}
+	rng := rand.New(rand.NewPCG(123, 456))
+	pal := make(color.Palette, 256)
+	for i := range pal {
+		pal[i] = color.Gray{Y: uint8(i)}
+	}
+	for range 24 {
+		frame := image.NewPaletted(image.Rect(0, 0, 128, 128), pal)
+		for i := range frame.Pix {
+			frame.Pix[i] = uint8(rng.IntN(255))
+		}
+		g.Image = append(g.Image, frame)
+		g.Delay = append(g.Delay, 2)
+	}
+	var buf bytes.Buffer
+	if err := gif.EncodeAll(&buf, g); err != nil {
+		t.Fatal(err)
+	}
+	src, err := PrepareTransform(buf.Bytes(), &TransformOptions{Emoji: &EmojiOptions{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = src.Transform(128, 128, FitContain); !errors.Is(err, ErrEmojiOutputTooLarge) {
+		t.Fatalf("expected size rejection, got %v", err)
+	}
+}
+
+func TestEmojiRejectsAnimatedWebP(t *testing.T) {
+	src, err := PrepareTransform(createAnimatedGIF(4, 4, 2), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	webp, err := src.Transform(4, 4, FitContain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PrepareTransform(webp.Data, &TransformOptions{Emoji: &EmojiOptions{}}); err == nil {
+		t.Fatal("accepted animated WebP")
+	}
+}
+
+func TestEmojiScaledAnimation(t *testing.T) {
+	data := createAnimatedGIFWithSubFrames(256, 128, []testSubFrame{
+		{rect: image.Rect(0, 0, 256, 128), palette: testPalette, colorIdx: 1, delay: 5},
+		{rect: image.Rect(0, 0, 128, 128), palette: testPalette, colorIdx: 2, delay: 5},
+	})
+	out := renderTestEmoji(t, data, nil)
+	got, err := gif.DecodeAll(bytes.NewReader(out.Data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Config.Width != 128 || got.Config.Height != 128 {
+		t.Fatal("expected 128px square")
+	}
+	for _, frame := range got.Image {
+		if _, _, _, a := frame.At(64, 0).RGBA(); a != 0 {
+			t.Fatal("scaled GIF lost transparent padding")
+		}
+	}
+	if r, _, _, _ := got.Image[1].At(100, 50).RGBA(); r != 65535 {
+		t.Fatal("scaled GIF lost earlier frame content")
+	}
+}
+
+func TestEmojiPaletteOverflow(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
+	for y := range 32 {
+		for x := range 32 {
+			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 8), G: uint8(y * 8), A: 255})
+		}
+	}
+	img.SetNRGBA(31, 31, color.NRGBA{})
+	got := emojiPalette(img)
+	if _, _, _, a := got.At(31, 31).RGBA(); a != 0 {
+		t.Fatal("palette fallback lost transparency")
+	}
+	if r, g, b, a := got.At(31, 0).RGBA(); r != 65535 || g != 0 || b != 0 || a != 65535 {
+		t.Fatal("palette fallback lost red")
+	}
+}
