@@ -35,6 +35,15 @@ export class AdminRoomLayoutItem extends Message<AdminRoomLayoutItem> {
     case: "sidebarLink";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
+  /**
+   * Effective room.manage for this room, independent of archive state.
+   * GetRoomGroupLayout sets this on every room and omits it on links.
+   * Other responses may omit it. Absence does not grant management access.
+   *
+   * @generated from field: optional bool viewer_can_manage_room = 3;
+   */
+  viewerCanManageRoom?: boolean;
+
   constructor(data?: PartialMessage<AdminRoomLayoutItem>) {
     super();
     proto3.util.initPartial(data, this);
@@ -45,6 +54,7 @@ export class AdminRoomLayoutItem extends Message<AdminRoomLayoutItem> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room", kind: "message", T: Room, oneof: "item" },
     { no: 2, name: "sidebar_link", kind: "message", T: SidebarLink, oneof: "item" },
+    { no: 3, name: "viewer_can_manage_room", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AdminRoomLayoutItem {
@@ -65,7 +75,7 @@ export class AdminRoomLayoutItem extends Message<AdminRoomLayoutItem> {
 }
 
 /**
- * Ordered room group returned after admin layout mutations.
+ * Ordered room group in an administrative layout.
  *
  * @generated from message chatto.admin.v1.AdminRoomLayoutGroup
  */
@@ -332,6 +342,88 @@ export class GetRoomGroupResponse extends Message<GetRoomGroupResponse> {
 
   static equals(a: GetRoomGroupResponse | PlainMessage<GetRoomGroupResponse> | undefined, b: GetRoomGroupResponse | PlainMessage<GetRoomGroupResponse> | undefined): boolean {
     return proto3.util.equals(GetRoomGroupResponse, a, b);
+  }
+}
+
+/**
+ * Request for the complete layout of one room group.
+ *
+ * @generated from message chatto.admin.v1.GetRoomGroupLayoutRequest
+ */
+export class GetRoomGroupLayoutRequest extends Message<GetRoomGroupLayoutRequest> {
+  /**
+   * Required room group ID.
+   *
+   * @generated from field: string group_id = 1;
+   */
+  groupId = "";
+
+  constructor(data?: PartialMessage<GetRoomGroupLayoutRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.GetRoomGroupLayoutRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "group_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRoomGroupLayoutRequest {
+    return new GetRoomGroupLayoutRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRoomGroupLayoutRequest {
+    return new GetRoomGroupLayoutRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRoomGroupLayoutRequest {
+    return new GetRoomGroupLayoutRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetRoomGroupLayoutRequest | PlainMessage<GetRoomGroupLayoutRequest> | undefined, b: GetRoomGroupLayoutRequest | PlainMessage<GetRoomGroupLayoutRequest> | undefined): boolean {
+    return proto3.util.equals(GetRoomGroupLayoutRequest, a, b);
+  }
+}
+
+/**
+ * The requested group and its complete ordered layout.
+ *
+ * @generated from message chatto.admin.v1.GetRoomGroupLayoutResponse
+ */
+export class GetRoomGroupLayoutResponse extends Message<GetRoomGroupLayoutResponse> {
+  /**
+   * All rooms, including private and archived rooms, and sidebar links.
+   *
+   * @generated from field: chatto.admin.v1.AdminRoomLayoutGroup group = 1;
+   */
+  group?: AdminRoomLayoutGroup;
+
+  constructor(data?: PartialMessage<GetRoomGroupLayoutResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.GetRoomGroupLayoutResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "group", kind: "message", T: AdminRoomLayoutGroup },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRoomGroupLayoutResponse {
+    return new GetRoomGroupLayoutResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRoomGroupLayoutResponse {
+    return new GetRoomGroupLayoutResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRoomGroupLayoutResponse {
+    return new GetRoomGroupLayoutResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetRoomGroupLayoutResponse | PlainMessage<GetRoomGroupLayoutResponse> | undefined, b: GetRoomGroupLayoutResponse | PlainMessage<GetRoomGroupLayoutResponse> | undefined): boolean {
+    return proto3.util.equals(GetRoomGroupLayoutResponse, a, b);
   }
 }
 

@@ -5,6 +5,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
@@ -205,4 +208,92 @@ func sidebarEntryKeys(entries []*evtv1.SidebarGroupEntry) []string {
 		keys = append(keys, sidebarEntryKey(entry))
 	}
 	return keys
+}
+
+func TestAdminRoomGroupLayoutAuthority(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	layout := c.RoomLayout()
+	user := mustCreateUser(t, ctx, c, SystemActorID, "group-layout-manager", "Manager", "password")
+	group, err := layout.CreateRoomGroup(ctx, SystemActorID, "Managed", "")
+	require.NoError(t, err)
+	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "managed", "")
+	require.NoError(t, err)
+	_, err = c.RoomMemberships().JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	noAccess := func() {
+		t.Helper()
+		result, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		require.Nil(t, result)
+	}
+	noAccess()
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, user.Id, PermRoomManage))
+	noAccess()
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermRoomManage))
+	read, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+	require.NoError(t, err)
+	require.True(t, read.CanManageRoom[room.Id])
+	require.NoError(t, c.DenyGroupPermission(ctx, SystemActorID, group.Id, RoleEveryone, PermRoomManage))
+	noAccess()
+}
+
+func TestAdminRoomGroupLayoutLegacyDeletion(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	layout := c.RoomLayout()
+	user := mustCreateUser(t, ctx, c, SystemActorID, "legacy-layout", "Manager", "password")
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermRoomManage))
+	group, err := layout.CreateRoomGroup(ctx, SystemActorID, "Legacy", "")
+	require.NoError(t, err)
+	link, err := layout.CreateSidebarLink(ctx, SystemActorID, group.Id, "Docs", "/docs")
+	require.NoError(t, err)
+	deleted, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "deleted", "")
+	require.NoError(t, err)
+	kept, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "kept", "")
+	require.NoError(t, err)
+	// Reproduce a deletion committed before the group removal (ADR-086).
+	_, err = layout.rooms.appendDirectoryEventually(ctx, c.EventPublisher, evtstream.RoomAggregate(deleted.Id), newEvent(SystemActorID, roomDeletedEvent(deleted.Id)))
+	require.NoError(t, err)
+	before, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	result, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+	require.NoError(t, err)
+	require.Equal(t, []string{"link:" + link.Id, "room:" + kept.Id}, sidebarEntryKeys(result.Group.Entries))
+	require.Equal(t, []string{kept.Id}, result.Group.RoomIds)
+	require.Len(t, result.RoomsByID, 1)
+	require.True(t, result.CanManageRoom[kept.Id])
+	stored, err := layout.GetRoomGroup(ctx, group.Id)
+	require.NoError(t, err)
+	require.Equal(t, []string{"link:" + link.Id, "room:" + deleted.Id, "room:" + kept.Id}, sidebarEntryKeys(stored.Entries))
+	after, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+
+	// A group with only the stale reference looks empty but still cannot be deleted.
+	require.NoError(t, layout.DeleteSidebarLink(ctx, SystemActorID, link.Id))
+	_, err = layout.rooms.appendDirectoryEventually(ctx, c.EventPublisher, evtstream.RoomAggregate(kept.Id), newEvent(SystemActorID, roomDeletedEvent(kept.Id)))
+	require.NoError(t, err)
+	result, err = layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+	require.NoError(t, err)
+	require.Empty(t, result.Group.Entries)
+	require.ErrorIs(t, layout.AdminDeleteRoomGroup(ctx, user.Id, group.Id), ErrRoomGroupHasRooms)
+}
+
+func TestAdminRoomGroupLayoutRejectsWrongKind(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	layout := c.RoomLayout()
+	user := mustCreateUser(t, ctx, c, SystemActorID, "layout-manager", "Manager", "password")
+	peer := mustCreateUser(t, ctx, c, SystemActorID, "layout-peer", "Peer", "password")
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermRoomManage))
+	group, err := layout.CreateRoomGroup(ctx, SystemActorID, "Invalid", "")
+	require.NoError(t, err)
+	dm, _, err := c.FindOrCreateDM(ctx, user.Id, []string{peer.Id})
+	require.NoError(t, err)
+	_, err = layout.appendGroupLayoutMutation(ctx, evtstream.GroupAggregate(group.Id), newEvent(SystemActorID, roomAddedToGroupEvent(group.Id, dm.Id)), func() error { return nil })
+	require.NoError(t, err)
+	result, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+	require.ErrorContains(t, err, "non-channel")
+	require.Nil(t, result)
 }

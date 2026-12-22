@@ -4,8 +4,7 @@
 
 > **Amended 2026-09-27:** [ADR-109](ADR-109-compute-badge-attention-from-projections.md)
 > replaces the stored Badge marker. Badge attention is computed from the
-> notification decision projection, the read boundary, and the visibility
-> boundary when it is read. The materializer no longer writes Badge state.
+> notification decision projection and the read boundary when it is read. The materializer no longer writes Badge state.
 
 **Updated:** 2026-09-05
 
@@ -144,7 +143,7 @@ current state. Later facts that the projection has already applied intentionally
 affect that decision. This avoids retaining historical decision boundaries or
 putting notification plans in permanent domain history.
 
-The shared `chatto-notification-materializer-v3` durable consumer reads only
+The shared `chatto-notification-materializer-v4` durable consumer reads only
 existing domain-changing `EVT` facts. It derives durable delivery output from
 current projected state. Notification modes append `NotificationSignalled`
 facts to `NOTIFICATIONS`. Badge updates a monotonic latest-value room or thread
@@ -152,7 +151,7 @@ marker in `RUNTIME_STATE`. The consumer acknowledges the EVT delivery only
 after all output writes succeed. A crash before the confirmed acknowledgement
 redelivers the source; deterministic occurrence IDs and source-sequence Badge
 markers make partial or repeated output idempotent.
-Retraction, reaction removal, visibility loss, room deletion, and account
+Retraction, reaction removal, room departure, room deletion, and account
 deletion use their existing EVT facts to append notification dismissals. No
 notification-only event is added to `EVT`, and there is no prepared
 notification work record in `RUNTIME_STATE`. A Badge marker is final
@@ -166,18 +165,37 @@ legacy notifications and older retained EVT history are not backfilled.
 facts of the materializer. Before, calls, invitations, role protection, and
 configured DID owners each had their own consumer, and thus their own Raft group
 on every NATS server. The consumer has one delivery in flight for the server.
-This order keeps a later retraction, departure, or permission change behind the
-source that it supersedes, for all kinds of notification.
+This order keeps a later retraction or departure behind the source that it
+supersedes, for all kinds of notification.
 
+- Role, permission, room-group, and universal-room changes are not input for the
+  materializer. They change who can see a stored occurrence, and each read and
+  push checks that. Before, each such change compared all stored occurrences
+  with the new permissions and removed those that the recipient could no longer
+  see. An occurrence now stays stored while the recipient has no access. It
+  shows again if the access returns before it expires. No push follows, because
+  the alert was already resolved or expired.
+- A source does not notify a user whose current membership began after it. The
+  decision projection has this start for Badge attention (ADR-109). Implicit
+  membership of a universal room does not restart after a suspension, so a
+  delayed source can then still notify. This start replaces
+  the visibility-loss boundaries in `RUNTIME_STATE`, so leaving a room no longer
+  writes one. Existing records expire through their 90-day TTL.
 - A handler must never wait for the progress of its own consumer. Facts behind
   its delivery cannot be acknowledged before it returns.
+- Requests, notification reads, and push delivery do not wait for the consumer
+  either. Before, a stuck fact made message deletion, reactions, and the
+  notification list time out. A read instead checks each stored occurrence
+  against the current projections. It hides a target that was deleted, removed,
+  or is no longer visible, also before the consumer cleans it up. A new
+  occurrence can appear a short time after its source; a realtime hint follows.
 - A fact whose notification output is invalid is dropped with an error log,
   because each attempt would fail in the same way. Any other fact that fails is
   retried without a limit and stops the facts behind it, of all kinds. This
   includes an event type that an earlier version does not know: a newer replica
   can handle it. The diagnostics show the worker as stalled after approximately
-  five minutes. Separate consumers gave little isolation: alert delivery
-  already waited for the progress of all of them.
+  five minutes. Separate consumers gave little isolation: at that time, alert
+  delivery waited for the progress of all of them.
 - The materializer does not assign the role of configured owners. The request
   that adds the email or identity assigns it (FDR-001, decision 5). Before,
   that request waited for all earlier notification work.
@@ -192,10 +210,9 @@ source that it supersedes, for all kinds of notification.
   the facts since the last acknowledgement of the current consumer until the
   server is upgraded again and that consumer continues.
 
-Current list and push-delivery reads still fence the user, room,
-room-group-layout, and RBAC projections before treating a target as visible or
-absent. Persistent
-visibility-loss boundaries suppress older source facts after a quick regain.
+List and push-delivery reads fence the user, room, room-group-layout, and RBAC
+projections before treating a target as visible or absent. A read hides what is
+not visible. It does not remove it.
 
 ### Projected current state
 
@@ -217,31 +234,22 @@ acknowledgements are not counted as a second successful deletion. The private
 secure-delete coordinate remains projected through the broker's physical
 cleanup grace even after the tombstone stops affecting application state.
 
-Room/thread read reconciliation, visibility-loss boundaries, and Badge output
-remain bounded latest-value records in `RUNTIME_STATE`. The boundary records
-are cross-stream coordination state, not notification history. A Badge record
-stores only the latest source needed to compute neutral unread attention. One
-process-wide index watches the three families, with one single-filter KV
-watcher for each family; successful local
-writes wait for their exact KV
-revision to enter that index before dependent work continues. Badge marker
-keys use bounded concurrent OCC writes and one collective applied-revision
-barrier. Because the read boundary is recorded before matching
-`NotificationRead` facts, every replica performs one startup repair and
-thereafter reconciles only the room/thread scope whose watched boundary
-changed. Large occurrence fanouts likewise read visibility boundaries from the
-index and publish their coalesced realtime invalidations with one flush rather
-than one broker round trip per recipient.
+Room/thread read boundaries remain bounded latest-value records in
+`RUNTIME_STATE`. They are cross-stream coordination state, not notification
+history. One process-wide index watches them; successful local writes wait for
+their exact KV revision to enter that index before dependent work continues.
+Because the read boundary is recorded before matching `NotificationRead` facts,
+every replica performs one startup repair and thereafter reconciles only the
+room/thread scope whose watched boundary changed. Large occurrence fanouts
+publish their coalesced realtime invalidations with one flush rather than one
+broker round trip per recipient.
 
-Badge uses the same room/thread read coordinates and visibility rules as
-occurrences. A thread marker contributes to the parent room. A source sequence
-can only replace an older marker in the same scope, so delayed delivery cannot
-regress attention. The public room `has_unread` value reports this Badge
-attention only. The independent Message Read Cursor continues to place the New
-messages separator and cannot create a room dot by itself. The marker expires
-90 days after its latest source and account deletion removes it. A content-free
-transient invalidation rebuilds the affected room state and followed-thread
-viewer state.
+Badge attention uses the same read boundaries and visibility rules as
+occurrences and is computed when it is read (ADR-109). The public room
+`has_unread` value reports this Badge attention only. The independent Message
+Read Cursor continues to place the New messages separator and cannot create a
+room dot by itself. A content-free transient invalidation rebuilds the affected
+room state and followed-thread viewer state.
 
 Posting a room message records a covered-read boundary through the poster's new
 root event, in addition to advancing the Message Read Cursor. This operation
@@ -280,9 +288,8 @@ There is no notification work-queue stream. The
 `chatto-notification-alert-delivery-v1` durable pull consumer filters
 `notifications.signalled` directly and runs through `events.DurableWorker`.
 It waits for the notification projection through the delivered stream
-sequence, fences the EVT materializer, reloads current occurrence state, and
-revalidates policy, visibility, exact reaction/target existence, DND, and push
-subscription ownership.
+sequence, reloads current occurrence state, and revalidates policy, visibility,
+exact reaction/target existence, DND, and push subscription ownership.
 
 Only unread, pending occurrences whose materialization-time mode is `Push notification`
 can contact a provider.

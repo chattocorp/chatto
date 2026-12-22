@@ -12,6 +12,7 @@ import {
 import type { ServerPublicProfile } from '@chatto/api-types/api/v1/server_pb';
 import type { ProjectedServerState } from './projection.js';
 import {
+  compareReleaseVersions,
   evaluateServerCompatibility,
   isConnectableServerVersion,
   isSupportedServerVersion,
@@ -51,6 +52,14 @@ export class ServerInfoState {
   /** Whether this server advertises private-room history controls. */
   get supportsPrivateRoomHistory(): boolean {
     return this.#features.get().has('privateRoomHistory');
+  }
+
+  /** Probe unknown and development servers. Only a known older release skips the RPC. */
+  get supportsRoomGroupLayout(): boolean | undefined {
+    if (this.#features.get().has('roomGroupLayout')) return true;
+    if (this.error || /-dev(?:\+|$)|\+ws/.test(this.version)) return undefined;
+    const comparison = compareReleaseVersions(this.version, '0.7.0-beta.0');
+    return comparison === null ? undefined : comparison >= 0;
   }
 
   /** True when this server advertises room formats. */

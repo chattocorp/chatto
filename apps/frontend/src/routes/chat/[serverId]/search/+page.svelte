@@ -82,7 +82,7 @@ in the active server store so browser Back can restore the current search.
   <PaneHeader title={m('search.title')} />
 
   <PaneContent fillHeight>
-    <div class="flex min-h-0 flex-1 flex-col md:gap-6">
+    <div class="flex min-h-0 flex-1 flex-col gap-6">
       <SearchAvailability
         state={store.availability.status.state}
         checking={store.availability.statusLoading && !store.availability.statusLoaded}
@@ -93,34 +93,28 @@ in the active server store so browser Back can restore the current search.
         {#snippet frame(content)}
           <Panel>{@render content()}</Panel>
         {/snippet}
-        <Panel title={m('search.query.label')} titleHiddenOnNarrow>
-          <form class="flex flex-wrap items-stretch gap-2" onsubmit={submit}>
-            <div class="min-w-0 basis-full md:min-w-64 md:flex-1">
-              <TextInput
-                label={m('search.query.label')}
-                labelHidden
-                bind:value={store.query}
-                placeholder={m('search.query.placeholder')}
-                leadingIcon="icon-[uil--search]"
-                autocomplete="off"
-                autofocus
-                oninput={scheduleSearch}
-              />
-            </div>
-            <SegmentedControl
-              label={m('search.order.label')}
-              options={orderOptions}
-              value={store.order}
-              onchange={setOrder}
-            />
-          </form>
+        <form class="list-toolbar" onsubmit={submit}>
+          <TextInput
+            label={m('search.query.label')}
+            labelHidden
+            bind:value={store.query}
+            placeholder={m('search.query.placeholder')}
+            leadingIcon="icon-[uil--search]"
+            autocomplete="off"
+            autofocus
+            oninput={scheduleSearch}
+          />
+          <SegmentedControl
+            label={m('search.order.label')}
+            options={orderOptions}
+            value={store.order}
+            onchange={setOrder}
+          />
+        </form>
 
-          {#if store.availability.status.state === MessageSearchState.DEGRADED}
-            <div class="mt-4">
-              <Hint tone="warning">{m('search.degraded')}</Hint>
-            </div>
-          {/if}
-        </Panel>
+        {#if store.availability.status.state === MessageSearchState.DEGRADED}
+          <Hint tone="warning">{m('search.degraded')}</Hint>
+        {/if}
 
         <Panel title={m('search.results')} noPadding fillHeight>
           <ScrollFader top bottom keyboardFocusable={false} class="min-h-0 flex-1">
@@ -128,6 +122,7 @@ in the active server store so browser Back can restore the current search.
               {#snippet children(result)}
                 <SearchResult
                   {result}
+                  class="px-1 py-1 md:px-2"
                   data-search-result-id={result.id}
                   viewerLogin={serverStore.currentUser.user?.login}
                   timestampSettings={timeFormatSettings}

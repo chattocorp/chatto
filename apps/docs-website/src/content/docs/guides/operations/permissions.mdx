@@ -212,13 +212,13 @@ rooms and links, add links, and move items to other groups that they manage.
 To let them create rooms there, also allow `room.create`.
 
 `room.manage` in a group includes the management of all its rooms, also private
-and archived rooms. A deny of `room.manage` for one room does not hide that
-room from them (see [Check room access](#check-room-access)).
+and archived rooms. The **Layout** tab shows them all these rooms, also private
+rooms that they are not a member of.
 
-The **Layout** tab does not yet show them private rooms that they are not a
-member of or invited to
-([#4110](https://github.com/chattocorp/chatto/issues/4110)). A person with a
-server-wide `room.manage` sees all rooms there.
+A deny of `room.manage` for one room does not hide that room from them. They
+cannot edit, archive, or unarchive it. They can still change its position and
+move it to another group that they manage, because the group controls the
+position of its rooms (see [Check room access](#check-room-access)).
 
 When a room moves, the permissions of the new group apply. Chatto does not list
 who gains or loses access, so check the new group first.

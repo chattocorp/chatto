@@ -100,9 +100,8 @@ describe('Panel inset structure', () => {
   it('flattens page panels on narrow touch and mouse screens while standalone panels keep their frames', async () => {
     const flat = render(Panel, {
       props: {
-        title: 'Search query',
-        titleHiddenOnNarrow: true,
-        children: testSnippet('<div>Search controls</div>')
+        title: 'Page section',
+        children: testSnippet('<div>Section content</div>')
       }
     });
     const pageContent = render(PaneContent, { props: { children: testSnippet('<div></div>') } });
@@ -119,7 +118,6 @@ describe('Panel inset structure', () => {
     dialog.append(dialogShell);
     const shell = flat.container.firstElementChild as HTMLElement;
     const inset = shell.lastElementChild!.firstElementChild as HTMLElement;
-    const heading = shell.querySelector('h2')!;
     try {
       for (const touch of [false, true]) {
         await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
@@ -132,7 +130,6 @@ describe('Panel inset structure', () => {
         expect(getComputedStyle(inset).outlineStyle).toBe('none');
         expect(getComputedStyle(inset).paddingLeft).toBe('16px');
         expect(getComputedStyle(shell).marginLeft).toBe('-16px');
-        expect(getComputedStyle(heading).position).toBe('absolute');
         expect(getComputedStyle(normal.container.firstElementChild!).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).marginLeft).toBe('0px');
@@ -142,7 +139,6 @@ describe('Panel inset structure', () => {
       expect(getComputedStyle(shell).marginLeft).toBe('0px');
       expect(getComputedStyle(shell).borderRadius).not.toBe('0px');
       expect(getComputedStyle(inset).paddingLeft).toBe('20px');
-      expect(getComputedStyle(heading).position).toBe('static');
     } finally {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await page.viewport(1280, 720);

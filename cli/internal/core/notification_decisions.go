@@ -80,12 +80,14 @@ func sortedUniqueStrings(values []string) []string {
 	return result
 }
 
-// A delayed worker can see the join before it processes a message from
-// the invitation period. That history is readable, but does not notify.
-func (s *notificationDecisionSnapshot) predatesRestrictedMembership(userID, roomID string, seq uint64) bool {
-	if s.rooms.Membership.historyCutoff(roomID, userID) == 0 {
-		return false
-	}
+// predatesMembership reports whether the user's current membership of the room
+// began after seq. A delayed worker can see a join, or a departure and a new
+// join, before it processes an earlier message. That history can be readable,
+// but it does not notify. Badge attention uses the same start.
+//
+// Implicit membership of a universal room has no start after a suspension or a
+// loss of room.join, so a delayed source from before its end can notify.
+func (s *notificationDecisionSnapshot) predatesMembership(userID, roomID string, seq uint64) bool {
 	user, _ := s.badges.ids.Lookup(userID)
 	room, _ := s.badges.ids.Lookup(roomID)
 	return seq <= s.badgeMembershipStart(user, room, userID, roomID)
@@ -97,7 +99,7 @@ func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, ro
 	_, active := s.activeUsers[authorID]
 	return authorID != "" && active && authorID != reactorID &&
 		s.notificationVisibilityExists(authorID, roomID) &&
-		!s.predatesRestrictedMembership(authorID, roomID, seq)
+		!s.predatesMembership(authorID, roomID, seq)
 }
 
 func buildMessageNotificationDecisions(
@@ -180,7 +182,7 @@ func buildMessageNotificationDecisions(
 	recipientIDs := sortedMapKeys(signalsByRecipient)
 	decisions := make([]notificationRecipientDecision, 0)
 	for _, userID := range recipientIDs {
-		if snapshot.predatesRestrictedMembership(userID, roomID, sourceSeq) {
+		if snapshot.predatesMembership(userID, roomID, sourceSeq) {
 			continue
 		}
 		identities := make([]string, 0, len(signalsByRecipient[userID]))

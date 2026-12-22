@@ -25,6 +25,7 @@ import (
 	authv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 func TestAPIRoomThreadingModeChangeValueFailsClosed(t *testing.T) {
@@ -1986,6 +1987,7 @@ func TestNotificationServiceOccurrenceLifecycle(t *testing.T) {
 		t.Fatalf("PostMessage: %v", err)
 	}
 
+	require.NoError(t, testutil.WaitForNotificationWorker(env.ctx, env.nc))
 	list, err := env.notifications.ListNotificationOccurrences(ctx, connect.NewRequest(&apiv1.ListNotificationOccurrencesRequest{}))
 	if err != nil {
 		t.Fatalf("ListNotificationOccurrences: %v", err)
@@ -2042,6 +2044,7 @@ func TestNotificationServiceOccurrenceLifecycle(t *testing.T) {
 	if _, err := env.core.PostMessage(env.ctx, core.KindDM, dm.Id, actor.Id, "dismiss all of this", nil, "", "", nil, false); err != nil {
 		t.Fatalf("PostMessage before DeleteAllNotificationOccurrences: %v", err)
 	}
+	require.NoError(t, testutil.WaitForNotificationWorker(env.ctx, env.nc))
 	deleteAll, err := env.notifications.DeleteAllNotificationOccurrences(ctx, connect.NewRequest(&apiv1.DeleteAllNotificationOccurrencesRequest{}))
 	if err != nil || deleteAll.Msg.GetDeletedCount() != 1 {
 		t.Fatalf("DeleteAllNotificationOccurrences = (%+v, %v), want one", deleteAll, err)
@@ -2081,6 +2084,7 @@ func TestNotificationServiceDeleteOccurrenceIsIdempotent(t *testing.T) {
 	if _, err := env.core.PostMessage(env.ctx, core.KindDM, dm.Id, actor.Id, "delete exactly this", nil, "", "", nil, false); err != nil {
 		t.Fatalf("PostMessage: %v", err)
 	}
+	require.NoError(t, testutil.WaitForNotificationWorker(env.ctx, env.nc))
 	inbox, err := env.notifications.ListNotificationOccurrences(ctx, connect.NewRequest(&apiv1.ListNotificationOccurrencesRequest{}))
 	if err != nil || len(inbox.Msg.GetOccurrences()) != 1 {
 		t.Fatalf("ListNotificationOccurrences = (%+v, %v), want one occurrence", inbox, err)
@@ -2129,8 +2133,8 @@ func TestNotificationServiceRejectsRetractedTargetsBeforeCleanup(t *testing.T) {
 	// The materializer removes occurrences for the retracted target when it
 	// processes the retraction. Wait for that cleanup, so the occurrences below
 	// model ones that the cleanup missed instead of racing with it.
-	if err := env.core.NotificationOccurrences().WaitCurrent(env.ctx); err != nil {
-		t.Fatalf("WaitCurrent after retraction: %v", err)
+	if err := testutil.WaitForNotificationWorker(env.ctx, env.nc); err != nil {
+		t.Fatalf("wait for the notification worker after retraction: %v", err)
 	}
 	createStale := func(sourceID string) *notificationv1.NotificationOccurrence {
 		t.Helper()
@@ -2156,8 +2160,8 @@ func TestNotificationServiceRejectsRetractedTargetsBeforeCleanup(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PostMessage visible occurrence: %v", err)
 		}
-		if err := env.core.NotificationOccurrences().WaitCurrent(env.ctx); err != nil {
-			t.Fatalf("WaitCurrent visible occurrence: %v", err)
+		if err := testutil.WaitForNotificationWorker(env.ctx, env.nc); err != nil {
+			t.Fatalf("wait for the notification worker: visible occurrence: %v", err)
 		}
 		occurrences, err := env.core.NotificationOccurrences().List(env.ctx, env.viewer.Id)
 		if err != nil {
@@ -2212,8 +2216,8 @@ func TestNotificationServiceRejectsRetractedTargetsBeforeCleanup(t *testing.T) {
 	if err != nil || deleted.Msg.GetDeleted() {
 		t.Fatalf("DeleteNotificationOccurrence retracted target = (%+v, %v), want deleted=false", deleted, err)
 	}
-	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, staleDelete.GetId()); !errors.Is(err, core.ErrNotFound) {
-		t.Fatalf("stale single-delete occurrence Get error = %v, want visibility tombstone", err)
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, staleDelete.GetId()); err != nil {
+		t.Fatalf("hidden single-delete occurrence Get error = %v, want it still stored", err)
 	}
 
 	staleBatch := createStale("stale-batch-" + posted.Id)
@@ -2224,10 +2228,11 @@ func TestNotificationServiceRejectsRetractedTargetsBeforeCleanup(t *testing.T) {
 	if err != nil || batch.Msg.GetDeletedCount() != 1 {
 		t.Fatalf("BatchDeleteNotificationOccurrences mixed visibility = (%+v, %v), want one visible deletion", batch, err)
 	}
-	for _, occurrence := range []*notificationv1.NotificationOccurrence{staleBatch, visibleBatch} {
-		if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, occurrence.GetId()); !errors.Is(err, core.ErrNotFound) {
-			t.Fatalf("batch-deleted occurrence %s Get error = %v, want not found", occurrence.GetId(), err)
-		}
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, visibleBatch.GetId()); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("batch-deleted occurrence Get error = %v, want not found", err)
+	}
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, staleBatch.GetId()); err != nil {
+		t.Fatalf("hidden batch-deleted occurrence Get error = %v, want it still stored", err)
 	}
 
 	staleAll := createStale("stale-all-" + posted.Id)
@@ -2236,14 +2241,15 @@ func TestNotificationServiceRejectsRetractedTargetsBeforeCleanup(t *testing.T) {
 	if err != nil || all.Msg.GetDeletedCount() != 1 {
 		t.Fatalf("DeleteAllNotificationOccurrences mixed visibility = (%+v, %v), want one visible deletion", all, err)
 	}
-	for _, occurrence := range []*notificationv1.NotificationOccurrence{staleAll, visibleAll} {
-		if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, occurrence.GetId()); !errors.Is(err, core.ErrNotFound) {
-			t.Fatalf("delete-all occurrence %s Get error = %v, want not found", occurrence.GetId(), err)
-		}
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, visibleAll.GetId()); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("delete-all occurrence Get error = %v, want not found", err)
+	}
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, staleAll.GetId()); err != nil {
+		t.Fatalf("hidden delete-all occurrence Get error = %v, want it still stored", err)
 	}
 }
 
-func TestNotificationServiceDeleteRejectsOccurrenceAfterAccessLoss(t *testing.T) {
+func TestNotificationServiceHidesOccurrencesDuringAccessLoss(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	ctx := withCaller(env.ctx, env.viewer)
 	actor, err := env.core.CreateUser(env.ctx, core.SystemActorID, "notification-access-loss-actor", "Notification Access Loss Actor", "password")
@@ -2268,12 +2274,6 @@ func TestNotificationServiceDeleteRejectsOccurrenceAfterAccessLoss(t *testing.T)
 	if err := env.core.DenyUserRoomPermission(env.ctx, core.SystemActorID, room.Id, env.viewer.Id, core.PermRoomJoin); err != nil {
 		t.Fatalf("DenyUserRoomPermission: %v", err)
 	}
-	// The materializer removes the viewer's older occurrences in the room when
-	// it processes the access loss. Wait for that cleanup, so the occurrence
-	// below models one that the cleanup missed instead of racing with it.
-	if err := env.core.NotificationOccurrences().WaitCurrent(env.ctx); err != nil {
-		t.Fatalf("WaitCurrent after access loss: %v", err)
-	}
 	input := core.CreateNotificationOccurrenceInput{
 		RecipientID:          env.viewer.Id,
 		SourceEventID:        "notification-access-loss-source",
@@ -2296,8 +2296,23 @@ func TestNotificationServiceDeleteRejectsOccurrenceAfterAccessLoss(t *testing.T)
 	if err != nil || deleted.Msg.GetDeleted() {
 		t.Fatalf("DeleteNotificationOccurrence after access loss = (%+v, %v), want deleted=false", deleted, err)
 	}
-	if recreated, created, err := env.core.NotificationOccurrences().Create(env.ctx, input); err != nil || created || recreated != nil {
-		t.Fatalf("Create after visibility tombstone = (%+v, %v, %v), want nil, false, nil", recreated, created, err)
+	list := func() []*apiv1.NotificationOccurrence {
+		t.Helper()
+		response, err := env.notifications.ListNotificationOccurrences(ctx, connect.NewRequest(&apiv1.ListNotificationOccurrencesRequest{}))
+		if err != nil {
+			t.Fatalf("ListNotificationOccurrences: %v", err)
+		}
+		return response.Msg.GetOccurrences()
+	}
+	if hidden := list(); len(hidden) != 0 {
+		t.Fatalf("occurrences after access loss = %+v, want none", hidden)
+	}
+	// Access hides a stored notification. It does not end it.
+	if err := env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, room.Id, env.viewer.Id, core.PermRoomJoin); err != nil {
+		t.Fatalf("GrantUserRoomPermission: %v", err)
+	}
+	if restored := list(); len(restored) != 1 || restored[0].GetId() != occurrence.GetId() {
+		t.Fatalf("occurrences after access regain = %+v, want %s", restored, occurrence.GetId())
 	}
 }
 
@@ -2334,8 +2349,8 @@ func TestNotificationServiceVisibilityFilteringFillsOffsetPages(t *testing.T) {
 			}
 			// Let the materializer finish its retraction cleanup, so it cannot
 			// remove the stale occurrence below before the list filters it.
-			if err := env.core.NotificationOccurrences().WaitCurrent(env.ctx); err != nil {
-				t.Fatalf("WaitCurrent after retraction: %v", err)
+			if err := testutil.WaitForNotificationWorker(env.ctx, env.nc); err != nil {
+				t.Fatalf("wait for the notification worker after retraction: %v", err)
 			}
 		}
 		occurrence, wasCreated, err := env.core.NotificationOccurrences().Create(env.ctx, core.CreateNotificationOccurrenceInput{
@@ -2370,8 +2385,8 @@ func TestNotificationServiceVisibilityFilteringFillsOffsetPages(t *testing.T) {
 	if first.Msg.GetOccurrences()[0].GetId() == second.Msg.GetOccurrences()[0].GetId() {
 		t.Fatalf("filtered pages repeated occurrence %s", first.Msg.GetOccurrences()[0].GetId())
 	}
-	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, created[0].GetId()); !errors.Is(err, core.ErrNotFound) {
-		t.Fatalf("stale occurrence Get error = %v, want not found after visibility purge", err)
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, created[0].GetId()); err != nil {
+		t.Fatalf("hidden occurrence Get error = %v, want it still stored", err)
 	}
 }
 
@@ -2441,8 +2456,8 @@ func TestNotificationServiceSummaryExcludesImplicitMembershipLossOutsidePage(t *
 		response.Msg.GetUnreadCount() != 3 || len(response.Msg.GetRoomUnreadCounts()) != 3 {
 		t.Fatalf("summary after implicit membership loss = %+v, want three visible groups", response.Msg)
 	}
-	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, stale.GetId()); !errors.Is(err, core.ErrNotFound) {
-		t.Fatalf("stale off-page occurrence Get error = %v, want not found", err)
+	if _, err := env.core.NotificationOccurrences().Get(env.ctx, env.viewer.Id, stale.GetId()); err != nil {
+		t.Fatalf("hidden off-page occurrence Get error = %v, want it still stored", err)
 	}
 }
 
@@ -2463,6 +2478,7 @@ func TestNotificationServiceBoundsOccurrencePage(t *testing.T) {
 		}
 	}
 
+	require.NoError(t, testutil.WaitForNotificationWorker(env.ctx, env.nc))
 	inbox, err := env.notifications.ListNotificationOccurrences(ctx, connect.NewRequest(&apiv1.ListNotificationOccurrencesRequest{}))
 	if err != nil || len(inbox.Msg.GetOccurrences()) != defaultNotificationLimit {
 		t.Fatalf("ListNotificationOccurrences = %+v, %v, want one bounded page", inbox, err)
@@ -2534,8 +2550,8 @@ func TestMarkNotificationReadHydratesBeforeCommitting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PostMessage: %v", err)
 	}
-	if err := env.core.NotificationOccurrences().WaitCurrent(env.ctx); err != nil {
-		t.Fatalf("WaitCurrent: %v", err)
+	if err := testutil.WaitForNotificationWorker(env.ctx, env.nc); err != nil {
+		t.Fatalf("wait for the notification worker: %v", err)
 	}
 	occurrences, err := env.core.NotificationOccurrences().List(env.ctx, env.viewer.Id)
 	if err != nil || len(occurrences) != 1 || occurrences[0].GetSourceEventId() != posted.GetId() {

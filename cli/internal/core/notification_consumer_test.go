@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"testing"
@@ -51,12 +52,15 @@ func TestNotificationConsumerStart(t *testing.T) {
 	require.ErrorContains(t, err, "filter contract changed")
 }
 
-// TestHeldNotificationWorker pins that no handler waits for the consumer's own
-// progress, and that owner assignment does not need the worker. All facts share
-// one in-flight delivery, so a wait for a later message can never end.
+// TestHeldNotificationWorker pins that only notifications wait for the worker.
+// Requests, reads, push checks, and owner assignment complete while a delivery
+// is held, and use the current domain state. All facts share one in-flight
+// delivery, so a handler that waits for a later message can never end.
 func TestHeldNotificationWorker(t *testing.T) {
-	c, _ := setupTestCore(t)
+	c, _ := newTestCore(t)
 	c.config.Owners.Emails = []string{"owner@example.test"}
+	keepAlertsPending(c)
+	startCoreServices(t, c)
 	ctx := testContext(t)
 	admin, err := c.CreateUser(ctx, SystemActorID, "alice", "Alice", "password")
 	require.NoError(t, err)
@@ -69,7 +73,27 @@ func TestHeldNotificationWorker(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.CreateServerRole(ctx, SystemActorID, "readers", "Readers", "")
 	require.NoError(t, err)
-	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	_, err = c.JoinRoom(ctx, owner.Id, KindChannel, owner.Id, room.Id)
+	require.NoError(t, err)
+	push := evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION
+	for _, kind := range []notificationTestSignalKind{notificationTestSignalDirectMention, notificationTestSignalReaction} {
+		_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, owner.Id, kind, push)
+		require.NoError(t, err)
+	}
+	mention, err := c.PostMessage(ctx, KindChannel, room.Id, admin.Id, "hello @bob", nil, "", "", nil, false)
+	require.NoError(t, err)
+	own, err := c.PostMessage(ctx, KindChannel, room.Id, owner.Id, "own", nil, "", "", nil, false)
+	require.NoError(t, err)
+	reaction := ReactionMutationInput{ActorID: admin.Id, RoomID: room.Id, MessageEventID: own.Id, Emoji: "thumbsup"}
+	_, err = c.ReactionModel().AddReaction(ctx, reaction)
+	require.NoError(t, err)
+	stored := testNotificationOccurrences(t, c, owner.Id)
+	require.Len(t, stored, 2, "mention and reaction")
+	for _, occurrence := range stored {
+		eligible, err := c.NotificationAlertEligible(ctx, occurrence)
+		require.NoError(t, err)
+		require.True(t, eligible)
+	}
 
 	// The worker waits for this projection before it handles a delivery.
 	decisions := c.notificationMaterializer.decisions.Projection()
@@ -83,8 +107,24 @@ func TestHeldNotificationWorker(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, c.AddVerifiedEmailDirectAs(ctx, SystemActorID, owner.Id, "owner@example.test"))
 	require.True(t, c.rbacModel.hasRole(owner.Id, RoleOwner))
+	require.NoError(t, c.DeleteMessage(ctx, admin.Id, KindChannel, room.Id, mention.Id))
+	_, err = c.ReactionModel().RemoveReaction(ctx, reaction)
+	require.NoError(t, err)
+	// The cleanup is still queued, but no read or push uses the old targets.
+	require.NoError(t, c.NotificationOccurrences().WaitCurrent(ctx))
+	stored, err = c.NotificationOccurrences().List(ctx, owner.Id)
+	require.NoError(t, err)
+	require.Len(t, stored, 2)
+	visible, err := c.NotificationOccurrences().VisibleOccurrences(ctx, owner.Id, stored)
+	require.NoError(t, err)
+	require.Empty(t, visible)
+	for _, occurrence := range stored {
+		eligible, err := c.NotificationAlertEligible(ctx, occurrence)
+		require.NoError(t, err)
+		require.False(t, eligible)
+	}
 	unlock()
-	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Empty(t, testNotificationOccurrences(t, c, owner.Id))
 }
 
 // TestNotificationReplayChangesNothing covers repeated deliveries of facts of
@@ -114,11 +154,6 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, c.DeleteMessage(ctx, sender, KindChannel, room.Id, retracted.Id))
 	require.NoError(t, c.JoinVoiceCall(ctx, sender, room.Id))
-	_, err = c.CreateServerRole(ctx, SystemActorID, "readers", "Readers", "")
-	require.NoError(t, err)
-	protected := true
-	_, err = c.AdminUpdateServerRole(ctx, sender, AdminRoleUpdateInput{Name: "readers", RequiresShieldMode: &protected})
-	require.NoError(t, err)
 
 	before := testNotificationOccurrences(t, c, recipient)
 	require.Len(t, before, 3, "invitation, message, and call")
@@ -137,7 +172,7 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 			replayed++
 		}
 	}
-	require.Greater(t, replayed, 8)
+	require.Greater(t, replayed, 5)
 	after := testNotificationOccurrences(t, c, recipient)
 	require.Len(t, after, len(before))
 	for i := range before {
@@ -241,4 +276,35 @@ func TestNotificationWorkerStallsOnOneFailingDelivery(t *testing.T) {
 	require.NoError(t, failing.Nak())
 	require.NoError(t, next().TermWithReason("invalid"))
 	require.Eventually(t, func() bool { return health() == DurableWorkerHealthHealthy }, 5*time.Second, 10*time.Millisecond)
+}
+
+// TestNotificationRemovalWaitsForOtherReplicas pins that a removal does not
+// succeed before this replica has applied the notifications that another one
+// stored. The worker acknowledges the departure after that, and nothing else
+// removes them.
+func TestNotificationRemovalWaitsForOtherReplicas(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	ctx := testContext(t)
+	first, err := NewChattoCore(ctx, newReplicaConn(t, ns), testCoreConfig())
+	require.NoError(t, err)
+	startCoreServices(t, first)
+	author, room, members := badgeTestRoom(t, first, "late-removal", 1)
+	_, err = first.NotificationPolicy().SetRoomNotificationMode(ctx, members[0].Id, room.Id, notificationTestSignalRoomMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_IN_APP_NOTIFICATION)
+	require.NoError(t, err)
+	_, err = first.PostMessage(ctx, KindChannel, room.Id, author.Id, "before", nil, "", "", nil, false)
+	require.NoError(t, err)
+	require.Len(t, testNotificationOccurrences(t, first, members[0].Id), 1)
+
+	// The projections of this replica do not run yet.
+	second, err := NewChattoCore(ctx, newReplicaConn(t, ns), testCoreConfig())
+	require.NoError(t, err)
+	early, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	_, err = second.NotificationOccurrences().RemoveRoomForUser(early, members[0].Id, room.Id, 0)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	startCoreServices(t, second)
+	removed, err := second.NotificationOccurrences().RemoveRoomForUser(ctx, members[0].Id, room.Id, 0)
+	require.NoError(t, err)
+	require.Equal(t, 1, removed)
+	require.Empty(t, testNotificationOccurrences(t, first, members[0].Id))
 }

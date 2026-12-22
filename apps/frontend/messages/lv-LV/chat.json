@@ -13,8 +13,8 @@
       "confirmation": "Tas uz 15 minūtēm aktivizē tev šajā serverī piešķirtās papildu atļaujas."
     },
     "notifications": {
-      "all_notifications": "Visi paziņojumi",
-      "all_types": "Visi veidi",
+      "all_notifications": "Visi",
+      "all_types": "Visi",
       "filter_status": "Statuss",
       "filter_type": "Veids",
       "reactions": "Reakcijas",

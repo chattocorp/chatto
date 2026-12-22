@@ -22,6 +22,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/push"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
+	"github.com/nats-io/nats.go"
 )
 
 func TestLogPushTestDelivery(t *testing.T) {
@@ -188,7 +189,7 @@ func (s *recordingNotificationPushSender) SendToManyMapped(
 	return s.results(subscriptions)
 }
 
-func setupNotificationPushTestCore(t *testing.T) (*core.ChattoCore, context.Context) {
+func setupNotificationPushTestCore(t *testing.T) (*core.ChattoCore, *nats.Conn, context.Context) {
 	t.Helper()
 	_, nc := testutil.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -220,12 +221,12 @@ func setupNotificationPushTestCore(t *testing.T) (*core.ChattoCore, context.Cont
 	if err := chattoCore.WaitForBoot(ctx); err != nil {
 		t.Fatalf("WaitForBoot: %v", err)
 	}
-	return chattoCore, ctx
+	return chattoCore, nc, ctx
 }
 
 func notificationPushFixture(t *testing.T, messageCount int) (*core.ChattoCore, context.Context, *readmodel.User, *readmodel.User, *notificationv1.NotificationOccurrence) {
 	t.Helper()
-	chattoCore, ctx := setupNotificationPushTestCore(t)
+	chattoCore, nc, ctx := setupNotificationPushTestCore(t)
 	alice, err := chattoCore.CreateUser(ctx, core.SystemActorID, "push-handler-alice", "Alice", "password")
 	if err != nil {
 		t.Fatalf("CreateUser alice: %v", err)
@@ -245,8 +246,8 @@ func notificationPushFixture(t *testing.T, messageCount int) (*core.ChattoCore, 
 			t.Fatalf("PostMessage %d: %v", index, err)
 		}
 	}
-	if err := chattoCore.NotificationOccurrences().WaitCurrent(ctx); err != nil {
-		t.Fatalf("WaitCurrent: %v", err)
+	if err := testutil.WaitForNotificationWorker(ctx, nc); err != nil {
+		t.Fatalf("wait for the notification worker: %v", err)
 	}
 	occurrences, err := chattoCore.NotificationOccurrences().List(ctx, alice.Id)
 	if err != nil {

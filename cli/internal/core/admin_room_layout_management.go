@@ -74,6 +74,76 @@ func (m *RoomLayoutModel) GetAdminRoomGroup(ctx context.Context, actorID, groupI
 	}, nil
 }
 
+// AdminRoomGroupLayout is a detached snapshot. Group.Entries defines the
+// mixed order. Every room has an explicit management decision.
+type AdminRoomGroupLayout struct {
+	Group         *readmodel.RoomGroup
+	CanCreateRoom bool
+	RoomsByID     map[string]*readmodel.Room
+	CanManageRoom map[string]bool
+}
+
+// GetRoomGroupLayout authorizes the group and reads its complete layout in
+// one content generation. Room permissions affect actions, never membership
+// of the ordered list (FDR-019, Decision 20).
+func (m *RoomLayoutModel) GetRoomGroupLayout(ctx context.Context, actorID, groupID string) (*AdminRoomGroupLayout, error) {
+	if groupID == "" {
+		return nil, invalidArgument("group ID is required")
+	}
+	var layout AdminRoomGroupLayout
+	err := m.policy.view.ReadContext(ctx, func(readCtx context.Context, _ uint64) error {
+		if err := m.policy.requireCanManageRoomGroup(readCtx, actorID, groupID); err != nil {
+			return err
+		}
+		group, err := m.rooms.GetRoomGroup(readCtx, groupID)
+		if err != nil {
+			return err
+		}
+		create, err := m.policy.CanCreateRoom(readCtx, actorID, KindChannel, groupID)
+		if err != nil {
+			return err
+		}
+		layout = AdminRoomGroupLayout{Group: group, CanCreateRoom: create, RoomsByID: make(map[string]*readmodel.Room), CanManageRoom: make(map[string]bool)}
+		// Before ADR-086, a room deletion could commit without removing its
+		// group entry. Omit only missing rooms from this detached snapshot.
+		entries := group.Entries[:0]
+		group.RoomIds = group.RoomIds[:0]
+		for _, entry := range group.GetEntries() {
+			if entry.GetKind() != evtv1.SidebarGroupEntry_ROOM {
+				entries = append(entries, entry)
+				continue
+			}
+			room, err := m.rooms.FindRoomByID(readCtx, entry.Id)
+			if errors.Is(err, ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if room.Kind != ProtoKindForRoomKind(KindChannel) {
+				return errors.New("room group references a non-channel room")
+			}
+			if room.GroupId != groupID {
+				return errors.New("room group references a room in another group")
+			}
+			manage, err := m.policy.resolver.HasRoomPermission(readCtx, actorID, KindChannel, room.Id, PermRoomManage)
+			if err != nil {
+				return err
+			}
+			entries = append(entries, entry)
+			group.RoomIds = append(group.RoomIds, room.Id)
+			layout.RoomsByID[room.Id] = room
+			layout.CanManageRoom[room.Id] = manage
+		}
+		group.Entries = entries
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &layout, nil
+}
+
 func (m *RoomLayoutModel) AdminCreateRoomGroup(ctx context.Context, actorID, name, description string) (*readmodel.RoomGroup, error) {
 	if err := m.policy.requireCanManageAnyRoom(ctx, actorID); err != nil {
 		return nil, err

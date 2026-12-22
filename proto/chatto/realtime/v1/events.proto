@@ -540,6 +540,9 @@ message ViewerPresencePreferenceChangedEvent {}
 
 // NotificationOccurrencesChangedEvent reports that the caller's current
 // notification occurrences changed and requests an authoritative resource read.
+// It does not report access changes. A role, permission, room layout, or
+// universal room event can also hide or show occurrences, so read them again
+// after such an event.
 message NotificationOccurrencesChangedEvent {
   // ID of a newly created notification, including read notifications and
   // creations during Do Not Disturb. Absent for updates and removals.

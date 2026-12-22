@@ -193,6 +193,7 @@ rows without handles, for example for archived rooms.
 | Compact choice from a long or variable list | `Select`                                                                        | Expanding every device or option into a separate row         |
 | Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
 | Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
+| Search and filters above a list or table    | `list-toolbar`                                                                  | A separate search panel or a narrow field in a panel header  |
 | Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
 | List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation          |
 | Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
@@ -457,9 +458,7 @@ behaviour, content width, spacing, and panel hierarchy.
 
   <PaneContent>
     <div class="flex flex-col gap-6">
-      <Panel title={formTitle}>
-        <form><!-- padded form content --></form>
-      </Panel>
+      <div class="list-toolbar"><!-- search field, filters, and actions --></div>
 
       <Panel title={resultsTitle} noPadding>
         <!-- child-owned collection, table, or result state -->
@@ -483,6 +482,10 @@ Follow these defaults:
   Set `fluid` for server-card grids that fill the available pane width.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a
   deliberately dense surface, not as a page-by-page styling choice.
+- Put the search field, filters, and page actions for a list or table in a
+  `list-toolbar` above its panel, not in a panel of their own or in the panel
+  header. The search field comes first and takes the free width. The other
+  controls wrap below it when they do not fit.
 - Give peer panels short, descriptive titles. A form panel names the task or
   input group; a list panel names the collection. If a panel title repeats a
   single form field's visible label, keep the field label available to
@@ -982,8 +985,14 @@ area and the visible keyboard focus outline. The colour changes with
 For adjacent filter controls, put `SegmentedControl` components directly inside
 `segmented-control-group`. The group stays content-sized while the controls fit
 on one line. When they wrap, each control fills its line and its option pills
-expand with it. Wrapping follows the labels' actual widths, including translated
+expand with it. Each pill is as wide as its label and gets an equal share of the
+free space. Wrapping follows the labels' actual widths, including translated
 labels. Do not add wrappers between the group and its controls.
+
+`SegmentedControl` does not truncate labels. When the options do not fit, the
+track scrolls sideways and keeps the selected option in view. Use short labels,
+so that people rarely need to scroll. The accessible name of the group gives the
+context, for example "All" in the notification type filter.
 
 Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
 their rounded corners, one-pixel border, and subtle inset shadow. Inputs and

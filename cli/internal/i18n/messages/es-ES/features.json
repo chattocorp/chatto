@@ -52,6 +52,10 @@
       "name": "Denuncias",
       "description": "Denuncia mensajes para que los revise el equipo de moderación del servidor."
     },
+    "roomGroupLayout": {
+      "name": "Diseño del grupo de salas",
+      "description": "Ordena todas las salas y los enlaces de un grupo que administras."
+    },
     "pendingInvitees": {
       "name": "Invitaciones a la sala",
       "description": "Consulta las invitaciones pendientes y quién invitó a quién en el historial de la sala."

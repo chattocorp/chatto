@@ -13,8 +13,8 @@
       "confirmation": "למשך 15 דקות, פעולה זו מפעילה את ההרשאות הנוספות שהוקצו לך בשרת זה."
     },
     "notifications": {
-      "all_notifications": "כל ההתראות",
-      "all_types": "כל הסוגים",
+      "all_notifications": "הכול",
+      "all_types": "הכול",
       "filter_status": "מצב",
       "filter_type": "סוג",
       "reactions": "תגובות רגש",

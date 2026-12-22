@@ -1529,6 +1529,41 @@ Room group metadata and the caller's management capabilities.
 | `viewer_can_manage_permissions` | `bool` | Whether the caller can configure role permissions for the room group. |
 
 
+<a id="chatto-admin-v1-AdminRoomLayoutService-GetRoomGroupLayout"></a>
+
+### GetRoomGroupLayout
+
+Gets one complete layout. Requires effective room.manage in the group.
+A deny on a room prevents managing that room but leaves it in the layout
+for reordering and moves. Omits stale entries for rooms that no longer exist.
+Returns NOT_FOUND only if the caller has access but the group is missing.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminRoomLayoutService/GetRoomGroupLayout
+```
+
+<a id="chatto-admin-v1-GetRoomGroupLayoutRequest"></a>
+
+#### Input: GetRoomGroupLayoutRequest
+
+Request for the complete layout of one room group.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `group_id` | `string` | Required room group ID. |
+
+
+<a id="chatto-admin-v1-GetRoomGroupLayoutResponse"></a>
+
+#### Result: GetRoomGroupLayoutResponse
+
+The requested group and its complete ordered layout.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `group` | [`AdminRoomLayoutGroup`](#chatto-admin-v1-AdminRoomLayoutGroup) | All rooms, including private and archived rooms, and sidebar links. |
+
+
 <a id="chatto-admin-v1-AdminRoomLayoutService-ListRoomGroups"></a>
 
 ### ListRoomGroups
@@ -2968,7 +3003,7 @@ Complete permission matrix for one user at the matching scopes.
 
 ### AdminRoomLayoutGroup
 
-Ordered room group returned after admin layout mutations.
+Ordered room group in an administrative layout.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -2990,6 +3025,7 @@ One ordered sidebar item in an admin room group layout.
 | --- | --- | --- |
 | `item.room` | `chatto.api.v1.Room` | Channel room entry. |
 | `item.sidebar_link` | `chatto.api.v1.SidebarLink` | Sidebar link entry. |
+| `viewer_can_manage_room` | `optional bool` | Effective room.manage for this room, independent of archive state. GetRoomGroupLayout sets this on every room and omits it on links. Other responses may omit it. Absence does not grant management access. |
 
 
 

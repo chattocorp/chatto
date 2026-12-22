@@ -5843,13 +5843,17 @@ describe('ServerStateStore realtime resource hints', () => {
     ['voiceCallStarted', { roomId: 'R1' }, ['activeCalls']],
     ['voiceCallEnded', { roomId: 'R1' }, ['activeCalls']],
     ['roomCreated', { roomId: 'R1' }, ['rooms', 'roomGroups']],
-    ['roomUniversalChanged', { roomId: 'R1' }, ['rooms', 'roomGroups', 'activeCalls']],
+    [
+      'roomUniversalChanged',
+      { roomId: 'R1' },
+      ['rooms', 'roomGroups', 'activeCalls', 'notifications']
+    ],
     ['roomInvitationCreated', { roomId: 'R1', invitationId: 'I1' }, ['roomGroups']],
     ['roomInvitationAccepted', { roomId: 'R1', invitationId: 'I1' }, ['roomGroups']],
     ['roomInvitationDeclined', { roomId: 'R1', invitationId: 'I1' }, ['roomGroups']],
     ['roomThreadingModeChanged', { roomId: 'R1' }, []],
     ['roomDeleted', { roomId: 'R1' }, ['roomGroups']],
-    ['roomLayoutChanged', {}, ['roomGroups']],
+    ['roomLayoutChanged', {}, ['rooms', 'roomGroups', 'notifications']],
     ['serverProfileChanged', {}, ['server']],
     ['serverMotdChanged', {}, ['serverState']],
     ['viewerPreferencesChanged', {}, ['viewer', 'rooms']]
@@ -5870,22 +5874,19 @@ describe('ServerStateStore realtime resource hints', () => {
     );
   });
 
-  it('reads conversations again after a layout change, because a move can give them a group', async () => {
+  it('reads everything a room move can change at the position of the layout event', async () => {
     const store = makeStore(new FakeServerConnection([]));
-    const room = (id: string, groupId: string) =>
-      new RoomWithViewerState({
-        room: new Room({ id, kind: RoomKind.CHANNEL, private: true, groupId }),
-        viewerState: { isMember: true }
-      });
-    store.projection.rooms.set('conversation', room('conversation', ''));
-    store.projection.rooms.set('team-room', room('team-room', 'group-1'));
     store.realtimeProjectionHandler(
       new RealtimeProjectionUpdate({
+        cursor: 'layout-cursor',
         event: new RealtimeEvent({ id: 'E1', event: { case: 'roomLayoutChanged', value: {} } })
       })
     );
     await store.waitForRealtimeReconciliation();
-    expect(apiMocks.readRealtimeRooms).toHaveBeenCalledWith(new Set(['conversation']), undefined);
+    expect(store.latestEventCursor).toBe('layout-cursor');
+    for (const family of ['rooms', 'roomGroups', 'notifications']) {
+      expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith(family, 'layout-cursor');
+    }
   });
 
   it('reloads mention roles when roles change', async () => {

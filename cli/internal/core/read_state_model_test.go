@@ -350,6 +350,7 @@ func TestReadStateModel_ThreadAndRoomReadsPreserveReactionNotifications(t *testi
 	added, err := c.ReactionModel().AddReaction(ctx, ReactionMutationInput{ActorID: reactor.Id, RoomID: room.Id, MessageEventID: reply.Id, Emoji: "thumbsup"})
 	require.NoError(t, err)
 	require.True(t, added)
+	waitForNotificationMaterializer(t, c)
 	occurrences, err := c.NotificationOccurrences().List(ctx, reader.Id)
 	require.NoError(t, err)
 	require.Len(t, occurrences, 1)
@@ -585,6 +586,7 @@ func TestReadStateModel_MarkRoomAsReadPreservesReactionToReadMessage(t *testing.
 	}); err != nil || !added {
 		t.Fatalf("AddReaction = (%v, %v)", added, err)
 	}
+	waitForNotificationMaterializer(t, chattoCore)
 	occurrences, err := chattoCore.NotificationOccurrences().List(ctx, author.Id)
 	if err != nil || len(occurrences) != 1 {
 		t.Fatalf("List reaction occurrences = (%d, %v), want one", len(occurrences), err)

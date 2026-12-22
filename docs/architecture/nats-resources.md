@@ -66,8 +66,9 @@ Retired durable consumers: `chatto-asset-cleanup-v1`,
 `chatto-user-key-shredding-v1`, `chatto-user-push-subscription-cleanup-v1`,
 `chatto-effect-handoff-v1`, and `chatto-asset-processing-v1`.
 `chatto-effect-handoff-v2` replaces them.
-`chatto-notification-materializer-v3` replaces
+`chatto-notification-materializer-v4` replaces
 `chatto-notification-materializer-v1`, `chatto-notification-materializer-v2`,
+`chatto-notification-materializer-v3`,
 `chatto-call-notifications-v1`,
 `chatto-invitation-notifications-v1`,
 `chatto-role-protection-notifications-v1`, and

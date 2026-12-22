@@ -52,7 +52,7 @@ keeps the sidebar's spacing and shorter prompt.
       children={compact ? undefined : promptDescription}
     />
   {:else}
-    <ol class={['selectable-list', compact ? 'gap-3 py-2' : 'gap-4']}>
+    <ol class={['selectable-list', compact ? 'gap-3 py-2' : 'gap-2']}>
       {#each store.results as result (result.id)}
         <li>{@render children(result)}</li>
       {/each}

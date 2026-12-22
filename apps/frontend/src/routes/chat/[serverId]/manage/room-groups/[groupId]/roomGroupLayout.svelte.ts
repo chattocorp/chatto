@@ -1,4 +1,5 @@
 import { onDestroy } from 'svelte';
+import { Code, isConnectCode } from '@chatto/client/api/connect';
 import { SvelteMap } from 'svelte/reactivity';
 import { orderVisibleItems } from '$lib/utils/orderVisibleItems';
 import {
@@ -8,10 +9,11 @@ import {
 } from '@chatto/client/api/roomDirectory';
 import {
   createAdminRoomLayoutAPI,
+  type AdminRoomGroup,
   type AdminRoomInfo,
   type AdminSidebarLinkInfo
 } from '$lib/api/adminRoomLayout';
-import { createQuery } from '$lib/query/client';
+import { createQuery, queryClient } from '$lib/query/client';
 import { adminQueryKeys } from '$lib/query/admin';
 import { useProjectionEvent } from '$lib/hooks';
 import { serverUi } from '$lib/state/server/serverUi';
@@ -26,11 +28,13 @@ export type LayoutEntry =
   | { id: string; kind: 'room'; room: LayoutRoom; manageable: boolean }
   | { id: string; kind: 'link'; link: AdminSidebarLinkInfo };
 
-export function reference(entry: LayoutEntry) {
+function reference(entry: LayoutEntry) {
   return { kind: entry.kind, id: entry.kind === 'room' ? entry.room.id : entry.link.id };
 }
 
-/** Group managers only see rooms in their own directory. Never install an admin mutation response in that view. */
+type Snapshot = { group: AdminRoomGroup | null; legacy: boolean };
+
+/** Management snapshots can include private rooms outside navigation. Keep them route-local. */
 export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabled: () => boolean) {
   let mounted = true;
   onDestroy(() => {
@@ -41,19 +45,47 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
   const admin = $derived(scope.store.permissions.canManageRooms);
   const navigation = ui.navigation;
   const store = ui.adminRoomLayout;
-  // reactive-escape-hatch: subscribe to the server-wide projection only while this editor needs it.
-  $effect(() => {
-    if (admin && enabled()) return ui.activateAdminRoomLayout();
-  });
   const directory = scope.connection.getAPI(createRoomDirectoryAPI);
   const api = scope.connection.getAPI(createAdminRoomLayoutAPI);
   const group = $derived(navigation.roomGroups.find((g) => g.id === groupId()));
-  const complete = $derived(store.groups.find((g) => g.id === groupId()));
+  const layout = createQuery(() => {
+    const id = groupId();
+    const supported = scope.store.serverInfo.supportsRoomGroupLayout;
+    return {
+      queryKey: adminQueryKeys.roomGroupLayout(scope, id),
+      enabled: enabled(),
+      queryFn: async ({ signal }): Promise<Snapshot> => {
+        if (supported !== false) {
+          try {
+            const group = await api.getRoomGroupLayout(id, {
+              signal,
+              minimumCursor: scope.store.latestEventCursor
+            });
+            return { group, legacy: false };
+          } catch (error) {
+            if (!isConnectCode(error, Code.Unimplemented)) throw error;
+          }
+        }
+        // Only older servers use the directory or the server-wide management list.
+        if (!admin) return { group: null, legacy: true };
+        const group = (await api.listRoomGroups()).find((g) => g.id === id);
+        if (!group) throw new Error('Room group missing from layout');
+        return { group, legacy: true };
+      },
+      gcTime: 0,
+      staleTime: 0,
+      refetchOnMount: 'always' as const
+    };
+  });
+  const complete = $derived(layout.data?.group);
+  const legacy = $derived(layout.data?.legacy === true);
+  const limited = $derived(legacy && !complete);
+  const rooms = $derived(new SvelteMap(navigation.rooms.map((room) => [room.id, room])));
   const archives = createQuery(() => {
     const id = groupId();
     return {
       queryKey: [...adminQueryKeys.root(scope), 'archived-rooms', id],
-      enabled: enabled() && !admin,
+      enabled: enabled() && legacy,
       queryFn: async ({ signal }) =>
         (
           await directory.listRooms(RoomDirectoryScope.CHANNELS, {
@@ -68,32 +100,49 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
   useProjectionEvent((event) => {
     if (
       enabled() &&
-      !admin &&
+      legacy &&
       (event.resource?.case === 'roomGroups' || event.resource?.case === 'rooms')
     )
       void archives.refetch();
   });
+  // Legacy navigation contains only active rooms. Even a server-wide list
+  // needs the archived directory's explicit room permissions.
+  const archiveHints = $derived(
+    new SvelteMap(archives.data?.map((room) => [room.id, room.canManageRoom]))
+  );
+  function manageable(item: { room: AdminRoomInfo; manageable?: boolean }) {
+    if (!legacy) return item.manageable === true;
+    if (item.room.archived) return archiveHints.get(item.room.id) === true;
+    return rooms.get(item.room.id)?.viewerCanManageRoom === true;
+  }
   const archived = $derived.by(() => {
-    const rooms = admin ? complete?.rooms.filter((r) => r.archived) : archives.data;
-    return (rooms ?? [])
-      .map((room): LayoutEntry => ({
-        kind: 'room',
-        room,
-        id: 'room:' + room.id,
-        manageable: admin || ('canManageRoom' in room && room.canManageRoom === true)
-      }))
-      .sort((a, b) =>
-        a.kind === 'room' && b.kind === 'room' ? a.room.name.localeCompare(b.room.name) : 0
-      );
+    const rows = limited
+      ? (archives.data ?? []).map((room): LayoutEntry => ({
+          kind: 'room',
+          room,
+          id: 'room:' + room.id,
+          manageable: room.canManageRoom === true
+        }))
+      : (complete?.items ?? []).flatMap<LayoutEntry>((item) =>
+          item.kind === 'room' && item.room.archived
+            ? [{ ...item, manageable: manageable(item) }]
+            : []
+        );
+    return rows.sort((a, b) =>
+      a.kind === 'room' && b.kind === 'room' ? a.room.name.localeCompare(b.room.name) : 0
+    );
   });
   // Bridge the interval between a completed move and the next realtime layout snapshot.
   let order = $state.raw<{ source: typeof group; ids: string[] }>();
   const items = $derived.by(() => {
-    if (admin)
+    if (!limited)
       return (complete?.items ?? []).flatMap<LayoutEntry>((item) =>
-        item.kind === 'link' ? [item] : item.room.archived ? [] : [{ ...item, manageable: true }]
+        item.kind === 'link'
+          ? [item]
+          : item.room.archived
+            ? []
+            : [{ ...item, manageable: manageable(item) }]
       );
-    const rooms = new SvelteMap(navigation.rooms.map((room) => [room.id, room]));
     const active = (group?.items ?? []).flatMap<LayoutEntry>((item) => {
       if (item.type === 'link') return [{ kind: 'link', link: item.link, id: item.id }];
       const room = rooms.get(item.roomId);
@@ -104,15 +153,10 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
     if (!order || order.source !== group) return active;
     return orderVisibleItems(active, order.ids);
   });
-  async function refreshOrder() {
-    if (admin) return store.refresh();
-    const snapshot = session.snapshot(),
-      id = groupId(),
-      source = group;
-    // A follow-up read is best effort. The projection still supplies the order.
-    const current = await directory.getRoomGroup(id).catch(() => null);
-    if (session.isCurrent(snapshot) && group === source && id === groupId() && current)
-      order = { source, ids: current.items.map((item) => item.id) };
+  function refresh() {
+    if (!enabled() || !mounted || !scope.isCurrent()) return;
+    void layout.refetch();
+    if (legacy) void archives.refetch();
   }
   return {
     get items() {
@@ -122,24 +166,25 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
       return archived;
     },
     get loading() {
-      return admin ? !store.initialized && !store.error : navigation.isInitialLoading;
+      return (!layout.data && !layout.error) || (limited && navigation.isInitialLoading);
     },
     get error() {
-      return admin && !store.initialized ? store.error : null;
+      return layout.data ? null : layout.error;
     },
     get loadingArchives() {
-      return !admin && archives.isPending;
+      return limited && archives.isPending;
     },
     get archiveError() {
-      return !admin && archives.data === undefined && archives.error;
+      return limited && archives.data === undefined && archives.error;
     },
     get canCreate() {
-      return !!group?.viewerCanCreateRoom;
+      return complete?.canCreateRoom ?? (limited && !!group?.viewerCanCreateRoom);
     },
     get destinations() {
       return navigation.roomGroups.filter((g) => g.id !== groupId() && g.viewerCanManageGroup);
     },
-    retry: () => store.refresh(),
+    refresh,
+    retry: refresh,
     retryArchives: () => archives.refetch(),
     pendingMoves: store.pendingMoves,
     canSave(id: string) {
@@ -148,19 +193,55 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
         navigation.roomGroups.some((g) => g.id === id && g.viewerCanManageGroup)
       );
     },
-    async move(id: string, item: LayoutEntry, before?: LayoutEntry) {
+    async move(id: string, item: LayoutEntry, before?: LayoutEntry, destination = id) {
+      const snapshot = session.snapshot();
+      const key = adminQueryKeys.roomGroupLayout(scope, id);
+      const current = () => mounted && session.isCurrent(snapshot) && enabled() && groupId() === id;
+      let ids: string[] | undefined;
       try {
-        await api.moveSidebarItem({
+        ids = await api.moveSidebarItem({
           item: reference(item),
           before: before ? reference(before) : undefined,
-          groupId: id
+          groupId: destination
         });
-      } finally {
-        if (mounted && scope.isCurrent() && enabled() && groupId() === id) await refreshOrder();
+      } catch (error) {
+        if (current()) refresh();
+        throw error;
       }
-    },
-    refreshArchives() {
-      if (!admin) void archives.refetch();
+      if (!current()) return;
+      if (destination !== id)
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.roomGroupLayout(scope, destination)
+        });
+      if (limited) {
+        const source = group;
+        const saved = await directory.getRoomGroup(id).catch(() => null);
+        if (current() && group === source && saved)
+          order = { source, ids: saved.items.map((row) => row.id) };
+        return;
+      }
+      // Only adopt order, never metadata or authority from a command. The layout
+      // event refreshes both groups at its cursor even if the sidebar did not change.
+      const interrupted = layout.isFetching;
+      await queryClient.cancelQueries({ queryKey: key });
+      if (!current()) return;
+      queryClient.setQueryData<Snapshot>(key, (previous) => {
+        if (!previous?.group) return previous;
+        const items =
+          destination !== id
+            ? previous.group.items.filter((row) => row.id !== item.id)
+            : orderVisibleItems(previous.group.items, ids ?? []);
+        return {
+          ...previous,
+          group: {
+            ...previous.group,
+            items,
+            rooms: items.flatMap((row) => (row.kind === 'room' ? [row.room] : []))
+          }
+        };
+      });
+      // A cursor-bound event read may already have started while the write was in flight.
+      if (interrupted || !ids) refresh();
     }
   };
 }

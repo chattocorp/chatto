@@ -52,6 +52,10 @@
       "name": "举报",
       "description": "向服务器管理员举报消息。"
     },
+    "roomGroupLayout": {
+      "name": "房间组布局",
+      "description": "排列你管理的组中的所有房间和链接。"
+    },
     "pendingInvitees": {
       "name": "房间邀请",
       "description": "查看待回复的邀请，并在房间历史记录中查看谁邀请了谁。"

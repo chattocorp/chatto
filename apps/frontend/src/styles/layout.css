@@ -150,6 +150,16 @@
  * Records rest on their owner's background plane; hover or keyboard focus rises
  * exactly one level.
  */
+/* Controls above a list or table: the search field comes first and takes the
+ * free width. Filters and actions follow, and wrap when they do not fit. */
+@utility list-toolbar {
+  @apply flex flex-wrap items-center gap-3;
+
+  & > :first-child {
+    @apply min-w-[min(100%,16rem)] flex-1;
+  }
+}
+
 @utility selectable-list {
   @apply flex flex-col gap-1 p-1;
 }

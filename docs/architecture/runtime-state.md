@@ -44,8 +44,6 @@ Read state and notifications:
   message EVT sequence and a legacy word, 90 days after the latest update. The
   [`.all` suffix](../../cli/internal/core/notification_boundary_index.go) covers the room and all its threads.
   The `.all.all` suffix covers all rooms and threads on the server.
-- `notification_visibility_boundary.{userId}.{roomId}`: big-endian EVT
-  sequence, 90 days. Latest loss of room visibility.
 
 Presence and push:
 

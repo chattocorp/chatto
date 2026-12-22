@@ -52,6 +52,10 @@
       "name": "Reports",
       "description": "Report messages to the server moderators for review."
     },
+    "roomGroupLayout": {
+      "name": "Room group layout",
+      "description": "Arrange all rooms and links in a group you manage."
+    },
     "pendingInvitees": {
       "name": "Room invitations",
       "description": "See pending invitees in the member list and who invited whom in the room history."

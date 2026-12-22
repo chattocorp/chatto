@@ -54,6 +54,9 @@ export function invalidateAdminRoomLayoutQueries(
   }
   if (groupId) {
     void queryClient.invalidateQueries({
+      queryKey: adminQueryKeys.roomGroupLayout(scope, groupId)
+    });
+    void queryClient.invalidateQueries({
       queryKey: adminQueryKeys.roomGroup(scope, groupId),
       exact: true
     });
@@ -81,6 +84,7 @@ export function purgeAdminRoomQuery(scope: QueryKeyScope, roomId: string): void 
 
 /** Purge a room-group snapshot before attempting any projected re-authorization read. */
 export function purgeAdminRoomGroupQuery(scope: QueryKeyScope, groupId: string): void {
+  purgeQueries({ queryKey: adminQueryKeys.roomGroupLayout(scope, groupId) });
   purgeForReauthorization(
     adminQueryKeys.roomGroup(scope, groupId),
     adminQueryKeys.permissionTier(scope, null, groupId)

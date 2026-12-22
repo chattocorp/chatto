@@ -52,6 +52,10 @@
       "name": "Şikâyetler",
       "description": "Mesajları sunucunun moderatörlerine bildirin."
     },
+    "roomGroupLayout": {
+      "name": "Oda grubu düzeni",
+      "description": "Yönettiğiniz bir gruptaki tüm odaları ve bağlantıları sıralayın."
+    },
     "pendingInvitees": {
       "name": "Oda davetleri",
       "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."

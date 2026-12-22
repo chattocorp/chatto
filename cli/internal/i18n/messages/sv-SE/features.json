@@ -52,6 +52,10 @@
       "name": "Anmälningar",
       "description": "Anmäl meddelanden till serverns moderatorer."
     },
+    "roomGroupLayout": {
+      "name": "Layout för rumsgrupp",
+      "description": "Ordna alla rum och länkar i en grupp du hanterar."
+    },
     "pendingInvitees": {
       "name": "Rumsinbjudningar",
       "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."

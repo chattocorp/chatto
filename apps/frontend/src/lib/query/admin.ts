@@ -96,6 +96,9 @@ export const adminQueryKeys = {
   room(scope: QueryKeyScope, roomId: string) {
     return [...adminRoot(scope), 'room', roomId] as const;
   },
+  roomGroupLayout(scope: QueryKeyScope, groupId: string) {
+    return [...adminRoot(scope), 'room-group-layout', groupId] as const;
+  },
   roomGroup(scope: QueryKeyScope, groupId: string) {
     return [...adminRoot(scope), 'room-group', groupId] as const;
   }

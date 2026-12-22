@@ -66,7 +66,7 @@ notification alerts, and transactional email.
 ### 1. Use one execution model
 
 **Decision:** Work accepted for asynchronous execution on another replica uses the shared Jobs queue.
-Periodic reconciliation uses current state to find work. Notification materialization uses its durable EVT consumers so reads can wait for the resulting state.
+Periodic reconciliation uses current state to find work. Notification materialization uses its durable EVT consumer, which keeps facts in order.
 **Why:** Common execution and recovery controls reduce separate worker rules.
 See [ADR-123](../adr/ADR-123-durable-background-jobs.md#which-chatto-workers-stay-outside-jobs).
 **Tradeoff:** Operators have one more stream to back up. Each job pool has its

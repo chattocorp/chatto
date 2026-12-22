@@ -2275,7 +2275,7 @@ Complete permission matrix for one user at the matching scopes.
 
 ### AdminRoomLayoutGroup
 
-Ordered room group returned after admin layout mutations.
+Ordered room group in an administrative layout.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -2295,6 +2295,7 @@ One ordered sidebar item in an admin room group layout.
 | --- | --- | --- |
 | `item.room` | `chatto.api.v1.Room` | Channel room entry. |
 | `item.sidebar_link` | `chatto.api.v1.SidebarLink` | Sidebar link entry. |
+| `viewer_can_manage_room` | `optional bool` | Effective room.manage for this room, independent of archive state. GetRoomGroupLayout sets this on every room and omits it on links. Other responses may omit it. Absence does not grant management access. |
 
 <a id="chatto-admin-v1-AdminRoomLayoutItemInput"></a>
 

@@ -42,8 +42,8 @@ lists every durable consumer for the owner-only diagnostics.
   `chatto-effect-handoff-v2`; `push_subscription_cleanup` job.
   The [push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go)
   repairs late writes.
-- Notification materialization: message, policy, membership, call, and
-  invitation facts; `chatto-notification-materializer-v3`. The
+- Notification materialization: message, reaction, departure, deletion,
+  call, and invitation facts; `chatto-notification-materializer-v4`. The
   [materializer](../../cli/internal/core/notification_materializer.go) writes
   to `NOTIFICATIONS` or `EVT` directly (ADR-076, ADR-109).
 - Notification alert delivery: `notifications.signalled` on `NOTIFICATIONS`;
