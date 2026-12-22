@@ -326,7 +326,8 @@ service AdminRoomLayoutService {
   rpc GetRoomGroup(GetRoomGroupRequest) returns (GetRoomGroupResponse);
   // Gets one complete layout. Requires effective room.manage in the group.
   // A deny on a room prevents managing that room but leaves it in the layout
-  // for reordering and moves. Returns NOT_FOUND if the caller has access but the group is missing.
+  // for reordering and moves. Omits stale entries for rooms that no longer exist.
+  // Returns NOT_FOUND only if the caller has access but the group is missing.
   rpc GetRoomGroupLayout(GetRoomGroupLayoutRequest) returns (GetRoomGroupLayoutResponse);
   // Lists the editable room group layout. Requires server-scope room.manage
   // and includes archived rooms for administrative actions such as unarchiving.

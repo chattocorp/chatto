@@ -66,6 +66,10 @@ func (s *adminRoomLayoutService) GetRoomGroupLayout(ctx context.Context, req *co
 	if err != nil {
 		return nil, err
 	}
+	return roomGroupLayoutResponse(layout)
+}
+
+func roomGroupLayoutResponse(layout *core.AdminRoomGroupLayout) (*connect.Response[adminv1.GetRoomGroupLayoutResponse], error) {
 	group := apiAdminRoomLayoutGroup(layout.Group, layout.RoomsByID, layout.CanManageRoom)
 	if len(group.Items) != len(layout.Group.GetEntries()) {
 		return nil, errors.New("incomplete room group layout")

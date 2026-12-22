@@ -93,7 +93,8 @@ type AdminRoomLayoutServiceClient interface {
 	GetRoomGroup(context.Context, *connect.Request[v1.GetRoomGroupRequest]) (*connect.Response[v1.GetRoomGroupResponse], error)
 	// Gets one complete layout. Requires effective room.manage in the group.
 	// A deny on a room prevents managing that room but leaves it in the layout
-	// for reordering and moves. Returns NOT_FOUND if the caller has access but the group is missing.
+	// for reordering and moves. Omits stale entries for rooms that no longer exist.
+	// Returns NOT_FOUND only if the caller has access but the group is missing.
 	GetRoomGroupLayout(context.Context, *connect.Request[v1.GetRoomGroupLayoutRequest]) (*connect.Response[v1.GetRoomGroupLayoutResponse], error)
 	// Lists the editable room group layout. Requires server-scope room.manage
 	// and includes archived rooms for administrative actions such as unarchiving.
@@ -353,7 +354,8 @@ type AdminRoomLayoutServiceHandler interface {
 	GetRoomGroup(context.Context, *connect.Request[v1.GetRoomGroupRequest]) (*connect.Response[v1.GetRoomGroupResponse], error)
 	// Gets one complete layout. Requires effective room.manage in the group.
 	// A deny on a room prevents managing that room but leaves it in the layout
-	// for reordering and moves. Returns NOT_FOUND if the caller has access but the group is missing.
+	// for reordering and moves. Omits stale entries for rooms that no longer exist.
+	// Returns NOT_FOUND only if the caller has access but the group is missing.
 	GetRoomGroupLayout(context.Context, *connect.Request[v1.GetRoomGroupLayoutRequest]) (*connect.Response[v1.GetRoomGroupLayoutResponse], error)
 	// Lists the editable room group layout. Requires server-scope room.manage
 	// and includes archived rooms for administrative actions such as unarchiving.

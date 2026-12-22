@@ -104,24 +104,38 @@ func (m *RoomLayoutModel) GetRoomGroupLayout(ctx context.Context, actorID, group
 			return err
 		}
 		layout = AdminRoomGroupLayout{Group: group, CanCreateRoom: create, RoomsByID: make(map[string]*readmodel.Room), CanManageRoom: make(map[string]bool)}
+		// Before ADR-086, a room deletion could commit without removing its
+		// group entry. Omit only missing rooms from this detached snapshot.
+		entries := group.Entries[:0]
+		group.RoomIds = group.RoomIds[:0]
 		for _, entry := range group.GetEntries() {
 			if entry.GetKind() != evtv1.SidebarGroupEntry_ROOM {
+				entries = append(entries, entry)
 				continue
 			}
-			room, err := m.rooms.GetRoom(readCtx, KindChannel, entry.Id)
+			room, err := m.rooms.FindRoomByID(readCtx, entry.Id)
+			if errors.Is(err, ErrNotFound) {
+				continue
+			}
 			if err != nil {
 				return err
 			}
+			if room.Kind != ProtoKindForRoomKind(KindChannel) {
+				return errors.New("room group references a non-channel room")
+			}
 			if room.GroupId != groupID {
-				return errors.New("inconsistent room group layout")
+				return errors.New("room group references a room in another group")
 			}
 			manage, err := m.policy.resolver.HasRoomPermission(readCtx, actorID, KindChannel, room.Id, PermRoomManage)
 			if err != nil {
 				return err
 			}
+			entries = append(entries, entry)
+			group.RoomIds = append(group.RoomIds, room.Id)
 			layout.RoomsByID[room.Id] = room
 			layout.CanManageRoom[room.Id] = manage
 		}
+		group.Entries = entries
 		return nil
 	})
 	if err != nil {

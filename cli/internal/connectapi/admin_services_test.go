@@ -2233,6 +2233,19 @@ func TestSidebarItemJSONRejectsInvalidReferences(t *testing.T) {
 	}
 }
 
+func TestAdminRoomLayoutServiceRejectsIncompleteGroupLayout(t *testing.T) {
+	for _, entry := range []*evtv1.SidebarGroupEntry{
+		{Kind: evtv1.SidebarGroupEntry_ROOM, Id: "missing-room"},
+		{Kind: evtv1.SidebarGroupEntry_SIDEBAR_LINK, Id: "missing-link"},
+	} {
+		response, err := roomGroupLayoutResponse(&core.AdminRoomGroupLayout{
+			Group: &readmodel.RoomGroup{Id: "group", Entries: []*evtv1.SidebarGroupEntry{entry}},
+		})
+		require.ErrorContains(t, err, "incomplete room group layout")
+		require.Nil(t, response)
+	}
+}
+
 func TestAdminRoomLayoutServiceGetRoomGroupLayout(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	c, ctx := env.core, env.ctx
