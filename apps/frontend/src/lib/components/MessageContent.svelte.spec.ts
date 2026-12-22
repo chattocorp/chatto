@@ -1113,7 +1113,11 @@ describe('custom emoji in message prose', () => {
       image()!.dispatchEvent(new Event('error'));
       expect(strong?.textContent).toBe(':mYcAt:');
       motion.mockReturnValue(false);
-      await view.rerender({ emojiSource: source('https://unrelated.example/assets/emoji/id/bad') });
+      await view.rerender({
+        emojiSource: source('http://internal.example/assets/emoji/id/proxied')
+      });
+      expect(image()?.dataset.request).toBe(window.location.origin + '/assets/emoji/id/proxied');
+      await view.rerender({ emojiSource: source('https://unrelated.example/not-an-emoji') });
       expect(image()).toBeNull();
       await view.rerender({ emojiSource: source('/assets/emoji/id/new') });
       expect(image()).toBeTruthy();

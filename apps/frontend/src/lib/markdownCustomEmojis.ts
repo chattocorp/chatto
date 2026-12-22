@@ -10,7 +10,9 @@ function imageUrl(raw: string, base: string): string | undefined {
   try {
     const server = new URL(base, window.location.href);
     const url = new URL(raw, server);
-    if (url.origin === server.origin && url.pathname.startsWith('/assets/emoji/')) return url.href;
+    // The advertised host and scheme can differ behind a reverse proxy.
+    if (/^https?:$/.test(url.protocol) && url.pathname.startsWith('/assets/emoji/'))
+      return new URL(url.pathname, server).href;
   } catch {
     // Invalid metadata leaves the original shortcode visible.
   }

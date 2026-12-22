@@ -477,7 +477,9 @@ describe('AppHeader', () => {
         await getByRole('button', { name: 'Message of the Day' }).click({
           position: { x: 4, y: 4 }
         });
-        expect(mocks.pushState).toHaveBeenCalledWith('', { modal: { type: 'motd', motd } });
+        expect(mocks.pushState).toHaveBeenCalledWith('', {
+          modal: { type: 'motd', motd, serverId: 'remote' }
+        });
       } finally {
         await page.viewport(1280, 720);
       }
