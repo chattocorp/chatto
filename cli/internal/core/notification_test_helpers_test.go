@@ -8,6 +8,7 @@ import (
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 type notificationTestSignalKind string
@@ -33,6 +34,15 @@ func testNotificationOccurrences(t *testing.T, chattoCore *ChattoCore, userID st
 		t.Fatalf("List notification occurrences: %v", err)
 	}
 	return items
+}
+
+// WaitCurrent waits until the worker has handled all facts stored before the
+// call, and until this replica has applied the resulting notifications.
+func (m *NotificationMaterializer) WaitCurrent(ctx context.Context) error {
+	if err := testutil.WaitForNotificationWorker(ctx, m.core.nc); err != nil {
+		return err
+	}
+	return m.core.notificationOccurrences.WaitCurrent(ctx)
 }
 
 func waitForNotificationMaterializer(t *testing.T, chattoCore *ChattoCore) {

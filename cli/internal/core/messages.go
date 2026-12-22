@@ -1391,10 +1391,6 @@ func (c *ChattoCore) publishMessageRetract(
 		if err := c.roomModel.waitForTimeline(ctx, events.SubjectPosition(entries[lastIndex].Subject, seqs[lastIndex])); err != nil {
 			return retraction{}, err
 		}
-		if err := c.notificationMaterializer.WaitThrough(ctx, seqs[lastIndex]); err != nil {
-			c.logger.Warn("Notification cleanup did not reach the message retraction before the request completed",
-				"room_id", roomID, "event_id", eventID, "error", err)
-		}
 		return retraction{body: body, retracted: true}, nil
 	})
 	if err != nil {

@@ -171,13 +171,19 @@ source that it supersedes, for all kinds of notification.
 
 - A handler must never wait for the progress of its own consumer. Facts behind
   its delivery cannot be acknowledged before it returns.
+- Requests, notification reads, and push delivery do not wait for the consumer
+  either. Before, a stuck fact made message deletion, reactions, and the
+  notification list time out. A read instead checks each stored occurrence
+  against the current projections. It hides a target that was deleted, removed,
+  or is no longer visible, also before the consumer cleans it up. A new
+  occurrence can appear a short time after its source; a realtime hint follows.
 - A fact whose notification output is invalid is dropped with an error log,
   because each attempt would fail in the same way. Any other fact that fails is
   retried without a limit and stops the facts behind it, of all kinds. This
   includes an event type that an earlier version does not know: a newer replica
   can handle it. The diagnostics show the worker as stalled after approximately
-  five minutes. Separate consumers gave little isolation: alert delivery
-  already waited for the progress of all of them.
+  five minutes. Separate consumers gave little isolation: at that time, alert
+  delivery waited for the progress of all of them.
 - The materializer does not assign the role of configured owners. The request
   that adds the email or identity assigns it (FDR-001, decision 5). Before,
   that request waited for all earlier notification work.
@@ -280,9 +286,8 @@ There is no notification work-queue stream. The
 `chatto-notification-alert-delivery-v1` durable pull consumer filters
 `notifications.signalled` directly and runs through `events.DurableWorker`.
 It waits for the notification projection through the delivered stream
-sequence, fences the EVT materializer, reloads current occurrence state, and
-revalidates policy, visibility, exact reaction/target existence, DND, and push
-subscription ownership.
+sequence, reloads current occurrence state, and revalidates policy, visibility,
+exact reaction/target existence, DND, and push subscription ownership.
 
 Only unread, pending occurrences whose materialization-time mode is `Push notification`
 can contact a provider.

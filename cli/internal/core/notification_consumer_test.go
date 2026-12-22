@@ -51,12 +51,15 @@ func TestNotificationConsumerStart(t *testing.T) {
 	require.ErrorContains(t, err, "filter contract changed")
 }
 
-// TestHeldNotificationWorker pins that no handler waits for the consumer's own
-// progress, and that owner assignment does not need the worker. All facts share
-// one in-flight delivery, so a wait for a later message can never end.
+// TestHeldNotificationWorker pins that only notifications wait for the worker.
+// Requests, reads, push checks, and owner assignment complete while a delivery
+// is held, and use the current domain state. All facts share one in-flight
+// delivery, so a handler that waits for a later message can never end.
 func TestHeldNotificationWorker(t *testing.T) {
-	c, _ := setupTestCore(t)
+	c, _ := newTestCore(t)
 	c.config.Owners.Emails = []string{"owner@example.test"}
+	keepAlertsPending(c)
+	startCoreServices(t, c)
 	ctx := testContext(t)
 	admin, err := c.CreateUser(ctx, SystemActorID, "alice", "Alice", "password")
 	require.NoError(t, err)
@@ -69,7 +72,27 @@ func TestHeldNotificationWorker(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.CreateServerRole(ctx, SystemActorID, "readers", "Readers", "")
 	require.NoError(t, err)
-	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	_, err = c.JoinRoom(ctx, owner.Id, KindChannel, owner.Id, room.Id)
+	require.NoError(t, err)
+	push := evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION
+	for _, kind := range []notificationTestSignalKind{notificationTestSignalDirectMention, notificationTestSignalReaction} {
+		_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, owner.Id, kind, push)
+		require.NoError(t, err)
+	}
+	mention, err := c.PostMessage(ctx, KindChannel, room.Id, admin.Id, "hello @bob", nil, "", "", nil, false)
+	require.NoError(t, err)
+	own, err := c.PostMessage(ctx, KindChannel, room.Id, owner.Id, "own", nil, "", "", nil, false)
+	require.NoError(t, err)
+	reaction := ReactionMutationInput{ActorID: admin.Id, RoomID: room.Id, MessageEventID: own.Id, Emoji: "thumbsup"}
+	_, err = c.ReactionModel().AddReaction(ctx, reaction)
+	require.NoError(t, err)
+	stored := testNotificationOccurrences(t, c, owner.Id)
+	require.Len(t, stored, 2, "mention and reaction")
+	for _, occurrence := range stored {
+		eligible, err := c.NotificationAlertEligible(ctx, occurrence)
+		require.NoError(t, err)
+		require.True(t, eligible)
+	}
 
 	// The worker waits for this projection before it handles a delivery.
 	decisions := c.notificationMaterializer.decisions.Projection()
@@ -83,8 +106,24 @@ func TestHeldNotificationWorker(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, c.AddVerifiedEmailDirectAs(ctx, SystemActorID, owner.Id, "owner@example.test"))
 	require.True(t, c.rbacModel.hasRole(owner.Id, RoleOwner))
+	require.NoError(t, c.DeleteMessage(ctx, admin.Id, KindChannel, room.Id, mention.Id))
+	_, err = c.ReactionModel().RemoveReaction(ctx, reaction)
+	require.NoError(t, err)
+	// The cleanup is still queued, but no read or push uses the old targets.
+	require.NoError(t, c.NotificationOccurrences().WaitCurrent(ctx))
+	stored, err = c.NotificationOccurrences().List(ctx, owner.Id)
+	require.NoError(t, err)
+	require.Len(t, stored, 2)
+	visible, err := c.NotificationOccurrences().VisibleOccurrences(ctx, owner.Id, stored)
+	require.NoError(t, err)
+	require.Empty(t, visible)
+	for _, occurrence := range stored {
+		eligible, err := c.NotificationAlertEligible(ctx, occurrence)
+		require.NoError(t, err)
+		require.False(t, eligible)
+	}
 	unlock()
-	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Empty(t, testNotificationOccurrences(t, c, owner.Id))
 }
 
 // TestNotificationReplayChangesNothing covers repeated deliveries of facts of
