@@ -201,6 +201,7 @@ rows without handles, for example for archived rooms.
 | General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                         | Fixed-position modal shells                                  |
 | Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                              | Hand-written fixed positioning and z-index                   |
 | Context-menu command                        | `MenuItem` inside `MenuSection`                                                 | `sidebar-item` or repeated icon and state markup             |
+| Read-only labels and values                 | `DetailList` with `DetailItem`                                                  | A hand-built `dl` grid with local gaps and text sizes        |
 | Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                | Hand-built icon rows or local spacing beside menu entries    |
 | Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections           | Hand-rolled page widths, scrolling, and section cards        |
 | Pane title and toolbar                      | `PaneHeader` with `IconButton size="header"` actions                            | Textual primary actions in the pane header                   |
@@ -1210,6 +1211,15 @@ sidebar navigation.
 Let the `ContextMenu` gap separate sibling sections. Do not draw a hairline
 divider inside a section because it conflicts with the standard surface-gap
 separator.
+
+### Detail lists
+
+Show read-only labels and values with `DetailList` and one `DetailItem` for
+each detail. Use the `rows` layout for a record that the user reads from top to
+bottom, such as a job or an event. Use the `stacked` layout for an overview of
+short facts, such as a member or a server connection. Set `mono` for IDs and
+other technical values. Narrow side panels and popovers can keep a compact
+two-column `dl`, because their width does not follow the viewport.
 
 ### Information rows
 

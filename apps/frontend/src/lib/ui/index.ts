@@ -10,6 +10,8 @@ export { default as ContextMenu } from './ContextMenu.svelte';
 export { default as CopyId } from './CopyId.svelte';
 export { default as CopyButton } from './CopyButton.svelte';
 export { default as DataTable } from './DataTable.svelte';
+export { default as DetailItem } from './DetailItem.svelte';
+export { default as DetailList } from './DetailList.svelte';
 export { default as Dialog } from './Dialog.svelte';
 export { default as PaletteDialog } from './PaletteDialog.svelte';
 export { default as PaletteFrame } from './PaletteFrame.svelte';

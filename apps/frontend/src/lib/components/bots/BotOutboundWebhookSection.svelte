@@ -7,7 +7,7 @@
   import { createQuery } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ConfirmDialog, Dialog, FormDialog, Hint } from '$lib/ui';
+  import { ConfirmDialog, DetailItem, Dialog, FormDialog, Hint } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { Button, TextInput } from '$lib/ui/form';
   import BotIntegrationSection from './BotIntegrationSection.svelte';
@@ -203,18 +203,14 @@
             : m('settings.bots.outbound.disabled')}
         </span>
       {/snippet}
-      <div class="min-w-0">
-        <dt class="text-muted">{m('settings.bots.webhook_created_at')}</dt>
-        <dd>
-          {webhook.createdAt
-            ? formatDateTime(webhook.createdAt.toDate(), timeSettings, activeLocale)
-            : '—'}
-        </dd>
-      </div>
-      <div class="min-w-0">
-        <dt class="text-muted">{m('settings.bots.outbound.url')}</dt>
-        <dd class="truncate" title={webhook.url}><bdi>{webhook.url}</bdi></dd>
-      </div>
+      <DetailItem label={m('settings.bots.webhook_created_at')}>
+        {webhook.createdAt
+          ? formatDateTime(webhook.createdAt.toDate(), timeSettings, activeLocale)
+          : '—'}
+      </DetailItem>
+      <DetailItem label={m('settings.bots.outbound.url')}>
+        <span class="block truncate" title={webhook.url}><bdi>{webhook.url}</bdi></span>
+      </DetailItem>
     </BotIntegrationDetails>
     {#if webhook.latestFailure}
       {@const latest = webhook.latestFailure}
