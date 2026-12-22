@@ -96,6 +96,10 @@ export const adminQueryKeys = {
   room(scope: QueryKeyScope, roomId: string) {
     return [...adminRoot(scope), 'room', roomId] as const;
   },
+  /** Complete server-wide management list, including private and archived rooms. */
+  roomGroups(scope: QueryKeyScope) {
+    return [...adminRoot(scope), 'room-groups'] as const;
+  },
   roomGroupLayout(scope: QueryKeyScope, groupId: string) {
     return [...adminRoot(scope), 'room-group-layout', groupId] as const;
   },

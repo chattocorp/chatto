@@ -21,7 +21,8 @@ import { ViewerService } from '@chatto/api-types/api/v1/viewer_connect';
 import { ServerDiscoveryService } from '@chatto/api-types/chatto/discovery/v1/server_connect';
 import { UserStore } from '@chatto/client/server/users';
 import type { FakeServerRoutes } from '@chatto/client/testing/fakeServerConfig';
-import { people } from './fixtures';
+import { people, roomGroups, rooms } from './fixtures';
+import { AdminRoomLayoutService } from '@chatto/api-types/admin/v1/room_layout_connect';
 
 /** Fake services for the settings and administration screens. Each page reads only its own part. */
 
@@ -197,6 +198,30 @@ const notificationModes = {
 const page = (items: unknown[]) => ({ totalCount: BigInt(items.length), hasMore: false });
 
 export const settingsRoutes: FakeServerRoutes = (router) => {
+  router.service(AdminRoomLayoutService, {
+    listRoomGroups: () => ({
+      groups: roomGroups.map((group) => ({
+        id: group.id,
+        name: group.name,
+        viewerCanCreateRoom: true,
+        items: rooms
+          .filter((room) => group.roomIds.includes(room.id))
+          .map((room) => ({
+            item: {
+              case: 'room' as const,
+              value: {
+                id: room.id,
+                name: room.name,
+                description: room.description ?? '',
+                archived: room.archived,
+                isUniversal: room.isUniversal,
+                format: room.format
+              }
+            }
+          }))
+      }))
+    })
+  });
   router.service(AdminEventLogService, {
     listEvents: () => ({ entries: events, totalCount: BigInt(events.length) }),
     listEventTypes: () => ({ eventTypes: events.map(({ eventType }) => eventType) })

@@ -46,6 +46,7 @@ export function invalidateAdminRoomLayoutQueries(
   roomId?: string,
   groupId?: string
 ): void {
+  void queryClient.invalidateQueries({ queryKey: adminQueryKeys.roomGroups(scope) });
   if (roomId) {
     void queryClient.invalidateQueries({
       queryKey: adminQueryKeys.room(scope, roomId),
