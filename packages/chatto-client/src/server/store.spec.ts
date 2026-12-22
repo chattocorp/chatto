@@ -132,6 +132,8 @@ const { apiMocks, eventMocks } = vi.hoisted(() => ({
         totalCount: number;
       }>
     >(),
+    readEmojiPage: vi.fn(async () => ({ emojis: [], nextAfterId: '' })),
+    readEmojis: vi.fn(async () => ({ emojis: [] })),
     readPresences: vi.fn<(signal?: AbortSignal) => Promise<Array<[string, PresenceStatus]>>>(),
     readUserDirectoryPage: vi.fn<
       (
@@ -325,6 +327,8 @@ vi.mock('../api/realtimeResources.js', async (importActual) => {
       readUsers: apiMocks.readRealtimeUsers,
       readUserDirectoryPage: apiMocks.readUserDirectoryPage,
       readUserSyncPage: apiMocks.readUserSyncPage,
+      readEmojiPage: apiMocks.readEmojiPage,
+      readEmojis: apiMocks.readEmojis,
       readPresences: apiMocks.readPresences
     }))
   };
@@ -2204,6 +2208,29 @@ describe('ServerStateStore room search state', () => {
     expect(members.hasRequestedList).toBe(false);
     release();
     store.dispose();
+  });
+  it('starts the emoji catalogue on active catch-up and hydrates live IDs at the event cursor', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    apiMocks.readEmojiPage.mockClear();
+    await store.completeRealtimeCatchUp('poll', undefined, true);
+    expect(apiMocks.readEmojiPage).not.toHaveBeenCalled();
+    await store.completeRealtimeCatchUp('start');
+    await vi.waitFor(() => expect(store.customEmojis.status).toBe('complete'));
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'next',
+        event: new RealtimeEvent({
+          event: { case: 'customEmojiCreated', value: { customEmojiId: 'id' } }
+        })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+    expect(apiMocks.readEmojis).toHaveBeenCalledWith(
+      ['id'],
+      expect.objectContaining({ minimumCursor: 'next' })
+    );
+    store.dispose();
+    expect(store.customEmojis.status).toBe('idle');
   });
   it('discards mention-only reads at a permission boundary without starting a scan', async () => {
     apiMocks.listRoomMembers.mockClear();

@@ -1,0 +1,141 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { CustomEmojiService } from '@chatto/api-types/api/v1/custom_emojis_connect';
+import {
+  CustomEmoji,
+  ListCustomEmojisResponse,
+  BatchGetCustomEmojisResponse
+} from '@chatto/api-types/api/v1/custom_emojis_pb';
+import { fakeServer, mockService, receivedContext } from '../testing/fakeServer.js';
+import { createRealtimeResourceAPI } from '../api/realtimeResources.js';
+import { CustomEmojiStore } from './customEmojis.js';
+
+function row(id: string, name = id) {
+  return new CustomEmoji({ id, display: { name, imageUrl: '/a' }, creatorId: 'user' });
+}
+function setup() {
+  const deleted = new Set<string>();
+  const regroup = vi.fn();
+  const readEmojiPage = vi.fn(
+    async () => new ListCustomEmojisResponse({ emojis: [row('a', 'MyCat')] })
+  );
+  const readEmojis = vi.fn(
+    async (ids: string[]) => new BatchGetCustomEmojisResponse({ emojis: ids.map((id) => row(id)) })
+  );
+  const store = new CustomEmojiStore(
+    { readEmojiPage, readEmojis },
+    (id) => deleted.has(id),
+    regroup
+  );
+  return { store, readEmojiPage, readEmojis, deleted, regroup };
+}
+describe('CustomEmojiStore', () => {
+  it('uses the same minimum cursor across keyset pages and reconciles mutations before publication', async () => {
+    const service = mockService(CustomEmojiService);
+    const api = createRealtimeResourceAPI(
+      fakeServer((router) => router.service(CustomEmojiService, service))
+    );
+    const store = new CustomEmojiStore(api, () => false, vi.fn());
+    const cursors: string[] = [];
+    service.listCustomEmojis.mockImplementation((req, ctx) => {
+      cursors.push(ctx.requestHeader.get('Chatto-Realtime-Minimum-Cursor') ?? '');
+      if (!req.afterId) return { emojis: [row('a', 'CatMeow')], nextAfterId: 'a' };
+      expect(store.byId.size).toBe(0);
+      store.change('a', true, 'delete');
+      store.change('c', false, 'create');
+      return { emojis: [row('b', 'HeART'), row('d', 'Shadow')] };
+    });
+    service.batchGetCustomEmojis.mockReturnValue({ emojis: [row('c', 'NewCat')] });
+    store.catchUp('boundary');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    expect(cursors).toEqual(['boundary', 'boundary']);
+    expect(
+      receivedContext(service.batchGetCustomEmojis)?.requestHeader.get(
+        'Chatto-Realtime-Minimum-Cursor'
+      )
+    ).toBe('create');
+    expect(store.byId.has('a')).toBe(false);
+    expect(store.resolve('heart')).toBeUndefined();
+    expect(store.resolve('NEWcat')?.id).toBe('c');
+    expect(store.resolve('nEwcat')?.display?.name).toBe('NewCat');
+  });
+  it('bounds live batches, handles omissions and does not relist on resume', async () => {
+    const { store, readEmojiPage, readEmojis, regroup } = setup();
+    store.catchUp('initial');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    store.catchUp('resume');
+    expect(readEmojiPage).toHaveBeenCalledTimes(1);
+    const reads = Array.from({ length: 105 }, (_, i) => store.change('id' + i, false, 'c' + i));
+    await Promise.all(reads);
+    expect(readEmojis.mock.calls.map(([ids]) => ids.length)).toEqual([100, 5]);
+    expect(store.byId.size).toBe(106);
+    regroup.mockClear();
+    readEmojis.mockResolvedValueOnce(
+      new BatchGetCustomEmojisResponse({ emojis: [row('a', 'MyCat')] })
+    );
+    await store.change('a', false, 'replace');
+    expect(regroup).not.toHaveBeenCalled();
+    readEmojis.mockResolvedValueOnce(new BatchGetCustomEmojisResponse());
+    await store.change('a', false, 'missing');
+    expect(store.resolve('MyCat')).toBeUndefined();
+    expect(regroup).toHaveBeenCalledWith(new Set(['mycat']), 'missing');
+    await store.change('unknown', true, 'deleted');
+    expect(regroup).toHaveBeenCalledWith(null, 'deleted');
+  });
+  it('fences late pages and batch results across reset and deletion', async () => {
+    const { store, readEmojis } = setup();
+    store.catchUp('before');
+    store.reset();
+    await Promise.resolve();
+    expect(store.status).toBe('idle');
+    expect(store.byId.size).toBe(0);
+    store.catchUp('after');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    readEmojis.mockImplementationOnce(async () => {
+      store.change('a', true, 'deleted');
+      return new BatchGetCustomEmojisResponse({ emojis: [row('a', 'MyCat')] });
+    });
+    await store.change('a', false, 'replace');
+    expect(store.byId.size).toBe(0);
+    const pending = store.change('b', false, 'new');
+    store.reset();
+    await pending;
+    expect(store.byId.size).toBe(0);
+  });
+  it('removes deleted creators and hides conflicts during a permission refresh', async () => {
+    const { store, deleted, readEmojiPage } = setup();
+    store.catchUp('first');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    const conflict = row('x', 'FutureCat');
+    conflict.conflictsWithBuiltin = true;
+    readEmojiPage.mockResolvedValueOnce(new ListCustomEmojisResponse({ emojis: [conflict] }));
+    store.permissionsChanged('rights');
+    expect(store.resolve('mycat')?.creatorId).toBe('user');
+    deleted.add('user');
+    store.removeCreator('user');
+    expect(store.resolve('mycat')?.creatorId).toBeUndefined();
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    expect(store.byId.get('x')?.creatorId).toBeUndefined();
+    expect(store.resolve('FutureCat')).toBeUndefined();
+  });
+  it('recovers after a failed batch and retries unsupported servers only after upgrade', async () => {
+    const { store, readEmojiPage, readEmojis } = setup();
+    readEmojiPage.mockRejectedValueOnce(new ConnectError('old', Code.Unimplemented));
+    store.catchUp('a', 'old');
+    await vi.waitFor(() => expect(store.status).toBe('unsupported'));
+    store.catchUp('b', 'old');
+    expect(readEmojiPage).toHaveBeenCalledTimes(1);
+    store.catchUp('c', 'new');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    const error = new Error('offline');
+    readEmojis.mockRejectedValueOnce(error);
+    await expect(store.change('a', false, 'd')).rejects.toBe(error);
+    expect(store.error).toBe(error);
+    readEmojiPage.mockRejectedValueOnce(error);
+    store.catchUp('e', 'new', true);
+    await vi.waitFor(() => expect(store.status).toBe('failed'));
+    store.retry();
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    expect(store.error).toBeNull();
+  });
+});

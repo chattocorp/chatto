@@ -542,3 +542,23 @@ exact zero unread count. Optimistic state and reset placeholders cannot close
 notifications. Unknown older rows remain displayed when the response is
 partial. Checks with no matching browser notifications make no server request.
 This path adds no persisted state or background control push.
+
+## Custom emoji
+
+Each server owns a [custom emoji catalogue](../src/server/customEmojis.ts).
+An active catch-up starts a background scan if the catalogue is incomplete.
+The scan uses one minimum cursor for all keyset pages. The store stages the
+pages and drains changes that arrive during the scan before it publishes
+the ID and name indexes together. Inactive polls do not start a scan.
+A resumed stream can reuse a complete catalogue.
+
+Live changes fetch up to 100 IDs per request at the latest event cursor.
+The cursor waits for these reads. A missing ID or deletion prevents late
+responses from restoring that ID. A change to a name can merge or split
+reaction groups. The client reads affected loaded messages again at the
+same cursor. An image replacement keeps the name and ID.
+
+Permission changes reload action availability. Deleted creators lose their
+link. Reset and disposal abort reads and clear the catalogue. An older
+server can return `UNIMPLEMENTED`. The client retries after a version change.
+No image bytes or catalogue entries go into device storage.
