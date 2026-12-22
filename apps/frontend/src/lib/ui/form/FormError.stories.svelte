@@ -3,12 +3,12 @@
   import FormError from './FormError.svelte';
 
   const componentDescription = `
-    Use FormError for form-level or field-adjacent validation messages that should use the shared
-    error color, spacing, and conditional rendering behavior.
-  `.trim();
+Use FormError for form-level or field-adjacent validation messages that should use the shared
+error color, spacing, and conditional rendering behavior.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/FormError',
+    title: 'UI/Forms/FormError',
     component: FormError,
     tags: ['autodocs'],
     parameters: {

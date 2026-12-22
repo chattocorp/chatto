@@ -2,7 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
 
   const { Story } = defineMeta({
-    title: 'Components/Search presentation',
+    title: 'Features/Navigation/Search presentation',
     tags: ['autodocs']
   });
 </script>

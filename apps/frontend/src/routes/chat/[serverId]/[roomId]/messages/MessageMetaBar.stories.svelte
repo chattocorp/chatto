@@ -3,7 +3,7 @@
   import MessageMetaBar from './MessageMetaBar.svelte';
 
   const { Story } = defineMeta({
-    title: 'Chat/Message meta bar',
+    title: 'Features/Messages/MessageMetaBar',
     component: MessageMetaBar,
     tags: ['autodocs'],
     parameters: {

@@ -13,7 +13,11 @@
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#6750a4"/><path d="M8 8h16v12H14l-6 5z" fill="white"/></svg>'
   )}`;
 
-  const { Story } = defineMeta({ title: 'Messages/Entity links', component: EntityLinkPill });
+  const { Story } = defineMeta({
+    title: 'Features/Messages/EntityLinkPill',
+    tags: ['autodocs'],
+    component: EntityLinkPill
+  });
   const user = {
     id: 'alice',
     login: 'alice',

@@ -5,7 +5,8 @@
   import SettingsCardArtwork from './SettingsCardArtwork.svelte';
 
   const { Story } = defineMeta({
-    title: 'Settings/Overview artwork',
+    title: 'Features/Settings/SettingsCardArtwork',
+    tags: ['autodocs'],
     component: SettingsCardArtwork
   });
 </script>

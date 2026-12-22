@@ -3,7 +3,7 @@
   import Combobox from './Combobox.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/Combobox',
+    title: 'UI/Forms/Combobox',
     component: Combobox,
     tags: ['autodocs'],
     parameters: {

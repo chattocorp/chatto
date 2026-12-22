@@ -3,7 +3,7 @@
   import ServerIcon from './ServerIcon.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/ServerIcon',
+    title: 'Features/Servers/ServerIcon',
     component: ServerIcon,
     tags: ['autodocs'],
     parameters: {

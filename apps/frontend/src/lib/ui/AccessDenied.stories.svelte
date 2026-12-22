@@ -3,7 +3,7 @@
   import AccessDenied from './AccessDenied.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/AccessDenied',
+    title: 'UI/Status/AccessDenied',
     component: AccessDenied,
     tags: ['autodocs']
   });

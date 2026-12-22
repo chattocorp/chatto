@@ -6,7 +6,7 @@
   import MembersScreen from './MembersScreen.svelte';
 
   const { Story } = defineMeta({
-    title: 'Screens/Overview',
+    title: 'Screens',
     parameters: { layout: 'fullscreen' }
   });
 </script>

@@ -5,7 +5,7 @@
   import pdfUrl from '$lib/test-utils/fixtures/attachment.pdf?url';
   import { renderMarkdown } from '$lib/markdown';
   const { Story } = defineMeta({
-    title: 'UI/Attachment viewer',
+    title: 'UI/Media/AttachmentModal',
     component: AttachmentModal,
     tags: ['autodocs']
   });

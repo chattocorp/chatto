@@ -7,7 +7,7 @@
   import MenuSubmenu from './MenuSubmenu.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/MenuSubmenu',
+    title: 'UI/Overlays/MenuSubmenu',
     component: MenuSubmenu,
     tags: ['autodocs']
   });

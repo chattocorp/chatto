@@ -430,7 +430,7 @@ lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
 Use `PaneSection` for groups within a pane, such as profile details, a room notice, or the active call row. Set `label` to show a heading that expands and collapses the section. Put the date and controls such as Edit and Dismiss in `headerActions` so they stay available when the content is collapsed. Supply a stable `persistKey` to remember the choice on this device. Omit the label for an always-expanded row and put its actions in the content.
 
-Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **Chat/Pane section** in Storybook.
+Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **UI/Layout/PaneSection** in Storybook.
 
 Set `maxHeight` to keep long content in a keyboard-focusable scroll area beneath the heading. Short content uses its natural height. The scroll area of a titled section supplies its named region. A surrounding region with the same label would announce the section twice.
 
@@ -442,7 +442,7 @@ pane, with the standard `max-w-pane` width and page padding. Its optional
 `header` snippet stays above the scroll viewport. Content taller than the
 viewport starts at the top and scrolls normally. Text alignment remains the
 caller's choice. Do not add a `pane-page` or `PaneContent` wrapper around it.
-See **UI/CenteredPage** in Storybook for introductions, forms, and tall content.
+See **UI/Layout/CenteredPage** in Storybook for introductions, forms, and tall content.
 
 Use the pane-page composition for primary application pages such as search,
 settings, and Server Admin. It gives these pages the same header, scrolling
@@ -640,7 +640,7 @@ intersections do not become brighter from overlapping borders. Both stay
 visible when a message is hovered or highlighted without separate state classes.
 
 Prose uses these tokens by default, including outside message rows. Keep framed
-previews on the preview primitives below. See **UI/MarkdownHtml → Message
+previews on the preview primitives below. See **UI/Lists and data/MarkdownHtml → Message
 details** for normal and highlighted rows, including a narrow layout.
 
 ### Inset Frame
@@ -683,9 +683,9 @@ keep their viewport-edge geometry.
 
 Change the primitives to change the shared treatment. Do not repeat border,
 radius, or fill recipes in consumer utilities. The design-system check enforces
-the core frame and section composition boundaries. **UI/Inset Frame** compares real menu, palette,
+the core frame and section composition boundaries. **Foundations/Inset frame** compares real menu, palette,
 and preview components and checks their computed frame styles. Check it in
-both themes and at each depth setting. **UI/Preview frames** covers media,
+both themes and at each depth setting. **UI/Media/Preview frames** covers media,
 composer rows, code, loading states, and narrow layouts.
 
 ### Preview surfaces
@@ -741,10 +741,10 @@ pill widgets are limited to recognised Chatto entity and message links. Other
 URLs stay directly editable as text.
 Keep timestamp labels on one line. Their owner can use `max-w-none` to preserve
 the full date and time. Other labels use `min-w-0 truncate` inside the main
-section. See **UI/Inline pills** for the shared treatment, real consumers,
+section. See **UI/Status/Inline pills** for the shared treatment, real consumers,
 metadata, images, narrow widths, and larger text. Use Storybook's theme and
 direction controls to check light, dark, LTR, and RTL variants.
-See **Messages/Entity links** and **Messages/Web links** for feature examples.
+See **Features/Messages/EntityLinkPill** and **Features/Messages/UrlLink** for feature examples.
 
 ### Preview frames
 
@@ -784,7 +784,7 @@ social posts, YouTube and Vimeo players, message previews, animated SVG
 images, and message code blocks. It applies to viewing actions, such as Pause animation or View, and to
 management actions, such as Edit description, Delete, and Remove preview.
 `PreviewToolbar` renders the pill. Storybook shows every preview type in
-**UI/PreviewToolbar → Preview family**.
+**UI/Media/PreviewToolbar → Preview family**.
 
 - The pill floats over the content and reserves no space. There is no footer
   or action row below a preview.
@@ -853,7 +853,7 @@ Full-size attachment viewers, live call tiles, avatars, and server icons keep
 their dedicated primitives. Plain Markdown images use the preview frame through
 `src/styles/prose.css`; images already inside preview frames are excluded from that rule.
 
-Use **UI/Preview frames** in Storybook to check the family, aspect ratios,
+Use **UI/Media/Preview frames** in Storybook to check the family, aspect ratios,
 composer rows, loading/failure states, depth settings, and narrow RTL layouts.
 Use the Storybook theme control to check light and dark themes. The existing
 attachment-action and link-hover stories cover controls and floating behavior.
@@ -874,7 +874,7 @@ frame margins do not change the action insets. Video frames use it too.
 Image and video action groups appear on desktop hover or keyboard focus. The standard button
 tone supplies the fill, border, focus, pressed state, and shared depth finish.
 These controls follow the Flat, Kinda 3D, and Very 3D preference.
-See `UI/Attachment actions` in Storybook.
+See `UI/Media/AttachmentActions` in Storybook.
 GIF loops use their source proportions and `attachment-media-frame`, with a
 24 px minimum on each dimension so the inset stays visible inside the rim.
 They do not reserve space for playback controls. Inline videos fit within 480 × 320 px,
@@ -918,7 +918,7 @@ and Select fields all use the same recipe. Buttons
 have no cast shadow or inset pressed effect. Secondary buttons keep transparent
 border space; Select fields retain their field boundary. Ghost buttons stay flat.
 Disabled and loading controls, including button-like links, have no decorative
-lighting. See `Form/Button` → `Shared quiet depth` for a comparison in all three
+lighting. See `UI/Actions/Button` → `Shared quiet depth` for a comparison in all three
 depth modes.
 
 Keep the `--lighting-*` and `--lowered-*` parameters inside semantic utilities.
@@ -949,7 +949,7 @@ decorative shadow opacity.
 **Hover Lift** is the shared motion cue for an interactive card or visual choice.
 The `hover-lift` utility moves the surface up 2 px over 150 ms on pointer hover
 and returns it when the pointer leaves. Server cards, Appearance swatches, and
-Settings Overview cards use the same utility. See **Foundations / Hover Lift**
+Settings Overview cards use the same utility. See **Foundations/Hover Lift**
 in Storybook and [the glossary](../../docs/GLOSSARY.md#ui).
 
 Apply `hover-lift` to the surface that moves. For a labelled choice, put
@@ -1127,7 +1127,7 @@ and assistive-technology behaviour native. Keyboard focus outlines the grip. Do 
 `ProgressBar` shows read-only completion with a recessed control frame, a
 continuous lit fill, and a percentage readout. It shares the range control's
 fill colour and lighting, without a draggable grip. Values are clamped to
-0–100. Reduced motion disables fill transitions. Preview it in **UI/Progress bar**.
+0–100. Reduced motion disables fill transitions. Preview it in **UI/Status/ProgressBar**.
 
 ## Components, Utilities, And Tailwind
 
@@ -1234,7 +1234,7 @@ padding; the list adds 4 px above the first row, so the first text sits about
 the space below the last row. When the list holds commands, add `gap-1`, as
 `MenuSection` spaces them, and `py-2`, so their hover fills keep 8 px from the
 dividers around them. Do not tune row spacing with local margins. See
-**UI/Info rows** in Storybook.
+**UI/Lists and data/InfoRow** in Storybook.
 
 Use `ResponsiveActions` from `$lib/ui/responsiveActions` when actions must move
 from an inline region to a menu at a container-width cutoff. Set `breakpointRem` and supply
@@ -1396,7 +1396,7 @@ CSS responds to primary-pointer changes automatically. There is no user setting.
 Message metadata uses `meta-badge` for shared size and shape. Badges are
 26 px high, with 0.5 px vertical padding. Text and reaction badges use 9 px
 horizontal padding; icon badges use 7 px. Icon and text sizes stay unchanged.
-See **Chat/Message meta bar** in Storybook.
+See **Features/Messages/MessageMetaBar** in Storybook.
 
 Keep capability checks separate from density. `touch-input` matches when
 `any-pointer: coarse` matches, including hybrid devices. `compact-input` applies
@@ -1525,6 +1525,21 @@ Stories should:
 - include narrow-layout examples for responsive primitives;
 - keep fixture copy literal and local to the story.
 
+Give each story a title in one of these groups:
+
+- `Screens` shows complete screens.
+- `Foundations` shows colours, typography, utilities, and shared behaviour.
+- `UI` contains generic building blocks in `Actions`, `Forms`, `Layout`,
+  `Lists and data`, `Media`, `Overlays`, and `Status`.
+- `Features` contains components with Chatto content in `Accounts`, `Admin`,
+  `Composer`, `Messages`, `Navigation`, `Rooms`, `Servers`, `Settings`, and
+  `Voice`.
+
+When the story file is next to a component with the same name, end the title with
+the component name, for example `UI/Actions/IconButton`. Use a short topic name
+for other stories. Add `tags: ['autodocs']` to get a documentation page. Omit the tag
+when a story opens a dialog immediately, because the dialog covers that page.
+
 Literal story fixture copy is exempt from application translation catalogs.
 Strings added to production components and routes are not exempt and require
 British English and German messages, plus US English overrides where wording
@@ -1616,8 +1631,9 @@ to the standard primitives unless their purpose changes.
 unknown colour tokens, raw palette colours, non-existent logical corner
 utilities, hand-built button recipes and inline links, raw selects and text
 areas in feature code, redundant or non-standard right-to-left utilities,
-accessibility icons for descriptions, unreviewed `<style>` blocks, and public
-design-system components without a story.
+accessibility icons for descriptions, unreviewed `<style>` blocks, public
+design-system components without a story, and story titles outside the known
+groups.
 
 Each reviewed exception is listed next to the check that it bypasses, with a
 reason. Do not add an exception only to make the check pass: fix the cause, or

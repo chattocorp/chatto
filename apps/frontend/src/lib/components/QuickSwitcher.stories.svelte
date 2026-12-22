@@ -3,7 +3,7 @@
   import QuickSwitcher from './QuickSwitcher.svelte';
 
   const { Story } = defineMeta({
-    title: 'Navigation/Quick finder',
+    title: 'Features/Navigation/QuickSwitcher',
     component: QuickSwitcher
   });
 </script>

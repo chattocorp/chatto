@@ -5,7 +5,7 @@
   import SegmentedControl from './SegmentedControl.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/SegmentedControl',
+    title: 'UI/Actions/SegmentedControl',
     component: SegmentedControl,
     tags: ['autodocs'],
     parameters: {

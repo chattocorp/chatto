@@ -3,7 +3,7 @@
   import ImageZoomControls from './ImageZoomControls.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ImageZoomControls',
+    title: 'UI/Media/ImageZoomControls',
     component: ImageZoomControls,
     tags: ['autodocs']
   });

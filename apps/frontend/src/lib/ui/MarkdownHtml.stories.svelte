@@ -3,7 +3,7 @@
   import MarkdownHtml from './MarkdownHtml.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/MarkdownHtml',
+    title: 'UI/Lists and data/MarkdownHtml',
     component: MarkdownHtml,
     tags: ['autodocs']
   });

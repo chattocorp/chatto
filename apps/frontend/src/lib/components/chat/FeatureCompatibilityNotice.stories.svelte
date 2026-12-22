@@ -5,7 +5,7 @@
   import { PaneHeader, SegmentedControl } from '$lib/ui';
 
   const { Story } = defineMeta({
-    title: 'Chat/Feature compatibility',
+    title: 'Features/Servers/FeatureCompatibilityNotice',
     component: FeatureCompatibilityNotice,
     args: { serverSegment: 'chat.example.test' },
     tags: ['autodocs']

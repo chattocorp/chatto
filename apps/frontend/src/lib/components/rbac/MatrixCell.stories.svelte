@@ -8,7 +8,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'Admin/RBAC matrix cell',
+    title: 'Features/Admin/MatrixCell',
     component: MatrixCell,
     tags: ['autodocs'],
     parameters: {

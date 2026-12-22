@@ -4,7 +4,7 @@
   import ActivityDaySection from './ActivityDaySection.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/Activity day section',
+    title: 'UI/Lists and data/ActivityDaySection',
     component: ActivityDaySection,
     tags: ['autodocs']
   });

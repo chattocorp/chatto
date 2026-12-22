@@ -6,7 +6,7 @@
   import VoiceCallPanelStoryHarness from '$lib/components/voice/VoiceCallPanelStoryHarness.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/App header',
+    title: 'UI/Layout/AppHeader',
     component: AppHeader,
     tags: ['autodocs']
   });

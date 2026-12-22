@@ -14,7 +14,7 @@
   import coast from '../../../e2e/fixtures/brighton.jpg?url';
 
   const { Story } = defineMeta({
-    title: 'UI/Preview frames',
+    title: 'UI/Media/Preview frames',
     tags: ['autodocs'],
     parameters: {
       docs: {

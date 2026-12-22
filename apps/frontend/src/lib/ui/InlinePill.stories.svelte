@@ -9,7 +9,7 @@
   import MessageContent from '$lib/components/MessageContent.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Inline pills',
+    title: 'UI/Status/Inline pills',
     tags: ['autodocs'],
     parameters: {
       docs: {

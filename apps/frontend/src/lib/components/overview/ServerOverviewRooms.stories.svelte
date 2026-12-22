@@ -4,7 +4,7 @@
   import ServerOverviewRooms from './ServerOverviewRooms.svelte';
 
   const { Story } = defineMeta({
-    title: 'Overview/ServerOverviewRooms',
+    title: 'Features/Servers/ServerOverviewRooms',
     component: ServerOverviewRooms,
     tags: ['autodocs']
   });
