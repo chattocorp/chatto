@@ -263,11 +263,10 @@ Before the first run:
 
 5. Create the `mobile-play` GitHub environment. Limit its deployment branches
    and tags to `main`, `release-[0-9]*`, and `v*`. A run on an admitted ref uses
-   the workflow of that ref, so only maintainers may create or change these
-   refs: protect the branches, and add a tag ruleset that restricts creation,
-   update, and deletion of `v*` tags. The same applies to the
-   `mobile-testflight` environment. Add required reviewers if uploads need
-   approval. Store these environment secrets and variables:
+   the workflow of that ref, so anyone who can create a `v*` tag could change
+   that workflow. Add a maintainer as required reviewer. Before they approve an
+   upload, they check that the tag comes from a Chatto release. Store these
+   environment secrets and variables:
 
 | Name                               | Type     | Value                                             |
 | ---------------------------------- | -------- | ------------------------------------------------- |
@@ -294,10 +293,8 @@ of one run. Codes from a manual upload must stay below the automated range.
 The upload does not cancel changes that Google is reviewing. If a review is in
 progress, the upload fails; start a new run after the review. When no review is
 in progress, the upload also sends all other Play Console changes that are
-ready for review, such as a store listing or a production release. While
-maintainers prepare such changes in Play Console, add required reviewers to
-the `mobile-play` environment. Before an approver allows an upload, they check
-the Publishing overview in Play Console.
+ready for review, such as a store listing or a production release. Before
+an approver allows an upload, they check the Publishing overview in Play Console.
 
 The release goes to internal testers after Google Play processes it. Add
 testers to the internal testing track in Play Console. This workflow does not
