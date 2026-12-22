@@ -1295,6 +1295,7 @@ const SeedDefaultRoomGroupName = "Lobby"
 // ADR-031's "every channel room belongs to exactly one group"
 // invariant. Idempotent — safe to call on every boot.
 //
+//   - Completes legacy deletions that left a room in a group (ADR-086).
 //   - Creates the seed groups if no groups exist (see seedRoomGroups).
 //   - Every public channel room not currently in any group is moved into
 //     the first group in the layout via MoveRoomToGroup (which emits the
@@ -1320,9 +1321,18 @@ func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) err
 	}
 
 	roomToGroup := make(map[string]string, len(rooms))
+	var missing []string
 	for _, g := range groups {
 		for _, rid := range g.RoomIds {
+			if _, seen := roomToGroup[rid]; !seen && !m.rooms.roomExists(rid) {
+				missing = append(missing, rid)
+			}
 			roomToGroup[rid] = g.Id
+		}
+	}
+	if len(missing) > 0 {
+		if err := m.repairDeletedRoomAssignments(ctx, missing, nil); err != nil {
+			return fmt.Errorf("repair deleted room assignments: %w", err)
 		}
 	}
 
@@ -1357,6 +1367,90 @@ func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) err
 		}
 	}
 	return nil
+}
+
+// The detached scan only identifies candidates. Require a durable deletion and
+// catch up outside the read barrier before deciding from the current assignment.
+// attemptPrepared is a test seam between the snapshot and the guarded append.
+func (m *RoomLayoutModel) repairDeletedRoomAssignments(ctx context.Context, missing []string, attemptPrepared func()) error {
+	var confirmed, repaired, resolved, unconfirmed, deferred int
+	defer func() {
+		logSummary := m.logger.Info
+		if deferred > 0 {
+			logSummary = m.logger.Warn
+		}
+		logSummary("Checked deleted room assignments", "confirmed", confirmed, "repaired", repaired,
+			"already_resolved", resolved, "unconfirmed", unconfirmed, "deferred", deferred)
+	}()
+	for _, id := range missing {
+		deletion, err := m.publisher.LastSubjectPosition(ctx, evtstream.RoomAggregate(id).Subject(evtstream.EventRoomDeleted))
+		if err != nil {
+			return err
+		}
+		if deletion.IsZero() {
+			unconfirmed++
+			continue
+		}
+		confirmed++
+		if err := m.rooms.waitForDirectory(ctx, deletion); err != nil {
+			return err
+		}
+		pos, err := m.removeDeletedRoomAssignment(ctx, id, attemptPrepared)
+		if errors.Is(err, events.ErrConflict) {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			// A busy stream can exhaust the retries. Try again on the next boot.
+			deferred++
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if pos.IsZero() {
+			resolved++
+			continue
+		}
+		repaired++
+		if err := m.rooms.waitForGroupLayout(ctx, pos); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m *RoomLayoutModel) removeDeletedRoomAssignment(ctx context.Context, id string, attemptPrepared func()) (events.StreamPosition, error) {
+	return retryOnConflict(ctx, "remove deleted room assignment", m.rooms.waitForContentCurrent, func(int) (events.StreamPosition, error) {
+		var snapshot RoomGroupMoveSnapshot
+		var viewSeq uint64
+		err := m.policy.view.ReadContext(ctx, func(_ context.Context, seq uint64) error {
+			if !m.rooms.roomExists(id) {
+				snapshot = m.rooms.roomGroupMoveSnapshot(id, "")
+				viewSeq = seq
+			}
+			return nil
+		})
+		if err != nil || snapshot.SourceGroupID == "" {
+			return events.StreamPosition{}, stopRetry(err)
+		}
+		if attemptPrepared != nil {
+			attemptPrepared()
+		}
+		source := snapshot.SourceGroupID
+		removed := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomRemovedFromGroup{
+			RoomRemovedFromGroup: &evtv1.RoomRemovedFromGroupEvent{GroupId: source, RoomId: id},
+		}})
+		subject := evtstream.GroupAggregate(source).SubjectFor(removed)
+		// Guard both the assignment and catalog absence at the same generation.
+		seqs, err := m.publisher.AppendBatch(ctx, []evtstream.BatchEntry{{
+			Subject: subject, Event: removed,
+			Expect: events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), snapshot.Seq).AndStreamSeq(viewSeq),
+		}})
+		if err != nil {
+			return events.StreamPosition{}, err
+		}
+		return events.SubjectPosition(subject, seqs[0]), nil
+	})
 }
 
 // seedRoomGroups creates the "Lobby" group of a server that has none and

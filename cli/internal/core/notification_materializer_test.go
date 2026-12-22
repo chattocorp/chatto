@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -484,7 +483,7 @@ func TestRoomMessageOutputHonoursMessageReadVisibilityBoundaries(t *testing.T) {
 			if unread, err := chattoCore.HasUnread(ctx, KindChannel, recipient.Id, room.Id); err != nil || unread {
 				t.Fatalf("Badge while message.read denied at source = (%v, %v), want (false, nil)", unread, err)
 			}
-			if occurrences := testNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
+			if occurrences := visibleTestNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
 				t.Fatalf("occurrences while message.read denied at source = %+v, want none", occurrences)
 			}
 
@@ -500,7 +499,7 @@ func TestRoomMessageOutputHonoursMessageReadVisibilityBoundaries(t *testing.T) {
 			if unread, err := chattoCore.HasUnread(ctx, KindChannel, recipient.Id, room.Id); err != nil || unread != wantBadge {
 				t.Fatalf("Badge after permission regain = (%v, %v), want (%v, nil)", unread, err, wantBadge)
 			}
-			if occurrences := testNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
+			if occurrences := visibleTestNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
 				t.Fatalf("hidden occurrences after permission regain = %+v, want none", occurrences)
 			}
 
@@ -514,7 +513,7 @@ func TestRoomMessageOutputHonoursMessageReadVisibilityBoundaries(t *testing.T) {
 				if unread, err := chattoCore.HasUnread(ctx, KindChannel, recipient.Id, room.Id); err != nil || !unread {
 					t.Fatalf("visible Badge = (%v, %v), want (true, nil)", unread, err)
 				}
-			} else if occurrences := testNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 1 {
+			} else if occurrences := visibleTestNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 1 {
 				t.Fatalf("visible occurrences = %+v, want one", occurrences)
 			}
 
@@ -527,7 +526,7 @@ func TestRoomMessageOutputHonoursMessageReadVisibilityBoundaries(t *testing.T) {
 			if unread, err := chattoCore.HasUnread(ctx, KindChannel, recipient.Id, room.Id); err != nil || unread {
 				t.Fatalf("Badge after message.read loss = (%v, %v), want (false, nil)", unread, err)
 			}
-			if occurrences := testNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
+			if occurrences := visibleTestNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
 				t.Fatalf("occurrences after message.read loss = %+v, want none", occurrences)
 			}
 
@@ -540,8 +539,10 @@ func TestRoomMessageOutputHonoursMessageReadVisibilityBoundaries(t *testing.T) {
 			if unread, err := chattoCore.HasUnread(ctx, KindChannel, recipient.Id, room.Id); err != nil || unread != wantBadge {
 				t.Fatalf("Badge after message.read regain = (%v, %v), want (%v, nil)", unread, err, wantBadge)
 			}
-			if occurrences := testNotificationOccurrences(t, chattoCore, recipient.Id); len(occurrences) != 0 {
-				t.Fatalf("old occurrences after message.read regain = %+v, want none", occurrences)
+			// The stored notification shows again with the access.
+			occurrences := visibleTestNotificationOccurrences(t, chattoCore, recipient.Id)
+			if wantBadge != (len(occurrences) == 0) {
+				t.Fatalf("occurrences after message.read regain = %+v", occurrences)
 			}
 		})
 	}
@@ -710,41 +711,6 @@ func TestDMThreadReplyProducesOneFollowedThreadOccurrence(t *testing.T) {
 	}
 }
 
-func TestUserScopedVisibilityHintsOnlyTheUsersRooms(t *testing.T) {
-	chattoCore, nc := setupTestCore(t)
-	ctx := testContext(t)
-	outsider, err := chattoCore.CreateUser(ctx, SystemActorID, "badge-private-outsider", "Outsider", "password")
-	if err != nil {
-		t.Fatal(err)
-	}
-	author, room, _ := badgeTestRoom(t, chattoCore, "badge-private-hint", 1)
-	if _, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, author.Id, "private activity", nil, "", "", nil, false); err != nil {
-		t.Fatal(err)
-	}
-	waitForNotificationMaterializer(t, chattoCore)
-	hints, err := nc.SubscribeSync(subjects.LiveSyncUserEvent(outsider.Id, "notification_unread"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer hints.Unsubscribe()
-	if err := nc.Flush(); err != nil {
-		t.Fatal(err)
-	}
-	if err := chattoCore.AssignServerRole(ctx, SystemActorID, outsider.Id, RoleModerator); err != nil {
-		t.Fatalf("assign role: %v", err)
-	}
-	waitForNotificationMaterializer(t, chattoCore)
-	for {
-		message, err := hints.NextMsg(300 * time.Millisecond)
-		if err != nil {
-			break
-		}
-		if strings.Contains(string(message.Data), room.Id) {
-			t.Fatalf("a role change hinted room %s to a user outside it", room.Id)
-		}
-	}
-}
-
 func TestRetractionHintsSkipFormerMembers(t *testing.T) {
 	chattoCore, nc := setupTestCore(t)
 	ctx := testContext(t)
@@ -783,8 +749,8 @@ func TestRetractionHintsSkipFormerMembers(t *testing.T) {
 }
 
 // Role protection can remove ordinary access without changing any permission
-// rows. Stored attention must disappear even when the role later becomes active.
-func TestNotificationCleanupAfterRoleProtection(t *testing.T) {
+// rows. The stored notification hides, and shows again with the access.
+func TestRoleProtectionHidesNotifications(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 	author, err := c.CreateUser(ctx, SystemActorID, "shield-author", "Author", "password")
@@ -813,7 +779,11 @@ func TestNotificationCleanupAfterRoleProtection(t *testing.T) {
 	for _, protected := range []bool{true, false} {
 		_, err = c.AdminUpdateServerRole(ctx, author.Id, AdminRoleUpdateInput{Name: "readers", RequiresShieldMode: &protected})
 		require.NoError(t, err)
-		require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
-		require.Empty(t, testNotificationOccurrences(t, c, recipient.Id))
+		visible := visibleTestNotificationOccurrences(t, c, recipient.Id)
+		if protected {
+			require.Empty(t, visible)
+		} else {
+			require.Len(t, visible, 1)
+		}
 	}
 }

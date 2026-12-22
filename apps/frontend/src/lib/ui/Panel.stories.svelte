@@ -75,14 +75,6 @@
   </PaneContent>
 </Story>
 
-<Story name="Title hidden on narrow screens" asChild>
-  <PaneContent>
-    <Panel title="Search query" titleHiddenOnNarrow>
-      <p>The title remains available to screen readers below 768px.</p>
-    </Panel>
-  </PaneContent>
-</Story>
-
 <Story
   name="With header actions"
   asChild

@@ -12,9 +12,10 @@ import (
 )
 
 // readMarkerFilter covers both read-marker key families, `read.room.*` and
-// `read.thread.*`, with one filter so JetStream serves the initial snapshot
-// from its per-subject index (see watchKeyFilters). apply ignores any other
-// `read.` key.
+// `read.thread.*`. JetStream serves a watcher with one filter from its
+// per-subject index. With several filters, it scans every message block of the
+// bucket, which takes seconds on RUNTIME_STATE. apply ignores any other `read.`
+// key.
 const readMarkerFilter = "read.>"
 
 type threadReadMarkerKey struct {

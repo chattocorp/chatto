@@ -63,9 +63,8 @@ Current occupants include:
 
 - Room read cursors: `read.room.{userId}.{roomId}`.
 - Thread read cursors: `read.thread.{userId}.{roomId}.{threadRootEventId}`.
-- Bounded notification read-boundary and visibility-boundary records used to
-  coordinate read reconciliation and persistent privacy boundaries between
-  `EVT` and the separate `NOTIFICATIONS` event stream. Notification derivation
+- Bounded notification read-boundary records used to coordinate read
+  reconciliation between `EVT` and the separate `NOTIFICATIONS` event stream. Notification derivation
   work, occurrences, and lifecycle facts do not live in `RUNTIME_STATE`; see
   ADR-076.
 - Web Push subscriptions: `push_subscription.{userId}.{endpointHash}`.
@@ -110,7 +109,7 @@ and write paths wait for the watcher to observe their successful revision when
 they require local read-your-writes.
 
 `NotificationBoundaryIndex` applies the same process-wide filtered-watcher
-pattern to notification read and visibility boundaries. Core startup waits for
+pattern to notification read boundaries. Core startup waits for
 its initial snapshot. Writes retain KV revision OCC and wait for the successful
 revision to reach the index when local read-your-writes matters. One owning
 model therefore serves all requests and background repair without creating a
@@ -144,7 +143,7 @@ from exact unread notification occurrences instead of preserving
 - Hot read-state assembly avoids one KV round trip per room or thread, at the
   cost of process memory proportional to the persisted marker count and one
   process-wide filtered watcher per replica.
-- Notification read and visibility reconciliation gets the same bounded,
+- Notification read reconciliation gets the same bounded,
   process-wide watcher and startup/read-your-writes guarantees.
 - The old `SERVER_RUNTIME` bucket is historical pre-0.1 storage, not a place
   for new state.

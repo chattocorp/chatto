@@ -48,6 +48,10 @@
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
     },
+    "roomGroupLayout": {
+      "name": "Rozložení skupiny místností",
+      "description": "Uspořádejte všechny místnosti a odkazy ve skupině, kterou spravujete."
+    },
     "pendingInvitees": {
       "name": "Pozvánky do místnosti",
       "description": "Zobrazte nevyřízené pozvánky a v historii místnosti zjistěte, kdo koho pozval."

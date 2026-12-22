@@ -48,6 +48,10 @@
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
     },
+    "roomGroupLayout": {
+      "name": "Indeling van de kamergroep",
+      "description": "Orden alle kamers en links in een groep die je beheert."
+    },
     "pendingInvitees": {
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."

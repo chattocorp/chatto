@@ -77,6 +77,33 @@ describe('ServerInfoState.init()', () => {
     expect(state.supportsPrivateRooms).toBe(supported);
   });
 
+  it.each([
+    ['0.6.1', false],
+    ['0.7.0-beta.0', true],
+    ['0.6.2-dev', undefined],
+    ['unknown', undefined]
+  ])('selects the group layout read for %s', async (version, expected) => {
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo({ version }),
+      undefined,
+      false,
+      true
+    );
+    await state.init();
+    expect(state.supportsRoomGroupLayout).toBe(expected);
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValueOnce([
+      {
+        id: 'roomGroupLayout',
+        name: 'Group layout',
+        description: 'Read one group.',
+        introducedVersion: '0.7.0-beta.0'
+      }
+    ]);
+    await state.refreshProfile();
+    await vi.waitFor(() => expect(state.supportsRoomGroupLayout).toBe(true));
+  });
+
   it('enables a server read only while the current catalog advertises it', async () => {
     const state = new ServerInfoState(
       'https://remote.test',

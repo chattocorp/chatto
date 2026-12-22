@@ -36,17 +36,15 @@
   });
 </script>
 
-<div class="flex flex-col gap-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="w-full sm:max-w-xs">
-      <TextInput
-        label={m('admin.permissions.search_roles')}
-        placeholder={m('admin.permissions.search_roles')}
-        labelHidden
-        leadingIcon="iconify icon-[uil--search]"
-        bind:value={search}
-      />
-    </div>
+<div class="flex flex-col gap-6">
+  <div class="list-toolbar">
+    <TextInput
+      label={m('admin.permissions.search_roles')}
+      placeholder={m('admin.permissions.search_roles')}
+      labelHidden
+      leadingIcon="iconify icon-[uil--search]"
+      bind:value={search}
+    />
     {#if rolesQuery.data?.viewerCanManageRoles}
       <Button href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
         {m('admin.permissions.create_role_action')}

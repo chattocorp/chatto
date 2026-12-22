@@ -5,7 +5,6 @@
   import type { Snippet } from 'svelte';
   import { provideRoomGroupManagement } from './roomGroupManagementContext';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { serverUi } from '$lib/state/server/serverUi';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
@@ -104,13 +103,16 @@
       if (!isCurrentGroup(variables)) return;
       if (canApplyGroupSnapshot(variables)) {
         queryClient.setQueryData<AdminManagedRoomGroup | null>(variables.queryKey, (current) =>
-          current ? { ...current, group: updated } : current
+          current
+            ? {
+                ...current,
+                group: { ...current.group, name: updated.name, description: updated.description }
+              }
+            : current
         );
         formRevision += 1;
       }
       invalidateAdminRoomLayoutQueries(variables, undefined, variables.groupId);
-      if (serverScope.store.permissions.canManageRooms)
-        void serverUi(serverScope.store).adminRoomLayout.refresh();
       toast.success(m('admin.rooms_admin.group_renamed'));
     },
     onError: (error, variables) => {
@@ -140,7 +142,9 @@
     if (event.resource?.case === 'roomGroups') {
       snapshotGeneration += 1;
       if (event.resource.value.groups.some((candidate) => candidate.id === groupId)) {
-        invalidateAdminRoomLayoutQueries(serverScope, undefined, groupId);
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.roomGroup(serverScope, groupId)
+        });
       } else {
         session.invalidate();
         purgeAdminRoomGroupQuery(serverScope, groupId);
@@ -228,6 +232,8 @@
       : m('room_list.open_group_settings')
   );
 </script>
+
+<svelte:window onfocus={layout.refresh} />
 
 <PageTitle title={m('admin.common.server_admin_page_title', { title: pageTitle })} />
 

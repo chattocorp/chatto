@@ -23,7 +23,7 @@ func TestRoomOwnersShareProjectedState(t *testing.T) {
 	readState := newReadStateModel(c.readStateModel.index, c.roomModel, policy, c, c.notificationOccurrences, c.logger)
 	memberships := newRoomMembershipModel(
 		c.roomModel, c.userModel, c.EventPublisher, policy,
-		readState, c.callModel, c.notificationMaterializer, c.logger,
+		readState, c.callModel, c.logger,
 	)
 	layout := newRoomLayoutModel(c.roomModel, c.EventPublisher, policy, c.logger)
 

@@ -32,9 +32,7 @@ func (s *notificationDecisionSnapshot) callAudienceMember(userID, roomID string,
 	if _, active := s.activeUsers[userID]; !active || !s.membershipExists(userID, roomID) {
 		return false
 	}
-	user, _ := s.badges.ids.Lookup(userID)
-	room, _ := s.badges.ids.Lookup(roomID)
-	return sequence > s.badgeMembershipStart(user, room, userID, roomID) &&
+	return !s.predatesMembership(userID, roomID, sequence) &&
 		s.roomPermissionAllowed(userID, roomID, s.groups.Groups.GroupForRoom(roomID), PermCallJoin)
 }
 

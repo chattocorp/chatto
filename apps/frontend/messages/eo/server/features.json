@@ -48,6 +48,10 @@
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
     },
+    "roomGroupLayout": {
+      "name": "Aranĝo de ĉambrogrupo",
+      "description": "Aranĝu ĉiujn ĉambrojn kaj ligilojn en grupo, kiun vi administras."
+    },
     "pendingInvitees": {
       "name": "Invitoj al ĉambro",
       "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."

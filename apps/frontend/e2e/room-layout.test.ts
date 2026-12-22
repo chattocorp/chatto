@@ -779,6 +779,119 @@ test.describe('Room Layout', () => {
         });
       });
     }
+    for (const inherited of [false, true]) {
+      test(`keeps denied rooms movable for a ${inherited ? 'server' : 'group'} manager and drops access on revocation`, async ({
+        page,
+        serverURL
+      }) => {
+        const member = await createAndLoginTestUser(page);
+        await withBootstrapAdminRequest(serverURL, async (admin) => {
+          const groupId = await getDefaultRoomGroupIdViaConnect(admin);
+          const { room } = await connectPost<{ room: { id: string } }>(
+            admin,
+            'chatto.api.v1.RoomService/CreateRoom',
+            { groupId, name: 'board', private: true }
+          );
+          const set = (permission: string, scope: { kind: string; id?: string }, deny = false) =>
+            connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetUserPermission', {
+              userId: member.id,
+              permission,
+              decision: deny ? 'PERMISSION_DECISION_DENY' : 'PERMISSION_DECISION_ALLOW',
+              scope
+            });
+          const server = { kind: 'PERMISSION_SCOPE_KIND_SERVER' };
+          const group = { kind: 'PERMISSION_SCOPE_KIND_GROUP', id: groupId };
+          await set('role.manage', server);
+          const url = routes.roomGroupLayout(groupId);
+          await page.goto(url);
+          await expect(page).toHaveURL(/\/permissions$/);
+          await expect(page.getByRole('link', { name: 'Layout', exact: true })).toHaveCount(0);
+          await set('room.manage', { kind: 'PERMISSION_SCOPE_KIND_ROOM', id: room.id }, true);
+          await set('room.manage', inherited ? server : group);
+          await page.goto(url);
+          const rows = page.locator('ul > li[data-sort-id]');
+          await page.getByRole('button', { name: 'Actions for board' }).click();
+          await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeVisible();
+          await expect(page.getByRole('menuitem', { name: /Edit room|Archive room/ })).toHaveCount(
+            0
+          );
+          await page.getByRole('menuitem', { name: 'Move up' }).click();
+          await expect(rows.nth(1)).toContainText('board');
+          await expect(page.getByRole('list', { name: 'Rooms and links' })).toHaveAttribute(
+            'aria-busy',
+            'false'
+          );
+          await page.reload();
+          await expect(rows.nth(1)).toContainText('board');
+          await set('room.manage', group, true);
+          await expect(page).toHaveURL(/\/permissions$/);
+          await expect(rows).toHaveCount(0);
+          await navigateToSpace(page);
+          expect(await waitForSidebarRooms(page, 2)).not.toContain('board');
+        });
+      });
+    }
+
+    test('a delegated non-member can archive and restore an unnamed room and see a remote private move', async ({
+      page: admin,
+      browser,
+      serverURL
+    }) => {
+      await loginAsAdminAndUsePrimaryServer(admin);
+      await withServerUser(browser, serverURL, async ({ page, user: member }) => {
+        const { group } = await connectPost<{ group: { id: string } }>(
+          admin,
+          'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
+          { name: 'Board' }
+        );
+        const groupId = group.id;
+        const { room } = await connectPost<{ room: { id: string } }>(
+          admin,
+          'chatto.api.v1.RoomService/CreateRoom',
+          { groupId, private: true }
+        );
+        await connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetUserPermission', {
+          userId: member.id,
+          permission: 'room.manage',
+          decision: 'PERMISSION_DECISION_ALLOW',
+          scope: { kind: 'PERMISSION_SCOPE_KIND_GROUP', id: groupId }
+        });
+        await page.goto(routes.roomGroupLayout(groupId));
+        const actions = page.getByRole('button', { name: 'Actions for Group conversation' });
+        await actions.click();
+        await page.getByRole('menuitem', { name: 'Archive room' }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('button', { name: 'Archive room' }).click();
+        await page.getByRole('button', { name: 'Unarchive room Group conversation' }).click();
+        await dialog.getByRole('button', { name: 'Unarchive room' }).click();
+        await expect(actions).toBeVisible();
+        const tabs = page.getByRole('navigation', { name: 'Manage group' });
+        await tabs.getByRole('link', { name: 'General', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Delete group' })).toBeDisabled();
+        await tabs.getByRole('link', { name: 'Layout' }).click();
+        await expect(actions).toBeVisible();
+        await admin.goto(routes.roomGroupLayout(groupId));
+        await admin.getByRole('button', { name: 'Actions for Group conversation' }).click();
+        await admin.getByRole('menuitem', { name: 'Move to group…' }).click();
+        await admin.locator('#destination-group').selectOption({ label: 'Lobby' });
+        const refresh = page.waitForRequest(
+          (request) =>
+            request.url().endsWith('/GetRoomGroupLayout') &&
+            !!request.headers()['chatto-realtime-minimum-cursor']
+        );
+        await admin.getByRole('button', { name: 'Move room', exact: true }).click();
+        await refresh;
+        await expect(actions).toHaveCount(0);
+        await connectPost(admin, 'chatto.admin.v1.AdminRoomLayoutService/MoveSidebarItem', {
+          groupId,
+          item: { roomId: room.id }
+        });
+        await expect(actions).toBeVisible();
+        await navigateToSpace(page);
+        expect(await waitForSidebarRooms(page, 2)).not.toContain('Group conversation');
+      });
+    });
+
     test.describe('delegated manager', () => {
       test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
       test('manages an empty group on touch without server-wide management', async ({
@@ -823,13 +936,21 @@ test.describe('Room Layout', () => {
           const layoutURL = page.url();
           await connectPost(admin, 'chatto.api.v1.RoomService/CreateRoom', {
             groupId: group.id,
-            name: 'invisible',
+            name: 'backstage',
             private: true
           });
           for (const name of ['First', 'Second']) {
             await page.getByRole('button', { name: 'New link' }).tap();
             await page.locator('#sidebar-link-label').fill(name);
-            await page.locator('#sidebar-link-url').fill('/docs');
+            const url = page.locator('#sidebar-link-url');
+            if (name === 'First') {
+              await url.fill('not a url');
+              await expect(url).toHaveAccessibleDescription(
+                'Enter an HTTP or HTTPS URL or a path like /docs.'
+              );
+              await expect(page.getByRole('button', { name: 'Create link' })).toBeDisabled();
+            }
+            await url.fill('/docs');
             await page.getByRole('button', { name: 'Create link' }).tap();
           }
           const rows = page.locator('ul > li[data-sort-id]');
@@ -838,8 +959,18 @@ test.describe('Room Layout', () => {
           await expect(sheet.getByText('Move to group…')).toHaveCount(0);
           await Promise.all([moved(), sheet.getByText('Move up').tap()]);
           await page.reload();
-          await expect(rows).toHaveText([/Second/, /First/]);
-          expect(await order(group.id)).toEqual(['invisible', 'Second', 'First']);
+          await expect(rows).toHaveText([/backstage/, /Second/, /First/]);
+          expect(await order(group.id)).toEqual(['backstage', 'Second', 'First']);
+          await dragWithPointer(
+            page,
+            page.getByRole('button', { name: 'Reorder backstage' }),
+            rows.nth(1),
+            0.6
+          );
+          await expect(rows.first()).toContainText('Second');
+          await Promise.all([moved(), page.mouse.up()]);
+          await page.reload();
+          await expect(rows).toHaveText([/Second/, /backstage/, /First/]);
 
           const { group: other } = await connectPost<{ group: { id: string } }>(
             admin,
@@ -858,23 +989,25 @@ test.describe('Room Layout', () => {
           await page.getByRole('button', { name: 'Actions for workshop' }).tap();
           await Promise.all([moved(), sheet.getByText('Move up').tap()]);
           await page.reload();
-          await expect(rows).toHaveText([/Second/, /workshop/, /First/]);
-          expect(await order(group.id)).toEqual(['invisible', 'Second', 'workshop', 'First']);
+          await expect(rows).toHaveText([/Second/, /backstage/, /workshop/, /First/]);
+          expect(await order(group.id)).toEqual(['Second', 'backstage', 'workshop', 'First']);
           await page.getByRole('button', { name: 'Actions for First' }).tap();
           await sheet.getByText('Move to group…').tap();
           await page.locator('#destination-group').selectOption({ label: 'Other' });
           await Promise.all([moved(), page.getByRole('button', { name: 'Move link' }).tap()]);
           await page.reload();
-          await expect(rows).toHaveText([/Second/, /workshop/]);
+          await expect(rows).toHaveText([/Second/, /backstage/, /workshop/]);
           expect(await order(other.id)).toEqual(['First']);
-          await page.getByRole('button', { name: 'Actions for workshop' }).tap();
+          await page.getByRole('button', { name: 'Actions for backstage' }).tap();
           await sheet.getByText('Move to group…').tap();
           await page.locator('#destination-group').selectOption({ label: 'Other' });
           await Promise.all([moved(), page.getByRole('button', { name: 'Move room' }).tap()]);
           await page.reload();
-          await expect(rows).toHaveText([/Second/]);
-          expect(await order(group.id)).toEqual(['invisible', 'Second']);
-          expect(await order(other.id)).toEqual(['First', 'workshop']);
+          await expect(rows).toHaveText([/Second/, /workshop/]);
+          expect(await order(group.id)).toEqual(['Second', 'workshop']);
+          expect(await order(other.id)).toEqual(['First', 'backstage']);
+          await page.goto(routes.roomGroupLayout(other.id));
+          await expect(rows).toHaveText([/First/, /backstage/]);
         });
       });
     });

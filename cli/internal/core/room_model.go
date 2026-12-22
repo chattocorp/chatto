@@ -127,6 +127,15 @@ func (m *RoomModel) room(roomID string) (*readmodel.Room, bool) {
 	return m.directory.Projection().Catalog.Get(roomID)
 }
 
+func (m *RoomModel) roomExists(roomID string) bool {
+	return m.directory.Projection().Catalog.Exists(roomID)
+}
+
+// The room catalog and group layout share the server content projector.
+func (m *RoomModel) waitForContentCurrent(ctx context.Context) error {
+	return m.directory.Projector().WaitForCurrent(ctx)
+}
+
 func (m *RoomModel) roomsByKind(kind evtv1.RoomKind) []*readmodel.Room {
 	return m.directory.Projection().Catalog.AllByKind(kind)
 }

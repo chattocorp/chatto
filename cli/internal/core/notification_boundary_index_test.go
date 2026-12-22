@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"encoding/binary"
 	"errors"
 	"testing"
 	"time"
@@ -18,12 +17,6 @@ func TestNotificationBoundaryIndexInitialSnapshotAndReplicaChanges(t *testing.T)
 		roomID     = "R-boundary-index"
 		threadRoot = "E-boundary-index"
 	)
-	visibilityKey := notificationVisibilityBoundaryKey(userID, roomID)
-	visibilityValue := make([]byte, 8)
-	binary.BigEndian.PutUint64(visibilityValue, 41)
-	if _, err := kv.Put(ctx, visibilityKey, visibilityValue); err != nil {
-		t.Fatalf("seed visibility boundary: %v", err)
-	}
 	readKey := notificationReadBoundaryKey(userID, roomID, threadRoot)
 	initialRead := notificationReadBoundary{targetSequence: 23}
 	if _, err := kv.Put(ctx, readKey, encodeNotificationReadBoundary(initialRead)); err != nil {
@@ -46,9 +39,6 @@ func TestNotificationBoundaryIndexInitialSnapshotAndReplicaChanges(t *testing.T)
 	})
 	if err := index.waitReady(ctx); err != nil {
 		t.Fatalf("wait for initial snapshot: %v", err)
-	}
-	if sequence, exists, err := index.visibilityBoundary(ctx, userID, roomID); err != nil || !exists || sequence != 41 {
-		t.Fatalf("visibility boundary = (%d, %v, %v), want (41, true, nil)", sequence, exists, err)
 	}
 	if boundary, exists, err := index.readBoundary(ctx, userID, roomID, threadRoot); err != nil || !exists || boundary != initialRead {
 		t.Fatalf("read boundary = (%+v, %v, %v), want (%+v, true, nil)", boundary, exists, err, initialRead)
@@ -86,37 +76,13 @@ func TestNotificationBoundaryIndexInitialSnapshotAndReplicaChanges(t *testing.T)
 	if boundary, exists, err := index.readBoundary(ctx, userID, roomID, threadRoot); err != nil || !exists || boundary != updatedRead {
 		t.Fatalf("resynced read boundary = (%+v, %v, %v), want (%+v, true, nil)", boundary, exists, err, updatedRead)
 	}
-
-	if err := kv.Delete(ctx, visibilityKey); err != nil {
-		t.Fatalf("delete visibility boundary: %v", err)
-	}
-	for {
-		_, exists, err := index.visibilityBoundary(ctx, userID, roomID)
-		if err != nil {
-			t.Fatalf("read deleted visibility boundary: %v", err)
-		}
-		if !exists {
-			break
-		}
-		select {
-		case <-ctx.Done():
-			t.Fatalf("deleted visibility boundary remained indexed: %v", ctx.Err())
-		case <-time.After(time.Millisecond):
-		}
-	}
 }
 
 func TestNotificationBoundaryIndexParsesOwnedKeys(t *testing.T) {
-	if userID, roomID, ok := parseNotificationVisibilityBoundaryKey("notification_visibility_boundary.U1.R1"); !ok || userID != "U1" || roomID != "R1" {
-		t.Fatalf("visibility key = (%q, %q, %v)", userID, roomID, ok)
-	}
 	if scope, ok := parseNotificationReadBoundaryKey("notification_read_boundary.U1.R1.E1"); !ok || scope != (notificationReadBoundaryScope{userID: "U1", roomID: "R1", threadRootEventID: "E1"}) {
 		t.Fatalf("read key = (%+v, %v)", scope, ok)
 	}
-	for _, key := range []string{"notification_visibility_boundary.U1", "notification_read_boundary.U1", "other.U1.R1"} {
-		if _, _, ok := parseNotificationVisibilityBoundaryKey(key); ok {
-			t.Fatalf("visibility parser accepted %q", key)
-		}
+	for _, key := range []string{"notification_visibility_boundary.U1.R1", "notification_read_boundary.U1", "other.U1.R1"} {
 		if _, ok := parseNotificationReadBoundaryKey(key); ok {
 			t.Fatalf("read parser accepted %q", key)
 		}

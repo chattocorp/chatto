@@ -48,6 +48,10 @@
       "name": "Privāto istabu vēsture",
       "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
     },
+    "roomGroupLayout": {
+      "name": "Istabu grupas izkārtojums",
+      "description": "Sakārtojiet visas istabas un saites jūsu pārvaldītajā grupā."
+    },
     "pendingInvitees": {
       "name": "Uzaicinājumi uz telpu",
       "description": "Skatiet neatbildētos uzaicinājumus un telpas vēsturē uzziniet, kurš kuru uzaicināja."

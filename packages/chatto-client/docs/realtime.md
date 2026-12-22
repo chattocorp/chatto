@@ -21,6 +21,14 @@ listeners or the transport, and the update is not delivered again. A reducer
 error closes the transport, and the client connects again, because the projection
 is then not current. A reset still reaches every listener first.
 
+`ServerStateStore.latestEventCursor` is the opaque cursor of the last realtime
+event that carried one. The reducer records it before it notifies listeners.
+It is `undefined` before the first such event and after a projection reset.
+Read it when a snapshot request starts, including when a view opens after an
+event. Pass it to `minimumCursorHeaders` so the serving replica waits for that
+boundary. For example, the room group editor refreshes its layout even when
+the event does not change the viewer's sidebar.
+
 When this client deletes or changes a message, `ServerStateStore` updates every
 loaded timeline of that room, including closed threads. It does this before the
 realtime event arrives.
@@ -251,14 +259,15 @@ realtime-specific resource copies. Resource invalidation events collect for
 family share one read at the latest received cursor. Room-scoped hints batch
 the named room IDs through `BatchGetRooms`. Partial results keep unrelated
 rooms. Omitted IDs and archived rooms use the normal room-removal boundary.
-Creation, universal membership, permission checks, catch-up, and invitation
-expiry still read the complete directory where needed. If another event reaches
+Creation, universal membership, layout changes, permission checks, catch-up, and
+invitation expiry still read the complete directory where needed. If another event reaches
 the same resource family during a read, the frontend runs one follow-up read
 at the newest event cursor. Both the collection delay and follow-up reads are
 part of cursor reconciliation. Notification invalidations still require an
 authoritative notification-list read because their events carry no replacement
-notification data. Only occurrence-change hints request that list. Badge hints
-request room state, not notifications. A post requests room state if the room
+notification data. Occurrence-change hints request that list. Permission,
+layout, and universal-room changes request it too, because they can hide or show
+stored notifications. Badge hints request room state, not notifications. A post requests room state if the room
 is missing from the directory. For DMs and group conversations, the client
 updates activity locally with `message.read`. With interaction-only access it
 reads the affected room again at the event cursor to get the times for related

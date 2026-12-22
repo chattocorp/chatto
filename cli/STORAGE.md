@@ -41,8 +41,7 @@ Use the section for the resource you change. Paths are relative to `cli/`.
   scans every message block for a watcher with more than one filter. The
   bucket gets many writes and has thousands of sparse blocks. Thus, a
   multi-filter watcher can delay startup by seconds. Use one wildcard for all
-  the necessary key families. Alternatively, use `watchKeyFilters`, which
-  merges one single-filter watcher for each family.
+  the necessary key families, or a separate watcher for each family.
 - Do not rewrite a `RUNTIME_STATE` key with an unchanged value, unless the
   write intentionally refreshes the key's TTL. Each write adds a stream
   sequence and deletes the previous one.

@@ -48,6 +48,10 @@
       "name": "私人房間記錄",
       "description": "新成員可以閱讀加入後開始的對話。"
     },
+    "roomGroupLayout": {
+      "name": "聊天室群組版面配置",
+      "description": "排列你管理的群組中所有聊天室和連結。"
+    },
     "pendingInvitees": {
       "name": "房間邀請",
       "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"

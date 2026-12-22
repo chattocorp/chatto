@@ -245,10 +245,10 @@ func (x *RoomAddedToGroupEvent) GetRoomId() string {
 	return ""
 }
 
-// A room was removed from this group. Two paths trigger this: an
-// operator move (paired with RoomAddedToGroupEvent on the target
-// group) or a room deletion (paired with RoomDeletedEvent on the
-// room aggregate).
+// A room left this group in a move or a deletion. A move also emits
+// RoomAddedToGroupEvent on the target group. A deletion normally commits
+// this event together with RoomDeletedEvent on the room aggregate.
+// Startup can emit this event later to complete a legacy deletion.
 type RoomRemovedFromGroupEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`

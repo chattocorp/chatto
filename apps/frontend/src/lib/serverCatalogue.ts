@@ -9,9 +9,9 @@
 import { getPublicServerInfo, type PublicServerInfo } from '@chatto/client/api/server';
 import type { RegisteredServer } from '@chatto/client/server/registry';
 import { generateServerId } from '@chatto/client/server/serverIds';
-import { isBackendCapableOrigin } from '@chatto/client/util/runtimeOrigin';
 import { Codecs, globalSlot } from '@chatto/client/storage/slot';
 import { serverConfig } from '$lib/frontendConfig';
+import { originCanHostServer } from '$lib/runtimeOrigin';
 import { serverRegistry } from '$lib/client';
 import { canonicalServerOrigin, serverHost } from '$lib/serverUrl';
 
@@ -115,7 +115,7 @@ export async function registerOriginServer({
   if (typeof window === 'undefined') return;
   // The registry finds the origin server by `window.location.origin`.
   const { origin } = window.location;
-  if (!isBackendCapableOrigin({ protocol: protocol ?? window.location.protocol })) return;
+  if (!originCanHostServer({ protocol: protocol ?? window.location.protocol })) return;
   if (serverRegistry.originServer) return;
 
   if (signedIn) {

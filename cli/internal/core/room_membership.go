@@ -396,8 +396,9 @@ func newRoomRemovalEvent(actorID, roomID, userID string, kind evtv1.RoomMemberRe
 	}})
 }
 
-// The first fact ends membership and sets the notification cutoff. Commit
-// any suspension, call cleanup and automatic archive in the same batch.
+// The first fact ends membership, and the notification worker removes older
+// notifications of the room when it handles that fact. Commit any suspension,
+// call cleanup and automatic archive in the same batch.
 func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event, related ...*evtv1.Event) error {
 	departure, ok := RoomDepartureOf(event)
 	if !ok {
@@ -457,15 +458,6 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 	seqs, err := m.publisher.AppendBatch(ctx, entries)
 	if err != nil {
 		return fmt.Errorf("publish room leave batch: %w", err)
-	}
-	leaveSequence := seqs[0]
-	// Record the committed cutoff before a rejoin can make an older delayed
-	// source look visible again. Creation itself remains owned exclusively by
-	// the causally ordered durable worker.
-	if m.notifications != nil {
-		if err := m.notifications.recordVisibilityBoundary(ctx, userID, roomID, leaveSequence); err != nil {
-			return fmt.Errorf("record notification visibility boundary: %w", err)
-		}
 	}
 	pos := events.SubjectPosition(filter, seqs[len(seqs)-1])
 
