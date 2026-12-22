@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/charmbracelet/log"
+	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sync/errgroup"
 
@@ -272,6 +274,31 @@ func TestRepairDeletedRoomAssignmentsRetriesFreshSnapshot(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, facts, 1)
 	require.Equal(t, moved.Id, facts[0].GetRoomRemovedFromGroup().GetRoomId())
+}
+
+func TestRepairDeletedRoomAssignmentsReportsAppendFailure(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	group := seedLobbyID(t, c)
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "deleted", "")
+	deleteCatalogRoomOnly(t, ctx, c, room.Id)
+	limitCompoundBatch(t, ctx, c, 0)
+
+	var output bytes.Buffer
+	layout := *c.RoomLayout()
+	layout.logger = log.New(&output)
+	layout.logger.SetFormatter(log.JSONFormatter)
+	err := layout.ensureChannelRoomsAreInAGroup(ctx)
+	cause, ok := errors.AsType[*jetstream.APIError](err)
+	require.True(t, ok, "expected a JetStream error, got %v", err)
+	require.NotEmpty(t, cause.Description)
+	require.ErrorContains(t, err, "repair deleted room assignments: ")
+	require.ErrorContains(t, err, cause.Description)
+	require.Equal(t, group, layout.rooms.roomGroupForRoom(room.Id))
+	require.JSONEq(t, `{
+		"level": "info", "msg": "Checked deleted room assignments",
+		"confirmed": 1, "repaired": 0, "already_resolved": 0, "unconfirmed": 0, "deferred": 0
+	}`, output.String())
 }
 
 func TestRepairDeletedRoomAssignmentsDefersContention(t *testing.T) {

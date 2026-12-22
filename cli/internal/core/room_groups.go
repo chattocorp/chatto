@@ -1332,7 +1332,7 @@ func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) err
 	}
 	if len(missing) > 0 {
 		if err := m.repairDeletedRoomAssignments(ctx, missing, nil); err != nil {
-			return &roomGroupRepairError{err}
+			return fmt.Errorf("repair deleted room assignments: %w", err)
 		}
 	}
 
@@ -1368,12 +1368,6 @@ func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) err
 	}
 	return nil
 }
-
-// Keep broker subjects out of startup logs but preserve the cause for callers.
-type roomGroupRepairError struct{ cause error }
-
-func (e *roomGroupRepairError) Error() string { return "repair deleted room assignments failed" }
-func (e *roomGroupRepairError) Unwrap() error { return e.cause }
 
 // The detached scan only identifies candidates. Require a durable deletion and
 // catch up outside the read barrier before deciding from the current assignment.
