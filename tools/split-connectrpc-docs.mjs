@@ -1,3 +1,4 @@
+import { renderDiscoverySections } from './render-discovery-docs.mjs';
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const rawReferencePaths = [
   path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/auth.raw.mdx'),
-  path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/discovery.raw.mdx'),
+  path.join(repoRoot, '.context/proto-docs/discovery.json'),
   path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/api.raw.mdx'),
   path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/admin.raw.mdx'),
   path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/realtime.raw.mdx')
@@ -625,9 +626,9 @@ function renderLanding() {
 }
 
 function renderServicePage(service, serviceSections) {
-  const serviceContent = dedupeInlineMethodTypes(
-    rewriteServiceTypeLinks(serviceSections.get(service.name).content)
-  );
+  const serviceContent = serviceSections.get(service.name).rendered
+    ? serviceSections.get(service.name).content
+    : dedupeInlineMethodTypes(rewriteServiceTypeLinks(serviceSections.get(service.name).content));
   const body = [
     `Chatto exposes this service below \`/api/connect\`.`,
     '',
@@ -794,6 +795,13 @@ const typeSections = new Map();
 const enumSections = new Map();
 for (const rawReferencePath of rawReferencePaths) {
   const raw = await readFile(rawReferencePath, 'utf8');
+  if (rawReferencePath.endsWith('.json')) {
+    const sections = renderDiscoverySections(JSON.parse(raw));
+    for (const [name, section] of sections.services) serviceSections.set(name, section);
+    for (const [name, section] of sections.types) typeSections.set(name, section);
+    for (const [name, section] of sections.enums) enumSections.set(name, section);
+    continue;
+  }
   const supportingStart = raw.indexOf('\n## Supporting Types\n');
   const enumsStart = raw.indexOf('\n## Enums\n');
   if (enumsStart !== -1 && supportingStart !== -1 && enumsStart < supportingStart) {
