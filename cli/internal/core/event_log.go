@@ -308,7 +308,7 @@ func fetchEventLogPage(
 		if err != nil {
 			entry = &EventLogEntry{
 				Sequence:    strconv.FormatUint(seq, 10),
-				Subject:     msg.Subject,
+				Subject:     auditSubject(msg.Subject),
 				EventType:   "decode-error",
 				PayloadJSON: fmt.Sprintf("{\"decode_error\": %q}", err.Error()),
 			}
@@ -329,13 +329,22 @@ func fetchEventLogPage(
 	return result, nil
 }
 
+// Keep the target out of audit metadata, including decode failures.
+func auditSubject(subject string) string {
+	if strings.HasPrefix(subject, evtstream.SubjectRoot+evtstream.AggregateReports+".") {
+		return evtstream.ReportAggregate("server").Subject("moderation_case_changed")
+	}
+	return subject
+}
+
 func streamMsgToEventLogEntry(msg *jetstream.RawStreamMsg) (*EventLogEntry, error) {
 	var event evtv1.Event
 	if err := proto.Unmarshal(msg.Data, &event); err != nil {
 		return nil, fmt.Errorf("unmarshal event: %w", err)
 	}
 
-	aggregateType, aggregateID := parseAggregateSubject(msg.Subject)
+	subject := auditSubject(msg.Subject)
+	aggregateType, aggregateID := parseAggregateSubject(subject)
 	eventType := eventVariantName(&event)
 
 	payloadJSON, err := marshalEventLogPayloadJSON(&event)
@@ -345,7 +354,7 @@ func streamMsgToEventLogEntry(msg *jetstream.RawStreamMsg) (*EventLogEntry, erro
 
 	return &EventLogEntry{
 		Sequence:      strconv.FormatUint(msg.Sequence, 10),
-		Subject:       msg.Subject,
+		Subject:       subject,
 		AggregateType: aggregateType,
 		AggregateID:   aggregateID,
 		EventType:     eventType,
@@ -359,6 +368,14 @@ func streamMsgToEventLogEntry(msg *jetstream.RawStreamMsg) (*EventLogEntry, erro
 // marshalEventLogPayloadJSON redacts credential verifiers and invitation notes from the public
 // audit API without changing the durable event used by projections and replay.
 func marshalEventLogPayloadJSON(event *evtv1.Event) ([]byte, error) {
+	// Audit access is independent of inbox access. Allow only the completed
+	// decision through, even if a future report payload gains new private fields.
+	if report := event.GetModerationCaseChanged(); report != nil {
+		if closed := report.GetClosed(); closed != nil {
+			return protojson.Marshal(&evtv1.ReportClosed{Action: closed.Action})
+		}
+		return []byte("{}"), nil
+	}
 	redacted, ok := proto.Clone(event).(*evtv1.Event)
 	if !ok {
 		return nil, errors.New("clone event for audit payload")

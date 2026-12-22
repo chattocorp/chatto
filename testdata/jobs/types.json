@@ -10,7 +10,9 @@
     "message_body_erasure",
     "neighborhood_refresh",
     "notification_alert",
+    "notification_update",
     "push_subscription_cleanup",
+    "report_key_erasure",
     "runtime_credential_cleanup",
     "user_key_shredding",
     "webhook"

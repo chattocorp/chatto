@@ -73,14 +73,13 @@
       siteName: 'Chatto Preview Next',
       imageUrl: null
     },
-    showDismiss: false,
     canDelete: true
   }}
 />
 
 <Story name="Bluesky post" asChild>
   <div class="max-w-2xl p-4">
-    <LinkPreviewCard preview={socialPost} showDismiss={false} />
+    <LinkPreviewCard preview={socialPost} />
   </div>
 </Story>
 
@@ -95,7 +94,6 @@
       imageUrl: null,
       embedType: 'generic'
     },
-    showDismiss: false,
     canDelete: true
   }}
 />

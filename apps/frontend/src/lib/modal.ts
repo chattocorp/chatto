@@ -7,6 +7,7 @@ type RoomModalTarget = {
 
 /** The complete set of shallow-routed global modals and their required payloads. */
 export type ChatModal =
+  | ({ type: 'reportMessage'; eventId: string; contentVersion: string } & RoomModalTarget)
   | { type: 'aboutChatto' }
   | { type: 'serverSignOut'; serverId: string }
   /** Address lookup owned by the Server Directory route. */

@@ -9,8 +9,7 @@ preview on screen.
 
 **Props:**
 - `link` — Parsed MessageLink from `$lib/chatLinks`.
-- `onDismiss` — Callback when user dismisses the preview (composer mode).
-- `showDismiss` — Whether to show the dismiss button (default: true).
+- `onDismiss` — Shows a dismiss button that calls it (composer only).
 - `compact` — Limits the message body to about one line and shows attachments
   as one text line, for the composer (default: false). The composer must stay
   short above a software keyboard.
@@ -53,12 +52,10 @@ preview on screen.
   let {
     link,
     onDismiss,
-    showDismiss = true,
     compact = false
   }: {
     link: MessageLink;
     onDismiss?: () => void;
-    showDismiss?: boolean;
     compact?: boolean;
   } = $props();
 
@@ -355,7 +352,7 @@ preview on screen.
         <span class="iconify icon-[uil--arrow-up-right] shrink-0" aria-hidden="true"></span>
       </div>
     {/if}
-    {#if showDismiss && onDismiss}
+    {#if onDismiss}
       <PreviewToolbar>
         <PreviewAction onclick={onDismiss} label={m('preview.dismiss')} icon="icon-[uil--times]" />
       </PreviewToolbar>

@@ -1,0 +1,251 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "google/protobuf/timestamp.proto";
+import "chatto/api/v1/pagination.proto";
+import "buf/validate/validate.proto";
+import "chatto/api/v1/users.proto";
+
+// Member's reason for asking moderators to review one message.
+enum MessageReportCategory {
+  // Select a category before submission.
+  MESSAGE_REPORT_CATEGORY_UNSPECIFIED = 0;
+  // Unwanted advertising or repeated content.
+  MESSAGE_REPORT_CATEGORY_SPAM = 1;
+  // Abuse of a person or group.
+  MESSAGE_REPORT_CATEGORY_HARASSMENT = 2;
+  // Suspected illegal content.
+  MESSAGE_REPORT_CATEGORY_ILLEGAL = 3;
+  // Another concern.
+  MESSAGE_REPORT_CATEGORY_OTHER = 4;
+}
+
+// Share one readable message and its attachments with server moderators.
+message ReportMessageRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message event ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Required reason.
+  MessageReportCategory category = 3 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+  // Optional context for moderators.
+  string note = 4 [(buf.validate.field).string.max_len = 1000];
+  // Content version shown when the member opened the dialog.
+  string content_version = 5 [(buf.validate.field).string.min_len = 1];
+}
+
+// Confirmation only. Reporters cannot see the queue.
+message ReportMessageResponse {}
+
+// Private submission visible only to reviewers.
+message ModerationReport {
+  // Public identity for display. Deleted users retain only their ID and deletion flag.
+  User reporter = 1;
+  // Selected reason.
+  MessageReportCategory category = 2;
+  // Optional context.
+  string note = 3;
+  // Submission time.
+  google.protobuf.Timestamp reported_at = 4;
+}
+
+// Attachment of a reported version, available only while retained.
+message ReportAttachment {
+  // Download name.
+  string name = 1;
+  // Number of bytes.
+  int64 size = 2;
+  // Accessible description.
+  string description = 3;
+}
+
+// Availability of the decision to dismiss.
+enum ReportDismissState {
+  // Unknown state. Keep the action disabled.
+  REPORT_DISMISS_STATE_UNSPECIFIED = 0;
+  // The reviewer can request this action.
+  REPORT_DISMISS_STATE_ALLOWED = 1;
+}
+
+// Availability of the decision to delete the message.
+enum ReportDeleteMessageState {
+  // Unknown state. Keep the action disabled.
+  REPORT_DELETE_MESSAGE_STATE_UNSPECIFIED = 0;
+  // The reviewer can request this action.
+  REPORT_DELETE_MESSAGE_STATE_ALLOWED = 1;
+  // The message is no longer available.
+  REPORT_DELETE_MESSAGE_STATE_MESSAGE_UNAVAILABLE = 2;
+  // The reviewer lacks the required permission.
+  REPORT_DELETE_MESSAGE_STATE_PERMISSION_DENIED = 3;
+}
+
+// Availability of the decision to remove the author from the room.
+enum ReportRemoveFromRoomState {
+  // Unknown state. Keep the action disabled.
+  REPORT_REMOVE_FROM_ROOM_STATE_UNSPECIFIED = 0;
+  // The reviewer can request this action.
+  REPORT_REMOVE_FROM_ROOM_STATE_ALLOWED = 1;
+  // Room removal does not apply to this target.
+  REPORT_REMOVE_FROM_ROOM_STATE_NOT_APPLICABLE = 2;
+  // The reviewer lacks the required permission.
+  REPORT_REMOVE_FROM_ROOM_STATE_PERMISSION_DENIED = 3;
+}
+
+// Availability of the decision to deactivate the account.
+enum ReportDeactivateAccountState {
+  // Unknown state. Keep the action disabled.
+  REPORT_DEACTIVATE_ACCOUNT_STATE_UNSPECIFIED = 0;
+  // The reviewer can request this action.
+  REPORT_DEACTIVATE_ACCOUNT_STATE_ALLOWED = 1;
+  // The account is deleted or already inactive.
+  REPORT_DEACTIVATE_ACCOUNT_STATE_ACCOUNT_UNAVAILABLE = 2;
+  // The reviewer lacks the required permission.
+  REPORT_DEACTIVATE_ACCOUNT_STATE_PERMISSION_DENIED = 3;
+}
+
+// Only ALLOWED enables a decision. Refresh after a stale rejection.
+message ReportActions {
+  // Whether the reviewer can dismiss.
+  optional ReportDismissState dismiss = 1;
+  // Whether the reviewer can delete the message.
+  optional ReportDeleteMessageState delete_message = 2;
+  // Whether the reviewer can remove the author from the room.
+  optional ReportRemoveFromRoomState remove_from_room = 3;
+  // Whether the reviewer can deactivate the account.
+  optional ReportDeactivateAccountState deactivate_account = 4;
+}
+
+// All reports for one target. Keep the case and its evidence private.
+message ModerationCase {
+  // Stable ID for the case and its single decision.
+  string id = 1;
+  // Absent if the private case data is unreadable. In that case versions
+  // is empty. Show an error for this case and check actions for dismissal.
+  ReportedMessage message = 2;
+  // Versions in order of first report.
+  repeated ReportedMessageVersion versions = 3;
+  // The server checks authorization again at commit.
+  ReportActions actions = 4;
+  // Opaque ID of the last submission. Send it back when deciding.
+  string revision = 5;
+}
+
+// Target of a message report. No adjacent DM content is disclosed.
+message ReportedMessage {
+  // Canonical message ID, including for a thread echo.
+  string event_id = 1;
+  // Deleted users retain only their ID and deletion flag.
+  User author = 2;
+  // Room name. Empty for direct messages or unnamed rooms.
+  string room_name = 3;
+  // True for a direct message.
+  bool direct_message = 4;
+  // Present only when navigation is authorized.
+  optional string context_room_id = 5;
+  // Thread containing the reply when navigation is available.
+  string thread_root_event_id = 6;
+  // Original posting time.
+  google.protobuf.Timestamp posted_at = 7;
+}
+
+// Reported version resolved at review time. Erasure never removes the report.
+message ReportedMessageVersion {
+  // Case-local download reference.
+  string id = 1;
+  // Absent for the original version.
+  google.protobuf.Timestamp edited_at = 2;
+  // Absent after expiry or erasure.
+  ReportedMessageContent content = 3;
+  // Submissions in receipt order.
+  repeated ModerationReport reports = 4;
+}
+
+// Original content available for review.
+message ReportedMessageContent {
+  // Text of this version.
+  string body = 1;
+  // Available attachments in original order.
+  repeated ReportAttachment attachments = 2;
+}
+
+// Request open cases in order of first report.
+message ListCasesRequest {
+  // Defaults to 20 entries, maximum 50.
+  PageRequest page = 1;
+}
+
+// Reviewer-specific inbox.
+message ListCasesResponse {
+  // Open cases excluding the caller's own messages.
+  repeated ModerationCase cases = 1;
+  // Count and continuation information.
+  PageInfo page = 2;
+}
+
+// Stream the bytes of one attachment while the case is open.
+message GetEvidenceAttachmentRequest {
+  // Open case ID.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  // Reported version in this case.
+  string version_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Zero-based position in attachments.
+  uint32 index = 3;
+}
+
+// Private bytes for download. Do not render active content.
+message GetEvidenceAttachmentResponse {
+  // Next block, at most 512 KiB.
+  bytes data = 1;
+}
+
+// Apply one decision to an open case.
+message ResolveCaseRequest {
+  // Open case ID.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required decision for this case.
+  ModerationDecision decision = 2 [(buf.validate.field).required = true];
+  // Revision from ListCases. Refresh if another report arrived.
+  string revision = 3 [(buf.validate.field).string.min_len = 1];
+}
+
+// Select exactly one action. Each action owns its parameters.
+message ModerationDecision {
+  // Internal explanation. Never sent to the author.
+  string reason = 1 [(buf.validate.field).string.max_len = 1000];
+  oneof action {
+    option (buf.validate.oneof).required = true;
+    DismissCase dismiss = 2;
+    DeleteReportedMessage delete_message = 3;
+    RemoveReportedAuthor remove_from_room = 4;
+    DeactivateReportedAccount deactivate_account = 5;
+  }
+}
+
+// Close without intervention.
+message DismissCase {}
+
+// Delete the reported message.
+message DeleteReportedMessage {}
+
+// Remove the author from the reported room.
+message RemoveReportedAuthor {}
+
+// Deactivate the author's server account.
+message DeactivateReportedAccount {}
+
+// The case is closed. A repeat cannot apply another action.
+message ResolveCaseResponse {}
+
+// Submit private reports and review open cases in privileged mode.
+service ModerationService {
+  // Report another author's readable message once per version.
+  rpc ReportMessage(ReportMessageRequest) returns (ReportMessageResponse);
+  // List open cases in privileged moderator mode. Refresh every 30 seconds
+  // while the inbox is visible. Stop polling and discard private data on exit.
+  rpc ListCases(ListCasesRequest) returns (ListCasesResponse);
+  // Download evidence as a privileged reviewer.
+  rpc GetEvidenceAttachment(GetEvidenceAttachmentRequest) returns (stream GetEvidenceAttachmentResponse);
+  // Apply one permitted moderation action and close the case.
+  rpc ResolveCase(ResolveCaseRequest) returns (ResolveCaseResponse);
+}

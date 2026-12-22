@@ -170,6 +170,20 @@ export class ViewerUser extends Message<ViewerUser> {
    */
   actions?: AccountActions;
 
+  /**
+   * Whether this server supports reporting readable messages.
+   *
+   * @generated from field: bool supports_message_reports = 14;
+   */
+  supportsMessageReports = false;
+
+  /**
+   * Days before physical erasure of removed message content. Zero means immediate.
+   *
+   * @generated from field: uint32 deletion_grace_days = 15;
+   */
+  deletionGraceDays = 0;
+
   constructor(data?: PartialMessage<ViewerUser>) {
     super();
     proto3.util.initPartial(data, this);
@@ -185,6 +199,8 @@ export class ViewerUser extends Message<ViewerUser> {
     { no: 11, name: "profile", kind: "message", T: User },
     { no: 12, name: "has_password", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 13, name: "actions", kind: "message", T: AccountActions },
+    { no: 14, name: "supports_message_reports", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 15, name: "deletion_grace_days", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ViewerUser {

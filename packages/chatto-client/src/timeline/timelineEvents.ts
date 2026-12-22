@@ -32,6 +32,7 @@ export type MessagePostedPayload = {
   attachments: MessageAttachmentView[];
   linkPreview?: LinkPreviewView | null;
   reactions: ReactionSummaryView[];
+  contentVersion?: string;
   updatedAt?: string | null;
   inReplyTo?: string | null;
   threadRootEventId?: string | null;

@@ -126,6 +126,7 @@ var connectErrorCodes = []struct {
 		core.ErrCannotDeleteSystemRole,
 		core.ErrRoomGroupHasRooms,
 		core.ErrRoomGroupOrderMismatch,
+		core.ErrReportedVersionChanged,
 		core.ErrRoomMoveSourceChanged,
 		core.ErrAssetNotAttachable,
 		core.ErrSidebarLinkSourceChanged,
@@ -160,7 +161,7 @@ func errorCode(err error) connect.Code {
 }
 
 // errorMappingInterceptor converts every unary handler error with connectError.
-// Chatto has no streaming RPCs; add a streaming conversion before adding one.
+// Streaming handlers call connectError directly before returning.
 // Handlers can therefore return core errors directly. Install it inside
 // internalErrorLoggingInterceptor so that the logger sees mapped errors.
 func errorMappingInterceptor() connect.Interceptor {

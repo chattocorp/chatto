@@ -191,6 +191,7 @@ Built-in keys currently include:
 - role.manage
 - admin.view-system
 - admin.view-audit
+- message.review-reports
 - user.manage-permissions
 
 Clients should ignore unknown keys so servers can add capabilities over time.
@@ -435,6 +436,7 @@ requests.
 | `deleted_at` | `google.protobuf.Timestamp` | Time when the message content was deleted through retraction or account crypto-shredding. Absent when unavailable body content is not a deletion. |
 | `pinned` | `bool` | True when this message's canonical message is currently pinned in its channel room. Always false for direct-message rooms. |
 | `viewer_state` | [`MessageViewerState`](#chatto-api-v1-MessageViewerState) | State resolved for the current viewer. Available even before a durable thread exists. Absent when viewer state has not been resolved. |
+| `content_version` | `string` | Opaque version of the visible content. Required to report this version. |
 
 <a id="chatto-api-v1-MessageAssetUrl"></a>
 
@@ -1142,6 +1144,8 @@ Current authenticated user's public profile plus self-only settings.
 | `profile` | [`User`](#chatto-api-v1-User) | Public user fields for the authenticated user. |
 | `has_password` | `bool` | Whether this account currently has a password sign-in credential. |
 | `actions` | [`AccountActions`](#chatto-api-v1-AccountActions) | Self-service account action snapshots. Absent on older servers. |
+| `supports_message_reports` | `bool` | Whether this server supports reporting readable messages. |
+| `deletion_grace_days` | `uint32` | Days before physical erasure of removed message content. Zero means immediate. |
 
 <a id="chatto-api-v1-VerifiedEmail"></a>
 
@@ -1316,6 +1320,136 @@ Description supplied for one attachment in a new message.
 | --- | --- | --- |
 | `asset_id` | `string` | Required. Asset ID included in attachment_asset_ids on the same request. |
 | `description` | `string` | Plain-text description with at most 1,000 Unicode characters. Trim outer whitespace before sending. Chatto also trims outer whitespace, preserves internal line breaks, and omits an empty result. |
+
+<a id="chatto-api-v1-DeactivateReportedAccount"></a>
+
+### DeactivateReportedAccount
+
+Deactivate the author's server account.
+
+<a id="chatto-api-v1-DeleteReportedMessage"></a>
+
+### DeleteReportedMessage
+
+Delete the reported message.
+
+<a id="chatto-api-v1-DismissCase"></a>
+
+### DismissCase
+
+Close without intervention.
+
+<a id="chatto-api-v1-ModerationCase"></a>
+
+### ModerationCase
+
+All reports for one target. Keep the case and its evidence private.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable ID for the case and its single decision. |
+| `message` | [`ReportedMessage`](#chatto-api-v1-ReportedMessage) | Absent if the private case data is unreadable. In that case versions is empty. Show an error for this case and check actions for dismissal. |
+| `versions` | repeated [`ReportedMessageVersion`](#chatto-api-v1-ReportedMessageVersion) | Versions in order of first report. |
+| `actions` | [`ReportActions`](#chatto-api-v1-ReportActions) | The server checks authorization again at commit. |
+| `revision` | `string` | Opaque ID of the last submission. Send it back when deciding. |
+
+<a id="chatto-api-v1-ModerationDecision"></a>
+
+### ModerationDecision
+
+Select exactly one action. Each action owns its parameters.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `reason` | `string` | Internal explanation. Never sent to the author. |
+| `action.dismiss` | [`DismissCase`](#chatto-api-v1-DismissCase) | No field description provided. |
+| `action.delete_message` | [`DeleteReportedMessage`](#chatto-api-v1-DeleteReportedMessage) | No field description provided. |
+| `action.remove_from_room` | [`RemoveReportedAuthor`](#chatto-api-v1-RemoveReportedAuthor) | No field description provided. |
+| `action.deactivate_account` | [`DeactivateReportedAccount`](#chatto-api-v1-DeactivateReportedAccount) | No field description provided. |
+
+<a id="chatto-api-v1-ModerationReport"></a>
+
+### ModerationReport
+
+Private submission visible only to reviewers.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `reporter` | [`User`](#chatto-api-v1-User) | Public identity for display. Deleted users retain only their ID and deletion flag. |
+| `category` | [`MessageReportCategory`](#chatto-api-v1-MessageReportCategory) | Selected reason. |
+| `note` | `string` | Optional context. |
+| `reported_at` | `google.protobuf.Timestamp` | Submission time. |
+
+<a id="chatto-api-v1-RemoveReportedAuthor"></a>
+
+### RemoveReportedAuthor
+
+Remove the author from the reported room.
+
+<a id="chatto-api-v1-ReportActions"></a>
+
+### ReportActions
+
+Only ALLOWED enables a decision. Refresh after a stale rejection.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dismiss` | optional [`ReportDismissState`](#chatto-api-v1-ReportDismissState) | Whether the reviewer can dismiss. |
+| `delete_message` | optional [`ReportDeleteMessageState`](#chatto-api-v1-ReportDeleteMessageState) | Whether the reviewer can delete the message. |
+| `remove_from_room` | optional [`ReportRemoveFromRoomState`](#chatto-api-v1-ReportRemoveFromRoomState) | Whether the reviewer can remove the author from the room. |
+| `deactivate_account` | optional [`ReportDeactivateAccountState`](#chatto-api-v1-ReportDeactivateAccountState) | Whether the reviewer can deactivate the account. |
+
+<a id="chatto-api-v1-ReportAttachment"></a>
+
+### ReportAttachment
+
+Attachment of a reported version, available only while retained.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Download name. |
+| `size` | `int64` | Number of bytes. |
+| `description` | `string` | Accessible description. |
+
+<a id="chatto-api-v1-ReportedMessage"></a>
+
+### ReportedMessage
+
+Target of a message report. No adjacent DM content is disclosed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `event_id` | `string` | Canonical message ID, including for a thread echo. |
+| `author` | [`User`](#chatto-api-v1-User) | Deleted users retain only their ID and deletion flag. |
+| `room_name` | `string` | Room name. Empty for direct messages or unnamed rooms. |
+| `direct_message` | `bool` | True for a direct message. |
+| `context_room_id` | `optional string` | Present only when navigation is authorized. |
+| `thread_root_event_id` | `string` | Thread containing the reply when navigation is available. |
+| `posted_at` | `google.protobuf.Timestamp` | Original posting time. |
+
+<a id="chatto-api-v1-ReportedMessageContent"></a>
+
+### ReportedMessageContent
+
+Original content available for review.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `body` | `string` | Text of this version. |
+| `attachments` | repeated [`ReportAttachment`](#chatto-api-v1-ReportAttachment) | Available attachments in original order. |
+
+<a id="chatto-api-v1-ReportedMessageVersion"></a>
+
+### ReportedMessageVersion
+
+Reported version resolved at review time. Erasure never removes the report.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Case-local download reference. |
+| `edited_at` | `google.protobuf.Timestamp` | Absent for the original version. |
+| `content` | [`ReportedMessageContent`](#chatto-api-v1-ReportedMessageContent) | Absent after expiry or erasure. |
+| `reports` | repeated [`ModerationReport`](#chatto-api-v1-ModerationReport) | Submissions in receipt order. |
 
 <a id="chatto-api-v1-AllMentionReceived"></a>
 
@@ -1898,7 +2032,7 @@ are never returned. Requires effective server.manage.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Stable opaque job ID, preserved across manual retries. |
-| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, runtime_credential_cleanup, user_key_shredding, notification_alert, or email. Clients can encounter future types. |
+| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
 | `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
 | `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
 | `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |
@@ -2607,6 +2741,70 @@ Current availability of message search on this server.
 | `MESSAGE_SEARCH_STATE_READY` | `4` | Search is ready to answer queries. |
 | `MESSAGE_SEARCH_STATE_DEGRADED` | `5` | Search can answer queries but has a known non-fatal limitation. |
 | `MESSAGE_SEARCH_STATE_UNAVAILABLE` | `6` | Search is enabled but no provider can currently answer. |
+
+<a id="chatto-api-v1-MessageReportCategory"></a>
+
+### MessageReportCategory
+
+Member's reason for asking moderators to review one message.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `MESSAGE_REPORT_CATEGORY_UNSPECIFIED` | `0` | Select a category before submission. |
+| `MESSAGE_REPORT_CATEGORY_SPAM` | `1` | Unwanted advertising or repeated content. |
+| `MESSAGE_REPORT_CATEGORY_HARASSMENT` | `2` | Abuse of a person or group. |
+| `MESSAGE_REPORT_CATEGORY_ILLEGAL` | `3` | Suspected illegal content. |
+| `MESSAGE_REPORT_CATEGORY_OTHER` | `4` | Another concern. |
+
+<a id="chatto-api-v1-ReportDeactivateAccountState"></a>
+
+### ReportDeactivateAccountState
+
+Availability of the decision to deactivate the account.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `REPORT_DEACTIVATE_ACCOUNT_STATE_UNSPECIFIED` | `0` | Unknown state. Keep the action disabled. |
+| `REPORT_DEACTIVATE_ACCOUNT_STATE_ALLOWED` | `1` | The reviewer can request this action. |
+| `REPORT_DEACTIVATE_ACCOUNT_STATE_ACCOUNT_UNAVAILABLE` | `2` | The account is deleted or already inactive. |
+| `REPORT_DEACTIVATE_ACCOUNT_STATE_PERMISSION_DENIED` | `3` | The reviewer lacks the required permission. |
+
+<a id="chatto-api-v1-ReportDeleteMessageState"></a>
+
+### ReportDeleteMessageState
+
+Availability of the decision to delete the message.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `REPORT_DELETE_MESSAGE_STATE_UNSPECIFIED` | `0` | Unknown state. Keep the action disabled. |
+| `REPORT_DELETE_MESSAGE_STATE_ALLOWED` | `1` | The reviewer can request this action. |
+| `REPORT_DELETE_MESSAGE_STATE_MESSAGE_UNAVAILABLE` | `2` | The message is no longer available. |
+| `REPORT_DELETE_MESSAGE_STATE_PERMISSION_DENIED` | `3` | The reviewer lacks the required permission. |
+
+<a id="chatto-api-v1-ReportDismissState"></a>
+
+### ReportDismissState
+
+Availability of the decision to dismiss.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `REPORT_DISMISS_STATE_UNSPECIFIED` | `0` | Unknown state. Keep the action disabled. |
+| `REPORT_DISMISS_STATE_ALLOWED` | `1` | The reviewer can request this action. |
+
+<a id="chatto-api-v1-ReportRemoveFromRoomState"></a>
+
+### ReportRemoveFromRoomState
+
+Availability of the decision to remove the author from the room.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `REPORT_REMOVE_FROM_ROOM_STATE_UNSPECIFIED` | `0` | Unknown state. Keep the action disabled. |
+| `REPORT_REMOVE_FROM_ROOM_STATE_ALLOWED` | `1` | The reviewer can request this action. |
+| `REPORT_REMOVE_FROM_ROOM_STATE_NOT_APPLICABLE` | `2` | Room removal does not apply to this target. |
+| `REPORT_REMOVE_FROM_ROOM_STATE_PERMISSION_DENIED` | `3` | The reviewer lacks the required permission. |
 
 <a id="chatto-api-v1-NotificationAttentionLevel"></a>
 

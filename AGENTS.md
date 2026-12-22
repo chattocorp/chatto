@@ -77,6 +77,9 @@ and extra coordination for brief stale reads or temporary feature differences.
 
 ### Compatibility
 
+- For every Chatto `.proto` change, including internal events, follow the
+  [schema design review](proto/AGENTS.md#schema-design-review) before code
+  generation and again during self-review.
 - Protect existing data and supported upgrades. Follow ADR-045 and
   [protocol rules](proto/AGENTS.md) for public and stored contracts.
 - Raise the connection floor only as a last resort, including prereleases.

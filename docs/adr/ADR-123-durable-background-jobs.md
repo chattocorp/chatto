@@ -73,7 +73,9 @@ work has its own pool. The consumer gives the queue its execution rules:
 
 - The acknowledgement wait is the claim. The worker renews it with a progress
   heartbeat every fifteen seconds while the handler runs.
-- The delivery count is the attempt number.
+- The delivery count is the attempt number for ordinary jobs. For jobs with
+  a scheduled start, the worker adds one to the last recorded attempt number.
+  Waiting for the start time does not count as an attempt.
 - A failed attempt returns the delivery with a delay. The delay doubles from
   the initial delay of the type, up to thirty minutes.
 - After a crash, the acknowledgement wait ends and JetStream delivers the fact
@@ -84,13 +86,15 @@ therefore do not limit pending acknowledgements; the worker pool bounds
 running jobs.
 
 The worker writes `succeeded` or `failed` before it acknowledges. `started` and
-`attempt_failed` only feed the view; a failed write of these facts does not
-stop or repeat the attempt. External effects remain at least once: a lost HTTP
-response or a failed outcome write can cause a duplicate.
+`attempt_failed` feed the view and set the next attempt number for scheduled
+jobs. A failed progress write can cause a scheduled job to reuse an attempt
+number. Only jobs with unlimited retries can have a scheduled start.
+External effects remain at least once. A lost HTTP response or a failed
+outcome write can cause a duplicate.
 
-An attempt that a shutdown or a crash interrupted counts against the attempt
-budget, because it was a delivery. A delivery that returns before the handler
-runs, because the worker cannot read the job stream, also counts. A handler that finished before shutdown
+For ordinary jobs, an interrupted delivery counts against the attempt budget.
+This includes a shutdown, a crash or a failure to read the job stream.
+A handler that finished before shutdown
 keeps its success. A failure during shutdown is not recorded, because the
 cancellation can be its cause; the next delivery runs the job again.
 
@@ -199,15 +203,15 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 
 ### Chatto policies
 
-| Job type                                                                                                                                           | Attempts                    | Initial delay | Pool size per replica                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------- | -------------------------------------- |
-| Webhook                                                                                                                                            | Configured (`bot_webhooks`) | Configured    | `core.job_concurrency` (default 8)     |
-| Notification alert                                                                                                                                 | 5                           | 15 seconds    | 16                                     |
-| Email                                                                                                                                              | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
-| Media                                                                                                                                              | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
-| Link-preview GIF conversion                                                                                                                        | 10 until 24-hour expiry     | 1 minute      | 1                                      |
-| Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                  | Unlimited                   | 1 minute      | 1 per replica                          |
-| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
+| Job type                                                                                                                                                                                     | Attempts                    | Initial delay | Pool size per replica                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------- | -------------------------------------- |
+| Webhook                                                                                                                                                                                      | Configured (`bot_webhooks`) | Configured    | `core.job_concurrency` (default 8)     |
+| Notification alert                                                                                                                                                                           | 5                           | 15 seconds    | 16                                     |
+| Email                                                                                                                                                                                        | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
+| Media                                                                                                                                                                                        | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
+| Link-preview GIF conversion                                                                                                                                                                  | 10 until 24-hour expiry     | 1 minute      | 1                                      |
+| Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                                                            | Unlimited                   | 1 minute      | 1 per replica                          |
+| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, report-key deletion, user-key shredding, notification update | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
 Media, cleanup, and key deletion keep the unlimited retries of the workers that
 they replace. A long tool, KMS, or object-store outage must not leave
@@ -273,6 +277,14 @@ Keep the following execution contracts for the Chatto server:
   A crash before
   acknowledgement replays the source against idempotent output. Once an alert
   signal exists, Web Push is a separate delivery with a deadline and a job.
+  **Updated 2026-12-22 (#4121):** a fact that fails three times becomes a
+  `notification_update` job, so that later facts can proceed. The job runs the
+  same handler, out of order. It uses the cleanup pool because it is rare and
+  has the same policy. This type must ship in the same stable release as that
+  pool. An older version that starts removes an unknown type from the filter of
+  the shared consumer. The consumer can then pass over a job of that type, which
+  stays queued. No stable version has the pool without this type. A later new
+  type needs its own consumer, or a new version of the shared consumer.
 - **Reconciliation and backfill.** A pass discovers work by comparing current
   state. LiveKit observations, upload expiry, read boundaries, pending alerts,
   orphan push records, and snapshot eligibility can all change between passes.

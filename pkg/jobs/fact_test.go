@@ -27,6 +27,11 @@ func storedFacts() []struct {
 		fact fact
 	}{
 		{
+			"scheduled",
+			`{"id":"j","type":"work","fact":"queued","occurred_at":"2026-11-16T12:00:00Z","created_at":"2026-11-16T12:00:00Z","spec":{"max_attempts":4294967295,"retry_delay_ms":1000,"not_before":"2026-11-16T13:00:00Z"}}`,
+			fact{ID: "j", Type: "work", Kind: factQueued, OccurredAt: created, CreatedAt: created, Spec: &factSpec{MaxAttempts: UnlimitedAttempts, RetryDelayMillis: 1000, NotBefore: &deadline}},
+		},
+		{
 			"queued",
 			`{"id":"j","type":"work","fact":"queued","occurred_at":"2026-11-16T12:00:00Z","created_at":"2026-11-16T12:00:00Z","spec":{"payload":"cmVm","max_attempts":3,"retry_delay_ms":30000,"expires_at":"2026-11-16T13:00:00Z"}}`,
 			fact{ID: "j", Type: "work", Kind: factQueued, OccurredAt: created, CreatedAt: created, Spec: spec},

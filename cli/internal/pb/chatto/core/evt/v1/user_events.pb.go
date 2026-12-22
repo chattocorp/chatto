@@ -9,6 +9,7 @@ package evtv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -1783,8 +1784,10 @@ func (x *UserKeyShreddedEvent) GetUserId() string {
 // the user's immutable DEK-generation facts and surviving runtime DEK records
 // before destructive work starts.
 type UserKeyShreddingRequestedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Earliest physical erasure. Logical revocation is immediate. Absent means now.
+	EraseAt       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=erase_at,json=eraseAt,proto3" json:"erase_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1824,6 +1827,13 @@ func (x *UserKeyShreddingRequestedEvent) GetUserId() string {
 		return x.UserId
 	}
 	return ""
+}
+
+func (x *UserKeyShreddingRequestedEvent) GetEraseAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EraseAt
+	}
+	return nil
 }
 
 // UserDEKGeneratedEvent records the creation of one per-user data-encryption
@@ -1972,7 +1982,7 @@ var File_chatto_core_evt_v1_user_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	"\n" +
-	"$chatto/core/evt/v1/user_events.proto\x12\x12chatto.core.evt.v1\x1a)chatto/core/evt/v1/user_preferences.proto\x1a%chatto/core/evt/v1/event_values.proto\"\x80\x01\n" +
+	"$chatto/core/evt/v1/user_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)chatto/core/evt/v1/user_preferences.proto\x1a%chatto/core/evt/v1/event_values.proto\"\x80\x01\n" +
 	"\x13EncryptedUserString\x12'\n" +
 	"\x0fencrypted_value\x18\x01 \x01(\fR\x0eencryptedValue\x12\x14\n" +
 	"\x05nonce\x18\x02 \x01(\fR\x05nonce\x12*\n" +
@@ -2085,9 +2095,10 @@ const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	"\x1cUserCustomStatusClearedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"/\n" +
 	"\x14UserKeyShreddedEvent\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"9\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"p\n" +
 	"\x1eUserKeyShreddingRequestedEvent\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xb2\x02\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x125\n" +
+	"\berase_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aeraseAt\"\xb2\x02\n" +
 	"\x15UserDEKGeneratedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12<\n" +
 	"\apurpose\x18\x02 \x01(\x0e2\".chatto.core.evt.v1.UserDEKPurposeR\apurpose\x12\x14\n" +
@@ -2155,6 +2166,7 @@ var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(*DeprecatedAsset)(nil),                     // 33: chatto.core.evt.v1.DeprecatedAsset
 	(*ServerUserPreferences)(nil),               // 34: chatto.core.evt.v1.ServerUserPreferences
 	(*CustomUserStatus)(nil),                    // 35: chatto.core.evt.v1.CustomUserStatus
+	(*timestamppb.Timestamp)(nil),               // 36: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 0: chatto.core.evt.v1.UserAccountCreatedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
@@ -2166,12 +2178,13 @@ var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 6: chatto.core.evt.v1.UserVerifiedEmailAddedEvent.encrypted_email:type_name -> chatto.core.evt.v1.EncryptedUserString
 	34, // 7: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
 	35, // 8: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
-	0,  // 9: chatto.core.evt.v1.UserDEKGeneratedEvent.purpose:type_name -> chatto.core.evt.v1.UserDEKPurpose
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	36, // 9: chatto.core.evt.v1.UserKeyShreddingRequestedEvent.erase_at:type_name -> google.protobuf.Timestamp
+	0,  // 10: chatto.core.evt.v1.UserDEKGeneratedEvent.purpose:type_name -> chatto.core.evt.v1.UserDEKPurpose
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_user_events_proto_init() }

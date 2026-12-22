@@ -576,7 +576,7 @@
         "warning_text": "This action is permanent and cannot be undone.",
         "intro": "This will permanently delete your account and:",
         "remove_from_rooms": "Remove you from all rooms",
-        "delete_messages": "Delete all your messages (content will be unrecoverable)",
+        "delete_messages": "Delete your messages",
         "delete_profile": "Delete your profile, avatar, and associated data",
         "confirm_label": "Type DELETE to confirm",
         "confirm_placeholder": "DELETE",

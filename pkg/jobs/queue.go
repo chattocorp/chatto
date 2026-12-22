@@ -205,6 +205,13 @@ func (q *Queue) Enqueue(ctx context.Context, spec Spec) error {
 	}
 	now := q.now()
 	stored := &factSpec{Payload: spec.Payload, MaxAttempts: spec.MaxAttempts, RetryDelayMillis: spec.RetryDelay.Milliseconds()}
+	if !spec.NotBefore.IsZero() {
+		if spec.MaxAttempts != UnlimitedAttempts {
+			return errors.New("jobs: scheduled jobs require unlimited attempts")
+		}
+		at := spec.NotBefore.UTC()
+		stored.NotBefore = &at
+	}
 	if !spec.ExpiresAt.IsZero() {
 		stored.ExpiresAt = &spec.ExpiresAt
 	}
@@ -337,17 +344,17 @@ func (q *Queue) awaitView(ctx context.Context, filter string, seq uint64) error 
 	return nil
 }
 
-// latestFact returns the name and the sequence of the latest fact of a job.
-// The sequence is zero when the job has no facts.
-func (q *Queue) latestFact(ctx context.Context, kind, id string) (string, uint64, error) {
+// latestFact returns an empty fact and sequence zero if the job has no facts.
+func (q *Queue) latestFact(ctx context.Context, kind, id string) (*fact, uint64, error) {
 	msg, err := q.stream.GetLastMsgForSubject(ctx, q.jobFilter(kind, id))
 	if errors.Is(err, jetstream.ErrMsgNotFound) {
-		return "", 0, nil
+		return &fact{}, 0, nil
 	}
 	if err != nil {
-		return "", 0, err
+		return nil, 0, err
 	}
-	return msg.Subject[strings.LastIndexByte(msg.Subject, '.')+1:], msg.Sequence, nil
+	f, err := decodeFact(msg.Data)
+	return f, msg.Sequence, err
 }
 
 // purgeBefore removes the facts of a job before seq. Leftover facts are not
@@ -517,14 +524,30 @@ func (q *Queue) process(ctx context.Context, d events.DurableDelivery, handler H
 	if err != nil {
 		return err
 	}
-	if seq > d.StreamSequence && (latest == factSucceeded || latest == factFailed || latest == factDeleted || latest == factRetried) {
+	if seq > d.StreamSequence && (latest.Kind == factSucceeded || latest.Kind == factFailed || latest.Kind == factDeleted || latest.Kind == factRetried) {
 		return q.purgeBefore(ctx, job.Type, job.ID, seq)
+	}
+	// A scheduled delivery can wait without starting an attempt. Count
+	// recorded starts instead of deliveries for these unlimited jobs.
+	if spec.NotBefore != nil {
+		job.Attempts = uint32(min(uint64(latest.Attempts)+1, math.MaxUint32))
 	}
 	if job.Expired(q.now()) {
 		job.Attempts--
 		return q.fail(ctx, job, spec, d, "expired")
 	}
-	// The started and attempt-failed facts only feed the view. A failed write
+	// Do not occupy a worker or record a failure while a job is scheduled.
+	if spec.NotBefore != nil {
+		now := q.now()
+		due := *spec.NotBefore
+		if !job.ExpiresAt.IsZero() && job.ExpiresAt.Before(due) {
+			due = job.ExpiresAt
+		}
+		if due.After(now) {
+			return events.RetryDeliveryAfter(nil, due.Sub(now))
+		}
+	}
+	// The progress facts are best effort. A failed write
 	// must not stop or repeat the attempt.
 	q.note(ctx, d, q.newFact(job, factStarted))
 
@@ -575,7 +598,7 @@ func (q *Queue) newFact(job Job, kind string) *fact {
 	return &fact{ID: job.ID, Type: job.Type, Kind: kind, OccurredAt: q.now(), CreatedAt: job.CreatedAt, Attempts: job.Attempts}
 }
 
-// note appends a fact that only the view needs.
+// note records progress without blocking execution on a failed write.
 func (q *Queue) note(ctx context.Context, d events.DurableDelivery, f *fact) {
 	messageID := fmt.Sprintf("%s.%d.%d", f.Kind, d.StreamSequence, f.Attempts)
 	if _, err := q.append(ctx, f, messageID, 0, nil); err != nil && ctx.Err() == nil {

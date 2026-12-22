@@ -95,6 +95,8 @@ message AssetCreatedEvent {
 // asset from any local projection; storage cleanup is separate.
 message AssetDeletedEvent {
   string asset_id = 1;
+  // Earliest physical erasure. Logical revocation is immediate. Absent means now.
+  google.protobuf.Timestamp erase_at = 2;
 }
 
 // AssetAttachedEvent records that one pending uploaded asset became an

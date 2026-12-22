@@ -4028,8 +4028,10 @@ type RoomTimelineProjectionSnapshot struct {
 	ReplayGuard        *ProjectionReplayGuardSnapshot `protobuf:"bytes,8,opt,name=replay_guard,json=replayGuard,proto3" json:"replay_guard,omitempty"`
 	PinnedMessages     []*PinnedMessageSnapshot       `protobuf:"bytes,9,rep,name=pinned_messages,json=pinnedMessages,proto3" json:"pinned_messages,omitempty"`
 	LatestRoomPins     []*LatestRoomPinSnapshot       `protobuf:"bytes,10,rep,name=latest_room_pins,json=latestRoomPins,proto3" json:"latest_room_pins,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Active deadlines keyed by obsolete body event ID.
+	RetainedBodies []*StringTimestampSnapshot `protobuf:"bytes,11,rep,name=retained_bodies,json=retainedBodies,proto3" json:"retained_bodies,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RoomTimelineProjectionSnapshot) Reset() {
@@ -4128,6 +4130,13 @@ func (x *RoomTimelineProjectionSnapshot) GetPinnedMessages() []*PinnedMessageSna
 func (x *RoomTimelineProjectionSnapshot) GetLatestRoomPins() []*LatestRoomPinSnapshot {
 	if x != nil {
 		return x.LatestRoomPins
+	}
+	return nil
+}
+
+func (x *RoomTimelineProjectionSnapshot) GetRetainedBodies() []*StringTimestampSnapshot {
+	if x != nil {
+		return x.RetainedBodies
 	}
 	return nil
 }
@@ -5521,7 +5530,7 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\x06digest\x18\x01 \x01(\tR\x06digest\x12U\n" +
 	"\x05value\x18\x02 \x01(\v2?.chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshotR\x05value\x12;\n" +
 	"\vverified_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"verifiedAt\"\x86\x06\n" +
+	"verifiedAt\"\xe3\x06\n" +
 	"\x1eRoomTimelineProjectionSnapshot\x12J\n" +
 	"\aentries\x18\x01 \x03(\v20.chatto.core.projection.v1.TimelineEntrySnapshotR\aentries\x12G\n" +
 	"\x06bodies\x18\x02 \x03(\v2/.chatto.core.projection.v1.TimelineBodySnapshotR\x06bodies\x12W\n" +
@@ -5534,7 +5543,8 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\freplay_guard\x18\b \x01(\v28.chatto.core.projection.v1.ProjectionReplayGuardSnapshotR\vreplayGuard\x12Y\n" +
 	"\x0fpinned_messages\x18\t \x03(\v20.chatto.core.projection.v1.PinnedMessageSnapshotR\x0epinnedMessages\x12Z\n" +
 	"\x10latest_room_pins\x18\n" +
-	" \x03(\v20.chatto.core.projection.v1.LatestRoomPinSnapshotR\x0elatestRoomPins\"\x9f\x01\n" +
+	" \x03(\v20.chatto.core.projection.v1.LatestRoomPinSnapshotR\x0elatestRoomPins\x12[\n" +
+	"\x0fretained_bodies\x18\v \x03(\v22.chatto.core.projection.v1.StringTimestampSnapshotR\x0eretainedBodies\"\x9f\x01\n" +
 	"\x15PinnedMessageSnapshot\x12 \n" +
 	"\fpin_event_id\x18\x01 \x01(\tR\n" +
 	"pinEventId\x12\x17\n" +
@@ -5842,23 +5852,24 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
 	12,  // 101: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
 	57,  // 102: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.pinned_messages:type_name -> chatto.core.projection.v1.PinnedMessageSnapshot
 	58,  // 103: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.latest_room_pins:type_name -> chatto.core.projection.v1.LatestRoomPinSnapshot
-	70,  // 104: chatto.core.projection.v1.TimelineEntrySnapshot.created_at:type_name -> google.protobuf.Timestamp
-	70,  // 105: chatto.core.projection.v1.StringTimestampSnapshot.value:type_name -> google.protobuf.Timestamp
-	86,  // 106: chatto.core.projection.v1.RoomSnapshot.kind:type_name -> chatto.core.evt.v1.RoomKind
-	87,  // 107: chatto.core.projection.v1.RoomSnapshot.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
-	70,  // 108: chatto.core.projection.v1.RoomSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	64,  // 109: chatto.core.projection.v1.RoomSnapshot.notice:type_name -> chatto.core.projection.v1.RoomNoticeSnapshot
-	88,  // 110: chatto.core.projection.v1.RoomSnapshot.format:type_name -> chatto.core.evt.v1.RoomFormat
-	70,  // 111: chatto.core.projection.v1.RoomNoticeSnapshot.published_at:type_name -> google.protobuf.Timestamp
-	70,  // 112: chatto.core.projection.v1.UserSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	89,  // 113: chatto.core.projection.v1.UserSnapshot.custom_status:type_name -> chatto.core.evt.v1.CustomUserStatus
-	90,  // 114: chatto.core.projection.v1.RoomGroupSnapshot.entries:type_name -> chatto.core.evt.v1.SidebarGroupEntry
-	68,  // 115: chatto.core.projection.v1.RoomGroupSnapshot.sidebar_links:type_name -> chatto.core.projection.v1.SidebarLinkSnapshot
-	116, // [116:116] is the sub-list for method output_type
-	116, // [116:116] is the sub-list for method input_type
-	116, // [116:116] is the sub-list for extension type_name
-	116, // [116:116] is the sub-list for extension extendee
-	0,   // [0:116] is the sub-list for field type_name
+	61,  // 104: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.retained_bodies:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
+	70,  // 105: chatto.core.projection.v1.TimelineEntrySnapshot.created_at:type_name -> google.protobuf.Timestamp
+	70,  // 106: chatto.core.projection.v1.StringTimestampSnapshot.value:type_name -> google.protobuf.Timestamp
+	86,  // 107: chatto.core.projection.v1.RoomSnapshot.kind:type_name -> chatto.core.evt.v1.RoomKind
+	87,  // 108: chatto.core.projection.v1.RoomSnapshot.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
+	70,  // 109: chatto.core.projection.v1.RoomSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	64,  // 110: chatto.core.projection.v1.RoomSnapshot.notice:type_name -> chatto.core.projection.v1.RoomNoticeSnapshot
+	88,  // 111: chatto.core.projection.v1.RoomSnapshot.format:type_name -> chatto.core.evt.v1.RoomFormat
+	70,  // 112: chatto.core.projection.v1.RoomNoticeSnapshot.published_at:type_name -> google.protobuf.Timestamp
+	70,  // 113: chatto.core.projection.v1.UserSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	89,  // 114: chatto.core.projection.v1.UserSnapshot.custom_status:type_name -> chatto.core.evt.v1.CustomUserStatus
+	90,  // 115: chatto.core.projection.v1.RoomGroupSnapshot.entries:type_name -> chatto.core.evt.v1.SidebarGroupEntry
+	68,  // 116: chatto.core.projection.v1.RoomGroupSnapshot.sidebar_links:type_name -> chatto.core.projection.v1.SidebarLinkSnapshot
+	117, // [117:117] is the sub-list for method output_type
+	117, // [117:117] is the sub-list for method input_type
+	117, // [117:117] is the sub-list for extension type_name
+	117, // [117:117] is the sub-list for extension extendee
+	0,   // [0:117] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_projection_v1_projection_snapshots_proto_init() }

@@ -15,6 +15,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
 const (
@@ -33,9 +34,16 @@ const (
 	// delivery must not wait for this consumer: one failing delivery holds up
 	// all others. They check the current domain state instead.
 	notificationWorkerMaxPending = 1
-	// notificationWorkerStalledAttempts is the number of failed attempts of one
-	// delivery after which the diagnostics report the worker as stalled. With
-	// notificationWorkerRetryDelay, this is approximately five minutes.
+	// notificationWorkerMaxAttempts is the number of attempts of one delivery
+	// after which the worker sets its fact aside as a job. With
+	// notificationWorkerRetryDelay, a failing fact holds up later facts for
+	// about 20 seconds, so their alerts still meet
+	// notificationAlertDeliveryTTL.
+	notificationWorkerMaxAttempts = 3
+	// notificationWorkerStalledAttempts is the number of attempts of one
+	// delivery after which the diagnostics report the worker as stalled. The
+	// worker reaches it, after about five minutes, only when it cannot set a
+	// failing fact aside.
 	notificationWorkerStalledAttempts = 30
 )
 
@@ -64,13 +72,18 @@ type NotificationMaterializer struct {
 	decisions events.ProjectionHandle[*NotificationDecisionProjection]
 	ready     chan struct{}
 	consumer  jetstream.Consumer
+	// setAside runs the facts that kept failing in the worker.
+	setAside *jobqueue.Effect
+	// retryDelay is notificationWorkerRetryDelay. Tests shorten it.
+	retryDelay time.Duration
 }
 
 func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHandle[*NotificationDecisionProjection]) *NotificationMaterializer {
 	return &NotificationMaterializer{
-		core:      core,
-		decisions: decisions,
-		ready:     make(chan struct{}),
+		core:       core,
+		decisions:  decisions,
+		ready:      make(chan struct{}),
+		retryDelay: notificationWorkerRetryDelay,
 	}
 }
 
@@ -83,6 +96,13 @@ func (m *NotificationMaterializer) Initialize(ctx context.Context) error {
 		return err
 	}
 	m.consumer = consumer
+	// The attempts have no limit: a long outage must not lose notifications.
+	m.setAside, err = m.core.newEffectJob(jobTypeNotificationUpdate, m.core.storage.serverEvtStream, m.runSetAside, jobqueue.EffectOptions{
+		MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: 30 * time.Second,
+	})
+	if err != nil {
+		return err
+	}
 	close(m.ready)
 	return nil
 }
@@ -95,9 +115,9 @@ func (m *NotificationMaterializer) Run(ctx context.Context) error {
 		return fmt.Errorf("wait for notification projection before worker: %w", err)
 	}
 
-	worker, err := evtstream.NewEffectWorker(m.consumer, m.processDelivery, evtstream.EffectWorkerOptions{
+	worker, err := evtstream.NewEffectWorker(m.consumer, m.processOrSetAside, evtstream.EffectWorkerOptions{
 		MaxConcurrent:     notificationWorkerMaxPending,
-		RetryDelay:        notificationWorkerRetryDelay,
+		RetryDelay:        m.retryDelay,
 		AckTimeout:        notificationWorkerAckTimeout,
 		HeartbeatInterval: notificationWorkerHeartbeat,
 		Logger:            m.core.logger.WithPrefix("NotificationWorker"),
@@ -174,8 +194,7 @@ func sameNotificationWorkerFilterSubjects(left, right []string) bool {
 }
 
 // processDelivery drops a source fact whose notification output is invalid.
-// Every attempt would build the same output, and a fact that keeps failing
-// holds up all later notification work. Other errors retry.
+// Every attempt would build the same output. Other errors retry.
 func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery events.DurableDelivery) error {
 	err := m.applyDelivery(ctx, delivery)
 	if errors.Is(err, notificationstream.ErrInvalidEvent) {
@@ -370,6 +389,10 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	}
 	current := m.core.roomModel.reactionMutationSnapshot(reaction.GetRoomId(), reaction.GetMessageEventId(), reaction.GetEmoji(), event.GetActorId())
 	if !current.Exists || current.SourceEventID != event.GetId() {
+		return nil
+	}
+	// A late reaction can follow the cleanup of its retracted message.
+	if _, retracted, known := m.core.roomModel.latestBodyReference(reaction.GetMessageEventId()); known && retracted {
 		return nil
 	}
 	room, err := m.core.FindRoomByID(ctx, reaction.GetRoomId())

@@ -576,7 +576,7 @@
         "warning_text": "Bu işlem kalıcıdır ve geri alınamaz.",
         "intro": "Bu, hesabınızı kalıcı olarak silecektir ve:",
         "remove_from_rooms": "Sizi tüm odalardan çıkarmak",
-        "delete_messages": "Tüm mesajlarınızı silin (içerik kurtarılamaz)",
+        "delete_messages": "Mesajlarınızı siler",
         "delete_profile": "Profilinizi, avatarınızı ve ilişkili verilerinizi silin",
         "confirm_label": "Onaylamak için DELETE yazın",
         "confirm_placeholder": "DELETE",

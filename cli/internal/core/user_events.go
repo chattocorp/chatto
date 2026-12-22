@@ -15,6 +15,10 @@ import (
 const maxUserMutationRetries = 5
 
 func (c *ChattoCore) appendUserEvent(ctx context.Context, userID string, event *evtv1.Event, filter string, check func() error) (uint64, error) {
+	return c.appendUserEventWithDecision(ctx, userID, event, filter, nil, check)
+}
+
+func (c *ChattoCore) appendUserEventWithDecision(ctx context.Context, userID string, event *evtv1.Event, filter string, decision *caseDecision, check func() error) (uint64, error) {
 	if filter == "" {
 		filter = evtstream.UserAggregate(userID).AllEventsFilter()
 	}
@@ -37,7 +41,18 @@ func (c *ChattoCore) appendUserEvent(ctx context.Context, userID string, event *
 			}
 		}
 
-		seq, err := c.EventPublisher.AppendAt(ctx, subject, event, events.ExpectFilterSeq(filter, filterSeq))
+		expect := events.ExpectFilterSeq(filter, filterSeq)
+		var seq uint64
+		if decision == nil {
+			seq, err = c.EventPublisher.AppendAt(ctx, subject, event, expect)
+		} else {
+			entries := []evtstream.BatchEntry{{Subject: subject, Event: event, Expect: expect}}
+			seqs, commitErr := decision.commit(ctx, c.EventPublisher, entries)
+			if commitErr != nil {
+				return 0, commitErr
+			}
+			seq = seqs[0]
+		}
 		if err != nil {
 			return 0, err
 		}

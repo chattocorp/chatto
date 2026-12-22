@@ -98,7 +98,7 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 
 // removeUserWithoutSuspension records a reasoned moderator removal. It does
 // not prevent the target from rejoining under ordinary room permissions.
-func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, authorize func() error) error {
+func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, decision *caseDecision, authorize func() error) error {
 	if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
 		return err
 	}
@@ -143,7 +143,7 @@ func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, a
 		if !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 			return struct{}{}, ErrNotRoomMember
 		}
-		return struct{}{}, m.appendRoomLeaveBatch(ctx, kind, expectedSeq, removal)
+		return struct{}{}, m.appendRoomLeaveWithDecision(ctx, kind, expectedSeq, decision, removal)
 	})
 	return err
 }

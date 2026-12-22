@@ -151,6 +151,7 @@ func (x *PermissionGrant) GetGranted() bool {
 // - role.manage
 // - admin.view-system
 // - admin.view-audit
+// - message.review-reports
 // - user.manage-permissions
 //
 // Clients should ignore unknown keys so servers can add capabilities over time.

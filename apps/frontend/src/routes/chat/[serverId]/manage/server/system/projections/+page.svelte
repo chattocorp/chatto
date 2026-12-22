@@ -82,7 +82,12 @@ each projection. Failed projections come first.
   </Panel>
 
   <Panel title={m('admin.system.projections')} icon="iconify icon-[uil--chart-line]" noPadding>
-    <DataTable items={projections} columns={7} emptyMessage={m('admin.system.no_projections')}>
+    <DataTable
+      label={m('admin.system.projections')}
+      items={projections}
+      columns={7}
+      emptyMessage={m('admin.system.no_projections')}
+    >
       {#snippet header()}
         <th class="table-header-cell">{m('admin.system.projection')}</th>
         <th class="table-header-cell">{m('admin.system.state')}</th>

@@ -48,6 +48,10 @@
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
     },
+    "messageReports": {
+      "name": "Signalements",
+      "description": "Signalez des messages aux modérateurs du serveur."
+    },
     "roomGroupLayout": {
       "name": "Disposition du groupe de salons",
       "description": "Organisez tous les salons et les liens d’un groupe que vous gérez."

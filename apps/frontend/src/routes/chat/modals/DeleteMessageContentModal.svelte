@@ -13,6 +13,9 @@
     modal: DeleteMessageContentModalState;
     onclose: () => void;
   } = $props();
+  const days = $derived(
+    serverRegistry.tryGetStore(modal.serverId)?.currentUser?.user?.deletionGraceDays ?? 0
+  );
 
   let deleting = $state(false);
 
@@ -108,4 +111,5 @@
   {onclose}
 >
   {prompt()}
+  {#if days > 0}<p>{m('room.moderation.retention', { days })}</p>{/if}
 </ConfirmDialog>

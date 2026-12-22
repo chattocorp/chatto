@@ -59,6 +59,7 @@ func assembleCore(
 		eventReader:      infra.eventReader,
 		configModel:      configModel,
 		roomModel:        roomModel,
+		reports:          projections.reports,
 		timelineHydrator: newRoomTimelineHydrator(infra.eventReader),
 		userModel:        userModel,
 		rbacModel:        newRBACModel(projections.rbac),
@@ -104,6 +105,9 @@ func initializeCoreServices(
 	core.mediaModel = NewMediaModel(core)
 	if err := core.configureRuntimeCredentialCleanup(); err != nil {
 		return fmt.Errorf("configure runtime credential cleanup: %w", err)
+	}
+	if err := core.configureReportErasure(); err != nil {
+		return err
 	}
 	if err := core.configureMessageBodyErasure(); err != nil {
 		return fmt.Errorf("configure message body erasure: %w", err)

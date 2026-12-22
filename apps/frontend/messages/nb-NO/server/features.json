@@ -48,6 +48,10 @@
       "name": "Historikk i private rom",
       "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
     },
+    "messageReports": {
+      "name": "Rapporter",
+      "description": "Rapporter meldinger til moderatorene på serveren."
+    },
     "roomGroupLayout": {
       "name": "Oppsett av romgruppe",
       "description": "Ordne alle rom og lenker i en gruppe du administrerer."

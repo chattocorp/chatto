@@ -13,14 +13,19 @@
     type AdminEventLogEntry,
     type AdminEventLogFilter
   } from '$lib/api/adminEventLog';
-  import { Panel, DataTable, Hint, PaneContent, Pill, PaneHeader, PageTitle } from '$lib/ui';
+  import {
+    Panel,
+    DataTable,
+    DataTableDateTime,
+    Hint,
+    PaneContent,
+    Pill,
+    PaneHeader,
+    PageTitle
+  } from '$lib/ui';
   import UserCombobox from '$lib/components/users/UserCombobox.svelte';
   import { Button, Combobox } from '$lib/ui/form';
-  import {
-    formatDateTime as formatDateTimeUtil,
-    formatDayLabel,
-    timeFormatSettingsFor
-  } from '$lib/utils/formatTime';
+  import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { getLocale } from '$lib/i18n/runtime';
   import { m } from '$lib/i18n/messages';
   import { adminQueryKeys } from '$lib/query/admin';
@@ -145,10 +150,6 @@
     return Boolean(
       filter.eventType || filter.actorId || filter.createdAtFrom || filter.createdAtTo
     );
-  }
-
-  function formatTimestamp(iso: string): string {
-    return formatDateTimeUtil(iso, userSettings, activeLocale);
   }
 
   function formatDateGroup(iso: string): string {
@@ -310,6 +311,7 @@
           {/if}
         {/snippet}
         <DataTable
+          label={m('admin.system.events')}
           items={eventLog.entries}
           columns={5}
           loading={eventLog.loading}
@@ -332,7 +334,9 @@
             <td class="px-4 py-3 font-mono text-sm text-muted">
               <a class="data-table-row-link" href={entryHref(entry)}>{entry.sequence}</a>
             </td>
-            <td class="px-4 py-3 text-sm">{formatTimestamp(entry.createdAt)}</td>
+            <td class="px-4 py-2 text-sm">
+              <DataTableDateTime value={entry.createdAt} settings={userSettings} />
+            </td>
             <td class="px-4 py-3">
               <Pill tone="action">{entry.eventType || '—'}</Pill>
             </td>

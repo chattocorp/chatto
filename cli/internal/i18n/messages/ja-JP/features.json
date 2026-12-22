@@ -48,6 +48,10 @@
       "name": "非公開ルームの履歴",
       "description": "新しいメンバーは、参加後に始まった会話を読めます。"
     },
+    "messageReports": {
+      "name": "通報",
+      "description": "サーバーのモデレーターにメッセージを通報できます。"
+    },
     "roomGroupLayout": {
       "name": "ルームグループのレイアウト",
       "description": "管理するグループ内のすべてのルームとリンクを並べ替えられます。"

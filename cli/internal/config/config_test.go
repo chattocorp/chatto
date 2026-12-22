@@ -661,3 +661,19 @@ func TestEmailConfig_TransportOrDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestDeletionGraceDays(t *testing.T) {
+	cfg, err := ReadConfig(filepath.Join("..", "..", "chatto.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Core.DeletionGraceDays != 0 {
+		t.Fatal("expected immediate deletion")
+	}
+	for _, days := range []int{-1, 0, 7, 30, 31} {
+		cfg.Core.DeletionGraceDays = days
+		if err := cfg.Validate(); (err != nil) != (days < 0 || days > 30) {
+			t.Errorf("days=%d: %v", days, err)
+		}
+	}
+}

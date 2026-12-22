@@ -23,6 +23,8 @@ export * from '@chatto/api-types/api/v1/message_search_pb';
 export * from '@chatto/api-types/api/v1/message_types_pb';
 export * from '@chatto/api-types/api/v1/messages_connect';
 export * from '@chatto/api-types/api/v1/messages_pb';
+export * from '@chatto/api-types/api/v1/moderation_connect';
+export * from '@chatto/api-types/api/v1/moderation_pb';
 export * from '@chatto/api-types/api/v1/notifications_connect';
 export * from '@chatto/api-types/api/v1/notifications_pb';
 export * from '@chatto/api-types/api/v1/pagination_pb';

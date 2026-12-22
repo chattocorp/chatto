@@ -194,7 +194,7 @@ rows without handles, for example for archived rooms.
 | Compact choice from a long or variable list | `Select`                                                                        | Expanding every device or option into a separate row         |
 | Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
 | Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
-| Search and filters above a list or table    | `list-toolbar`                                                                  | A separate search panel or a narrow field in a panel header  |
+| Search and filters above a list or table    | `list-toolbar`                                                                  | A separate search panel                                      |
 | Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
 | List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation          |
 | Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
@@ -483,10 +483,13 @@ Follow these defaults:
   Set `fluid` for server-card grids that fill the available pane width.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a
   deliberately dense surface, not as a page-by-page styling choice.
-- Put the search field, filters, and page actions for a list or table in a
-  `list-toolbar` above its panel, not in a panel of their own or in the panel
-  header. The search field comes first and takes the free width. The other
-  controls wrap below it when they do not fit.
+- When a list or table has a search field, put it with the filters and page
+  actions in a `list-toolbar` above the panel, not in a panel of their own. The
+  search field comes first and takes the free width. The other controls wrap
+  below it when they do not fit.
+- Keep one compact filter or action in the panel header, where it needs no row
+  of its own. The filter field of a matrix also stays there because the matrix
+  needs the height. Give that field `w-80 max-w-full`.
 - Give peer panels short, descriptive titles. A form panel names the task or
   input group; a list panel names the collection. If a panel title repeats a
   single form field's visible label, keep the field label available to
@@ -702,6 +705,11 @@ or touch sheet. Composer preview requests keep their existing flow.
 Use the `inline-pill` utilities for compact actions inside text, including
 entity links, message links, and timestamp buttons. Use `Pill` for status
 labels. Ordinary URLs remain text links.
+
+Keep the small text in a static `Pill` at a contrast ratio of at least 4.5:1 at
+all Contrast settings. Use opaque fills so the parent surface cannot change
+the contrast. The neutral variants use the standard text contrast as their
+minimum. The tinted variants mix their text colour with the theme background.
 
 The utilities work with native links and buttons, including generated Markdown
 DOM. Keep navigation, menus, and timestamp dialogs with their existing owners.
@@ -1060,6 +1068,8 @@ table rows or cells, and do not use an overlay pseudo-element: Safari does not
 position it within a table row.
 Standard record-table headings use `table-header-cell`; matrix headings remain
 bespoke because their vertical labels have different spatial needs.
+Use `DataTableDateTime` for a date with a time in a cell. It keeps each on its
+own line, so a narrow table does not break them.
 
 When a matrix container is narrower than 640px, each row label occupies a
 separate line above its cells. Labels wrap and stay visible during horizontal

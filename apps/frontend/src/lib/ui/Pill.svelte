@@ -28,7 +28,7 @@ indicators, and similar terse status decorations. Static — use
     class: className
   }: {
     children: Snippet;
-    /** Color tone. Default uses full-contrast text on a neutral surface. */
+    /** Color tone. Default and neutral use full-contrast text on a neutral surface. */
     tone?: Tone;
     /**
      * Render dimmed with a strikethrough — useful for "this value is
@@ -49,14 +49,15 @@ indicators, and similar terse status decorations. Static — use
     class?: string;
   } = $props();
 
+  const neutralClasses = 'pill-neutral';
   const toneClasses: Record<Tone, string> = {
-    default: 'bg-surface-emphasized text-text',
-    success: 'bg-success/10 text-success',
-    danger: 'bg-danger/10 text-danger',
-    action: 'bg-action/10 text-action',
-    neutral: 'bg-neutral-action/10 text-neutral-action',
-    muted: 'bg-surface-emphasized text-muted',
-    server: 'bg-server/10 text-server'
+    default: neutralClasses,
+    success: 'pill-tint text-success',
+    danger: 'pill-tint text-danger',
+    action: 'pill-tint pill-action',
+    neutral: neutralClasses,
+    muted: 'pill-neutral pill-muted',
+    server: 'pill-tint text-server'
   };
 </script>
 
