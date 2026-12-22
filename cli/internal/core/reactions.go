@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -173,6 +175,9 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 	if add {
 		publishSubject = agg.Subject(evtstream.EventReactionAdded)
 	}
+	// Keep the identity and timestamp of each fact stable across retries.
+	var addition *evtv1.Event
+	removals := map[string]*evtv1.Event{}
 	committedKind := KindChannel
 	committedMessageEventID := input.MessageEventID
 	result, err := s.executeMutation(ctx, events.AtSubject(agg.AllEventsFilter()), func(ctx context.Context, _ events.MutationAttempt) ([]evtstream.MutationEntry, error) {
@@ -211,7 +216,10 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 			group := s.core.ReactionGroup(key)
 			groups[group] = true
 			if !add && group == emojiName {
-				entries = append(entries, evtstream.MutationEntry{Subject: publishSubject, Event: newReactionRemovedEvent(input.ActorID, input.RoomID, messageEventID, key)})
+				if removals[key] == nil {
+					removals[key] = newReactionRemovedEvent(input.ActorID, input.RoomID, messageEventID, key)
+				}
+				entries = append(entries, evtstream.MutationEntry{Subject: publishSubject, Event: removals[key]})
 			}
 		}
 		if add {
@@ -221,7 +229,12 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 			if len(groups) >= MaxReactionsPerUserPerMessage {
 				return nil, ErrReactionLimitExceeded
 			}
-			entries = append(entries, evtstream.MutationEntry{Subject: publishSubject, Event: newReactionAddedEvent(input.ActorID, input.RoomID, messageEventID, emojiName)})
+			if addition == nil {
+				addition = newReactionAddedEvent(input.ActorID, input.RoomID, messageEventID, emojiName)
+			}
+			addition.GetReactionAdded().Emoji = emojiName
+			addition.GetReactionAdded().MessageEventId = messageEventID
+			entries = append(entries, evtstream.MutationEntry{Subject: publishSubject, Event: addition})
 		} else if len(entries) == 0 {
 			return nil, nil
 		}
@@ -239,6 +252,9 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 		return entries, nil
 	})
 	if err != nil {
+		if errors.Is(err, ErrInvalidArgument) {
+			return false, err
+		}
 		verb := "remove"
 		if add {
 			verb = "add"
@@ -323,14 +339,23 @@ func (c *ChattoCore) ReactionGroup(key string) string {
 }
 
 func (c *ChattoCore) groupReactions(raw []ReactionSummary) []ReactionSummary {
-	if len(raw) == 0 {
+	if len(raw) == 0 || c.configModel == nil {
+		return raw
+	}
+	p := c.configModel.config.Projection()
+	p.RLock()
+	defer p.RUnlock()
+	if len(p.server.emojis.ids) == 0 {
 		return raw
 	}
 	var out []ReactionSummary
 	positions := map[string]int{}
 	seen := map[string]map[string]bool{}
 	for _, r := range raw {
-		name := c.ReactionGroup(r.Emoji)
+		name := r.Emoji
+		if row := p.server.emojis.resolve(name); row != nil {
+			name = row.Name
+		}
 		i, ok := positions[name]
 		if !ok {
 			i = len(out)
@@ -344,6 +369,9 @@ func (c *ChattoCore) groupReactions(raw []ReactionSummary) []ReactionSummary {
 				seen[name][actor] = true
 			}
 		}
+	}
+	for _, group := range out {
+		slices.Sort(group.UserIDs)
 	}
 	return out
 }

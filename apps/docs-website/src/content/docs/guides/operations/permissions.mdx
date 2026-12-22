@@ -260,6 +260,12 @@ Make these changes on an upgraded server:
 
 - **Allow `user.manage-invites` and `bot.manage`** for `admin` if admins must manage
   invitation codes and bots.
+- **Allow `emoji.create`** to let members or bots upload custom emoji. Creators
+  can replace or delete their own emoji even after you revoke this permission.
+- **Allow `emoji.manage`** to let moderators replace or delete any custom emoji,
+  including those whose creators have deleted their accounts. This permission
+  does not grant upload rights for new emoji. New servers grant both emoji
+  permissions to `admin`. Upgrades leave existing grants unchanged.
 - **Allow `bot.create`** for the roles that can create bots.
 - **Allow `room.manage`** for delegated room managers. In 0.4, room-group
   management used `role.manage`.

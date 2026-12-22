@@ -186,12 +186,14 @@ const (
 	// overrides.
 	PermUserManagePermissions Permission = "user.manage-permissions"
 
-	// ===== Bot Account Permissions =====
+	// ===== Custom Emoji Permissions =====
 
 	// PermEmojiCreate allows registration of a custom emoji.
 	PermEmojiCreate Permission = "emoji.create"
 	// PermEmojiManage allows replacement and deletion across creators.
 	PermEmojiManage Permission = "emoji.manage"
+
+	// ===== Bot Account Permissions =====
 	// PermBotCreate allows bot creation for the caller's human owner (or the
 	// caller itself when human). Newly created bots have no permission grants.
 	PermBotCreate Permission = "bot.create"
@@ -265,9 +267,11 @@ var allPermissions = []PermissionMetadata{
 	{Permission: PermUserManageAccounts, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermUserManagePermissions, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 
-	// Bot accounts
+	// Custom emoji
 	{Permission: PermEmojiCreate, Category: CategoryEmoji, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermEmojiManage, Category: CategoryEmoji, Scopes: []PermissionScope{ScopeServer}},
+
+	// Bot accounts
 	{Permission: PermBotCreate, Category: CategoryBot, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermBotManage, Category: CategoryBot, Scopes: []PermissionScope{ScopeServer}},
 }

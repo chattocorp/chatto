@@ -115,8 +115,7 @@ func initializeCoreS3(
 	logger *log.Logger,
 ) (*S3Client, error) {
 	if cfg.Assets.StorageBackend != config.StorageBackendS3 {
-		// Preserve access to recorded S3 pointers without creating a bucket.
-		return NewS3Client(cfg.Assets.S3)
+		return nil, nil
 	}
 
 	s3Client, err := NewS3Client(cfg.Assets.S3)

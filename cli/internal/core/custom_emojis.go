@@ -39,7 +39,7 @@ type emojiCatalogue struct {
 	ids   []string
 }
 
-func (m *emojiCatalogue) insert(row *projectionv1.CustomEmojiSnapshot) error {
+func (m *emojiCatalogue) validateInsert(row *projectionv1.CustomEmojiSnapshot) error {
 	if row.GetId() == "" || !emojiName.MatchString(row.GetName()) || row.GetImages().GetImage().GetId() == "" || row.CreatedAt == nil {
 		return errors.New("incomplete custom emoji")
 	}
@@ -47,6 +47,10 @@ func (m *emojiCatalogue) insert(row *projectionv1.CustomEmojiSnapshot) error {
 	if m.rows[row.Id] != nil || m.names[key] != "" {
 		return errors.New("duplicate custom emoji")
 	}
+	return nil
+}
+func (m *emojiCatalogue) insert(row *projectionv1.CustomEmojiSnapshot) {
+	key := strings.ToLower(row.Name)
 	if m.rows == nil {
 		m.rows = map[string]*projectionv1.CustomEmojiSnapshot{}
 		m.names = map[string]string{}
@@ -55,34 +59,39 @@ func (m *emojiCatalogue) insert(row *projectionv1.CustomEmojiSnapshot) error {
 	m.names[key] = row.Id
 	i, _ := slices.BinarySearch(m.ids, row.Id)
 	m.ids = slices.Insert(m.ids, i, row.Id)
-	return nil
 }
 
-func (m *emojiCatalogue) apply(event *evtv1.Event) error {
+func (m *emojiCatalogue) prepare(event *evtv1.Event) (func(), error) {
 	switch e := event.Event.(type) {
 	case *evtv1.Event_CustomEmojiCreated:
 		v := e.CustomEmojiCreated
-		return m.insert(&projectionv1.CustomEmojiSnapshot{Id: v.EmojiId, Name: v.Name, Images: v.Images, CreatorId: event.GetActorId(), CreatedAt: event.CreatedAt})
+		row := &projectionv1.CustomEmojiSnapshot{Id: v.GetEmojiId(), Name: v.GetName(), Images: v.GetImages(), CreatorId: event.GetActorId(), CreatedAt: event.CreatedAt}
+		if err := m.validateInsert(row); err != nil {
+			return nil, err
+		}
+		return func() { m.insert(row) }, nil
 	case *evtv1.Event_CustomEmojiImageReplaced:
 		v := e.CustomEmojiImageReplaced
-		old := m.rows[v.EmojiId]
+		old := m.rows[v.GetEmojiId()]
 		if old == nil || old.Name != v.Name || v.Images.GetImage().GetId() == "" {
-			return errors.New("invalid custom emoji replacement")
+			return nil, errors.New("invalid custom emoji replacement")
 		}
 		row := proto.CloneOf(old)
 		row.Images = v.Images
-		m.rows[row.Id] = row
+		return func() { m.rows[row.Id] = row }, nil
 	case *evtv1.Event_CustomEmojiDeleted:
 		v := e.CustomEmojiDeleted
-		if old := m.rows[v.EmojiId]; old == nil || old.Name != v.Name {
-			return errors.New("invalid custom emoji deletion")
+		if old := m.rows[v.GetEmojiId()]; old == nil || old.Name != v.Name {
+			return nil, errors.New("invalid custom emoji deletion")
 		}
-		delete(m.rows, v.EmojiId)
-		delete(m.names, strings.ToLower(v.Name))
-		i, _ := slices.BinarySearch(m.ids, v.EmojiId)
-		m.ids = slices.Delete(m.ids, i, i+1)
+		return func() {
+			delete(m.rows, v.EmojiId)
+			delete(m.names, strings.ToLower(v.Name))
+			i, _ := slices.BinarySearch(m.ids, v.EmojiId)
+			m.ids = slices.Delete(m.ids, i, i+1)
+		}, nil
 	}
-	return nil
+	return nil, nil
 }
 
 func (m *emojiCatalogue) detach(actor string) {
@@ -105,13 +114,18 @@ func (c *ChattoCore) CustomEmoji(id string) *projectionv1.CustomEmojiSnapshot {
 
 // ResolveCustomEmoji excludes entries shadowed by built-ins.
 func (c *ChattoCore) ResolveCustomEmoji(name string) *projectionv1.CustomEmojiSnapshot {
-	if c == nil || c.configModel == nil || !emojiName.MatchString(name) || ReservedEmojiName(name) {
+	if c == nil || c.configModel == nil {
 		return nil
 	}
 	p := c.configModel.config.Projection()
 	p.RLock()
 	defer p.RUnlock()
-	m := &p.server.emojis
+	return p.server.emojis.resolve(name)
+}
+func (m *emojiCatalogue) resolve(name string) *projectionv1.CustomEmojiSnapshot {
+	if len(m.names) == 0 || !emojiName.MatchString(name) || ReservedEmojiName(name) {
+		return nil
+	}
 	return m.rows[m.names[strings.ToLower(name)]]
 }
 
@@ -183,7 +197,7 @@ func (c *ChattoCore) UploadCustomEmoji(ctx context.Context, actor, id, name stri
 	if _, err := c.checkEmojiWrite(ctx, actor, id, name); err != nil {
 		return nil, err
 	}
-	if err := c.allowRateLimit(ctx, "emoji.upload", c.rateLimitHash("emoji.upload", actor)); err != nil {
+	if err := c.allowRateLimit(ctx, emojiUploadBucket, c.rateLimitHash(emojiUploadBucket, actor)); err != nil {
 		return nil, err
 	}
 	target := id

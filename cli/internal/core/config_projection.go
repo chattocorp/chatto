@@ -61,13 +61,37 @@ func (p *ConfigProjection) Subjects() []string {
 	}
 }
 
-func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
-	if event == nil {
-		return nil
+func (p *ConfigProjection) Apply(event *evtv1.Event, seq uint64) error {
+	change, err := p.Prepare(event, seq)
+	if err == nil {
+		change.Commit()
 	}
-	p.Lock()
-	defer p.Unlock()
+	return err
+}
 
+// Prepare validates catalogue facts before any ServerContentView component commits.
+func (p *ConfigProjection) Prepare(event *evtv1.Event, _ uint64) (events.PreparedMutation, error) {
+	if event == nil {
+		return events.PreparedMutationFunc(func() {}), nil
+	}
+	p.RLock()
+	change, err := p.server.emojis.prepare(event)
+	p.RUnlock()
+	if err != nil {
+		return nil, err
+	}
+	return events.PreparedMutationFunc(func() {
+		p.Lock()
+		defer p.Unlock()
+		if change != nil {
+			change()
+			return
+		}
+		p.applyLocked(event)
+	}), nil
+}
+
+func (p *ConfigProjection) applyLocked(event *evtv1.Event) {
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_ServerNameChanged:
 		p.server.serverName = e.ServerNameChanged.GetName()
@@ -82,8 +106,6 @@ func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_ServerBlockedUsernamesChanged:
 		blocked := e.ServerBlockedUsernamesChanged.GetBlockedUsernames()
 		p.server.blockedUsernames = &blocked
-	case *evtv1.Event_CustomEmojiCreated, *evtv1.Event_CustomEmojiImageReplaced, *evtv1.Event_CustomEmojiDeleted:
-		return p.server.emojis.apply(event)
 	case *evtv1.Event_UserKeyShreddingRequested:
 		p.server.emojis.detach(e.UserKeyShreddingRequested.GetUserId())
 	case *evtv1.Event_ServerLogoSet:
@@ -180,7 +202,6 @@ func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
 		p.server.emojis.detach(e.UserAccountDeleted.GetUserId())
 		delete(p.users, e.UserAccountDeleted.GetUserId())
 	}
-	return nil
 }
 
 func (p *ConfigProjection) ensureUserLocked(userID string) *userConfigState {

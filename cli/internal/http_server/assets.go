@@ -35,7 +35,12 @@ func (s *HTTPServer) setupAssetRoutes() {
 	s.router.GET("/assets/emoji/:id/:version", func(g *gin.Context) {
 		data, mime, err := s.core.ReadEmojiImage(g.Request.Context(), g.Param("id"), g.Param("version"))
 		if err != nil {
-			g.Status(http.StatusNotFound)
+			if errors.Is(err, core.ErrNotFound) {
+				g.Status(http.StatusNotFound)
+			} else {
+				s.logger.Error("Failed to read custom emoji asset")
+				g.Status(http.StatusServiceUnavailable)
+			}
 			return
 		}
 		g.Header("Cache-Control", "public, max-age=31536000, immutable")

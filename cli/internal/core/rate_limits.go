@@ -17,6 +17,7 @@ import (
 // address is always an HMAC with the server secret; NATS never gets a raw
 // address.
 const (
+	emojiUploadBucket  = "emoji.upload"
 	rateLimitKeyPrefix = "rate_limit"
 
 	// authNetworkBucket limits the authentication requests of one client
@@ -59,7 +60,7 @@ var rateLimitBuckets = []ratelimit.BucketSpec{
 	{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
 	{Name: loginAttemptBucket, Policy: loginAttemptPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
 	// A burst of ten uploads recovers one slot every six seconds.
-	{Name: "emoji.upload", Policy: ratelimit.Every(6*time.Second, 10), Backend: ratelimit.Shared, ReplicaLimit: ratelimit.Every(100*time.Millisecond, 50)},
+	{Name: emojiUploadBucket, Policy: ratelimit.Every(6*time.Second, 10), Backend: ratelimit.Shared, ReplicaLimit: ratelimit.Every(100*time.Millisecond, 50)},
 	{Name: pushTestNotificationBucket, Policy: pushTestNotificationPolicy, Backend: ratelimit.Shared, ReplicaLimit: pushTestNotificationReplicaLimit},
 }
 

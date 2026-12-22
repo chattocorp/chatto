@@ -74,9 +74,10 @@ func (p *ConfigProjection) Restore(data []byte) error {
 		server.blockedUsernames = &value
 	}
 	for _, row := range snapshot.GetCustomEmojis() {
-		if err := server.emojis.insert(row); err != nil {
+		if err := server.emojis.validateInsert(row); err != nil {
 			return err
 		}
+		server.emojis.insert(row)
 	}
 	for _, row := range snapshot.GetNeighbors() {
 		if row.GetId() == "" || row.GetOrigin() == "" || row.GetRevision() == "" {

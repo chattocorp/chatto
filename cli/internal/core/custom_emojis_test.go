@@ -14,8 +14,11 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	jobv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestCustomEmojiRegistrationAndReactions(t *testing.T) {
@@ -36,6 +39,17 @@ func TestCustomEmojiRegistrationAndReactions(t *testing.T) {
 	require.ErrorIs(t, b, ErrEmojiNameTaken)
 	row := c.ResolveCustomEmoji("CHATTOWAVE")
 	require.NotNil(t, row)
+	// An uncertain acknowledgement must never delete the winning image.
+	payload, err := proto.Marshal(&jobv1.EmojiUploadCheck{EmojiId: row.Id, Images: row.Images})
+	require.NoError(t, err)
+	require.NoError(t, c.checkEmojiUpload(ctx, payload))
+	_, _, err = c.ReadEmojiImage(ctx, row.Id, row.Images.Image.Id)
+	require.NoError(t, err)
+	var failure *jobqueue.Failure
+	require.ErrorAs(t, c.checkEmojiUpload(ctx, []byte{0xff}), &failure)
+	require.True(t, failure.Permanent)
+	groups := c.groupReactions([]ReactionSummary{{Emoji: "ChattoWave", UserIDs: []string{"U9"}}, {Emoji: "chattowave", UserIDs: []string{"U1", "U9"}}})
+	require.Equal(t, []ReactionSummary{{Emoji: row.Name, UserIDs: []string{"U1", "U9"}}}, groups)
 	other := joinedReactionTestUser(t, c, room.Id, "other")
 	require.ErrorIs(t, c.DeleteCustomEmoji(ctx, other, row.Id), ErrPermissionDenied)
 	for _, name := range []string{"ChattoWave", "chattowave"} {
@@ -72,10 +86,16 @@ func TestCustomEmojiSnapshotAndErasure(t *testing.T) {
 	p := NewConfigProjection()
 	creation := newEvent("bot", &evtv1.Event{Event: &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: &evtv1.CustomEmojiCreatedEvent{EmojiId: "E1", Name: "WavingCat", Images: &evtv1.CustomEmojiImages{Image: &evtv1.AssetRecord{Id: "A1"}}}}})
 	require.NoError(t, p.Apply(creation, 1))
+	view := newServerContentView(newServerContentComponent("config", p, p))
+	_, err := view.Prepare(creation, 2)
+	require.Error(t, err)
+	require.Len(t, p.server.emojis.ids, 1)
 	data, err := p.Snapshot()
 	require.NoError(t, err)
 	q := NewConfigProjection()
 	require.NoError(t, q.Restore(data))
+	_, _, metrics := q.adminProjectionEstimate()
+	require.EqualValues(t, 1, projectionMetricByName(metrics, "custom_emojis").Value)
 	require.Equal(t, "E1", q.server.emojis.names["wavingcat"])
 	require.Equal(t, "bot", q.server.emojis.rows["E1"].CreatorId)
 	require.NoError(t, q.Apply(&evtv1.Event{Event: &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "bot"}}}, 2))

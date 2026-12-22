@@ -83,31 +83,32 @@ func emojiSource(upload *apiv1.CustomEmojiUpload) core.EmojiSource {
 	return src
 }
 
-func (s *customEmojiService) ListCustomEmojis(ctx context.Context, req *connect.Request[apiv1.ListCustomEmojisRequest]) (*connect.Response[apiv1.ListCustomEmojisResponse], error) {
+func (s *customEmojiService) viewer(ctx context.Context) (string, bool, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, err
+		return "", false, err
 	}
+	manager, err := s.api.core.HasServerPermission(ctx, caller.UserID, core.PermEmojiManage)
+	return caller.UserID, manager, err
+}
+
+func (s *customEmojiService) ListCustomEmojis(ctx context.Context, req *connect.Request[apiv1.ListCustomEmojisRequest]) (*connect.Response[apiv1.ListCustomEmojisResponse], error) {
+	viewer, manager, err := s.viewer(ctx)
 	c := s.api.core
-	manager, err := c.HasServerPermission(ctx, caller.UserID, core.PermEmojiManage)
 	if err != nil {
 		return nil, err
 	}
 	rows, next := c.CustomEmojis(req.Msg.AfterId, nil)
 	out := make([]*apiv1.CustomEmoji, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, s.resource(ctx, row, caller.UserID, manager))
+		out = append(out, s.resource(ctx, row, viewer, manager))
 	}
 	return connect.NewResponse(&apiv1.ListCustomEmojisResponse{Emojis: out, NextAfterId: next}), nil
 }
 
 func (s *customEmojiService) GetCustomEmoji(ctx context.Context, req *connect.Request[apiv1.GetCustomEmojiRequest]) (*connect.Response[apiv1.GetCustomEmojiResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
+	viewer, manager, err := s.viewer(ctx)
 	c := s.api.core
-	manager, err := c.HasServerPermission(ctx, caller.UserID, core.PermEmojiManage)
 	if err != nil {
 		return nil, err
 	}
@@ -115,16 +116,12 @@ func (s *customEmojiService) GetCustomEmoji(ctx context.Context, req *connect.Re
 	if row == nil {
 		return nil, core.ErrNotFound
 	}
-	return connect.NewResponse(&apiv1.GetCustomEmojiResponse{Emoji: s.resource(ctx, row, caller.UserID, manager)}), nil
+	return connect.NewResponse(&apiv1.GetCustomEmojiResponse{Emoji: s.resource(ctx, row, viewer, manager)}), nil
 }
 
 func (s *customEmojiService) BatchGetCustomEmojis(ctx context.Context, req *connect.Request[apiv1.BatchGetCustomEmojisRequest]) (*connect.Response[apiv1.BatchGetCustomEmojisResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
+	viewer, manager, err := s.viewer(ctx)
 	c := s.api.core
-	manager, err := c.HasServerPermission(ctx, caller.UserID, core.PermEmojiManage)
 	if err != nil {
 		return nil, err
 	}
@@ -134,43 +131,35 @@ func (s *customEmojiService) BatchGetCustomEmojis(ctx context.Context, req *conn
 	rows, _ := c.CustomEmojis("", req.Msg.CustomEmojiIds)
 	out := make([]*apiv1.CustomEmoji, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, s.resource(ctx, row, caller.UserID, manager))
+		out = append(out, s.resource(ctx, row, viewer, manager))
 	}
 	return connect.NewResponse(&apiv1.BatchGetCustomEmojisResponse{Emojis: out}), nil
 }
 
 func (s *customEmojiService) CreateCustomEmoji(ctx context.Context, req *connect.Request[apiv1.CreateCustomEmojiRequest]) (*connect.Response[apiv1.CreateCustomEmojiResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
+	viewer, manager, err := s.viewer(ctx)
 	c := s.api.core
-	manager, err := c.HasServerPermission(ctx, caller.UserID, core.PermEmojiManage)
 	if err != nil {
 		return nil, err
 	}
-	row, err := c.UploadCustomEmoji(ctx, caller.UserID, "", req.Msg.Name, emojiSource(req.Msg.Image))
+	row, err := c.UploadCustomEmoji(ctx, viewer, "", req.Msg.Name, emojiSource(req.Msg.Image))
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&apiv1.CreateCustomEmojiResponse{Emoji: s.resource(ctx, row, caller.UserID, manager)}), nil
+	return connect.NewResponse(&apiv1.CreateCustomEmojiResponse{Emoji: s.resource(ctx, row, viewer, manager)}), nil
 }
 
 func (s *customEmojiService) ReplaceCustomEmojiImage(ctx context.Context, req *connect.Request[apiv1.ReplaceCustomEmojiImageRequest]) (*connect.Response[apiv1.ReplaceCustomEmojiImageResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
+	viewer, manager, err := s.viewer(ctx)
 	c := s.api.core
-	manager, err := c.HasServerPermission(ctx, caller.UserID, core.PermEmojiManage)
 	if err != nil {
 		return nil, err
 	}
-	row, err := c.UploadCustomEmoji(ctx, caller.UserID, req.Msg.CustomEmojiId, "", emojiSource(req.Msg.Image))
+	row, err := c.UploadCustomEmoji(ctx, viewer, req.Msg.CustomEmojiId, "", emojiSource(req.Msg.Image))
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&apiv1.ReplaceCustomEmojiImageResponse{Emoji: s.resource(ctx, row, caller.UserID, manager)}), nil
+	return connect.NewResponse(&apiv1.ReplaceCustomEmojiImageResponse{Emoji: s.resource(ctx, row, viewer, manager)}), nil
 }
 
 func (s *customEmojiService) DeleteCustomEmoji(ctx context.Context, req *connect.Request[apiv1.DeleteCustomEmojiRequest]) (*connect.Response[apiv1.DeleteCustomEmojiResponse], error) {

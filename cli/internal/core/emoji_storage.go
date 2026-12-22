@@ -35,10 +35,19 @@ type EmojiSource struct {
 	Crop *image.Rectangle
 }
 
+func emojiTransformError(err error) error {
+	for _, validation := range []error{assets.ErrEmojiInvalid, assets.ErrEmojiUploadTooLarge, assets.ErrEmojiFormat, assets.ErrEmojiDimensions, assets.ErrEmojiFrameLimit, assets.ErrEmojiCrop, assets.ErrEmojiOutputTooLarge} {
+		if errors.Is(err, validation) {
+			return invalidArgument(validation.Error())
+		}
+	}
+	return err
+}
+
 func transformEmoji(ctx context.Context, src EmojiSource) (*assets.TransformResult, error) {
 	t, err := assets.PrepareTransform(src.Data, &assets.TransformOptions{Emoji: &assets.EmojiOptions{Crop: src.Crop}})
 	if err != nil {
-		return nil, invalidArgument(err.Error())
+		return nil, emojiTransformError(err)
 	}
 	weight := t.PixelWeight()
 	if err := emojiPixels.Acquire(ctx, weight); err != nil {
@@ -47,7 +56,7 @@ func transformEmoji(ctx context.Context, src EmojiSource) (*assets.TransformResu
 	defer emojiPixels.Release(weight)
 	out, err := t.Transform(assets.MaxEmojiDim, assets.MaxEmojiDim, assets.FitContain)
 	if err != nil {
-		return nil, invalidArgument(err.Error())
+		return nil, emojiTransformError(err)
 	}
 	return out, nil
 }
@@ -114,10 +123,11 @@ func (c *ChattoCore) ReadEmojiImage(ctx context.Context, id, version string) ([]
 		return nil, "", ErrNotFound
 	}
 	if s := a.GetS3(); s != nil {
-		if c.s3Client == nil {
-			return nil, "", errors.New("S3 client not configured")
+		client, err := c.emojiS3()
+		if err != nil {
+			return nil, "", err
 		}
-		reader, _, err := c.s3Client.getObjectFromBucket(ctx, s.GetBucket(), s.Key)
+		reader, _, err := client.getObjectFromBucket(ctx, s.GetBucket(), s.Key)
 		if err != nil {
 			return nil, "", err
 		}
@@ -155,8 +165,8 @@ func (c *ChattoCore) cleanupEmoji(ctx context.Context, d events.DurableDelivery)
 
 func (c *ChattoCore) checkEmojiUpload(ctx context.Context, payload []byte) error {
 	var check jobv1.EmojiUploadCheck
-	if err := proto.Unmarshal(payload, &check); err != nil {
-		return err
+	if err := proto.Unmarshal(payload, &check); err != nil || check.EmojiId == "" || check.Images.GetImage().GetId() == "" {
+		return &jobqueue.Failure{Category: "invalid_payload", Permanent: true}
 	}
 	if _, _, _, err := c.configModel.prepareSubject(ctx, ConfigSubjectServer); err != nil {
 		return err
@@ -173,7 +183,14 @@ func (c *ChattoCore) removeEmojiImages(ctx context.Context, pair *evtv1.CustomEm
 			return nil
 		}
 		if cmp.Or(a.GetS3().GetKey(), a.GetNats().GetKey()) != "emoji/"+a.Id {
-			return errors.New("invalid emoji storage key")
+			return &jobqueue.Failure{Category: "invalid_payload", Permanent: true}
+		}
+		if s := a.GetS3(); s != nil {
+			client, err := c.emojiS3()
+			if err != nil {
+				return err
+			}
+			return client.DeleteObjectFromBucket(ctx, s.GetBucket(), s.GetKey())
 		}
 		return c.mediaModel.deleteStoredObject(ctx, assetStorageFromAsset(a))
 	}

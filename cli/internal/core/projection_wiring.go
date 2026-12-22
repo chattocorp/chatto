@@ -201,7 +201,7 @@ func initializeCoreProjections(
 	}
 	contentView := newServerContentView(
 		newServerContentComponent(projectionsnapshot.ProjectionRoomDirectoryKey, roomDirectory, roomDirectory),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionServerConfigKey, serverConfig, serverConfig.Apply),
+		newServerContentComponent(projectionsnapshot.ProjectionServerConfigKey, serverConfig, serverConfig),
 		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomGroupLayoutKey, roomGroupLayout, roomGroupLayout.Apply),
 		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomTimelineKey, roomTimeline, roomTimeline.Apply),
 		newInfallibleServerContentComponent(projectionsnapshot.ProjectionCallStateKey, callState, callState.Apply),

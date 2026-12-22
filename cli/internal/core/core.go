@@ -96,6 +96,7 @@ type ChattoCore struct {
 	assetModel                *AssetModel
 	assetUploadModel          *AssetUploadModel
 	keyShredding              *UserKeyShreddingModel
+	emojiS3                   func() (*S3Client, error)
 	s3Client                  *S3Client            // Optional S3 client for S3-compatible storage
 	permissionResolver        *PermissionResolver  // Hierarchical permission resolver
 	linkPreviewCache          *linkpreview.Cache   // Cache for link preview metadata

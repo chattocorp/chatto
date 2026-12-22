@@ -32,7 +32,7 @@ Members can upload individual images, including animated GIFs, for use as emoji 
 | Input       | PNG, JPEG, static WebP or GIF, up to 2 MiB and 2048 × 2048 pixels                                        |
 | Animation   | At most 100 frames and 16,000,000 pixels summed over full frame canvases                                 |
 | Output      | PNG or animated GIF, up to 128 × 128 pixels and 256 KiB                                                  |
-| Upload rate | 10 per minute per account, including bots. Creation and replacement share the limit. Deletion is exempt. |
+| Upload rate | 10 per minute per account, including bots. A burst of 10 refills by one upload every six seconds. Creation and replacement share the limit. Deletion is exempt. |
 
 Reject images that exceed the limits. Show the retry delay for a rate limit. These limits are fixed. There is no emoji count limit per account or server.
 
@@ -60,7 +60,7 @@ Support animated GIFs even when video processing is off. In App Preferences → 
 
 ## Gates
 
-- Proposed server permissions `emoji.create` and `emoji.manage` independently allow registration and management of all existing emoji, respectively. Follow FDR-038 for fresh defaults. Grant both to admin. The effective owner override applies. Existing servers receive no automatic grants on upgrade (ADR-113).
+- Server permissions `emoji.create` and `emoji.manage` independently allow registration and management of all existing emoji, respectively. Follow FDR-038 for fresh defaults. Grant both to admin. The effective owner override applies. Existing servers receive no automatic grants on upgrade (ADR-113).
 - Existing posting, reaction and status rules apply. Public image access grants no message access.
 - Show creation, replacement and deletion by people and bots in the audit log under `admin.view-audit`. Include time, actor and emoji name.
 
