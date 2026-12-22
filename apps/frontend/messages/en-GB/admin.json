@@ -598,6 +598,7 @@
       "report_key_erasure": "Report key deletion",
       "user_key_shredding": "Account key deletion",
       "notification_alert": "Notification alert",
+      "notification_update": "Notification update",
       "email": "Email",
       "queued": "Queued",
       "running": "Running",

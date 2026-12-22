@@ -598,6 +598,7 @@
       "report_key_erasure": "Şikâyet anahtarını silme",
       "user_key_shredding": "Hesap anahtarı silme",
       "notification_alert": "Bildirim uyarısı",
+      "notification_update": "Bildirim güncellemesi",
       "email": "E-posta",
       "queued": "Sırada",
       "running": "Çalışıyor",

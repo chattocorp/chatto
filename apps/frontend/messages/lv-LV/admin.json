@@ -610,6 +610,7 @@
       "report_key_erasure": "Ziņojuma atslēgas dzēšana",
       "user_key_shredding": "Konta atslēgu dzēšana",
       "notification_alert": "Paziņojuma brīdinājums",
+      "notification_update": "Paziņojumu atjaunināšana",
       "email": "E-pasts",
       "queued": "Rindā",
       "running": "Darbojas",

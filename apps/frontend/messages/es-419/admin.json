@@ -598,6 +598,7 @@
       "report_key_erasure": "Eliminación de la clave de denuncia",
       "user_key_shredding": "Eliminación de claves de cuenta",
       "notification_alert": "Alerta de notificación",
+      "notification_update": "Actualización de notificaciones",
       "email": "Correo electrónico",
       "queued": "En cola",
       "running": "En curso",

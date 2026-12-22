@@ -942,7 +942,15 @@ test.describe('Room Layout', () => {
           for (const name of ['First', 'Second']) {
             await page.getByRole('button', { name: 'New link' }).tap();
             await page.locator('#sidebar-link-label').fill(name);
-            await page.locator('#sidebar-link-url').fill('/docs');
+            const url = page.locator('#sidebar-link-url');
+            if (name === 'First') {
+              await url.fill('not a url');
+              await expect(url).toHaveAccessibleDescription(
+                'Enter an HTTP or HTTPS URL or a path like /docs.'
+              );
+              await expect(page.getByRole('button', { name: 'Create link' })).toBeDisabled();
+            }
+            await url.fill('/docs');
             await page.getByRole('button', { name: 'Create link' }).tap();
           }
           const rows = page.locator('ul > li[data-sort-id]');

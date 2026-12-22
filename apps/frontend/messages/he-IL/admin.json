@@ -610,6 +610,7 @@
       "report_key_erasure": "מחיקת מפתח הדיווח",
       "user_key_shredding": "מחיקת מפתחות חשבון",
       "notification_alert": "התראת עדכון",
+      "notification_update": "עדכון התראות",
       "email": "דוא״ל",
       "queued": "בתור",
       "running": "פועלת",

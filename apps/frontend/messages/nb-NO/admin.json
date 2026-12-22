@@ -598,6 +598,7 @@
       "report_key_erasure": "Sletting av rapportnøkkel",
       "user_key_shredding": "Sletting av kontonøkler",
       "notification_alert": "Varselvarsling",
+      "notification_update": "Oppdatering av varsler",
       "email": "E-post",
       "queued": "I kø",
       "running": "Kjører",

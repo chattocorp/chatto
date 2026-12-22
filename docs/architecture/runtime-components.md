@@ -142,8 +142,8 @@ defines which workers stay outside the job queue. These run next to the job
 pools:
 
 - [Notification materializer](../../cli/internal/core/notification_materializer.go):
-  one durable `EVT` consumer for messages and policy, calls, invitations, and
-  role protection.
+  one durable `EVT` consumer for messages, reactions, calls, invitations, and
+  the facts that end them.
 - [Notification occurrence maintenance](../../cli/internal/core/notification_occurrence_model.go):
   read-boundary reconciliation and expiry.
 - [Alert expiry loop](../../cli/internal/core/notification_alert_delivery.go):

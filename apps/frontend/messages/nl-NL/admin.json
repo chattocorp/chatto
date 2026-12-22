@@ -598,6 +598,7 @@
       "report_key_erasure": "Meldingssleutel verwijderen",
       "user_key_shredding": "Accountsleutels verwijderen",
       "notification_alert": "Meldingswaarschuwing",
+      "notification_update": "Meldingen bijwerken",
       "email": "E-mail",
       "queued": "In wachtrij",
       "running": "Actief",

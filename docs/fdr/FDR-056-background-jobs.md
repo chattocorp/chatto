@@ -8,13 +8,14 @@
 The Jobs page in server settings lets authorised users inspect background work,
 retry failed jobs, and delete failed jobs. It covers outbound webhooks, media processing, file
 cleanup, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account-key deletion, report-key deletion,
-notification alerts, and transactional email.
+notification alerts, notification updates that failed at first, and transactional email.
 
 ## Behavior
 
 - A Jobs row appears after the queue accepts an item. For example, a
-  notification alert has a row. The notification materializer has its own
-  recovery path.
+  notification alert has a row. Notification updates have a row only after they
+  fail three times. A **Notification update** job then continues the update, and
+  later notifications do not wait for it.
   Server owners can inspect durable consumer progress in diagnostics. Retry on
   the Jobs page applies to an individual failed job.
 - Accepted jobs survive restart. An external effect can occur more than once.
@@ -24,7 +25,7 @@ notification alerts, and transactional email.
   capped at thirty minutes. Exhausted or permanent failures remain visible.
 - An attempt that a server restart interrupts counts as an attempt.
 - Webhook and notification alert jobs have an attempt limit. Media, cleanup,
-  key-deletion, and email jobs have no attempt limit; email still stops at its
+  key-deletion, notification update, and email jobs have no attempt limit; email still stops at its
   delivery deadline. The page shows only their attempt count.
 - A failed, unexpired job can be retried manually. Retry keeps its identity and
   payload and starts a new attempt budget. A retry applies only to the failure
@@ -41,6 +42,9 @@ notification alerts, and transactional email.
 - A cleanup or key-deletion job that keeps failing is unresolved work. It is
   not complete or abandoned. A manual retry of a permanently failed job repeats
   the idempotent deletion.
+- A notification update job also succeeds when its message, call, invitation, or
+  recipient is no longer current. A notification that is more than two minutes
+  late shows in the list but sends no push.
 - A notification alert job also succeeds when the alert expired or is no longer
   eligible. Retry does not extend the alert delivery window.
 - The list shows the most recently updated jobs first and can show all, failed,
@@ -66,7 +70,7 @@ notification alerts, and transactional email.
 ### 1. Use one execution model
 
 **Decision:** Work accepted for asynchronous execution on another replica uses the shared Jobs queue.
-Periodic reconciliation uses current state to find work. Notification materialization uses its durable EVT consumer, which keeps facts in order.
+Periodic reconciliation uses current state to find work. Notification materialization uses its durable EVT consumer, which keeps facts in order. A fact that keeps failing there becomes a job.
 **Why:** Common execution and recovery controls reduce separate worker rules.
 See [ADR-123](../adr/ADR-123-durable-background-jobs.md#which-chatto-workers-stay-outside-jobs).
 **Tradeoff:** Operators have one more stream to back up. Each job pool has its

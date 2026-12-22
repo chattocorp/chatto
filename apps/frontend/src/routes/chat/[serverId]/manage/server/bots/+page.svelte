@@ -191,6 +191,7 @@
           label={m('settings.bots.list_title')}
           labelHidden
           leadingIcon="iconify icon-[uil--search]"
+          placeholder={m('common.user_search_placeholder')}
           bind:value={searchInput}
           oninput={scheduleSearch}
         />
@@ -204,6 +205,7 @@
 
       <Panel title={m('settings.bots.list_title')} count={totalCount} noPadding>
         <DataTable
+          label={m('settings.bots.list_title')}
           items={bots}
           columns={3}
           loading={botsQuery.isPending}

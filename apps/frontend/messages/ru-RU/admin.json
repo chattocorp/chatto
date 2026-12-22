@@ -622,6 +622,7 @@
       "report_key_erasure": "Удаление ключа жалобы",
       "user_key_shredding": "Удаление ключей аккаунта",
       "notification_alert": "Оповещение",
+      "notification_update": "Обновление уведомлений",
       "email": "Электронная почта",
       "queued": "В очереди",
       "running": "Выполняется",

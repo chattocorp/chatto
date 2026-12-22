@@ -598,6 +598,7 @@
       "report_key_erasure": "Teate võtme kustutamine",
       "user_key_shredding": "Kontovõtmete kustutamine",
       "notification_alert": "Teavituse hoiatus",
+      "notification_update": "Teavituste uuendamine",
       "email": "Meil",
       "queued": "Järjekorras",
       "running": "Töös",

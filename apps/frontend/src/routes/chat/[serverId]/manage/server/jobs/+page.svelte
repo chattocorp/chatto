@@ -141,6 +141,7 @@
             />
           {/snippet}
           <DataTable
+            label={m('admin.jobs.title')}
             items={jobs}
             columns={6}
             loading={jobsQuery.isPending}

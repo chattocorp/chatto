@@ -646,6 +646,7 @@
       "report_key_erasure": "حذف مفتاح البلاغ",
       "user_key_shredding": "حذف مفاتيح الحساب",
       "notification_alert": "تنبيه إشعار",
+      "notification_update": "تحديث الإشعارات",
       "email": "البريد الإلكتروني",
       "queued": "في قائمة الانتظار",
       "running": "قيد التنفيذ",

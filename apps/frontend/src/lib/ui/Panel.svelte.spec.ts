@@ -129,6 +129,7 @@ describe('Panel inset structure', () => {
         expect(getComputedStyle(inset).boxShadow).toBe('none');
         expect(getComputedStyle(inset).outlineStyle).toBe('none');
         expect(getComputedStyle(inset).paddingLeft).toBe('16px');
+        expect(getComputedStyle(inset).paddingTop).toBe('4px');
         expect(getComputedStyle(shell).marginLeft).toBe('-16px');
         expect(getComputedStyle(normal.container.firstElementChild!).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).borderLeftWidth).toBe('1px');
@@ -139,6 +140,7 @@ describe('Panel inset structure', () => {
       expect(getComputedStyle(shell).marginLeft).toBe('0px');
       expect(getComputedStyle(shell).borderRadius).not.toBe('0px');
       expect(getComputedStyle(inset).paddingLeft).toBe('20px');
+      expect(getComputedStyle(inset).paddingTop).toBe('20px');
     } finally {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await page.viewport(1280, 720);

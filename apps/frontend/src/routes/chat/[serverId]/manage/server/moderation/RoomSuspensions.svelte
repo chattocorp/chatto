@@ -139,6 +139,7 @@
 
 <Panel title={m('admin.moderation.suspensions_title')} noPadding>
   <DataTable
+    label={m('admin.moderation.suspensions_title')}
     items={bans}
     columns={5}
     loading={loading && bans.length === 0}
@@ -155,7 +156,7 @@
       <th class="table-header-cell">{m('admin.common.room')}</th>
       <th class="table-header-cell">{m('common.reason')}</th>
       <th class="table-header-cell">{m('admin.common.expires')}</th>
-      <th class="table-header-cell"></th>
+      <th class="table-header-cell"><span class="sr-only">{m('admin.neighbors.actions')}</span></th>
     {/snippet}
     {#snippet row(ban)}
       {@const user = ban.user}

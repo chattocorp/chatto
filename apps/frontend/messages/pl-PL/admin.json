@@ -622,6 +622,7 @@
       "report_key_erasure": "Usunięcie klucza zgłoszenia",
       "user_key_shredding": "Usuwanie kluczy konta",
       "notification_alert": "Alert powiadomienia",
+      "notification_update": "Aktualizacja powiadomień",
       "email": "E-mail",
       "queued": "W kolejce",
       "running": "W toku",

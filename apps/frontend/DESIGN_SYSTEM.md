@@ -47,7 +47,8 @@ message search results:
   Put `@container/activity` on the row; this column hides below 36rem, matching
   the notification room column. Location and time use `text-subdued`.
   Notification summaries always stay on one line and truncate when needed.
-  Notifications use `hideTimeOnNarrow` to hide the timestamp below 36rem.
+  Below 36rem, the row shows only the title. The timestamp stays available to
+  screen readers.
   The time remains available to screen readers.
   Cross-server notifications show the server logo with its name in a tooltip
   and visually hidden text, without a repeated server-name line.
@@ -1080,7 +1081,8 @@ either primitive to make it resemble the other.
 
 Panel title bands use `px-6 py-3`. The horizontal inset aligns titles with
 `p-5` panel content after accounting for the frame, while keeping the band
-compact. Panels in scrolling flex columns must not shrink below their content.
+compact. Below 768px, `PaneContent` reduces the top padding of titled panel
+content to 4 px, because the flat title band already gives the space. Panels in scrolling flex columns must not shrink below their content.
 Room-directory group cards use `Panel` as well; reusable product surfaces must
 not assemble `panel-shell` directly when the shared component can express them.
 Hoverable rows inside panel insets use the quiet `surface/70` treatment and a

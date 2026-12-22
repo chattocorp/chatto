@@ -10,6 +10,7 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/core/subjects"
@@ -518,6 +519,18 @@ func TestNotificationFanoutGuardsReasonsButKeepsDistinctReplies(t *testing.T) {
 	if _, created, err := model.Create(ctx, input); err != nil || created {
 		t.Fatalf("duplicate = (%v, %v)", created, err)
 	}
+	// A retry after the broker window adds no other reason either.
+	info, err := c.storage.notificationStream.Info(ctx)
+	require.NoError(t, err)
+	config := info.Config
+	config.Duplicates = 100 * time.Millisecond
+	_, err = c.js.UpdateStream(ctx, config)
+	require.NoError(t, err)
+	time.Sleep(2 * config.Duplicates)
+	require.NoError(t, model.CreateMany(ctx, []CreateNotificationOccurrenceInput{input, push}))
+	retried, err := model.List(ctx, input.RecipientID)
+	require.NoError(t, err)
+	require.Len(t, retried, 1)
 	input.SourceEventID = "E-reply-2"
 	input.Signal = testNotificationSignal(notificationTestSignalReply, "R-room", input.SourceEventID)
 	notificationSignalMessage(input.Signal).ThreadRootEventId = new("E-root")

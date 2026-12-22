@@ -586,6 +586,7 @@
       "report_key_erasure": "删除举报密钥",
       "user_key_shredding": "删除账户密钥",
       "notification_alert": "通知提醒",
+      "notification_update": "通知更新",
       "email": "邮箱",
       "queued": "排队中",
       "running": "运行中",

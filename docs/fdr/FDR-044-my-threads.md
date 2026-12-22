@@ -1,7 +1,7 @@
 # FDR-044: Threads
 
 **Status:** Active
-**Last reviewed:** 2026-10-30
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -30,8 +30,8 @@ find replies that they have not read.
 - Each row shows the original thread message on one line, with no reply preview
   or byline. It includes the selected sort time and a participant preview.
   The room has its own column before
-  the time. Long room labels truncate; the room column disappears on narrow
-  rows. Reply counts are not shown. The participant preview shows the
+  the time. Long room labels truncate. Narrow rows hide the room and the time to
+  leave space for the message; screen readers still get the time. Reply counts are not shown. The participant preview shows the
   root author as the avatar and one other participant in a
   small badge.
 - A thread with unread replies shows its first line in bold and a neutral

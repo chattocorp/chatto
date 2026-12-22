@@ -622,6 +622,7 @@
       "report_key_erasure": "Видалення ключа скарги",
       "user_key_shredding": "Видалення ключів облікового запису",
       "notification_alert": "Сповіщення",
+      "notification_update": "Оновлення сповіщень",
       "email": "Електронна пошта",
       "queued": "У черзі",
       "running": "Виконується",

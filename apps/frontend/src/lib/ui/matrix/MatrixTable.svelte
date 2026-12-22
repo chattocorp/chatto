@@ -42,6 +42,7 @@ provide all domain labels and cell content with snippets.
   };
 
   let {
+    label,
     rows,
     columns,
     getRowKey,
@@ -69,6 +70,8 @@ provide all domain labels and cell content with snippets.
     spacerTestId = 'matrix-spacer',
     compact = false
   }: {
+    /** Names the scroll region of the matrix. */
+    label?: string;
     rows: TRow[];
     columns: TColumn[];
     getRowKey: (row: TRow) => string;
@@ -183,6 +186,7 @@ provide all domain labels and cell content with snippets.
 >
   {#if stacked}<span class="sr-only">{@render leadingHeader()}</span>{/if}
   <DataTable
+    {label}
     items={rows}
     columns={columns.length + trailingColumns + (stacked ? 1 : 2)}
     getKey={(row) => getRowKey(row)}

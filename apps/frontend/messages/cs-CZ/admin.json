@@ -622,6 +622,7 @@
       "report_key_erasure": "Odstranění klíče hlášení",
       "user_key_shredding": "Mazání klíčů účtu",
       "notification_alert": "Upozornění na oznámení",
+      "notification_update": "Aktualizace oznámení",
       "email": "Email",
       "queued": "Ve frontě",
       "running": "Probíhá",

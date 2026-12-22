@@ -598,6 +598,7 @@
       "report_key_erasure": "Löschen des Meldungsschlüssels",
       "user_key_shredding": "Löschung von Kontoschlüsseln",
       "notification_alert": "Benachrichtigung",
+      "notification_update": "Aktualisierung von Benachrichtigungen",
       "email": "E-Mail",
       "queued": "In Warteschlange",
       "running": "Wird ausgeführt",
