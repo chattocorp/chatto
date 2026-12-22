@@ -1,3 +1,4 @@
+import { trimSidebarLinkField } from '@chatto/client/room/sidebarLink';
 import { renderedLinkTarget } from './renderedLink';
 
 export type SidebarLinkTarget =
@@ -40,7 +41,7 @@ const hostnameWithPortPattern = /^(?:\[[\da-f:.]+\]|[^/?#\s:]+):\d+(?:[/?#]|$)/i
  * existing protocol and path rules.
  */
 export function normalizeSidebarLinkURL(rawURL: string): string {
-  const value = rawURL.trim();
+  const value = trimSidebarLinkField(rawURL);
   if (!value || value.startsWith('/') || value.includes('\\')) return value;
   if (explicitSchemePattern.test(value) && !hostnameWithPortPattern.test(value)) return value;
   return `https://${value}`;
