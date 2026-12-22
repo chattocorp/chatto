@@ -239,7 +239,7 @@ func TestMissingProjectionComponentColdReplaysCompleteView(t *testing.T) {
 	store := projectionSnapshotObjectStore(t, ctx, first)
 	deleted := 0
 	for _, name := range projectionSnapshotObjectNames(t, ctx, first) {
-		if !strings.Contains(name, "/server_content_view_threads_part/") {
+		if !strings.Contains(name, "/server_content_view_room_invitations_part/") {
 			continue
 		}
 		if err := store.Delete(ctx, name); err != nil {
@@ -248,7 +248,7 @@ func TestMissingProjectionComponentColdReplaysCompleteView(t *testing.T) {
 		deleted++
 	}
 	if deleted == 0 {
-		t.Fatal("initial worker did not publish a Threads component snapshot")
+		t.Fatal("initial worker did not publish a Room Invitations component snapshot")
 	}
 	stopFirst()
 

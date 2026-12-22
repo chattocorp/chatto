@@ -503,11 +503,6 @@ func (s *MyEventsModel) filterReadyEVTAssetSubjectEvent(ctx context.Context, use
 
 func (s *MyEventsModel) waitForLiveEVTRoomEvent(ctx context.Context, subject string, event *evtv1.Event, seq uint64) error {
 	pos := events.SubjectPosition(subject, seq)
-	if event.GetRoomInvitationCreated() != nil || event.GetRoomInvitationAccepted() != nil || event.GetRoomInvitationDeclined() != nil {
-		if err := s.core.roomInvitations.projection.Projector().WaitFor(ctx, pos); err != nil {
-			return err
-		}
-	}
 	if err := s.core.roomModel.waitForLiveEVTEvent(ctx, pos, event); err != nil {
 		return err
 	}

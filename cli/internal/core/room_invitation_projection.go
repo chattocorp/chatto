@@ -26,7 +26,7 @@ func (s RoomInvitationState) pending(now time.Time) bool {
 	return s.Status == "pending" && now.Before(s.ExpiresAt)
 }
 
-// RoomInvitationProjection cold-replays invitation facts independently of room snapshots.
+// RoomInvitationProjection applies room invitation facts within ServerContentView.
 type RoomInvitationProjection struct {
 	events.MemoryProjection
 	byID              map[string]RoomInvitationState

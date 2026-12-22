@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"sync"
 	"testing"
 	"time"
@@ -8,8 +9,10 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -296,12 +299,11 @@ func TestRoomInvitationReplicaRecovery(t *testing.T) {
 	accepted, err := recovered.RoomInvitations().Get(ctx, recipient.Id, invite.ID)
 	require.NoError(t, err)
 	require.Equal(t, "accepted", accepted.Status)
-	// Get waited only for the invitation projection. The recovered replica
-	// applies the membership from EVT on its own schedule.
-	require.Eventually(t, func() bool {
-		member, err := recovered.RoomMembershipExists(ctx, KindChannel, recipient.Id, room.Id)
-		return err == nil && member
-	}, 5*time.Second, 10*time.Millisecond)
+	// Acceptance and membership are visible behind the same applied frontier.
+	member, err := recovered.RoomMembershipExists(ctx, KindChannel, recipient.Id, room.Id)
+	require.NoError(t, err)
+	require.True(t, member)
+
 }
 
 func TestRoomInvitationRequiresPersistentPermission(t *testing.T) {
@@ -521,6 +523,7 @@ func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
 			require.NoError(t, err)
 			invite, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
 			require.NoError(t, err)
+			roundTripRoomInvitationComponent(t, c)
 			before, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "before add", nil, "", "", nil, false)
 			require.NoError(t, err)
 			_, err = c.AddMember(ctx, SystemActorID, KindChannel, room.Id, recipient.Id)
@@ -544,6 +547,7 @@ func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
 				require.ErrorIs(t, err, ErrPermissionDenied)
 				require.NoError(t, c.roomMemberships.UnbanMember(ctx, SystemActorID, KindChannel, room.Id, recipient.Id, "lift"))
 			}
+			roundTripRoomInvitationComponent(t, c)
 			after, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "after departure", nil, "", "", nil, false)
 			require.NoError(t, err)
 			_, err = c.RoomInvitations().Respond(ctx, recipient.Id, invite.ID, true)
@@ -628,8 +632,116 @@ func TestConversationPendingInvitationIsInert(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, allowed)
 	require.NoError(t, c.RoomCommands().LeaveRoom(ctx, RoomIDInput{ActorID: target, RoomID: room.Id}))
+	roundTripRoomInvitationComponent(t, c)
 	require.NoError(t, c.RoomLayout().MoveRoomToGroup(ctx, SystemActorID, room.Id, seedLobbyID(t, c)))
 	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor, PermRoomInvite))
 	_, err = c.RoomInvitations().Respond(ctx, target, fact.Id, true)
 	require.NoError(t, err, "current group assignment determines whether invitations are active")
+}
+
+func TestRoomInvitationSnapshotSelectionAndTail(t *testing.T) {
+	now := time.Now().UTC()
+	p := NewRoomInvitationProjection()
+	for i, id := range []string{"z-first", "a-latest"} {
+		e := newEvent("sender", &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: "room", InvitationId: id, RecipientId: "recipient", ExpiresAt: timestamppb.New(now.Add(time.Hour))}}})
+		e.CreatedAt = timestamppb.New(now)
+		require.NoError(t, p.Apply(e, uint64(i+10)))
+	}
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewRoomInvitationProjection()
+	require.NoError(t, restored.Restore(data))
+	require.Equal(t, p.all(), restored.all())
+	row, ok := restored.pending("room", "recipient", now)
+	require.True(t, ok)
+	require.Equal(t, "a-latest", row.ID)
+	_, ok = restored.pending("room", "recipient", now.Add(time.Hour))
+	require.False(t, ok)
+	require.NoError(t, restored.Apply(newEvent("recipient", &evtv1.Event{Event: &evtv1.Event_UserLeftRoom{UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: "room"}}}), 20))
+	row, _ = restored.get("a-latest")
+	require.Equal(t, uint64(20), row.historyCutoff)
+	require.NoError(t, restored.Apply(newEvent("recipient", &evtv1.Event{Event: &evtv1.Event_RoomInvitationDeclined{RoomInvitationDeclined: &evtv1.RoomInvitationDeclinedEvent{InvitationId: "a-latest"}}}), 21))
+	data, err = restored.Snapshot()
+	require.NoError(t, err)
+	require.NoError(t, p.Restore(data))
+	_, ok = p.pending("room", "recipient", now)
+	require.False(t, ok, "terminal latest selection must not resurrect older pending invitation")
+	before, err := p.Snapshot()
+	require.NoError(t, err)
+	malformed := &projectionv1.RoomInvitationProjectionSnapshot{}
+	require.NoError(t, proto.Unmarshal(data, malformed))
+	for _, ids := range [][]string{{"missing"}, {"a-latest", "z-first"}, nil} {
+		malformed.LatestInvitationIds = ids
+		invalid, err := proto.Marshal(malformed)
+		require.NoError(t, err)
+		require.Error(t, p.Restore(invalid))
+		after, err := p.Snapshot()
+		require.NoError(t, err)
+		require.Equal(t, before, after)
+	}
+	for _, mutate := range []func(*projectionv1.RoomInvitationSnapshot){
+		func(row *projectionv1.RoomInvitationSnapshot) {
+			row.Status = projectionv1.RoomInvitationSnapshotStatus_ROOM_INVITATION_SNAPSHOT_STATUS_UNSPECIFIED
+		},
+		func(row *projectionv1.RoomInvitationSnapshot) {
+			row.Status = projectionv1.RoomInvitationSnapshotStatus(999)
+		},
+		func(row *projectionv1.RoomInvitationSnapshot) { row.CreatedAt = nil },
+		func(row *projectionv1.RoomInvitationSnapshot) { row.ExpiresAt = &timestamppb.Timestamp{Nanos: -1} },
+	} {
+		invalidSnapshot := &projectionv1.RoomInvitationProjectionSnapshot{}
+		require.NoError(t, proto.Unmarshal(data, invalidSnapshot))
+		mutate(invalidSnapshot.Invitations[0])
+		invalid, err := proto.Marshal(invalidSnapshot)
+		require.NoError(t, err)
+		require.Error(t, p.Restore(invalid))
+		after, err := p.Snapshot()
+		require.NoError(t, err)
+		require.Equal(t, before, after)
+	}
+	require.NoError(t, p.Restore(nil))
+	require.Empty(t, p.all())
+}
+
+func TestRoomDirectoryNestedContentReadDoesNotWaitForNewerFacts(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	require.Same(t, c.contentView.projector, c.roomInvitations.projection.Projector())
+	require.NoError(t, c.ReadServerContentView(ctx, func(readCtx context.Context, cutoff uint64) error {
+		fact := newEvent("sender", &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: "not-yet-visible", InvitationId: "pending-after-capture", RecipientId: "recipient", ExpiresAt: timestamppb.New(time.Now().Add(time.Hour))}}})
+		// The publish represents a concurrent writer while this read holds the barrier.
+		seq, err := c.EventPublisher.AppendEventually(ctx, evtstream.RoomAggregate("not-yet-visible").SubjectFor(fact), fact)
+		require.NoError(t, err)
+		require.Greater(t, seq, cutoff)
+		bounded, cancel := context.WithTimeout(readCtx, time.Second)
+		defer cancel()
+		_, err = c.RoomDirectoryReads().ListRooms(bounded, SystemActorID, RoomDirectoryListOptions{})
+		require.NoError(t, err)
+		// A context from another view must not bypass this projector's readiness.
+		foreign := context.WithValue(readCtx, serverContentViewReadContextKey{}, serverContentViewReadContext{view: &ServerContentView{}})
+		foreign, cancelForeign := context.WithTimeout(foreign, 20*time.Millisecond)
+		defer cancelForeign()
+		require.Error(t, c.roomModel.waitForContentCurrent(foreign))
+		_, ok := c.roomInvitations.projection.Projection().get("pending-after-capture")
+		require.False(t, ok)
+		return nil
+	}))
+	require.NoError(t, c.roomModel.waitForContentCurrent(ctx))
+	_, ok := c.roomInvitations.projection.Projection().get("pending-after-capture")
+	require.True(t, ok)
+}
+
+// Replace this component with its decoded state while application is excluded.
+// This tests command behavior after restore without racing the live projector.
+func roundTripRoomInvitationComponent(t *testing.T, c *ChattoCore) {
+	t.Helper()
+	require.NoError(t, c.roomInvitations.projection.Projector().WaitForCurrent(t.Context()))
+	require.NoError(t, c.contentView.Read(func(uint64) error {
+		p := c.roomInvitations.projection.Projection()
+		payload, err := p.Snapshot()
+		if err != nil {
+			return err
+		}
+		return p.Restore(payload)
+	}))
 }
