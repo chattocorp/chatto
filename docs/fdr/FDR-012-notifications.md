@@ -105,7 +105,7 @@ targets, unread counts, read state, or deletion semantics.
 - Rows use short localized summaries without message previews. Reaction rows
   show the emoji that were given. The time is at the end of the summary line.
   Wide rows show the summary, room, server, and time on one line. Narrow rows
-  hide the room name. Summaries truncate with an ellipsis. Room names remain
+  hide the room name and the time; screen readers still get the time. Summaries truncate with an ellipsis. Room names remain
   visible at intermediate widths and truncate before they are hidden.
   The server name stays visible
   when the list combines servers. On hover-capable devices, dismiss controls

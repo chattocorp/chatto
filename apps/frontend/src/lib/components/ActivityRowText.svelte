@@ -3,7 +3,8 @@
 
 Single-line text body shared by notification and thread activity rows: a title,
 an optional responsive location column, and a timestamp. Put @container/activity
-on the owning row. The location hides on narrow rows; the time can also hide.
+on the owning row. Narrow rows show only the title;
+the time stays available to screen readers.
 `emphasized` renders the title in bold for unread activity; other rows keep
 regular weight in muted text. Supporting metadata uses the subdued text utility.
 -->
@@ -13,7 +14,6 @@ regular weight in muted text. Supporting metadata uses the subdued text utility.
   let {
     title,
     location,
-    hideTimeOnNarrow = false,
     time,
     emphasized = false,
     overlayActions = 0,
@@ -22,9 +22,7 @@ regular weight in muted text. Supporting metadata uses the subdued text utility.
     title: Snippet;
     /** Optional location column; requires @container/activity on the row and hides below 36rem. */
     location?: Snippet;
-    /** Below 36rem, keep the time available only to screen readers. */
-    hideTimeOnNarrow?: boolean;
-    /** Formatted time shown at the end of the title line. */
+    /** Formatted time at the end of the title line. Below 36rem, only screen readers get it. */
     time: string;
     emphasized?: boolean;
     /** Number of overlaid actions; hides metadata on hover/focus and reserves space for two. */
@@ -35,12 +33,10 @@ regular weight in muted text. Supporting metadata uses the subdued text utility.
 
 <span
   class={[
-    'grid min-w-0 flex-1 items-baseline gap-x-4 text-muted',
-    hideTimeOnNarrow
-      ? 'grid-cols-1 @min-[36rem]/activity:grid-cols-[minmax(0,1fr)_auto]'
-      : 'grid-cols-[minmax(0,1fr)_auto]',
-    location &&
-      '@min-[36rem]/activity:grid-cols-[minmax(0,1fr)_fit-content(40%)_minmax(5rem,max-content)]'
+    'grid min-w-0 flex-1 grid-cols-1 items-baseline gap-x-4 text-muted',
+    location
+      ? '@min-[36rem]/activity:grid-cols-[minmax(0,1fr)_fit-content(40%)_minmax(5rem,max-content)]'
+      : '@min-[36rem]/activity:grid-cols-[minmax(0,1fr)_auto]'
   ]}
   data-testid={testId}
 >
@@ -62,8 +58,7 @@ regular weight in muted text. Supporting metadata uses the subdued text utility.
   {/if}
   <span
     class={[
-      'col-start-2 row-start-1 text-end text-sm whitespace-nowrap text-subdued tabular-nums',
-      hideTimeOnNarrow && 'sr-only @min-[36rem]/activity:not-sr-only',
+      'sr-only col-start-2 row-start-1 text-end text-sm whitespace-nowrap text-subdued tabular-nums @min-[36rem]/activity:not-sr-only',
       location && '@min-[36rem]/activity:col-start-3',
       overlayActions === 2 && '[@media(hover:hover)_and_(pointer:fine)]:min-w-20',
       overlayActions &&

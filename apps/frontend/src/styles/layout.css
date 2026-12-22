@@ -73,6 +73,11 @@
       & > [data-panel-frame] > .panel-inset:not(.panel-inset-flush) {
         @apply p-4;
       }
+
+      /* The title band already spaces the content below it. */
+      & > .panel-header + [data-panel-frame] > .panel-inset:not(.panel-inset-flush) {
+        @apply pt-1;
+      }
     }
   }
 }
