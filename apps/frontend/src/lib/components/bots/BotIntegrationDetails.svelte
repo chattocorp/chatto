@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { DetailList } from '$lib/ui';
 
   let {
     name,
@@ -7,6 +8,7 @@
     status
   }: {
     name: string;
+    /** `DetailItem` components. */
     children: Snippet;
     status?: Snippet;
   } = $props();
@@ -17,6 +19,4 @@
   <div class="font-medium text-text-top"><bdi>{name}</bdi></div>
   {@render status?.()}
 </div>
-<dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
-  {@render children()}
-</dl>
+<div class="mt-2"><DetailList layout="stacked">{@render children()}</DetailList></div>
