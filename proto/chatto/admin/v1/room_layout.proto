@@ -59,8 +59,8 @@ message GetRoomGroupRequest {
 
 // Room group metadata and the caller's management capabilities.
 message GetRoomGroupResponse {
-  // Requested room group metadata. Ordered room and link entries are omitted so
-  // role permission managers do not gain visibility into private room names.
+  // The group without its ordered room and link entries. This lets callers
+  // with only role.manage read group settings without receiving the layout.
   AdminRoomLayoutGroup group = 1;
   // Whether the caller can update the room group's general settings.
   bool viewer_can_manage_group = 2;
