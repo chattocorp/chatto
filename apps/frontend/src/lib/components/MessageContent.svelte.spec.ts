@@ -1062,6 +1062,11 @@ it('hands explicit mailto links to the browser mail handler', async () => {
 });
 
 describe('custom emoji in message prose', () => {
+  it('keeps emoji in shared previews at the surrounding text size', async () => {
+    const { container } = render(MessageContent, { body: ':wave:' });
+    await expect.poll(() => container.textContent?.trim()).toBe('👋');
+    expect(container.querySelector('.message-emoji, .emoji-only, .message-prose')).toBeNull();
+  });
   it.each([
     ['👨‍👩‍👧‍👦 🇩🇪 1️⃣ 👍🏾 :wave: 😀😀😀😀', 9, true],
     ['😀'.repeat(10), 10, false],
@@ -1071,7 +1076,7 @@ describe('custom emoji in message prose', () => {
     ['😀 :missing:', 1, false],
     ['😀\n\n:wave:', 2, true]
   ] as const)('sizes %s by its visible emoji count', async (body, count, large) => {
-    const { container } = render(MessageContent, { body, edited: true });
+    const { container } = render(MessageContent, { body, edited: true, messageEmojiSizes: true });
     await expect.poll(() => container.querySelectorAll('.message-emoji').length).toBe(count);
     const glyph = container.querySelector('.message-emoji')!;
     const font = parseFloat(getComputedStyle(glyph).fontSize);
@@ -1105,6 +1110,7 @@ describe('custom emoji in message prose', () => {
       }
     });
     const view = render(MessageContent, {
+      messageEmojiSizes: true,
       body: '**:mYcAt:** `:mycat:` :absent: :wave:',
       emojiSource: null
     });

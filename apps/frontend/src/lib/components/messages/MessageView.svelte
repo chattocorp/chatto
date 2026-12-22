@@ -245,6 +245,7 @@ identity, body rendering, and row geometry consistent.
       {:else if body}
         <div bind:this={bodyElement} class="pointer-fine:select-text">
           <MessageContent
+            messageEmojiSizes
             {artifactOwner}
             {body}
             {mentionStore}

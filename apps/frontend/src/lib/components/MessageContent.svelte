@@ -42,6 +42,7 @@
 
   let {
     body,
+    messageEmojiSizes = false,
     emojiSource = scope?.store,
     artifactOwner,
     members = [],
@@ -55,6 +56,8 @@
     onMentionClick
   }: {
     body: string;
+    /** Opt in for chat and thread bodies only. Other Markdown surfaces keep their own scale. */
+    messageEmojiSizes?: boolean;
     /** Cross-server previews must supply their own source, or null. */
     emojiSource?: EmojiSource | null;
     /** Loaded message identity that owns reusable images and diagram layouts. */
@@ -162,7 +165,7 @@
   const sourceBody = $derived(body);
   const markdown = $derived.by(() => {
     getLocale();
-    return renderMd(sourceBody, { mentions: true, customEmojis: true, messageEmojiSizes: true });
+    return renderMd(sourceBody, { mentions: true, customEmojis: true, messageEmojiSizes });
   });
 
   /** Apply current message metadata without replacing unchanged Markdown DOM. */
@@ -226,7 +229,8 @@
 
 <div
   {@attach retainMentions}
-  class="prose message-prose max-w-none min-w-0"
+  class="prose max-w-none min-w-0"
+  class:message-prose={messageEmojiSizes}
   dir="auto"
   role="presentation"
   onclick={handleContentClick}
