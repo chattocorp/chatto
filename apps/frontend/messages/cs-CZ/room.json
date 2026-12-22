@@ -113,17 +113,14 @@
       "restricted_title": "Nemáte oprávnění připojit se k této místnosti",
       "search_placeholder": "Prohledat místnosti...",
       "empty": "Na tomto serveru zatím nejsou žádné místnosti.",
-      "no_results": "Vašemu filtru neodpovídají žádné pokoje.",
       "universal": "Univerzální",
       "leaving": "Odcházím",
       "joining": "Připojování",
       "join": "Připojte se",
       "restricted": "Omezeno",
-      "join_all": "Připojte se ke všem",
       "already_in_group": "Již v každé místnosti v {group}",
       "joined_group_one": "Připojil se k 1 místnosti v {group}",
       "joined_group_many": "Připojil se k {count} místnostem v {group}",
-      "join_group_failed": "Připojení ke skupině se nezdařilo",
       "left": "Opustili jste místnost #{room}",
       "left_generic": "Opustili jste místnost",
       "leave_confirm": "Opravdu chcete opustit #{room}?",
@@ -141,9 +138,47 @@
       "everyone": "Všichni",
       "join_room": "Připojte se k místnosti {room}",
       "joined_leave": "Připojeno: odejděte z místnosti {room}",
-      "join_all_in_group": "Připojte se ke všem místnostem ve skupině {group}",
       "group_empty": "V této skupině zatím nejsou žádné místnosti.",
-      "group_no_match_named": "Žádná místnost neodpovídá hledání. Volba „Nová místnost“ použije název „{name}“."
+      "results": "Výsledky",
+      "results_count": {
+        "one": "Nalezena {count} místnost",
+        "few": "Nalezeny {count} místnosti",
+        "many": "Nalezeno {count} místností",
+        "other": "Nalezeno {count} místností"
+      },
+      "no_match": "Žádná místnost neodpovídá „{query}“.",
+      "no_match_joined": "Žádná vaše místnost neodpovídá „{query}“.",
+      "no_match_not_joined": "Pro „{query}“ nebyly nalezeny místnosti k připojení.",
+      "search_all": "Hledat ve všech místnostech",
+      "clear_search": "Vymazat hledání",
+      "nothing_suitable": "Nic vhodného?",
+      "new_room_named": "Nová místnost „{name}“",
+      "join_all_count": {
+        "one": "Připojit se ke všem {count}",
+        "few": "Připojit se ke všem {count}",
+        "many": "Připojit se ke všem {count}",
+        "other": "Připojit se ke všem {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Připojit se k {count} místnosti ve skupině {group}",
+        "few": "Připojit se ke všem {count} místnostem ve skupině {group}",
+        "many": "Připojit se ke všem {count} místnostem ve skupině {group}",
+        "other": "Připojit se ke všem {count} místnostem ve skupině {group}"
+      },
+      "join_all_title_count": {
+        "one": "Připojit se k {count} místnosti?",
+        "few": "Připojit se k {count} místnostem?",
+        "many": "Připojit se k {count} místnostem?",
+        "other": "Připojit se k {count} místnostem?"
+      },
+      "join_all_action_count": {
+        "one": "Připojit se k {count} místnosti",
+        "few": "Připojit se k {count} místnostem",
+        "many": "Připojit se k {count} místnostem",
+        "other": "Připojit se k {count} místnostem"
+      },
+      "join_all_body": "Připojíte se ke všem dostupným místnostem ve skupině {group}. Zobrazí se v postranním panelu. Každou musíte opustit zvlášť.",
+      "join_group_partial": "Nepodařilo se připojit ke všem místnostem ve skupině {group}. Zkontrolujte, ke kterým jste se připojili."
     },
     "server": {
       "remove_title": "Odebrat server",

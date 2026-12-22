@@ -112,17 +112,14 @@
       "restricted_title": "Você não tem permissão para entrar nesta sala",
       "search_placeholder": "Pesquisar salas...",
       "empty": "Ainda não há salas neste servidor.",
-      "no_results": "Nenhuma sala corresponde ao seu filtro.",
       "universal": "Universal",
       "leaving": "Saindo",
       "joining": "Aderindo",
       "join": "Participe",
       "restricted": "Restrito",
-      "join_all": "Junte-se a todos",
       "already_in_group": "Já em todos os cômodos de {group}",
       "joined_group_one": "Ingressou em 1 sala em {group}",
       "joined_group_many": "Ingressou nas salas {count} em {group}",
-      "join_group_failed": "Falha ao entrar no grupo",
       "left": "Saiu de #{room}",
       "left_generic": "Saiu da sala",
       "leave_confirm": "Tem certeza de que deseja sair de #{room}?",
@@ -140,9 +137,42 @@
       "everyone": "Todos",
       "join_room": "Entrar em {room}",
       "joined_leave": "Você já entrou: sair de {room}",
-      "join_all_in_group": "Entrar em todas as salas de {group}",
       "group_empty": "Ainda não há salas neste grupo.",
-      "group_no_match_named": "Nenhuma sala corresponde à busca. “Nova sala” usará o nome “{name}”."
+      "results": "Resultados",
+      "results_count": {
+        "one": "{count} sala encontrada",
+        "many": "{count} salas encontradas",
+        "other": "{count} salas encontradas"
+      },
+      "no_match": "Nenhuma sala corresponde a “{query}”.",
+      "no_match_joined": "Nenhuma das suas salas corresponde a “{query}”.",
+      "no_match_not_joined": "Nenhuma sala disponível para entrar corresponde a “{query}”.",
+      "search_all": "Pesquisar em todas as salas",
+      "clear_search": "Limpar pesquisa",
+      "nothing_suitable": "Não encontrou o que queria?",
+      "new_room_named": "Nova sala “{name}”",
+      "join_all_count": {
+        "one": "Entrar nas {count}",
+        "many": "Entrar nas {count}",
+        "other": "Entrar nas {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Entrar em {count} sala de {group}",
+        "many": "Entrar nas {count} salas de {group}",
+        "other": "Entrar nas {count} salas de {group}"
+      },
+      "join_all_title_count": {
+        "one": "Entrar em {count} sala?",
+        "many": "Entrar em {count} salas?",
+        "other": "Entrar em {count} salas?"
+      },
+      "join_all_action_count": {
+        "one": "Entrar em {count} sala",
+        "many": "Entrar em {count} salas",
+        "other": "Entrar em {count} salas"
+      },
+      "join_all_body": "Você entrará em todas as salas de {group} em que puder entrar. Elas aparecerão na barra lateral. Para sair, você deverá sair de cada sala separadamente.",
+      "join_group_partial": "Não foi possível entrar em todas as salas de {group}. Confira em quais você entrou."
     },
     "server": {
       "remove_title": "Remover servidor",

@@ -1,5 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { userEvent, within } from 'storybook/test';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import Harness from './RoomDirectoryTestHarness.svelte';
   import type { DirectoryRoom } from './state/server/roomDirectory';
@@ -67,3 +68,18 @@
 <Story name="Room rows" asChild><Harness {...props} /></Story>
 <Story name="Narrow rows" asChild><div class="max-w-sm"><Harness {...props} /></div></Story>
 <Story name="Loading" asChild><Harness initialRooms={[]} loading /></Story>
+
+<Story
+  name="Search results"
+  asChild
+  play={async ({ canvasElement }) => {
+    await userEvent.type(within(canvasElement).getByRole('textbox'), 'general');
+  }}><Harness {...props} /></Story
+>
+<Story
+  name="No match"
+  asChild
+  play={async ({ canvasElement }) => {
+    await userEvent.type(within(canvasElement).getByRole('textbox'), 'orchard');
+  }}><Harness {...props} /></Story
+>

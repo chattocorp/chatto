@@ -112,17 +112,14 @@
       "restricted_title": "Vous n'êtes pas autorisé à vous joindre à cette salle",
       "search_placeholder": "Chercher des salles...",
       "empty": "Aucune salle sur ce serveur pour l'instant.",
-      "no_results": "Aucune pièce ne correspond à votre filtre.",
       "universal": "Universel",
       "leaving": "Partir",
       "joining": "Joindre",
       "join": "Joindre",
       "restricted": "Restreint",
-      "join_all": "Joignez-vous à tous",
       "already_in_group": "Déjà dans chaque pièce de {group}",
       "joined_group_one": "S'est joint à 1 salle dans {group}",
       "joined_group_many": "Salles {count} rejointes dans {group}",
-      "join_group_failed": "Impossible de joindre le groupe",
       "left": "Vous avez quitté #{room}",
       "left_generic": "Vous avez quitté le salon",
       "leave_confirm": "Êtes-vous certain de vouloir quitter #{room} ?",
@@ -140,9 +137,42 @@
       "everyone": "Tout le monde",
       "join_room": "Rejoindre {room}",
       "joined_leave": "Membre de la salle : quitter {room}",
-      "join_all_in_group": "Rejoindre toutes les salles de {group}",
       "group_empty": "Ce groupe ne contient pas encore de salles.",
-      "group_no_match_named": "Aucune salle ne correspond. « Nouvelle salle » utilisera le nom « {name} »."
+      "results": "Résultats",
+      "results_count": {
+        "one": "{count} salle trouvée",
+        "many": "{count} salles trouvées",
+        "other": "{count} salles trouvées"
+      },
+      "no_match": "Aucune salle ne correspond à « {query} ».",
+      "no_match_joined": "Aucune de vos salles ne correspond à « {query} ».",
+      "no_match_not_joined": "Aucune salle à rejoindre ne correspond à « {query} ».",
+      "search_all": "Rechercher dans toutes les salles",
+      "clear_search": "Effacer la recherche",
+      "nothing_suitable": "Rien ne vous convient ?",
+      "new_room_named": "Nouvelle salle « {name} »",
+      "join_all_count": {
+        "one": "Rejoindre les {count}",
+        "many": "Rejoindre les {count}",
+        "other": "Rejoindre les {count}"
+      },
+      "join_all_in_group_count": {
+        "one": "Rejoindre {count} salle de {group}",
+        "many": "Rejoindre les {count} salles de {group}",
+        "other": "Rejoindre les {count} salles de {group}"
+      },
+      "join_all_title_count": {
+        "one": "Rejoindre {count} salle ?",
+        "many": "Rejoindre {count} salles ?",
+        "other": "Rejoindre {count} salles ?"
+      },
+      "join_all_action_count": {
+        "one": "Rejoindre {count} salle",
+        "many": "Rejoindre {count} salles",
+        "other": "Rejoindre {count} salles"
+      },
+      "join_all_body": "Vous rejoindrez toutes les salles de {group} que vous pouvez rejoindre. Elles apparaîtront dans la barre latérale. Vous devrez quitter chaque salle séparément.",
+      "join_group_partial": "Impossible de rejoindre toutes les salles de {group}. Vérifiez celles que vous avez rejointes."
     },
     "server": {
       "remove_title": "Retirer le serveur",

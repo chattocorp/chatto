@@ -364,3 +364,7 @@
 @utility cap-centered {
   text-box: trim-both cap alphabetic;
 }
+
+@utility search-match {
+  @apply bg-transparent text-inherit underline decoration-action decoration-2 underline-offset-2;
+}

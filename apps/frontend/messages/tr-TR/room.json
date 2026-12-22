@@ -111,17 +111,14 @@
       "restricted_title": "Bu odaya katılma izniniz yok",
       "search_placeholder": "Odaları arayın...",
       "empty": "Bu sunucuda henüz oda yok.",
-      "no_results": "Filtrenizle eşleşen oda yok.",
       "universal": "Evrensel",
       "leaving": "Ayrılıyorum",
       "joining": "Katılıyor",
       "join": "Katıl",
       "restricted": "Kısıtlı",
-      "join_all": "Herkese katıl",
       "already_in_group": "Zaten {group}'deki her odada",
       "joined_group_one": "{group} tarihinde 1 odaya katıldı",
       "joined_group_many": "{group} konumunda {count} odaya katıldı",
-      "join_group_failed": "Gruba katılma başarısız oldu",
       "left": "#{room} odasından ayrıldınız",
       "left_generic": "Odadan ayrıldınız",
       "leave_confirm": "#{room}'den ayrılmak istediğinizden emin misiniz?",
@@ -139,9 +136,37 @@
       "everyone": "Herkes",
       "join_room": "{room} odasına katılın",
       "joined_leave": "Katıldınız: {room} odasından ayrılın",
-      "join_all_in_group": "{group} grubundaki tüm odalara katılın",
       "group_empty": "Bu grupta henüz oda yok.",
-      "group_no_match_named": "Eşleşen oda yok. “Yeni oda” seçeneği “{name}” adını kullanır."
+      "results": "Sonuçlar",
+      "results_count": {
+        "one": "{count} oda bulundu",
+        "other": "{count} oda bulundu"
+      },
+      "no_match": "“{query}” ile eşleşen oda yok.",
+      "no_match_joined": "“{query}” ile eşleşen katıldığınız oda yok.",
+      "no_match_not_joined": "“{query}” ile eşleşen katılabileceğiniz oda yok.",
+      "search_all": "Tüm odalarda ara",
+      "clear_search": "Aramayı temizle",
+      "nothing_suitable": "Uygun bir oda bulamadınız mı?",
+      "new_room_named": "Yeni oda “{name}”",
+      "join_all_count": {
+        "one": "{count} odanın tümüne katıl",
+        "other": "{count} odanın tümüne katıl"
+      },
+      "join_all_in_group_count": {
+        "one": "{group} grubundaki {count} odanın tümüne katıl",
+        "other": "{group} grubundaki {count} odanın tümüne katıl"
+      },
+      "join_all_title_count": {
+        "one": "{count} odaya katılmak istiyor musunuz?",
+        "other": "{count} odaya katılmak istiyor musunuz?"
+      },
+      "join_all_action_count": {
+        "one": "{count} odaya katıl",
+        "other": "{count} odaya katıl"
+      },
+      "join_all_body": "{group} grubunda katılabileceğiniz tüm odalara katılacaksınız. Bu odalar kenar çubuğunda görünecek. Her odadan ayrı ayrı ayrılmanız gerekir.",
+      "join_group_partial": "{group} grubundaki tüm odalara katılamadınız. Hangi odalara katıldığınızı kontrol edin."
     },
     "server": {
       "remove_title": "Sunucuyu Kaldır",

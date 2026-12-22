@@ -112,17 +112,14 @@
       "restricted_title": "אין לך הרשאה להצטרף לחדר זה",
       "search_placeholder": "חפש חדרים...",
       "empty": "עדיין אין חדרים בשרת זה.",
-      "no_results": "אין חדרים שתואמים למסנן שלך.",
       "universal": "אוניברסלי",
       "leaving": "עוזב",
       "joining": "מצטרף",
       "join": "הצטרפו",
       "restricted": "מוגבל",
-      "join_all": "הצטרפות לכולם",
       "already_in_group": "כבר בכל חדר ב-{group}",
       "joined_group_one": "הצטרף לחדר אחד ב-{group}",
       "joined_group_many": "הצטרפו לחדרי {count} ב-{group}",
-      "join_group_failed": "נכשל ההצטרפות לקבוצה",
       "left": "עזבת את #{room}",
       "left_generic": "עזבת את החדר",
       "leave_confirm": "האם אתה בטוח שאתה רוצה לעזוב את #{room}?",
@@ -140,9 +137,42 @@
       "everyone": "כולם",
       "join_room": "הצטרף אל {room}",
       "joined_leave": "כבר הצטרפת: עזוב את {room}",
-      "join_all_in_group": "הצטרף לכל החדרים בקבוצה {group}",
       "group_empty": "עדיין אין חדרים בקבוצה זו.",
-      "group_no_match_named": "אין חדרים תואמים. האפשרות ״חדר חדש״ תשתמש בשם ״{name}״."
+      "results": "תוצאות",
+      "results_count": {
+        "one": "נמצא חדר {count}",
+        "two": "נמצאו {count} חדרים",
+        "other": "נמצאו {count} חדרים"
+      },
+      "no_match": "אין חדרים התואמים ל„{query}”.",
+      "no_match_joined": "אין חדרים שהצטרפת אליהם התואמים ל„{query}”.",
+      "no_match_not_joined": "אין חדרים להצטרפות התואמים ל„{query}”.",
+      "search_all": "חפש בכל החדרים",
+      "clear_search": "נקה חיפוש",
+      "nothing_suitable": "לא מצאת משהו מתאים?",
+      "new_room_named": "חדר חדש „{name}”",
+      "join_all_count": {
+        "one": "הצטרף לכל ה־{count}",
+        "two": "הצטרף לכל ה־{count}",
+        "other": "הצטרף לכל ה־{count}"
+      },
+      "join_all_in_group_count": {
+        "one": "הצטרף ל־{count} חדר בקבוצה {group}",
+        "two": "הצטרף לכל {count} החדרים בקבוצה {group}",
+        "other": "הצטרף לכל {count} החדרים בקבוצה {group}"
+      },
+      "join_all_title_count": {
+        "one": "להצטרף ל־{count} חדר?",
+        "two": "להצטרף ל־{count} חדרים?",
+        "other": "להצטרף ל־{count} חדרים?"
+      },
+      "join_all_action_count": {
+        "one": "הצטרף ל־{count} חדר",
+        "two": "הצטרף ל־{count} חדרים",
+        "other": "הצטרף ל־{count} חדרים"
+      },
+      "join_all_body": "תצטרף לכל החדרים הזמינים בקבוצה {group}. הם יופיעו בסרגל הצד. עליך לעזוב כל חדר בנפרד.",
+      "join_group_partial": "לא ניתן להצטרף לכל החדרים בקבוצה {group}. בדוק לאילו חדרים הצטרפת."
     },
     "server": {
       "remove_title": "הסר שרת",

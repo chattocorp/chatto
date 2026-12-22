@@ -112,17 +112,14 @@
       "restricted_title": "Jums nav atļaujas pievienoties šai telpai",
       "search_placeholder": "Meklēt telpas...",
       "empty": "Šajā serverī vēl nav nevienas telpas.",
-      "no_results": "Neviena telpa neatbilst jūsu filtram.",
       "universal": "Universāls",
       "leaving": "Aizbraukšana",
       "joining": "Pievienošanās",
       "join": "Pievienojieties",
       "restricted": "Ierobežots",
-      "join_all": "Pievienojieties visiem",
       "already_in_group": "Jau katrā telpā {group}",
       "joined_group_one": "Pievienojās 1 telpai {group}",
       "joined_group_many": "Pievienojās {count} telpām {group}",
-      "join_group_failed": "Neizdevās pievienoties grupai",
       "left": "Jūs pametāt istabu #{room}",
       "left_generic": "Jūs pametāt istabu",
       "leave_confirm": "Vai tiešām vēlaties atstāt #{room}?",
@@ -140,9 +137,42 @@
       "everyone": "Visi",
       "join_room": "Pievienojieties telpai {room}",
       "joined_leave": "Jūs jau piedalāties: atstājiet telpu {room}",
-      "join_all_in_group": "Pievienojieties visām grupas {group} telpām",
       "group_empty": "Šajā grupā vēl nav nevienas telpas.",
-      "group_no_match_named": "Nav atbilstošu telpu. Izvēloties “Jauna telpa”, tiks izmantots nosaukums “{name}”."
+      "results": "Rezultāti",
+      "results_count": {
+        "zero": "Atrastas {count} telpas",
+        "one": "Atrasta {count} telpa",
+        "other": "Atrastas {count} telpas"
+      },
+      "no_match": "Nav telpu, kas atbilst “{query}”.",
+      "no_match_joined": "Neviena jūsu telpa neatbilst “{query}”.",
+      "no_match_not_joined": "Nav telpu, kurām pievienoties un kas atbilst “{query}”.",
+      "search_all": "Meklēt visās telpās",
+      "clear_search": "Notīrīt meklēšanu",
+      "nothing_suitable": "Nekas nav piemērots?",
+      "new_room_named": "Jauna telpa “{name}”",
+      "join_all_count": {
+        "zero": "Pievienoties visām {count} telpām",
+        "one": "Pievienoties {count} telpai",
+        "other": "Pievienoties visām {count} telpām"
+      },
+      "join_all_in_group_count": {
+        "zero": "Pievienoties visām {count} telpām grupā {group}",
+        "one": "Pievienoties {count} telpai grupā {group}",
+        "other": "Pievienoties visām {count} telpām grupā {group}"
+      },
+      "join_all_title_count": {
+        "zero": "Pievienoties {count} telpām?",
+        "one": "Pievienoties {count} telpai?",
+        "other": "Pievienoties {count} telpām?"
+      },
+      "join_all_action_count": {
+        "zero": "Pievienoties {count} telpām",
+        "one": "Pievienoties {count} telpai",
+        "other": "Pievienoties {count} telpām"
+      },
+      "join_all_body": "Jūs pievienosieties visām grupas {group} telpām, kurām varat pievienoties. Tās parādīsies sānjoslā. Katra telpa jāatstāj atsevišķi.",
+      "join_group_partial": "Neizdevās pievienoties visām grupas {group} telpām. Pārbaudiet, kurām telpām pievienojāties."
     },
     "server": {
       "remove_title": "Noņemt serveri",

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import type { RoomCommandAPI } from '@chatto/client/api/rooms';
 import type { RoomsListItem } from './navigation';
-import { RoomDirectoryStore, type RoomDirectoryNavigation } from './roomDirectory';
+import { DirectoryVisits, RoomDirectoryStore, type RoomDirectoryNavigation } from './roomDirectory';
 
 function room(id: string, member = false): RoomsListItem {
   return {
@@ -224,4 +224,17 @@ describe('RoomDirectoryStore', () => {
     });
     expect(api.listRoomMembers).toHaveBeenCalledWith('R1', '', 5, 0);
   });
+});
+
+it('stores at most 20 visits in memory and discards them at a privacy boundary', () => {
+  const visits = new DirectoryVisits();
+  const entry = { text: 'cafe', filter: 'joined' as const, top: 136, roomId: 'a' };
+  const first = visits.save(entry);
+  expect(first).not.toContain(entry.text);
+  for (let i = 0; i < 19; i++) visits.save(entry);
+  expect(visits.get(first)).toEqual(entry);
+  const last = visits.save(entry);
+  expect(visits.get(first)).toBeUndefined();
+  visits.clear();
+  expect(visits.get(last)).toBeUndefined();
 });

@@ -111,17 +111,14 @@
       "restricted_title": "你没有权限加入此聊天室",
       "search_placeholder": "搜索聊天室...",
       "empty": "此服务器中还没有聊天室。",
-      "no_results": "没有符合筛选条件的聊天室。",
       "universal": "全员",
       "leaving": "正在退出",
       "joining": "正在加入",
       "join": "加入",
       "restricted": "受限",
-      "join_all": "全部加入",
       "already_in_group": "已加入 {group} 中的所有聊天室",
       "joined_group_one": "已加入 {group} 中的 1 个聊天室",
       "joined_group_many": "已加入 {group} 中的 {count} 个聊天室",
-      "join_group_failed": "加入分组失败",
       "left": "已退出 #{room}",
       "left_generic": "已退出聊天室",
       "leave_confirm": "确定要退出 #{room} 吗？",
@@ -139,9 +136,32 @@
       "everyone": "所有人",
       "join_room": "加入 {room}",
       "joined_leave": "已加入：退出 {room}",
-      "join_all_in_group": "加入 {group} 中的所有聊天室",
       "group_empty": "此群组中还没有聊天室。",
-      "group_no_match_named": "没有匹配的聊天室。“新建聊天室”将使用“{name}”作为名称。"
+      "results": "搜索结果",
+      "results_count": {
+        "other": "找到 {count} 个房间"
+      },
+      "no_match": "没有与“{query}”匹配的房间。",
+      "no_match_joined": "已加入的房间中没有与“{query}”匹配的房间。",
+      "no_match_not_joined": "可加入的房间中没有与“{query}”匹配的房间。",
+      "search_all": "搜索所有房间",
+      "clear_search": "清除搜索",
+      "nothing_suitable": "没有合适的房间？",
+      "new_room_named": "新建房间“{name}”",
+      "join_all_count": {
+        "other": "加入全部 {count} 个"
+      },
+      "join_all_in_group_count": {
+        "other": "加入 {group} 中的全部 {count} 个房间"
+      },
+      "join_all_title_count": {
+        "other": "加入 {count} 个房间？"
+      },
+      "join_all_action_count": {
+        "other": "加入 {count} 个房间"
+      },
+      "join_all_body": "你将加入 {group} 中所有可加入的房间。它们都会显示在侧边栏中。退出时需要逐个退出。",
+      "join_group_partial": "未能加入 {group} 中的所有房间。请检查已加入的房间。"
     },
     "server": {
       "remove_title": "移除服务器",

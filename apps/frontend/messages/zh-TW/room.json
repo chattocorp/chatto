@@ -111,17 +111,14 @@
       "restricted_title": "你沒有加入此聊天室的權限",
       "search_placeholder": "搜尋聊天室...",
       "empty": "此伺服器尚無聊天室。",
-      "no_results": "沒有符合篩選條件的聊天室。",
       "universal": "全員",
       "leaving": "正在離開",
       "joining": "正在加入",
       "join": "加入",
       "restricted": "受限",
-      "join_all": "全部加入",
       "already_in_group": "你已加入 {group} 中的所有聊天室",
       "joined_group_one": "已加入 {group} 中的 1 個聊天室",
       "joined_group_many": "已加入 {group} 中的 {count} 個聊天室",
-      "join_group_failed": "無法加入群組",
       "left": "已離開 #{room}",
       "left_generic": "已離開聊天室",
       "leave_confirm": "確定要離開 #{room} 嗎？",
@@ -139,9 +136,32 @@
       "everyone": "所有人",
       "join_room": "加入 {room}",
       "joined_leave": "已加入：離開 {room}",
-      "join_all_in_group": "加入 {group} 中的所有聊天室",
       "group_empty": "此群組中尚無聊天室。",
-      "group_no_match_named": "沒有符合的聊天室。「新增聊天室」會使用「{name}」作為名稱。"
+      "results": "搜尋結果",
+      "results_count": {
+        "other": "找到 {count} 個聊天室"
+      },
+      "no_match": "找不到符合「{query}」的聊天室。",
+      "no_match_joined": "已加入的聊天室中沒有符合「{query}」的聊天室。",
+      "no_match_not_joined": "可加入的聊天室中沒有符合「{query}」的聊天室。",
+      "search_all": "搜尋所有聊天室",
+      "clear_search": "清除搜尋",
+      "nothing_suitable": "沒有合適的聊天室嗎？",
+      "new_room_named": "新增聊天室「{name}」",
+      "join_all_count": {
+        "other": "加入全部 {count} 個"
+      },
+      "join_all_in_group_count": {
+        "other": "加入 {group} 中的全部 {count} 個聊天室"
+      },
+      "join_all_title_count": {
+        "other": "要加入 {count} 個聊天室嗎？"
+      },
+      "join_all_action_count": {
+        "other": "加入 {count} 個聊天室"
+      },
+      "join_all_body": "你將加入 {group} 中所有可加入的聊天室。它們都會顯示在側邊欄。離開時需要逐一離開。",
+      "join_group_partial": "無法加入 {group} 中的所有聊天室。請確認已加入哪些聊天室。"
     },
     "server": {
       "remove_title": "移除伺服器",
