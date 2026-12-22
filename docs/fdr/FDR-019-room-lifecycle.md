@@ -322,8 +322,12 @@ API. A room-level deny of `room.manage` stops a manager from managing that
 room, but does not hide it. The layout responses for the group still contain
 the room, and group authority still permits its reorder or move (FDR-017).
 The role and user permission matrices list private rooms for viewers who can
-open them (FDR-001). The room directory stays filtered by visibility for all
-viewers.
+open them (FDR-001). `role.manage` also permits reading the name, description
+and settings of each channel room by its ID, also of private rooms, archived
+rooms and conversations. It does not permit reading the member list or
+messages of a private room. `user.manage-permissions` alone gives only the
+room names and IDs in the user matrix. The room directory stays filtered by
+visibility for all viewers.
 **Why:** Private means that people cannot join the room on their own. It does
 not mean that the room is secret from the people who operate the server.
 Managers must be able to arrange, archive and repair each room in their area.
@@ -331,11 +335,13 @@ Permission editors must see each scope where a decision can apply.
 **Rejected alternatives:** A filter for each room in the layout responses
 gives a manager an incomplete order and hides rooms that block the deletion
 of the group.
-**Tradeoff:** The name and description of a private room are visible to
-managers and, in part, to permission editors. Do not put secrets in them.
+**Tradeoff:** Managers and holders of `role.manage` can read the name and
+description of a private room. Holders of `user.manage-permissions` can read
+the name. Do not put secrets in them.
 Management authority alone does not permit reading messages, but a manager
 with `room.manage` on the room can add any person as a member, also
-themselves. The Layout tab does not yet show all private rooms to a manager
+themselves, if the room is not archived and the person has no active room
+suspension. The Layout tab does not yet show all private rooms to a manager
 of only one group ([#4110](https://github.com/chattocorp/chatto/issues/4110)).
 
 ## Permissions

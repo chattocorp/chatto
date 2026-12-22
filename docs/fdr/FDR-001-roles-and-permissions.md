@@ -31,7 +31,8 @@ The matrices list each channel in a room group that is not archived, also
 private rooms that the viewer is not a member of. The role matrix requires
 `role.manage`. The user matrix for a human account requires
 `user.manage-permissions`. This is intended: private limits who can join, not
-who can edit permissions ([FDR-019](FDR-019-room-lifecycle.md), Decision 20).
+who can edit permissions. [FDR-019](FDR-019-room-lifecycle.md), Decision 20,
+states which room data each permission can read outside the matrices.
 Conversations have no group and no column. A bot's matrix is different: it
 lists only channels that the editor and the bot's owner can see
 ([FDR-038](FDR-038-bot-accounts.md)).

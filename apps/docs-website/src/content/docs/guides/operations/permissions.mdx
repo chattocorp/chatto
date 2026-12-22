@@ -106,14 +106,21 @@ that the room is secret from managers and permission editors:
 
 - `room.manage` in a room group or on the server includes the private and
   archived rooms there. Managers can read their names, descriptions, settings,
-  and member lists, and can add members, including themselves.
+  and member lists. They can add members, including themselves, to rooms that
+  are not archived. A room suspension blocks this for the suspended person.
 - People with `role.manage` see the names of private rooms in the permissions
-  of a role. People with `user.manage-permissions` see them in the permissions
-  of a user. Archived rooms and conversations do not show there.
+  of a role. They can also read the description and settings of each channel
+  room through the management API, also of archived rooms and conversations if
+  they know the room ID. `role.manage` does not permit reading the member list
+  or messages of a private room.
+- People with `user.manage-permissions` see the names of private rooms in the
+  permissions of a user. This permission alone gives no other room data.
+- Archived rooms and conversations do not show in the permissions of a role or
+  user.
 - A deny of `room.manage` for one room stops a manager from managing that
-  room. It does not hide the room. A manager of the group can still get its
-  name and settings from the management API, change its position, and move it
-  to another group that they manage.
+  room. It does not hide the room. The group layout responses of the
+  management API still contain its name and settings. A manager of the group
+  can still change its position and move it to another group that they manage.
 
 Do not put confidential information in the name or description of a room.
 
@@ -211,8 +218,10 @@ room from them (see [Check room access](#check-room-access)).
 The **Layout** tab does not yet show them private rooms that they are not a
 member of or invited to
 ([#4110](https://github.com/chattocorp/chatto/issues/4110)). A person with a
-server-wide `room.manage` sees all rooms there. When a room moves, the permissions of the new group apply. Chatto does
-not list who gains or loses access, so check the new group first.
+server-wide `room.manage` sees all rooms there.
+
+When a room moves, the permissions of the new group apply. Chatto does not list
+who gains or loses access, so check the new group first.
 
 ## Where to configure permissions
 
