@@ -34,7 +34,7 @@ sign_bundle() {
   printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$work/upload.jks"
   # A PKCS12 keystore has one password for the store and its keys.
   jarsigner -keystore "$work/upload.jks" -storepass:env ANDROID_UPLOAD_KEYSTORE_PASSWORD \
-    "$bundle" "$ANDROID_UPLOAD_KEY_ALIAS" > /dev/null
+    "$bundle" "$ANDROID_UPLOAD_KEY_ALIAS"
 }
 
 # Send a request and print the response. Print an error response to stderr:
@@ -66,11 +66,11 @@ authorize() {
     subjectToken: .value
   }' "$work/oidc.json" |
     request -H 'Content-Type: application/json' --data @- 'https://sts.googleapis.com/v1/token' |
-    jq -er '"Authorization: Bearer " + .access_token' > "$work/federated"
+    jq -r '"Authorization: Bearer " + (.access_token // error("no access token"))' > "$work/federated"
   request -H "@$work/federated" -H 'Content-Type: application/json' \
     --data '{"scope": ["https://www.googleapis.com/auth/androidpublisher"], "lifetime": "900s"}' \
     "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$PLAY_SERVICE_ACCOUNT:generateAccessToken" |
-    jq -er '"Authorization: Bearer " + .accessToken' > "$work/auth"
+    jq -r '"Authorization: Bearer " + (.accessToken // error("no access token"))' > "$work/auth"
 }
 
 play() { request -H "@$work/auth" "$@"; }
@@ -78,6 +78,12 @@ play() { request -H "@$work/auth" "$@"; }
 upload_bundle() {
   require PLAY_WORKLOAD_IDENTITY_PROVIDER PLAY_SERVICE_ACCOUNT ANDROID_VERSION_NAME \
     ANDROID_VERSION_CODE ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  # The code comes from the job that runs build tools. Bash arithmetic can run
+  # commands from a value that is not a number.
+  if [[ ! "$ANDROID_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]; then
+    echo '::error::ANDROID_VERSION_CODE must be a positive number.'
+    exit 1
+  fi
   authorize
   local edit highest release
   # Google rejects a POST without a body length.

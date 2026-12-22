@@ -60,9 +60,10 @@ jobs:
             echo '::error::Expected a release or prerelease version.'
             exit 1
           fi
-          # Play requires a larger version code for each upload. A retry gets
-          # a new code. The upload step rejects a code that is not above the
-          # codes in Play, such as from a retry of an older run.
+          # Play requires a larger version code for each upload. A full
+          # re-run gets a new code. A re-run of only the publish job keeps the
+          # bundle and its code. The upload step rejects a code that is not
+          # above the codes in Play.
           version_code="$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
           if (( GITHUB_RUN_ATTEMPT > 99 || version_code > 2100000000 )); then
             echo '::error::The version code scheme needs a new range, or start a new run.'
@@ -94,7 +95,8 @@ jobs:
           name: android-bundle
           path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 1
+          # An environment approval or a re-run can come up to 30 days later.
+          retention-days: 30
 
   # This job runs only the publish script. Google accepts its OIDC token only
   # for this workflow file and the `mobile-play` environment.

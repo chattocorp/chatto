@@ -285,11 +285,11 @@ or plugins, and calls the Google APIs with `curl`.
 
 The version name is the full version from `apps/frontend/package.json`,
 including a prerelease suffix. The version code is
-`workflow run number × 100 + run attempt`, so each retry gets a larger code.
-The upload fails if Google Play already has the same or a larger code, for
-example after a retry of an older run. Start a new run instead. The workflow
-also fails after 99 attempts of one run. Codes from a manual upload must stay
-below the automated range.
+`workflow run number × 100 + run attempt`. "Re-run all jobs" builds a bundle
+with a larger code. "Re-run failed jobs" after a failed upload uses the same
+bundle and code again. The upload fails if Google Play already has the same or a
+larger code. Start a new run instead. The workflow also fails after 99 attempts
+of one run. Codes from a manual upload must stay below the automated range.
 
 The upload does not cancel changes that Google is reviewing. If a review is in
 progress, the upload fails; start a new run after the review. When no review is
