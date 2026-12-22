@@ -130,6 +130,8 @@ type AssetsConfig struct {
 
 // CoreConfig contains settings for the Chatto core service.
 type CoreConfig struct {
+	// DeletionGraceDays delays physical erasure only. Zero erases immediately.
+	DeletionGraceDays int `toml:"deletion_grace_days,commented" env:"CHATTO_CORE_DELETION_GRACE_DAYS" comment:"Days to retain keys for deleted accounts and closed cases, obsolete message versions and removed attachments (0-30, default 0)."`
 	// JobConcurrency bounds the worker pool of each webhook, cleanup, and
 	// key-deletion job type on each Chatto replica. Each type has its own
 	// pool; alerts and media have their own pool sizes.

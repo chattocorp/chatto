@@ -358,6 +358,7 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 		body = nil
 	}
 	if body != nil {
+		message.ContentVersion = body.ContentVersion
 		message.Body = &body.Body
 		message.Attachments = h.attachments(payload.GetRoomId(), body.MessageEventID, body.Attachments, body.AttachmentDescriptions)
 		message.LinkPreview = h.linkPreview(body.LinkPreview)

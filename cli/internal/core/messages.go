@@ -44,7 +44,12 @@ type editMessageOptions struct {
 	now             func() time.Time
 }
 
+func withCaseDecision(d *caseDecision) DeleteMessageOption {
+	return func(o *deleteMessageOptions) { o.decision = d }
+}
+
 type deleteMessageOptions struct {
+	decision        *caseDecision
 	commitAuthorize func(context.Context) error
 }
 
@@ -1141,7 +1146,7 @@ func (c *ChattoCore) DeleteMessage(ctx context.Context, actorID string, kind Roo
 	if options.commitAuthorize != nil {
 		authorize = options.commitAuthorize
 	}
-	body, published, err := c.publishMessageRetract(ctx, actorID, kind, agg, roomID, eventID, authorize)
+	body, published, err := c.publishMessageRetract(ctx, actorID, kind, agg, roomID, eventID, authorize, options.decision)
 	if err != nil {
 		return err
 	}
@@ -1178,7 +1183,7 @@ func (c *ChattoCore) DeleteMessage(ctx context.Context, actorID string, kind Roo
 					"error", err)
 				continue
 			}
-			if !deleted {
+			if !deleted || c.config.DeletionGraceDays > 0 {
 				continue
 			}
 			if err := c.DeleteAttachmentFromStorage(ctx, att); err != nil {
@@ -1339,6 +1344,7 @@ func (c *ChattoCore) publishMessageRetract(
 	agg evtstream.Aggregate,
 	roomID, eventID string,
 	authorize func(context.Context) error,
+	decision *caseDecision,
 ) (*evtv1.MessageBody, bool, error) {
 	event := newEvent(actorID, &evtv1.Event{
 		Event: &evtv1.Event_MessageRetracted{
@@ -1376,6 +1382,11 @@ func (c *ChattoCore) publishMessageRetract(
 			if err != nil {
 				return retraction{}, err
 			}
+			// Check inside the room OCC attempt, including every retry.
+			if decision != nil && (decision.deletionBodyID == "" || decision.deletionBodyID != body.GetBodyEventId()) {
+				return retraction{}, stopRetry(ErrInvalidArgument)
+			}
+			event.GetMessageRetracted().Erasure = c.bodyErasure(body)
 		}
 
 		entries := []evtstream.BatchEntry{{
@@ -1383,7 +1394,7 @@ func (c *ChattoCore) publishMessageRetract(
 			Event:   event,
 			Expect:  events.ExpectFilterSeq(roomFilter, roomSeq),
 		}}
-		seqs, err := c.EventPublisher.AppendBatch(ctx, entries)
+		seqs, err := decision.commit(ctx, c.EventPublisher, entries)
 		if err != nil {
 			return retraction{}, fmt.Errorf("publish MessageRetractedEvent: %w", err)
 		}
@@ -1497,6 +1508,7 @@ func (c *ChattoCore) publishMessageEditWithAuthorization(
 			Id: editEventID,
 			Event: &evtv1.Event_MessageEdited{
 				MessageEdited: &evtv1.MessageEditedEvent{
+					Erasure: c.bodyErasure(current),
 					RoomId:  roomID,
 					EventId: eventID,
 				},
@@ -1899,7 +1911,7 @@ func (c *ChattoCore) DeleteAttachmentFromMessage(ctx context.Context, actorID st
 				"attachment_id", attachmentID,
 				"event_id", eventID,
 				"error", err)
-		} else if deleted {
+		} else if deleted && c.config.DeletionGraceDays == 0 {
 			if delErr := c.DeleteAttachmentFromStorage(ctx, removed); delErr != nil {
 				c.logger.Warn("Failed to delete attachment file after removing from message",
 					"attachment_id", attachmentID,

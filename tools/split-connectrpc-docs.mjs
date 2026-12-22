@@ -85,6 +85,12 @@ const categories = [
         description: 'Bot account lifecycle and API-key management RPCs.'
       },
       {
+        name: 'ModerationService',
+        slug: 'moderation',
+        title: 'Moderation',
+        description: 'Report messages and review private moderation cases.'
+      },
+      {
         name: 'MessageService',
         slug: 'messages',
         title: 'Messages',

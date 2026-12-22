@@ -576,7 +576,7 @@
         "warning_text": "See toiming on püsiv ja seda ei saa tagasi võtta.",
         "intro": "See kustutab teie konto jäädavalt ja:",
         "remove_from_rooms": "Eemaldab teid kõigist tubadest",
-        "delete_messages": "Kustutage kõik oma sõnumid (sisu ei saa taastada)",
+        "delete_messages": "Kustuta sinu sõnumid",
         "delete_profile": "Kustutage oma profiil, avatar ja seotud andmed",
         "confirm_label": "Kinnitamiseks tippige DELETE",
         "confirm_placeholder": "DELETE",

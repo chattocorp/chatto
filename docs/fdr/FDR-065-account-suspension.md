@@ -1,7 +1,7 @@
 # FDR-065: Account Suspension
 
 **Status:** Proposed
-**Last reviewed:** 2026-12-02
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -39,9 +39,9 @@ An operator can suspend an account: a deactivation with an end time. It is a ser
 
 - The comparison of the end time with the current time is the authority, on each replica and after each restart. No in-process timer is needed.
 - At the end time, a scheduled job appends a durable "suspension ended" fact. It updates the deactivation flag on public profiles and the DM notices for other members. A repeated job has no effect.
-- The JOBS queue needs an optional "not before" time for this: an additive change to the job facts in `pkg/jobs`. Delayed crypto-shredding (FDR-066), report evidence retention (FDR-068), and delayed message erasure (FDR-069) need the same change.
+- The JOBS queue already supports an earliest start time for jobs with unlimited retries (FDR-056). Account and message erasure use this option (FDR-066 and FDR-069).
 
-**Recommendation:** Read-time comparison as the authority, and a scheduled job for the "ended" fact. Add "not before" to `pkg/jobs`.
+**Recommendation:** Use the read-time comparison as the authority and schedule a job for the end fact.
 
 ### 4. Reason and note
 

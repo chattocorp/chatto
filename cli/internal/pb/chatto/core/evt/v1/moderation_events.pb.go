@@ -74,6 +74,116 @@ func (RoomMemberRemovalKind) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{0}
 }
 
+type ReportAction int32
+
+const (
+	ReportAction_REPORT_ACTION_UNSPECIFIED        ReportAction = 0
+	ReportAction_REPORT_ACTION_DISMISS            ReportAction = 1
+	ReportAction_REPORT_ACTION_DELETE_MESSAGE     ReportAction = 2
+	ReportAction_REPORT_ACTION_REMOVE_FROM_ROOM   ReportAction = 3
+	ReportAction_REPORT_ACTION_DEACTIVATE_ACCOUNT ReportAction = 4
+)
+
+// Enum value maps for ReportAction.
+var (
+	ReportAction_name = map[int32]string{
+		0: "REPORT_ACTION_UNSPECIFIED",
+		1: "REPORT_ACTION_DISMISS",
+		2: "REPORT_ACTION_DELETE_MESSAGE",
+		3: "REPORT_ACTION_REMOVE_FROM_ROOM",
+		4: "REPORT_ACTION_DEACTIVATE_ACCOUNT",
+	}
+	ReportAction_value = map[string]int32{
+		"REPORT_ACTION_UNSPECIFIED":        0,
+		"REPORT_ACTION_DISMISS":            1,
+		"REPORT_ACTION_DELETE_MESSAGE":     2,
+		"REPORT_ACTION_REMOVE_FROM_ROOM":   3,
+		"REPORT_ACTION_DEACTIVATE_ACCOUNT": 4,
+	}
+)
+
+func (x ReportAction) Enum() *ReportAction {
+	p := new(ReportAction)
+	*p = x
+	return p
+}
+
+func (x ReportAction) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReportAction) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_core_evt_v1_moderation_events_proto_enumTypes[1].Descriptor()
+}
+
+func (ReportAction) Type() protoreflect.EnumType {
+	return &file_chatto_core_evt_v1_moderation_events_proto_enumTypes[1]
+}
+
+func (x ReportAction) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReportAction.Descriptor instead.
+func (ReportAction) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{1}
+}
+
+type ReportCategory int32
+
+const (
+	ReportCategory_REPORT_CATEGORY_UNSPECIFIED ReportCategory = 0
+	ReportCategory_REPORT_CATEGORY_SPAM        ReportCategory = 1
+	ReportCategory_REPORT_CATEGORY_HARASSMENT  ReportCategory = 2
+	ReportCategory_REPORT_CATEGORY_ILLEGAL     ReportCategory = 3
+	ReportCategory_REPORT_CATEGORY_OTHER       ReportCategory = 4
+)
+
+// Enum value maps for ReportCategory.
+var (
+	ReportCategory_name = map[int32]string{
+		0: "REPORT_CATEGORY_UNSPECIFIED",
+		1: "REPORT_CATEGORY_SPAM",
+		2: "REPORT_CATEGORY_HARASSMENT",
+		3: "REPORT_CATEGORY_ILLEGAL",
+		4: "REPORT_CATEGORY_OTHER",
+	}
+	ReportCategory_value = map[string]int32{
+		"REPORT_CATEGORY_UNSPECIFIED": 0,
+		"REPORT_CATEGORY_SPAM":        1,
+		"REPORT_CATEGORY_HARASSMENT":  2,
+		"REPORT_CATEGORY_ILLEGAL":     3,
+		"REPORT_CATEGORY_OTHER":       4,
+	}
+)
+
+func (x ReportCategory) Enum() *ReportCategory {
+	p := new(ReportCategory)
+	*p = x
+	return p
+}
+
+func (x ReportCategory) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReportCategory) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_core_evt_v1_moderation_events_proto_enumTypes[2].Descriptor()
+}
+
+func (ReportCategory) Type() protoreflect.EnumType {
+	return &file_chatto_core_evt_v1_moderation_events_proto_enumTypes[2]
+}
+
+func (x ReportCategory) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReportCategory.Descriptor instead.
+func (ReportCategory) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{2}
+}
+
 // RoomMemberBannedEvent records a moderator banning a user from a channel room.
 // The Event envelope actor_id is the moderator. The payload user_id is the
 // target. Absence of expires_at means the ban is indefinite.
@@ -333,11 +443,410 @@ func (x *RoomMemberRemovedEvent) GetKind() RoomMemberRemovalKind {
 	return RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED
 }
 
+// Server-private case. The first submission ID identifies the case and
+// its only decision. Replay rejects missing or unknown transitions.
+type ModerationCaseChangedEvent struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	CaseId string                 `protobuf:"bytes,1,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
+	// Types that are valid to be assigned to Change:
+	//
+	//	*ModerationCaseChangedEvent_Submitted
+	//	*ModerationCaseChangedEvent_Closed
+	Change        isModerationCaseChangedEvent_Change `protobuf_oneof:"change"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModerationCaseChangedEvent) Reset() {
+	*x = ModerationCaseChangedEvent{}
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModerationCaseChangedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModerationCaseChangedEvent) ProtoMessage() {}
+
+func (x *ModerationCaseChangedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModerationCaseChangedEvent.ProtoReflect.Descriptor instead.
+func (*ModerationCaseChangedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ModerationCaseChangedEvent) GetCaseId() string {
+	if x != nil {
+		return x.CaseId
+	}
+	return ""
+}
+
+func (x *ModerationCaseChangedEvent) GetChange() isModerationCaseChangedEvent_Change {
+	if x != nil {
+		return x.Change
+	}
+	return nil
+}
+
+func (x *ModerationCaseChangedEvent) GetSubmitted() *ReportSubmitted {
+	if x != nil {
+		if x, ok := x.Change.(*ModerationCaseChangedEvent_Submitted); ok {
+			return x.Submitted
+		}
+	}
+	return nil
+}
+
+func (x *ModerationCaseChangedEvent) GetClosed() *ReportClosed {
+	if x != nil {
+		if x, ok := x.Change.(*ModerationCaseChangedEvent_Closed); ok {
+			return x.Closed
+		}
+	}
+	return nil
+}
+
+type isModerationCaseChangedEvent_Change interface {
+	isModerationCaseChangedEvent_Change()
+}
+
+type ModerationCaseChangedEvent_Submitted struct {
+	Submitted *ReportSubmitted `protobuf:"bytes,30,opt,name=submitted,proto3,oneof"`
+}
+
+type ModerationCaseChangedEvent_Closed struct {
+	Closed *ReportClosed `protobuf:"bytes,31,opt,name=closed,proto3,oneof"`
+}
+
+func (*ModerationCaseChangedEvent_Submitted) isModerationCaseChangedEvent_Change() {}
+
+func (*ModerationCaseChangedEvent_Closed) isModerationCaseChangedEvent_Change() {}
+
+// Only the first submission wraps the key for private reports. This key
+// cannot decrypt a message or an attachment.
+type ReportSubmitted struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	MessageId  string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	AuthorId   string                 `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	ContentKey *WrappedContentKey     `protobuf:"bytes,3,opt,name=content_key,json=contentKey,proto3" json:"content_key,omitempty"`
+	// Encrypted PrivateReport bound to the submission ID.
+	Report        *EncryptedData `protobuf:"bytes,4,opt,name=report,proto3" json:"report,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportSubmitted) Reset() {
+	*x = ReportSubmitted{}
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportSubmitted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportSubmitted) ProtoMessage() {}
+
+func (x *ReportSubmitted) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportSubmitted.ProtoReflect.Descriptor instead.
+func (*ReportSubmitted) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ReportSubmitted) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *ReportSubmitted) GetAuthorId() string {
+	if x != nil {
+		return x.AuthorId
+	}
+	return ""
+}
+
+func (x *ReportSubmitted) GetContentKey() *WrappedContentKey {
+	if x != nil {
+		return x.ContentKey
+	}
+	return nil
+}
+
+func (x *ReportSubmitted) GetReport() *EncryptedData {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+// Audit outcome, committed atomically with the action. The case ID is
+// the decision ID. Erase the private report key after commit.
+type ReportClosed struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Action ReportAction           `protobuf:"varint,1,opt,name=action,proto3,enum=chatto.core.evt.v1.ReportAction" json:"action,omitempty"`
+	Reason *EncryptedUserString   `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Domain event committed with the decision. Empty only for dismissal.
+	ActionEventId string `protobuf:"bytes,3,opt,name=action_event_id,json=actionEventId,proto3" json:"action_event_id,omitempty"`
+	// Wrapping key to destroy after the decision commits.
+	WrappingKeyRef string `protobuf:"bytes,4,opt,name=wrapping_key_ref,json=wrappingKeyRef,proto3" json:"wrapping_key_ref,omitempty"`
+	// Earliest key destruction time, fixed at closure. Absent means immediate.
+	EraseAt       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=erase_at,json=eraseAt,proto3" json:"erase_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportClosed) Reset() {
+	*x = ReportClosed{}
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportClosed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportClosed) ProtoMessage() {}
+
+func (x *ReportClosed) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportClosed.ProtoReflect.Descriptor instead.
+func (*ReportClosed) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ReportClosed) GetAction() ReportAction {
+	if x != nil {
+		return x.Action
+	}
+	return ReportAction_REPORT_ACTION_UNSPECIFIED
+}
+
+func (x *ReportClosed) GetReason() *EncryptedUserString {
+	if x != nil {
+		return x.Reason
+	}
+	return nil
+}
+
+func (x *ReportClosed) GetActionEventId() string {
+	if x != nil {
+		return x.ActionEventId
+	}
+	return ""
+}
+
+func (x *ReportClosed) GetWrappingKeyRef() string {
+	if x != nil {
+		return x.WrappingKeyRef
+	}
+	return ""
+}
+
+func (x *ReportClosed) GetEraseAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EraseAt
+	}
+	return nil
+}
+
+// Private submission encrypted with the case key.
+type PrivateReport struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ReporterId string                 `protobuf:"bytes,1,opt,name=reporter_id,json=reporterId,proto3" json:"reporter_id,omitempty"`
+	Category   ReportCategory         `protobuf:"varint,2,opt,name=category,proto3,enum=chatto.core.evt.v1.ReportCategory" json:"category,omitempty"`
+	Note       string                 `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// Reference only. No copy of message text, files or decryption keys.
+	Version       *ReportedVersion `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrivateReport) Reset() {
+	*x = PrivateReport{}
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrivateReport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrivateReport) ProtoMessage() {}
+
+func (x *PrivateReport) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrivateReport.ProtoReflect.Descriptor instead.
+func (*PrivateReport) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PrivateReport) GetReporterId() string {
+	if x != nil {
+		return x.ReporterId
+	}
+	return ""
+}
+
+func (x *PrivateReport) GetCategory() ReportCategory {
+	if x != nil {
+		return x.Category
+	}
+	return ReportCategory_REPORT_CATEGORY_UNSPECIFIED
+}
+
+func (x *PrivateReport) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *PrivateReport) GetVersion() *ReportedVersion {
+	if x != nil {
+		return x.Version
+	}
+	return nil
+}
+
+// Private coordinates. Check message, author, room and body ID on every read.
+type ReportedVersion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	Dm            bool                   `protobuf:"varint,2,opt,name=dm,proto3" json:"dm,omitempty"`
+	BodyEventId   string                 `protobuf:"bytes,3,opt,name=body_event_id,json=bodyEventId,proto3" json:"body_event_id,omitempty"`
+	BodySequence  uint64                 `protobuf:"varint,4,opt,name=body_sequence,json=bodySequence,proto3" json:"body_sequence,omitempty"`
+	PostedAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=posted_at,json=postedAt,proto3" json:"posted_at,omitempty"`
+	EditedAt      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=edited_at,json=editedAt,proto3" json:"edited_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportedVersion) Reset() {
+	*x = ReportedVersion{}
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportedVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportedVersion) ProtoMessage() {}
+
+func (x *ReportedVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_moderation_events_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportedVersion.ProtoReflect.Descriptor instead.
+func (*ReportedVersion) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ReportedVersion) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *ReportedVersion) GetDm() bool {
+	if x != nil {
+		return x.Dm
+	}
+	return false
+}
+
+func (x *ReportedVersion) GetBodyEventId() string {
+	if x != nil {
+		return x.BodyEventId
+	}
+	return ""
+}
+
+func (x *ReportedVersion) GetBodySequence() uint64 {
+	if x != nil {
+		return x.BodySequence
+	}
+	return 0
+}
+
+func (x *ReportedVersion) GetPostedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PostedAt
+	}
+	return nil
+}
+
+func (x *ReportedVersion) GetEditedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EditedAt
+	}
+	return nil
+}
+
 var File_chatto_core_evt_v1_moderation_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_moderation_events_proto_rawDesc = "" +
 	"\n" +
-	"*chatto/core/evt/v1/moderation_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\x01\n" +
+	"*chatto/core/evt/v1/moderation_events.proto\x12\x12chatto.core.evt.v1\x1a%chatto/core/evt/v1/event_values.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\x01\n" +
 	"\x15RoomMemberBannedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
@@ -356,11 +865,54 @@ const file_chatto_core_evt_v1_moderation_events_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12=\n" +
-	"\x04kind\x18\x04 \x01(\x0e2).chatto.core.evt.v1.RoomMemberRemovalKindR\x04kind*\x9c\x01\n" +
+	"\x04kind\x18\x04 \x01(\x0e2).chatto.core.evt.v1.RoomMemberRemovalKindR\x04kind\"\xc0\x01\n" +
+	"\x1aModerationCaseChangedEvent\x12\x17\n" +
+	"\acase_id\x18\x01 \x01(\tR\x06caseId\x12C\n" +
+	"\tsubmitted\x18\x1e \x01(\v2#.chatto.core.evt.v1.ReportSubmittedH\x00R\tsubmitted\x12:\n" +
+	"\x06closed\x18\x1f \x01(\v2 .chatto.core.evt.v1.ReportClosedH\x00R\x06closedB\b\n" +
+	"\x06change\"\xd0\x01\n" +
+	"\x0fReportSubmitted\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1b\n" +
+	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12F\n" +
+	"\vcontent_key\x18\x03 \x01(\v2%.chatto.core.evt.v1.WrappedContentKeyR\n" +
+	"contentKey\x129\n" +
+	"\x06report\x18\x04 \x01(\v2!.chatto.core.evt.v1.EncryptedDataR\x06report\"\x92\x02\n" +
+	"\fReportClosed\x128\n" +
+	"\x06action\x18\x01 \x01(\x0e2 .chatto.core.evt.v1.ReportActionR\x06action\x12?\n" +
+	"\x06reason\x18\x02 \x01(\v2'.chatto.core.evt.v1.EncryptedUserStringR\x06reason\x12&\n" +
+	"\x0faction_event_id\x18\x03 \x01(\tR\ractionEventId\x12(\n" +
+	"\x10wrapping_key_ref\x18\x04 \x01(\tR\x0ewrappingKeyRef\x125\n" +
+	"\berase_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\aeraseAt\"\xc3\x01\n" +
+	"\rPrivateReport\x12\x1f\n" +
+	"\vreporter_id\x18\x01 \x01(\tR\n" +
+	"reporterId\x12>\n" +
+	"\bcategory\x18\x02 \x01(\x0e2\".chatto.core.evt.v1.ReportCategoryR\bcategory\x12\x12\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\x12=\n" +
+	"\aversion\x18\x04 \x01(\v2#.chatto.core.evt.v1.ReportedVersionR\aversion\"\xf5\x01\n" +
+	"\x0fReportedVersion\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x0e\n" +
+	"\x02dm\x18\x02 \x01(\bR\x02dm\x12\"\n" +
+	"\rbody_event_id\x18\x03 \x01(\tR\vbodyEventId\x12#\n" +
+	"\rbody_sequence\x18\x04 \x01(\x04R\fbodySequence\x127\n" +
+	"\tposted_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bpostedAt\x127\n" +
+	"\tedited_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\beditedAt*\x9c\x01\n" +
 	"\x15RoomMemberRemovalKind\x12(\n" +
 	"$ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED\x10\x00\x12'\n" +
 	"#ROOM_MEMBER_REMOVAL_KIND_MODERATION\x10\x01\x120\n" +
-	",ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER\x10\x02B\xe1\x01\n" +
+	",ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER\x10\x02*\xb4\x01\n" +
+	"\fReportAction\x12\x1d\n" +
+	"\x19REPORT_ACTION_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15REPORT_ACTION_DISMISS\x10\x01\x12 \n" +
+	"\x1cREPORT_ACTION_DELETE_MESSAGE\x10\x02\x12\"\n" +
+	"\x1eREPORT_ACTION_REMOVE_FROM_ROOM\x10\x03\x12$\n" +
+	" REPORT_ACTION_DEACTIVATE_ACCOUNT\x10\x04*\xa3\x01\n" +
+	"\x0eReportCategory\x12\x1f\n" +
+	"\x1bREPORT_CATEGORY_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14REPORT_CATEGORY_SPAM\x10\x01\x12\x1e\n" +
+	"\x1aREPORT_CATEGORY_HARASSMENT\x10\x02\x12\x1b\n" +
+	"\x17REPORT_CATEGORY_ILLEGAL\x10\x03\x12\x19\n" +
+	"\x15REPORT_CATEGORY_OTHER\x10\x04B\xe1\x01\n" +
 	"\x16com.chatto.core.evt.v1B\x15ModerationEventsProtoP\x01ZEgithub.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1\xa2\x02\x03CCE\xaa\x02\x12Chatto.Core.Evt.V1\xca\x02\x12Chatto\\Core\\Evt\\V1\xe2\x02\x1eChatto\\Core\\Evt\\V1\\GPBMetadata\xea\x02\x15Chatto::Core::Evt::V1b\x06proto3"
 
 var (
@@ -375,24 +927,45 @@ func file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP() []byte {
 	return file_chatto_core_evt_v1_moderation_events_proto_rawDescData
 }
 
-var file_chatto_core_evt_v1_moderation_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_evt_v1_moderation_events_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_chatto_core_evt_v1_moderation_events_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_chatto_core_evt_v1_moderation_events_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_chatto_core_evt_v1_moderation_events_proto_goTypes = []any{
-	(RoomMemberRemovalKind)(0),      // 0: chatto.core.evt.v1.RoomMemberRemovalKind
-	(*RoomMemberBannedEvent)(nil),   // 1: chatto.core.evt.v1.RoomMemberBannedEvent
-	(*RoomMemberUnbannedEvent)(nil), // 2: chatto.core.evt.v1.RoomMemberUnbannedEvent
-	(*RoomMemberAddedEvent)(nil),    // 3: chatto.core.evt.v1.RoomMemberAddedEvent
-	(*RoomMemberRemovedEvent)(nil),  // 4: chatto.core.evt.v1.RoomMemberRemovedEvent
-	(*timestamppb.Timestamp)(nil),   // 5: google.protobuf.Timestamp
+	(RoomMemberRemovalKind)(0),         // 0: chatto.core.evt.v1.RoomMemberRemovalKind
+	(ReportAction)(0),                  // 1: chatto.core.evt.v1.ReportAction
+	(ReportCategory)(0),                // 2: chatto.core.evt.v1.ReportCategory
+	(*RoomMemberBannedEvent)(nil),      // 3: chatto.core.evt.v1.RoomMemberBannedEvent
+	(*RoomMemberUnbannedEvent)(nil),    // 4: chatto.core.evt.v1.RoomMemberUnbannedEvent
+	(*RoomMemberAddedEvent)(nil),       // 5: chatto.core.evt.v1.RoomMemberAddedEvent
+	(*RoomMemberRemovedEvent)(nil),     // 6: chatto.core.evt.v1.RoomMemberRemovedEvent
+	(*ModerationCaseChangedEvent)(nil), // 7: chatto.core.evt.v1.ModerationCaseChangedEvent
+	(*ReportSubmitted)(nil),            // 8: chatto.core.evt.v1.ReportSubmitted
+	(*ReportClosed)(nil),               // 9: chatto.core.evt.v1.ReportClosed
+	(*PrivateReport)(nil),              // 10: chatto.core.evt.v1.PrivateReport
+	(*ReportedVersion)(nil),            // 11: chatto.core.evt.v1.ReportedVersion
+	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
+	(*WrappedContentKey)(nil),          // 13: chatto.core.evt.v1.WrappedContentKey
+	(*EncryptedData)(nil),              // 14: chatto.core.evt.v1.EncryptedData
+	(*EncryptedUserString)(nil),        // 15: chatto.core.evt.v1.EncryptedUserString
 }
 var file_chatto_core_evt_v1_moderation_events_proto_depIdxs = []int32{
-	5, // 0: chatto.core.evt.v1.RoomMemberBannedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	0, // 1: chatto.core.evt.v1.RoomMemberRemovedEvent.kind:type_name -> chatto.core.evt.v1.RoomMemberRemovalKind
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	12, // 0: chatto.core.evt.v1.RoomMemberBannedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 1: chatto.core.evt.v1.RoomMemberRemovedEvent.kind:type_name -> chatto.core.evt.v1.RoomMemberRemovalKind
+	8,  // 2: chatto.core.evt.v1.ModerationCaseChangedEvent.submitted:type_name -> chatto.core.evt.v1.ReportSubmitted
+	9,  // 3: chatto.core.evt.v1.ModerationCaseChangedEvent.closed:type_name -> chatto.core.evt.v1.ReportClosed
+	13, // 4: chatto.core.evt.v1.ReportSubmitted.content_key:type_name -> chatto.core.evt.v1.WrappedContentKey
+	14, // 5: chatto.core.evt.v1.ReportSubmitted.report:type_name -> chatto.core.evt.v1.EncryptedData
+	1,  // 6: chatto.core.evt.v1.ReportClosed.action:type_name -> chatto.core.evt.v1.ReportAction
+	15, // 7: chatto.core.evt.v1.ReportClosed.reason:type_name -> chatto.core.evt.v1.EncryptedUserString
+	12, // 8: chatto.core.evt.v1.ReportClosed.erase_at:type_name -> google.protobuf.Timestamp
+	2,  // 9: chatto.core.evt.v1.PrivateReport.category:type_name -> chatto.core.evt.v1.ReportCategory
+	11, // 10: chatto.core.evt.v1.PrivateReport.version:type_name -> chatto.core.evt.v1.ReportedVersion
+	12, // 11: chatto.core.evt.v1.ReportedVersion.posted_at:type_name -> google.protobuf.Timestamp
+	12, // 12: chatto.core.evt.v1.ReportedVersion.edited_at:type_name -> google.protobuf.Timestamp
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_moderation_events_proto_init() }
@@ -400,14 +973,20 @@ func file_chatto_core_evt_v1_moderation_events_proto_init() {
 	if File_chatto_core_evt_v1_moderation_events_proto != nil {
 		return
 	}
+	file_chatto_core_evt_v1_event_values_proto_init()
+	file_chatto_core_evt_v1_user_events_proto_init()
 	file_chatto_core_evt_v1_moderation_events_proto_msgTypes[0].OneofWrappers = []any{}
+	file_chatto_core_evt_v1_moderation_events_proto_msgTypes[4].OneofWrappers = []any{
+		(*ModerationCaseChangedEvent_Submitted)(nil),
+		(*ModerationCaseChangedEvent_Closed)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_moderation_events_proto_rawDesc), len(file_chatto_core_evt_v1_moderation_events_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   4,
+			NumEnums:      3,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

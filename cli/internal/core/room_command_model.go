@@ -112,6 +112,7 @@ type RoomStartDMInput struct {
 // RoomRemoveUserInput describes a reasoned moderation removal. Suspension is
 // true for both a timed suspension and an indefinite one.
 type RoomRemoveUserInput struct {
+	decision   *caseDecision
 	ActorID    string
 	RoomID     string
 	UserID     string
@@ -589,7 +590,7 @@ func (s *RoomCommandModel) RemoveUser(ctx context.Context, input RoomRemoveUserI
 		_, err := s.memberships.banMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.Reason, input.ExpiresAt, authorize)
 		return err
 	}
-	return s.memberships.removeUserWithoutSuspension(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.Reason, authorize)
+	return s.memberships.removeUserWithoutSuspension(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.Reason, input.decision, authorize)
 }
 
 func (s *RoomCommandModel) LiftSuspension(ctx context.Context, input RoomUnbanInput) error {
@@ -719,7 +720,7 @@ type roomCommandMemberships interface {
 	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize authorizeMembershipChange) (*readmodel.RoomMembership, error)
 	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeMembershipChange) (bool, error)
 	banMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time, authorize func() error) (*RoomBan, error)
-	removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, authorize func() error) error
+	removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, decision *caseDecision, authorize func() error) error
 	UnbanMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string) error
 	ListActiveRoomBans(_ context.Context, roomID *string) ([]RoomBan, error)
 	JoinRoom(ctx context.Context, actorID string, kind RoomKind, user_id, room_id string) (*readmodel.RoomMembership, error)

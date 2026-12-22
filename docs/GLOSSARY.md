@@ -201,6 +201,8 @@ Chatto's RBAC model. Read top-to-bottom — terms build on each other.
 
 **Admin** — System role (position 900). Broad administrative defaults, still subject to explicit RBAC decisions unless the user is also an effective owner.
 
+**Moderation case** — All reports about one message, references to the reported versions and the single decision that closes the case. See [FDR-068](fdr/FDR-068-message-reports.md).
+
 **Moderator** — System role (position 100). Moderation permissions, no administrative reach.
 
 **Everyone** — Implicit virtual role (position 0) held by every authenticated user. Its nearest decision is the scoped permission baseline. A direct-user or named-role allow overrides an `everyone` deny only at the same or a nearer scope; a named/direct deny always wins.

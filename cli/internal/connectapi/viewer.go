@@ -20,6 +20,7 @@ type viewerService struct {
 }
 
 const (
+	viewerCapabilityReviewReports    = "message.review-reports"
 	viewerCapabilityAdminView        = "admin.view"
 	viewerCapabilityDMStart          = "dm.start"
 	viewerCapabilityAdminViewUsers   = string(core.PermAdminUsersView)
@@ -325,6 +326,8 @@ func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.Vie
 		return nil, err
 	}
 	response := &apiv1.ViewerUser{
+		SupportsMessageReports: true,
+		DeletionGraceDays:      uint32(api.core.DeletionGraceDays()),
 		HasVerifiedEmail:       hasVerifiedEmail,
 		HasPassword:            hasPassword,
 		Actions:                actions,
@@ -431,6 +434,7 @@ func viewerCapabilityGrants(ctx context.Context, api *API, userID string) ([]*ap
 	canAdminViewRoles := canAdminManageRoles || canAssignRoles || canManageUserPermissions
 
 	return []*apiv1.CapabilityGrant{
+		{Capability: viewerCapabilityReviewReports, Granted: api.core.CanReviewReports(ctx, userID)},
 		{Capability: viewerCapabilityAdminView, Granted: canViewAdmin},
 		{Capability: viewerCapabilityDMStart, Granted: canStartDMs},
 		{Capability: viewerCapabilityAdminViewUsers, Granted: canAdminViewUsers},

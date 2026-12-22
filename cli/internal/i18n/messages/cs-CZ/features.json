@@ -48,6 +48,10 @@
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
     },
+    "messageReports": {
+      "name": "Hlášení",
+      "description": "Nahlaste zprávy moderátorům serveru."
+    },
     "roomGroupLayout": {
       "name": "Rozložení skupiny místností",
       "description": "Uspořádejte všechny místnosti a odkazy ve skupině, kterou spravujete."

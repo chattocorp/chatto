@@ -10,6 +10,9 @@ import (
 
 // Sentinel errors for common error conditions in ChattoCore.
 var (
+	// ErrReportedVersionChanged means the displayed version is no longer current.
+	ErrReportedVersionChanged = errors.New("reported message version changed")
+
 	// ErrMessageIdempotencyConflict means a caller reused a live send key with
 	// a different room or request. The new request has not been applied.
 	ErrMessageIdempotencyConflict = errors.New("message send key was reused with different arguments")

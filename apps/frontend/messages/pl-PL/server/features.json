@@ -48,6 +48,10 @@
       "name": "Historia prywatnych pokoi",
       "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
     },
+    "messageReports": {
+      "name": "Zgłoszenia",
+      "description": "Zgłaszaj wiadomości moderatorom serwera."
+    },
     "roomGroupLayout": {
       "name": "Układ grupy pokoi",
       "description": "Uporządkuj wszystkie pokoje i linki w grupie, którą zarządzasz."

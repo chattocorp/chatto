@@ -400,6 +400,7 @@ export function messagePostedPayload(
     body: message.body !== undefined ? message.body : null,
     attachments: message.attachments.map(attachmentView),
     linkPreview: message.linkPreview ? linkPreviewView(message.linkPreview) : null,
+    contentVersion: message.contentVersion || undefined,
     updatedAt: timestampToISOOrNull(message.updatedAt),
     inReplyTo: message.inReplyTo || null,
     threadRootEventId: message.threadRootEventId || null,

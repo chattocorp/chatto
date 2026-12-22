@@ -48,6 +48,10 @@
       "name": "Historial de salas privadas",
       "description": "Los nuevos miembros pueden leer las conversaciones que empiecen después de que se unan."
     },
+    "messageReports": {
+      "name": "Denuncias",
+      "description": "Denuncia mensajes para que los revise el equipo de moderación del servidor."
+    },
     "roomGroupLayout": {
       "name": "Diseño del grupo de salas",
       "description": "Ordena todas las salas y los enlaces de un grupo que administras."

@@ -48,6 +48,10 @@
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
     },
+    "messageReports": {
+      "name": "Meldungen",
+      "description": "Melde Nachrichten zur Prüfung an das Moderationsteam des Servers."
+    },
     "roomGroupLayout": {
       "name": "Raumgruppenlayout",
       "description": "Ordne alle Räume und Links in einer Gruppe an, die du verwaltest."

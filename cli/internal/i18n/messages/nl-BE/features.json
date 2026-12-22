@@ -48,6 +48,10 @@
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
     },
+    "messageReports": {
+      "name": "Meldingen",
+      "description": "Meld berichten bij de moderators van de server."
+    },
     "roomGroupLayout": {
       "name": "Indeling van de kamergroep",
       "description": "Orden alle kamers en links in een groep die je beheert."

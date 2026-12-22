@@ -19,6 +19,8 @@ import (
 
 // EffectOptions is the queue policy of one effect type.
 type EffectOptions struct {
+	// NotBefore reads the earliest execution time from a durable source.
+	NotBefore func(events.DurableDelivery) (time.Time, error)
 	// MaxAttempts is the automatic attempt budget. It must be positive.
 	MaxAttempts uint32
 	// RetryDelay is the first backoff delay, at least one millisecond.
@@ -107,6 +109,14 @@ func (e *Effect) Enqueue(ctx context.Context, d events.DurableDelivery) error {
 			return err
 		}
 	}
+	var notBefore time.Time
+	if e.options.NotBefore != nil {
+		at, err := e.options.NotBefore(d)
+		if err != nil {
+			return err
+		}
+		notBefore = at
+	}
 	digest := sha256.Sum256(d.Data)
 	payload, err := json.Marshal(effectSource{Subject: d.Subject, Sequence: d.StreamSequence, DataSHA256: digest[:]})
 	if err != nil {
@@ -116,7 +126,7 @@ func (e *Effect) Enqueue(ctx context.Context, d events.DurableDelivery) error {
 	// sequence numbers. Redelivery of the same message keeps the same identity.
 	source := fmt.Sprintf("%s:%d:%x", e.stream.CachedInfo().Config.Name, d.StreamSequence, digest)
 	return e.queue.Enqueue(ctx, Spec{
-		ID: ID(e.kind, source), Type: e.kind, Payload: payload,
+		NotBefore: notBefore, ID: ID(e.kind, source), Type: e.kind, Payload: payload,
 		MaxAttempts: e.options.MaxAttempts, RetryDelay: e.options.RetryDelay,
 	})
 }

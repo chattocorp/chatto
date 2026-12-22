@@ -49,7 +49,7 @@ func newUserKeyShreddingModel(ctx context.Context, core *ChattoCore, logger *log
 	}
 	m.appendOnceFn = m.appendOnce
 	var err error
-	m.worker, err = core.newEVTEffectJob(jobTypeUserKeyShredding, []string{evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested)}, m.processDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: userKeyShreddingRetryDelay})
+	m.worker, err = core.newEVTEffectJob(jobTypeUserKeyShredding, []string{evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested)}, m.processDelivery, jobqueue.EffectOptions{NotBefore: erasureNotBefore, MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: userKeyShreddingRetryDelay})
 	if err != nil {
 		return nil, fmt.Errorf("configure user-key shredding worker: %w", err)
 	}
@@ -114,7 +114,7 @@ func (m *UserKeyShreddingModel) appendRequest(ctx context.Context, actorID, user
 			return shreddingRequest{}, err
 		}
 		requestEvent := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserKeyShreddingRequested{
-			UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: userID},
+			UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: userID, EraseAt: m.core.erasureDeadline()},
 		}})
 		seq, err := m.appendRequestAtFn(ctx, subject, requestEvent, aggregateFilter, aggregateSeq)
 		if err != nil {
@@ -195,6 +195,9 @@ func (m *UserKeyShreddingModel) processDelivery(ctx context.Context, delivery ev
 	if err := validateUserKeyShreddingRequest(request); err != nil {
 		return events.TerminateDelivery("invalid user-key shredding request payload", err)
 	}
+	if withinGrace(request.EraseAt) {
+		return errors.New("key destruction is not due")
+	}
 	return m.complete(ctx, event, delivery.Subject, delivery.StreamSequence)
 }
 
@@ -212,6 +215,9 @@ func (m *UserKeyShreddingModel) complete(ctx context.Context, requestEvent *evtv
 	}
 	if err := m.waitForPrivacyBoundary(ctx, events.SubjectPosition(subject, seq)); err != nil {
 		return err
+	}
+	if withinGrace(request.EraseAt) {
+		return nil
 	}
 	completionSubject := evtstream.UserAggregate(request.GetUserId()).Subject(evtstream.EventUserKeyShredded)
 	completedSeq, err := m.core.EventPublisher.LastSubjectSeq(ctx, completionSubject)

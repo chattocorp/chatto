@@ -706,6 +706,11 @@ Use the `inline-pill` utilities for compact actions inside text, including
 entity links, message links, and timestamp buttons. Use `Pill` for status
 labels. Ordinary URLs remain text links.
 
+Keep the small text in a static `Pill` at a contrast ratio of at least 4.5:1 at
+all Contrast settings. Use opaque fills so the parent surface cannot change
+the contrast. The neutral variants use the standard text contrast as their
+minimum. The tinted variants mix their text colour with the theme background.
+
 The utilities work with native links and buttons, including generated Markdown
 DOM. Keep navigation, menus, and timestamp dialogs with their existing owners.
 Do not add a Svelte wrapper solely to apply these styles.

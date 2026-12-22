@@ -46,6 +46,9 @@ type Spec struct {
 	MaxAttempts uint32
 	// RetryDelay is the first backoff delay, at least one millisecond.
 	RetryDelay time.Duration
+	// NotBefore delays the first handler invocation. Only unlimited jobs
+	// support this option. Waiting for the start time is not an attempt.
+	NotBefore time.Time
 	// ExpiresAt is an optional deadline. Manual retries never extend it.
 	ExpiresAt time.Time
 }
@@ -56,7 +59,7 @@ type Job struct {
 	ID, Type string
 	Status   Status
 	// Attempts is the number of the current or last attempt. It counts
-	// deliveries, so an attempt that a shutdown interrupted also counts.
+	// deliveries for ordinary jobs and recorded attempts for scheduled jobs.
 	Attempts    uint32
 	MaxAttempts uint32
 	CreatedAt   time.Time

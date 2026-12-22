@@ -474,6 +474,8 @@ message RoomTimelineProjectionSnapshot {
   ProjectionReplayGuardSnapshot replay_guard = 8;
   repeated PinnedMessageSnapshot pinned_messages = 9;
   repeated LatestRoomPinSnapshot latest_room_pins = 10;
+  // Active deadlines keyed by obsolete body event ID.
+  repeated StringTimestampSnapshot retained_bodies = 11;
 }
 
 message PinnedMessageSnapshot {

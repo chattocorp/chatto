@@ -32,11 +32,11 @@ A durable consumer is a named read position on a stream. JetStream stores this p
 The queue has no claims or leases of its own. It uses the delivery rules of the consumer (ADR-123):
 
 - A worker must acknowledge a delivered fact in a set time. This time is the claim on the job. The worker extends it every fifteen seconds while the job runs.
-- The delivery count is the attempt number.
+- For jobs without a scheduled start, the delivery count is the attempt number.
 - A failed attempt returns the delivery with a delay. The delay doubles for each attempt, up to thirty minutes.
 - After a crash, the time ends, and JetStream delivers the fact to a different process.
 
-The worker writes `succeeded` or `failed` before it acknowledges the delivery. An attempt that a restart interrupts counts as an attempt.
+The worker writes `succeeded` or `failed` before it acknowledges the delivery. A restart does not reset the attempt count.
 
 All processes share each consumer, so its position belongs to the deployment, not to one process (ADR-069). A worker never deletes its consumer when it stops, and JetStream does not remove an idle consumer. An incompatible change gets a new name with a version, such as `-v2`.
 
@@ -47,6 +47,8 @@ Many jobs start from a fact that is already durable. Chatto calls this work a du
 Video is a good example. A user posts a message with a video. Chatto appends a processing-started fact in the same atomic write as the message. Thus, a rejected message cannot create work, and an accepted message cannot lose its work (ADR-066, FDR-008). A durable consumer on `EVT` reads that fact and adds a `media` job. It acknowledges the fact only after `JOBS` accepts the job. The media worker can run in the server process, or in a separate process that you start with `chatto asset-processing`. The same workers convert the animated GIF of a link preview to MP4 in a `link_preview_media` job (FDR-009).
 
 Other effects use the same pattern, such as the deletion of the stored bytes of a deleted attachment. The same durable consumer on `EVT` also reads the facts of all cleanup and key-deletion effects. One fact can start more than one effect. For example, an account deletion starts the cleanup of credentials and of push subscriptions. The consumer adds one job for each effect (ADR-123). Each replicated consumer adds work to every NATS server, so one shared consumer costs less than one consumer for each effect.
+
+For example, the report key deletion job uses the deadline in the case closure fact. Without a deadline, it can start immediately. It can finish even if no reviewer opens the inbox again.
 
 Such a job stores only a reference to its source fact, never content or credentials. Each attempt reads the source fact again.
 
@@ -61,6 +63,8 @@ The consumer of the first step handles one fact at a time. A fact that fails thr
 Delivery to an external system is at least once. If a process crashes after the other system accepted the request, the next attempt can send it again. Thus, a webhook request or a push can arrive twice.
 
 ## Failed jobs stay visible
+
+A cleanup job can have an earliest start time. If the consumer receives it early, it requests another delivery at that time. The worker stays free for other jobs. Only jobs with unlimited retries use this option. For a scheduled job, the worker adds one to the last recorded attempt number. An early delivery does not count as an attempt.
 
 The Jobs page in the server settings shows the jobs with their state and attempt count (FDR-056). The page reads a projection of the `JOBS` stream that each server process keeps in memory.
 

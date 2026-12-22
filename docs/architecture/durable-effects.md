@@ -13,6 +13,7 @@ Each entry gives the trigger, the source consumer, and the job type or
 executor. [`durableWorkerDiagnosticSpecs`](../../cli/internal/core/durable_worker_status.go)
 lists every durable consumer for the owner-only diagnostics.
 
+- Private report key deletion starts on the closed variant of `ModerationCaseChangedEvent`. The `chatto-effect-handoff-v2` consumer starts the `report_key_erasure` job. This job retries until key removal succeeds.
 - Ended-call E2EE key shredding: `CallEndedEvent`;
   `chatto-effect-handoff-v2`; `call_key_cleanup` job.
 - A [room departure](../../cli/internal/core/room_membership.go) triggers LiveKit
@@ -33,6 +34,8 @@ lists every durable consumer for the owner-only diagnostics.
   `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;
   `chatto-effect-handoff-v2`; `user_key_shredding` job.
+  This job, report key deletion, message body erasure and asset cleanup use the optional source
+  deadline as the earliest job start (FDR-066, FDR-068 and FDR-069).
 - Runtime credential cleanup: `UserAccountDeletedEvent`;
   `chatto-effect-handoff-v2`; `runtime_credential_cleanup` job.
 - Push credential cleanup: `UserAccountDeletedEvent`;
@@ -66,7 +69,7 @@ job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 Follow-up work is tracked in
 [#1377](https://github.com/chattocorp/chatto/issues/1377).
 
-- Call-key and user-DEK creation: Chatto creates the key before the `EVT`
+- Report-key, call-key and user-DEK creation: Chatto creates the key before the `EVT`
   append. After a failed append, the compensating shred is best-effort, and no
   durable fact names an orphan key.
 - Uploads and branding: bytes are stored before the durable fact. A failed

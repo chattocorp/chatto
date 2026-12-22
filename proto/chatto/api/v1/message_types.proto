@@ -215,4 +215,6 @@ message Message {
   // State resolved for the current viewer. Available even before a durable
   // thread exists. Absent when viewer state has not been resolved.
   MessageViewerState viewer_state = 23;
+  // Opaque version of the visible content. Required to report this version.
+  string content_version = 24;
 }

@@ -208,6 +208,9 @@ surface-specific sizing and menu semantics.
     {@render actionGroup(pinAction)}
   {/if}
 
+  {#if action.report}
+    {@render actionGroup(reportAction)}
+  {/if}
   {#if action.canDelete}
     {@render actionGroup(deleteAction)}
   {/if}
@@ -298,6 +301,13 @@ surface-specific sizing and menu semantics.
     'icon-[uil--link]',
     handleCopyLink
   )}
+{/snippet}
+
+{#snippet reportAction()}
+  {@render actionButton(m('room.moderation.report'), 'icon-[uil--shield-exclamation]', () => {
+    action.report?.();
+    onClose();
+  })}
 {/snippet}
 
 {#snippet deleteAction()}
