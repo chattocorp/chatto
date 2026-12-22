@@ -55,6 +55,7 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     store: {
       projection: { users: { get: () => undefined } },
