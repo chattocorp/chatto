@@ -127,6 +127,7 @@
       class="sidebar-nav min-h-0 overflow-y-auto"
       role="listbox"
       tabindex="-1"
+      onmousedown={(event) => event.preventDefault()}
       id={listboxId}
       aria-label={m('quick_switcher.title')}
     >
@@ -148,7 +149,6 @@
               role="option"
               aria-selected={index === model.selectedIndex}
               tabindex="-1"
-              onmousedown={(event) => event.preventDefault()}
               type="button"
               class={[
                 'command-palette-result',

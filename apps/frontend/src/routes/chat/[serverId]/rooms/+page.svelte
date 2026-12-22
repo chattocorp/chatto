@@ -47,7 +47,9 @@
 </script>
 
 <PageTitle title={m('common.rooms')} />
-<div class="pane-page">
+<!-- Fade the new pane. Animating the shared wrapper after a modal closes
+     can leave its contents inert in Chromium. -->
+<div class="pane-page" data-navigation-content>
   <PaneHeader
     title={m('common.rooms')}
     subtitle={canCreate

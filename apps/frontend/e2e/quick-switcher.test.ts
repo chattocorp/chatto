@@ -253,7 +253,9 @@ test.describe('Quick switcher room discovery', () => {
     await expect(group.getByRole('option')).toContainText('project-nova');
     await expect(group.getByRole('option')).toContainText(/\d+ members?/);
     await expect(switcherResults(dialog)).toHaveCount(1);
-    await search.press('Enter');
+    await group.getByText('Rooms to join', { exact: true }).click();
+    await expect(search).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(routes.room(id));
     const preview = page.getByTestId('room-join-preview');
     await preview.getByRole('button', { name: 'Join room' }).click();
@@ -365,10 +367,20 @@ test.describe('Quick switcher room discovery', () => {
       const dialog = await openSwitcher(page);
       await switcherInput(dialog).fill('#' + query);
       await expect(switcherResults(dialog)).toHaveCount(1);
-      await dialog.getByRole('option', { name: 'Show all results in Rooms' }).click();
+      const showAll = dialog.getByRole('option', { name: 'Show all results in Rooms' });
+      await expect(showAll).toBeVisible();
+      if (query === 'creme brulee') await page.keyboard.press('Enter');
+      else await showAll.click();
       await expect(page).toHaveURL(routes.serverRooms);
       await expect(field).toHaveValue(query);
       await expect(field).toBeFocused();
+      // Fading the persistent wrapper that was behind the modal can make
+      // Chromium ignore focus. Always target the fresh Rooms pane.
+      expect(
+        await field.evaluate((el) =>
+          el.closest('.pane-page')?.hasAttribute('data-navigation-content')
+        )
+      ).toBe(true);
       await expect(
         page.getByRole('list', { name: 'Results' }).getByRole('link', { name: 'recipes' })
       ).toBeVisible();
