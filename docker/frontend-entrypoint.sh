@@ -50,20 +50,38 @@ canonical_origin() {
     printf '%s' "${origin%:443}"
 }
 
-locked=${CHATTO_FRONTEND_SERVERS_LOCKED-false}
+locked=${CHATTO_FRONTEND_SERVERS_LOCKED:-false}
 case $locked in
     true|false) ;;
     *) echo 'CHATTO_FRONTEND_SERVERS_LOCKED must be true or false.' >&2; exit 1 ;;
 esac
 
 servers=
+hostnames=
+entry=0
 remaining=${CHATTO_FRONTEND_SERVERS:-}
 if [ -n "$remaining" ]; then
     while :; do
-        server=$(canonical_origin "${remaining%%,*}" CHATTO_FRONTEND_SERVERS)
+        entry=$((entry + 1))
+        value=${remaining%%,*}
+        value=${value#"${value%%[! ]*}"}
+        value=${value%"${value##*[! ]}"}
+        # Identify invalid input by position. It may contain credentials.
+        server=$(canonical_origin "$value" "CHATTO_FRONTEND_SERVERS entry $entry")
         case ,$servers, in
             *,"$server",*) ;;
-            *) servers=${servers:+$servers,}$server ;;
+            *)
+                authority=${server#https://}
+                hostname=${authority%:*}
+                case ,$hostnames, in
+                    *,"$hostname",*)
+                        echo "CHATTO_FRONTEND_SERVERS entry $entry repeats a hostname with a different port. Use one origin per hostname." >&2
+                        exit 1
+                        ;;
+                esac
+                hostnames=${hostnames:+$hostnames,}$hostname
+                servers=${servers:+$servers,}$server
+                ;;
         esac
         case $remaining in
             *,*) remaining=${remaining#*,} ;;

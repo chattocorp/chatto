@@ -60,17 +60,25 @@ https://other.chatto.run'; do
     test "$(wc -l < "$scratch/error" | tr -d ' ')" = 1
 done
 
-CHATTO_FRONTEND_SERVERS=https://ONE.example:443/,https://two.example:8080,https://one.example \
+CHATTO_FRONTEND_SERVERS=' https://ONE.example:443/ , https://two.example:8080 , https://one.example ' \
     CHATTO_FRONTEND_SERVERS_LOCKED=true sh "$scratch/entrypoint.sh" true 2> "$scratch/error"
 grep -q 'Remote sign-in will not work' "$scratch/error"
 grep -Fq '<meta name="chatto-servers" content="https://one.example,https://two.example:8080" />' "$document"
 grep -Fq '<meta name="chatto-servers-locked" content="true" />' "$document"
 
-for servers in 'https://one.example,http://two.example' 'https://one.example,' ',https://one.example' 'https://one.example/path'; do
+for servers in 'https://one.example,http://two.example' 'https://one.example,' 'https://one.example,  ,https://two.example' ',https://one.example' 'https://one.example/path'; do
     if CHATTO_FRONTEND_SERVERS=$servers sh "$scratch/entrypoint.sh" true 2> "$scratch/error"; then exit 1; fi
-    grep -q '^CHATTO_FRONTEND_SERVERS must be' "$scratch/error"
+    case $servers in
+        https://one.example,*) entry=2 ;;
+        *) entry=1 ;;
+    esac
+    grep -q "^CHATTO_FRONTEND_SERVERS entry $entry must be"  "$scratch/error"
 done
-for locked in true yes 1 ''; do
+if CHATTO_FRONTEND_SERVERS=https://a.example:8443,https://A.example:9443 sh "$scratch/entrypoint.sh" true 2> "$scratch/error"; then exit 1; fi
+grep -q 'entry 2 repeats a hostname' "$scratch/error"
+CHATTO_FRONTEND_SERVERS_LOCKED='' sh "$scratch/entrypoint.sh" true
+grep -Fq '<meta name="chatto-servers-locked" content="false" />' "$document"
+for locked in true yes 1; do
     if CHATTO_FRONTEND_SERVERS_LOCKED=$locked sh "$scratch/entrypoint.sh" true 2> "$scratch/error"; then exit 1; fi
     grep -q '^CHATTO_FRONTEND_SERVERS_LOCKED' "$scratch/error"
 done
