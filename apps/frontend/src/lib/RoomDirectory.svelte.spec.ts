@@ -408,7 +408,19 @@ describe('RoomDirectory', () => {
   });
 
   it('reserves the rendered row height before Back reveals offscreen rooms', async () => {
-    const rooms = [room('team-a'), room('team-b', { memberCount: 2 })];
+    const rooms = [
+      room('team-a'),
+      room('team-b', { memberCount: 2 }),
+      room('team-restricted', { viewerCanJoinRoom: false }),
+      room('team-invited', {
+        viewerInvitation: {
+          id: 'invite-1',
+          senderId: 'alice',
+          expiresAt: new Date('2099-01-01'),
+          viewerCanAccept: true
+        }
+      })
+    ];
     const { container, getByRole } = render(Harness, {
       initialRooms: rooms,
       roomGroups: [{ ...directoryGroup('Teams', false), roomIds: rooms.map((r) => r.id) }]
@@ -416,7 +428,7 @@ describe('RoomDirectory', () => {
     for (const query of ['', 'team']) {
       if (query) await getByRole('textbox').fill(query);
       const rows = container.querySelectorAll<HTMLElement>('[data-directory-room]');
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(rooms.length);
       for (const width of [390, 900]) {
         container.style.width = width + 'px';
         for (const row of rows) {
@@ -425,7 +437,7 @@ describe('RoomDirectory', () => {
           placeholder.style.contentVisibility = 'hidden';
           row.after(placeholder);
           row.style.contentVisibility = 'visible';
-          expect(placeholder.offsetHeight).toBe(row.offsetHeight);
+          expect.soft(placeholder.offsetHeight, row.dataset.directoryRoom).toBe(row.offsetHeight);
           placeholder.remove();
         }
       }

@@ -46,6 +46,7 @@
   const joined = $derived(directory.isJoined(room.id));
   const invited = $derived(!!room.viewerInvitation);
   const joining = $derived(directory.joiningIds.has(room.id));
+  const showJoin = $derived(!joined && !invited && (room.viewerCanJoinRoom || joining));
   const leaving = $derived(directory.leavingIds.has(room.id));
   const compactResult = $derived(result && result.rank !== 6);
   const members = $derived(
@@ -110,11 +111,13 @@
   data-press-surface
   class={[
     'relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item py-2 ps-2 pe-4 max-md:in-[.pane-content]:pe-3 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1',
-    // Offscreen estimates exclude padding. Match the two lines (24 + 20px)
-    // or the button (32px) so Back can restore scroll before rows render.
+    // Offscreen estimates exclude padding. Match two lines (44px), a
+    // button (32px) or a single line with a status pill (24px).
     hasDetails
       ? '[contain-intrinsic-block-size:auto_2.75rem]'
-      : '[contain-intrinsic-block-size:auto_2rem]'
+      : joined || showJoin
+        ? '[contain-intrinsic-block-size:auto_2rem]'
+        : '[contain-intrinsic-block-size:auto_1.5rem]'
   ]}
 >
   <span class="flex size-5 items-center justify-center text-muted/70">
@@ -275,7 +278,7 @@
         <span aria-hidden="true" class="iconify icon-[uil--envelope-alt]"></span>
         {m('room.directory.invited')}
       </Pill>
-    {:else if room.viewerCanJoinRoom || joining}
+    {:else if showJoin}
       <div class="relative z-10">
         <Button
           bind:element={statusControl}
