@@ -5,10 +5,10 @@ import (
 	"errors"
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
-	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 // ============================================================================
@@ -360,7 +360,7 @@ func TestChattoCore_ApplyConfigOwners(t *testing.T) {
 	}
 }
 
-func TestConfiguredOwnerVerificationWaitsForDurableRole(t *testing.T) {
+func TestConfiguredOwnerVerificationAssignsRole(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 	core.config.Owners = config.OwnersConfig{Emails: []string{"owner@example.com"}}
@@ -379,87 +379,37 @@ func TestConfiguredOwnerVerificationWaitsForDurableRole(t *testing.T) {
 	}
 }
 
-func TestConfiguredOwnerVerificationFencesServingReplicaRBAC(t *testing.T) {
-	ns, _ := testutil.StartNATS(t)
-	ctx := testContext(t)
-	cfg := config.CoreConfig{
-		SecretKey: "configured-owner-replica-fence-secret",
-		Assets:    config.AssetsConfig{SigningSecret: "configured-owner-replica-fence-signing-secret"},
-		Owners:    config.OwnersConfig{Emails: []string{"owner@example.com"}},
-	}
-	worker := startReplica(t, ns, cfg)
+// TestConfiguredOwnerRepair covers an owner whose email was stored without the
+// role, as after an interrupted verification.
+func TestConfiguredOwnerRepair(t *testing.T) {
+	for name, repair := range map[string]func(*ChattoCore, context.Context, string) error{
+		"sign-in": func(c *ChattoCore, ctx context.Context, userID string) error {
+			c.RepairConfiguredOwnerAtSignIn(ctx, userID)
+			return nil
+		},
+		"repeated verification": func(c *ChattoCore, ctx context.Context, userID string) error {
+			return c.AddVerifiedEmailDirect(ctx, userID, "owner@example.com")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			core, _ := setupTestCore(t)
+			ctx := testContext(t)
+			owner, err := core.CreateVerifiedUser(ctx, SystemActorID, "config-owner", "Config Owner", "password123", "owner@example.com")
+			require.NoError(t, err)
+			regular, err := core.CreateVerifiedUser(ctx, SystemActorID, "config-regular", "Config Regular", "password123", "regular@example.com")
+			require.NoError(t, err)
+			core.config.Owners = config.OwnersConfig{Emails: []string{"owner@example.com"}}
+			require.False(t, core.rbacModel.hasRole(owner.Id, RoleOwner))
 
-	serving, err := NewChattoCore(ctx, newReplicaConn(t, ns), cfg)
-	if err != nil {
-		t.Fatalf("NewChattoCore serving: %v", err)
-	}
-	projectorCtx, cancelProjectors := context.WithCancel(context.Background())
-	var projectorWG sync.WaitGroup
-	for _, registration := range serving.projections {
-		projectorWG.Go(func() {
-			_ = registration.projector.Run(projectorCtx)
+			require.NoError(t, repair(core, ctx, owner.Id))
+			require.True(t, core.rbacModel.hasRole(owner.Id, RoleOwner))
+			core.RepairConfiguredOwnerAtSignIn(ctx, regular.Id)
+			require.False(t, core.rbacModel.hasRole(regular.Id, RoleOwner))
+
+			before := eventStreamMsgCount(t, core)
+			core.RepairConfiguredOwnerAtSignIn(ctx, owner.Id)
+			require.Equal(t, before, eventStreamMsgCount(t, core))
 		})
-	}
-	t.Cleanup(func() {
-		cancelProjectors()
-		projectorWG.Wait()
-	})
-	if err := serving.waitForProjectorsStarted(ctx, 5*time.Second); err != nil {
-		t.Fatalf("wait for serving projectors: %v", err)
-	}
-	if err := serving.WaitForProjectionsCurrent(ctx); err != nil {
-		t.Fatalf("wait for serving projections current: %v", err)
-	}
-
-	user, err := worker.CreateUser(ctx, SystemActorID, "replica-fenced-config-owner", "Replica Fenced Config Owner", "password123")
-	if err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	if err := serving.WaitForProjectionsCurrent(ctx); err != nil {
-		t.Fatalf("wait for serving user: %v", err)
-	}
-
-	// Hold only the serving replica's RBAC projection. The other replica can
-	// commit and acknowledge the owner assignment, but this request must not
-	// return until its own later RBAC fact is visible.
-	servingRBAC := serving.rbacModel.rbac.Projection()
-	servingRBAC.Lock()
-	locked := true
-	defer func() {
-		if locked {
-			servingRBAC.Unlock()
-		}
-	}()
-	done := make(chan error, 1)
-	go func() { done <- serving.AddVerifiedEmailDirect(ctx, user.Id, "owner@example.com") }()
-
-	deadline := time.NewTimer(5 * time.Second)
-	defer deadline.Stop()
-	roleAssigned := time.NewTicker(5 * time.Millisecond)
-	defer roleAssigned.Stop()
-	for !worker.rbacModel.hasRole(user.Id, RoleOwner) {
-		select {
-		case err := <-done:
-			t.Fatalf("verification returned before worker assignment: %v", err)
-		case <-deadline.C:
-			t.Fatal("worker did not materialize configured-owner role")
-		case <-roleAssigned.C:
-		}
-	}
-	select {
-	case err := <-done:
-		t.Fatalf("verification returned before serving RBAC caught up: %v", err)
-	case <-time.After(50 * time.Millisecond):
-	}
-	servingRBAC.Unlock()
-	locked = false
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatalf("AddVerifiedEmailDirect: %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("verification did not finish after serving RBAC caught up")
 	}
 }
 

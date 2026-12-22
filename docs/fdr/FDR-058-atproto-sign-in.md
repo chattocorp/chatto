@@ -1,7 +1,7 @@
 # FDR-058: AT Protocol Sign-In
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-25
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -162,7 +162,7 @@ verification.
 
 ### Configured owners without password login
 
-`owners.dids` grants the owner role to a matching DID from a configured AT Protocol provider. The stored issuer is the provider ID and the subject is the DID. Handles do not match. Like `owners.emails`, this policy grants roles at creation, linking, and startup; removal never revokes a role. Link grants use the durable notification-effects lane and wait for both its acknowledgement and the local RBAC projection.
+`owners.dids` grants the owner role to a matching DID from a configured AT Protocol provider. The stored issuer is the provider ID and the subject is the DID. Handles do not match. Like `owners.emails`, this policy grants roles at creation, linking, sign-in, and startup; removal never revokes a role. FDR-001, decision 5, gives the assignment and its recovery.
 
 When `auth.direct_login` is false and either owner list is non-empty, setup discovery returns false without changing durable setup state. Normal provider admission still applies, including `auto_provision` and invitation rules.
 

@@ -1,8 +1,8 @@
 package core
 
 import (
-	"context"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -12,7 +12,6 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -52,24 +51,12 @@ func TestNotificationConsumerStart(t *testing.T) {
 	require.ErrorContains(t, err, "filter contract changed")
 }
 
-// TestRoleProtectionDoesNotWaitForLaterDeliveries pins that no handler waits
-// for the consumer's own progress. All facts share one in-flight delivery, so
-// such a wait for a later message can never end.
-func TestRoleProtectionDoesNotWaitForLaterDeliveries(t *testing.T) {
-	c, _ := newTestCore(t)
+// TestHeldNotificationWorker pins that no handler waits for the consumer's own
+// progress, and that owner assignment does not need the worker. All facts share
+// one in-flight delivery, so a wait for a later message can never end.
+func TestHeldNotificationWorker(t *testing.T) {
+	c, _ := setupTestCore(t)
 	c.config.Owners.Emails = []string{"owner@example.test"}
-	blocked, release := make(chan struct{}), make(chan struct{})
-	assign := c.notificationMaterializer.assignConfiguredOwnerRole
-	c.notificationMaterializer.assignConfiguredOwnerRole = func(ctx context.Context, userID string) error {
-		close(blocked)
-		select {
-		case <-release:
-			return assign(ctx, userID)
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	}
-	startCoreServices(t, c)
 	ctx := testContext(t)
 	admin, err := c.CreateUser(ctx, SystemActorID, "alice", "Alice", "password")
 	require.NoError(t, err)
@@ -82,22 +69,21 @@ func TestRoleProtectionDoesNotWaitForLaterDeliveries(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.CreateServerRole(ctx, SystemActorID, "readers", "Readers", "")
 	require.NoError(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
 
-	verified := make(chan error, 1)
-	go func() { verified <- c.AddVerifiedEmailDirectAs(ctx, SystemActorID, owner.Id, "owner@example.test") }()
-	select {
-	case <-blocked:
-	case <-ctx.Done():
-		t.Fatal("the worker did not reach the owner assignment")
-	}
-	// Queue a protection change and a later message behind the held delivery.
+	// The worker waits for this projection before it handles a delivery.
+	decisions := c.notificationMaterializer.decisions.Projection()
+	decisions.mu.Lock()
+	unlock := sync.OnceFunc(decisions.mu.Unlock)
+	defer unlock()
 	protected := true
 	_, err = c.AdminUpdateServerRole(ctx, admin.Id, AdminRoleUpdateInput{Name: "readers", RequiresShieldMode: &protected})
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindChannel, room.Id, admin.Id, "later", nil, "", "", nil, false)
 	require.NoError(t, err)
-	close(release)
-	require.NoError(t, <-verified)
+	require.NoError(t, c.AddVerifiedEmailDirectAs(ctx, SystemActorID, owner.Id, "owner@example.test"))
+	require.True(t, c.rbacModel.hasRole(owner.Id, RoleOwner))
+	unlock()
 	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
 }
 
@@ -105,14 +91,10 @@ func TestRoleProtectionDoesNotWaitForLaterDeliveries(t *testing.T) {
 // every kind. They occur after a crash, and during a rolling upgrade, when
 // replicas of two versions process the same facts through different consumers.
 func TestNotificationReplayChangesNothing(t *testing.T) {
-	c, _ := newTestCore(t)
-	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "internet", Type: "atproto"}}
-	c.config.Owners.DIDs = []string{"did:web:owner.example"}
-	startCoreServices(t, c)
+	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 	sender, recipient, privateRoom := invitationNotificationFixture(t, c, ctx)
 	require.NoError(t, c.AssignOwnerRole(ctx, sender))
-	require.NoError(t, c.LinkExternalIdentity(ctx, "internet", "atproto", "internet", "did:web:owner.example", sender))
 	_, err := c.RoomInvitations().Create(ctx, sender, privateRoom, recipient, false)
 	require.NoError(t, err)
 	room, err := c.CreateRoom(ctx, sender, KindChannel, "", "replay", "")
@@ -145,8 +127,6 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 	require.NoError(t, err)
 	before = testNotificationOccurrences(t, c, recipient)
 	require.Len(t, before, 2)
-	facts, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
-	require.NoError(t, err)
 
 	replayed := 0
 	for _, filter := range notificationWorkerFilterSubjects() {
@@ -163,9 +143,6 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 	for i := range before {
 		require.True(t, proto.Equal(before[i], after[i]))
 	}
-	current, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
-	require.NoError(t, err)
-	require.Equal(t, facts, current, "a repeated identity fact must not assign the role again")
 }
 
 // TestInvalidNotificationDoesNotBlockLaterFacts pins that a fact with invalid

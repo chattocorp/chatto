@@ -515,6 +515,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 			bearerCredentials = credentials
 		}
 
+		s.core.RepairConfiguredOwnerAtSignIn(ctx, user.Id)
 		if err := s.core.RecordLoginSucceeded(ctx, user.Id, login); err != nil {
 			log.Error("Failed to append login audit event", "userId", user.Id, "error", err)
 			if cookieCredentialID != "" {
