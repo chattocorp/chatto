@@ -333,7 +333,7 @@
       "filters": "Filtres",
       "pending": "En attente",
       "ack_pending": "Accusé de réception en attente",
-      "redelivered": "En vedette",
+      "redelivered": "Relivré",
       "acked_through": "Acquitté par",
       "ack_floor_stream": "flux {sequence}",
       "ack_floor_consumer": "consommateur {sequence}",
