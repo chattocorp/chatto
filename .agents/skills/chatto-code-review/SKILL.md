@@ -28,7 +28,7 @@ only when they materially simplify the change.
 - Preserve multi-server support. Register new optional server features in
   `ServerDiscoveryService.ListFeatures` with translated names and descriptions.
   Apply the
-  [connection policy](../../../AGENTS.md#compatibility) to version changes.
+  [connection policy](../chatto-api-compatibility/SKILL.md#server-version-thresholds) to version changes.
 
 ## Replica Lag And Mixed-Version Rollouts
 

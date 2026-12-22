@@ -47,7 +47,8 @@ and derived state for computed values.
   `src/lib/ui/` and the stylesheets for its design-system tour. A change to the
   properties of a component that the tour shows fails its type check; correct
   the demo in `apps/whatto-chatto/src/lib/design/demos/` in the same change.
-- Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before changing visible UI. It is
+- Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before changing visible UI, stylesheets,
+  or Tailwind and Iconify configuration. It is
   the canonical guide for choosing components, semantic utilities, tokens, and
   Storybook coverage.
 - Follow [Action labels](DESIGN_SYSTEM.md#action-labels) when adding or changing

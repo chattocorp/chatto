@@ -12,8 +12,10 @@ decision history. Do not repeat these policies in the review.
 1. Compare affected source with the target branch. For release work, also
    compare with the relevant released version.
 2. Classify public changes as additive, behavioral, deprecated, or breaking.
-3. State the effect on existing clients and stored data. Apply the current
-   release policy; do not add compatibility work that it does not require.
+3. State the effect on existing clients and stored data. Apply
+   [ADR-045](../../../docs/adr/ADR-045-public-api-stability-tiers.md) and
+   the [threshold policy](#server-version-thresholds) where applicable.
+   Avoid additional compatibility work outside these requirements.
 4. Check behavior that a schema comparison cannot verify: authorization,
    errors, absence, validation, pagination, cursors, ordering, retries, and
    realtime negotiation or recovery.

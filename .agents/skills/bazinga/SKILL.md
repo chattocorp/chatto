@@ -13,6 +13,7 @@ Use only the requested phases. Stop at the requested outcome.
 | Plan or proposal          | Investigate and recommend a design. Stop before edits.                     |
 | Review                    | Inspect and report without edits.                                          |
 | Fix or feature            | Implement, verify and review. For a small correction, keep checks focused. |
+| Fix CI on a PR            | Follow [Watch CI](#watch-ci) through push and verification.                |
 | PR or end-to-end delivery | Continue through PR, CI and final report.                                  |
 
 Apply all required checks for the affected paths, even for small changes.
@@ -57,7 +58,7 @@ and open the PR. Check the stored title, description and target against the diff
 
 Wait for checks on the current PR head. Missing checks do not mean success.
 Poll compact status summaries and inspect failed job logs. Avoid duplicate
-runs. Fix failures, verify the affected paths and push. Repeat until checks
+runs. Fix failures, verify and review the affected paths, then push. Repeat until checks
 pass or a specific blocker prevents progress.
 
 ## Final report
