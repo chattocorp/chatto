@@ -106,23 +106,22 @@
         <Hint tone="danger">{error}</Hint>
       {/if}
 
+      <div class="list-toolbar">
+        <TextInput
+          label={m('admin.members.search')}
+          labelHidden
+          leadingIcon="iconify icon-[uil--search]"
+          placeholder={m('common.user_search_placeholder')}
+          bind:value={searchInput}
+          oninput={scheduleSearch}
+        />
+      </div>
+
       <Panel
         title={m('admin.members.title')}
         count={initialLoading ? undefined : totalCount}
         noPadding
       >
-        {#snippet actions()}
-          <div class="w-48 sm:w-64">
-            <TextInput
-              label={m('admin.members.search')}
-              labelHidden
-              leadingIcon="iconify icon-[uil--search]"
-              placeholder={m('common.user_search_placeholder')}
-              bind:value={searchInput}
-              oninput={scheduleSearch}
-            />
-          </div>
-        {/snippet}
         <DataTable
           label={m('admin.members.title')}
           items={users}
@@ -174,7 +173,7 @@
                 —
               {/if}
             </td>
-            <td class="px-4 py-3 text-muted">{formatDate(user.createdAt)}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-muted">{formatDate(user.createdAt)}</td>
             <td class="px-4 py-3">
               <div class="flex flex-wrap gap-1">
                 {#each getDisplayRoles(user) as roleName (roleName)}

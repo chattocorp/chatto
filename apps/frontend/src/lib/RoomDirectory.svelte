@@ -254,18 +254,16 @@
   </Panel>
 {/snippet}
 
-<div {@attach recoverCreationFocus} class="mb-6 flex flex-wrap items-center gap-3">
-  <div class="min-w-[min(100%,16rem)] flex-1">
-    <TextInput
-      bind:element={searchInput}
-      id={searchInputId}
-      label={m('room.directory.search_placeholder')}
-      labelHidden
-      leadingIcon="iconify icon-[uil--search]"
-      placeholder={m('room.directory.search_placeholder')}
-      bind:value={searchQuery}
-    />
-  </div>
+<div {@attach recoverCreationFocus} class="mb-6 list-toolbar">
+  <TextInput
+    bind:element={searchInput}
+    id={searchInputId}
+    label={m('room.directory.search_placeholder')}
+    labelHidden
+    leadingIcon="iconify icon-[uil--search]"
+    placeholder={m('room.directory.search_placeholder')}
+    bind:value={searchQuery}
+  />
   <SegmentedControl
     label={m('room.directory.filter_label')}
     options={[
