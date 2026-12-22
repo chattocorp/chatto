@@ -191,6 +191,7 @@
           label={m('settings.bots.list_title')}
           labelHidden
           leadingIcon="iconify icon-[uil--search]"
+          placeholder={m('common.user_search_placeholder')}
           bind:value={searchInput}
           oninput={scheduleSearch}
         />

@@ -144,7 +144,6 @@
   {/if}
   <ActivityRowText
     {time}
-    hideTimeOnNarrow
     emphasized={unread}
     overlayActions={1}
     location={roomName ? location : undefined}
