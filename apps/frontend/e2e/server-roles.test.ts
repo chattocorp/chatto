@@ -1130,7 +1130,7 @@ test.describe('Server Permission Enforcement', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Bots stays available to every signed-in human for owned bots, while
       // General stays hidden without server.manage.
