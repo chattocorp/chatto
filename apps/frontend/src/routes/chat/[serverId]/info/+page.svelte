@@ -51,6 +51,7 @@
   bannerUrl={info.bannerUrl}
   description={info.description}
   welcomeMessage={info.welcomeMessage}
+  customEmojis={info.discovery?.customEmojis}
   host={serverHost(connection.connectBaseUrl)}
   version={info.version}
   compatibility={info.compatibility}

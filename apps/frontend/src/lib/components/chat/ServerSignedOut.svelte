@@ -64,6 +64,7 @@ window; an optional native host capability enables inline password submission.
     name: serverDisplayName(store.serverInfo, registration.name),
     iconUrl: store.serverInfo.iconUrl ?? registration.iconUrl,
     bannerUrl: store.serverInfo.bannerUrl,
+    customEmojis: store.serverInfo.discovery?.customEmojis,
     welcomeMessage: store.serverInfo.welcomeMessage
   });
 

@@ -27,12 +27,15 @@ targets are unique to each component, including when callers reuse rendered HTML
   let {
     html,
     emojiImage,
+    publicProfile = false,
     artifactOwner,
     enhanceLink
   }: {
     html: string;
     /** Trusted image URLs for the server that owns the Markdown. */
     emojiImage?: EmojiImage;
+    /** Load discovery images without credentials, redirects or referrers. */
+    publicProfile?: boolean;
     /** Loaded message identity; images and layouts can survive virtualized row remounts. */
     artifactOwner?: object;
     /** Optional message-owned enhancement; its lifetime follows this rendered HTML. */
@@ -46,7 +49,7 @@ targets are unique to each component, including when callers reuse rendered HTML
   // The catalogue can arrive after parsing. Do not remount code frames or links.
   function attachCustomEmojis(root: HTMLDivElement) {
     if (markup.includes('data-custom-emoji=')) {
-      updateCustomEmojis(root, emojiImage);
+      return updateCustomEmojis(root, emojiImage, publicProfile);
     }
   }
   const previewOwner = $derived(artifactOwner);

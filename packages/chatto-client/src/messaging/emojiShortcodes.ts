@@ -5,6 +5,15 @@ import { emojiAdditions } from './emojiAdditions.gen.js';
 
 /** Built-in base emoji for picker categories and name search, including catalog additions. */
 export const builtInEmoji = [...gemoji, ...emojiAdditions];
+const reserved = new Set(
+  builtInEmoji.flatMap((entry) => entry.names.map((name) => name.toLowerCase()))
+);
+
+/** Custom names cannot shadow a built-in name or alias, even with different casing. */
+export function isReservedEmojiName(name: string): boolean {
+  return reserved.has(name.toLowerCase());
+}
+
 const additionalNames: Record<string, string> = Object.fromEntries(
   emojiAdditions.flatMap((entry) => entry.names.map((name) => [name, entry.emoji]))
 );

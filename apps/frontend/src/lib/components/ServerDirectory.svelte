@@ -465,6 +465,7 @@ single directory surface for every host and the standalone start page. See FDR-0
           name: info ? serverDisplayName(info, server.name) : server.name,
           iconUrl: info?.iconUrl ?? server.iconUrl,
           bannerUrl: info?.bannerUrl ?? null,
+          customEmojis: info?.discovery?.customEmojis,
           description: info?.description ?? null
         }}
         {@const href = resolve('/chat/[serverId]', { serverId: serverIdToSegment(server.id) })}

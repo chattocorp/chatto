@@ -1,12 +1,9 @@
 import { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
 import { Code, isConnectCode } from '../api/connect.js';
 import type { RealtimeResourceAPI } from '../api/realtimeResources.js';
-import { builtInEmoji } from '../messaging/emojiShortcodes.js';
+import { isReservedEmojiName } from '../messaging/emojiShortcodes.js';
 import { batch, signal } from '../reactivity/index.js';
 
-const reserved = new Set(
-  builtInEmoji.flatMap((entry) => entry.names.map((name) => name.toLowerCase()))
-);
 type Status = 'idle' | 'loading' | 'complete' | 'failed' | 'unsupported';
 type Reads = Pick<RealtimeResourceAPI, 'readEmojiPage' | 'readEmojis'>;
 type Regroup = (names: ReadonlySet<string> | null, cursor: string) => void;
@@ -192,7 +189,7 @@ export class CustomEmojiStore {
         rows.set(id, row);
       }
       const name = row.display?.name.toLowerCase();
-      if (name && !reserved.has(name) && !row.conflictsWithBuiltin) names.set(name, row);
+      if (name && !isReservedEmojiName(name) && !row.conflictsWithBuiltin) names.set(name, row);
     }
     const changed = new Set<string>();
     for (const [name, row] of previous) if (names.get(name)?.id !== row.id) changed.add(name);

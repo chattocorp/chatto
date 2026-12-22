@@ -11,12 +11,13 @@ card. Callers supply trusted badges and actions through explicit props.
   /** Public profile fields that the card renders. */
   export type ServerProfileCardProfile = Pick<
     PublicServerInfo,
-    'name' | 'description' | 'iconUrl' | 'bannerUrl'
+    'name' | 'description' | 'iconUrl' | 'bannerUrl' | 'customEmojis'
   >;
 </script>
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import ServerDescription from './ServerDescription.svelte';
   import ServerLogo from '$lib/components/ServerLogo.svelte';
   import { m } from '$lib/i18n/messages';
   import { loadPublicServerImage, publicServerImageURL } from '$lib/publicServerImage';
@@ -205,7 +206,12 @@ card. Callers supply trusted badges and actions through explicit props.
     >
       {#if profile?.description}
         <p class="text-xs wrap-anywhere whitespace-pre-wrap text-muted @min-[16rem]/card:text-sm">
-          <bdi dir="auto">{profile.description}</bdi>
+          <bdi dir="auto"
+            ><ServerDescription
+              description={profile.description}
+              customEmojis={profile.customEmojis}
+            /></bdi
+          >
         </p>
       {:else if profile === null}
         <p class="text-text">{m('add_server.directory.profile_unavailable')}</p>

@@ -1,6 +1,6 @@
 import '../../app.css';
 import { createRawSnippet } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { PublicServerInfo } from '@chatto/client/api/server';
 import AuthLayout from './AuthLayout.svelte';
@@ -46,4 +46,60 @@ describe('AuthLayout server branding', () => {
     expect(rendered.container.querySelector('[data-page-reveal].mb-5')).toBeNull();
     expect(rendered.container.textContent).not.toContain('Directory blurb');
   });
+});
+
+it('renders only the public welcome emoji and restores the shortcode on failure or server change', async () => {
+  const { userPreferences } = await import('$lib/state/userPreferences.svelte');
+  const motion = vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(true);
+  const load = vi.spyOn(window, 'fetch').mockImplementation(
+    async () =>
+      new Response(
+        Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='), (c) =>
+          c.charCodeAt(0)
+        ),
+        { headers: { 'content-type': 'image/gif' } }
+      )
+  );
+  const welcomeMessage = '**:mYcAt:** `:MyCat:` :missing:';
+  const customEmojis = [
+    {
+      name: 'MyCat',
+      imageUrl: 'https://chat.example/assets/emoji/a/v1',
+      stillUrl: 'https://chat.example/assets/emoji/a/still'
+    }
+  ];
+  try {
+    const view = render(AuthLayout, {
+      children,
+      title: 'Sign In',
+      compact: true,
+      serverInfo: { ...serverInfo, welcomeMessage, customEmojis }
+    });
+    const image = () => view.container.querySelector<HTMLImageElement>('strong img');
+    await expect.poll(() => image()?.naturalWidth).toBe(1);
+    expect(image()?.alt).toBe(':mYcAt:');
+    expect(view.container.querySelector('code')?.textContent).toBe(':MyCat:');
+    expect(view.container.textContent).toContain(':missing:');
+    expect(load).toHaveBeenCalledWith(
+      customEmojis[0].stillUrl,
+      expect.objectContaining({
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error'
+      })
+    );
+    expect(load).toHaveBeenCalledTimes(1);
+    const signal = load.mock.calls[0][1]?.signal;
+    await view.rerender({ serverInfo: { ...serverInfo, welcomeMessage } });
+    expect(signal?.aborted).toBe(true);
+    expect(image()).toBeNull();
+    expect(view.container.querySelector('strong')?.textContent).toBe(':mYcAt:');
+    load.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    await view.rerender({ serverInfo: { ...serverInfo, welcomeMessage, customEmojis } });
+    await expect.poll(() => load.mock.calls.length).toBe(2);
+    await expect.poll(() => view.container.querySelector('strong')?.textContent).toBe(':mYcAt:');
+  } finally {
+    load.mockRestore();
+    motion.mockRestore();
+  }
 });

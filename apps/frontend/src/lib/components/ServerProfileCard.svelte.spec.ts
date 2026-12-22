@@ -209,3 +209,22 @@ describe('ServerProfileCard public images', () => {
     });
   });
 });
+
+it('keeps descriptions plain and resolves only the profile’s own shortcodes', async () => {
+  const fetchImage = vi.fn(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal('fetch', fetchImage);
+  const description = '**Hello** cat:Kitty: :kITTy:';
+  const value = profile({ iconUrl: null, bannerUrl: null, description });
+  const view = render(ServerProfileCard, { origin: 'https://chat.example', profile: value });
+  expect(fetchImage).not.toHaveBeenCalled();
+  const imageUrl = 'https://chat.example/assets/emoji/id/version';
+  await view.rerender({ profile: { ...value, customEmojis: [{ name: 'Kitty', imageUrl }] } });
+  await expect.poll(() => fetchImage.mock.calls.length).toBe(1);
+  expect(fetchImage).toHaveBeenCalledWith(
+    imageUrl,
+    expect.objectContaining({ credentials: 'omit' })
+  );
+  const text = view.container.querySelector('[data-testid="server-card-description"] bdi')!;
+  await expect.poll(() => text.textContent).toBe(description);
+  expect(text.querySelector('strong')).toBeNull();
+});
