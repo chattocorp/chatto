@@ -142,7 +142,6 @@
         title: 'Building something together',
         description: 'A preview appears below the message text.'
       }}
-      showDismiss={false}
     />
   </div>
 </Story>

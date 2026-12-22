@@ -296,7 +296,7 @@ describe('MessagePreviewCard', () => {
   it('preserves the preview when an equivalent link object replaces the prop', async () => {
     messageResults.push(bodyPreviewResult('Stable preview'));
     const { container, rerender } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     const card = await vi.waitFor(() => {
       const node = container.querySelector('[data-testid="message-preview-card"]');
@@ -314,7 +314,7 @@ describe('MessagePreviewCard', () => {
   it('keeps the rendered preview when server session state changes', async () => {
     messageResults.push(bodyPreviewResult('Resumed preview'));
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     const card = await vi.waitFor(() => {
       const node = container.querySelector('[data-testid="message-preview-card"]');
@@ -341,7 +341,7 @@ describe('MessagePreviewCard', () => {
       .mockImplementationOnce(() => Promise.resolve(messageResults.shift()))
       .mockReturnValueOnce(second.promise);
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     await vi.waitFor(() => expect(container.textContent).toContain('First account preview'));
 
@@ -360,7 +360,7 @@ describe('MessagePreviewCard', () => {
     const pending = deferred<ReturnType<typeof bodyPreviewResult>>();
     getMessageMock.mockReturnValueOnce(pending.promise);
     const { container, rerender } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     await vi.waitFor(() => expect(getMessageMock).toHaveBeenCalledTimes(1));
 
@@ -378,7 +378,7 @@ describe('MessagePreviewCard', () => {
   ] as const)('clears the preview when the %s target changes', async (_field, change) => {
     messageResults.push(bodyPreviewResult('Previous preview'));
     const { container, rerender } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     await vi.waitFor(() => expect(container.textContent).toContain('Previous preview'));
     getMessageMock.mockReturnValue(new Promise(() => {}));
@@ -392,7 +392,7 @@ describe('MessagePreviewCard', () => {
   it('keeps the preview when only the thread of the link changes', async () => {
     messageResults.push(bodyPreviewResult('Thread preview'));
     const { container, rerender } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     const card = await vi.waitFor(() => {
       const node = container.querySelector('[data-testid="message-preview-card"]');
@@ -409,7 +409,7 @@ describe('MessagePreviewCard', () => {
   it('reads with a cancellable request', async () => {
     messageResults.push(bodyPreviewResult('Bounded preview'));
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     await vi.waitFor(() => expect(container.textContent).toContain('Bounded preview'));
 
@@ -426,7 +426,7 @@ describe('MessagePreviewCard', () => {
     const previous = deferred<ReturnType<typeof bodyPreviewResult>>();
     getMessageMock.mockReturnValueOnce(previous.promise);
     const { container, rerender } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
     await vi.waitFor(() => expect(getMessageMock).toHaveBeenCalledTimes(1));
     messageResults.push(bodyPreviewResult('Current preview'));
@@ -446,7 +446,7 @@ describe('MessagePreviewCard', () => {
     messageResults.push(bodyPreviewResult('A deleted user message'));
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     await vi.waitFor(() => {
@@ -462,7 +462,7 @@ describe('MessagePreviewCard', () => {
     );
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     await vi.waitFor(() => {
@@ -503,7 +503,7 @@ describe('MessagePreviewCard', () => {
     );
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     const scrollViewport = await vi.waitFor(() => {
@@ -535,7 +535,7 @@ describe('MessagePreviewCard', () => {
     refreshAssetUrlsMock.mockResolvedValueOnce(refreshResult(testImageUrl('fresh-image')));
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     await vi.waitFor(() => {
@@ -563,7 +563,7 @@ describe('MessagePreviewCard', () => {
     refreshAssetUrlsMock.mockReturnValueOnce(refresh.promise);
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     const img = await vi.waitFor(() => {
@@ -588,7 +588,7 @@ describe('MessagePreviewCard', () => {
     messageResults.push(videoPreviewResult(testImageUrl('old-video')));
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     await vi.waitFor(() => {
@@ -605,7 +605,7 @@ describe('MessagePreviewCard', () => {
     refreshAssetUrlsMock.mockResolvedValueOnce(videoRefreshResult(testImageUrl('fresh-video')));
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     await vi.waitFor(() => {
@@ -628,7 +628,7 @@ describe('MessagePreviewCard', () => {
     refreshAssetUrlsMock.mockReturnValueOnce(refresh.promise);
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     const img = await vi.waitFor(() => {
@@ -654,7 +654,7 @@ describe('MessagePreviewCard', () => {
     refreshAssetUrlsMock.mockResolvedValueOnce(videoRefreshResult(testImageUrl('fresh-video')));
 
     const { container } = render(MessagePreviewCard, {
-      props: { link: link(), showDismiss: false }
+      props: { link: link() }
     });
 
     await vi.waitFor(() => {
