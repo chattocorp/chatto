@@ -12,6 +12,8 @@ import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 const mocks = vi.hoisted(() => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   bot: {
@@ -41,6 +43,12 @@ const mocks = vi.hoisted(() => ({
 // Page titles are tested separately from this page's partial route/server fixtures.
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
 
+vi.mock('$app/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/navigation')>()),
+  beforeNavigate: mocks.beforeNavigate,
+  goto: mocks.goto
+}));
+
 vi.mock('$app/state', () => ({
   page: {
     get params() {
@@ -58,6 +66,7 @@ vi.mock(
 );
 
 const api = {
+  deleteBot: vi.fn(),
   getBot: vi.fn(),
   listOutboundWebhooks: vi.fn(),
   batchGetUsers: vi.fn(),
@@ -114,6 +123,14 @@ function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
 async function settle(): Promise<void> {
   await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
   flushSync();
+}
+
+/** After a rename, the server reports the new username and the time of the change on every read. */
+function serverRecordsRename(login: string): void {
+  api.updateUserProfile.mockImplementationOnce((id: string) => {
+    api.getBot.mockResolvedValue({ ...mocks.bot, login, lastLoginChange: new Date() });
+    return Promise.resolve({ ...mocks.bot, id, login });
+  });
 }
 
 describe('Bot detail page', () => {
@@ -405,6 +422,7 @@ describe('Bot detail page', () => {
   });
 
   it('confirms a username change and then locks the username during the cooldown', async () => {
+    serverRecordsRename('fresh_name');
     const { container } = renderSection('overview');
     await settle();
 
@@ -444,6 +462,7 @@ describe('Bot detail page', () => {
   });
 
   it('keeps the started cooldown in the bot cache after a rename', async () => {
+    serverRecordsRename('fresh_name');
     const { container } = renderSection('overview');
     await settle();
 
@@ -487,6 +506,55 @@ describe('Bot detail page', () => {
       )
     );
     expect(api.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft when the username confirmation is cancelled', async () => {
+    const { container } = renderSection('overview');
+    await settle();
+    const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
+    setInput(login, 'renamed_bot');
+    buttonByText(container, 'Save changes').click();
+    await vi.waitFor(() => expect(container.querySelector('dialog[open]')).not.toBeNull());
+    buttonByText(container.querySelector('dialog[open]')!, 'Cancel').click();
+    await vi.waitFor(() => expect(login.disabled).toBe(false));
+    expect(login.value).toBe('renamed_bot');
+    expect(buttonByText(container, 'Save changes').disabled).toBe(false);
+    expect(api.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('discards profile edits and warns before leaving only while there are edits', async () => {
+    const { container } = renderSection('overview');
+    await settle();
+    const name = container.querySelector('#bot-profile-display-name') as HTMLInputElement;
+    const discard = buttonByText(container, 'Discard changes');
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    const cancel = vi.fn();
+    expect(discard.disabled).toBe(true);
+    setInput(name, 'Renamed Bot');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+
+    discard.click();
+    flushSync();
+    expect(name.value).toBe('Helper Bot');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(api.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('does not let unsaved edits stop the navigation after a bot deletion', async () => {
+    api.deleteBot.mockResolvedValue(undefined);
+    const cancel = vi.fn();
+    const { container } = renderSection('overview');
+    await settle();
+    setInput(container.querySelector('#bot-profile-display-name') as HTMLInputElement, 'Renamed');
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    mocks.goto.mockImplementationOnce(async () => navigate({ type: 'goto', cancel }));
+    buttonByText(container, 'Delete').click();
+    flushSync();
+    buttonByText(container.querySelector('dialog[open]')!, 'Delete').click();
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledOnce());
+    expect(cancel).not.toHaveBeenCalled();
   });
 
   it('uses bot-specific help text for the bio', async () => {

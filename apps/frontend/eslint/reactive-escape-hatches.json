@@ -51,10 +51,6 @@
     "effect": 0,
     "untrack": 1
   },
-  "src/lib/components/bots/BotProfileSection.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
   "src/lib/components/chat/Chrome.svelte": {
     "effect": 1,
     "untrack": 0
