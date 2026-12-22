@@ -149,7 +149,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('renders one compact permission matrix with category dividers', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const tables = container.querySelectorAll('table');
@@ -173,7 +173,7 @@ describe('PermissionMatrix', () => {
       ...HAPPY_TIER_ROLES,
       applicablePermissions: ['user.delete-self', 'room.manage', 'server.manage', 'user.delete-any']
     };
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     expect(
@@ -184,7 +184,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('explains a permission in a help dialog from its row', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     // A DOM click keeps the pointer from hovering rows in later tests.
@@ -271,7 +271,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('filters permission names as the query changes', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const filter = container.querySelector<HTMLInputElement>('[data-testid="permission-filter"]')!;
@@ -293,7 +293,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('visually hides the redundant filter label and focuses the filter with Cmd/Ctrl-/', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const filter = container.querySelector<HTMLInputElement>('[data-testid="permission-filter"]')!;
@@ -350,7 +350,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('contrasts the panel inset and sticky cells with the surface table header', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const panel = container.querySelector('.panel-shell') as HTMLElement;
@@ -425,24 +425,8 @@ describe('PermissionMatrix', () => {
     }
   );
 
-  it('flows vertically with the page when contained scrolling is disabled', async () => {
-    const { container } = render(PermissionMatrix, {
-      props: { roomId: 'room-1', scrollContents: false }
-    });
-    await settle();
-
-    const table = container.querySelector('table') as HTMLTableElement;
-    const viewport = table.parentElement as HTMLElement;
-    const header = container.querySelector('thead') as HTMLElement;
-
-    expect(viewport.className).toContain('overflow-x-auto');
-    expect(viewport.className).not.toContain('overflow-y-auto');
-    expect(viewport.className).not.toContain('max-h-[70dvh]');
-    expect(header.className).not.toContain('sticky');
-  });
-
   it('highlights the hovered permission row and the role column across categories', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const intersection = container.querySelector(
@@ -498,7 +482,7 @@ describe('PermissionMatrix', () => {
       ...HAPPY_TIER_ROLES,
       applicablePermissions: ['message.post', 'message.delete']
     };
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const button = container.querySelector(
@@ -516,7 +500,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('reflects override + inherited state in cell aria-pressed', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     // Admin / message.post: explicit override Allow → aria-pressed=true.
@@ -539,7 +523,7 @@ describe('PermissionMatrix', () => {
     permissionMocks.setRolePermission.mockImplementation(
       () => new Promise<void>((resolve) => (resolveUpdate = resolve))
     );
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const button = container.querySelector(
@@ -574,7 +558,7 @@ describe('PermissionMatrix', () => {
       'member-1'
     );
     queryClient.setQueryData(userPermissionKey, { effective: 'stale' });
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const button = container.querySelector(
@@ -664,7 +648,7 @@ describe('PermissionMatrix', () => {
   });
 
   it('renders owner cells as read-only effective allows', async () => {
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     const ownerMessagePost = container.querySelector(
@@ -678,7 +662,7 @@ describe('PermissionMatrix', () => {
 
   it('shows the "no roles" hint when the resolver returns no roles', async () => {
     nextTierRoles = { applicablePermissions: [], roles: [] };
-    const { container } = render(PermissionMatrix, { props: { spaceId: 'space-1' } });
+    const { container } = render(PermissionMatrix);
     await settle();
 
     expect(container.textContent).toContain('No roles applicable at this scope');

@@ -13,8 +13,8 @@
       "confirmation": "Durante 15 minutos, isto ativa as permissões adicionais que te foram atribuídas neste servidor."
     },
     "notifications": {
-      "all_notifications": "Todas as notificações",
-      "all_types": "Todos os tipos",
+      "all_notifications": "Todas",
+      "all_types": "Todos",
       "filter_status": "Estado",
       "filter_type": "Tipo",
       "reactions": "Reações",

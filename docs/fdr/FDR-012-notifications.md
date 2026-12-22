@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-19
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -71,8 +71,9 @@ targets, unread counts, read state, or deletion semantics.
   (direct, role, @here, and @all). Filters combine, and pagination continues
   past pages without matches. Dismiss read still applies across all servers
   and types. Dismiss controls use the standard neutral icon treatment.
-  The filters start with All notifications and All types to distinguish their
-  purposes without visible group labels.
+  Both filters start with All, so that the labels fit on a phone. The other
+  options show the purpose of each filter, and each group has an accessible
+  name. When translated labels do not fit, the filter scrolls sideways.
   URL parameters `status` and `type` retain the filters through navigation,
   browser Back, and reload. Missing or unknown values select All.
   All notification rows use
@@ -385,9 +386,12 @@ acknowledge until its bounded notification output is stored, so recovery does
 not require notification-only events in permanent domain history.
 
 **Tradeoff:** Delivery is eventually consistent with the source activity, and
-changes before materialization can change or suppress its attention. The
-implementation must preserve a recoverable handoff between the domain log and
-the bounded notification lifecycle. ADR-076 defines that architecture.
+changes before materialization can change or suppress its attention. No request
+or notification read waits for this work, so a new notification can appear a
+short time after its source, and "delete all" removes only the notifications
+that exist at that time. The implementation must preserve a recoverable handoff
+between the domain log and the bounded notification lifecycle. ADR-076 defines
+that architecture.
 
 ### 5. Current visibility remains a privacy boundary
 

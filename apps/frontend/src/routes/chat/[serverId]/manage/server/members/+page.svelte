@@ -124,6 +124,7 @@
           </div>
         {/snippet}
         <DataTable
+          label={m('admin.members.title')}
           items={users}
           columns={5}
           loading={initialLoading}

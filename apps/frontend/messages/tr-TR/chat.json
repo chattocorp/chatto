@@ -13,8 +13,8 @@
       "confirmation": "Bu işlem, bu sunucuda sana atanmış ek izinleri 15 dakika boyunca etkinleştirir."
     },
     "notifications": {
-      "all_notifications": "Tüm bildirimler",
-      "all_types": "Tüm türler",
+      "all_notifications": "Tümü",
+      "all_types": "Tümü",
       "filter_status": "Durum",
       "filter_type": "Tür",
       "reactions": "Tepkiler",

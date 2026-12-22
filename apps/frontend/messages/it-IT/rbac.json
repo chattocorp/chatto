@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Autorizzazioni del server",
-          "description": "Funzionalità a livello di server mantenute nella chiave della categoria legacy per compatibilità"
-        },
-        "room": {
-          "title": "Permessi della stanza",
-          "description": "Le impostazioni predefinite del server consentono di individuare e partecipare alle stanze, oltre alla creazione di stanze. Aggiungi stanze/gruppi negati per restrizioni locali"
-        },
-        "message": {
-          "title": "Autorizzazioni per i messaggi",
-          "description": "Le impostazioni predefinite del server riguardano la pubblicazione, i thread, le reazioni, l'eco e la moderazione dei messaggi. I rifiuti di stanza/gruppo creano eccezioni locali"
-        },
-        "member": {
-          "title": "Autorizzazioni dei membri",
-          "description": "Controlla chi può invitare e rimuovere membri del server"
-        },
-        "role": {
-          "title": "Autorizzazioni del ruolo",
-          "description": "Controlla chi può modificare i ruoli, assegnare ruoli e gestire le preimpostazioni di autorizzazione"
-        },
-        "admin": {
-          "title": "Autorizzazioni di amministratore",
-          "description": "Controlla l'accesso alle visualizzazioni amministrative e alla diagnostica a livello di server"
-        },
-        "dm": {
-          "title": "Autorizzazioni DM",
-          "description": "Controlla l'accesso ai punti di ingresso della messaggistica diretta"
-        },
-        "user": {
-          "title": "Autorizzazioni utente",
-          "description": "Controlla le operazioni relative all'account utente e alle autorizzazioni per utente"
+          "title": "Autorizzazioni del server"
         }
       },
       "cell": {

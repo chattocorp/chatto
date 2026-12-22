@@ -47,18 +47,14 @@ const (
 // directly from NOTIFICATIONS. The projected occurrence is the idempotency and
 // eligibility fence; there is no second notification queue to reconcile.
 type notificationAlertDelivery struct {
-	core                       *ChattoCore
-	consumer                   jetstream.Consumer
-	job                        *jobqueue.Effect
-	source                     *jobqueue.EffectSource
-	waitForMaterializerCurrent func(context.Context) error
+	core     *ChattoCore
+	consumer jetstream.Consumer
+	job      *jobqueue.Effect
+	source   *jobqueue.EffectSource
 }
 
 func newNotificationAlertDelivery(core *ChattoCore) *notificationAlertDelivery {
-	return &notificationAlertDelivery{
-		core:                       core,
-		waitForMaterializerCurrent: core.notificationMaterializer.WaitCurrent,
-	}
+	return &notificationAlertDelivery{core: core}
 }
 
 // SetNotificationAlertHandler enables alert work and configures its provider
@@ -117,11 +113,6 @@ func (d *notificationAlertDelivery) processDelivery(ctx context.Context, deliver
 	if err := d.core.notificationOccurrences.projection.Projector().WaitFor(ctx, events.SubjectPosition(delivery.Subject, delivery.StreamSequence)); err != nil {
 		return fmt.Errorf("wait for notification projection before alert delivery: %w", err)
 	}
-	// A visibility-loss fact may be queued behind the source materialization.
-	// Fence that EVT worker before current-state eligibility is evaluated.
-	if err := d.waitForMaterializerCurrent(ctx); err != nil {
-		return fmt.Errorf("fence notification materializer before alert delivery: %w", err)
-	}
 	current, err := d.core.notificationOccurrences.Get(ctx, event.GetRecipientId(), event.GetNotificationId())
 	if errors.Is(err, ErrNotFound) {
 		return nil
@@ -178,57 +169,17 @@ func (d *notificationAlertDelivery) reconcileExpired(ctx context.Context) error 
 	}
 }
 
-// NotificationSoundEligible fences notification materialization and policy,
-// then checks the exact unread occurrence and current target visibility. Local
-// sound remains a best-effort live effect and is not durable delivery work.
-func (c *ChattoCore) NotificationSoundEligible(ctx context.Context, occurrence *notificationv1.NotificationOccurrence) (bool, error) {
-	if occurrence == nil {
-		return false, nil
-	}
-	if NotificationOccurrenceHasUnsupportedSignal(occurrence) {
-		return false, ErrUnsupportedNotificationSignal
-	}
-	if err := c.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		return false, fmt.Errorf("fence notification materializer before sound: %w", err)
-	}
-	if err := c.waitForCurrentNotificationPolicy(ctx); err != nil {
-		return false, err
-	}
-	current, err := c.notificationOccurrences.deliveryCurrent(ctx, occurrence)
-	if err != nil || current == nil || current.GetRead() {
-		return false, err
-	}
-	if !c.notificationAlertDelivery.currentPolicyAllowsSound(current) {
-		return false, nil
-	}
-	presence, err := c.notificationPresence(ctx, current.GetRecipientId())
-	if err != nil {
-		return false, fmt.Errorf("read notification recipient presence: %w", err)
-	}
-	if presence == PresenceStatusDoNotDisturb {
-		return false, nil
-	}
-	// Alerts are not bound to a session, so they use the unprivileged view.
-	visibilityCtx := withPrivilegedModeEvaluation(ctx, current.GetRecipientId(), false)
-	visible, err := c.notificationOccurrences.VisibleOccurrences(visibilityCtx, current.GetRecipientId(), []*notificationv1.NotificationOccurrence{current})
-	if err != nil {
-		return false, fmt.Errorf("revalidate notification visibility: %w", err)
-	}
-	return len(visible) == 1, nil
-}
-
-// NotificationAlertEligible fences notification materialization and policy,
-// then checks the exact unread occurrence and current target visibility. Push
-// transports call it again immediately before contacting their provider.
+// NotificationAlertEligible checks the exact unread occurrence against the
+// current policy, presence, and target visibility. It does not wait for the
+// notification worker: the visibility check reads the current domain state, so
+// it also rejects a target whose cleanup is still queued. Push transports call
+// it again immediately before contacting their provider.
 func (c *ChattoCore) NotificationAlertEligible(ctx context.Context, occurrence *notificationv1.NotificationOccurrence) (bool, error) {
 	if occurrence == nil {
 		return false, nil
 	}
 	if NotificationOccurrenceHasUnsupportedSignal(occurrence) {
 		return false, ErrUnsupportedNotificationSignal
-	}
-	if err := c.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		return false, fmt.Errorf("fence notification materializer before alert: %w", err)
 	}
 	if err := c.waitForCurrentNotificationPolicy(ctx); err != nil {
 		return false, err
@@ -266,13 +217,4 @@ func (d *notificationAlertDelivery) currentPolicyAllowsAlert(occurrence *notific
 		return false
 	}
 	return d.core.GetEffectiveNotificationModeForSignal(occurrence.GetRecipientId(), roomID, occurrence.GetSignal()) == evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION
-}
-
-func (d *notificationAlertDelivery) currentPolicyAllowsSound(occurrence *notificationv1.NotificationOccurrence) bool {
-	roomID := NotificationOccurrenceRoomID(occurrence)
-	if roomID == "" || notificationSignalIdentity(occurrence.GetSignal()) == "" {
-		return false
-	}
-	mode := d.core.GetEffectiveNotificationModeForSignal(occurrence.GetRecipientId(), roomID, occurrence.GetSignal())
-	return notificationModeProducesOccurrence(mode)
 }

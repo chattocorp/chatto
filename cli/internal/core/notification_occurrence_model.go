@@ -89,10 +89,10 @@ func (c *ChattoCore) NotificationOccurrences() *NotificationOccurrenceModel {
 	return c.notificationOccurrences
 }
 
+// WaitCurrent waits until this replica has applied all stored notifications.
+// It does not wait for the notification worker, which can be behind EVT:
+// VisibleOccurrences rejects targets whose cleanup is still queued.
 func (m *NotificationOccurrenceModel) WaitCurrent(ctx context.Context) error {
-	if err := m.core.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		return err
-	}
 	return m.projection.Projector().WaitForCurrent(ctx)
 }
 
@@ -396,7 +396,7 @@ func (m *NotificationOccurrenceModel) createMany(ctx context.Context, inputs []C
 	active := false
 	for _, input := range inputs {
 		if err := validateNotificationCreateInput(input); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %w", notificationstream.ErrInvalidEvent, err)
 		}
 		active = active || notificationModeProducesOccurrence(input.Mode)
 	}
@@ -1135,30 +1135,20 @@ func (m *NotificationOccurrenceModel) removeMatching(ctx context.Context, match 
 	return m.deleteOccurrences(ctx, matches)
 }
 
-func (m *NotificationOccurrenceModel) deliveryCurrent(ctx context.Context, expected *notificationv1.NotificationOccurrence) (*notificationv1.NotificationOccurrence, error) {
-	if expected == nil {
-		return nil, nil
-	}
+// alertDeliveryCurrent reports whether expected is still stored with a pending
+// alert, after this replica has applied all stored notifications.
+func (m *NotificationOccurrenceModel) alertDeliveryCurrent(ctx context.Context, expected *notificationv1.NotificationOccurrence) (bool, error) {
 	if err := m.projection.Projector().WaitForCurrent(ctx); err != nil {
-		return nil, err
+		return false, err
 	}
 	current, err := m.Get(ctx, expected.GetRecipientId(), expected.GetId())
 	if errors.Is(err, ErrNotFound) {
-		return nil, nil
+		return false, nil
 	}
 	if err != nil {
-		return nil, err
+		return false, err
 	}
-	if current.GetSourceEventId() != expected.GetSourceEventId() {
-		return nil, nil
-	}
-	return current, nil
-
-}
-
-func (m *NotificationOccurrenceModel) alertDeliveryCurrent(ctx context.Context, expected *notificationv1.NotificationOccurrence) (bool, error) {
-	current, err := m.deliveryCurrent(ctx, expected)
-	return NotificationAlertPending(current), err
+	return current.GetSourceEventId() == expected.GetSourceEventId() && NotificationAlertPending(current), nil
 }
 
 // NotificationAlertPending reports whether an occurrence still has unresolved

@@ -451,7 +451,7 @@ export class ServerRolesPage {
    * Assert the role name field shows the correct value.
    */
   async expectRoleName(name: string): Promise<void> {
-    await expect(this.page.locator(`code:text-is("${name}")`)).toBeVisible();
+    await expect(this.page.locator(`dd:text-is("${name}")`)).toBeVisible();
   }
 
   /**

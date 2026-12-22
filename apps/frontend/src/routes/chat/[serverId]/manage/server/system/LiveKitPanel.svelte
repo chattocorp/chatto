@@ -8,7 +8,7 @@ handled the request.
 -->
 <script lang="ts">
   import type { AdminLiveKitStatus } from '$lib/api/adminDiagnostics';
-  import { Hint, Panel, Pill } from '$lib/ui';
+  import { DetailItem, DetailList, Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -97,38 +97,30 @@ handled the request.
         <Hint>{m('admin.system.livekit.no_webhooks')}</Hint>
       {/if}
 
-      <dl class="grid gap-x-6 gap-y-4 md:grid-cols-2">
-        <div class="min-w-0">
-          <dt class="text-sm text-muted">{m('admin.system.livekit.url')}</dt>
-          <dd class="font-mono text-sm break-all" dir="ltr">{status.url}</dd>
-        </div>
-        <div class="min-w-0">
-          <dt class="text-sm text-muted">{m('admin.system.livekit.api_key')}</dt>
-          <dd class="font-mono text-sm break-all" dir="ltr">{status.apiKey}</dd>
-        </div>
-        <div class="min-w-0">
-          <dt class="text-sm text-muted">{m('admin.system.livekit.webhook_url')}</dt>
-          <dd class="font-mono text-sm break-all" dir="ltr">{status.webhookUrl || '-'}</dd>
-        </div>
-        <div class="min-w-0">
-          <dt class="text-sm text-muted">{m('admin.system.livekit.webhook_key')}</dt>
-          <dd class="text-sm">
-            {status.separateWebhookKey
-              ? m('admin.system.livekit.webhook_key_separate')
-              : m('admin.system.livekit.webhook_key_same')}
-          </dd>
-        </div>
-        <div class="min-w-0">
-          <dt class="text-sm text-muted">{m('admin.system.livekit.last_webhook')}</dt>
-          <dd class="text-sm">{formatTimestamp(status.lastWebhookAt)}</dd>
-        </div>
-        <div class="min-w-0">
-          <dt class="text-sm text-muted">{m('admin.system.livekit.last_rejected_webhook')}</dt>
-          <dd class={['text-sm', webhooksRejected ? 'text-warning' : '']}>
-            {formatTimestamp(status.lastRejectedWebhookAt)}
-          </dd>
-        </div>
-      </dl>
+      <DetailList layout="stacked">
+        <DetailItem label={m('admin.system.livekit.url')} mono>
+          <bdi dir="ltr">{status.url}</bdi>
+        </DetailItem>
+        <DetailItem label={m('admin.system.livekit.api_key')} mono>
+          <bdi dir="ltr">{status.apiKey}</bdi>
+        </DetailItem>
+        <DetailItem label={m('admin.system.livekit.webhook_url')} mono>
+          <bdi dir="ltr">{status.webhookUrl || '-'}</bdi>
+        </DetailItem>
+        <DetailItem label={m('admin.system.livekit.webhook_key')}>
+          {status.separateWebhookKey
+            ? m('admin.system.livekit.webhook_key_separate')
+            : m('admin.system.livekit.webhook_key_same')}
+        </DetailItem>
+        <DetailItem label={m('admin.system.livekit.last_webhook')}>
+          {formatTimestamp(status.lastWebhookAt)}
+        </DetailItem>
+        <DetailItem label={m('admin.system.livekit.last_rejected_webhook')}>
+          <span class={[webhooksRejected && 'text-warning']}
+            >{formatTimestamp(status.lastRejectedWebhookAt)}</span
+          >
+        </DetailItem>
+      </DetailList>
 
       <p class="text-sm text-muted">
         {m('admin.system.livekit.scope_help')}

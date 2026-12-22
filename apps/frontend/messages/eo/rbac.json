@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Servilaj Permesoj",
-          "description": "Servilnivelaj kapabloj konservitaj sub la hereda kategorioŝlosilo por kongruo"
-        },
-        "room": {
-          "title": "Ĉambro-Permesoj",
-          "description": "Servilo defaŭltas por ĉambra malkovro kaj aliĝo, kaj plie ĉambrokreado. Aldonu ĉambron/grupon rifuzas por lokaj limigoj"
-        },
-        "message": {
-          "title": "Mesaĝaj Permesoj",
-          "description": "Servilo defaŭltas por afiŝado, fadenoj, reagoj, eĥo kaj moderigo de mesaĝoj. Ĉambro/grupo neas krei lokajn esceptojn"
-        },
-        "member": {
-          "title": "Membro-Permesoj",
-          "description": "Kontrolu kiu povas inviti kaj forigi servilmembrojn"
-        },
-        "role": {
-          "title": "Rolaj Permesoj",
-          "description": "Kontrolu kiu povas redakti rolojn, asigni rolojn kaj administri permesajn antaŭdirojn"
-        },
-        "admin": {
-          "title": "Administraj Permesoj",
-          "description": "Kontrolu aliron al tutservilo administraj vidoj kaj diagnozoj"
-        },
-        "dm": {
-          "title": "DM-Permesoj",
-          "description": "Kontrolu aliron al rektaj mesaĝaj enirpunktoj"
-        },
-        "user": {
-          "title": "Permesoj de uzanto",
-          "description": "Kontrolu uzantkonton kaj per-uzantajn permesajn operaciojn"
+          "title": "Servilaj Permesoj"
         }
       },
       "cell": {

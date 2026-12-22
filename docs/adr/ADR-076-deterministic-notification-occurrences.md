@@ -144,7 +144,7 @@ current state. Later facts that the projection has already applied intentionally
 affect that decision. This avoids retaining historical decision boundaries or
 putting notification plans in permanent domain history.
 
-The shared `chatto-notification-materializer-v1` durable consumer reads only
+The shared `chatto-notification-materializer-v3` durable consumer reads only
 existing domain-changing `EVT` facts. It derives durable delivery output from
 current projected state. Notification modes append `NotificationSignalled`
 facts to `NOTIFICATIONS`. Badge updates a monotonic latest-value room or thread
@@ -161,6 +161,42 @@ user-visible output, not queued work.
 The materializer uses `DeliverNew` for the Notifications 2.0 rollout boundary.
 It processes facts committed after its durable consumer was first established;
 legacy notifications and older retained EVT history are not backfilled.
+
+**Updated 2026-12-22 (NATS Diet, #4117, #4121):** One consumer delivers all
+facts of the materializer. Before, calls, invitations, role protection, and
+configured DID owners each had their own consumer, and thus their own Raft group
+on every NATS server. The consumer has one delivery in flight for the server.
+This order keeps a later retraction, departure, or permission change behind the
+source that it supersedes, for all kinds of notification.
+
+- A handler must never wait for the progress of its own consumer. Facts behind
+  its delivery cannot be acknowledged before it returns.
+- Requests, notification reads, and push delivery do not wait for the consumer
+  either. Before, a stuck fact made message deletion, reactions, and the
+  notification list time out. A read instead checks each stored occurrence
+  against the current projections. It hides a target that was deleted, removed,
+  or is no longer visible, also before the consumer cleans it up. A new
+  occurrence can appear a short time after its source; a realtime hint follows.
+- A fact whose notification output is invalid is dropped with an error log,
+  because each attempt would fail in the same way. Any other fact that fails is
+  retried without a limit and stops the facts behind it, of all kinds. This
+  includes an event type that an earlier version does not know: a newer replica
+  can handle it. The diagnostics show the worker as stalled after approximately
+  five minutes. Separate consumers gave little isolation: at that time, alert
+  delivery waited for the progress of all of them.
+- The materializer does not assign the role of configured owners. The request
+  that adds the email or identity assigns it (FDR-001, decision 5). Before,
+  that request waited for all earlier notification work.
+- A new consumer version always starts with new facts, also on an upgrade. It
+  does not take over facts that the replaced consumers had not handled, so an upgrade can lose the
+  notification work of those few facts. An account deletion among them can leave
+  notification records until they expire. This is simpler than a transfer of
+  positions, and an upgrade can never process old facts again. During a rolling
+  upgrade, both versions can process a fact; the handlers are idempotent.
+- ADR-123 gives the retirement of the replaced consumers. After a rollback, an
+  earlier version that must create them again starts with new facts. It skips
+  the facts since the last acknowledgement of the current consumer until the
+  server is upgraded again and that consumer continues.
 
 Current list and push-delivery reads still fence the user, room,
 room-group-layout, and RBAC projections before treating a target as visible or
@@ -250,9 +286,8 @@ There is no notification work-queue stream. The
 `chatto-notification-alert-delivery-v1` durable pull consumer filters
 `notifications.signalled` directly and runs through `events.DurableWorker`.
 It waits for the notification projection through the delivered stream
-sequence, fences the EVT materializer, reloads current occurrence state, and
-revalidates policy, visibility, exact reaction/target existence, DND, and push
-subscription ownership.
+sequence, reloads current occurrence state, and revalidates policy, visibility,
+exact reaction/target existence, DND, and push subscription ownership.
 
 Only unread, pending occurrences whose materialization-time mode is `Push notification`
 can contact a provider.

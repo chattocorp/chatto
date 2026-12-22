@@ -165,7 +165,7 @@ func (c *ChattoCore) LinkExternalIdentityAs(ctx context.Context, actorID, provid
 		return ExternalIdentity{}, err
 	}
 	if c.isConfiguredOwnerIdentity(identity) {
-		if err := c.waitConfiguredOwner(ctx, userID, 0); err != nil {
+		if err := c.AssignConfiguredOwnerRole(ctx, userID); err != nil {
 			return ExternalIdentity{}, err
 		}
 	}

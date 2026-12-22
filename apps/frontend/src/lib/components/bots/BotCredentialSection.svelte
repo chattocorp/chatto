@@ -26,7 +26,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import ShowOnceCredentialDialog from './ShowOnceCredentialDialog.svelte';
-  import { ConfirmDialog, FormDialog } from '$lib/ui';
+  import { ConfirmDialog, DetailItem, FormDialog } from '$lib/ui';
   import BotIntegrationSection from './BotIntegrationSection.svelte';
   import BotIntegrationDetails from './BotIntegrationDetails.svelte';
   import { Button, TextInput } from '$lib/ui/form';
@@ -123,14 +123,8 @@
   {/snippet}
   {#snippet details(item)}
     <BotIntegrationDetails name={item.name}>
-      <div>
-        <dt class="text-muted">{labels.createdAt}</dt>
-        <dd>{item.createdAt}</dd>
-      </div>
-      <div>
-        <dt class="text-muted">{labels.lastUsed}</dt>
-        <dd>{item.lastUsed}</dd>
-      </div>
+      <DetailItem label={labels.createdAt}>{item.createdAt}</DetailItem>
+      <DetailItem label={labels.lastUsed}>{item.lastUsed}</DetailItem>
     </BotIntegrationDetails>
   {/snippet}
   {#snippet itemActions(item)}

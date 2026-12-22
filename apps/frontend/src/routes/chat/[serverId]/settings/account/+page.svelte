@@ -7,7 +7,7 @@
   import { settingsQueryKeys } from '$lib/query/settings';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { createAccountAPI } from '@chatto/client/api/account';
-  import { Panel, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { DetailItem, DetailList, PageTitle, PaneContent, PaneHeader, Panel } from '$lib/ui';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import DeleteAccountSection from './DeleteAccountSection.svelte';
@@ -33,25 +33,15 @@
     <SettingsColumns>
       {#snippet start()}
         <Panel title={m('settings.account.info_title')} icon="iconify icon-[uil--info-circle]">
-          <dl class="flex max-w-md flex-col gap-3 text-sm">
-            <div class="flex items-center justify-between">
-              <dt class="text-muted">{m('common.user_id')}</dt>
-              <dd class="font-mono">{serverScope.store.accountId}</dd>
-            </div>
-            <div class="flex items-center justify-between">
-              <dt class="text-muted">{m('settings.account.username')}</dt>
-              <dd class="font-mono">{currentUser.user?.login}</dd>
-            </div>
-            <div class="flex items-center justify-between">
-              <dt class="text-muted">{m('settings.account.display_name')}</dt>
-              <dd>
-                <AccountName
-                  name={currentUser.user?.displayName ?? ''}
-                  identity={currentUser.user}
-                />
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailItem label={m('common.user_id')} mono>{serverScope.store.accountId}</DetailItem>
+            <DetailItem label={m('settings.account.username')} mono>
+              {currentUser.user?.login}
+            </DetailItem>
+            <DetailItem label={m('settings.account.display_name')}>
+              <AccountName name={currentUser.user?.displayName ?? ''} identity={currentUser.user} />
+            </DetailItem>
+          </DetailList>
         </Panel>
         {#key serverScope.store.accountId ?? ''}
           <VerifiedEmailSettings />

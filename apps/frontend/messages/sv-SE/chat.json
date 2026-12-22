@@ -13,8 +13,8 @@
       "confirmation": "I 15 minuter aktiverar detta de ytterligare behörigheter som du har tilldelats på den här servern."
     },
     "notifications": {
-      "all_notifications": "Alla aviseringar",
-      "all_types": "Alla typer",
+      "all_notifications": "Alla",
+      "all_types": "Alla",
       "filter_status": "Status",
       "filter_type": "Typ",
       "reactions": "Reaktioner",

@@ -13,8 +13,8 @@
       "confirmation": "لمدة 15 دقيقة، يؤدي هذا إلى تفعيل الأذونات الإضافية المعيّنة لك على هذا الخادم."
     },
     "notifications": {
-      "all_notifications": "كل الإشعارات",
-      "all_types": "كل الأنواع",
+      "all_notifications": "الكل",
+      "all_types": "الكل",
       "filter_status": "الحالة",
       "filter_type": "النوع",
       "reactions": "تفاعلات",

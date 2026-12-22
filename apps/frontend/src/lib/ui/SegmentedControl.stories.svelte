@@ -76,7 +76,20 @@
   </form>
 </Story>
 
-<Story name="Long labels in a narrow control" asChild>
+<Story
+  name="Long labels in a narrow control"
+  asChild
+  play={async ({ canvasElement }) => {
+    const track = canvasElement.querySelector<HTMLElement>('[role="radiogroup"]')!;
+    const selected = track.querySelector('input:checked')!.closest('label')!;
+    expect(track.scrollWidth).toBeGreaterThan(track.clientWidth);
+    await waitFor(() => {
+      expect(selected.getBoundingClientRect().right).toBeLessThanOrEqual(
+        track.getBoundingClientRect().right
+      );
+    });
+  }}
+>
   <div class="w-64">
     <SegmentedControl
       label="Notification type"
@@ -86,7 +99,7 @@
         { value: 'mentions', label: 'Erwähnungen' },
         { value: 'reactions', label: 'Reaktionen' }
       ]}
-      value="all"
+      value="reactions"
       onchange={() => {}}
     />
   </div>
@@ -132,12 +145,10 @@
             )
           ).toBeLessThan(1);
           const labels = [...control.querySelectorAll('label')];
-          const optionWidth = labels[0].getBoundingClientRect().width;
           for (const label of labels) {
             const bounds = label.getBoundingClientRect();
             const face = label.querySelector('span')!.getBoundingClientRect();
             const text = label.querySelector('span > span')!.getBoundingClientRect();
-            expect(Math.abs(bounds.width - optionWidth)).toBeLessThan(1);
             expect(Math.abs(face.width - bounds.width)).toBeLessThan(1);
             expect(
               Math.abs((text.left + text.right - bounds.left - bounds.right) / 2)
@@ -160,7 +171,7 @@
       <SegmentedControl
         label="Notification status"
         options={[
-          { value: 'all', label: 'All notifications' },
+          { value: 'all', label: 'All' },
           { value: 'unread', label: 'Unread' }
         ]}
         value="all"
@@ -169,7 +180,7 @@
       <SegmentedControl
         label="Notification type"
         options={[
-          { value: 'all', label: 'All types' },
+          { value: 'all', label: 'All' },
           { value: 'replies', label: 'Replies' },
           { value: 'mentions', label: 'Mentions' },
           { value: 'reactions', label: 'Reactions' }

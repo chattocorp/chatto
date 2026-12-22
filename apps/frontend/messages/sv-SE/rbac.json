@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Serverbehörigheter",
-          "description": "Funktioner på servernivå hålls under den äldre kategorinyckeln för kompatibilitet"
-        },
-        "room": {
-          "title": "Rumsbehörigheter",
-          "description": "Serverns standardinställningar för att hitta och gå med i rum, plus skapande av rum. Lägg till rum/grupp nekade för lokala begränsningar"
-        },
-        "message": {
-          "title": "Meddelandebehörigheter",
-          "description": "Serverns standardinställningar för inlägg, trådar, reaktioner, eko och meddelandemoderering. Rum/grupp nekar skapar lokala undantag"
-        },
-        "member": {
-          "title": "Medlemsbehörigheter",
-          "description": "Kontrollera vem som kan bjuda in och ta bort servermedlemmar"
-        },
-        "role": {
-          "title": "Rollbehörigheter",
-          "description": "Kontrollera vem som kan redigera roller, tilldela roller och hantera behörighetsförinställningar"
-        },
-        "admin": {
-          "title": "Administratörsbehörigheter",
-          "description": "Kontrollera åtkomst till serveromfattande administrativa vyer och diagnostik"
-        },
-        "dm": {
-          "title": "DM-behörigheter",
-          "description": "Kontrollera åtkomsten till ingångspunkter för direktmeddelanden"
-        },
-        "user": {
-          "title": "Användarbehörigheter",
-          "description": "Kontrollera användarkonto och per-användares behörighetsoperationer"
+          "title": "Serverbehörigheter"
         }
       },
       "cell": {
