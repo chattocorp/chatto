@@ -67,7 +67,7 @@ func newCollector(server *Server) *collector {
 		),
 		accounts: prometheus.NewDesc(
 			"chatto_accounts",
-			"Current number of non-deleted accounts by kind and status. enabled: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.",
+			"Current number of non-deleted accounts by kind and status. active: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.",
 			[]string{"kind", "status"},
 			nil,
 		),

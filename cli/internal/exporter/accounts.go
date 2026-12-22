@@ -14,15 +14,15 @@ type accountSeries struct {
 // accountSeriesList holds every label set that can occur, in output order.
 // Bots are never unverified.
 var accountSeriesList = []accountSeries{
+	{"bot", "active"},
 	{"bot", "deactivated"},
-	{"bot", "enabled"},
+	{"human", "active"},
 	{"human", "deactivated"},
-	{"human", "enabled"},
 	{"human", "unverified"},
 }
 
 // accountStats counts chatto_accounts from EVT facts. Chatto Cloud bills from
-// the enabled humans. Enabled accounts are those that
+// the active humans. Active accounts are those that
 // core.ChattoCore.CountUserLimitAccounts counts, without deactivated accounts,
 // so a change to what the user limit counts must change this type too.
 // TestAccountMetricsMatchUserLimit compares both.
@@ -153,7 +153,7 @@ func (a *accountStats) counts() map[accountSeries]int {
 		if _, ok := a.removed[userID]; ok {
 			continue
 		}
-		series := accountSeries{Kind: "human", Status: "enabled"}
+		series := accountSeries{Kind: "human", Status: "active"}
 		if _, ok := a.bots[userID]; ok {
 			series.Kind = "bot"
 		}

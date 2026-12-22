@@ -74,8 +74,8 @@ func TestAccounts(t *testing.T) {
 		return append(base, events...)
 	}
 
-	// The counts are enabled humans, unverified humans, deactivated humans,
-	// enabled bots and deactivated bots.
+	// The counts are active humans, unverified humans, deactivated humans,
+	// active bots and deactivated bots.
 	tests := []struct {
 		name                                                  string
 		events                                                []*evtv1.Event
@@ -113,10 +113,10 @@ func TestAccounts(t *testing.T) {
 				stats.apply(event, uint64(i+1))
 			}
 			require.Equal(t, map[accountSeries]int{
-				{"human", "enabled"}:     tt.human,
+				{"human", "active"}:      tt.human,
 				{"human", "unverified"}:  tt.unverified,
 				{"human", "deactivated"}: tt.deactivated,
-				{"bot", "enabled"}:       tt.bots,
+				{"bot", "active"}:        tt.bots,
 				{"bot", "deactivated"}:   tt.deactivatedBots,
 			}, stats.snapshot(nil).Accounts)
 		})
@@ -124,7 +124,7 @@ func TestAccounts(t *testing.T) {
 }
 
 // TestAccountMetricsMatchUserLimit runs a real core, then replays its EVT
-// stream like a started exporter. The enabled accounts must equal the count of
+// stream like a started exporter. The active accounts must equal the count of
 // the user limit without the deactivated accounts. Verification, identity
 // links, deactivation, reactivation and deletion must change the gauge while
 // the exporter follows EVT.
@@ -193,16 +193,16 @@ chatto_exporter_ready 0
 	}
 	chattotest.StartService(t, "EVT replay", server.runEVTReplay, waitFor(func(s statsSnapshot) bool { return s.ReplayComplete }))
 
-	// Enabled humans: botowner, alice and gone. Unverified: unverified and
+	// Active humans: botowner, alice and gone. Unverified: unverified and
 	// linker. The deprecated chatto_users_total is unchanged: it counts every
 	// account, bots included, by verified email.
 	require.NoError(t, testutil.CollectAndCompare(collector, strings.NewReader(`
-# HELP chatto_accounts Current number of non-deleted accounts by kind and status. enabled: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.
+# HELP chatto_accounts Current number of non-deleted accounts by kind and status. active: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.
 # TYPE chatto_accounts gauge
 chatto_accounts{kind="bot",status="deactivated"} 1
-chatto_accounts{kind="bot",status="enabled"} 1
+chatto_accounts{kind="bot",status="active"} 1
 chatto_accounts{kind="human",status="deactivated"} 1
-chatto_accounts{kind="human",status="enabled"} 3
+chatto_accounts{kind="human",status="active"} 3
 chatto_accounts{kind="human",status="unverified"} 2
 # HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and can collect deployment-wide metrics.
 # TYPE chatto_exporter_ready gauge
@@ -213,15 +213,15 @@ chatto_users_total{email_status="unverified"} 8
 chatto_users_total{email_status="verified"} 0
 `), "chatto_accounts", "chatto_exporter_ready", "chatto_users_total"))
 
-	// waitForAccounts waits until the exporter shows the counts: enabled,
-	// unverified and deactivated humans, then enabled and deactivated bots.
+	// waitForAccounts waits until the exporter shows the counts: active,
+	// unverified and deactivated humans, then active and deactivated bots.
 	waitForAccounts := func(human, unverifiedHumans, deactivatedHumans, bots, deactivatedBots int) {
 		t.Helper()
 		want := map[accountSeries]int{
-			{"human", "enabled"}:     human,
+			{"human", "active"}:      human,
 			{"human", "unverified"}:  unverifiedHumans,
 			{"human", "deactivated"}: deactivatedHumans,
-			{"bot", "enabled"}:       bots,
+			{"bot", "active"}:        bots,
 			{"bot", "deactivated"}:   deactivatedBots,
 		}
 		require.NoError(t, waitFor(func(s statsSnapshot) bool {
@@ -241,7 +241,7 @@ chatto_users_total{email_status="verified"} 0
 	waitForAccounts(6, 0, 0, 2, 0)
 	limitCount, err = chatto.CountUserLimitAccounts(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 8, limitCount, "without deactivated accounts, the enabled accounts equal the user limit count")
+	require.Equal(t, 8, limitCount, "without deactivated accounts, the active accounts equal the user limit count")
 
 	// Deactivate, then delete.
 	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, paused, true))
