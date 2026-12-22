@@ -150,8 +150,12 @@ type RoomServiceClient interface {
 	UnarchiveRoom(context.Context, *connect.Request[v1.UnarchiveRoomRequest]) (*connect.Response[v1.UnarchiveRoomResponse], error)
 	// Joins the room as the current user when room permissions allow it.
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
-	// Joins every unarchived room in a group that the current user can join.
-	// Already-joined and non-joinable rooms are skipped.
+	// Joins each room in the group for which the room directory offers the
+	// current user a Join action. This requires both room.list and room.join.
+	// Skips archived rooms, Universal rooms, rooms the user has already joined,
+	// and rooms where the user has a pending invitation.
+	// Older servers join every unarchived room in the group that the user can
+	// join, even if the room directory does not show it.
 	JoinRoomGroup(context.Context, *connect.Request[v1.JoinRoomGroupRequest]) (*connect.Response[v1.JoinRoomGroupResponse], error)
 	// Starts a direct-message room for the current human user and the requested
 	// participant set, or fetches its existing DM. message.post is required
@@ -668,8 +672,12 @@ type RoomServiceHandler interface {
 	UnarchiveRoom(context.Context, *connect.Request[v1.UnarchiveRoomRequest]) (*connect.Response[v1.UnarchiveRoomResponse], error)
 	// Joins the room as the current user when room permissions allow it.
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
-	// Joins every unarchived room in a group that the current user can join.
-	// Already-joined and non-joinable rooms are skipped.
+	// Joins each room in the group for which the room directory offers the
+	// current user a Join action. This requires both room.list and room.join.
+	// Skips archived rooms, Universal rooms, rooms the user has already joined,
+	// and rooms where the user has a pending invitation.
+	// Older servers join every unarchived room in the group that the user can
+	// join, even if the room directory does not show it.
 	JoinRoomGroup(context.Context, *connect.Request[v1.JoinRoomGroupRequest]) (*connect.Response[v1.JoinRoomGroupResponse], error)
 	// Starts a direct-message room for the current human user and the requested
 	// participant set, or fetches its existing DM. message.post is required
