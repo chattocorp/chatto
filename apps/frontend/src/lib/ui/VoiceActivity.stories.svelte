@@ -3,7 +3,7 @@
   import VoiceActivity from './VoiceActivity.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/VoiceActivity',
+    title: 'Features/Voice/VoiceActivity',
     component: VoiceActivity,
     tags: ['autodocs']
   });

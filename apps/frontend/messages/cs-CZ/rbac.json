@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Oprávnění serveru",
-          "description": "Možnosti na úrovni serveru jsou z důvodu kompatibility zachovány pod klíčem starší kategorie"
-        },
-        "room": {
-          "title": "Oprávnění k místnosti",
-          "description": "Výchozí nastavení serveru pro zjišťování a připojování místností a vytváření místností. Přidat pokoj/skupinu odepře pro místní omezení"
-        },
-        "message": {
-          "title": "Oprávnění ke zprávám",
-          "description": "Výchozí nastavení serveru pro odesílání příspěvků, vlákna, reakce, ozvěnu a moderování zpráv. Místnost/skupina zakazuje vytvářet místní výjimky"
-        },
-        "member": {
-          "title": "Členská oprávnění",
-          "description": "Určete, kdo může zvát a odebrat členy serveru"
-        },
-        "role": {
-          "title": "Oprávnění k roli",
-          "description": "Určete, kdo může upravovat role, přidělovat role a spravovat předvolby oprávnění"
-        },
-        "admin": {
-          "title": "Oprávnění správce",
-          "description": "Řízení přístupu k administrativním pohledům a diagnostice na celém serveru"
-        },
-        "dm": {
-          "title": "Oprávnění DM",
-          "description": "Řízení přístupu ke vstupním bodům přímých zpráv"
-        },
-        "user": {
-          "title": "Uživatelská oprávnění",
-          "description": "Řízení uživatelských účtů a oprávnění jednotlivých uživatelů"
+          "title": "Oprávnění serveru"
         }
       },
       "cell": {

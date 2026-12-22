@@ -4,7 +4,7 @@
   import RangeField from './RangeField.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/RangeField',
+    title: 'UI/Forms/RangeField',
     component: RangeField,
     tags: ['autodocs'],
     parameters: {

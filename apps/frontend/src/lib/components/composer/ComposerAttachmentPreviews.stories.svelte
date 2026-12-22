@@ -4,7 +4,8 @@
   import { AttachmentsState } from './attachments.svelte';
 
   const { Story } = defineMeta({
-    title: 'Composer/Attachment preparation',
+    title: 'Features/Composer/ComposerAttachmentPreviews',
+    tags: ['autodocs'],
     component: ComposerAttachmentPreviews
   });
 </script>

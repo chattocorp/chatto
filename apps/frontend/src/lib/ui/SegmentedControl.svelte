@@ -6,7 +6,7 @@ sort modes that belong together, such as “All / Unread” or
 “Most relevant / Newest”. Native radio inputs provide keyboard navigation and
 selection semantics; the surrounding pill presents the options as one control.
 
-Use `ToggleChip` instead when choices can be toggled independently.
+Use `Checkbox` instead when choices can be toggled independently.
 Place adjacent filters directly in `segmented-control-group` to fill each row
 when the controls wrap.
 -->

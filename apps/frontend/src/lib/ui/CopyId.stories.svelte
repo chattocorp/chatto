@@ -10,7 +10,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/CopyId',
+    title: 'UI/Actions/CopyId',
     component: CopyId,
     tags: ['autodocs'],
     parameters: {

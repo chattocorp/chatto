@@ -10,7 +10,7 @@
 
 Chatto uses named JetStream durable pull consumers to recover asynchronous
 outcomes from application-owned event logs. Most consume `EVT`, including the
-`chatto-notification-materializer-v1` handoff into the bounded notification
+`chatto-notification-materializer-v3` handoff into the bounded notification
 log. `chatto-notification-alert-delivery-v1` consumes
 `notifications.signalled` from `NOTIFICATIONS`. Every replica of one worker
 role shares the same consumer, so its delivery and acknowledgement position

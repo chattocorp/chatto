@@ -9,7 +9,7 @@
   import CompactActionButton from './CompactActionButton.svelte';
   import IconButton from './IconButton.svelte';
 
-  const { Story } = defineMeta({ title: 'Design System/Feedback' });
+  const { Story } = defineMeta({ title: 'Foundations/Feedback', tags: ['autodocs'] });
 </script>
 
 <script lang="ts">

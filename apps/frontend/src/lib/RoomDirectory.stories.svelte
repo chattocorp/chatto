@@ -5,7 +5,7 @@
   import type { DirectoryRoom } from './state/server/roomDirectory';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
 
-  const { Story } = defineMeta({ title: 'Rooms/Directory', tags: ['autodocs'] });
+  const { Story } = defineMeta({ title: 'Features/Rooms/RoomDirectory', tags: ['autodocs'] });
   const base = { archived: false, isUniversal: false, viewerCanJoinRoom: true };
   const rooms: DirectoryRoom[] = [
     {

@@ -3,7 +3,8 @@
   import PasswordSignInForm from './PasswordSignInForm.svelte';
 
   const { Story } = defineMeta({
-    title: 'Auth/Password sign-in form',
+    title: 'Features/Accounts/PasswordSignInForm',
+    tags: ['autodocs'],
     component: PasswordSignInForm,
     args: { onsubmit: (event: SubmitEvent) => event.preventDefault() }
   });

@@ -4,12 +4,12 @@
   import ConfirmDialog from './ConfirmDialog.svelte';
 
   const componentDescription = `
-    Use ConfirmDialog when a command needs explicit confirmation before continuing. Prefer danger
-    for destructive, warning for disruptive but recoverable, and info for neutral confirmation flows.
-  `.trim();
+Use ConfirmDialog when a command needs explicit confirmation before continuing. Prefer danger
+for destructive, warning for disruptive but recoverable, and info for neutral confirmation flows.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/ConfirmDialog',
+    title: 'UI/Overlays/ConfirmDialog',
     component: ConfirmDialog,
     tags: ['autodocs'],
     parameters: {

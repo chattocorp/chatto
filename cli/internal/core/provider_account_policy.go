@@ -214,7 +214,7 @@ func (c *ChattoCore) SyncProviderDisplayName(ctx context.Context, userID, provid
 			enabled = provider.ManageDisplayNames && provider.UpdateDisplayNames
 		}
 	}
-	subjectHash := externalIdentityHash(issuer, subject)
+	subjectHash := ExternalIdentityHash(issuer, subject)
 	name = ProviderDisplayName(name)
 	if !enabled || name == "" {
 		return nil

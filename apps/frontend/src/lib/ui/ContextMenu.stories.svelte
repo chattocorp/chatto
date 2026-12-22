@@ -8,7 +8,7 @@
   import MenuSection from './MenuSection.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ContextMenu',
+    title: 'UI/Overlays/ContextMenu',
     component: ContextMenu,
     tags: ['autodocs'],
     parameters: {

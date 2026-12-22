@@ -3,7 +3,11 @@
   import ActivityIndicator from './ActivityIndicator.svelte';
   import Pill from './Pill.svelte';
 
-  const { Story } = defineMeta({ title: 'UI/ActivityIndicator', component: ActivityIndicator });
+  const { Story } = defineMeta({
+    title: 'UI/Status/ActivityIndicator',
+    tags: ['autodocs'],
+    component: ActivityIndicator
+  });
 </script>
 
 <Story name="In a status pill" asChild>

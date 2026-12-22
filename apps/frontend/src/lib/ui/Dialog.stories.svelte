@@ -4,15 +4,15 @@
   import Dialog from './Dialog.svelte';
 
   const componentDescription = `
-    Use Dialog for focused overlays that need custom body content. Use FormDialog for submit/cancel
-    forms and ConfirmDialog for destructive or high-risk confirmations. The padded outer frame
-    has subtle lighting; the solid content surface has a soft inset shadow to give it depth.
-    Narrow touch-capable windows use task sheets. Mouse windows and wide touch screens use
-    centred dialogs. Resize the viewport and emulate touch to compare both presentations.
-  `.trim();
+Use Dialog for focused overlays that need custom body content. Use FormDialog for submit/cancel
+forms and ConfirmDialog for destructive or high-risk confirmations. The padded outer frame
+has subtle lighting; the solid content surface has a soft inset shadow to give it depth.
+Narrow touch-capable windows use task sheets. Mouse windows and wide touch screens use
+centred dialogs. Resize the viewport and emulate touch to compare both presentations.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Dialog',
+    title: 'UI/Overlays/Dialog',
     component: Dialog,
     tags: ['autodocs'],
     parameters: {

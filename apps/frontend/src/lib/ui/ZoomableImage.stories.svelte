@@ -3,7 +3,7 @@
   import ZoomableImage from './ZoomableImage.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ZoomableImage',
+    title: 'UI/Media/ZoomableImage',
     component: ZoomableImage,
     tags: ['autodocs']
   });

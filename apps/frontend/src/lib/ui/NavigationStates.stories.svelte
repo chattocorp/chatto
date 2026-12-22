@@ -4,7 +4,7 @@
   import NotificationBadge from './NotificationBadge.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Navigation states',
+    title: 'Foundations/Navigation states',
     tags: ['autodocs'],
     parameters: {
       docs: {

@@ -9,7 +9,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/FormSection',
+    title: 'UI/Forms/FormSection',
     component: FormSection,
     tags: ['autodocs'],
     parameters: {

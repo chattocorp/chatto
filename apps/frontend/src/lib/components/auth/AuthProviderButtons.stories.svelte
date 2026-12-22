@@ -3,7 +3,8 @@
   import AuthProviderButtons from './AuthProviderButtons.svelte';
 
   const { Story } = defineMeta({
-    title: 'Auth/Provider buttons',
+    title: 'Features/Accounts/AuthProviderButtons',
+    tags: ['autodocs'],
     component: AuthProviderButtons,
     args: {
       providers: [

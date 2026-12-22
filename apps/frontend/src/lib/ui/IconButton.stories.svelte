@@ -3,15 +3,15 @@
   import IconButton from './IconButton.svelte';
 
   const componentDescription = `
-    Use IconButton for quiet icon-only actions in rows, dialogs, text fields, and pane headers.
-    The required label is the accessible name and the hover hint. Use the active tone to mark the
-    panel that a button currently shows. For on/off settings, change the icon and label instead of
-    adding a background. Header targets are 44 px square when touch input is available and 40 px
-    square on mouse-only devices.
-  `.trim();
+Use IconButton for quiet icon-only actions in rows, dialogs, text fields, and pane headers.
+The required label is the accessible name and the hover hint. Use the active tone to mark the
+panel that a button currently shows. For on/off settings, change the icon and label instead of
+adding a background. Header targets are 44 px square when touch input is available and 40 px
+square on mouse-only devices.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/IconButton',
+    title: 'UI/Actions/IconButton',
     component: IconButton,
     tags: ['autodocs'],
     parameters: {

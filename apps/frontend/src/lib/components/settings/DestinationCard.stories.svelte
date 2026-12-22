@@ -9,7 +9,11 @@
     description: 'Manage server settings.',
     icon: 'iconify icon-[uil--setting]'
   };
-  const { Story } = defineMeta({ title: 'Settings/Destination card', component: DestinationCard });
+  const { Story } = defineMeta({
+    title: 'Features/Settings/DestinationCard',
+    tags: ['autodocs'],
+    component: DestinationCard
+  });
 </script>
 
 <Story

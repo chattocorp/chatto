@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Serveri load",
-          "description": "Serveritaseme võimalused, mida hoitakse ühilduvuse tagamiseks pärandkategooria võtme all"
-        },
-        "room": {
-          "title": "Ruumi load",
-          "description": "Serveri vaikeseaded ruumide leidmiseks ja liitumiseks ning ruumi loomiseks. Kohalike piirangute jaoks lisage ruumi/grupi keeldumised"
-        },
-        "message": {
-          "title": "Sõnumite õigused",
-          "description": "Serveri vaikeseaded postitamiseks, lõimedeks, reaktsioonideks, kajamiseks ja sõnumite modereerimiseks. Ruumi/grupi keelamised loovad kohalikke erandeid"
-        },
-        "member": {
-          "title": "Liikmete õigused",
-          "description": "Kontrollige, kes saavad kutsuda ja eemaldada serveri liikmeid"
-        },
-        "role": {
-          "title": "Rolli load",
-          "description": "Saate juhtida, kes saab rolle redigeerida, rolle määrata ja lubade eelseadistusi hallata"
-        },
-        "admin": {
-          "title": "Administraatori õigused",
-          "description": "Juurdepääsu juhtimine kogu serveri haldusvaadetele ja diagnostikale"
-        },
-        "dm": {
-          "title": "DM load",
-          "description": "Juurdepääsu juhtimine otsesõnumite sisenemispunktidele"
-        },
-        "user": {
-          "title": "Kasutaja õigused",
-          "description": "Kontrollige kasutajakonto ja kasutajate lubade toiminguid"
+          "title": "Serveri load"
         }
       },
       "cell": {

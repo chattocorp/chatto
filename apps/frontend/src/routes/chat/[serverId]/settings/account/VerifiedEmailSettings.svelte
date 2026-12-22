@@ -178,6 +178,7 @@
   {/if}
 
   <DataTable
+    label={m('settings.account.email.title')}
     items={verifiedEmails}
     columns={2}
     getKey={(verified) => verified.email}

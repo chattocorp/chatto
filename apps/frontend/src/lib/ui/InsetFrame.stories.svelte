@@ -9,7 +9,7 @@
   import ComposerLinkPreviewCard from '$lib/components/composer/ComposerLinkPreviewCard.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Inset Frame',
+    title: 'Foundations/Inset frame',
     tags: ['autodocs'],
     parameters: {
       docs: {

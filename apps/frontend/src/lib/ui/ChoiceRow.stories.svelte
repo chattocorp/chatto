@@ -3,7 +3,7 @@
   import ChoiceRow from './ChoiceRow.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ChoiceRow',
+    title: 'UI/Forms/ChoiceRow',
     component: ChoiceRow,
     tags: ['autodocs'],
     parameters: {

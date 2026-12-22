@@ -2,7 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import { fn } from 'storybook/test';
   import SortableRow from './SortableRow.svelte';
-  const { Story } = defineMeta({ title: 'Lists/SortableRow' });
+  const { Story } = defineMeta({ title: 'UI/Lists and data/SortableRow', tags: ['autodocs'] });
 </script>
 
 <script lang="ts">

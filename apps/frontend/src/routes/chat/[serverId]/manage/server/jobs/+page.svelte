@@ -16,12 +16,12 @@
     ConfirmDialog,
     DataTable,
     Hint,
+    IconButton,
     PageTitle,
     PaneContent,
     PaneHeader,
     Panel,
-    SegmentedControl,
-    ToggleChip
+    SegmentedControl
   } from '$lib/ui';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
@@ -179,32 +179,21 @@
               <td class="px-3 py-2">
                 {#if job.status === JobStatus.FAILED}
                   <div class="flex items-center justify-end gap-1">
-                    <ToggleChip
-                      tone="neutral"
-                      square
+                    <IconButton
+                      icon="icon-[uil--redo]"
+                      mirrorInRtl
+                      label={m('common.retry')}
                       title={canRetryJob(job) ? m('common.retry') : m('common.action_unavailable')}
                       disabled={jobActions.pending || !canRetryJob(job)}
                       onclick={() => jobActions.retry(job)}
-                    >
-                      <span
-                        class="iconify icon-[uil--redo] text-base rtl:-scale-x-100"
-                        role="img"
-                        aria-label={m('common.retry')}
-                      ></span>
-                    </ToggleChip>
-                    <ToggleChip
-                      tone="neutral"
-                      square
-                      title={m('common.delete')}
+                    />
+                    <IconButton
+                      icon="icon-[uil--trash-alt]"
+                      tone="danger"
+                      label={m('common.delete')}
                       disabled={jobActions.pending || !canDeleteJob(job)}
                       onclick={() => (jobToDelete = job)}
-                    >
-                      <span
-                        class="iconify icon-[uil--trash-alt] text-base"
-                        role="img"
-                        aria-label={m('common.delete')}
-                      ></span>
-                    </ToggleChip>
+                    />
                   </div>
                 {/if}
               </td>

@@ -1,5 +1,5 @@
 import type { ConnectAPIConfig } from '@chatto/client/api/connect';
-import { fakeServer, type FakeServerRoutes } from '@chatto/client/testing/fakeServer';
+import { fakeServer, type FakeServerRoutes } from '@chatto/client/testing/fakeServerConfig';
 import type { CurrentUser } from '@chatto/client/api/viewer';
 import { CurrentUserState } from '@chatto/client/auth/currentUser';
 import { NO_SERVER_PERMISSIONS, type ServerPermissions } from '@chatto/client/server/permissions';

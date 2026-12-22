@@ -15,7 +15,11 @@
    * Preview actions: every preview puts its actions in one corner pill.
    * Point at a preview to show its pill. Touch input always shows it.
    */
-  const { Story } = defineMeta({ title: 'UI/PreviewToolbar', component: PreviewToolbar });
+  const { Story } = defineMeta({
+    title: 'UI/Media/PreviewToolbar',
+    tags: ['autodocs'],
+    component: PreviewToolbar
+  });
 </script>
 
 {#snippet previews()}

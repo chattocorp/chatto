@@ -3,7 +3,7 @@
   import ChatSearchInput from './ChatSearchInput.svelte';
 
   const { Story } = defineMeta({
-    title: 'Chat/Search input',
+    title: 'Features/Navigation/ChatSearchInput',
     component: ChatSearchInput,
     tags: ['autodocs'],
     parameters: {

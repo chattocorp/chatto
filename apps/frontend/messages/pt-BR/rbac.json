@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Permissões do servidor",
-          "description": "Recursos em nível de servidor mantidos sob a chave de categoria herdada para compatibilidade"
-        },
-        "room": {
-          "title": "Permissões da sala",
-          "description": "Padrões do servidor para descoberta e ingresso em salas, além de criação de salas. Adicionar negações de sala/grupo para restrições locais"
-        },
-        "message": {
-          "title": "Permissões de mensagens",
-          "description": "Padrões do servidor para postagem, tópicos, reações, eco e moderação de mensagens. Sala/grupo nega criação de exceções locais"
-        },
-        "member": {
-          "title": "Permissões de membros",
-          "description": "Controle quem pode convidar e remover membros do servidor"
-        },
-        "role": {
-          "title": "Permissões de função",
-          "description": "Controle quem pode editar funções, atribuir funções e gerenciar predefinições de permissões"
-        },
-        "admin": {
-          "title": "Permissões de administrador",
-          "description": "Controlar o acesso a visualizações e diagnósticos administrativos de todo o servidor"
-        },
-        "dm": {
-          "title": "Permissões de DM",
-          "description": "Controlar o acesso a pontos de entrada de mensagens diretas"
-        },
-        "user": {
-          "title": "Permissões do usuário",
-          "description": "Controle a conta do usuário e as operações de permissão por usuário"
+          "title": "Permissões do servidor"
         }
       },
       "cell": {

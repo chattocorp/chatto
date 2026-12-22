@@ -4,13 +4,13 @@
   import IconButton from '../IconButton.svelte';
 
   const componentDescription = `
-    Use TextInput for short text, search, email, password, and numeric string entry. Labels stay
-    visible, helper text explains constraints, and validation errors are rendered by the field so
-    forms keep one consistent error treatment.
-  `.trim();
+Use TextInput for short text, search, email, password, and numeric string entry. Labels stay
+visible, helper text explains constraints, and validation errors are rendered by the field so
+forms keep one consistent error treatment.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/TextInput',
+    title: 'UI/Forms/TextInput',
     component: TextInput,
     tags: ['autodocs'],
     parameters: {

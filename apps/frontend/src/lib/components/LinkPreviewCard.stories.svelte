@@ -4,7 +4,7 @@
   import LinkPreviewCard from './LinkPreviewCard.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/LinkPreviewCard',
+    title: 'Features/Messages/LinkPreviewCard',
     component: LinkPreviewCard,
     tags: ['autodocs'],
     parameters: {

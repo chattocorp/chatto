@@ -8,7 +8,7 @@ different NATS node.
 <script lang="ts">
   import type { AdminConnectionInfo } from '$lib/api/adminDiagnostics';
   import { formatBytes, formatGoDuration } from '$lib/components/admin';
-  import { HelpTooltip, Panel } from '$lib/ui';
+  import { DetailItem, DetailList, HelpTooltip, Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
 
   let { connection }: { connection: AdminConnectionInfo } = $props();
@@ -29,33 +29,23 @@ different NATS node.
       </HelpTooltip>
     </div>
 
-    <dl class="grid grid-cols-2 gap-x-6 gap-y-3">
-      <div>
-        <dt class="text-sm text-muted">{m('admin.common.version')}</dt>
-        <dd class="font-mono text-sm">{connection.version || '-'}</dd>
-      </div>
-      <div class="min-w-0">
-        <dt class="text-sm text-muted">{m('admin.system.server_name')}</dt>
-        <dd class="truncate font-mono text-sm" title={connection.serverName}>
-          {connection.serverName || '-'}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-sm text-muted">{m('admin.system.rtt')}</dt>
-        <dd class="font-mono text-sm" title={connection.rtt}>
-          {connection.rtt ? formatGoDuration(connection.rtt) : '-'}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-sm text-muted">{m('admin.system.max_payload')}</dt>
-        <dd class="font-mono text-sm">{formatBytes(connection.maxPayload)}</dd>
-      </div>
-      <div class="col-span-2 min-w-0">
-        <dt class="text-sm text-muted">{m('admin.system.server_id')}</dt>
-        <dd class="truncate font-mono text-sm" title={connection.serverId}>
-          {connection.serverId || '-'}
-        </dd>
-      </div>
-    </dl>
+    <DetailList layout="stacked">
+      <DetailItem label={m('admin.common.version')} mono>{connection.version || '-'}</DetailItem>
+      <DetailItem label={m('admin.system.server_name')} mono>
+        <span class="block truncate" title={connection.serverName}
+          >{connection.serverName || '-'}</span
+        >
+      </DetailItem>
+      <DetailItem label={m('admin.system.rtt')} mono>
+        <span title={connection.rtt}>{connection.rtt ? formatGoDuration(connection.rtt) : '-'}</span
+        >
+      </DetailItem>
+      <DetailItem label={m('admin.system.max_payload')} mono>
+        {formatBytes(connection.maxPayload)}
+      </DetailItem>
+      <DetailItem label={m('admin.system.server_id')} mono class="sm:col-span-2">
+        <span class="block truncate" title={connection.serverId}>{connection.serverId || '-'}</span>
+      </DetailItem>
+    </DetailList>
   </div>
 </Panel>

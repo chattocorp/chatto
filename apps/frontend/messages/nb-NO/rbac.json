@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Servertillatelser",
-          "description": "Funksjoner på servernivå holdt under den eldre kategorinøkkelen for kompatibilitet"
-        },
-        "room": {
-          "title": "Romtillatelser",
-          "description": "Serverstandarder for romoppdagelse og sammenføyning, pluss romoppretting. Legg til rom/gruppeavslag for lokale restriksjoner"
-        },
-        "message": {
-          "title": "Meldingstillatelser",
-          "description": "Serverstandarder for innlegg, tråder, reaksjoner, ekko og meldingsmoderering. Rom/gruppenekter skaper lokale unntak"
-        },
-        "member": {
-          "title": "Medlemstillatelser",
-          "description": "Kontroller hvem som kan invitere og fjerne tjenermedlemmer"
-        },
-        "role": {
-          "title": "Rolletillatelser",
-          "description": "Kontroller hvem som kan redigere roller, tildele roller og administrere forhåndsinnstillinger for tillatelser"
-        },
-        "admin": {
-          "title": "Administratortillatelser",
-          "description": "Kontroller tilgang til serveromfattende administrative visninger og diagnostikk"
-        },
-        "dm": {
-          "title": "DM-tillatelser",
-          "description": "Kontroller tilgangen til inngangspunkter for direktemeldinger"
-        },
-        "user": {
-          "title": "Brukertillatelser",
-          "description": "Kontroller brukerkontoer og tillatelsesoperasjoner per bruker"
+          "title": "Servertillatelser"
         }
       },
       "cell": {

@@ -3,7 +3,7 @@
   import PulseIcon from './PulseIcon.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Pulse Icon',
+    title: 'UI/Status/PulseIcon',
     component: PulseIcon,
     tags: ['autodocs'],
     parameters: {

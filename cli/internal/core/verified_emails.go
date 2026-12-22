@@ -226,7 +226,7 @@ func (c *ChattoCore) addVerifiedEmailAs(ctx context.Context, actorID, userID, em
 		return fmt.Errorf("encrypt verified email: %w", err)
 	}
 	event.GetUserVerifiedEmailAdded().EncryptedEmail = encryptedEmail
-	sequence, err := c.appendUserEvent(ctx, userID, event, evtstream.UserSubjectFilter(), func() error {
+	_, err = c.appendUserEvent(ctx, userID, event, evtstream.UserSubjectFilter(), func() error {
 		if _, err := c.GetUser(ctx, userID); err != nil {
 			return fmt.Errorf("user not found: %w", err)
 		}
@@ -243,8 +243,8 @@ func (c *ChattoCore) addVerifiedEmailAs(ctx context.Context, actorID, userID, em
 	})
 	if err != nil {
 		if errors.Is(err, errVerifiedEmailNoop) {
-			// Already verified for this user. Keep going so a retry can wait
-			// for an owner assignment that was still pending previously.
+			// Already verified for this user. Keep going so a retry can assign
+			// an owner role that an earlier attempt did not assign.
 		} else if errors.Is(err, ErrEmailAlreadyVerified) {
 			return ErrEmailAlreadyVerified
 		} else {
@@ -252,12 +252,10 @@ func (c *ChattoCore) addVerifiedEmailAs(ctx context.Context, actorID, userID, em
 		}
 	}
 
-	// The durable effects lane materializes owners.emails into RBAC and retries
-	// transient assignment failures. Wait through this source fact so a
-	// successful verification cannot return while live authorization and
-	// current notification visibility disagree about owner status.
+	// A successful verification includes the owner role. ensureConfiguredOwner
+	// gives the recovery if this assignment fails.
 	if c.config.Owners.IsServerOwnerEmail(email) {
-		return c.waitConfiguredOwner(ctx, userID, sequence)
+		return c.AssignConfiguredOwnerRole(ctx, userID)
 	}
 
 	return nil
@@ -362,6 +360,9 @@ func (c *ChattoCore) CountVerifiedAccounts(ctx context.Context) (int, error) {
 
 // CountUserLimitAccounts returns every account consuming the instance user
 // limit: humans with a verified sign-in factor plus all active bot accounts.
+// Deactivated accounts count. The exporter mirrors this rule from EVT for
+// chatto_accounts{status="active"}, which Chatto Cloud bills from, but
+// leaves out deactivated accounts. Change both together.
 func (c *ChattoCore) CountUserLimitAccounts(ctx context.Context) (int, error) {
 	ids := make(map[string]struct{})
 	for _, userID := range c.userModel.verifiedAccountIDs() {
@@ -388,18 +389,36 @@ func (c *ChattoCore) applyConfigOwners(ctx context.Context) error {
 		return nil
 	}
 	for _, userID := range c.userModel.verifiedAccountIDs() {
-		configured, err := c.isConfiguredOwner(ctx, userID)
-		if err != nil {
+		if err := c.ensureConfiguredOwner(ctx, userID); err != nil {
 			return err
-		}
-		if configured && !c.rbacModel.hasRole(userID, RoleOwner) {
-			if err := c.AssignConfiguredOwnerRole(ctx, userID); err != nil {
-				return err
-			}
 		}
 	}
 
 	return nil
+}
+
+// ensureConfiguredOwner assigns the owner role to a configured owner that does
+// not have it. The account change and the role are separate facts, so an
+// interrupted request can store only the first. A repeated request, the next
+// sign-in, or the next boot then assigns the role.
+func (c *ChattoCore) ensureConfiguredOwner(ctx context.Context, userID string) error {
+	if !c.config.Owners.Configured() || c.rbacModel.hasRole(userID, RoleOwner) {
+		return nil
+	}
+	configured, err := c.isConfiguredOwner(ctx, userID)
+	if err != nil || !configured {
+		return err
+	}
+	return c.AssignConfiguredOwnerRole(ctx, userID)
+}
+
+// RepairConfiguredOwnerAtSignIn assigns the owner role that an interrupted
+// request did not assign. A failure is only logged: it must not prevent the
+// sign-in, and the next sign-in tries again.
+func (c *ChattoCore) RepairConfiguredOwnerAtSignIn(ctx context.Context, userID string) {
+	if err := c.ensureConfiguredOwner(ctx, userID); err != nil {
+		c.logger.Warn("Failed to assign the configured owner role at sign-in", "user_id", userID, "error", err)
+	}
 }
 
 // AddVerifiedEmailDirect adds an email as verified without requiring token verification.
@@ -412,36 +431,4 @@ func (c *ChattoCore) AddVerifiedEmailDirect(ctx context.Context, userID, email s
 // attribution. Operator/admin flows should pass SystemActorID.
 func (c *ChattoCore) AddVerifiedEmailDirectAs(ctx context.Context, actorID, userID, email string) error {
 	return c.addVerifiedEmailAs(ctx, actorID, userID, email)
-}
-
-// waitConfiguredOwner waits for durable effects and then this replica's RBAC view.
-func (c *ChattoCore) waitConfiguredOwner(ctx context.Context, userID string, sequence uint64) error {
-	if c.notificationMaterializer == nil {
-		return errors.New("notification materializer is not configured")
-	}
-	var waitErr error
-	if sequence == 0 {
-		// An idempotent verification may be retrying after the original
-		// request timed out while durable owner assignment was pending.
-		waitErr = c.notificationMaterializer.WaitCurrent(ctx)
-	} else {
-		waitErr = c.notificationMaterializer.WaitThrough(ctx, sequence)
-	}
-	if waitErr != nil {
-		return fmt.Errorf("wait for configured-owner role materialization: %w", waitErr)
-	}
-	// The shared delivery may have run on another replica. Its ACK proves
-	// the RBAC fact committed, not that this replica's RBAC projection has
-	// observed that later fact yet.
-	rbacPosition, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
-	if err != nil {
-		return fmt.Errorf("capture configured-owner RBAC boundary: %w", err)
-	}
-	if err := c.rbacModel.waitFor(ctx, rbacPosition); err != nil {
-		return fmt.Errorf("wait for configured-owner RBAC boundary: %w", err)
-	}
-	if !c.rbacModel.hasRole(userID, RoleOwner) {
-		return errors.New("configured-owner role was not materialized")
-	}
-	return nil
 }

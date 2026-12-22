@@ -9,14 +9,8 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/pkg/events"
-	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
-
-// A separate capability-specific consumer preserves the existing message queue
-// and prevents older replicas from acknowledging invitation notification work.
-const invitationNotificationConsumerName = "chatto-invitation-notifications-v1"
 
 func invitationNotificationSubjects() []string {
 	return []string{
@@ -26,19 +20,7 @@ func invitationNotificationSubjects() []string {
 	}
 }
 
-func (m *NotificationMaterializer) createInvitationConsumer(ctx context.Context) (jetstream.Consumer, error) {
-	return evtstream.CreateEffectConsumer(ctx, m.core.storage.serverEvtStream, evtstream.EffectConsumerConfig{
-		Name: invitationNotificationConsumerName, Description: "Room invitation notification effects",
-		FilterSubjects: invitationNotificationSubjects(), AckWait: notificationWorkerAckWait,
-		MaxAckPending: 1, DeliverPolicy: jetstream.DeliverNewPolicy,
-	})
-}
-
-func (m *NotificationMaterializer) processInvitationDelivery(ctx context.Context, delivery events.DurableDelivery) error {
-	var source evtv1.Event
-	if err := proto.Unmarshal(delivery.Data, &source); err != nil {
-		return events.TerminateDelivery("invalid invitation notification source", err)
-	}
+func (m *NotificationMaterializer) processInvitation(ctx context.Context, source *evtv1.Event, streamSequence uint64) error {
 	if err := m.core.roomInvitations.projection.Projector().WaitForCurrent(ctx); err != nil {
 		return err
 	}
@@ -83,7 +65,7 @@ func (m *NotificationMaterializer) processInvitationDelivery(ctx context.Context
 				mode := m.core.GetEffectiveNotificationModeForSignal(recipientID, roomID, signal)
 				if err := m.core.notificationOccurrences.CreateMany(ctx, []CreateNotificationOccurrenceInput{{
 					RecipientID: recipientID, SourceEventID: source.GetId(), SourceCreated: source.GetCreatedAt().AsTime(),
-					ActorID: source.GetActorId(), Signal: signal, Mode: mode, SourceStreamSequence: delivery.StreamSequence,
+					ActorID: source.GetActorId(), Signal: signal, Mode: mode, SourceStreamSequence: streamSequence,
 					AttentionLevel: notificationv1.NotificationAttentionLevel_NOTIFICATION_ATTENTION_LEVEL_IMPORTANT,
 				}}); err != nil {
 					return fmt.Errorf("materialize invitation notification: %w", err)

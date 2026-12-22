@@ -302,7 +302,7 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 				UserId:       userID,
 				Issuer:       flow.Issuer,
 				Subject:      flow.Subject,
-				SubjectHash:  externalIdentityHash(flow.Issuer, flow.Subject),
+				SubjectHash:  ExternalIdentityHash(flow.Issuer, flow.Subject),
 				ProviderId:   flow.ProviderID,
 				ProviderType: flow.ProviderType,
 			},
@@ -419,14 +419,8 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 			return nil, err
 		}
 	}
-	configuredOwner, err := c.isConfiguredOwner(ctx, userID)
-	if err != nil {
+	if err := c.ensureConfiguredOwner(ctx, userID); err != nil {
 		return nil, err
-	}
-	if configuredOwner {
-		if err := c.waitConfiguredOwner(ctx, userID, 0); err != nil {
-			return nil, err
-		}
 	}
 
 	c.logger.Info("Created user", "id", userID)

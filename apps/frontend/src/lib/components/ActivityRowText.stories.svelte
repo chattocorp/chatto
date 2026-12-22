@@ -4,7 +4,7 @@
   import ActivityRowText from './ActivityRowText.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/Activity row text',
+    title: 'UI/Lists and data/ActivityRowText',
     component: ActivityRowText,
     tags: ['autodocs']
   });

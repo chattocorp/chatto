@@ -9,6 +9,8 @@
 - Keep debounce assertions independent of browser-suite scheduling: use fake
   timers or dispatch the complete input value synchronously instead of timing
   multi-keystroke `userEvent.type` calls against the production delay.
+- `vite.config.ts` sets the wait limit of `expect.poll` and `expect.element` for
+  all component tests. Do not add a limit to a single assertion.
 - Before you change the classes or markup of a shared component or utility,
   search all specs, including route and e2e specs, for the old class names,
   test IDs, and labels. Specs of other components often assert on them.
@@ -136,6 +138,15 @@ mise test-e2e
 - Use addon-svelte-csf v5 conventions; pass `asChild` on `<Story>` blocks that
   contain markup.
 - Stories should document behavior through realistic variants, not long prose.
+- `.storybook/preview.ts` sets the wait limit of `waitFor` and `findBy*` for all
+  play functions. Do not add a limit to a single story.
+- `Screens` stories render the real route page. Wrap a server page in
+  `src/stories/screens/ServerScreen.svelte` and supply its data with the `api`,
+  `routes`, `store`, or `ui` options of `createTestServerScope`. Set the current
+  route with `routeParameters`. A screen must not send requests to a server.
+  The room screen uses a real server store with a fake API from
+  `src/stories/screens/roomServer.ts`. Use this method only for a page that
+  needs the real store.
 - Literal fixture copy local to a story is exempt from application catalogs.
   For production strings follow the [catalog conventions](../../.agents/skills/chatto-i18n-hygiene/catalogs.md).
 - The app preview uses Chatto tokens; do not retint Storybook manager/docs chrome.
