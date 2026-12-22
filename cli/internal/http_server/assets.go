@@ -38,7 +38,9 @@ func (s *HTTPServer) setupAssetRoutes() {
 			if errors.Is(err, core.ErrNotFound) {
 				g.Status(http.StatusNotFound)
 			} else {
-				s.logger.Error("Failed to read custom emoji asset")
+				if g.Request.Context().Err() == nil {
+					s.logger.Error("Failed to read custom emoji asset")
+				}
 				g.Status(http.StatusServiceUnavailable)
 			}
 			return

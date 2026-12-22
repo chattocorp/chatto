@@ -12,9 +12,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	jobv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
+	"github.com/chattocorp/chatto/cli/internal/testutil/fakes3"
 	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 	"github.com/stretchr/testify/require"
@@ -104,8 +107,15 @@ func TestCustomEmojiSnapshotAndErasure(t *testing.T) {
 }
 
 func TestCustomEmojiAnimationRecordedBucket(t *testing.T) {
-	c, _, storage := setupTestCoreWithS3(t)
 	ctx := testContext(t)
+	ns, conn := testutil.StartNATS(t)
+	cfg := testCoreConfig()
+	cfg.Assets.StorageBackend = config.StorageBackendS3
+	cfg.Assets.S3 = config.S3Config{Endpoint: fakes3.NewServer(t).EndpointHost(), Bucket: "emoji-original", AccessKeyID: "test-key", SecretAccessKey: "test-secret", UseSSL: new(false), PathStyle: new(true)}
+	c, err := NewChattoCore(ctx, conn, cfg)
+	require.NoError(t, err)
+	stop := testutil.StartService(t, "emoji writer", c.Run, c.WaitForBoot)
+	storage := c.s3Client
 	user, err := c.CreateUser(ctx, SystemActorID, "animator", "Animator", "password123")
 	require.NoError(t, err)
 	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermEmojiCreate))
@@ -120,8 +130,14 @@ func TestCustomEmojiAnimationRecordedBucket(t *testing.T) {
 	require.NotNil(t, row.Images.Still)
 	require.Equal(t, storage.Bucket(), row.Images.Image.GetS3().GetBucket())
 	require.Equal(t, storage.Bucket(), row.Images.Still.GetS3().GetBucket())
-	// Simulate a later default bucket. The verification client keeps the original.
-	c.s3Client.bucket = "another-bucket"
+	// Replay on a NATS-backed server with a different default S3 bucket.
+	stop()
+	conn.Close()
+	cfg.Assets.StorageBackend = config.StorageBackendNATS
+	cfg.Assets.S3.Bucket = "another-bucket"
+	c = startReplica(t, ns, cfg)
+	require.Nil(t, c.s3Client)
+	require.NotNil(t, c.CustomEmoji(row.Id))
 	for _, asset := range []*evtv1.AssetRecord{row.Images.Image, row.Images.Still} {
 		b, mime, err := c.ReadEmojiImage(ctx, row.Id, asset.Id)
 		require.NoError(t, err)

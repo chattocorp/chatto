@@ -194,6 +194,7 @@ const (
 	PermEmojiManage Permission = "emoji.manage"
 
 	// ===== Bot Account Permissions =====
+
 	// PermBotCreate allows bot creation for the caller's human owner (or the
 	// caller itself when human). Newly created bots have no permission grants.
 	PermBotCreate Permission = "bot.create"
