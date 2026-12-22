@@ -173,9 +173,9 @@ describe('MessageActionMenu', () => {
       .find((button) => button.textContent?.trim() === 'Copy link')!
       .click();
 
-    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('https://example.com/path?q=1'));
+    await vi.waitFor(() => expect(baseProps.onClose).toHaveBeenCalledOnce());
+    expect(writeText).toHaveBeenCalledWith('https://example.com/path?q=1');
     expect(success).toHaveBeenCalledWith('Link copied');
-    expect(baseProps.onClose).toHaveBeenCalledOnce();
     expect(mocks.actions.copyMessageLink).not.toHaveBeenCalled();
   });
 
@@ -190,8 +190,8 @@ describe('MessageActionMenu', () => {
       .find((button) => button.textContent?.trim() === 'Copy link')!
       .click();
 
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith('Failed to copy link'));
-    expect(baseProps.onClose).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(baseProps.onClose).toHaveBeenCalledOnce());
+    expect(error).toHaveBeenCalledWith('Failed to copy link');
   });
 
   it('renders reaction buttons when reactions are allowed', async () => {

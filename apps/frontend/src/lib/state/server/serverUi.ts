@@ -13,6 +13,7 @@
  * and clears or releases them itself.
  */
 
+import { roomListName } from '$lib/render/roomName';
 import { createAdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
 import { roomNoticeDismissalKey, writeNoticeDismissal } from '$lib/storage/roomNoticeDismissal';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
@@ -119,14 +120,12 @@ export class ServerUi {
     this.roomDirectory = new RoomDirectoryStore(
       this.navigation,
       connection.getAPI(createMemberDirectoryAPI),
-      connection.getAPI(createRoomCommandAPI)
+      connection.getAPI(createRoomCommandAPI),
+      (room) => roomListName(room, this.navigation.currentUserId)
     );
     this.#searchAPI = connection.getAPI(createMessageSearchAPI);
     this.messageSearch = new MessageSearchStore(this.#searchAPI, () => store.isAuthenticated);
-    this.adminRoomLayout = new AdminRoomLayoutStore(
-      connection.getAPI(createAdminRoomLayoutAPI),
-      connection.getAPI(createRoomCommandAPI)
-    );
+    this.adminRoomLayout = new AdminRoomLayoutStore(connection.getAPI(createAdminRoomLayoutAPI));
 
     store.onReset(({ privacy, retainView }) => {
       if (privacy) this.draftReplies.clear();
@@ -166,7 +165,8 @@ export class ServerUi {
     store.onPermissionsChanged(() => {
       // Search holds plaintext outside the projection: fence it at once.
       this.#forEachSearch((search) => search.refreshPermissions());
-      if (this.#adminRoomLayoutActive) return this.adminRoomLayout.refreshPermissions();
+      if (this.#adminRoomLayoutActive && store.permissions.canManageRooms)
+        return this.adminRoomLayout.refreshPermissions();
       this.adminRoomLayout.resetProjectionState();
     });
     store.onUpdate((update) => {

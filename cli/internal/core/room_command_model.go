@@ -132,26 +132,78 @@ type RoomBanListInput struct {
 	RoomID  *string
 }
 
+// CreateRoom grants the creator management and invitation permissions only
+// in the new grouped room. Conversation participants have equal rights.
 func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput) (*readmodel.Room, error) {
 	if err := requireAuthenticatedActor(input.ActorID); err != nil {
 		return nil, err
 	}
-	if err := validateRoomNameAndDescription(input.Name, input.Description); err != nil {
+	if err := validateRoomNameAndDescription(input.Name, input.Description, input.Private); err != nil {
 		return nil, err
 	}
-	can, err := s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
-	if err != nil {
-		return nil, err
+	// A private room without a group is a conversation (ADR-134). The DM
+	// permission controls it, as for DMs. Other rooms need room.create in
+	// their group.
+	conversation := input.GroupID == ""
+	if conversation && !input.Private {
+		return nil, invalidArgument("a public room requires a room group")
 	}
-	if !can {
-		return nil, ErrPermissionDenied
+	var authorizeCreator func() error
+	if conversation {
+		isBot, _, accountExists := s.users.isBotAndOwner(input.ActorID)
+		if !accountExists {
+			return nil, ErrNotFound
+		}
+		if isBot {
+			return nil, ErrPermissionDenied
+		}
+		can, err := s.authorization.CanStartDM(ctx, input.ActorID)
+		if err != nil {
+			return nil, err
+		}
+		if !can {
+			return nil, ErrPermissionDenied
+		}
+	} else {
+		authorizeCreator = func() error {
+			can, err := s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
+			if err != nil {
+				return err
+			}
+			if !can {
+				return ErrPermissionDenied
+			}
+			if input.Universal && !input.Private {
+				return s.authorizeUniversal(ctx, input.ActorID)
+			}
+			return nil
+		}
+		// Check before disclosing group existence or name conflicts.
+		if err := authorizeCreator(); err != nil {
+			return nil, err
+		}
 	}
 	if input.ThreadingMode != evtv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED && !IsValidRoomThreadingMode(input.ThreadingMode) {
 		return nil, invalidArgument("invalid room threading mode")
 	}
 	return s.createRoom(ctx, input.ActorID, KindChannel, input.GroupID, input.Name, input.Description,
 		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode), WithRoomFormat(input.Format),
-		func(options *createRoomOptions) { options.private = input.Private })
+		func(options *createRoomOptions) {
+			options.authorizeCreator = authorizeCreator
+			options.private = input.Private
+			options.conversation = conversation
+		})
+}
+
+func (s *RoomCommandModel) authorizeUniversal(ctx context.Context, actorID string) error {
+	can, err := s.authorization.HasServerPermission(ctx, actorID, PermServerManage)
+	if err != nil {
+		return err
+	}
+	if !can {
+		return ErrPermissionDenied
+	}
+	return nil
 }
 
 // UpdateRoom commits all supplied fields atomically. Omitted fields retain
@@ -161,8 +213,9 @@ func (s *RoomCommandModel) UpdateRoom(ctx context.Context, input RoomUpdateInput
 }
 
 // updateRoom rebuilds the complete sparse patch after each OCC conflict. A
-// name patch guards the room catalog for uniqueness; other patches guard only
-// the target room. attemptPrepared is a test seam immediately before commit.
+// public room's name patch guards the room catalog for uniqueness; other
+// patches guard the target room.
+// attemptPrepared is a test seam immediately before commit.
 func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput, attemptPrepared func(context.Context) error) (*readmodel.Room, error) {
 	kind, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
 	if err != nil {
@@ -183,9 +236,16 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	if input.Format != nil && !isValidRoomFormat(*input.Format) {
 		return nil, invalidArgument("invalid room format")
 	}
+	// Privacy is fixed at creation, so one read decides the guard. Only a
+	// public room's name patch guards the room catalog for uniqueness.
+	current, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
+	if err != nil {
+		return nil, err
+	}
 	agg := evtstream.RoomAggregate(input.RoomID)
 	filter := agg.AllEventsFilter()
-	if input.Name != nil {
+	claimName := input.Name != nil && !current.Private
+	if claimName {
 		filter = evtstream.RoomSubjectFilter()
 	}
 	for range maxRoomNameClaimRetries {
@@ -196,30 +256,42 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		if err := s.rooms.waitForDirectory(ctx, position); err != nil {
 			return nil, err
 		}
+		var room *readmodel.Room
+		var changeUniversal bool
 		if err := s.authorization.authorizeAtStableInputs(ctx, func() error {
-			_, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
-			return err
+			if _, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID); err != nil {
+				return err
+			}
+			room, err = s.rooms.GetRoom(ctx, kind, input.RoomID)
+			if err != nil {
+				return err
+			}
+			if input.Universal != nil && *input.Universal && room.Private {
+				return invalidArgument("private rooms cannot be universal")
+			}
+			// A retry can turn an unchanged value into a membership change.
+			changeUniversal = input.Universal != nil && *input.Universal != room.Universal
+			if changeUniversal {
+				return s.authorizeUniversal(ctx, input.ActorID)
+			}
+			return nil
 		}); err != nil {
 			return nil, err
-		}
-		room, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
-		if err != nil {
-			return nil, err
-		}
-		if room.Private && input.Universal != nil && *input.Universal {
-			return nil, invalidArgument("private rooms cannot be universal")
 		}
 		name, description := room.GetName(), room.GetDescription()
 		if input.Name != nil {
 			name = normalizeRoomName(*input.Name)
+			if isConversation(room) && name != "" {
+				return nil, invalidArgument("conversations cannot have a name")
+			}
 		}
 		if input.Description != nil {
 			description = *input.Description
 		}
-		if err := validateRoomNameAndDescription(name, description); err != nil {
+		if err := validateRoomNameAndDescription(name, description, room.Private); err != nil {
 			return nil, err
 		}
-		if input.Name != nil && s.rooms.nameClaimSnapshot(name, input.RoomID).ConflictingRoomID != "" {
+		if claimName && s.rooms.nameClaimSnapshot(name, input.RoomID).ConflictingRoomID != "" {
 			return nil, ErrRoomNameExists
 		}
 		var entries []evtstream.BatchEntry
@@ -230,7 +302,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		if name != room.GetName() || description != room.GetDescription() {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomUpdated{RoomUpdated: &evtv1.RoomUpdatedEvent{RoomId: input.RoomID, Name: name, Description: description}}})
 		}
-		if input.Universal != nil && *input.Universal != room.GetUniversal() {
+		if changeUniversal {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomUniversalChanged{RoomUniversalChanged: &evtv1.RoomUniversalChangedEvent{RoomId: input.RoomID, Universal: *input.Universal}}})
 		}
 		if input.SlowModeSeconds != nil || input.ThreadSlowModeSeconds != nil {
@@ -337,7 +409,8 @@ func (s *RoomCommandModel) LeaveRoom(ctx context.Context, input RoomIDInput) err
 	return s.memberships.LeaveRoom(ctx, input.ActorID, kind, input.ActorID, input.RoomID)
 }
 
-// AddMember permits account and room managers to add members without room.join.
+// AddMember prefers attributed participant adds in conversations. Account
+// and room managers can independently add members without room.join.
 // Bot managers without either override need their own effective room.join.
 // The bot's join grant applies only to self-service joins. Bans and room
 // lifecycle restrictions still apply.
@@ -349,13 +422,31 @@ func (s *RoomCommandModel) AddMember(ctx context.Context, input RoomUserInput) (
 	if err != nil {
 		return nil, err
 	}
-	return s.memberships.addMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.IncludeHistory, func() error {
-		return s.authorizeMembershipChange(ctx, input, true)
+	return s.memberships.addMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.IncludeHistory, func() (bool, error) {
+		return s.authorizeMemberAdd(ctx, input)
 	})
 }
 
-// RemoveMember permits account, room, and target-bot managers to remove members,
-// even after join authority is lost. Membership changes preserve grants.
+// authorizeMemberAdd decides attribution on each retry. A room.invite grant
+// alone is insufficient, including when the resolver finds an explicit allow.
+func (s *RoomCommandModel) authorizeMemberAdd(ctx context.Context, input RoomUserInput) (bool, error) {
+	room, err := s.rooms.FindRoomByID(ctx, input.RoomID)
+	if err != nil {
+		return false, err
+	}
+	if isConversation(room) && !room.GetUniversal() && !room.GetArchived() &&
+		input.ActorID != input.UserID && s.rooms.hasExplicitRoomMembership(input.RoomID, input.ActorID) &&
+		s.users.activeHuman(input.ActorID) && s.users.activeHuman(input.UserID) {
+		allowed, err := s.permissions.CanInviteToRoom(withPrivilegedModeEvaluation(ctx, input.ActorID, false), input.ActorID, input.RoomID, true)
+		if err != nil || allowed {
+			return allowed, err
+		}
+	}
+	return false, s.authorizeMembershipChange(ctx, input, true)
+}
+
+// RemoveMember also lets human conversation members remove each other.
+// Unlike RemoveUser, this never suspends the target or changes their grants.
 func (s *RoomCommandModel) RemoveMember(ctx context.Context, input RoomUserInput) (bool, error) {
 	if err := requireAuthenticatedActor(input.ActorID); err != nil {
 		return false, err
@@ -364,8 +455,20 @@ func (s *RoomCommandModel) RemoveMember(ctx context.Context, input RoomUserInput
 	if err != nil {
 		return false, err
 	}
-	return s.memberships.removeMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, func() error {
-		return s.authorizeMembershipChange(ctx, input, false)
+	return s.memberships.removeMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, func() (bool, error) {
+		// ADR-134. Only a removal by a fellow participant identifies the
+		// remover in history. Make that decision again on each OCC retry.
+		room, err := s.rooms.FindRoomByID(ctx, input.RoomID)
+		if err != nil {
+			return false, err
+		}
+		if input.ActorID != input.UserID && isConversation(room) &&
+			!room.GetArchived() && s.rooms.hasExplicitRoomMembership(input.RoomID, input.ActorID) {
+			if bot, _, exists := s.users.isBotAndOwner(input.ActorID); exists && !bot {
+				return true, nil
+			}
+		}
+		return false, s.authorizeMembershipChange(ctx, input, false)
 	})
 }
 
@@ -576,8 +679,8 @@ func validateRoomRemovalInput(reason string, suspension bool, expiresAt *time.Ti
 	return nil
 }
 
-func validateRoomNameAndDescription(name, description string) error {
-	if err := ValidateRoomName(name); err != nil {
+func validateRoomNameAndDescription(name, description string, private bool) error {
+	if err := validateRoomName(name, private); err != nil {
 		return invalidArgument(err.Error())
 	}
 	if err := ValidateRoomDescription(description); err != nil {
@@ -613,8 +716,8 @@ type roomCommandAuthorization interface {
 // roomCommandMemberships supplies membership operations used by the room model.
 type roomCommandMemberships interface {
 	RoomMembershipExists(context.Context, RoomKind, string, string) (bool, error)
-	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error)
-	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize func() error) (bool, error)
+	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize authorizeMembershipChange) (*readmodel.RoomMembership, error)
+	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeMembershipChange) (bool, error)
 	banMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time, authorize func() error) (*RoomBan, error)
 	removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, authorize func() error) error
 	UnbanMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string) error

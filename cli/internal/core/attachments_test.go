@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"io"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -437,7 +438,10 @@ func TestChattoCore_S3PathPrefixCanMoveBasePathWithoutChangingStoredKey(t *testi
 		t.Fatalf("TryPresignedAttachmentURL after prefix change: %v", err)
 	}
 	if !bytes.Contains([]byte(presignedURL), []byte("tenant-b/chatto/"+storedKey)) {
-		t.Fatalf("presigned URL %q does not contain new physical prefix", presignedURL)
+		t.Fatal("presigned URL does not contain new physical prefix")
+	}
+	if strings.Contains(presignedURL, attachment.GetFilename()) {
+		t.Fatal("presigned URL contains the original filename")
 	}
 }
 
@@ -1231,6 +1235,7 @@ func TestAttachmentCacheCleanupScansOnce(t *testing.T) {
 		t.Run(fmt.Sprint(failDelete), func(t *testing.T) {
 			keys := []string{
 				ImageCacheKey(AttachmentDerivativeCacheResource, "asset", 64, 64, "cover"),
+				ImageCacheKey(attachmentV2CacheResource, "asset", 64, 64, "cover"),
 				ImageCacheKey(AttachmentSignResource, "asset", 64, 64, "cover"),
 				ImageCacheKey(attachmentLegacyStableCacheResource, "asset", 64, 64, "cover"),
 			}

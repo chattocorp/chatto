@@ -430,7 +430,7 @@ func TestCanHelpers_RevokedMemberPermission(t *testing.T) {
 		}
 
 		// Now revoke it
-		err = core.RevokeServerPermission(ctx, SystemActorID, RoleEveryone, PermRoomCreate)
+		err = core.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, PermRoomCreate)
 		if err != nil {
 			t.Fatalf("failed to revoke permission: %v", err)
 		}

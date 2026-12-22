@@ -23,7 +23,6 @@
       "next_unread_source": "Přejít na další nepřečtený zdroj",
       "no_unread": "Žádná nepřečtená oznámení",
       "title": "Oznámení",
-      "subtitle": "Zde je novinka",
       "clear_read": "Odstranit přečtené",
       "empty_title": "Žádná upozornění",
       "empty_body": "Už jste všichni chyceni!",
@@ -72,19 +71,18 @@
           "description": "popis",
           "welcome_message": "uvítací zpráva"
         }
-      }
+      },
+      "rooms_to_join": "Místnosti k připojení",
+      "show_all_rooms": "Zobrazit všechny místnosti"
     },
     "server_nav": {
-      "back_to_server": "Zpět na Server",
-      "server_fallback": "Server",
-      "administration": "Správa serveru"
+      "back_to_server": "Zpět na Server"
     },
     "user_menu": {
       "edit_profile": "Upravit profil",
       "profile": "Uživatelský profil",
       "send_message": "Otevřít konverzaci",
       "view_profile": "Zobrazit profil",
-      "profile_requires_direct_message": "K zobrazení tohoto profilu je nutná přímá zpráva.",
       "manage_bot": "Spravovat robota",
       "view_in_admin": "Zobrazit ve správě serveru",
       "copy_user_id": "Zkopírovat ID uživatele"
@@ -153,10 +151,6 @@
       "required_version_value": "{version} nebo novější",
       "check_again": "Zkontrolovat znovu"
     },
-    "server_signed_out": {
-      "title": "Jste odhlášeni z tohoto serveru",
-      "body": "Přihlaste se, abyste mohli na tomto serveru číst a posílat zprávy."
-    },
     "threads": {
       "sort_label": "Řazení vláken",
       "sort_activity": "Aktivita",
@@ -174,11 +168,8 @@
       "empty_title": "Žádná sledovaná vlákna",
       "empty_body": "Zde se zobrazí vlákna, která sledujete. Automaticky sledujete vlákna, kterých se účastníte.",
       "all_caught_up": "Vše dohnáno",
-      "load_more": "Načíst více",
       "no_unread": "Momentálně žádná nepřečtená vlákna.",
       "message_missing": "Zpráva již není dostupná",
-      "in_room": "v",
-      "in_room_capitalized": "In",
       "load_failed": "Nepodařilo se načíst vlákna",
       "notifications_count": {
         "one": "{count} oznámení",
@@ -188,9 +179,7 @@
     "profile": {
       "verified_identities": "Ověřené identity",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Uživatel nenalezen",
-      "bot": "Bot",
       "local_time": "{time} místního času",
       "permissions": {
         "title": "Co může dělat",

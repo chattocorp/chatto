@@ -50,7 +50,8 @@ func TestServerSetupPublicAPI(t *testing.T) {
 			}
 			requireConnectCode(t, err, connect.CodeInvalidArgument)
 
-			_, err = client.CompleteSetup(ctx, connect.NewRequest(&authv1.CompleteSetupRequest{ServerName: "API community", Login: "invalid!", DisplayName: "Founder", Password: "correct-password"}))
+			_, err = client.CompleteSetup(ctx, connect.NewRequest(&authv1.CompleteSetupRequest{ServerName: "API community", Login: "a..b", DisplayName: "Founder", Password: "correct-password"}))
+			requireConnectCode(t, err, connect.CodeInvalidArgument)
 			var validationError *connect.Error
 			if !errors.As(err, &validationError) || validationError.Meta().Get("Chatto-Error-Field") != "login" {
 				t.Fatalf("expected login field error, got %v", err)

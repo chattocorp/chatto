@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Salons privés",
-      "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
+      "description": "Créez des salons privés et des conversations de groupe."
+    },
+    "markServerRead": {
+      "name": "Marquer le serveur comme lu",
+      "description": "Marquez tous les salons, messages directs et fils comme lus en une seule fois."
+    },
+    "markThreadsRead": {
+      "name": "Marquer les fils comme lus",
+      "description": "Marquez un salon et ses fils comme lus en une seule fois."
     },
     "privateRoomHistory": {
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
+    },
+    "pendingInvitees": {
+      "name": "Invitations au salon",
+      "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."
     }
   }
 }

@@ -13,6 +13,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -703,6 +704,10 @@ func TestRoomTimelineHydratorSupportsVisibleCoreEvents(t *testing.T) {
 func TestRoomAndThreadServicesRequiresAuthAndMembership(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("read-state-authz")
+	serverReq := connect.NewRequest(&apiv1.MarkServerAsReadRequest{})
+	if _, err := env.rooms.MarkServerAsRead(env.ctx, serverReq); errorCode(err) != connect.CodeUnauthenticated {
+		t.Fatalf("unauthenticated MarkServerAsRead: %v", err)
+	}
 
 	req := connect.NewRequest(&apiv1.MarkRoomAsReadRequest{RoomId: room.Id})
 	if _, err := env.rooms.MarkRoomAsRead(env.ctx, req); errorCode(err) != connect.CodeUnauthenticated {
@@ -712,6 +717,9 @@ func TestRoomAndThreadServicesRequiresAuthAndMembership(t *testing.T) {
 	outsider, err := env.core.CreateUser(env.ctx, core.SystemActorID, "read-state-outsider", "Read State Outsider", "password")
 	if err != nil {
 		t.Fatalf("CreateUser outsider: %v", err)
+	}
+	if _, err := env.rooms.MarkServerAsRead(withCaller(env.ctx, outsider), serverReq); err != nil {
+		t.Fatalf("MarkServerAsRead: %v", err)
 	}
 	if _, err := env.rooms.MarkRoomAsRead(withCaller(env.ctx, outsider), req); errorCode(err) != connect.CodePermissionDenied {
 		t.Fatalf("non-member MarkRoomAsRead code = %v, want %v", errorCode(err), connect.CodePermissionDenied)
@@ -809,6 +817,25 @@ func TestRoomAndThreadServicesMarkRoomAsReadAnchorsAndDoesNotRegress(t *testing.
 		[]string{threadNotification.Id},
 		[]string{futureRoomNotification.Id, roomMention.Id, roomReply.Id},
 	)
+	if _, err := env.rooms.MarkRoomAsRead(ctx, connect.NewRequest(&apiv1.MarkRoomAsReadRequest{
+		RoomId: room.Id, IncludeThreads: true, UpToEventId: e2.Id,
+	})); errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("anchored room and thread read: %v", err)
+	}
+	for range 2 {
+		if _, err := env.rooms.MarkRoomAsRead(ctx, connect.NewRequest(&apiv1.MarkRoomAsReadRequest{
+			RoomId: room.Id, IncludeThreads: true,
+		})); err != nil {
+			t.Fatal(err)
+		}
+		assertAPINotificationStates(t, env, ctx, nil, []string{threadNotification.Id, futureRoomNotification.Id, roomMention.Id, roomReply.Id})
+		for rootID, latest := range map[string]time.Time{threadRoot.Id: threadReply.CreatedAt.AsTime(), e2.Id: reply.CreatedAt.AsTime()} {
+			got, err := env.core.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, rootID)
+			if err != nil || got == nil || !got.LastReadAt.Equal(latest) {
+				t.Fatalf("thread %s marker = %v, %v, want %v", rootID, got, err, latest)
+			}
+		}
+	}
 }
 
 func TestRoomAndThreadServicesMarkRoomAsReadRejectsMissingAnchorWithoutLazyMarker(t *testing.T) {
@@ -896,11 +923,11 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	if resp.Msg.PreviousLastReadAt != nil {
 		t.Fatalf("first previous read at = %v, want nil", resp.Msg.PreviousLastReadAt)
 	}
-	marker2, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	marker2, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after reply2: %v", err)
+		t.Fatalf("GetThreadReadMarker after reply2: %v", err)
 	}
-	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2) {
+	if marker2 == nil || resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2.LastReadAt) {
 		t.Fatalf("first last_read_at = %v, want %v", resp.Msg.LastReadAt, marker2)
 	}
 	assertAPINotificationStates(t, env, ctx,
@@ -919,14 +946,14 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	if resp.Msg.PreviousLastReadAt == nil {
 		t.Fatalf("second previous read at = nil, want previous marker")
 	}
-	markerAfter, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	markerAfter, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after stale reply1: %v", err)
+		t.Fatalf("GetThreadReadMarker after stale reply1: %v", err)
 	}
-	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2) {
+	if marker2 == nil || resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2.LastReadAt) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2.LastReadAt) {
 		t.Fatalf("stale response = %+v, want previous and current %v", resp.Msg, marker2)
 	}
-	if !markerAfter.Equal(marker2) {
+	if markerAfter == nil || markerAfter.EventID != marker2.EventID {
 		t.Fatalf("thread marker regressed from %v to %v", marker2, markerAfter)
 	}
 	assertAPINotificationStates(t, env, ctx,
@@ -941,11 +968,11 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	})); errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("MarkThreadAsRead cross-thread anchor code = %v, want %v", errorCode(err), connect.CodeInvalidArgument)
 	}
-	markerAfterInvalid, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	markerAfterInvalid, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after invalid anchor: %v", err)
+		t.Fatalf("GetThreadReadMarker after invalid anchor: %v", err)
 	}
-	if !markerAfterInvalid.Equal(marker2) {
+	if markerAfterInvalid == nil || markerAfterInvalid.EventID != marker2.EventID {
 		t.Fatalf("thread marker changed after invalid anchor from %v to %v", marker2, markerAfterInvalid)
 	}
 
@@ -956,11 +983,11 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	})); errorCode(err) != connect.CodeNotFound {
 		t.Fatalf("MarkThreadAsRead missing anchor code = %v, want %v", errorCode(err), connect.CodeNotFound)
 	}
-	markerAfterMissing, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	markerAfterMissing, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after missing anchor: %v", err)
+		t.Fatalf("GetThreadReadMarker after missing anchor: %v", err)
 	}
-	if !markerAfterMissing.Equal(marker2) {
+	if markerAfterMissing == nil || markerAfterMissing.EventID != marker2.EventID {
 		t.Fatalf("thread marker changed after missing anchor from %v to %v", marker2, markerAfterMissing)
 	}
 	// An omitted anchor advances to the latest reply and reports the retained pair.
@@ -968,7 +995,7 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	if err != nil {
 		t.Fatalf("MarkThreadAsRead latest: %v", err)
 	}
-	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(reply3.CreatedAt.AsTime()) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2) {
+	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(reply3.CreatedAt.AsTime()) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2.LastReadAt) {
 		t.Fatalf("latest response = %+v, want previous %v and current %v", resp.Msg, marker2, reply3.CreatedAt)
 	}
 
@@ -1332,8 +1359,8 @@ func TestThreadServiceListFollowedThreadsUnreadOnly(t *testing.T) {
 		roots = append(roots, root.Id)
 	}
 	for _, rootID := range []string{roots[0], roots[2]} {
-		if _, err := env.core.ReadState().SetThreadLastOpened(env.ctx, core.KindChannel, env.viewer.Id, room.Id, rootID); err != nil {
-			t.Fatalf("SetThreadLastOpened: %v", err)
+		if _, err := env.core.ReadState().MarkThreadAsRead(env.ctx, env.viewer.Id, room.Id, rootID, ""); err != nil {
+			t.Fatalf("MarkThreadAsRead: %v", err)
 		}
 	}
 
@@ -1583,4 +1610,86 @@ func TestMessageBatchHydratesEchoAndOriginalAfterAuthorizedAliasEdit(t *testing.
 		require.Equal(t, root.Id, message.GetInReplyTo())
 		require.NotNil(t, message.GetUpdatedAt())
 	}
+}
+
+func TestRoomTimelineDeparturePrivacy(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := env.ctx
+	moderator, err := env.core.CreateUser(ctx, core.SystemActorID, "departure-mod", "Moderator", "password")
+	require.NoError(t, err)
+	target, err := env.core.CreateUser(ctx, core.SystemActorID, "departure-target", "Target", "password")
+	require.NoError(t, err)
+
+	read := func(roomID string) *apiv1.RoomTimelinePage {
+		t.Helper()
+		resp, err := env.rooms.GetRoomEvents(withCaller(ctx, env.viewer), connect.NewRequest(&apiv1.GetRoomEventsRequest{RoomId: roomID, Limit: 20}))
+		require.NoError(t, err)
+		return resp.Msg.GetPage()
+	}
+	const reason = "private moderation detail"
+	room := env.createJoinedRoom("departure-privacy")
+	env.grantRoomManage(t, room.Id, moderator.Id)
+	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, moderator.Id, core.PermRoomMemberRemove))
+	for _, action := range []string{"manage", "moderate", "suspend"} {
+		_, err = env.core.RoomCommands().AddMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
+		require.NoError(t, err)
+		if action == "manage" {
+			_, err = env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
+		} else {
+			err = env.core.RoomCommands().RemoveUser(ctx, core.RoomRemoveUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id, Reason: reason, Suspension: action == "suspend"})
+		}
+		require.NoError(t, err)
+	}
+	page := read(room.Id)
+	var leaves int
+	for _, event := range page.GetEvents() {
+		if joined := event.GetUserJoinedRoom(); joined != nil {
+			require.Nil(t, joined.AddedByUserId)
+		}
+		if left := event.GetUserLeftRoom(); left != nil {
+			leaves++
+			require.Equal(t, target.Id, event.GetActorId())
+			require.Nil(t, left.RemovedByUserId)
+		}
+	}
+	require.Equal(t, 3, leaves)
+	require.Contains(t, page.GetIncludes().GetUsers(), target.Id)
+	require.NotContains(t, page.GetIncludes().GetUsers(), moderator.Id)
+	data, err := proto.Marshal(page)
+	require.NoError(t, err)
+	require.False(t, bytes.Contains(data, []byte(moderator.Id)))
+	require.False(t, bytes.Contains(data, []byte(reason)))
+	stored, _, err := env.core.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventUserLeftRoom))
+	require.NoError(t, err)
+	require.Empty(t, stored)
+
+	// A later group move must not erase the original peer attribution.
+	conversation, err := env.core.RoomCommands().CreateRoom(ctx, core.RoomCreateInput{ActorID: env.viewer.Id, Private: true})
+	require.NoError(t, err)
+	_, err = env.core.RoomCommands().AddMember(ctx, core.RoomUserInput{ActorID: env.viewer.Id, RoomID: conversation.Id, UserID: target.Id})
+	require.NoError(t, err)
+	removed, err := env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: env.viewer.Id, RoomID: conversation.Id, UserID: target.Id})
+	require.NoError(t, err)
+	require.True(t, removed)
+	groups, err := env.core.ListRoomGroupsOrdered(ctx, core.KindChannel)
+	require.NoError(t, err)
+	require.NotEmpty(t, groups)
+	require.NoError(t, env.core.RoomLayout().MoveRoomToGroup(ctx, core.SystemActorID, conversation.Id, groups[0].Id))
+	for range 2 {
+		page := read(conversation.Id)
+		var adds int
+		for _, row := range page.GetEvents() {
+			if row.GetUserJoinedRoom() != nil && row.GetActorId() == target.Id {
+				adds++
+				require.Equal(t, env.viewer.Id, row.GetUserJoinedRoom().GetAddedByUserId())
+			}
+		}
+		require.Equal(t, 1, adds)
+		require.Contains(t, page.GetIncludes().GetUsers(), env.viewer.Id)
+	}
+	rows := read(conversation.Id).GetEvents()
+	require.NotEmpty(t, rows)
+	last := rows[len(rows)-1]
+	require.Equal(t, target.Id, last.GetActorId())
+	require.Equal(t, env.viewer.Id, last.GetUserLeftRoom().GetRemovedByUserId())
 }

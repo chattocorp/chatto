@@ -91,6 +91,7 @@ export default defineConfig({
           label: 'Self-Hosting',
           items: [
             'guides/deployment/read-this-first',
+            'guides/deployment/release-streams',
             'guides/deployment/docker-compose',
             'guides/deployment/binary',
             'reference/environment-variables',

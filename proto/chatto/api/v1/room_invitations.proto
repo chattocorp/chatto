@@ -24,15 +24,16 @@ message RoomInvitation {
   RoomInvitationStatus status = 7;
   // True only for the recipient while current room and sender rules permit acceptance.
   bool can_accept = 8;
-  // Whether a private-room invitation includes conversations from before joining.
-  // Absent on servers without this history policy.
+  // Only the sender receives this field. It records whether the invitation
+  // includes earlier conversations in a private room.
   optional bool include_history = 9;
 }
 message CreateRoomInvitationRequest {
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
   string recipient_id = 2 [(buf.validate.field).string.min_len = 1];
-  // In a private room, share conversations from before the recipient joins.
-  // By default, the recipient can read only conversations started after joining.
+  // In a private room, share the full history. By default, the recipient can
+  // read conversations started after the invitation or their last departure,
+  // whichever came later. Access starts when they join.
   // Requires the sender to be able to read the full history.
   // Has no effect in other rooms.
   bool include_history = 3;
@@ -63,6 +64,24 @@ message ListRoomInvitationsResponse {
   repeated RoomInvitation invitations = 1;
   PageInfo page = 2;
 }
+// A room member can see who is invited and when the invitation expires.
+// The invitation itself stays private to the sender and recipient.
+message PendingInvitee {
+  // Resolve this account through UserService.
+  string recipient_id = 1;
+  // Exclusive deadline, seven days after creation.
+  google.protobuf.Timestamp expires_at = 2;
+}
+// Selects a page of pending invitees for one room.
+message ListPendingInviteesRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  PageRequest page = 2;
+}
+// Pagination counts only pending recipients outside the current membership.
+message ListPendingInviteesResponse {
+  repeated PendingInvitee invitees = 1;
+  PageInfo page = 2;
+}
 message AcceptRoomInvitationRequest {
   string invitation_id = 1 [(buf.validate.field).string.min_len = 1];
 }
@@ -77,6 +96,7 @@ message DeclineRoomInvitationResponse {
 }
 // Invitations grant membership only after the recipient accepts them.
 service RoomInvitationService {
+  // Conversations do not support invitations. Use RoomService.AddMember instead.
   // Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
   // A pending invitation from a different sender returns INVALID_ARGUMENT.
   rpc CreateRoomInvitation(CreateRoomInvitationRequest) returns (CreateRoomInvitationResponse);
@@ -86,6 +106,14 @@ service RoomInvitationService {
   rpc BatchGetRoomInvitations(BatchGetRoomInvitationsRequest) returns (BatchGetRoomInvitationsResponse);
   // Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
   rpc ListRoomInvitations(ListRoomInvitationsRequest) returns (ListRoomInvitationsResponse);
+  // Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+  // Requires membership in an active, non-universal room in a group. Omits
+  // deleted accounts and current members, regardless of acceptance eligibility.
+  // While displaying the list, refresh on invitation and membership events.
+  // Remove rows at expires_at locally. Expiry sends no event. Check again on
+  // wake and stop timers when closing the list. Clear it on loss of access.
+  // Servers advertise this optional method as pendingInvitees.
+  rpc ListPendingInvitees(ListPendingInviteesRequest) returns (ListPendingInviteesResponse);
   // Recipient-only. Rechecks sender authority and bypasses only room.join.
   rpc AcceptRoomInvitation(AcceptRoomInvitationRequest) returns (AcceptRoomInvitationResponse);
   // Recipient-only. Does not change membership or notification preferences.

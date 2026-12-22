@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AcceptRoomInvitationRequest, AcceptRoomInvitationResponse, BatchGetRoomInvitationsRequest, BatchGetRoomInvitationsResponse, CreateRoomInvitationRequest, CreateRoomInvitationResponse, DeclineRoomInvitationRequest, DeclineRoomInvitationResponse, GetRoomInvitationRequest, GetRoomInvitationResponse, ListRoomInvitationsRequest, ListRoomInvitationsResponse } from "./room_invitations_pb.js";
+import { AcceptRoomInvitationRequest, AcceptRoomInvitationResponse, BatchGetRoomInvitationsRequest, BatchGetRoomInvitationsResponse, CreateRoomInvitationRequest, CreateRoomInvitationResponse, DeclineRoomInvitationRequest, DeclineRoomInvitationResponse, GetRoomInvitationRequest, GetRoomInvitationResponse, ListPendingInviteesRequest, ListPendingInviteesResponse, ListRoomInvitationsRequest, ListRoomInvitationsResponse } from "./room_invitations_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -15,6 +15,7 @@ export const RoomInvitationService = {
   typeName: "chatto.api.v1.RoomInvitationService",
   methods: {
     /**
+     * Conversations do not support invitations. Use RoomService.AddMember instead.
      * Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
      * A pending invitation from a different sender returns INVALID_ARGUMENT.
      *
@@ -57,6 +58,23 @@ export const RoomInvitationService = {
       name: "ListRoomInvitations",
       I: ListRoomInvitationsRequest,
       O: ListRoomInvitationsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+     * Requires membership in an active, non-universal room in a group. Omits
+     * deleted accounts and current members, regardless of acceptance eligibility.
+     * While displaying the list, refresh on invitation and membership events.
+     * Remove rows at expires_at locally. Expiry sends no event. Check again on
+     * wake and stop timers when closing the list. Clear it on loss of access.
+     * Servers advertise this optional method as pendingInvitees.
+     *
+     * @generated from rpc chatto.api.v1.RoomInvitationService.ListPendingInvitees
+     */
+    listPendingInvitees: {
+      name: "ListPendingInvitees",
+      I: ListPendingInviteesRequest,
+      O: ListPendingInviteesResponse,
       kind: MethodKind.Unary,
     },
     /**

@@ -713,9 +713,7 @@ func TestMyEventsHubFansDirectoryInvalidationsOnlyToProjectionSessions(t *testin
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
-	if err := core.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor.Id, PermRoomManage); err != nil {
-		t.Fatalf("GrantUserRoomPermission room.manage: %v", err)
-	}
+	grantUniversalManagementForTest(t, ctx, core, actor.Id, room.Id)
 	setRoomUniversalForTest(t, ctx, core, actor.Id, room.Id, true)
 	model := NewMyEventsModel(core)
 	hub := model.hub
@@ -805,9 +803,7 @@ func TestMyEventsHubRemovesProjectionVisibilityAfterUniversalMembershipEnds(t *t
 	if err := core.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermRoomList); err != nil {
 		t.Fatalf("DenyRoomPermission: %v", err)
 	}
-	if err := core.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor.Id, PermRoomManage); err != nil {
-		t.Fatalf("GrantUserRoomPermission room.manage: %v", err)
-	}
+	grantUniversalManagementForTest(t, ctx, core, actor.Id, room.Id)
 	setRoomUniversalForTest(t, ctx, core, actor.Id, room.Id, true)
 	setRoomUniversalForTest(t, ctx, core, actor.Id, room.Id, false)
 

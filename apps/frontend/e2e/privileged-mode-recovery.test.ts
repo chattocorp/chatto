@@ -157,7 +157,9 @@ test('confirmation can be cancelled and pending activation prevents duplicate re
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   expect(calls).toBe(0);
-  await expect(page.getByRole('button', { name: 'New Group' })).not.toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).not.toBeVisible();
 
   try {
     await shield.click();
@@ -173,7 +175,9 @@ test('confirmation can be cancelled and pending activation prevents duplicate re
     release!();
     await expect(dialog).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Disable privileged mode' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible();
+    await expect(
+      page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+    ).toBeVisible();
     expect(calls).toBe(1);
   } finally {
     release!();
@@ -237,12 +241,16 @@ for (const active of [true, false]) {
       `${viewerService}/GetViewer`
     );
     expect(viewer.privilegedMode?.active ?? false).toBe(!active);
-    await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible({ visible: !active });
+    await expect(
+      page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+    ).toBeVisible({ visible: !active });
     if (active) {
       await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
       await expect(page.getByRole('button', { name: 'Disable privileged mode' })).toBeEnabled();
     } else await deactivate(page);
-    await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible({ visible: active });
+    await expect(
+      page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+    ).toBeVisible({ visible: active });
     expect(failures).toBe(2);
   });
 }
@@ -327,7 +335,9 @@ test('shield resumes do not reload cached profiles or unrelated resources', asyn
   const author = seeded.users.find((user) => user.id === lastMessage.authorId)!;
   await expect(page.getByText(author.displayName, { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'New Group' })).not.toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).not.toBeVisible();
   const requests: string[] = [];
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().includes('/api/connect/')) {

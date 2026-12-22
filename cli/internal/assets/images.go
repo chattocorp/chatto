@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/draw"
 	"image/gif"
@@ -82,7 +83,7 @@ type ImageInfo struct {
 	Height int
 	// Format is the name of the decoder, for example "jpeg", "png", or "gif".
 	Format string
-	// Frames is the number of GIF frames. It is 0 for other formats.
+	// Frames is the GIF frame count or the declared APNG count. Other formats report 0.
 	Frames int
 }
 
@@ -127,6 +128,9 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		return ImageInfo{}, fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
+	if format == "png" {
+		info.Frames = pngAnimationFrames(r)
+	}
 	if format == "gif" {
 		if _, err := r.Seek(0, io.SeekStart); err != nil {
 			return ImageInfo{}, fmt.Errorf("rewind image: %w", err)
@@ -136,6 +140,45 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	return info, nil
+}
+
+// pngAnimationFrames reads the declared frame count before the first IDAT.
+// The PNG decoder only reads the default image. Neither passthrough nor
+// conversion by ffmpeg retains the frames in the Go image decoder.
+// Missing or invalid animation metadata leaves the default PNG image usable.
+func pngAnimationFrames(input io.ReadSeeker) int {
+	const afterIHDR = 8 + 12 + 13 // signature, chunk framing, IHDR payload
+	if _, err := input.Seek(afterIHDR, io.SeekStart); err != nil {
+		return 0
+	}
+	r := bufio.NewReader(input)
+	var header [8]byte
+	for {
+		if _, err := io.ReadFull(r, header[:]); err != nil {
+			return 0
+		}
+		size := binary.BigEndian.Uint32(header[:4])
+		switch string(header[4:]) {
+		case "IDAT", "IEND":
+			return 0
+		case "acTL":
+			var control [12]byte // frame count, play count, CRC
+			if size != 8 {
+				return 0
+			}
+			if _, err := io.ReadFull(r, control[:]); err != nil {
+				return 0
+			}
+			crc := crc32.Update(crc32.ChecksumIEEE(header[4:]), crc32.IEEETable, control[:8])
+			if crc != binary.BigEndian.Uint32(control[8:]) {
+				return 0
+			}
+			return int(binary.BigEndian.Uint32(control[:4]))
+		}
+		if _, err := io.CopyN(io.Discard, r, int64(size)+4); err != nil {
+			return 0
+		}
+	}
 }
 
 // IsAnimatedWebP reports whether data is an extended WebP file with the
@@ -265,18 +308,21 @@ const (
 	FitExact FitMode = "exact"
 )
 
-// TransformResult holds the result of an image transformation.
+// TransformResult is shared by concurrent requests. Callers must not modify Data.
 type TransformResult struct {
-	// Reader provides the transformed image data
-	Reader io.Reader
-	// ContentType is the MIME type of the output ("image/webp" or "image/jpeg")
+	Data        []byte
 	ContentType string
+	// Original means Data aliases the source. Apply the original file's response
+	// policy and do not cache it as a derivative.
+	Original bool
 }
 
 // TransformOptions controls image derivative encoding.
 type TransformOptions struct {
 	// JPEGQuality is used for opaque static images. It must be between 1 and 100.
 	JPEGQuality int
+	// PreserveAPNG lets attachment previews return the original animation.
+	PreserveAPNG bool
 }
 
 // DetectImageContentType returns the MIME type of image data based on magic bytes.
@@ -295,12 +341,6 @@ func DetectImageContentType(data []byte) string {
 	default:
 		return "application/octet-stream"
 	}
-}
-
-// IsAnimatedGIF checks if the given bytes represent an animated GIF (more than 1 frame).
-func IsAnimatedGIF(data []byte) bool {
-	frames, err := inspectGIFFrames(bytes.NewReader(data), true)
-	return err == nil && frames > 1
 }
 
 // ProcessAvatarImageWithConfig reads an image from the input reader, resizes it to fit
@@ -447,34 +487,59 @@ func hasTransparency(img image.Image) bool {
 	return false
 }
 
-// TransformImage transforms an image according to the specified dimensions and fit mode.
-// For animated GIFs, converts to animated WebP with proper frame compositing.
-// For images with transparency, returns WebP to preserve alpha.
-// For opaque images, returns JPEG for smaller file sizes.
-func TransformImage(data []byte, width, height int, fit FitMode) (*TransformResult, error) {
-	return TransformImageWithOptions(data, width, height, fit, TransformOptions{
-		JPEGQuality: DefaultTransformJPEGQuality,
-	})
+// ImageTransform binds the validated headers to the source used for decoding.
+type ImageTransform struct {
+	data         []byte
+	info         ImageInfo
+	quality      int
+	originalType string
 }
 
-// TransformImageWithOptions transforms an image with explicit encoding options.
-func TransformImageWithOptions(data []byte, width, height int, fit FitMode, options TransformOptions) (*TransformResult, error) {
+// PrepareTransform checks image limits before the caller reserves decoder
+// capacity. The caller must keep data unchanged. Nil options use default encoding.
+func PrepareTransform(data []byte, options *TransformOptions) (*ImageTransform, error) {
+	if options == nil {
+		options = &TransformOptions{JPEGQuality: DefaultTransformJPEGQuality}
+	}
 	if options.JPEGQuality < 1 || options.JPEGQuality > 100 {
 		return nil, fmt.Errorf("invalid JPEG quality: %d", options.JPEGQuality)
 	}
-	// Stored assets already passed their upload byte limit. Decoder work is
-	// bounded by dimensions, pixels, and frames, not by the encoded file size.
-	if err := validateDecodedImageSize(data); err != nil {
+	info, err := InspectImage(bytes.NewReader(data))
+	if err != nil {
 		return nil, err
 	}
+	src := &ImageTransform{data: data, info: info, quality: options.JPEGQuality}
+	if options.PreserveAPNG && info.Format == "png" && info.Frames > 1 {
+		src.originalType = "image/apng"
+	}
+	return src, nil
+}
 
-	// Check if this is an animated GIF - handle specially to preserve animation
-	if IsAnimatedGIF(data) {
-		return transformAnimatedGIF(data, width, height, fit)
+// PixelWeight counts the canvas of each decoded GIF frame, capped at the
+// per-process budget. Returning the original needs no decoder capacity.
+func (src *ImageTransform) PixelWeight() int64 {
+	if src.originalType != "" {
+		return 0
+	}
+	frames := 1
+	if src.info.Format == "gif" && src.info.Frames > 1 {
+		frames = src.info.Frames
+	}
+	return min(int64(src.info.Width)*int64(src.info.Height)*int64(frames), MaxDecodedImagePixels)
+}
+
+// Transform returns the original animation when requested, lossless WebP
+// for animated GIFs and transparent images, or JPEG for opaque stills.
+func (src *ImageTransform) Transform(width, height int, fit FitMode) (*TransformResult, error) {
+	if src.originalType != "" {
+		return &TransformResult{Data: src.data, ContentType: src.originalType, Original: true}, nil
+	}
+	if src.info.Format == "gif" && src.info.Frames > 1 {
+		return transformAnimatedGIF(src.data, width, height, fit)
 	}
 
 	// Decode the input image (applies EXIF orientation)
-	img, _, err := imageorient.Decode(bytes.NewReader(data))
+	img, _, err := imageorient.Decode(bytes.NewReader(src.data))
 	if err != nil {
 		return nil, fmt.Errorf("failed to decode image: %w", err)
 	}
@@ -506,17 +571,17 @@ func TransformImageWithOptions(data []byte, width, height int, fit FitMode, opti
 			return nil, fmt.Errorf("failed to encode to webp: %w", err)
 		}
 		return &TransformResult{
-			Reader:      bytes.NewReader(buf.Bytes()),
+			Data:        buf.Bytes(),
 			ContentType: "image/webp",
 		}, nil
 	}
 
-	if err := jpeg.Encode(&buf, transformed, &jpeg.Options{Quality: options.JPEGQuality}); err != nil {
+	if err := jpeg.Encode(&buf, transformed, &jpeg.Options{Quality: src.quality}); err != nil {
 		return nil, fmt.Errorf("failed to encode to jpeg: %w", err)
 	}
 
 	return &TransformResult{
-		Reader:      bytes.NewReader(buf.Bytes()),
+		Data:        buf.Bytes(),
 		ContentType: "image/jpeg",
 	}, nil
 }
@@ -617,7 +682,7 @@ func transformAnimatedGIF(data []byte, width, height int, fit FitMode) (*Transfo
 	}
 
 	return &TransformResult{
-		Reader:      bytes.NewReader(buf.Bytes()),
+		Data:        buf.Bytes(),
 		ContentType: "image/webp",
 	}, nil
 }

@@ -18,7 +18,6 @@
     "name_empty": "Nazwa nie może być pusta",
     "name_trim": "Nazwa nie może zawierać początkowych ani końcowych spacji",
     "load_failed": "Nie udało się załadować instancji",
-    "not_found": "Nie znaleziono serwera",
     "manage_denied": "Nie masz uprawnień do zarządzania tą instancją",
     "save_failed": "Nie udało się zapisać zmian",
     "saving": "Zapisywanie...",

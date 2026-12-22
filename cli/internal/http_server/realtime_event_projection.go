@@ -20,6 +20,17 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		return nil
 	}
 	target := &realtimev1.RealtimeEvent{Id: source.GetId(), CreatedAt: source.GetCreatedAt()}
+	if roomID, ok := core.PendingInviteesChangedRoom(source, viewerID); ok {
+		target.Event = &realtimev1.RealtimeEvent_PendingInviteesChanged{PendingInviteesChanged: &realtimev1.PendingInviteesChangedEvent{RoomId: roomID}}
+		return target
+	}
+	// A public leave always names the departing member. Only the timeline
+	// can additionally name a conversation participant who removed them.
+	if left, ok := core.RoomDepartureOf(source); ok {
+		target.ActorId = new(left.UserID)
+		target.Event = &realtimev1.RealtimeEvent_UserLeftRoom{UserLeftRoom: &realtimev1.UserLeftRoomEvent{RoomId: left.RoomID}}
+		return target
+	}
 	if source.GetActorId() != "" {
 		target.ActorId = new(source.GetActorId())
 	}
@@ -94,8 +105,6 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &realtimev1.RoomMembershipEventsVisibilityChangedEvent{RoomId: v.GetRoomId(), ShowMembershipEvents: v.GetShowMembershipEvents()}}
 	case *evtv1.Event_UserJoinedRoom:
 		target.Event = &realtimev1.RealtimeEvent_UserJoinedRoom{UserJoinedRoom: &realtimev1.UserJoinedRoomEvent{RoomId: e.UserJoinedRoom.GetRoomId()}}
-	case *evtv1.Event_UserLeftRoom:
-		target.Event = &realtimev1.RealtimeEvent_UserLeftRoom{UserLeftRoom: &realtimev1.UserLeftRoomEvent{RoomId: e.UserLeftRoom.GetRoomId()}}
 	case *evtv1.Event_RoomGroupCreated,
 		*evtv1.Event_RoomGroupUpdated,
 		*evtv1.Event_RoomGroupDeleted,

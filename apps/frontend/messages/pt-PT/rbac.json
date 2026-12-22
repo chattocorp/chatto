@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Pertencer a uma sala não concede permissões de mensagens.",
-        "join": "Adicionar conta a #{room}",
-        "leave": "Remover conta de #{room}",
+        "join": "Adicionar conta a {room}",
+        "leave": "Remover conta de {room}",
         "unavailable": "Não podes alterar esta participação.",
         "universal_joined": "#{room} é universal. room.join adiciona esta conta automaticamente.",
         "universal_not_joined": "#{room} é universal. Permita room.join para adicionar esta conta automaticamente.",
         "universal_help": "Numa sala universal, room.join controla a participação. Para remover uma conta, limpe room.join onde foi concedido ou suspenda a conta nessa sala.",
         "confirm_immediate": "Confirma para aplicar esta alteração de participação imediatamente. As permissões configuradas não serão alteradas."
       },
-      "loading": "A carregar permissões...",
       "no_data": "Não há dados disponíveis.",
       "no_roles": "Nenhuma função aplicável neste âmbito.",
       "permission": "Permissão",
-      "state": "Estado",
-      "decided_by": "Decidido por",
       "granted": "Concedido",
       "denied": "Negado",
       "no_decision": "Sem decisão",
-      "no_role_decided": "Nenhuma função decidida",
-      "hide_trace": "Ocultar rastreio",
-      "show_trace": "Mostrar rastreio",
-      "trace_one": "Seguimento de resolução (1 entrada)",
-      "trace_many": "Seguimento de resolução (entradas {count})",
       "allow": "permitir",
       "deny": "negar",
-      "winning_decision": "(decisão vencedora)",
       "included_by": "Incluída em {permission}",
       "level_server": "Servidor",
       "level_group": "Grupo",
       "level_room": "Quarto",
       "level_dm": "DM",
-      "empty_category": "Não há permissão nesta categoria",
       "filter_label": "Filtrar permissões",
       "filter_placeholder": "Filtrar permissões...",
       "no_filter_matches": "Nenhuma permissão corresponde a este filtro.",
@@ -184,7 +174,7 @@
       "call_voice": "Permite que uma conta envie áudio do microfone nas chamadas. Sem ela, a conta ainda pode ouvir.",
       "call_camera": "Permite que uma conta envie vídeo da câmara nas chamadas.",
       "call_screenshare": "Permite que uma conta partilhe um ecrã, janela, separador ou aplicação nas chamadas, com o áudio. Não permite áudio do microfone; para isso é preciso call.voice.",
-      "room_invite": "Convidar membros do servidor para salas em que participa."
+      "room_invite": "Convide pessoas para as salas de que faz parte ou adicione-as às suas conversas."
     }
   }
 }

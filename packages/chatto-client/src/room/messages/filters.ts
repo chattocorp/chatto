@@ -13,6 +13,7 @@ export function isRootRoomEvent(event: TimelineEventView): boolean {
     return !!eventData.echoOfEventId || !eventData.threadRootEventId;
   }
   switch (timelineEventKind(eventData)) {
+    case TimelineEventKind.RoomInvitationCreated:
     case TimelineEventKind.UserJoinedRoom:
     case TimelineEventKind.UserLeftRoom:
     case TimelineEventKind.RoomUpdated:

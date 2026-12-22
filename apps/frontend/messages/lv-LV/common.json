@@ -52,8 +52,7 @@
       "username_min": "Jābūt vismaz 2 rakstzīmēm",
       "username_max": "Jābūt ne vairāk kā {max} rakstzīmēm",
       "username_charset": "Tikai burti, cipari, punkti, domuzīmes, pasvītras",
-      "username_end_alphanumeric": "Jābeidzas ar burtu vai ciparu",
-      "username_no_consecutive_periods": "Nav atļauti secīgi periodi",
+      "username_format": "Jāsākas un jābeidzas ar burtu vai ciparu. Grupas atdala ar vienu punktu, pasvītru vai defisi.",
       "passwords_match": "Paroles nesakrīt",
       "fix_errors": "Lūdzu, izlabojiet iepriekš minētās kļūdas"
     },
@@ -72,6 +71,10 @@
     "clear": "Skaidrs",
     "unknown": "Nezināms",
     "deleted_user": "[dzēsts lietotājs]",
+    "group_conversation": "Grupas saruna",
+    "members_and_others_count": {
+      "other": "{names} un vēl {count}"
+    },
     "got_it": "Sapratu",
     "saved": "Saglabāts!",
     "rooms": "Istabas",

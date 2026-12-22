@@ -36,6 +36,7 @@
   import { serverDisplayName } from '@chatto/client/server/state';
   import ActivityDaySection from '$lib/components/ActivityDaySection.svelte';
   import NotificationRow from './NotificationRow.svelte';
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import type { ActivityServer } from '$lib/components/ActivityAvatar.svelte';
   import {
     groupByActivityDay,
@@ -424,7 +425,11 @@
           roomId,
           occurrence.threadRootId,
           occurrence.eventId,
-          occurrence.unread ? occurrence.id : null
+          occurrence.signalKind === NotificationSignalKind.REACTION
+            ? item.group.occurrences.filter((row) => row.unread).map((row) => row.id)
+            : occurrence.unread
+              ? occurrence.id
+              : null
         );
       }
       await navigateNotification(stores, occurrence, () =>
@@ -584,10 +589,14 @@
                     {@const actor = primaryActor(item.group)}
                     {@const emoji = isReaction ? badgeEmoji(item.group) : null}
                     {@const room = groupRoom(item.group)}
+                    {@const itemStore = serverRegistry.tryGetStore(item.serverId)}
                     {@const roomFormat = room
-                      ? serverRegistry.tryGetStore(item.serverId)?.projection.rooms.get(room.id)
-                          ?.room?.format
+                      ? itemStore?.projection.rooms.get(room.id)?.room?.format
                       : undefined}
+                    {@const roomEntry =
+                      room && itemStore
+                        ? listedRoom(serverUi(itemStore).navigation, room.id)
+                        : undefined}
                     {@const mutationPending =
                       dismissingRead || pendingMutationKeys.has(mutationKey(item))}
                     <NotificationRow
@@ -596,8 +605,12 @@
                       {actor}
                       signalKind={occurrence?.signalKind}
                       reactionEmoji={emoji}
-                      roomName={room?.name ?? null}
+                      roomName={room && itemStore
+                        ? roomNameById(serverUi(itemStore).navigation, room.id, room.name) || null
+                        : (room?.name ?? null)}
                       {roomFormat}
+                      roomIsPrivate={roomEntry?.isPrivate}
+                      roomIsConversation={roomEntry?.isConversation}
                       time={rowTime(item.group.latestAt, item.timeFormatSettings, activeLocale)}
                       unread={item.group.unread}
                       important={item.group.unread &&

@@ -224,14 +224,22 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 	if event == nil || event.Event == nil {
 		return nil, nil
 	}
-	authorID := core.MessageAuthorID(event.Event)
-	h.addUserID(authorID)
-
-	apiEvent := &apiv1.RoomTimelineEvent{
-		Id:        event.Id,
-		CreatedAt: event.CreatedAt,
-		ActorId:   authorID,
+	apiEvent := &apiv1.RoomTimelineEvent{Id: event.Id, CreatedAt: event.CreatedAt}
+	// Map departures before collecting profiles. The stored actor can be a
+	// moderator whose identity must not appear in the response or its includes.
+	if left, ok := core.RoomDepartureOf(event.Event); ok {
+		apiEvent.ActorId = left.UserID
+		h.addUserID(left.UserID)
+		departure := &apiv1.RoomTimelineUserLeftEvent{RoomId: left.RoomID}
+		if left.RemovedByUserID != "" {
+			h.addUserID(left.RemovedByUserID)
+			departure.RemovedByUserId = new(left.RemovedByUserID)
+		}
+		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: departure}
+		return apiEvent, nil
 	}
+	apiEvent.ActorId = core.MessageAuthorID(event.Event)
+	h.addUserID(apiEvent.ActorId)
 
 	switch payload := event.Event.GetEvent().(type) {
 	case *evtv1.Event_MessagePosted:
@@ -260,10 +268,21 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 				ThreadingMode: apiRoomThreadingModeChangeValue(change.GetThreadingMode()),
 			},
 		}
+	case *evtv1.Event_RoomInvitationCreated:
+		invite := payload.RoomInvitationCreated
+		h.addUserID(invite.GetRecipientId())
+		apiEvent.Event = &apiv1.RoomTimelineEvent_RoomInvitationCreated{
+			RoomInvitationCreated: &apiv1.RoomTimelineInvitationCreatedEvent{
+				RoomId: invite.GetRoomId(), RecipientId: invite.GetRecipientId(),
+			},
+		}
 	case *evtv1.Event_UserJoinedRoom:
-		apiEvent.Event = &apiv1.RoomTimelineEvent_UserJoinedRoom{UserJoinedRoom: roomEvent(payload.UserJoinedRoom.GetRoomId())}
-	case *evtv1.Event_UserLeftRoom:
-		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: roomEvent(payload.UserLeftRoom.GetRoomId())}
+		joined := &apiv1.RoomTimelineUserJoinedEvent{RoomId: payload.UserJoinedRoom.GetRoomId()}
+		if addedBy := payload.UserJoinedRoom.GetAddedByUserId(); addedBy != "" {
+			h.addUserID(addedBy)
+			joined.AddedByUserId = new(addedBy)
+		}
+		apiEvent.Event = &apiv1.RoomTimelineEvent_UserJoinedRoom{UserJoinedRoom: joined}
 	case *evtv1.Event_VoiceCallStarted:
 		apiEvent.Event = &apiv1.RoomTimelineEvent_CallStarted{CallStarted: callEvent(payload.VoiceCallStarted.GetRoomId(), payload.VoiceCallStarted.GetCallId())}
 	case *evtv1.Event_VoiceCallEnded:
@@ -370,11 +389,11 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 			}
 			hasUnreadReplies := false
 			if following && metadata.LastReplyAt != nil {
-				lastOpened, err := h.api.core.GetThreadLastOpened(ctx, h.kind, h.viewerID, payload.GetRoomId(), event.Id)
+				unread, err := h.api.core.ReadState().HasUnreadReplies(ctx, h.viewerID, payload.GetRoomId(), event.Id, metadata.LatestReplyEventID)
 				if err != nil {
 					return nil, err
 				}
-				hasUnreadReplies = lastOpened.IsZero() || metadata.LastReplyAt.After(lastOpened)
+				hasUnreadReplies = unread
 			}
 			thread.ViewerState = apiThreadViewerState(following, hasUnreadReplies)
 			thread.ViewerState.SlowModeNextPostAt = message.GetViewerState().GetThreadSlowModeNextPostAt()

@@ -66,11 +66,8 @@
       "title": "Instellingen",
       "back_to_server": "Terug naar server",
       "profile": "Profiel",
-      "display": "Voorkeuren",
       "notifications": "Meldingen",
       "account": "Account",
-      "bots": "Bots",
-      "user_preferences": "Gebruikersvoorkeuren",
       "app_preferences": "Appvoorkeuren",
       "your_account": "Jouw account",
       "server_configuration": "Server"
@@ -92,7 +89,6 @@
         "title": "Avatar",
         "drop_title": "Afbeelding neerzetten",
         "drop_subtitle": "Upload als je avatar",
-        "alt": "Je avatar",
         "description": "Upload een avatar. Het formaat van afbeeldingen wordt gewijzigd naar 512 x 512 pixels.",
         "uploading": "Uploaden...",
         "upload": "Avatar uploaden",
@@ -115,7 +111,6 @@
         "label": "Gebruikersnaam",
         "placeholder": "Voer uw gebruikersnaam in",
         "invalid": "Ongeldige gebruikersnaam",
-        "cooldown_error": "U kunt uw gebruikersnaam slechts één keer per 30 dagen wijzigen. Probeer het opnieuw in {remaining}.",
         "cooldown_notice": "Je kunt je gebruikersnaam opnieuw wijzigen in {remaining}.",
         "confirm_title": "Wijzig gebruikersnaam",
         "confirm_prompt": "Weet u zeker dat u uw gebruikersnaam wilt wijzigen in @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Wijzig gebruikersnaam"
       },
       "status": {
-        "title": "Aangepaste status",
         "dialog_title": "Stel een status in",
         "set_custom_status": "Aangepaste status instellen",
         "edit_button": "Status bewerken",
         "emoji": {
-          "label": "Status-emoji",
-          "placeholder": "🌿",
           "choose": "Kies emoji"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Suggesties",
         "template": {
-          "label": "Sjabloon",
-          "none": "Geen status",
           "out_for_lunch": "Uit lunchen",
           "vacation": "Vakantie",
-          "sick": "Ziek",
-          "custom": "Aangepast"
+          "sick": "Ziek"
         },
         "emoji_required": "Kies een emoji voor je status",
         "text_required": "Voer statustekst in",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Aanwezigheid op deze server",
         "button": "Aanwezigheid: {status}",
-        "title": "Aanwezigheid",
         "online": "Online",
         "away": "Weg",
         "do_not_disturb": "Niet storen",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Tijd en regio",
       "subtitle": "Kies hoe deze server datums en tijden voor je weergeeft",
-      "browser_scope": "Deze keuze geldt voor alle Chatto-servers in deze browser.",
       "theme": {
         "title": "Thema",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Taal",
-        "description": "Kies de taal en regionale bewoording voor deze browser.",
-        "english_uk": "Engels (Verenigd Koninkrijk)",
-        "english_us": "Engels (Verenigde Staten)",
-        "german": "Duits"
+        "description": "Kies de taal en regionale bewoording voor deze browser."
       },
       "timezone": {
         "title": "Tijdzone",
@@ -266,7 +250,6 @@
         "browser_default": "Browserstandaard",
         "clear": "Tijdzone wissen (gebruik browserstandaard)",
         "invalid": "Selecteer een geldige tijdzone uit de lijst",
-        "more_results": "{count} meer - typ om de resultaten te beperken",
         "current_time": "Huidige tijd daar: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Kies hoe elke activiteit je waarschuwt op server-, kamergroep- en kamerniveau. Kamers nemen de instelling over van hun groep en daarna van de server.",
         "load_failed": "Meldingsbeleid kon niet worden geladen",
         "save_failed": "Meldingsbeleid kon niet worden opgeslagen",
-        "effective": "Effectief: {mode}",
         "filter_label": "Meldingsbereiken filteren",
         "filter_placeholder": "Groepen en kamers filteren…",
         "no_filter_matches": "Geen meldingsbereiken komen overeen met dit filter.",
@@ -450,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Hoofdberichten die andere leden rechtstreeks in kanaalruimtes plaatsen, niet in threads.",
-          "direct_message": "Berichten die andere leden in privégesprekken sturen.",
+          "direct_message": "Nieuwe berichten buiten threads in privéberichten en groepsgesprekken.",
           "direct_mention": "Berichten waarin je gebruikersnaam rechtstreeks wordt vermeld.",
           "reply": "Berichten die op een van je berichten antwoorden.",
           "role_mention": "Berichten waarin een aan jou toegewezen rol wordt vermeld.",
@@ -462,6 +444,24 @@
           "room_call": "Oproepen die in een kanaalruimte beginnen.",
           "room_invitation": "Uitnodigingen om deel te nemen aan ruimtes."
         }
+      },
+      "quick": {
+        "change": "Meldingen wijzigen",
+        "inherit": "Standaard gebruiken",
+        "all": "Alle berichten",
+        "mentions": "Vermeldingen en antwoorden",
+        "otherwise": "Anders alleen een stip voor ongelezen berichten",
+        "dot": "Alleen een stip",
+        "custom": "Aangepast",
+        "server": "Server",
+        "group": "Groep ‘{group}’",
+        "mixed": "Groep en server",
+        "messages": "Berichten en reacties",
+        "details": "Details openen",
+        "confirm": "Je instellingen voor berichten en reacties vervangen door ‘{preset}’?",
+        "replace": "Vervangen",
+        "default_mode": "Nieuwe berichten – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {
@@ -477,7 +477,6 @@
         "add_description": "Voer het nieuwe e-mailadres in dat je aan je account wilt koppelen. We sturen een zescijferige verificatiecode naar dit adres.",
         "confirm_address_label": "E-mailadres bevestigen",
         "addresses_mismatch": "De e-mailadressen komen niet overeen",
-        "loading": "E-mailadressen laden...",
         "load_failed": "E-mailadressen konden niet worden geladen",
         "none": "Nog geen geverifieerde e-mailadressen.",
         "primary": "Primair",
@@ -489,7 +488,6 @@
         "code_sent": "Verificatiecode verzonden",
         "request_failed": "Verificatiecode kon niet worden verzonden",
         "code_label": "Verificatiecode",
-        "code_description": "Voer de code in die naar {email} is verzonden.",
         "verify": "E-mail verifiëren",
         "verified": "E-mail geverifieerd",
         "already_verified": "Dit e-mailadres is al geverifieerd.",
@@ -521,6 +519,7 @@
       "sso": {
         "username_unavailable": "De gebruikersnaam van je aanmeldprovider kan niet worden toegewezen. Neem contact op met de serverbeheerder.",
         "username_managed": "Je gebruikersnaam wordt beheerd door je aanmeldprovider en kan hier niet worden gewijzigd.",
+        "display_name_managed": "Je weergavenaam wordt beheerd door je aanmeldprovider en kan hier niet worden gewijzigd.",
         "unlink_disabled": "De serverbeheerder staat niet toe dat deze provider wordt losgekoppeld.",
         "popup_blocked": "Sta pop-ups voor deze website toe en probeer opnieuw te koppelen.",
         "account_mismatch": "Meld je op deze server aan met het juiste account en start het koppelen opnieuw vanuit het oorspronkelijke venster.",
@@ -550,7 +549,6 @@
         "disconnect_button": "Verbinding verbreken",
         "disconnecting": "Verbinding verbreken...",
         "disconnect_failed": "Kan de verbinding met de aanmeldingsprovider niet verbreken",
-        "disconnect_last_method": "Voeg een wachtwoord of een andere inlogmethode toe voordat u de verbinding met deze provider verbreekt.",
         "disconnect_fresh_auth_required": "Meld u opnieuw aan voordat u de verbinding met deze provider verbreekt.",
         "disconnect_modal": {
           "title": "Verbinding met provider verbreken",
@@ -582,7 +580,6 @@
         "delete_profile": "Verwijder je profiel, avatar en bijbehorende gegevens",
         "confirm_label": "Typ DELETE om te bevestigen",
         "confirm_placeholder": "DELETE",
-        "cancel": "Annuleren",
         "deleting": "Verwijderen..."
       }
     },
@@ -593,8 +590,6 @@
       "list_title": "Bot-accounts",
       "deactivated": "Gedeactiveerd",
       "deactivated_notice": "Deze bot is gedeactiveerd. De server weigert zijn API-sleutels en inkomende webhooks tot een beheerder hem opnieuw activeert.",
-      "loading": "Bots laden...",
-      "empty_title": "Nog geen bots",
       "empty_body": "Maak een bot wanneer een integratie een eigen identiteit en rechten nodig heeft.",
       "create_permission_required": "Je kunt bestaande bots beheren, maar je hebt geen toestemming om een nieuwe te maken.",
       "create": "Bot maken",
@@ -620,7 +615,6 @@
       "owner_reassign_failed": "Bot-eigenaar kon niet opnieuw worden toegewezen",
       "api_key_title": "Bewaar deze API-sleutel",
       "api_key_warning": "Deze sleutel wordt slechts één keer weergegeven. Bewaar het op een veilige plek voordat u dit venster sluit.",
-      "default_key_name": "Standaard API-sleutel",
       "key_title": "API-sleutels",
       "key_description": "Geef elke integratie een eigen API-sleutel, zodat je de toegang afzonderlijk kunt intrekken.",
       "key_create": "API-sleutel aanmaken",
@@ -649,8 +643,7 @@
       "deleted": "Bot verwijderd",
       "delete_failed": "Kan bot niet verwijderen",
       "permissions": {
-        "owner_ceiling": "Kies wat deze bot mag doen. Je kunt alleen rechten geven die je zelf hebt. Als je een recht verliest, kan de bot het ook niet meer gebruiken.",
-        "save_failed": "Kan de botrechten niet bijwerken"
+        "owner_ceiling": "Kies wat deze bot mag doen. Je kunt alleen rechten geven die je zelf hebt. Als je een recht verliest, kan de bot het ook niet meer gebruiken."
       },
       "webhook_empty_description": "Er zijn nog geen inkomende webhooks gemaakt.",
       "webhook_create": "Webhook maken",

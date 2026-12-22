@@ -117,6 +117,7 @@ export class RoomViewerState extends Message<RoomViewerState> {
 
   /**
    * Effective room-scoped permission decisions after room state constraints.
+   * room.invite permits direct additions in conversations and invitations in grouped rooms.
    *
    * @generated from field: repeated chatto.api.v1.PermissionGrant permissions = 3;
    */
@@ -210,8 +211,10 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
 
   /**
    * Complete participant user IDs for a DM, including participants whose
-   * accounts were deleted. Clients show those as deleted users. Empty for
-   * channel rooms.
+   * accounts were deleted. Clients show those as deleted users. For a private
+   * channel without a name, up to 10 active member user IDs, so that clients
+   * can make a label from them. The IDs are sorted. Present only for members.
+   * Empty for other channel rooms.
    *
    * @generated from field: repeated string member_user_ids = 15;
    */
@@ -226,10 +229,11 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
   hasMessageHistory?: boolean;
 
   /**
-   * Creation time of the latest ordinary DM message that the viewer can read,
-   * including thread replies. Interaction-only access includes related threads.
-   * Edits and retractions do not change this value; historical imports are excluded.
-   * Absent for other room kinds or when no ordinary message is readable.
+   * Creation time of the latest ordinary message the member can read in a DM
+   * or group conversation, including thread replies. Only threads visible in
+   * the member's history count. Interaction-only access limits this to related
+   * threads. Edits, retractions and historical imports do not change the time.
+   * Absent for other rooms, nonmembers or when no ordinary message is readable.
    * Older servers can omit this field. Absence does not prove inactivity.
    *
    * @generated from field: google.protobuf.Timestamp last_message_at = 17;
@@ -237,12 +241,23 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
   lastMessageAt?: Timestamp;
 
   /**
-   * Creation time of the latest ordinary DM root message, excluding thread replies.
+   * Creation time of the latest ordinary root message, excluding thread replies.
    * Uses the same visibility, import, and absence rules as last_message_at.
    *
    * @generated from field: google.protobuf.Timestamp last_root_message_at = 18;
    */
   lastRootMessageAt?: Timestamp;
+
+  /**
+   * Total active members, including the viewer if they are a member.
+   * Only members and viewers who can join directly receive the count.
+   * A pending invitation alone does not qualify. Deleted DM participants
+   * remain in member_user_ids but do not count. Absent for Universal rooms
+   * and on older servers. Zero means the room has no active members.
+   *
+   * @generated from field: optional int32 member_count = 19;
+   */
+  memberCount?: number;
 
   constructor(data?: PartialMessage<RoomWithViewerState>) {
     super();
@@ -258,6 +273,7 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
     { no: 16, name: "has_message_history", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 17, name: "last_message_at", kind: "message", T: Timestamp },
     { no: 18, name: "last_root_message_at", kind: "message", T: Timestamp },
+    { no: 19, name: "member_count", kind: "scalar", T: 5 /* ScalarType.INT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomWithViewerState {

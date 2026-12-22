@@ -366,6 +366,9 @@ func (c *ChattoConfig) Validate() error {
 		if provider.UpdateUsernames && !provider.ManageUsernames {
 			errs = append(errs, prefix+".update_usernames requires manage_usernames")
 		}
+		if provider.UpdateDisplayNames && !provider.ManageDisplayNames {
+			errs = append(errs, prefix+".update_display_names requires manage_display_names")
+		}
 		if provider.Type == AuthProviderTypeGoogle && provider.ManageUsernames {
 			// Explicit scopes replace the defaults selected by request_email.
 			emailRequested := provider.RequestEmailOrDefault()

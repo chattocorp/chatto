@@ -4,6 +4,7 @@
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import ChatSearchInput from '$lib/components/chat/ChatSearchInput.svelte';
   import FeatureCompatibilityNotice from '$lib/components/chat/FeatureCompatibilityNotice.svelte';
@@ -31,7 +32,6 @@
     ThreadRootAuthorFilter,
     type FollowedThread
   } from '@chatto/client/api/threads';
-  import { createReadStateAPI } from '@chatto/client/api/readState';
   import ActivityDaySection from '$lib/components/ActivityDaySection.svelte';
   import ThreadRow from './ThreadRow.svelte';
   import { threadRowActors } from './threadRowActors';
@@ -39,9 +39,7 @@
   import {
     flattenFollowedThreads,
     nextUnreadFollowedThreadOffset,
-    threadQueryKeys,
-    updateFollowedThreadSummary,
-    type FollowedThreadsData
+    threadQueryKeys
   } from '$lib/query/threads';
   import { toast } from '$lib/ui/toast';
   import { groupByActivityDay, timeFormatSettingsFor } from '$lib/utils/formatTime';
@@ -54,6 +52,7 @@
 
   const serverScope = useServerScope();
   const serverStore = serverScope.store;
+  const navigation = $derived(serverUi(serverStore).navigation);
 
   const userSettings = $derived(timeFormatSettingsFor(serverStore.currentUser.user?.settings));
   const activeLocale = $derived(getLocale());
@@ -235,21 +234,9 @@
     if (!upToEventId || actionThreadId) return;
     actionThreadId = thread.threadRootEventId;
     try {
-      await serverScope.connection.getAPI(createReadStateAPI).markThreadAsRead({
-        roomId: thread.roomId,
-        threadRootEventId: thread.threadRootEventId,
+      await serverStore.readState.markThreadAsRead(thread.roomId, thread.threadRootEventId, {
         upToEventId
       });
-      const queryKey = threadQueryKeys.followed(serverScope);
-      queryClient.setQueriesData<FollowedThreadsData>({ queryKey }, (current) =>
-        updateFollowedThreadSummary(current, {
-          roomId: thread.roomId,
-          threadRootEventId: thread.threadRootEventId,
-          replyCount: thread.replyCount,
-          lastReplyAt: thread.lastReplyAt,
-          hasUnreadReplies: false
-        })
-      );
     } catch {
       toast.error(m('common.error.generic'));
     } finally {
@@ -455,16 +442,24 @@
                       {#snippet room()}
                         {@const roomFormat = serverStore.projection.rooms.get(thread.roomId)?.room
                           ?.format}
+                        {@const roomEntry = listedRoom(navigation, thread.roomId)}
+                        {@const roomName = roomNameById(navigation, thread.roomId, thread.roomName)}
                         {#if thread.isDirectMessage}
                           <DirectMessageName
                             participants={thread.directMessageParticipants}
                             currentUserId={serverStore.viewerId}
                             getDisplayName={getLiveDisplayName}
                           />
-                        {:else if roomFormat === RoomFormat.CALL}
-                          <RoomName name={thread.roomName} format={roomFormat} truncate />
+                        {:else if roomFormat === RoomFormat.CALL || roomEntry?.isPrivate}
+                          <RoomName
+                            name={roomName}
+                            format={roomFormat}
+                            isPrivate={roomEntry?.isPrivate}
+                            isConversation={roomEntry?.isConversation}
+                            truncate
+                          />
                         {:else}
-                          #{thread.roomName}
+                          #{roomName}
                         {/if}
                       {/snippet}
                     </ThreadRow>

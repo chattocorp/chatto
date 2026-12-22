@@ -12,7 +12,7 @@
     ></span>
 
     <div class="flex flex-col gap-2">
-      <h1 id="error-page-title" class="text-xl font-semibold text-balance text-text-top">
+      <h1 id="error-page-title" class="title-section">
         {m('error_page.title')}
       </h1>
       <p class="leading-7 text-pretty text-muted">

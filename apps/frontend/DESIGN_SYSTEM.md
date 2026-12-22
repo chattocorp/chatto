@@ -145,46 +145,85 @@ a side stripe or cast shadow for navigation selection.
 The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 `rounded-xl` radius. This keeps the frame and artwork corners concentric.
 
+### Sortable rows
+
+Use `SortableRow` when users change the order of a list, for example the rooms
+and links of a room group or the groups of a server. Put it in
+`Panel noPadding`. The component renders the complete list. Do not use it for a
+list with a fixed order that only navigates. Without `move`, it shows the same
+rows without handles, for example for archived rooms.
+
+- The drag handle has its own column and is always visible. A drag starts only
+  on the handle, so a swipe elsewhere scrolls the page.
+- Each row menu has **Move up** and **Move down**. Add other commands with the
+  `commands` snippet. Rows do not move between lists by drag. Use a menu
+  command and a dialog.
+- On the handle, Space or Enter picks up the row and the up and down arrows move
+  it. Space or Enter drops the row and Escape cancels.
+- Only an explicit drop saves. For the keyboard, this is Space or Enter. Arrow
+  steps change the local order only. Escape, a pointer press during a keyboard
+  drag, the removal of the row, or the removal of the list during a drag must
+  not save.
+- Accepted drops continue to save after the list is removed, for example after
+  navigation in the same server. Supply `canSave` to check the original server
+  scope and permission before each request. When it returns `false`, for example
+  after a change to a different server, the component drops the moves that wait.
+  Bind `move` and `canSave` to the original list, not to the current route.
+- If the user can open the same list again while drops still save, supply
+  `onqueue`. It receives one promise for each queue. The promise also covers
+  drops that the user adds before the queue is empty. Keep it outside the page
+  and show `LoadingDots` in place of the reopened list until it resolves. Do not
+  block the list that started the queue.
+- `move` receives the item and the next visible row, or no row at the end. Save
+  a relative move, so rows that the viewer cannot see keep their place. Resolve
+  it after the server order is current. Reject it after a failure: the
+  component then drops the moves that wait.
+- The component announces each move and keeps focus on the moved row. Supply
+  `fallback` to focus a control outside the list when no row remains. Call
+  `focusHandle(id)` to focus a row that returns to the list, for example after
+  **Unarchive**.
+
 ## Choosing A Primitive
 
-| Need                                        | Use                                                                                    | Avoid                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                           | Rebuilding `btn-*` recipes in feature code                    |
-| Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`             | Raw controls unless the interaction is genuinely specialized  |
-| Short, visible settings choice list         | `ChoiceRow` inside a `radiogroup`                                                      | Repeating indicator and selected-state markup                 |
-| Compact choice from a long or variable list | `Select`                                                                               | Expanding every device or option into a separate row          |
-| Compact one-of-many mode                    | `SegmentedControl`                                                                     | Separate buttons or independently styled chips                |
-| Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section        | `SegmentedControl` or buttons that switch content in place    |
-| Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                           | Feature-local hover recipes                                   |
-| Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                             | Repeating row, unread, pending, and action-shell recipes      |
-| Modal form                                  | `FormDialog`                                                                           | A dialog containing an unrelated hand-rolled form footer      |
-| Confirmation                                | `ConfirmDialog`                                                                        | A custom destructive modal                                    |
-| General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                                | Fixed-position modal shells                                   |
-| Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                                     | Hand-written fixed positioning and z-index                    |
-| Context-menu command                        | `MenuItem` inside `MenuSection`                                                        | `sidebar-item` or repeated icon and state markup              |
-| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                       | Hand-built icon rows or local spacing beside menu entries     |
-| Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections                  | Hand-rolled page widths, scrolling, and section cards         |
-| Pane title and toolbar                      | `PaneHeader` with `HeaderIconButton` actions                                           | Textual primary actions in the pane header                    |
-| Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query                  | Labels that push the title out of a narrow header             |
-| Inline icon action with standard hit area   | `icon-action`                                                                          | Repeating hit-area, hover, and pressed classes                |
-| Destructive inline icon action              | `icon-action icon-action-danger`                                                       | A local `hover:text-danger`, which the shared hover overrides |
-| Icon-only committed action                  | `Button size="icon"` with `label`                                                      | `btn-*` recipes on a raw square button                        |
-| Mini icon action directly beside a value    | `mini-icon-action`                                                                     | Adding padding, a background fill, or press scaling           |
-| Icon action inside a text field             | `TextInput` `leading` or `trailing` snippet with a `field-action` button               | A borderless input inside a hand-built frame                  |
-| Global app-header icon                      | `app-header-icon`                                                                      | `icon-action` with compensating margins                       |
-| Durable content container                   | `Panel` or `panel-shell`                                                               | Ad hoc card borders, radius, and elevation                    |
-| Compact nested row                          | `surface-box`                                                                          | A panel nested inside another panel                           |
-| Grid of small item cards                    | `tile`; add `tile-interactive` when the tile opens something                           | A `Panel` for each item; ad hoc borderless cards              |
-| Name for a group of items                   | `section-label` with a text colour                                                     | Repeating `text-xs` uppercase recipes                         |
-| Status or scope label                       | `Pill`; `ToggleChip` when independently interactive                                    | One-off colored badges                                        |
-| Inline contextual notice                    | `Hint`                                                                                 | A panel used as an alert                                      |
-| Short note below a form or action           | `Hint` with `plain`                                                                    | A boxed `Hint` or hand-styled muted paragraph                 |
-| Transient feedback                          | `toast`                                                                                | Persistent inline copy that disappears automatically          |
-| Empty collection or search result           | `EmptyState`                                                                           | Bespoke centered placeholder markup                           |
-| Loading content                             | `LoadingDots` sized to the content area                                                | Rows shaped like future content; `LoadingFog` on non-media    |
-| Loading conversation timeline               | `LoadingDots` at the bottom of the timeline                                            | A fixed-height placeholder block                              |
-| Loading image                               | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size                                |
-| Part or its data failed to load             | `LoadRetry` in place of the part                                                       | A hand-built message and Retry button                         |
+| Need                                        | Use                                                                             | Avoid                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                    | Rebuilding `btn-*` recipes in feature code                   |
+| Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`      | Raw controls unless the interaction is genuinely specialized |
+| Short, visible settings choice list         | `ChoiceRow` inside a `radiogroup`                                               | Repeating indicator and selected-state markup                |
+| Compact choice from a long or variable list | `Select`                                                                        | Expanding every device or option into a separate row         |
+| Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
+| Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
+| Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
+| List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation          |
+| Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
+| Modal form                                  | `FormDialog`                                                                    | A dialog containing an unrelated hand-rolled form footer     |
+| Confirmation                                | `ConfirmDialog`                                                                 | A custom destructive modal                                   |
+| General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                         | Fixed-position modal shells                                  |
+| Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                              | Hand-written fixed positioning and z-index                   |
+| Context-menu command                        | `MenuItem` inside `MenuSection`                                                 | `sidebar-item` or repeated icon and state markup             |
+| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                | Hand-built icon rows or local spacing beside menu entries    |
+| Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections           | Hand-rolled page widths, scrolling, and section cards        |
+| Pane title and toolbar                      | `PaneHeader` with `IconButton size="header"` actions                            | Textual primary actions in the pane header                   |
+| Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query           | Labels that push the title out of a narrow header            |
+| Quiet icon-only action                      | `IconButton`; `tone="danger"` for a destructive action                          | A raw button with `icon-action` or local hover colours       |
+| Icon-only committed action                  | `Button size="icon"` with `label`                                               | `btn-*` recipes on a raw square button                       |
+| Mini icon action directly beside a value    | `mini-icon-action`                                                              | Adding padding, a background fill, or press scaling          |
+| Icon action inside a text field             | `TextInput` `leading` or `trailing` snippet with `IconButton size="sm"`         | A borderless input inside a hand-built frame                 |
+| Global app-header icon                      | `app-header-icon`                                                               | `IconButton` with compensating margins                       |
+| Durable content container                   | `Panel` or `panel-shell`                                                        | Ad hoc card borders, radius, and elevation                   |
+| Compact nested row                          | `surface-box`                                                                   | A panel nested inside another panel                          |
+
+| Title outside a pane header or `Panel` | `title-hero`, `title-page`, or `title-section` | Repeating text size and weight recipes |
+| Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
+| Status or scope label | `Pill`; `ToggleChip` when independently interactive | One-off colored badges |
+| Inline contextual notice | `Hint` | A panel used as an alert |
+| Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
+| Transient feedback | `toast` | Persistent inline copy that disappears automatically |
+| Empty collection or search result | `EmptyState` | Bespoke centered placeholder markup |
+| Loading content | `LoadingDots` sized to the content area | Rows shaped like future content; `LoadingFog` on non-media |
+| Loading conversation timeline | `LoadingDots` at the bottom of the timeline | A fixed-height placeholder block |
+| Loading image | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size |
+| Part or its data failed to load | `LoadRetry` in place of the part | A hand-built message and Retry button |
 
 `LoadRetry` also retries without the user while the tab is visible. Set
 `autoRetry` to false when another attempt cannot repair the failure, such as
@@ -233,18 +272,23 @@ Wider windows keep the compact floating frame. Layout changes retain the
 same input, query, and focus. `modalViewport` keeps top-layer content above
 the software keyboard; it is shared with task dialogs and bottom sheets.
 
-### Tiles And Section Labels
+### Titles
 
-Use `tile` for a grid of small, similar items, such as the rooms of a room
-group on the server Overview. A tile has the panel frame's `surface` fill
-and corners, but no border, no title band, and no depth lighting. Bevels
-repeated on many small cards read as texture, so tiles stay flat at every
-depth setting. It sits directly on the `background` plane, one
-surface level up. Do not put tiles inside a `Panel`; group them under a
-`section-label` instead. Add `tile-interactive` when the whole tile opens
-something: it takes the hover fill of selectable rows. Keep actions inside a
-tile compact (`Button size="compact"`), and make a stretched link the tile's
-main target when it has one.
+`PaneHeader` and `Panel` style their own titles. For a title in other content,
+use one of these utilities. Each sets the size, weight, colour and line wrapping:
+
+- `title-hero`: the opening title of a welcome page, such as first run, server
+  setup and the help overview.
+- `title-page`: the name of the thing that a page or panel shows, such as a
+  role, a member or a room invitation. Help articles use it for main sections.
+- `title-section`: the title of a dialog or an authentication form, or of a
+  group of cards on an overview page.
+
+Keep the heading level correct for the document structure. The utility sets only
+the appearance. Server names keep their own bold style because they are part of
+the server's identity.
+
+### Section Labels
 
 `section-label` is the small uppercase label for a group of items. The room
 groups in the sidebar and the sections of the server Overview use it, so the
@@ -434,7 +478,7 @@ Follow these defaults:
   tabs and actions stay next to the content on wide screens.
 - Let `PaneContent` own scrolling, the `max-w-pane` content width, and page
   padding. Do not reproduce those constraints in each route. Set `wide` for a
-  browsing grid, such as the room directory masonry, to use `max-w-pane-wide`.
+  browsing page, such as the room directory, to use `max-w-pane-wide`.
   Set `fluid` for server-card grids that fill the available pane width.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a
   deliberately dense surface, not as a page-by-page styling choice.
@@ -479,6 +523,11 @@ Panel subtitles follow the title on the same line by default. They use muted
 text and align with the title's baseline. When the available width is too
 small, the subtitle wraps below the title. This depends on the panel's actual
 width, not a viewport breakpoint, and applies to both text and rich subtitles.
+
+By default, `Panel` reserves 18rem for the title before header actions wrap.
+Use `compactActions` for a short title and small actions. The title then uses
+its natural width, and the horizontal gap narrows below 768 px. Actions wrap
+below the title when they no longer fit and stay aligned to the end edge.
 
 Use `Button size="compact"` for actions that must fit a panel's 24 px title
 line without increasing the header height. This is a header-specific size;
@@ -850,7 +899,7 @@ instead of adding local gradients or arbitrary inset shadows.
 | `surface-raised`      | Base raised finish. Semantic utilities set `--lighting-*` strength.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `surface-lowered`     | Base recessed finish. Semantic utilities set `--lowered-shadow` and `--lowered-edge`.                                                                                                                                                                                                                                                                                                                                                                          |
 | `control-raised`      | Buttons and Select fields; shared shell lighting with disabled-state handling and no cast shadow. Semantic utilities supply fill changes for press feedback.                                                                                                                                                                                                                                                                                                   |
-| `option-depth`        | Quiet checkbox and radio rows; removes depth when disabled. Empty indicators in these rows use `surface-lowered`.                                                                                                                                                                                                                                                                                                                                              |
+| `option-row`          | Quiet checkbox and radio rows; removes depth when disabled. `option-indicator` supplies the recessed box or circle.                                                                                                                                                                                                                                                                                                                                            |
 | `selection-indicator` | Soft lighting on selected checkbox and radio indicators, without a drop shadow.                                                                                                                                                                                                                                                                                                                                                                                |
 | `shell-surface`       | User card and call participant cards; soft rim with no button elevation or pressed finish.                                                                                                                                                                                                                                                                                                                                                                     |
 | `shell-action`        | Standalone native buttons in the bottom row, such as Start call. Uses the same surface and 48 px minimum height as the composer and user card, with hover, focus, pressed, and disabled states.                                                                                                                                                                                                                                                                |
@@ -987,8 +1036,8 @@ level.
 clipped `panel-inset` work plane with `px-1 pb-1`; omitting top padding prevents
 the frame gap from visually adding to the title band's bottom padding. Untitled
 edge-to-edge panels use the same rule so the gap does not add to a table header's
-top padding. Untitled padded panels retain `p-1`. Custom shells such as draggable
-room groups must compose the same structure instead of approximating it.
+top padding. Untitled padded panels retain `p-1`. Custom shells
+must compose the same structure instead of approximating it.
 `DataTable` owns only its scrollable table viewport and keeps a radius when used
 standalone or inside padded content. Inside `Panel noPadding`, the panel owns the
 single outer radius and clipping boundary: the table viewport becomes square so
@@ -1139,6 +1188,11 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
   actions. Disable Save until the form has valid changes; disable Discard when
   it has no edits. Disable that form during a save, keep drafts after a failed
   save, and warn before leaving with unsaved changes.
+- Exception: list order and structure save immediately. This includes the order,
+  moves, creation, archiving and deletion of items in a list, such as the rooms
+  and links of a room group. Say on the page that changes save immediately.
+  Show the new order at once, and restore the server's order after a failure.
+  Do not put these actions in one panel with unsaved form fields.
 - Room General settings use this pattern. Migrate other administrative settings
   as separate changes; existing immediate-save forms are not the target pattern.
 - Treat each settings panel as one action scope. Its recommended committing
@@ -1543,7 +1597,7 @@ to the standard primitives unless their purpose changes.
 | Area                                | Exception                                                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Media overlays and viewers          | Literal black and white in `FullscreenVideoOverlay`, `VideoThumbnail`, `NativeScreenShareDialog`, and badges over real thumbnails.                                        |
-| Untrusted HTML previews             | `HtmlAttachmentModal` and `AttachmentPreview` keep a white canvas because untrusted HTML expects a white default page.                                                    |
+| Untrusted HTML previews             | `AttachmentPreview` keeps a white canvas because untrusted HTML expects a white default page.                                                                             |
 | Modal and drawer backdrops          | `backdrop:bg-black/50` and the mobile drawer scrim work in both themes.                                                                                                   |
 | Server identity and theme samples   | Generated server-logo gradients, accent swatches, and surface-tone samples show fixed colours on purpose.                                                                 |
 | Wordmark easter egg                 | `SimulatedChattoWordmark` is a canvas game with its own palette and physical coordinates.                                                                                 |
@@ -1554,7 +1608,6 @@ to the standard primitives unless their purpose changes.
 | Attachment actions                  | `attachment-action-button` pairs with a `btn-*` tone by design.                                                                                                           |
 | Physical coordinates                | `FloatingPopover`, `SegmentedControl`, `ZoomableImage`, `TopOverlayNotice`, centred overlays, media controls, and the app-header title-bar insets use physical positions. |
 | Custom native dialogs               | `QuickSwitcher` owns a native `<dialog>` for the command palette.                                                                                                         |
-| Draggable room groups               | `AdminRoomLayoutEditor` assembles `panel-shell` directly, as described in the panel rules above.                                                                          |
 | First-run setup                     | `setup/+page.svelte` uses a pane page instead of `AuthLayout` because it runs inside the client shell.                                                                    |
 
 ## Automated Guardrails

@@ -18,7 +18,6 @@
     "direct_messages": "Mensajes Directos",
     "empty_title": "Aún no hay habitaciones",
     "empty_prefix": "No te has unido a ninguna sala en este servidor. Dirígete al",
-    "empty_overview": "Descripción general",
     "empty_suffix": "para navegar por el directorio y unirte a los que te interesan.",
     "mark_as_read": "Marcar como leído",
     "remove_server": "Eliminar servidor",
@@ -26,15 +25,14 @@
     "copy_room_id": "Copiar ID de la sala",
     "copy_server_hostname": "Copiar nombre de host del servidor",
     "room_settings": "Configuración de la sala",
-    "add_to_group": "Agregar a {group}",
     "group_settings": "Configuración de {group}",
     "server_actions": "Acciones para {server}",
     "room_actions": "Acciones para #{room}",
-    "open_group_settings": "Abrir configuración del grupo",
+    "open_group_settings": "Gestionar grupo",
     "open_room_settings": "Abrir configuración de la sala",
     "activity_now": "ahora",
-    "older_conversations": "Conversaciones anteriores",
     "show_older_conversations": "Mostrar anteriores ({count})",
-    "show_fewer_conversations": "Mostrar menos"
+    "show_fewer_conversations": "Mostrar menos",
+    "manage_group": "Gestionar {group}"
   }
 }

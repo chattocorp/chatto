@@ -18,7 +18,6 @@
     "name_empty": "Le nom ne peut pas être vide",
     "name_trim": "Le nom ne peut pas avoir d'espaces de début ou de fin.",
     "load_failed": "Échec du chargement de l'instance",
-    "not_found": "Serveur introuvable",
     "manage_denied": "Vous n'êtes pas autorisé à gérer cette instance",
     "save_failed": "Échec de l'enregistrement des modifications",
     "saving": "Enregistrement...",

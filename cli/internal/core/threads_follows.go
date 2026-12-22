@@ -323,12 +323,11 @@ func (s *ThreadFollowModel) hydrateFollowedThreadViewerStates(ctx context.Contex
 		if thread == nil || thread.LastReplyAt == nil {
 			continue
 		}
-		kind := thread.Kind
-		lastOpened, err := s.readState.GetThreadLastOpened(ctx, kind, userID, thread.RoomID, thread.ThreadRootEventID)
+		unread, err := s.readState.HasUnreadReplies(ctx, userID, thread.RoomID, thread.ThreadRootEventID, thread.LatestReplyEventID)
 		if err != nil {
 			return fmt.Errorf("read followed thread cursor %s: %w", thread.ThreadRootEventID, err)
 		}
-		thread.HasUnreadReplies = lastOpened.IsZero() || thread.LastReplyAt.After(lastOpened)
+		thread.HasUnreadReplies = unread
 	}
 	return nil
 }

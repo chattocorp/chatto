@@ -18,7 +18,6 @@
     "direct_messages": "Otsesõnumid",
     "empty_title": "Veel pole ruume",
     "empty_prefix": "Te pole selle serveri ühegi ruumiga liitunud. Suunduge aadressile",
-    "empty_overview": "Ülevaade",
     "empty_suffix": "kataloogi sirvimiseks ja huvipakkuvate inimestega liitumiseks.",
     "mark_as_read": "Märgi loetuks",
     "remove_server": "Eemalda server",
@@ -26,15 +25,14 @@
     "copy_room_id": "Kopeeri ruumi ID",
     "copy_server_hostname": "Kopeeri serveri hostinimi",
     "room_settings": "Ruumi seaded",
-    "add_to_group": "Lisa gruppi {group}",
     "group_settings": "Seaded: {group}",
     "server_actions": "Toimingud: {server}",
     "room_actions": "Toimingud: #{room}",
-    "open_group_settings": "Avage rühma seaded",
+    "open_group_settings": "Halda rühma",
     "open_room_settings": "Avage ruumi seaded",
     "activity_now": "nüüd",
-    "older_conversations": "Vanemad vestlused",
     "show_older_conversations": "Kuva vanemad ({count})",
-    "show_fewer_conversations": "Kuva vähem"
+    "show_fewer_conversations": "Kuva vähem",
+    "manage_group": "Halda rühma {group}"
   }
 }

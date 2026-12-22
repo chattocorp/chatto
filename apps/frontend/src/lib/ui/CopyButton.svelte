@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { toast } from '$lib/ui/toast';
-  import { toastError } from '$lib/utils/errorMessage';
+  import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import { CopyFeedback } from '$lib/dom/actionFeedback';
   const feedback = new CopyFeedback();
 
@@ -11,12 +10,8 @@
   async function copy(event: MouseEvent) {
     event.stopPropagation();
     const button = event.currentTarget as HTMLButtonElement;
-    try {
-      await navigator.clipboard.writeText(value);
-      if (button.isConnected) feedback.show(button, m('common.copied_to_clipboard'));
-      toast.success(m('common.copied_to_clipboard'));
-    } catch {
-      toastError(undefined, m('common.copy_failed'));
+    if ((await copyToClipboard(value)) && button.isConnected) {
+      feedback.show(button, m('common.copied_to_clipboard'));
     }
   }
 </script>

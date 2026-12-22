@@ -14,15 +14,22 @@ import (
 // createRoom serves trusted callers after authorization. It commits creation,
 // group membership and optional defaults atomically, then waits for their views.
 func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind RoomKind, groupID, name, description string, opts ...CreateRoomOption) (*readmodel.Room, error) {
-	if err := ValidateRoomName(name); err != nil {
+	options := collectCreateRoomOptions(opts)
+	if err := validateRoomName(name, options.private); err != nil {
 		return nil, err
 	}
 	if err := ValidateRoomDescription(description); err != nil {
 		return nil, err
 	}
-	options := collectCreateRoomOptions(opts)
 	if options.private && (kind != KindChannel || options.universal || actorID == SystemActorID) {
 		return nil, invalidArgument("private rooms require a channel and a creator, and cannot be universal")
+	}
+	if options.conversation && (!options.private || groupID != "") {
+		return nil, invalidArgument("a conversation is a private room without a room group")
+	}
+	name = normalizeRoomName(name)
+	if options.conversation && name != "" {
+		return nil, invalidArgument("conversations cannot have a name")
 	}
 	if kind == KindDM && options.universal {
 		return nil, fmt.Errorf("DM rooms cannot be universal")
@@ -46,7 +53,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		if _, err := s.rooms.GetRoomGroup(ctx, groupID); err != nil {
 			return nil, err
 		}
-	} else if kind == KindChannel {
+	} else if kind == KindChannel && !options.conversation {
 		groups, err := s.rooms.ListRoomGroupsOrdered(ctx, KindChannel)
 		if err != nil {
 			return nil, fmt.Errorf("lookup default group: %w", err)
@@ -56,7 +63,6 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 	}
 
-	name = normalizeRoomName(name)
 	room_id := NewRoomID()
 
 	room := &readmodel.Room{
@@ -94,6 +100,18 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if kind == KindChannel && options.applyAnnouncementsDefaults {
 		defaultPermissionEntries = rbacSeedEntries(nil, nil, defaultAnnouncementsRoomDecisions(room_id))
 	}
+	if options.authorizeCreator != nil && actorID != SystemActorID {
+		// The room ID is fresh. Both grants are creation facts and need no
+		// read of existing RBAC state.
+		for _, perm := range []Permission{PermRoomInvite, PermRoomManage} {
+			grant := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
+				RbacPermissionGranted: rbacPermissionGrantedEvent(ScopeRoom, room_id, rbacUserSubject, actorID, perm),
+			}})
+			defaultPermissionEntries = append(defaultPermissionEntries, evtstream.BatchEntry{
+				Subject: rbacSubjectForEvent(grant), Event: grant,
+			})
+		}
+	}
 	var creatorEntry *evtstream.BatchEntry
 	if options.private {
 		// Commit the creator's membership with the room so a retry or a failed
@@ -118,6 +136,11 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 			if _, ok := s.rooms.roomGroup(groupID); !ok {
 				return nil, ErrRoomGroupNotFound
 			}
+			if options.authorizeCreator != nil {
+				if err := s.authorization.authorizeAtStableInputs(ctx, options.authorizeCreator); err != nil {
+					return nil, err
+				}
+			}
 			added := newEvent(actorID, &evtv1.Event{
 				Event: &evtv1.Event_RoomAddedToGroup{
 					RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{GroupId: groupID, RoomId: room_id},
@@ -141,7 +164,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 		return entries, nil
 	}
-	seqs, err := s.publishRoomEventWithNameOCCEntries(ctx, name, createdEvent, room_id, additionalEntries)
+	seqs, err := s.publishRoomEventWithNameOCCEntries(ctx, name, !options.private, createdEvent, room_id, additionalEntries)
 	if err != nil {
 		return nil, err
 	}
@@ -199,9 +222,13 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 //
 // excludeRoomID is the ID to exclude from the uniqueness check, so that a
 // room can keep a name it already holds.
+//
+// claimName is false for a private room. Private rooms do not claim names, so
+// the event then guards only its own room aggregate and skips the check.
 func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
 	ctx context.Context,
 	name string,
+	claimName bool,
 	event *evtv1.Event,
 	excludeRoomID string,
 	buildAdditionalEntries func(context.Context) ([]evtstream.BatchEntry, error),
@@ -220,11 +247,23 @@ func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
 	}
 	publishSubject := evtstream.RoomAggregate(roomID).SubjectFor(event)
 	occFilter := evtstream.RoomSubjectFilter()
+	if !claimName {
+		occFilter = evtstream.RoomAggregate(roomID).AllEventsFilter()
+	}
 
 	return retryOnConflict(ctx, "publish room event with name claim", s.waitForDirectoryAfterConflict, func(int) ([]uint64, error) {
-		snapshot := s.rooms.nameClaimSnapshot(name, excludeRoomID)
-		if snapshot.ConflictingRoomID != "" {
-			return nil, ErrRoomNameExists
+		var snapshot RoomNameClaimSnapshot
+		if claimName {
+			snapshot = s.rooms.nameClaimSnapshot(name, excludeRoomID)
+			if snapshot.ConflictingRoomID != "" {
+				return nil, ErrRoomNameExists
+			}
+		} else {
+			position, err := s.publisher.LastSubjectPosition(ctx, occFilter)
+			if err != nil {
+				return nil, stopRetry(err)
+			}
+			snapshot.Seq = position.Seq
 		}
 		additionalEntries, err := buildAdditionalEntries(ctx)
 		if err != nil {
@@ -262,6 +301,14 @@ func (s *RoomCommandModel) waitForDirectoryAfterConflict(ctx context.Context) er
 	return nil
 }
 
+func newRoomArchivedEvent(actorID, roomID string) *evtv1.Event {
+	return newEvent(actorID, &evtv1.Event{
+		Event: &evtv1.Event_RoomArchived{
+			RoomArchived: &evtv1.RoomArchivedEvent{RoomId: roomID},
+		},
+	})
+}
+
 // archiveRoom serves trusted callers after authorization and waits for room views.
 func (s *RoomCommandModel) archiveRoom(ctx context.Context, actorID string, kind RoomKind, roomID string) (*readmodel.Room, error) {
 	room, err := s.rooms.GetRoom(ctx, kind, roomID)
@@ -270,13 +317,7 @@ func (s *RoomCommandModel) archiveRoom(ctx context.Context, actorID string, kind
 	}
 	room.Archived = true
 
-	archivedEvent := newEvent(actorID, &evtv1.Event{
-		Event: &evtv1.Event_RoomArchived{
-			RoomArchived: &evtv1.RoomArchivedEvent{
-				RoomId: roomID,
-			},
-		},
-	})
+	archivedEvent := newRoomArchivedEvent(actorID, roomID)
 	pos, err := s.rooms.appendDirectoryEventually(ctx, s.publisher, evtstream.RoomAggregate(roomID), archivedEvent)
 	if err != nil {
 		return nil, fmt.Errorf("publish RoomArchivedEvent: %w", err)

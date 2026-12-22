@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "非公開ルーム",
-      "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
+      "description": "非公開ルームやグループ会話を作成します。"
+    },
+    "markServerRead": {
+      "name": "サーバーを既読にする",
+      "description": "すべてのルーム、ダイレクトメッセージ、スレッドをまとめて既読にします。"
+    },
+    "markThreadsRead": {
+      "name": "スレッドを既読にする",
+      "description": "ルームとそのスレッドをまとめて既読にします。"
     },
     "privateRoomHistory": {
       "name": "非公開ルームの履歴",
       "description": "新しいメンバーは、参加後に始まった会話を読めます。"
+    },
+    "pendingInvitees": {
+      "name": "ルームへの招待",
+      "description": "返答待ちの招待と、誰が誰を招待したかをルームの履歴で確認できます。"
     }
   }
 }

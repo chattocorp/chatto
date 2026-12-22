@@ -1914,7 +1914,7 @@ func TestAdminServerServiceSecurityConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetServerSecurityConfig: %v", err)
 	}
-	defaultBlockedUsernames := []string{"root", "admin", "superuser", "op", "operator", "support"}
+	defaultBlockedUsernames := []string{"root", "admin", "superuser", "op", "operator", "support", "postmaster", "hostmaster", "webmaster", "abuse", "security", "noreply"}
 	if !slices.Equal(configResp.Msg.GetBlockedUsernames(), defaultBlockedUsernames) {
 		t.Fatalf("default blocked usernames = %q, want %q", configResp.Msg.GetBlockedUsernames(), defaultBlockedUsernames)
 	}

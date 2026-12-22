@@ -76,7 +76,7 @@
       class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center panel-shell-raised sm:p-8"
       data-testid="room-join-preview"
     >
-      <h1 class="text-2xl font-semibold text-text-top">
+      <h1 class="title-page">
         {#if isCallRoom}
           <RoomName {...room} />
         {:else}

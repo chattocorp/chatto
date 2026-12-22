@@ -1386,7 +1386,7 @@ func TestRoomTimeline_LastPostedMessageTimes(t *testing.T) {
 	p := NewRoomTimelineProjection()
 	assertTimes := func(p *RoomTimelineProjection, message, root time.Time) {
 		t.Helper()
-		gotMessage, gotRoot := p.LastPostedMessageTimes("R1", nil)
+		gotMessage, gotRoot := p.LastPostedMessageTimes("R1", 0, nil)
 		if !gotMessage.Equal(message) || !gotRoot.Equal(root) {
 			t.Fatalf("posting times = %v / %v, want %v / %v", gotMessage, gotRoot, message, root)
 		}
@@ -1456,7 +1456,7 @@ func TestRoomTimeline_LastPostedMessageTimesVisibility(t *testing.T) {
 		{name: "historical import", rootID: "import"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			message, root := p.LastPostedMessageTimes("R1", func(entry *TimelineEntry) bool {
+			message, root := p.LastPostedMessageTimes("R1", 0, func(entry *TimelineEntry) bool {
 				return entry.ThreadRootEventID == tc.rootID
 			})
 			if !message.Equal(tc.message) || !root.Equal(tc.root) {

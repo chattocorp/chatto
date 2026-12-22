@@ -60,6 +60,18 @@
   </div>
 </Story>
 
+<Story name="With leading icon" asChild>
+  <div class="max-w-md">
+    <Select
+      id="access"
+      label="Access"
+      options={visibility}
+      bind:value={v1}
+      leadingIcon={v1 === 'public' ? 'icon-[uil--globe]' : 'icon-[uil--lock]'}
+    />
+  </div>
+</Story>
+
 <Story
   name="Hidden label"
   asChild

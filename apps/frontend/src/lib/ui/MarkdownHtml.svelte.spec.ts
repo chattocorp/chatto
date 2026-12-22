@@ -1263,7 +1263,9 @@ describe('MarkdownHtml code copy', () => {
     const { container } = render(MarkdownHtml, { html });
 
     await userEvent.click(container.querySelector('button[data-markdown-copy]')!);
-    expect(toastMocks.error).toHaveBeenCalledOnce();
+    expect(toastMocks.error).toHaveBeenCalledExactlyOnceWith(
+      'Could not copy to clipboard. Select the text and copy it manually.'
+    );
     expect(toastMocks.success).not.toHaveBeenCalled();
   });
 });

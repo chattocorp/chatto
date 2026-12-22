@@ -23,7 +23,6 @@
       "next_unread_source": "Go to next unread source",
       "no_unread": "No unread notifications",
       "title": "Notifications",
-      "subtitle": "Here's what's new",
       "clear_read": "Dismiss read",
       "empty_title": "No notifications",
       "empty_body": "You're all caught up!",
@@ -70,19 +69,18 @@
           "description": "description",
           "welcome_message": "welcome message"
         }
-      }
+      },
+      "rooms_to_join": "Rooms to join",
+      "show_all_rooms": "Show all rooms"
     },
     "server_nav": {
-      "back_to_server": "Back to Server",
-      "server_fallback": "Server",
-      "administration": "Server administration"
+      "back_to_server": "Back to Server"
     },
     "user_menu": {
       "edit_profile": "Edit profile",
       "profile": "User profile",
       "send_message": "Open conversation",
       "view_profile": "View profile",
-      "profile_requires_direct_message": "A direct message is required to view this profile.",
       "manage_bot": "Manage bot",
       "view_in_admin": "View in Server Admin",
       "copy_user_id": "Copy user ID"
@@ -151,10 +149,6 @@
       "required_version_value": "{version} or newer",
       "check_again": "Check Again"
     },
-    "server_signed_out": {
-      "title": "You are signed out of this server",
-      "body": "Log in to read and send messages on this server."
-    },
     "threads": {
       "sort_label": "Sort threads",
       "sort_activity": "Activity",
@@ -172,11 +166,8 @@
       "empty_title": "No followed threads",
       "empty_body": "Threads you follow will appear here. You automatically follow threads you participate in.",
       "all_caught_up": "All caught up",
-      "load_more": "Load more",
       "no_unread": "No unread threads right now.",
       "message_missing": "Message no longer available",
-      "in_room": "in",
-      "in_room_capitalized": "In",
       "load_failed": "Failed to load threads",
       "notifications_count": {
         "one": "{count} notification",
@@ -186,9 +177,7 @@
     "profile": {
       "verified_identities": "Verified identities",
       "title": "Profile",
-      "fallback_title": "Profile",
       "not_found": "User not found",
-      "bot": "Bot",
       "local_time": "{time} local time",
       "permissions": {
         "title": "What it can do",

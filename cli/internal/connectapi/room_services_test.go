@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"connectrpc.com/connect"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -70,6 +71,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		t.Fatalf("GrantServerPermission manage: %v", err)
 	}
 
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, env.viewer.Id, core.PermServerManage))
 	createResp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
 		Name:          "Connect room 💬",
 		Description:   "created through ConnectRPC",
@@ -143,6 +145,18 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		Name:   new("Invalid\u2028name"),
 	})); errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("invalid UpdateRoom name code = %v, want invalid argument", errorCode(err))
+	}
+
+	// A private room can have no name. A public room needs one.
+	unnamed, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Private: true}))
+	if err != nil {
+		t.Fatalf("CreateRoom private without name: %v", err)
+	}
+	if got := unnamed.Msg.GetRoom().GetName(); got != "" {
+		t.Fatalf("private room name = %q, want empty", got)
+	}
+	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID})); errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("public CreateRoom without name code = %v, want invalid argument", errorCode(err))
 	}
 
 	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
@@ -570,8 +584,10 @@ func TestRoomServiceMembershipAndModerationCommands(t *testing.T) {
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
+	managerID := env.newRoomManager(t, "suspension-room-manager", room.Id)
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, managerID, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{
-		ActorID: env.newRoomManager(t, "suspension-room-manager", room.Id), RoomID: room.Id, Universal: new(true),
+		ActorID: managerID, RoomID: room.Id, Universal: new(true),
 	})
 	if _, err := env.rooms.RemoveUser(ctx, connect.NewRequest(&apiv1.RemoveUserRequest{
 		RoomId: room.Id,
@@ -1114,6 +1130,9 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 			}
 		}
 	}
+	if _, err := env.core.JoinRoom(env.ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, visible.Id); err != nil {
+		t.Fatalf("JoinRoom visible: %v", err)
+	}
 	if _, err := env.core.JoinRoom(env.ctx, caller.Id, core.KindChannel, caller.Id, memberArchived.Id); err != nil {
 		t.Fatalf("JoinRoom archived target: %v", err)
 	}
@@ -1137,6 +1156,9 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 	}
 	if !apiRoomPermissionGranted(visibleRoom, core.PermRoomJoin) {
 		t.Fatalf("visible non-member CanJoinRoom = false, want true")
+	}
+	if visibleRoom.GetMemberCount() != 1 || len(visibleRoom.GetMemberUserIds()) != 0 {
+		t.Fatal("joinable room must expose the member count without member IDs")
 	}
 	if apiRoomPermissionGranted(visibleRoom, core.PermMessagePost) ||
 		apiRoomPermissionGranted(visibleRoom, core.PermMessagePostInThread) ||
@@ -1170,6 +1192,9 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 	if !archivedRoom.GetViewerState().GetIsMember() {
 		t.Fatalf("archived room IsMember = false, want true")
 	}
+	if archivedRoom.GetMemberCount() == 0 {
+		t.Fatal("archived room member is missing the member count")
+	}
 	if apiRoomPermissionGranted(archivedRoom, core.PermRoomJoin) ||
 		apiRoomPermissionGranted(archivedRoom, core.PermMessagePost) ||
 		apiRoomPermissionGranted(archivedRoom, core.PermMessagePostInThread) ||
@@ -1182,6 +1207,83 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 	if !apiRoomPermissionGranted(archivedRoom, core.PermMessageManage) {
 		t.Fatalf("archived room CanManageOthersMessage = false, want true")
 	}
+}
+
+func groupedDirectoryRooms(group *apiv1.RoomGroup) []*apiv1.RoomWithViewerState {
+	var rooms []*apiv1.RoomWithViewerState
+	for _, item := range group.GetItems() {
+		if room := item.GetRoom(); room != nil {
+			rooms = append(rooms, room)
+		}
+	}
+	return rooms
+}
+
+func TestRoomDirectoryMemberCountVisibility(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	groupID := env.defaultRoomGroupID(t)
+	create := func(name string, universal bool) string {
+		t.Helper()
+		room, err := env.core.CreateRoom(env.ctx, core.SystemActorID, core.KindChannel, groupID, name, "", core.WithUniversalRoom(universal))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return room.Id
+	}
+	empty := create("count-empty", false)
+	joined := create("count-joined", false)
+	restricted := create("count-restricted", false)
+	universal := create("count-universal", true)
+	if _, err := env.core.JoinRoom(env.ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, joined); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{joined, restricted} {
+		if err := env.core.DenyUserRoomPermission(env.ctx, core.SystemActorID, id, env.viewer.Id, core.PermRoomJoin); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, env.viewer.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	group, err := env.directory.GetRoomGroup(ctx, connect.NewRequest(&apiv1.GetRoomGroupRequest{GroupId: groupID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for source, rooms := range map[string][]*apiv1.RoomWithViewerState{
+		"snapshot": snapshot.Rooms.Rooms,
+		"group":    groupedDirectoryRooms(group.Msg.Group),
+	} {
+		byID := directoryRoomsByID(rooms)
+		for id, want := range map[string]*int32{empty: new(int32(0)), joined: new(int32(1)), restricted: nil, universal: nil} {
+			room := byID[id]
+			if room == nil || (room.MemberCount == nil) != (want == nil) || (want != nil && room.GetMemberCount() != *want) {
+				t.Errorf("%s: wrong member count or presence for %s", source, id)
+			}
+			if len(room.GetMemberUserIds()) != 0 {
+				t.Errorf("%s: unexpected member IDs for %s", source, id)
+			}
+		}
+	}
+}
+
+func TestRoomDirectoryServiceListRoomGroupsIncludesEmptyCreatableGroup(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	member, err := env.core.CreateUser(env.ctx, core.SystemActorID, "creator", "Creator", "password")
+	require.NoError(t, err)
+	group, err := env.core.RoomLayout().CreateRoomGroup(env.ctx, env.viewer.Id, "Projects", "")
+	require.NoError(t, err)
+	require.NoError(t, env.core.GrantUserGroupPermission(env.ctx, core.SystemActorID, group.Id, member.Id, core.PermRoomCreate))
+
+	resp, err := env.directory.ListRoomGroups(withCaller(env.ctx, member), connect.NewRequest(&apiv1.ListRoomGroupsRequest{}))
+	require.NoError(t, err)
+	got := findDirectoryGroup(resp.Msg.GetGroups(), group.Id)
+	require.NotNil(t, got)
+	require.Empty(t, got.GetItems())
+	require.True(t, apiRoomGroupPermissionGranted(got, core.PermRoomCreate))
+	require.False(t, apiRoomGroupPermissionGranted(got, core.PermRoomManage))
 }
 
 func TestRoomDirectoryServiceListRoomGroupsFiltersHiddenRoomsAndKeepsLinks(t *testing.T) {
@@ -2152,7 +2254,8 @@ func TestNotificationServiceDeleteRejectsOccurrenceAfterAccessLoss(t *testing.T)
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
-	env.grantRoomManage(t, room.Id, actor.Id)
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, room.Id, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, actor.Id, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Universal: new(true)})
 	posted, err := env.core.PostMessage(env.ctx, core.KindChannel, room.Id, actor.Id, "access loss target", nil, "", "", nil, false)
 	if err != nil {
@@ -2311,7 +2414,8 @@ func TestNotificationServiceSummaryExcludesImplicitMembershipLossOutsidePage(t *
 	if err != nil {
 		t.Fatalf("CreateRoom implicit: %v", err)
 	}
-	env.grantRoomManage(t, implicitRoom.Id, actor.Id)
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, implicitRoom.Id, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, actor.Id, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{ActorID: actor.Id, RoomID: implicitRoom.Id, Universal: new(true)})
 	stale := createOccurrence(implicitRoom, "implicit-old-source", baseTime)
 
@@ -3168,6 +3272,9 @@ func TestRoomDirectoryDMActivityAcrossReads(t *testing.T) {
 			if room == nil {
 				t.Fatalf("%s missing DM", name)
 			}
+			if got := room.GetMemberCount(); got != 2 {
+				t.Fatalf("%s DM member count = %d, want 2", name, got)
+			}
 			if room.HasMessageHistory == nil || room.GetHasMessageHistory() != (root != nil) {
 				t.Fatalf("%s DM history: present = %v, value = %v, want %v", name, room.HasMessageHistory != nil, room.GetHasMessageHistory(), root != nil)
 			}
@@ -3209,4 +3316,302 @@ func TestRoomDirectoryDMActivityAcrossReads(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(reply.CreatedAt, root.CreatedAt)
+}
+
+// TestRoomDirectoryListsMembersOfUnnamedPrivateRooms verifies that members of
+// a private room without a name get up to ten sorted member IDs and the total.
+// Named rooms only give members the total. Invitees and managers outside
+// the room get neither.
+func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	groupID := env.defaultRoomGroupID(t)
+	for _, permission := range []core.Permission{core.PermRoomCreate, core.PermRoomManage, core.PermRoomInvite} {
+		if err := env.core.GrantUserPermission(env.ctx, core.SystemActorID, env.viewer.Id, permission); err != nil {
+			t.Fatalf("GrantUserPermission %s: %v", permission, err)
+		}
+	}
+	newUser := func(login string) *readmodel.User {
+		user, err := env.core.CreateUser(env.ctx, core.SystemActorID, login, login, "password")
+		if err != nil {
+			t.Fatalf("CreateUser %s: %v", login, err)
+		}
+		return user
+	}
+	create := func(name string) string {
+		resp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: name, GroupId: groupID, Private: true}))
+		if err != nil {
+			t.Fatalf("CreateRoom %q: %v", name, err)
+		}
+		return resp.Msg.GetRoom().GetId()
+	}
+	unnamed, named := create(""), create("Book club")
+
+	// Eleven other members and the viewer: the label lists only ten IDs.
+	var all []string
+	all = append(all, env.viewer.Id)
+	for i := range 11 {
+		member := newUser(fmt.Sprintf("label-member-%02d", i))
+		all = append(all, member.Id)
+		for _, roomID := range []string{unnamed, named} {
+			if _, err := env.core.AddMember(env.ctx, env.viewer.Id, core.KindChannel, roomID, member.Id); err != nil {
+				t.Fatalf("AddMember: %v", err)
+			}
+		}
+	}
+	slices.Sort(all)
+
+	readDirectory := func(reader *readmodel.User) map[string][]*apiv1.RoomWithViewerState {
+		t.Helper()
+		ctx := withCaller(env.ctx, reader)
+		group, err := env.directory.GetRoomGroup(ctx, connect.NewRequest(&apiv1.GetRoomGroupRequest{GroupId: groupID}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := env.directory.ListRoomGroups(ctx, connect.NewRequest(&apiv1.ListRoomGroupsRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		batch, err := env.directory.BatchGetRoomGroups(ctx, connect.NewRequest(&apiv1.BatchGetRoomGroupsRequest{GroupIds: []string{groupID}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, reader.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return map[string][]*apiv1.RoomWithViewerState{
+			"GetRoomGroup":       groupedDirectoryRooms(group.Msg.Group),
+			"ListRoomGroups":     groupedDirectoryRooms(findDirectoryGroup(list.Msg.Groups, groupID)),
+			"BatchGetRoomGroups": groupedDirectoryRooms(findDirectoryGroup(batch.Msg.Groups, groupID)),
+			"snapshot groups":    groupedDirectoryRooms(findDirectoryGroup(snapshot.RoomGroups.Groups, groupID)),
+			"snapshot rooms":     snapshot.Rooms.Rooms,
+		}
+	}
+	getRoom := func(ctx context.Context, roomID string) (*apiv1.RoomWithViewerState, error) {
+		resp, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+		if err != nil {
+			return nil, err
+		}
+		return resp.Msg.GetRoom(), nil
+	}
+	reads := readDirectory(env.viewer)
+	for _, id := range []string{unnamed, named} {
+		room, err := getRoom(ctx, id)
+		if err != nil {
+			t.Fatalf("GetRoom: %v", err)
+		}
+		reads["GetRoom"] = append(reads["GetRoom"], room)
+	}
+	for source, rooms := range reads {
+		byID := directoryRoomsByID(rooms)
+		result := byID[unnamed]
+		if !slices.Equal(result.GetMemberUserIds(), all[:10]) || int(result.GetMemberCount()) != len(all) {
+			t.Errorf("%s: want first ten sorted IDs and %d members, got %d IDs and %d members", source, len(all), len(result.GetMemberUserIds()), result.GetMemberCount())
+		}
+		if room := byID[named]; len(room.GetMemberUserIds()) != 0 || int(room.GetMemberCount()) != len(all) {
+			t.Errorf("%s: named private room should have %d members without IDs", source, len(all))
+		}
+	}
+
+	// Simulate a missing profile after the snapshot captured the room list.
+	// The room and its group entry must still have the same label and count.
+	profiles := make(map[string]*apiv1.User)
+	for _, id := range all[1:] {
+		profiles[id] = &apiv1.User{Id: id}
+	}
+	filterSnapshotRoomMembers(&apiv1.ListRoomsResponse{Rooms: reads["snapshot rooms"]}, profiles)
+	for _, source := range []string{"snapshot rooms", "snapshot groups"} {
+		room := directoryRoomsByID(reads[source])[unnamed]
+		if !slices.Equal(room.GetMemberUserIds(), all[1:10]) || int(room.GetMemberCount()) != len(all) {
+			t.Errorf("%s: missing profile should remove only its label ID and preserve the count", source)
+		}
+	}
+
+	// Readers who are not members never get member IDs or counts.
+	invitee := newUser("label-invitee")
+	invitations := &roomInvitationService{api: env.api}
+	if _, err := invitations.CreateRoomInvitation(ctx, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{RoomId: unnamed, RecipientId: invitee.Id})); err != nil {
+		t.Fatalf("CreateRoomInvitation: %v", err)
+	}
+	manager := newUser("label-manager")
+	if err := env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, unnamed, manager.Id, core.PermRoomManage); err != nil {
+		t.Fatalf("GrantUserRoomPermission: %v", err)
+	}
+	outsider := newUser("label-outsider")
+	for name, reader := range map[string]*readmodel.User{"invitee": invitee, "manager": manager, "outsider": outsider} {
+		for source, rooms := range readDirectory(reader) {
+			entry := directoryRoomsByID(rooms)[unnamed]
+			if reader == invitee && entry == nil {
+				t.Errorf("%s: the invitee should see the room", source)
+			}
+			if entry != nil && (len(entry.MemberUserIds) != 0 || entry.MemberCount != nil) {
+				t.Errorf("%s: %s received private member data", source, name)
+			}
+		}
+		room, err := getRoom(withCaller(env.ctx, reader), unnamed)
+		if err != nil {
+			if errorCode(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s GetRoom: %v", name, err)
+			}
+			continue
+		}
+		if len(room.GetMemberUserIds()) != 0 || room.MemberCount != nil {
+			t.Fatalf("%s GetRoom contains private member data", name)
+		}
+	}
+}
+
+// A private room without a group is a conversation (ADR-134). A member who
+// can start DMs creates it; a public room still needs a group.
+func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+
+	resp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Private: true}))
+	if err != nil {
+		t.Fatalf("CreateRoom conversation: %v", err)
+	}
+	room := resp.Msg.GetRoom()
+	if room.GetGroupId() != "" || !room.GetPrivate() || room.GetKind() != apiv1.RoomKind_ROOM_KIND_CHANNEL {
+		t.Fatalf("conversation = %+v, want private channel without a group", room)
+	}
+	get, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: room.Id}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count := get.Msg.Room.GetMemberCount(); count != 1 {
+		t.Fatalf("new conversation member count = %d, want 1", count)
+	}
+
+	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: "public-without-group"}))
+	if errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("CreateRoom public without group code = %v, want InvalidArgument (err %v)", errorCode(err), err)
+	}
+}
+
+func TestRoomServiceUniversalPermissions(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	c := env.core
+	groupID := env.defaultRoomGroupID(t)
+	actorID := env.viewer.Id
+	tail := func() uint64 {
+		t.Helper()
+		seq, err := c.EventPublisher.LastStreamSeq(ctx)
+		require.NoError(t, err)
+		return seq
+	}
+	rejectCreate := func(ctx context.Context, private bool, code connect.Code) {
+		t.Helper()
+		before := tail()
+		_, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Name: "universal", Universal: true, Private: private}))
+		require.Equal(t, code, errorCode(err))
+		require.Equal(t, before, tail())
+	}
+	manager, err := c.CreateUser(ctx, core.SystemActorID, "group-manager", "Manager", "password")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, manager.Id, core.PermRoomManage))
+	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, manager.Id, core.PermServerManage))
+	rejectCreate(withCaller(env.ctx, manager), false, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, manager.Id, core.PermServerManage))
+	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, actorID, core.PermRoomCreate))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectCreate(ctx, true, connect.CodeInvalidArgument)
+	create := func(name string, private, universal bool) string {
+		t.Helper()
+		res, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Name: name, Private: private, Universal: universal}))
+		require.NoError(t, err)
+		require.Equal(t, universal, res.Msg.Room.Universal)
+		return res.Msg.Room.Id
+	}
+	roomID := create("regular", false, false)
+	privateID := create("private", true, false)
+	rejectUpdate := func(ctx context.Context, req *apiv1.UpdateRoomRequest, code connect.Code) {
+		t.Helper()
+		before := tail()
+		_, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(req))
+		require.Equal(t, code, errorCode(err))
+		require.Equal(t, before, tail())
+	}
+	before := tail()
+	_, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(false)}))
+	require.NoError(t, err)
+	require.Equal(t, before, tail())
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: privateID, Universal: new(true)}, connect.CodeInvalidArgument)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true), Name: new("rejected"), Description: new("rejected")}, connect.CodePermissionDenied)
+	res, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Universal: new(true), Description: new("allowed"), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"description"}},
+	}))
+	require.NoError(t, err)
+	require.False(t, res.Msg.Room.Universal)
+	require.Equal(t, "regular", res.Msg.Room.Name)
+	require.Equal(t, "allowed", res.Msg.Room.Description)
+
+	// Even a group manager who can create and manage this room needs server.manage.
+	require.NoError(t, c.GrantGroupPermission(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearGroupPermissionState(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
+
+	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, actorID, core.PermServerManage))
+	_, err = c.CreateServerRole(ctx, core.SystemActorID, "restricted", "Restricted", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, core.SystemActorID, actorID, "restricted"))
+	require.NoError(t, c.DenyServerPermission(ctx, core.SystemActorID, "restricted", core.PermServerManage))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearServerPermissionState(ctx, core.SystemActorID, "restricted", core.PermServerManage))
+	create("universal", false, true)
+	require.NoError(t, c.ClearUserRoomPermissionState(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.DenyUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.GrantUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	set := func(value bool) {
+		t.Helper()
+		res, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: &value}))
+		require.NoError(t, err)
+		require.Equal(t, value, res.Msg.Room.Universal)
+	}
+	set(true)
+
+	// A group manager can move the Universal room. Its creator still has both
+	// permissions to enable it, even without authority over the destination.
+	target, err := c.RoomLayout().CreateRoomGroup(ctx, core.SystemActorID, "destination", "")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, target.Id, manager.Id, core.PermRoomManage))
+	moved, err := c.RoomLayout().AdminMoveRoomToGroup(ctx, manager.Id, roomID, target.Id)
+	require.NoError(t, err)
+	require.True(t, moved.Universal)
+	set(false)
+	set(true)
+	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, actorID, core.PermServerManage))
+	before = tail()
+	set(true)
+	require.Equal(t, before, tail())
+	disable := &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(false)}
+	rejectUpdate(ctx, disable, connect.CodePermissionDenied)
+	rejectUpdate(withCaller(env.ctx, manager), disable, connect.CodePermissionDenied)
+	// Explicitly selecting an absent scalar requests its default, false.
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{
+		RoomId: roomID, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"universal"}},
+	}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{
+		RoomId: roomID, Name: new("rejected"), Description: new("rejected"), Universal: new(false),
+	}, connect.CodePermissionDenied)
+
+	res, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Name: new("renamed"), Universal: new(true),
+	}))
+	require.NoError(t, err)
+	require.True(t, res.Msg.Room.Universal)
+	require.Equal(t, "renamed", res.Msg.Room.Name)
+	require.Equal(t, "allowed", res.Msg.Room.Description)
+	res, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Description: new("edited"),
+	}))
+	require.NoError(t, err)
+	require.True(t, res.Msg.Room.Universal)
+	require.Equal(t, "edited", res.Msg.Room.Description)
 }

@@ -3,7 +3,6 @@
     "in_threads": "Hledat v mých vláknech",
     "no_threads": "Žádná odpovídající vlákna",
     "title": "Hledat zprávy",
-    "open": "Hledat zprávy",
     "in_room": "Hledejte v této místnosti",
     "action": "Hledat",
     "checking": "Kontrola dostupnosti vyhledávání...",
@@ -18,9 +17,7 @@
       "placeholder": "Slova, fráze nebo filtry..."
     },
     "scope": {
-      "all_rooms": "Všechny pokoje",
-      "room": "Místnost",
-      "clear": "Prohledejte všechny místnosti"
+      "room": "Místnost"
     },
     "order": {
       "label": "Pořadí výsledků",

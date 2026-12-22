@@ -1,6 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
+import { RoomArchiveFilter, RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { createRoomDirectoryAPI } from '../roomDirectory.js';
 import { RoomDirectoryService } from '@chatto/api-types/api/v1/room_directory_connect';
@@ -35,6 +35,38 @@ function directoryAPI() {
 describe('createRoomDirectoryAPI', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+
+  it.each([undefined, 0, 12])('preserves the optional member count %s', async (memberCount) => {
+    mocks.getRoom.mockReturnValueOnce({ room: { room: { id: 'room' }, memberCount } });
+    const room = await directoryAPI().getRoom('room');
+    expect(room).not.toBeNull();
+    expect(room?.memberCount).toBe(memberCount);
+  });
+
+  it('preserves the same label IDs in room and room group reads', async () => {
+    const entry = {
+      room: { id: 'private', kind: RoomKind.CHANNEL, private: true, groupId: 'g1' },
+      viewerState: { isMember: true },
+      memberCount: 2,
+      memberUserIds: ['a', 'b']
+    };
+    const group = {
+      id: 'g1',
+      items: [{ item: { case: 'room' as const, value: entry } }]
+    };
+    mocks.getRoom.mockReturnValue({ room: entry });
+    mocks.getRoomGroup.mockReturnValue({ group });
+    mocks.listRoomGroups.mockReturnValue({ groups: [group] });
+    mocks.batchGetRoomGroups.mockReturnValue({ groups: [group] });
+
+    const api = directoryAPI();
+    const labelData = { memberUserIds: ['a', 'b'], memberCount: 2 };
+    const expected = { items: [{ type: 'room', room: labelData }] };
+    await expect(api.getRoom('private')).resolves.toMatchObject(labelData);
+    await expect(api.getRoomGroup('g1')).resolves.toMatchObject(expected);
+    await expect(api.listRoomGroups()).resolves.toMatchObject([expected]);
+    await expect(api.batchGetRoomGroups(['g1'])).resolves.toMatchObject([expected]);
   });
 
   it('maps creation time and accepts older servers without it', async () => {
@@ -92,6 +124,17 @@ describe('createRoomDirectoryAPI', () => {
     expect(await api.listRooms(RoomDirectoryScope.DMS)).toMatchObject([expected]);
     expect(await api.getRoom('dm')).toMatchObject(expected);
     expect(await api.batchGetRooms(['dm'])).toMatchObject([expected]);
+  });
+
+  it('requests archived channels and keeps their owning group', async () => {
+    mocks.listRooms.mockReturnValue({
+      rooms: [{ room: { id: 'r', groupId: 'g', archived: true } }]
+    });
+    const rooms = await directoryAPI().listRooms(RoomDirectoryScope.CHANNELS, {
+      archiveFilter: RoomArchiveFilter.ARCHIVED
+    });
+    expect(mocks.listRooms.mock.calls[0][0].archiveFilter).toBe(RoomArchiveFilter.ARCHIVED);
+    expect(rooms).toMatchObject([{ id: 'r', groupId: 'g', archived: true }]);
   });
 
   it('collects all directory pages with the same scope and cancels with the caller signal', async () => {
@@ -166,6 +209,7 @@ describe('createRoomDirectoryAPI', () => {
         archived: false,
         isUniversal: true,
         isPrivate: false,
+        isConversation: false,
         slowModeSeconds: 0,
         threadingMode: RoomThreadingMode.ENABLED,
         slowModeNextPostAt: null,
@@ -190,6 +234,7 @@ describe('createRoomDirectoryAPI', () => {
         archived: true,
         isUniversal: false,
         isPrivate: false,
+        isConversation: false,
         slowModeSeconds: 0,
         threadingMode: RoomThreadingMode.ENABLED,
         slowModeNextPostAt: null,
@@ -254,6 +299,7 @@ describe('createRoomDirectoryAPI', () => {
       archived: false,
       isUniversal: false,
       isPrivate: true,
+      isConversation: true,
       slowModeSeconds: 0,
       threadingMode: RoomThreadingMode.ENABLED,
       slowModeNextPostAt: null,

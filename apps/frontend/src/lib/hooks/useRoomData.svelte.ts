@@ -15,6 +15,8 @@ export type RoomData = {
     isUniversal: boolean;
     /** True when access requires explicit membership. */
     isPrivate?: boolean;
+    /** This private room is outside all room groups, regardless of membership. */
+    isConversation?: boolean;
     /** Channel room format reported by the server. */
     format?: import('@chatto/client/api/rooms').RoomFormat;
     slowModeSeconds: number;
@@ -37,6 +39,8 @@ export type RoomData = {
   canShareHistory?: boolean;
   canManageRoom: boolean;
   canBanRoomMembers: boolean;
+  /** Active conversation membership permits simple removal without moderation. */
+  isConversationMember?: boolean;
   slowModeNextPostAt: string | null;
 };
 
@@ -84,6 +88,7 @@ export function useRoomData(getProps: () => { roomId: string }) {
         type: roomKindOrChannel(room.kind ?? RoomKind.CHANNEL),
         isUniversal: room.isUniversal,
         isPrivate: room.isPrivate,
+        isConversation: room.isConversation,
         format: room.format,
         slowModeSeconds: room.slowModeSeconds,
         threadSlowModeSeconds: room.threadSlowModeSeconds,
@@ -105,6 +110,7 @@ export function useRoomData(getProps: () => { roomId: string }) {
       canShareHistory: room.canShareHistory,
       canManageRoom: room.canManageRoom,
       canBanRoomMembers: room.canBanRoomMembers,
+      isConversationMember: room.isConversation && room.isMember && !room.archived,
       slowModeNextPostAt: room.slowModeNextPostAt
     };
   });

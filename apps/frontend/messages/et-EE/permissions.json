@@ -22,7 +22,6 @@
       "role_manage": "Looge, muutke, kustutage ja järjestage ümber rolle ja nende lubasid",
       "role_assign": "Määrake ja tühistage kasutajatele rolle",
       "admin_view_users": "Vaadake kasutajate lehte administraatoris",
-      "admin_view_system": "Vaadake projektsiooni diagnostikat administraatoris",
       "admin_view_audit": "Vaadake auditi logi administraatoris",
       "user_delete_any": "Kustutage teise kasutaja konto",
       "user_delete_self": "Kustutage oma konto",
@@ -37,7 +36,7 @@
       "call_voice": "Mikrofoni kasutamine kõnedes",
       "call_camera": "Kaamera kasutamine kõnedes",
       "call_screenshare": "Ekraani või rakenduse jagamine koos salvestatud heliga",
-      "room_invite": "Kutsuge serveri liikmeid tubadesse, millega olete liitunud"
+      "room_invite": "Kutsu inimesi tubadesse, millega oled liitunud, või lisa neid oma vestlustesse."
     }
   }
 }

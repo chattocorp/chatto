@@ -18,7 +18,6 @@
     "direct_messages": "Прямые сообщения",
     "empty_title": "Еще нет номеров",
     "empty_prefix": "Вы не присоединились ни к одной комнате на этом сервере. Отправляйтесь в",
-    "empty_overview": "Обзор",
     "empty_suffix": "чтобы просмотреть каталог и присоединиться к тем, кто вас интересует.",
     "mark_as_read": "Отметить как прочитанное",
     "remove_server": "Удалить сервер",
@@ -26,15 +25,14 @@
     "copy_room_id": "Скопировать ID комнаты",
     "copy_server_hostname": "Скопировать имя хоста сервера",
     "room_settings": "Настройки комнаты",
-    "add_to_group": "Добавить в {group}",
     "group_settings": "Настройки для {group}",
     "server_actions": "Действия для {server}",
     "room_actions": "Действия для #{room}",
-    "open_group_settings": "Открыть настройки группы",
+    "open_group_settings": "Управление группой",
     "open_room_settings": "Открыть настройки комнаты",
     "activity_now": "сейчас",
-    "older_conversations": "Старые беседы",
     "show_older_conversations": "Показать старые ({count})",
-    "show_fewer_conversations": "Показать меньше"
+    "show_fewer_conversations": "Показать меньше",
+    "manage_group": "Управление группой {group}"
   }
 }

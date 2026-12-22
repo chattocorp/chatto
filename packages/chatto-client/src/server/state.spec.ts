@@ -53,8 +53,8 @@ describe('ServerInfoState.init()', () => {
     ['0.7.0-beta.0', false, true],
     ['0.7.0', false, true],
     ['unknown', true, false],
-    ['0.6.0-dev', false, false],
-    ['0.6.0-dev', true, true]
+    ['0.6.2-dev', false, false],
+    ['0.6.2-dev', true, true]
   ])('gates private rooms for %s with advertisement %s', async (version, advertised, supported) => {
     if (advertised) {
       vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
@@ -75,6 +75,30 @@ describe('ServerInfoState.init()', () => {
     );
     await state.init();
     expect(state.supportsPrivateRooms).toBe(supported);
+  });
+
+  it('enables a server read only while the current catalog advertises it', async () => {
+    const state = new ServerInfoState(
+      'https://remote.test',
+      async () => publicServerInfo(),
+      () => null,
+      false,
+      true
+    );
+    await state.init();
+    expect(state.supportsMarkServerRead).toBe(false);
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValueOnce([
+      {
+        id: 'markServerRead',
+        name: 'Mark server as read',
+        description: 'All rooms',
+        introducedVersion: '0.7.0-beta.0'
+      }
+    ]);
+    await state.refreshProfile();
+    await vi.waitFor(() => expect(state.supportsMarkServerRead).toBe(true));
+    await state.refreshProfile();
+    expect(state.supportsMarkServerRead).toBe(false);
   });
 
   it('uses the advertised capability, including for the origin server', async () => {

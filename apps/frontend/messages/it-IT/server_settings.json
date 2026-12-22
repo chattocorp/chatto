@@ -18,7 +18,6 @@
     "name_empty": "Il nome non può essere vuoto",
     "name_trim": "Il nome non può contenere spazi iniziali o finali",
     "load_failed": "Impossibile caricare l'istanza",
-    "not_found": "Server non trovato",
     "manage_denied": "Non hai l'autorizzazione per gestire questa istanza",
     "save_failed": "Impossibile salvare le modifiche",
     "saving": "Salvataggio...",

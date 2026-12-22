@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts">
+  let readyVisible = $state(false);
   let basicVisible = $state(false);
   let basicName = $state('');
   let basicDesc = $state('');
@@ -313,5 +314,19 @@
       label="Send a welcome email to this address"
       bind:checked={inviteSendEmail}
     />
+  </FormDialog>
+</Story>
+
+<Story name="Completed action without Cancel" asChild>
+  <Button onclick={() => (readyVisible = true)}>Show completed action</Button>
+  <FormDialog
+    bind:visible={readyVisible}
+    hideCancel
+    title="#garden is ready"
+    submitLabel="Open room"
+    onsubmit={() => (readyVisible = false)}
+    onclose={() => (readyVisible = false)}
+  >
+    <p role="status">You joined it. You can change its settings and invite people.</p>
   </FormDialog>
 </Story>

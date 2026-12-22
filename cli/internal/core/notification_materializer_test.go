@@ -10,6 +10,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
+	"github.com/nats-io/nats.go"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
@@ -88,126 +89,26 @@ func TestUnknownPersistedDeliveryModeFailsClosedWithoutStallingMaterializer(t *t
 	}
 }
 
-func TestBadgeReactionAddsOnlyUnreadAttentionUntilRoomRead(t *testing.T) {
-	chattoCore, _ := setupTestCore(t)
+func TestReactionsDoNotGiveRoomBadgeAttention(t *testing.T) {
+	c, _ := setupTestCore(t)
 	ctx := testContext(t)
-	author, err := chattoCore.CreateUser(ctx, SystemActorID, "badge-reaction-author", "Badge Reaction Author", "password")
-	if err != nil {
-		t.Fatal(err)
-	}
-	reactor, err := chattoCore.CreateUser(ctx, SystemActorID, "badge-reaction-reactor", "Badge Reaction Reactor", "password")
-	if err != nil {
-		t.Fatal(err)
-	}
-	room, err := chattoCore.CreateRoom(ctx, author.Id, KindChannel, "", "badge-reaction-room", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, userID := range []string{author.Id, reactor.Id} {
-		if _, err := chattoCore.JoinRoom(ctx, userID, KindChannel, userID, room.Id); err != nil {
-			t.Fatal(err)
-		}
-	}
-	posted, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, author.Id, "react here", nil, "", "", nil, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, author.Id, room.Id, posted.Id); err != nil {
-		t.Fatalf("mark initial message read: %v", err)
-	}
-	if _, err := chattoCore.NotificationPolicy().SetRoomNotificationMode(
-		ctx, author.Id, room.Id, notificationTestSignalReaction,
-		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE,
-	); err != nil {
-		t.Fatalf("set Badge policy: %v", err)
-	}
-	if added, err := chattoCore.ReactionModel().AddReaction(ctx, ReactionMutationInput{
-		ActorID: reactor.Id, RoomID: room.Id, MessageEventID: posted.Id, Emoji: "thumbsup",
-	}); err != nil || !added {
-		t.Fatalf("AddReaction = (%v, %v)", added, err)
-	}
-	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		t.Fatalf("wait for Badge materialization: %v", err)
-	}
-	if occurrences := testNotificationOccurrences(t, chattoCore, author.Id); len(occurrences) != 0 {
-		t.Fatalf("Badge occurrences = %+v, want none", occurrences)
-	}
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || !unread {
-		t.Fatalf("room unread after Badge reaction = (%v, %v), want (true, nil)", unread, err)
-	}
-	if _, err := chattoCore.NotificationPolicy().SetRoomNotificationMode(
-		ctx, author.Id, room.Id, notificationTestSignalReaction,
-		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF,
-	); err != nil {
-		t.Fatalf("disable Badge reactions: %v", err)
-	}
-	// Badge attention follows the current policy, so switching the cause Off
-	// clears the existing attention.
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || unread {
-		t.Fatalf("Badge after switching reactions Off = (%v, %v), want (false, nil)", unread, err)
-	}
-	if removed, err := chattoCore.ReactionModel().RemoveReaction(ctx, ReactionMutationInput{
-		ActorID: reactor.Id, RoomID: room.Id, MessageEventID: posted.Id, Emoji: "thumbsup",
-	}); err != nil || !removed {
-		t.Fatalf("RemoveReaction = (%v, %v)", removed, err)
-	}
-	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		t.Fatalf("wait for Badge reaction removal: %v", err)
-	}
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || unread {
-		t.Fatalf("room unread after reaction removal = (%v, %v), want (false, nil)", unread, err)
-	}
-	if _, err := chattoCore.NotificationPolicy().SetRoomNotificationMode(
-		ctx, author.Id, room.Id, notificationTestSignalReaction,
-		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE,
-	); err != nil {
-		t.Fatalf("restore Badge policy: %v", err)
-	}
-	if added, err := chattoCore.ReactionModel().AddReaction(ctx, ReactionMutationInput{
-		ActorID: reactor.Id, RoomID: room.Id, MessageEventID: posted.Id, Emoji: "thumbsup",
-	}); err != nil || !added {
-		t.Fatalf("AddReaction again = (%v, %v)", added, err)
-	}
-	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		t.Fatalf("wait for replacement Badge reaction: %v", err)
-	}
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || !unread {
-		t.Fatalf("room unread after replacement Badge = (%v, %v), want (true, nil)", unread, err)
-	}
-	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, author.Id, room.Id, posted.Id); err != nil {
-		t.Fatalf("mark Badge reaction read: %v", err)
-	}
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || unread {
-		t.Fatalf("room unread after read boundary = (%v, %v), want (false, nil)", unread, err)
-	}
-	if removed, err := chattoCore.ReactionModel().RemoveReaction(ctx, ReactionMutationInput{
-		ActorID: reactor.Id, RoomID: room.Id, MessageEventID: posted.Id, Emoji: "thumbsup",
-	}); err != nil || !removed {
-		t.Fatalf("RemoveReaction after read = (%v, %v)", removed, err)
-	}
-	if added, err := chattoCore.ReactionModel().AddReaction(ctx, ReactionMutationInput{
-		ActorID: reactor.Id, RoomID: room.Id, MessageEventID: posted.Id, Emoji: "thumbsup",
-	}); err != nil || !added {
-		t.Fatalf("AddReaction after read = (%v, %v)", added, err)
-	}
-	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		t.Fatalf("wait for Badge after read: %v", err)
-	}
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || !unread {
-		t.Fatalf("later Badge after read boundary = (%v, %v), want (true, nil)", unread, err)
-	}
-	if err := chattoCore.LeaveRoom(ctx, author.Id, KindChannel, author.Id, room.Id); err != nil {
-		t.Fatalf("leave Badge room: %v", err)
-	}
-	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
-		t.Fatalf("wait for Badge visibility loss: %v", err)
-	}
-	if _, err := chattoCore.JoinRoom(ctx, author.Id, KindChannel, author.Id, room.Id); err != nil {
-		t.Fatalf("rejoin Badge room: %v", err)
-	}
-	if unread, err := chattoCore.HasUnread(ctx, KindChannel, author.Id, room.Id); err != nil || unread {
-		t.Fatalf("old Badge after visibility regain = (%v, %v), want (false, nil)", unread, err)
-	}
+	author, room, users := badgeTestRoom(t, c, "reaction-notification", 1)
+	_, err := c.NotificationPolicy().SetRoomNotificationMode(ctx, author.Id, room.Id, notificationTestSignalReaction, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE)
+	require.Error(t, err)
+	posted, err := c.PostMessage(ctx, KindChannel, room.Id, author.Id, "react here", nil, "", "", nil, false)
+	require.NoError(t, err)
+	input := ReactionMutationInput{ActorID: users[0].Id, RoomID: room.Id, MessageEventID: posted.Id, Emoji: "star"}
+	_, err = c.ReactionModel().AddReaction(ctx, input)
+	require.NoError(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Len(t, testNotificationOccurrences(t, c, author.Id), 1)
+	unread, err := c.HasUnread(ctx, KindChannel, author.Id, room.Id)
+	require.NoError(t, err)
+	require.False(t, unread)
+	_, err = c.ReactionModel().RemoveReaction(ctx, input)
+	require.NoError(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Empty(t, testNotificationOccurrences(t, c, author.Id))
 }
 
 // badgeTestRoom creates a channel with an author and the given number of other
@@ -352,7 +253,7 @@ func TestExpiredBadgeSourceGivesNoAttention(t *testing.T) {
 }
 
 func TestBadgeThreadReplyRollsUpAndClearsAtThreadBoundary(t *testing.T) {
-	chattoCore, _ := setupTestCore(t)
+	chattoCore, nc := setupTestCore(t)
 	ctx := testContext(t)
 	rootAuthor, err := chattoCore.CreateUser(ctx, SystemActorID, "badge-thread-root", "Badge Thread Root", "password")
 	if err != nil {
@@ -375,7 +276,7 @@ func TestBadgeThreadReplyRollsUpAndClearsAtThreadBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, root.Id); err != nil {
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, root.Id, false); err != nil {
 		t.Fatalf("mark root read: %v", err)
 	}
 	if _, err := chattoCore.NotificationPolicy().SetRoomNotificationMode(
@@ -405,6 +306,33 @@ func TestBadgeThreadReplyRollsUpAndClearsAtThreadBoundary(t *testing.T) {
 	}
 	if unread, err := chattoCore.HasUnread(ctx, KindChannel, rootAuthor.Id, room.Id); err != nil || unread {
 		t.Fatalf("parent room unread after thread read = (%v, %v), want (false, nil)", unread, err)
+	}
+	if _, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, replyAuthor.Id, "new reply", nil, root.Id, "", nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// A later unread reply must not cause another hint for the old anchor.
+	hints, err := nc.SubscribeSync(subjects.LiveSyncUserEvent(rootAuthor.Id, "notification_unread"))
+	require.NoError(t, err)
+	defer hints.Unsubscribe()
+	require.NoError(t, nc.Flush())
+	_, err = chattoCore.ReadState().MarkThreadAsRead(ctx, rootAuthor.Id, room.Id, root.Id, reply.Id)
+	require.NoError(t, err)
+	_, err = hints.NextMsg(200 * time.Millisecond)
+	require.ErrorIs(t, err, nats.ErrTimeout)
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, "", false); err != nil {
+		t.Fatal(err)
+	}
+	if unread, err := chattoCore.HasUnread(ctx, KindChannel, rootAuthor.Id, room.Id); err != nil || !unread {
+		t.Fatalf("ordinary room read should retain thread badge: %v, %v", unread, err)
+	}
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, "", true); err != nil {
+		t.Fatal(err)
+	}
+	if unread, err := chattoCore.HasUnread(ctx, KindChannel, rootAuthor.Id, room.Id); err != nil || unread {
+		t.Fatalf("explicit room read should clear thread badge: %v, %v", unread, err)
 	}
 }
 

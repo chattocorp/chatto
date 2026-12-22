@@ -24,7 +24,6 @@ const (
 	badgeCauseHereMention
 	badgeCauseAllMention
 	badgeCauseReply
-	badgeCauseReaction
 	badgeCauseCount
 )
 
@@ -40,7 +39,6 @@ var badgeCauseSignals = [badgeCauseCount]*notificationv1.NotificationSignal{
 	badgeCauseHereMention:    {Kind: &notificationv1.NotificationSignal_HereMentionReceived{HereMentionReceived: &notificationv1.HereMentionReceived{}}},
 	badgeCauseAllMention:     {Kind: &notificationv1.NotificationSignal_AllMentionReceived{AllMentionReceived: &notificationv1.AllMentionReceived{}}},
 	badgeCauseReply:          {Kind: &notificationv1.NotificationSignal_ReplyReceived{ReplyReceived: &notificationv1.ReplyReceived{}}},
-	badgeCauseReaction:       {Kind: &notificationv1.NotificationSignal_ReactionReceived{ReactionReceived: &notificationv1.ReactionReceived{}}},
 }
 
 // badgeSourceKind identifies the cause of one targeted Badge source. Root
@@ -54,7 +52,7 @@ const (
 	badgeSourceHereMention
 	badgeSourceAllMention
 	badgeSourceReply
-	badgeSourceReaction
+	legacyBadgeSourceReaction // Reserved for snapshots that indexed reactions.
 	// badgeSourceFirstThreadReply is the first reply in a thread, addressed to
 	// the thread root's author. Posting that reply auto-follows the author
 	// only after the reply, so the follow range misses it; this source covers
@@ -74,8 +72,6 @@ func (kind badgeSourceKind) cause() (badgeCause, bool) {
 		return badgeCauseAllMention, true
 	case badgeSourceReply:
 		return badgeCauseReply, true
-	case badgeSourceReaction:
-		return badgeCauseReaction, true
 	case badgeSourceFirstThreadReply:
 		return badgeCauseFollowedThread, true
 	default:
@@ -111,12 +107,12 @@ type badgeMessage struct {
 	// actor posted the message; a user's own activity never gives them Badge
 	// attention.
 	actor badgeHandle
-	// author receives replies to, and reactions on, this message.
+	// author receives replies to this message.
 	author    badgeHandle
 	retracted bool
 	// source is false for echoes, historical imports, and posts without a
 	// creation time, which are never Badge sources. They stay indexed as
-	// reply parents and reaction targets.
+	// reply parents.
 	source bool
 }
 
@@ -125,14 +121,8 @@ type badgeMessage struct {
 type badgeTargetedSource struct {
 	seq       uint64
 	createdAt int64
-	// message is the eventIDs handle of the source message, or of the reaction
-	// target for a reaction.
-	message eventHandle
-	// reactor and emoji identify a reaction so its removal drops this source.
-	// They are ids handles.
-	reactor badgeHandle
-	emoji   badgeHandle
-	kind    badgeSourceKind
+	message   eventHandle
+	kind      badgeSourceKind
 }
 
 // badgeRoomSources holds one room's Badge sources. Every list is in stream
@@ -157,12 +147,6 @@ const badgeSweepInterval = 512
 type badgeMembershipKey struct {
 	user badgeHandle
 	room badgeHandle
-}
-
-type badgeReactionKey struct {
-	message eventHandle
-	reactor badgeHandle
-	emoji   badgeHandle
 }
 
 // badgeThreadKey identifies a thread by its ids room handle and eventIDs root
@@ -193,12 +177,9 @@ type notificationBadgeSources struct {
 	sharedEventIDs bool
 	// messages holds the record of each indexed message post, indexed by
 	// eventIDs handle. Records are pointer-free and stay indexed after their
-	// sources expire, because later replies and reactions address them.
+	// sources expire, because later replies address them.
 	messages handleSlice[badgeMessage]
 	rooms    map[badgeHandle]*badgeRoomSources
-	// reactions holds the current indexed reactions. The reaction projection
-	// keeps the first of repeated adds; so does the index.
-	reactions map[badgeReactionKey]struct{}
 	// memberSince holds the sequence of each current explicit membership's
 	// first join. Sources at or before it predate the membership.
 	memberSince map[badgeMembershipKey]uint64
@@ -232,7 +213,7 @@ func newNotificationBadgeSources(eventIDs *eventIDTable) *notificationBadgeSourc
 		eventIDs:       eventIDs,
 		sharedEventIDs: shared,
 		rooms:          make(map[badgeHandle]*badgeRoomSources),
-		reactions:      make(map[badgeReactionKey]struct{}),
+
 		memberSince:    make(map[badgeMembershipKey]uint64),
 		accountSince:   make(map[badgeHandle]uint64),
 		universalSince: make(map[badgeHandle]uint64),
@@ -288,9 +269,6 @@ func (b *notificationBadgeSources) noteSource(sources *badgeRoomSources, created
 		for scope, targeted := range scopes {
 			drop := 0
 			for drop < len(targeted) && targeted[drop].createdAt <= cutoff {
-				if expired := targeted[drop]; expired.kind == badgeSourceReaction {
-					delete(b.reactions, badgeReactionKey{message: expired.message, reactor: expired.reactor, emoji: expired.emoji})
-				}
 				drop++
 			}
 			if drop == len(targeted) {
@@ -323,7 +301,7 @@ func (b *notificationBadgeSources) appendMessage(list []eventHandle, message eve
 }
 
 // addTargeted appends a targeted source and drops expired sources from the
-// front of the list, forgetting the reactions among them.
+// front of the list.
 func (b *notificationBadgeSources) addTargeted(sources *badgeRoomSources, user badgeHandle, scope eventHandle, source badgeTargetedSource) {
 	scopes := sources.targeted[user]
 	if scopes == nil {
@@ -334,9 +312,6 @@ func (b *notificationBadgeSources) addTargeted(sources *badgeRoomSources, user b
 	cutoff := expiredBefore(source.createdAt)
 	drop := 0
 	for drop < len(list) && list[drop].createdAt <= cutoff {
-		if expired := list[drop]; expired.kind == badgeSourceReaction {
-			delete(b.reactions, badgeReactionKey{message: expired.message, reactor: expired.reactor, emoji: expired.emoji})
-		}
 		drop++
 	}
 	scopes[scope] = append(list[drop:], source)
@@ -360,10 +335,6 @@ func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64) {
 				b.messages.set(message, record)
 			}
 		}
-	case *evtv1.Event_ReactionAdded:
-		b.applyReactionAdded(event, payload.ReactionAdded, seq)
-	case *evtv1.Event_ReactionRemoved:
-		b.applyReactionRemoved(event.GetActorId(), payload.ReactionRemoved)
 	case *evtv1.Event_UserJoinedRoom:
 		if event.GetActorId() != "" && payload.UserJoinedRoom.GetRoomId() != "" {
 			key := badgeMembershipKey{user: b.ids.Intern(event.GetActorId()), room: b.ids.Intern(payload.UserJoinedRoom.GetRoomId())}
@@ -371,8 +342,10 @@ func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64) {
 				b.memberSince[key] = seq
 			}
 		}
-	case *evtv1.Event_UserLeftRoom:
-		b.endMembership(event.GetActorId(), payload.UserLeftRoom.GetRoomId())
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
+		if left, ok := RoomDepartureOf(event); ok {
+			b.endMembership(left.UserID, left.RoomID)
+		}
 	case *evtv1.Event_RoomMemberBanned:
 		b.endMembership(payload.RoomMemberBanned.GetUserId(), payload.RoomMemberBanned.GetRoomId())
 	case *evtv1.Event_RoomUniversalChanged:
@@ -523,11 +496,6 @@ func (b *notificationBadgeSources) deleteRoom(room badgeHandle) {
 			b.messages[i] = badgeMessage{}
 		}
 	}
-	for key := range b.reactions {
-		if _, exists := b.message(key.message); !exists {
-			delete(b.reactions, key)
-		}
-	}
 	for key := range b.memberSince {
 		if key.room == room {
 			delete(b.memberSince, key)
@@ -545,13 +513,6 @@ func (b *notificationBadgeSources) deleteRoom(room badgeHandle) {
 func (b *notificationBadgeSources) deleteUser(user badgeHandle) {
 	delete(b.accountSince, user)
 	for _, sources := range b.rooms {
-		for _, targeted := range sources.targeted[user] {
-			for _, source := range targeted {
-				if source.kind == badgeSourceReaction {
-					delete(b.reactions, badgeReactionKey{message: source.message, reactor: source.reactor, emoji: source.emoji})
-				}
-			}
-		}
 		delete(sources.targeted, user)
 	}
 	for key := range b.memberSince {
@@ -613,58 +574,6 @@ func (b *notificationBadgeSources) applyMessagePosted(event *evtv1.Event, posted
 			}
 		}
 	}
-}
-
-func (b *notificationBadgeSources) applyReactionAdded(event *evtv1.Event, reaction *evtv1.ReactionAddedEvent, seq uint64) {
-	if reaction.GetHistoricalImport() {
-		return
-	}
-	target, ok := b.eventIDs.Lookup(reaction.GetMessageEventId())
-	createdAt := eventCreatedNanos(event)
-	if !ok || reaction.GetEmoji() == "" || event.GetActorId() == "" || createdAt == 0 {
-		return
-	}
-	record, exists := b.message(target)
-	if !exists || record.author == 0 {
-		return
-	}
-	reactor := b.ids.Intern(event.GetActorId())
-	if reactor == record.author {
-		return
-	}
-	key := badgeReactionKey{message: target, reactor: reactor, emoji: b.ids.Intern(reaction.GetEmoji())}
-	if _, exists := b.reactions[key]; exists {
-		return
-	}
-	b.reactions[key] = struct{}{}
-	sources := b.room(record.room)
-	b.noteSource(sources, createdAt)
-	b.addTargeted(sources, record.author, record.thread, badgeTargetedSource{
-		seq: seq, createdAt: createdAt, message: target, reactor: reactor, emoji: key.emoji, kind: badgeSourceReaction,
-	})
-}
-
-func (b *notificationBadgeSources) applyReactionRemoved(reactorID string, reaction *evtv1.ReactionRemovedEvent) {
-	target, targetKnown := b.eventIDs.Lookup(reaction.GetMessageEventId())
-	reactor, reactorKnown := b.ids.Lookup(reactorID)
-	emoji, emojiKnown := b.ids.Lookup(reaction.GetEmoji())
-	if !targetKnown || !reactorKnown || !emojiKnown {
-		return
-	}
-	key := badgeReactionKey{message: target, reactor: reactor, emoji: emoji}
-	if _, exists := b.reactions[key]; !exists {
-		return
-	}
-	delete(b.reactions, key)
-	record, _ := b.message(target)
-	sources := b.rooms[record.room]
-	if sources == nil || sources.targeted[record.author] == nil {
-		return
-	}
-	scopes := sources.targeted[record.author]
-	scopes[record.thread] = slices.DeleteFunc(scopes[record.thread], func(source badgeTargetedSource) bool {
-		return source.kind == badgeSourceReaction && source.message == target && source.reactor == reactor && source.emoji == emoji
-	})
 }
 
 // badgeQuery asks whether a user has Badge attention in one room or thread.
@@ -777,14 +686,14 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 
 	// Root activity: every root message by another member.
 	rootCause := badgeCauseRoomMessage
-	if kind == KindDM {
+	if s.rootMessagesAreDirect(q.roomID) {
 		rootCause = badgeCauseDirectMessage
 	}
 	if includes(0) && broad && badge(rootCause) && newestMessage(sources.roots, floor(0, 0)) {
 		return true
 	}
 
-	// Sources addressed to this user: mentions, replies, reactions, and the
+	// Sources addressed to this user: mentions, replies, and the
 	// first reply in a thread that the user started.
 	for thread, targeted := range sources.targeted[user] {
 		if !includes(thread) || len(targeted) == 0 {
@@ -793,14 +702,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 		if newest := targeted[len(targeted)-1]; newest.seq <= lower || newest.createdAt <= expired {
 			continue
 		}
-		boundary, hasBoundary := readBoundary(thread)
-		// A reaction is covered when its target and the reaction are within
-		// the read boundary. A reaction at or below the boundary's target
-		// sequence meets both conditions, so every kind can stop there.
-		stop := lower
-		if hasBoundary {
-			stop = max(stop, boundary.targetSequence)
-		}
+		stop := floor(thread, 0)
 		for _, source := range slices.Backward(targeted) {
 			if source.seq <= stop || source.createdAt <= expired {
 				break
@@ -819,9 +721,6 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 				continue
 			}
 			if cause, ok := source.kind.cause(); !ok || !badge(cause) {
-				continue
-			}
-			if source.kind == badgeSourceReaction && hasBoundary && message.seq <= boundary.targetSequence && source.seq <= boundary.observedSequence {
 				continue
 			}
 			return true
@@ -876,8 +775,7 @@ func (s *notificationDecisionSnapshot) badgeMembershipStart(user, room badgeHand
 // badgeAudience returns the users whose Badge attention a message could have
 // given, with the message's scope and handle: room members for a root
 // message; for a thread reply, the thread's followers and root author; and the
-// users addressed by a current targeted source of the message, including the
-// author for reactions on it. A targeted source that is older than
+// users addressed by a current targeted source of the message. A targeted source older than
 // notificationTTL at the snapshot time does not count: it cannot give
 // attention, and a snapshot restore drops it. Only users who can currently see
 // the room are returned, so the result never names a room to a user outside
@@ -962,7 +860,6 @@ func (b *notificationBadgeSources) estimatedBytes() int64 {
 		bytes += b.eventIDs.EstimatedBytes()
 	}
 	bytes += int64(cap(b.messages)) * int64(unsafe.Sizeof(badgeMessage{}))
-	bytes += int64(len(b.reactions)) * entry(unsafe.Sizeof(badgeReactionKey{}), 0)
 	bytes += int64(len(b.memberSince)) * entry(unsafe.Sizeof(badgeMembershipKey{}), sequence)
 	bytes += int64(len(b.accountSince)+len(b.universalSince)) * entry(handle, sequence)
 	for _, sources := range b.rooms {
@@ -1021,7 +918,6 @@ func (b *notificationBadgeSources) snapshot() *projectionv1.NotificationBadgeSou
 					snapshot.Targets = append(snapshot.Targets, &projectionv1.NotificationBadgeTargetSnapshot{
 						UserId: b.ids.Resolve(user), RoomId: b.ids.Resolve(room), MessageEventId: b.eventIDs.Resolve(source.message),
 						Kind: uint32(source.kind), Sequence: source.seq, CreatedAtUnixNanos: source.createdAt,
-						ReactorId: b.ids.Resolve(source.reactor), Emoji: b.ids.Resolve(source.emoji),
 					})
 				}
 			}
@@ -1115,6 +1011,10 @@ func restoreNotificationBadgeSources(snapshot *projectionv1.NotificationBadgeSou
 	}
 	for _, row := range snapshot.GetTargets() {
 		kind := badgeSourceKind(row.GetKind())
+		// Old snapshots can contain reaction rows. Keep the later source kinds stable.
+		if kind == legacyBadgeSourceReaction {
+			continue
+		}
 		message, known := b.eventIDs.Lookup(row.GetMessageEventId())
 		record, exists := b.message(message)
 		if _, valid := kind.cause(); !valid || row.GetUserId() == "" || row.GetRoomId() == "" || !known || !exists {
@@ -1122,10 +1022,7 @@ func restoreNotificationBadgeSources(snapshot *projectionv1.NotificationBadgeSou
 		}
 		source := badgeTargetedSource{
 			seq: row.GetSequence(), createdAt: row.GetCreatedAtUnixNanos(), message: message,
-			reactor: b.ids.Intern(row.GetReactorId()), emoji: b.ids.Intern(row.GetEmoji()), kind: kind,
-		}
-		if kind == badgeSourceReaction {
-			b.reactions[badgeReactionKey{message: message, reactor: source.reactor, emoji: source.emoji}] = struct{}{}
+			kind: kind,
 		}
 		b.addTargeted(b.room(b.ids.Intern(row.GetRoomId())), b.ids.Intern(row.GetUserId()), record.thread, source)
 	}

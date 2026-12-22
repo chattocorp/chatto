@@ -45,12 +45,32 @@ func (m *RoomModel) GetRoomLastMessageAt(ctx context.Context, kind RoomKind, roo
 // state. The caller must verify membership and broad or interaction read
 // permission. Narrow reads acquire the thread lock before the timeline lock,
 // matching latestPostAt, and filter to the account's related threads.
-func (m *RoomModel) lastReadablePostedMessageTimes(userID, roomID string, broad bool) (time.Time, time.Time) {
+func (m *RoomModel) lastReadablePostedMessageTimes(userID string, room *readmodel.Room, broad bool) (time.Time, time.Time) {
+	roomID := room.Id
+	var cutoff uint64
+	if isConversation(room) {
+		// A missing membership also has a zero cutoff. Never interpret it as full history.
+		var member bool
+		cutoff, member = m.directory.Projection().Membership.historyAccess(roomID, userID)
+		if !member {
+			return time.Time{}, time.Time{}
+		}
+	}
 	timeline := m.timeline.Projection()
 	if broad {
-		return timeline.LastPostedMessageTimes(roomID, nil)
+		return timeline.LastPostedMessageTimes(roomID, cutoff, nil)
 	}
-	return m.threads.Projection().lastInteractionPostedMessageTimes(timeline, userID, roomID)
+	return m.threads.Projection().lastInteractionPostedMessageTimes(timeline, userID, roomID, cutoff)
+}
+
+// applyRoomLayout sets the current group on a detached catalog entry. A
+// conversation always uses participant names, even if a stored event has
+// a name. Keep the original value in the catalog for grouped rooms.
+func (m *RoomModel) applyRoomLayout(room *readmodel.Room) {
+	room.GroupId = m.roomGroupForRoom(room.Id)
+	if isConversation(room) {
+		room.Name = ""
+	}
 }
 
 // GetRoom returns a detached room with its current group. A missing room or kind mismatch returns ErrNotFound.
@@ -59,9 +79,7 @@ func (m *RoomModel) GetRoom(ctx context.Context, kind RoomKind, roomID string) (
 	if !ok || room.Kind != ProtoKindForRoomKind(kind) {
 		return nil, fmt.Errorf("room %s: %w", roomID, ErrNotFound)
 	}
-	if gid := m.roomGroupForRoom(roomID); gid != "" {
-		room.GroupId = gid
-	}
+	m.applyRoomLayout(room)
 	return room, nil
 }
 
@@ -71,9 +89,7 @@ func (m *RoomModel) FindRoomByID(ctx context.Context, roomID string) (*readmodel
 	if !ok {
 		return nil, ErrNotFound
 	}
-	if gid := m.roomGroupForRoom(roomID); gid != "" {
-		room.GroupId = gid
-	}
+	m.applyRoomLayout(room)
 	return room, nil
 }
 
@@ -90,9 +106,7 @@ func (m *RoomModel) FindRoomKind(ctx context.Context, roomID string) (RoomKind, 
 func (m *RoomModel) ListRooms(ctx context.Context, kind RoomKind) ([]*readmodel.Room, error) {
 	rooms := m.roomsByKind(ProtoKindForRoomKind(kind))
 	for _, r := range rooms {
-		if gid := m.roomGroupForRoom(r.Id); gid != "" {
-			r.GroupId = gid
-		}
+		m.applyRoomLayout(r)
 	}
 	return rooms, nil
 }

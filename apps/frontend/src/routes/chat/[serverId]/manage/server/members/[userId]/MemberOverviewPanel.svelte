@@ -81,7 +81,7 @@
 
       <div class="min-w-0 flex-1">
         <div class="flex flex-col gap-1">
-          <h3 class="min-w-0 text-2xl font-semibold">
+          <h3 class="min-w-0 title-page">
             <AccountName name={member.displayName} identity={member} />
           </h3>
           <div class="truncate text-muted">@{getLiveLogin(member.id, member.login)}</div>

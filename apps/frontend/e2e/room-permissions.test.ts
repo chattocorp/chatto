@@ -329,9 +329,7 @@ test.describe('Room-Level Permission Overrides', () => {
 
         await memberPage.goto(routes.room(roomId));
         await expect(memberPage.getByText('No conversations you can read yet.')).toBeVisible();
-        await expect(
-          memberPage.getByText('This is the beginning of this conversation.')
-        ).toHaveCount(0);
+        await expect(memberPage.getByText('This is the beginning of this room.')).toHaveCount(0);
 
         const mentionSuffix = `interaction access ${Date.now()}`;
         const mentionBody = `@${member.login} ${mentionSuffix}`;
@@ -733,7 +731,9 @@ test.describe('Permission-only Resolution', () => {
       await loginUser(page, member.login, member.password);
       await page.goto(routes.chat);
 
-      const roomLink = page.locator(`a[href="${routes.room(roomId)}"]`).first();
+      const roomLink = page
+        .getByTestId('server-sidebar')
+        .locator(`a[href="${routes.room(roomId)}"]`);
       await expect(roomLink).toHaveCount(0);
       await page.getByTestId('room-group-more').click();
       await expect(roomLink).toBeVisible();
@@ -1029,7 +1029,7 @@ test.describe('Permission-only Resolution', () => {
   // room.list (Discoverability) vs room.join (Joinability)
   // ==========================================================================
   //
-  // A room can be listable (visible in the Overview / room directory) but
+  // A room can be listable (visible in the room directory) but
   // not directly joinable — the state a future request-to-join flow keys
   // off. The directory must surface the room and render the "Restricted"
   // indicator instead of a Join button.
@@ -1051,11 +1051,7 @@ test.describe('Permission-only Resolution', () => {
       const member = await createSecondTestUser(page);
       await logoutUser(page);
       await loginUser(page, member.login, member.password);
-      // Navigate to the Overview / room directory. /chat/- IS the
-      // Overview, so a goto is enough — clicking the sidebar nav's
-      // "Overview" link is redundant AND collides with the empty-state's
-      // "Overview" link rendered when the viewer has no joined rooms.
-      await page.goto(routes.chat);
+      await page.goto(routes.serverRooms);
 
       // The restricted room is listed.
       const row = page.locator('li', { hasText: /restricted-/ }).first();
@@ -1067,6 +1063,9 @@ test.describe('Permission-only Resolution', () => {
       // substring).
       await expect(row.getByText('Restricted', { exact: true })).toBeVisible();
       await expect(row.getByRole('button', { name: 'Join' })).toHaveCount(0);
+      await row.getByRole('link', { name: /restricted-/ }).press('Enter');
+      await expect(page).toHaveURL(routes.room(roomId));
+      await expect(page.getByText('You do not have permission to join this room.')).toBeVisible();
     });
 
     test('restricted room direct links render inline access denial instead of a modal', async ({

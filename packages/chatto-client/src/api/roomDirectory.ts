@@ -8,19 +8,17 @@ import type {
   RoomViewerState,
   RoomWithViewerState
 } from '@chatto/api-types/api/v1/room_directory_pb';
-import { RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
+import { RoomArchiveFilter, RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
-import type { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+import type { Room, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
-/** Pending invitation metadata does not grant room-content access. */
+/** A pending invitation omits the sender's history choice and grants no room-content access. */
 export type ViewerRoomInvitation = {
   id: string;
   senderId: string;
   expiresAt: Date;
   viewerCanAccept: boolean;
-  /** Whether earlier private-room conversations are included. Absent on older servers. */
-  includeHistory?: boolean;
 };
 
 export type DirectoryRoomSummary = {
@@ -30,6 +28,8 @@ export type DirectoryRoomSummary = {
   canInvite?: boolean;
   /** Whether the viewer has durable authority to share the complete private-room history. */
   canShareHistory?: boolean;
+  /** Owning group, including for archived channels outside the active layout. */
+  groupId?: string;
   id: string;
   name: string;
   description: string | null;
@@ -38,8 +38,14 @@ export type DirectoryRoomSummary = {
   kind: RoomKind;
   archived: boolean;
   isUniversal: boolean;
+  /** Active members. Absent for Universal rooms, viewers without access, and older servers. */
+  memberCount?: number;
+  /** Member-only label data. All DM participants or up to ten active members of an unnamed private room. */
+  memberUserIds?: readonly string[];
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /** True for a private channel room without a room group (ADR-134). */
+  isConversation: boolean;
   slowModeSeconds: number;
   /** Undefined for the legacy shared cooldown; zero disables thread cooldowns. */
   threadSlowModeSeconds?: number;
@@ -51,9 +57,9 @@ export type DirectoryRoomSummary = {
   slowModeNextPostAt: string | null;
   isMember: boolean;
   hasUnread: boolean;
-  /** Latest ordinary DM post, including replies; null when unavailable. */
+  /** Latest readable DM or conversation post, including replies. Null when unavailable. */
   lastMessageAt?: string | null;
-  /** Latest ordinary DM root post; null when unavailable. */
+  /** Latest readable DM or conversation root post. Null when unavailable. */
   lastRootMessageAt?: string | null;
   canReadMessages: boolean | null;
   canJoinRoom: boolean;
@@ -104,7 +110,7 @@ export type DirectoryRoomGroup = {
   items: DirectoryRoomGroupItem[];
 };
 
-export { RoomDirectoryScope };
+export { RoomArchiveFilter, RoomDirectoryScope };
 export { RoomKind };
 
 const RoomPermission = {
@@ -129,10 +135,13 @@ export function createRoomDirectoryAPI(config: ConnectAPIConfig) {
   return {
     async listRooms(
       scope: RoomDirectoryScope,
-      options: { signal?: AbortSignal } = {}
+      options: { archiveFilter?: RoomArchiveFilter; signal?: AbortSignal } = {}
     ): Promise<DirectoryRoomSummary[]> {
       const rooms = await listAllDirectoryRooms((page) =>
-        directory.listRooms({ scope, page }, { signal: options.signal })
+        directory.listRooms(
+          { scope, page, archiveFilter: options.archiveFilter },
+          { signal: options.signal }
+        )
       );
       return rooms.flatMap((entry) => mapDirectoryRoom(entry) ?? []);
     },
@@ -211,6 +220,22 @@ export function mapDirectoryRoomDetails(
   };
 }
 
+/** Conversations are private channels without a group. DMs also have no group. */
+export function isConversationRoom(room: Room): boolean {
+  return room.kind === RoomKind.CHANNEL && room.private && !room.groupId;
+}
+
+/** Only members with broad access can advance sidebar activity from a post
+ * alone. For related threads the server resolves the latest readable times. */
+export function roomActivityAccess(entry: RoomWithViewerState): 'broad' | 'interactions' | null {
+  const { room, viewerState } = entry;
+  if (!viewerState?.isMember || !room || (room.kind !== RoomKind.DM && !isConversationRoom(room))) {
+    return null;
+  }
+  if (hasRoomPermission(viewerState, RoomPermission.ReadMessages)) return 'broad';
+  return hasRoomPermission(viewerState, RoomPermission.ReadInteractions) ? 'interactions' : null;
+}
+
 export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSummary | null {
   if (!entry.room) return null;
   return {
@@ -219,8 +244,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
           id: entry.viewerState.invitation.id,
           senderId: entry.viewerState.invitation.senderId,
           expiresAt: entry.viewerState.invitation.expiresAt.toDate(),
-          viewerCanAccept: entry.viewerState.invitation.canAccept,
-          includeHistory: entry.viewerState.invitation.includeHistory
+          viewerCanAccept: entry.viewerState.invitation.canAccept
         }
       : undefined,
     canInvite:
@@ -229,13 +253,17 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     canShareHistory: entry.viewerState?.canShareHistory ?? false,
     canManageNotice: hasRoomPermission(entry.viewerState, 'room.manage-notice'),
     id: entry.room.id,
+    groupId: entry.room.groupId || undefined,
     name: entry.room.name,
     description: entry.room.description || null,
     createdAt: entry.room.createdAt?.toDate().toISOString() ?? null,
     kind: entry.room.kind,
     archived: entry.room.archived,
     isUniversal: entry.room.universal,
+    memberCount: entry.memberCount,
+    memberUserIds: entry.memberUserIds?.length ? entry.memberUserIds.slice() : undefined,
     isPrivate: entry.room.private,
+    isConversation: isConversationRoom(entry.room),
     slowModeSeconds: entry.room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: entry.room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(entry.room.kind, entry.room.threadingMode),

@@ -45,6 +45,9 @@ const (
 	// RoomInvitationServiceListRoomInvitationsProcedure is the fully-qualified name of the
 	// RoomInvitationService's ListRoomInvitations RPC.
 	RoomInvitationServiceListRoomInvitationsProcedure = "/chatto.api.v1.RoomInvitationService/ListRoomInvitations"
+	// RoomInvitationServiceListPendingInviteesProcedure is the fully-qualified name of the
+	// RoomInvitationService's ListPendingInvitees RPC.
+	RoomInvitationServiceListPendingInviteesProcedure = "/chatto.api.v1.RoomInvitationService/ListPendingInvitees"
 	// RoomInvitationServiceAcceptRoomInvitationProcedure is the fully-qualified name of the
 	// RoomInvitationService's AcceptRoomInvitation RPC.
 	RoomInvitationServiceAcceptRoomInvitationProcedure = "/chatto.api.v1.RoomInvitationService/AcceptRoomInvitation"
@@ -55,6 +58,7 @@ const (
 
 // RoomInvitationServiceClient is a client for the chatto.api.v1.RoomInvitationService service.
 type RoomInvitationServiceClient interface {
+	// Conversations do not support invitations. Use RoomService.AddMember instead.
 	// Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 	// A pending invitation from a different sender returns INVALID_ARGUMENT.
 	CreateRoomInvitation(context.Context, *connect.Request[v1.CreateRoomInvitationRequest]) (*connect.Response[v1.CreateRoomInvitationResponse], error)
@@ -64,6 +68,14 @@ type RoomInvitationServiceClient interface {
 	BatchGetRoomInvitations(context.Context, *connect.Request[v1.BatchGetRoomInvitationsRequest]) (*connect.Response[v1.BatchGetRoomInvitationsResponse], error)
 	// Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
 	ListRoomInvitations(context.Context, *connect.Request[v1.ListRoomInvitationsRequest]) (*connect.Response[v1.ListRoomInvitationsResponse], error)
+	// Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+	// Requires membership in an active, non-universal room in a group. Omits
+	// deleted accounts and current members, regardless of acceptance eligibility.
+	// While displaying the list, refresh on invitation and membership events.
+	// Remove rows at expires_at locally. Expiry sends no event. Check again on
+	// wake and stop timers when closing the list. Clear it on loss of access.
+	// Servers advertise this optional method as pendingInvitees.
+	ListPendingInvitees(context.Context, *connect.Request[v1.ListPendingInviteesRequest]) (*connect.Response[v1.ListPendingInviteesResponse], error)
 	// Recipient-only. Rechecks sender authority and bypasses only room.join.
 	AcceptRoomInvitation(context.Context, *connect.Request[v1.AcceptRoomInvitationRequest]) (*connect.Response[v1.AcceptRoomInvitationResponse], error)
 	// Recipient-only. Does not change membership or notification preferences.
@@ -105,6 +117,12 @@ func NewRoomInvitationServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(roomInvitationServiceMethods.ByName("ListRoomInvitations")),
 			connect.WithClientOptions(opts...),
 		),
+		listPendingInvitees: connect.NewClient[v1.ListPendingInviteesRequest, v1.ListPendingInviteesResponse](
+			httpClient,
+			baseURL+RoomInvitationServiceListPendingInviteesProcedure,
+			connect.WithSchema(roomInvitationServiceMethods.ByName("ListPendingInvitees")),
+			connect.WithClientOptions(opts...),
+		),
 		acceptRoomInvitation: connect.NewClient[v1.AcceptRoomInvitationRequest, v1.AcceptRoomInvitationResponse](
 			httpClient,
 			baseURL+RoomInvitationServiceAcceptRoomInvitationProcedure,
@@ -126,6 +144,7 @@ type roomInvitationServiceClient struct {
 	getRoomInvitation       *connect.Client[v1.GetRoomInvitationRequest, v1.GetRoomInvitationResponse]
 	batchGetRoomInvitations *connect.Client[v1.BatchGetRoomInvitationsRequest, v1.BatchGetRoomInvitationsResponse]
 	listRoomInvitations     *connect.Client[v1.ListRoomInvitationsRequest, v1.ListRoomInvitationsResponse]
+	listPendingInvitees     *connect.Client[v1.ListPendingInviteesRequest, v1.ListPendingInviteesResponse]
 	acceptRoomInvitation    *connect.Client[v1.AcceptRoomInvitationRequest, v1.AcceptRoomInvitationResponse]
 	declineRoomInvitation   *connect.Client[v1.DeclineRoomInvitationRequest, v1.DeclineRoomInvitationResponse]
 }
@@ -150,6 +169,11 @@ func (c *roomInvitationServiceClient) ListRoomInvitations(ctx context.Context, r
 	return c.listRoomInvitations.CallUnary(ctx, req)
 }
 
+// ListPendingInvitees calls chatto.api.v1.RoomInvitationService.ListPendingInvitees.
+func (c *roomInvitationServiceClient) ListPendingInvitees(ctx context.Context, req *connect.Request[v1.ListPendingInviteesRequest]) (*connect.Response[v1.ListPendingInviteesResponse], error) {
+	return c.listPendingInvitees.CallUnary(ctx, req)
+}
+
 // AcceptRoomInvitation calls chatto.api.v1.RoomInvitationService.AcceptRoomInvitation.
 func (c *roomInvitationServiceClient) AcceptRoomInvitation(ctx context.Context, req *connect.Request[v1.AcceptRoomInvitationRequest]) (*connect.Response[v1.AcceptRoomInvitationResponse], error) {
 	return c.acceptRoomInvitation.CallUnary(ctx, req)
@@ -163,6 +187,7 @@ func (c *roomInvitationServiceClient) DeclineRoomInvitation(ctx context.Context,
 // RoomInvitationServiceHandler is an implementation of the chatto.api.v1.RoomInvitationService
 // service.
 type RoomInvitationServiceHandler interface {
+	// Conversations do not support invitations. Use RoomService.AddMember instead.
 	// Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 	// A pending invitation from a different sender returns INVALID_ARGUMENT.
 	CreateRoomInvitation(context.Context, *connect.Request[v1.CreateRoomInvitationRequest]) (*connect.Response[v1.CreateRoomInvitationResponse], error)
@@ -172,6 +197,14 @@ type RoomInvitationServiceHandler interface {
 	BatchGetRoomInvitations(context.Context, *connect.Request[v1.BatchGetRoomInvitationsRequest]) (*connect.Response[v1.BatchGetRoomInvitationsResponse], error)
 	// Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
 	ListRoomInvitations(context.Context, *connect.Request[v1.ListRoomInvitationsRequest]) (*connect.Response[v1.ListRoomInvitationsResponse], error)
+	// Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+	// Requires membership in an active, non-universal room in a group. Omits
+	// deleted accounts and current members, regardless of acceptance eligibility.
+	// While displaying the list, refresh on invitation and membership events.
+	// Remove rows at expires_at locally. Expiry sends no event. Check again on
+	// wake and stop timers when closing the list. Clear it on loss of access.
+	// Servers advertise this optional method as pendingInvitees.
+	ListPendingInvitees(context.Context, *connect.Request[v1.ListPendingInviteesRequest]) (*connect.Response[v1.ListPendingInviteesResponse], error)
 	// Recipient-only. Rechecks sender authority and bypasses only room.join.
 	AcceptRoomInvitation(context.Context, *connect.Request[v1.AcceptRoomInvitationRequest]) (*connect.Response[v1.AcceptRoomInvitationResponse], error)
 	// Recipient-only. Does not change membership or notification preferences.
@@ -209,6 +242,12 @@ func NewRoomInvitationServiceHandler(svc RoomInvitationServiceHandler, opts ...c
 		connect.WithSchema(roomInvitationServiceMethods.ByName("ListRoomInvitations")),
 		connect.WithHandlerOptions(opts...),
 	)
+	roomInvitationServiceListPendingInviteesHandler := connect.NewUnaryHandler(
+		RoomInvitationServiceListPendingInviteesProcedure,
+		svc.ListPendingInvitees,
+		connect.WithSchema(roomInvitationServiceMethods.ByName("ListPendingInvitees")),
+		connect.WithHandlerOptions(opts...),
+	)
 	roomInvitationServiceAcceptRoomInvitationHandler := connect.NewUnaryHandler(
 		RoomInvitationServiceAcceptRoomInvitationProcedure,
 		svc.AcceptRoomInvitation,
@@ -231,6 +270,8 @@ func NewRoomInvitationServiceHandler(svc RoomInvitationServiceHandler, opts ...c
 			roomInvitationServiceBatchGetRoomInvitationsHandler.ServeHTTP(w, r)
 		case RoomInvitationServiceListRoomInvitationsProcedure:
 			roomInvitationServiceListRoomInvitationsHandler.ServeHTTP(w, r)
+		case RoomInvitationServiceListPendingInviteesProcedure:
+			roomInvitationServiceListPendingInviteesHandler.ServeHTTP(w, r)
 		case RoomInvitationServiceAcceptRoomInvitationProcedure:
 			roomInvitationServiceAcceptRoomInvitationHandler.ServeHTTP(w, r)
 		case RoomInvitationServiceDeclineRoomInvitationProcedure:
@@ -258,6 +299,10 @@ func (UnimplementedRoomInvitationServiceHandler) BatchGetRoomInvitations(context
 
 func (UnimplementedRoomInvitationServiceHandler) ListRoomInvitations(context.Context, *connect.Request[v1.ListRoomInvitationsRequest]) (*connect.Response[v1.ListRoomInvitationsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.RoomInvitationService.ListRoomInvitations is not implemented"))
+}
+
+func (UnimplementedRoomInvitationServiceHandler) ListPendingInvitees(context.Context, *connect.Request[v1.ListPendingInviteesRequest]) (*connect.Response[v1.ListPendingInviteesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.RoomInvitationService.ListPendingInvitees is not implemented"))
 }
 
 func (UnimplementedRoomInvitationServiceHandler) AcceptRoomInvitation(context.Context, *connect.Request[v1.AcceptRoomInvitationRequest]) (*connect.Response[v1.AcceptRoomInvitationResponse], error) {

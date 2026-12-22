@@ -57,7 +57,7 @@ const (
 	// it directly.
 	PermRoomJoin Permission = "room.join"
 
-	// PermRoomInvite allows members to invite human accounts to a channel room.
+	// PermRoomInvite lets members invite people to grouped rooms or add them to conversations.
 	PermRoomInvite Permission = "room.invite"
 
 	// PermRoomList allows seeing a room in the directory and elsewhere

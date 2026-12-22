@@ -20,6 +20,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
 </script>
 
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import type { RoomIconInput } from '$lib/render/roomIcon';
@@ -71,6 +72,8 @@ The sections share one scroll viewport and retain their disclosure preferences.
     noticeMentions?: MarkdownMentionOptions;
     onOpenPin?: (messageEventId: string, threadRootEventId: string | null) => void;
   } = $props();
+
+  const wording = useRoomWording();
   let now = $state(new Date());
   const createdAt = $derived.by(() => {
     if (!roomCreatedAt) return null;
@@ -95,7 +98,15 @@ The sections share one scroll viewport and retain their disclosure preferences.
   >
     {#snippet content()}
       <div class="space-y-2 px-2 py-3">
-        <p class="font-semibold"><RoomName name={roomName} {isUniversal} {isPrivate} {format} /></p>
+        <p class="font-semibold">
+          <RoomName
+            name={roomName}
+            {isUniversal}
+            {isPrivate}
+            isConversation={wording.isConversation}
+            {format}
+          />
+        </p>
         {#if roomDescription.trim()}
           <div class="min-w-0 text-muted">
             <MessageContent body={roomDescription} />
@@ -140,7 +151,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
   </PaneSection>
   {#if noticeStore?.supported && (canManageNotice || noticeStore.notice?.body)}
     <PaneSection
-      label={m('room.notice.title')}
+      label={wording.notice}
       items={[]}
       persistKey={serverStorageKey(serverId, 'collapsible:room-information:notice')}
       separated

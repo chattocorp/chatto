@@ -15,7 +15,10 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-var notificationDecisionSnapshotContractID = snapshotContractID("v4", &projectionv1.NotificationDecisionProjectionSnapshot{})
+// v6: reactions no longer populate the Badge source index.
+// v7 ends notification and badge membership on standalone removals.
+// v8 honors invitation cutoffs recorded on restricted joins.
+var notificationDecisionSnapshotContractID = snapshotContractID("v8", &projectionv1.NotificationDecisionProjectionSnapshot{})
 
 // NotificationDecisionProjection keeps the compact current state needed to
 // derive notification recipients and policy while enforcing persistent
@@ -357,6 +360,21 @@ func (s *notificationDecisionSnapshot) roomKind(roomID string) (RoomKind, bool) 
 		return KindChannel, false
 	}
 	return KindOfRoom(room), true
+}
+
+// rootMessagesAreDirect reports whether root messages in the room are direct
+// messages for notification policy. This applies to DMs and to conversations:
+// private channel rooms without a room group (ADR-134). The catalog does not
+// hold the group, so the check reads the room-group layout.
+func (s *notificationDecisionSnapshot) rootMessagesAreDirect(roomID string) bool {
+	room, exists := s.rooms.Catalog.Get(roomID)
+	if !exists {
+		return false
+	}
+	if KindOfRoom(room) == KindDM {
+		return true
+	}
+	return room.Private && s.groups.Groups.GroupForRoom(roomID) == ""
 }
 
 func (s *notificationDecisionSnapshot) roomMemberIDs(roomID string) []string {

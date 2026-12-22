@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"iter"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -142,6 +143,22 @@ func (m *RoomModel) hasExplicitRoomMembership(roomID, userID string) bool {
 	return m.directory.Projection().Membership.IsMember(roomID, userID)
 }
 
+// conversationEmptiedByLeave returns the group position to guard if this
+// leave must archive the room. The caller guards membership and archive
+// state with the room aggregate position used for the leave.
+func (m *RoomModel) conversationEmptiedByLeave(roomID, userID string) (groupSeq uint64, archive bool) {
+	if !m.directory.Projection().Membership.isSoleMember(roomID, userID) {
+		return 0, false
+	}
+	room, ok := m.room(roomID)
+	if !ok || room.GetArchived() {
+		return 0, false
+	}
+	layout := m.roomGroupMoveSnapshot(roomID, "")
+	room.GroupId = layout.SourceGroupID
+	return layout.Seq, isConversation(room)
+}
+
 func (m *RoomModel) roomHistoryCutoff(roomID, userID string) uint64 {
 	return m.directory.Projection().Membership.historyCutoff(roomID, userID)
 }
@@ -152,6 +169,10 @@ func (m *RoomModel) explicitRoomIDsForUser(userID string) []string {
 
 func (m *RoomModel) explicitRoomMemberIDs(roomID string) []string {
 	return m.directory.Projection().Membership.Members(roomID)
+}
+
+func (m *RoomModel) countExplicitRoomMembers(roomID, viewerID string, count func(iter.Seq[string]) int) (int, bool) {
+	return m.directory.Projection().Membership.countMembers(roomID, viewerID, count)
 }
 
 func (m *RoomModel) roomGroup(groupID string) (*readmodel.RoomGroup, bool) {

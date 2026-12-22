@@ -79,3 +79,22 @@ test('only the unreleased rendered-email fields of queued email may be removed',
   };
   assert.equal(isReviewedStorageChange(legacySubject), false);
 });
+
+test('only the unreleased join history flag may be removed from room events', () => {
+  const removal = {
+    path: 'chatto/core/evt/v1/room_events.proto',
+    type: 'FIELD_NO_DELETE',
+    message:
+      'Previously present field "3" with name "history_from_join" on message "UserJoinedRoomEvent" was deleted.'
+  };
+  assert.equal(isReviewedStorageChange(removal), true);
+  for (const diagnostic of [
+    { ...removal, path: 'chatto/core/evt/v1/event.proto' },
+    { ...removal, type: 'FIELD_SAME_TYPE' },
+    { ...removal, message: removal.message.replace('history_from_join', 'history_cutoff_seq') },
+    { ...removal, message: removal.message.replace('UserJoinedRoomEvent', 'UserLeftRoomEvent') },
+    { ...removal, message: removal.message.replace('"3"', '"4"') }
+  ]) {
+    assert.equal(isReviewedStorageChange(diagnostic), false);
+  }
+});

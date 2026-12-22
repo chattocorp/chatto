@@ -5,6 +5,8 @@ package http_server
 import (
 	"net/http"
 	"net/url"
+	"regexp"
+	"strings"
 
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/config"
@@ -135,7 +137,7 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := validateRegistrationLogin(req.Login, s.core.LoginLengthLimit()); err != nil {
+		if err := core.ValidateLogin(req.Login, s.core.LoginLengthLimit()); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
@@ -217,26 +219,6 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"code": code, "email": req.Email})
-	})
-
-	// Test-only endpoint to create a registration completion token (bypasses
-	// email delivery and code entry). Prefer create-registration-code for
-	// end-to-end registration-flow coverage.
-	auth.POST("test/create-registration-token", func(c *gin.Context) {
-		var req struct {
-			Email string `json:"email" binding:"required,email"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		token, err := s.core.CreateRegistrationToken(c.Request.Context(), req.Email)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"token": token, "email": req.Email})
 	})
 
 	// Test-only endpoint to simulate OAuth callback.
@@ -328,19 +310,20 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 	// without depending on a live OAuth/OIDC provider.
 	auth.POST("test/external-identity-flow", func(c *gin.Context) {
 		var req struct {
-			Kind             string `json:"kind" binding:"required"`
-			ProviderID       string `json:"providerId" binding:"required"`
-			ProviderType     string `json:"providerType" binding:"required"`
-			ProviderLabel    string `json:"providerLabel"`
-			Issuer           string `json:"issuer"`
-			Subject          string `json:"subject" binding:"required"`
-			VerifiedEmail    string `json:"verifiedEmail"`
-			LoginHint        string `json:"loginHint"`
-			ProviderUsername string `json:"providerUsername"`
-			DisplayNameHint  string `json:"displayNameHint"`
-			AvatarURL        string `json:"avatarUrl"`
-			BoundUserID      string `json:"boundUserId"`
-			RedirectPath     string `json:"redirectPath"`
+			Kind                string `json:"kind" binding:"required"`
+			ProviderID          string `json:"providerId" binding:"required"`
+			ProviderType        string `json:"providerType" binding:"required"`
+			ProviderLabel       string `json:"providerLabel"`
+			Issuer              string `json:"issuer"`
+			Subject             string `json:"subject" binding:"required"`
+			VerifiedEmail       string `json:"verifiedEmail"`
+			LoginHint           string `json:"loginHint"`
+			ProviderUsername    string `json:"providerUsername"`
+			DisplayNameHint     string `json:"displayNameHint"`
+			ProviderDisplayName string `json:"providerDisplayName"`
+			AvatarURL           string `json:"avatarUrl"`
+			BoundUserID         string `json:"boundUserId"`
+			RedirectPath        string `json:"redirectPath"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -351,17 +334,18 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 		}
 
 		flow := core.PendingExternalIdentityFlow{
-			ProviderID:       req.ProviderID,
-			ProviderType:     req.ProviderType,
-			ProviderLabel:    req.ProviderLabel,
-			Issuer:           req.Issuer,
-			Subject:          req.Subject,
-			VerifiedEmail:    req.VerifiedEmail,
-			LoginHint:        req.LoginHint,
-			ProviderUsername: req.ProviderUsername,
-			DisplayNameHint:  req.DisplayNameHint,
-			AvatarURL:        req.AvatarURL,
-			RedirectPath:     req.RedirectPath,
+			ProviderID:          req.ProviderID,
+			ProviderType:        req.ProviderType,
+			ProviderLabel:       req.ProviderLabel,
+			Issuer:              req.Issuer,
+			Subject:             req.Subject,
+			VerifiedEmail:       req.VerifiedEmail,
+			LoginHint:           req.LoginHint,
+			ProviderUsername:    req.ProviderUsername,
+			DisplayNameHint:     req.DisplayNameHint,
+			ProviderDisplayName: req.ProviderDisplayName,
+			AvatarURL:           req.AvatarURL,
+			RedirectPath:        req.RedirectPath,
 		}
 
 		var (
@@ -503,4 +487,18 @@ func registerTestWebhookEndpoints(webhooks *gin.RouterGroup, s *HTTPServer) {
 		}
 		c.JSON(http.StatusOK, gin.H{"success": true})
 	})
+}
+
+var invalidLoginChars = regexp.MustCompile(`[^a-z0-9._-]`)
+
+// deriveLoginFromEmail builds a valid login from the local part of a test email.
+func deriveLoginFromEmail(email string, maxLength int) string {
+	localPart, _, _ := strings.Cut(email, "@")
+	base := invalidLoginChars.ReplaceAllString(strings.ToLower(localPart), "")
+	base = core.NormalizeProviderUsername(base)
+	base = strings.TrimRight(base[:min(len(base), maxLength)], core.LoginSeparators)
+	if len(base) < core.MinLoginLength {
+		return "user"[:min(len("user"), maxLength)]
+	}
+	return base
 }

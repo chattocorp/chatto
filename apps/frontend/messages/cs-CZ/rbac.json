@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Členství v místnosti neuděluje oprávnění ke zprávám.",
-        "join": "Přidat účet do #{room}",
-        "leave": "Odebrat účet z #{room}",
+        "join": "Přidat účet do {room}",
+        "leave": "Odebrat účet z {room}",
         "unavailable": "Toto členství nemůžeš změnit.",
         "universal_joined": "#{room} je univerzální místnost. room.join tento účet přidá automaticky.",
         "universal_not_joined": "#{room} je univerzální místnost. Povolte room.join, aby se tento účet přidal automaticky.",
         "universal_help": "V univerzální místnosti řídí členství room.join. Chcete-li účet odebrat, zrušte room.join tam, kde je udělen, nebo účet v této místnosti pozastavte.",
         "confirm_immediate": "Potvrzením se členství okamžitě změní. Nastavená oprávnění zůstanou beze změny."
       },
-      "loading": "Načítání oprávnění...",
       "no_data": "Nejsou k dispozici žádné údaje.",
       "no_roles": "V tomto rozsahu nelze použít žádné role.",
       "permission": "Povolení",
-      "state": "stát",
-      "decided_by": "Rozhodnuto podle",
       "granted": "Přiznáno",
       "denied": "Zamítnuto",
       "no_decision": "Žádné rozhodnutí",
-      "no_role_decided": "Žádná role nerozhodla",
-      "hide_trace": "Skrýt stopu",
-      "show_trace": "Zobrazit stopu",
-      "trace_one": "Trasa rozlišení (1 záznam)",
-      "trace_many": "Trasování rozlišení ({count} záznamů)",
       "allow": "dovolit",
       "deny": "popřít",
-      "winning_decision": "(vítězné rozhodnutí)",
       "included_by": "Součástí {permission}",
       "level_server": "Server",
       "level_group": "Skupina",
       "level_room": "Místnost",
       "level_dm": "DM",
-      "empty_category": "V této kategorii nejsou žádná oprávnění",
       "filter_label": "Oprávnění filtrovat",
       "filter_placeholder": "Oprávnění filtrovat...",
       "no_filter_matches": "Tomuto filtru neodpovídají žádná oprávnění.",
@@ -184,7 +174,7 @@
       "call_voice": "Umožňuje účtu odesílat zvuk z mikrofonu v hovorech. Bez něj může účet stále poslouchat.",
       "call_camera": "Umožňuje účtu odesílat video z kamery v hovorech.",
       "call_screenshare": "Umožňuje účtu sdílet obrazovku, okno, kartu nebo aplikaci v hovorech, včetně zvuku. Neumožňuje zvuk z mikrofonu; k tomu je potřeba call.voice.",
-      "room_invite": "Pozvěte členy serveru do místností, do kterých jste se připojili."
+      "room_invite": "Zvěte lidi do místností, kterých jste členem, nebo je přidávejte do svých konverzací."
     }
   }
 }

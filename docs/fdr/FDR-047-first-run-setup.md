@@ -60,11 +60,17 @@ preserve their comments and settings outside the wizard's scope.
 `chatto config check` checks TOML keys and Chatto environment names before normal
 configuration decoding and validation. It includes indexed provider and bootstrap
 fields. It rejects unknown names and deprecated aliases, with replacement
-instructions. Normal startup retains its existing compatibility policy and
-supported aliases. This lets operators find mistakes before deployment without
-making an upgrade reject previously accepted files. The command makes no network
-connections and reports no setting values. Value errors omit details because
-parser and validation messages can contain secrets or personal data.
+instructions. The command makes no network connections and reports no setting
+values. Value errors omit details because parser and validation messages can
+contain secrets or personal data.
+
+At startup, Chatto accepts supported aliases and ignores unknown
+fields in indexed provider and bootstrap environment variables. A newer
+operator can thus supply fields that the server does not yet support.
+Chatto writes a warning to standard error with the variable name only.
+Only known fields count toward index continuity and override file entries.
+Malformed names, invalid indexes, and invalid values for known fields still
+stop startup.
 
 Email OTP uses the existing runtime default of 30 minutes in generated examples,
 omitted settings, and ENV-only configuration. Keeping this value avoids changing

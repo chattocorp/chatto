@@ -1,0 +1,47 @@
+---
+title: Release Streams
+description: Choose a Docker image tag for the Chatto server or web frontend and see when each tag changes.
+---
+
+Pin an exact version such as `ghcr.io/chattocorp/chatto:0.6.1` if you want
+to choose each upgrade. To follow a release stream, replace the version
+with one of the tags below. The same rules apply to the server
+(`ghcr.io/chattocorp/chatto`) and the separate web frontend
+(`ghcr.io/chattocorp/chatto-client`).
+
+| Tag | Choose it if you want to… | Version you get |
+| --- | --- | --- |
+| `next` | Test upcoming releases. | The highest published version, including prereleases. |
+| `latest` | Use new final releases as soon as they ship. | The highest final version. |
+| `stable` | Wait 14 days before you adopt a new release line. | The highest final patch on the highest eligible line. |
+
+Only `next` can include prereleases. Tags follow version order. A hotfix
+for an older line cannot move a tag back, even if it ships later.
+
+## How the 14-day wait works
+
+A release line contains all versions with the same major and minor numbers,
+such as `0.7.x`. The wait starts when the first final release on that line
+ships. A prerelease does not start the clock. Each new patch on the current
+`stable` line qualifies immediately.
+
+Suppose `0.6.9` is the current stable version. The table shows each tag
+after the next check.
+
+| Event | `next` | `latest` | `stable` |
+| --- | --- | --- | --- |
+| The first `0.7` release candidate ships. | `0.7.0-rc.1` | `0.6.9` | `0.6.9` |
+| Day 0. The final `0.7.0` ships. | `0.7.0` | `0.7.0` | `0.6.9` |
+| Day 3. A hotfix ships for `0.6`. | `0.7.0` | `0.7.0` | `0.6.10` |
+| Day 13. The highest patch is now `0.7.2`. | `0.7.2` | `0.7.2` | `0.6.10` |
+| 14 full days have passed since `0.7.0`. | `0.7.2` | `0.7.2` | `0.7.2` |
+
+## Switch streams or update a server
+
+Check the target version before you switch. For example, if you run
+`0.7.0` on day 3, switching to `stable` would install `0.6.10`. Wait until
+the target stream reaches your current version or a higher one.
+
+A tag change does not update a running container by itself. Pull the new
+image and recreate the container. See the
+[Docker Compose example](/guides/deployment/docker-compose/#use-the-stable-image-channel).

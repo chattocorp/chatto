@@ -18,7 +18,6 @@
     "direct_messages": "Direktemeldinger",
     "empty_title": "Ingen rom ennå",
     "empty_prefix": "Du har ikke blitt med i noen rom på denne serveren. Gå til",
-    "empty_overview": "Oversikt",
     "empty_suffix": "for å bla gjennom katalogen og bli med i de du er interessert i.",
     "mark_as_read": "Merk som lest",
     "remove_server": "Fjern server",
@@ -26,15 +25,14 @@
     "copy_room_id": "Kopier rom-ID",
     "copy_server_hostname": "Kopier serverens vertsnavn",
     "room_settings": "Rominnstillinger",
-    "add_to_group": "Legg til i {group}",
     "group_settings": "Innstillinger for {group}",
     "server_actions": "Handlinger for {server}",
     "room_actions": "Handlinger for #{room}",
-    "open_group_settings": "Åpne gruppeinnstillinger",
+    "open_group_settings": "Administrer gruppe",
     "open_room_settings": "Åpne rominnstillinger",
     "activity_now": "nå",
-    "older_conversations": "Eldre samtaler",
     "show_older_conversations": "Vis eldre ({count})",
-    "show_fewer_conversations": "Vis færre"
+    "show_fewer_conversations": "Vis færre",
+    "manage_group": "Administrer {group}"
   }
 }

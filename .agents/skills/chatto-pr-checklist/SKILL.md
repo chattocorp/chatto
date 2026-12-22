@@ -5,7 +5,8 @@ description: Check a Chatto pull request before review or merge. Use when openin
 
 # Chatto PR Checklist
 
-Review the complete branch diff against the target branch.
+Use this checklist during the full review against the target branch.
+For later fixes, recheck affected paths and confirm the final scope.
 
 - Check tests for the changed behavior. Add missing coverage within the task.
 - Check the documentation listed in root `AGENTS.md`. Update affected records
@@ -14,12 +15,7 @@ Review the complete branch diff against the target branch.
   stamp test fails, use
   [chatto-whatto-review](../chatto-whatto-review/SKILL.md).
 - Review Sweet notes using
-  [Writing change notes](../../../CONTRIBUTING.md#writing-change-notes):
-  describe the result for the reader and required upgrade actions, with one
-  short entry per meaningful change rather than implementation instructions.
-  An amendment may update an existing unreleased note in the same release
-  unit, or combine notes and remove duplicates. Check that the combined note
-  preserves required upgrade actions and the appropriate release type.
+  [Writing change notes](../../../CONTRIBUTING.md#writing-change-notes).
 - Review the code with
   [chatto-code-review](../chatto-code-review/SKILL.md).
 - For public API or protocol changes, use

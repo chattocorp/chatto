@@ -23,7 +23,6 @@
       "next_unread_source": "前往下一个未读通知来源",
       "no_unread": "没有未读通知",
       "title": "通知",
-      "subtitle": "最新动态",
       "clear_read": "清除已读",
       "empty_title": "暂无通知",
       "empty_body": "你已查看所有通知！",
@@ -69,19 +68,18 @@
           "description": "描述",
           "welcome_message": "欢迎消息"
         }
-      }
+      },
+      "rooms_to_join": "可加入的聊天室",
+      "show_all_rooms": "显示所有聊天室"
     },
     "server_nav": {
-      "back_to_server": "返回服务器",
-      "server_fallback": "服务器",
-      "administration": "服务器管理"
+      "back_to_server": "返回服务器"
     },
     "user_menu": {
       "edit_profile": "编辑个人资料",
       "profile": "用户个人资料",
       "send_message": "打开会话",
       "view_profile": "查看个人资料",
-      "profile_requires_direct_message": "查看此个人资料需要有私信会话。",
       "manage_bot": "管理机器人",
       "view_in_admin": "在服务器管理中查看",
       "copy_user_id": "复制用户 ID"
@@ -150,10 +148,6 @@
       "required_version_value": "{version} 或更高版本",
       "check_again": "重新检查"
     },
-    "server_signed_out": {
-      "title": "你已退出此服务器",
-      "body": "登录后即可在此服务器上阅读和发送消息。"
-    },
     "threads": {
       "sort_label": "话题排序",
       "sort_activity": "活动",
@@ -171,11 +165,8 @@
       "empty_title": "暂无关注的话题串",
       "empty_body": "你关注的话题串会显示在这里。参与话题串后，你会自动关注它。",
       "all_caught_up": "已全部读完",
-      "load_more": "加载更多",
       "no_unread": "目前没有未读话题串。",
       "message_missing": "消息已不可用",
-      "in_room": "位于",
-      "in_room_capitalized": "位于",
       "load_failed": "加载话题串失败",
       "notifications_count": {
         "one": "{count} 条通知",
@@ -185,9 +176,7 @@
     "profile": {
       "verified_identities": "已验证的身份",
       "title": "个人资料",
-      "fallback_title": "个人资料",
       "not_found": "未找到该用户",
-      "bot": "机器人",
       "local_time": "当地时间 {time}",
       "permissions": {
         "title": "它能做什么",

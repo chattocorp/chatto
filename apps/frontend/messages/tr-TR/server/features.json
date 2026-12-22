@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Özel odalar",
-      "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
+      "description": "Özel odalar ve grup sohbetleri oluşturun."
+    },
+    "markServerRead": {
+      "name": "Sunucuyu okundu olarak işaretle",
+      "description": "Tüm odaları, doğrudan mesajları ve konuları birlikte okundu olarak işaretleyin."
+    },
+    "markThreadsRead": {
+      "name": "Konuları okundu olarak işaretle",
+      "description": "Bir odayı ve konularını birlikte okundu olarak işaretleyin."
     },
     "privateRoomHistory": {
       "name": "Özel oda geçmişi",
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
+    },
+    "pendingInvitees": {
+      "name": "Oda davetleri",
+      "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."
     }
   }
 }

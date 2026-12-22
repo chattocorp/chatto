@@ -15,8 +15,8 @@ lists every durable consumer for the owner-only diagnostics.
 
 - Ended-call E2EE key shredding: `CallEndedEvent`;
   `chatto-effect-handoff-v2`; `call_key_cleanup` job.
-- LiveKit participant eviction after membership loss: `UserLeftRoomEvent`; the
-  request calls LiveKit, and [LiveKit reconciliation](../../cli/internal/core/call_model.go)
+- A [room departure](../../cli/internal/core/room_membership.go) triggers LiveKit
+  participant eviction. [LiveKit reconciliation](../../cli/internal/core/call_model.go)
   repairs misses.
 - Video derivative processing: the processing-started fact;
   `chatto-effect-handoff-v2`; `media` job. Embedded and standalone media

@@ -12,6 +12,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestRoomModelThreadReadTargetsKeepRetractedReplyPosition(t *testing.T) {
+	timeline := NewRoomTimelineProjection()
+	threads := NewThreadProjection()
+	model := &RoomModel{timeline: detachedTestProjectionHandle(timeline), threads: detachedTestProjectionHandle(threads)}
+	// The visible preview and the read cursor serve different purposes.
+	facts := []*evtv1.Event{
+		postedEvent(postedOpts{envelopeID: "ROOT", eventID: "ROOT", roomID: "R1", actorID: "U1", at: 1}),
+		postedEvent(postedOpts{envelopeID: "REPLY", eventID: "REPLY", roomID: "R1", actorID: "U2", inThread: "ROOT", at: 2}),
+		retractedEvent("RETRACT", "REPLY", "R1", "U2", "removed", 3),
+	}
+	applyAll(t, timeline, facts)
+	applyAll(t, threads, facts)
+	reads := &ReadStateModel{rooms: model}
+	require.Empty(t, model.threadMetadata("ROOT").LatestReplyEventID)
+	require.Equal(t, "REPLY", reads.latestThreadMessageEventID("ROOT"))
+	require.Equal(t, "REPLY", threads.lastReplyThrough("ROOT", 2))
+	require.Equal(t, "ROOT", threads.lastReplyThrough("ROOT", 1))
+}
+
 func TestRoomModelThreadParticipantsOnlyIncludeReplyAuthors(t *testing.T) {
 	for _, replyCount := range []int{0, 2, 60} {
 		t.Run(fmt.Sprintf("replies-%d", replyCount), func(t *testing.T) {
@@ -355,6 +374,33 @@ func TestRoomModelWaitForReactions(t *testing.T) {
 	if !reactions.HasReaction("E-message", "sparkles", "U-reactor") {
 		t.Fatal("reaction projection did not catch up")
 	}
+}
+
+func TestConversationTitleIgnoresStoredName(t *testing.T) {
+	ctx := testContext(t)
+	directory := NewRoomDirectoryProjection()
+	groups := NewRoomGroupLayoutProjection()
+	model := &RoomModel{directory: detachedTestProjectionHandle(directory), groupLayout: detachedTestProjectionHandle(groups)}
+	created := roomCreatedEvent("R-one", "Stored", "", evtv1.RoomKind_ROOM_KIND_CHANNEL)
+	created.GetRoomCreated().Private = true
+	require.NoError(t, directory.Apply(newEvent("actor", created), 1))
+
+	room, err := model.GetRoom(ctx, KindChannel, "R-one")
+	require.NoError(t, err)
+	require.Empty(t, room.Name)
+	room, err = model.FindRoomByID(ctx, "R-one")
+	require.NoError(t, err)
+	require.Empty(t, room.Name)
+	listed, err := model.ListRooms(ctx, KindChannel)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Empty(t, listed[0].Name)
+
+	require.NoError(t, groups.Apply(newEvent("actor", groupCreatedEvent("G-one", "Group", "")), 2))
+	require.NoError(t, groups.Apply(newEvent("actor", roomAddedToGroupEvent("G-one", "R-one")), 3))
+	room, err = model.GetRoom(ctx, KindChannel, "R-one")
+	require.NoError(t, err)
+	require.Equal(t, "Stored", room.Name)
 }
 
 // Catalog reads must work with only their projection owner and return detached

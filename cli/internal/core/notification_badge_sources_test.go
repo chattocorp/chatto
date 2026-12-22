@@ -113,7 +113,7 @@ func TestBadgeRootMessageAttentionFollowsCurrentState(t *testing.T) {
 	if !f.unread("U1", "") {
 		t.Fatal("Badge attention did not return with the default policy")
 	}
-	f.read["U1/"] = notificationReadBoundary{targetSequence: f.seq, observedSequence: f.seq}
+	f.read["U1/"] = notificationReadBoundary{targetSequence: f.seq}
 	if f.unread("U1", "") {
 		t.Fatal("read boundary did not cover the root message")
 	}
@@ -168,7 +168,7 @@ func TestBadgeFollowedThreadCountsRepliesAfterTheFollow(t *testing.T) {
 	if !f.unread("U1", "ROOT") || !f.unread("U1", "") {
 		t.Fatal("a reply after the follow gave no thread and room Badge attention")
 	}
-	f.read["U1/ROOT"] = notificationReadBoundary{targetSequence: f.seq, observedSequence: f.seq}
+	f.read["U1/ROOT"] = notificationReadBoundary{targetSequence: f.seq}
 	if f.unread("U1", "") {
 		t.Fatal("the thread read boundary did not cover the reply")
 	}
@@ -195,24 +195,13 @@ func TestBadgeFirstReplyAddressesTheRootAuthor(t *testing.T) {
 	}
 }
 
-func TestBadgeReactionAttentionEndsWithTheReaction(t *testing.T) {
+func TestBadgeIgnoresReactionsWithLegacyPolicy(t *testing.T) {
 	f := newBadgeTestFixture(t)
 	f.setMode("U1", &evtv1.NotificationDeliveryModes{Reactions: badgeMode})
 	f.post("MINE", "U1", "")
-	f.read["U1/"] = notificationReadBoundary{targetSequence: f.seq, observedSequence: f.seq}
-	reaction := &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "MINE", Emoji: "tada"}
-	added := f.apply(&evtv1.Event{Id: "REACT", ActorId: "U2", Event: &evtv1.Event_ReactionAdded{ReactionAdded: reaction}})
-	if !f.unread("U1", "") {
-		t.Fatal("a reaction after the read gave no Badge attention")
-	}
-	f.read["U1/"] = notificationReadBoundary{targetSequence: f.read["U1/"].targetSequence, observedSequence: added}
+	f.apply(&evtv1.Event{Id: "REACT", ActorId: "U2", Event: &evtv1.Event_ReactionAdded{ReactionAdded: &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "MINE", Emoji: "star"}}})
 	if f.unread("U1", "") {
-		t.Fatal("a read that observed the reaction did not cover it")
-	}
-	f.read["U1/"] = notificationReadBoundary{targetSequence: added - 1, observedSequence: added - 1}
-	f.apply(&evtv1.Event{ActorId: "U2", Event: &evtv1.Event_ReactionRemoved{ReactionRemoved: &evtv1.ReactionRemovedEvent{RoomId: "R1", MessageEventId: "MINE", Emoji: "tada"}}})
-	if f.unread("U1", "") {
-		t.Fatal("a removed reaction still gave Badge attention")
+		t.Fatal("a reaction gave Badge attention")
 	}
 }
 
@@ -327,24 +316,21 @@ func TestBadgeIgnoresSourcesWithoutCreationTime(t *testing.T) {
 
 func TestBadgeListsDropExpiredSources(t *testing.T) {
 	f := newBadgeTestFixture(t)
-	f.setMode("U1", &evtv1.NotificationDeliveryModes{Reactions: badgeMode})
+	mention := &evtv1.MessageMention{UserId: "U1", Cause: &evtv1.MessageMention_Direct{Direct: &evtv1.DirectUserMention{}}}
 	old := timestamppb.New(time.Now().Add(-notificationTTL - time.Hour))
-	f.apply(&evtv1.Event{Id: "OLD", ActorId: "U1", CreatedAt: old, Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", AuthorId: "U1"}}})
-	f.apply(&evtv1.Event{Id: "OLD-REACT", ActorId: "U2", CreatedAt: old, Event: &evtv1.Event_ReactionAdded{ReactionAdded: &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "OLD", Emoji: "tada"}}})
-	f.post("NEW", "U2", "")
-	f.apply(&evtv1.Event{Id: "NEW-REACT", ActorId: "U2", Event: &evtv1.Event_ReactionAdded{ReactionAdded: &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "OLD", Emoji: "star"}}})
-	var roots, targeted, reactions int
+	f.apply(&evtv1.Event{Id: "OLD", ActorId: "U2", CreatedAt: old, Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", AuthorId: "U2", Mentions: []*evtv1.MessageMention{mention}}}})
+	f.post("NEW", "U2", "", mention)
+	var roots, targeted int
 	_ = f.p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
 		b := snapshot.badges
 		room, _ := b.ids.Lookup("R1")
 		user, _ := b.ids.Lookup("U1")
 		roots = len(b.rooms[room].roots)
 		targeted = len(b.rooms[room].targeted[user][0])
-		reactions = len(b.reactions)
 		return nil
 	})
-	if roots != 1 || targeted != 1 || reactions != 1 {
-		t.Fatalf("roots=%d targeted=%d reactions=%d, want expired sources dropped (1, 1, 1)", roots, targeted, reactions)
+	if roots != 1 || targeted != 1 {
+		t.Fatalf("roots=%d targeted=%d, want expired sources dropped (1, 1)", roots, targeted)
 	}
 }
 
@@ -375,19 +361,17 @@ func TestBadgeSweepDropsExpiredSourcesOfQuietThreads(t *testing.T) {
 
 func TestBadgeUnretractedQueryCountsTheRetractedMessage(t *testing.T) {
 	f := newBadgeTestFixture(t)
-	f.setMode("U1", &evtv1.NotificationDeliveryModes{Reactions: badgeMode})
-	f.post("MINE", "U1", "")
-	f.read["U1/"] = notificationReadBoundary{targetSequence: f.seq, observedSequence: f.seq}
-	f.apply(&evtv1.Event{Id: "REACT", ActorId: "U2", Event: &evtv1.Event_ReactionAdded{ReactionAdded: &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "MINE", Emoji: "tada"}}})
-	f.apply(&evtv1.Event{Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "MINE"}}})
+	f.setMode("U1", &evtv1.NotificationDeliveryModes{DirectMentions: badgeMode})
+	f.post("MENTION", "U2", "", &evtv1.MessageMention{UserId: "U1", Cause: &evtv1.MessageMention_Direct{Direct: &evtv1.DirectUserMention{}}})
+	f.apply(&evtv1.Event{Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "MENTION"}}})
 	if f.unread("U1", "") {
-		t.Fatal("a reaction on a retracted message gave Badge attention")
+		t.Fatal("a retracted mention gave Badge attention")
 	}
 	var live bool
 	_ = f.p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		_, _, message, users := snapshot.badgeAudience("MINE")
+		_, _, message, users := snapshot.badgeAudience("MENTION")
 		if !slices.Contains(users, "U1") {
-			t.Fatalf("audience %v omits the reacted message's author", users)
+			t.Fatalf("audience %v omits the mentioned user", users)
 		}
 		live = snapshot.hasBadgeAttention(badgeQuery{
 			userID: "U1", roomID: "R1", now: time.Now(), unretracted: message,
@@ -530,7 +514,7 @@ func TestNotificationDecisionsShareEventIDsAcrossRestore(t *testing.T) {
 	}
 	query := badgeQuery{userID: "U1", roomID: "R1", now: time.Now()}
 	if !badgeUnread(t, restored, query) || !badgeUnread(t, f.p, query) {
-		t.Fatal("restored projection lost Badge attention from the reply and reaction")
+		t.Fatal("restored projection lost Badge attention from the reply")
 	}
 }
 
@@ -543,9 +527,6 @@ func TestBadgeRoomDeletionClearsMessageRecords(t *testing.T) {
 	if err := f.p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
 		if roomID, _, _, users := snapshot.badgeAudience("ROOT"); roomID != "" || len(users) != 0 {
 			t.Fatalf("badgeAudience after room deletion = %q, %v; want none", roomID, users)
-		}
-		if got := len(snapshot.badges.reactions); got != 0 {
-			t.Fatalf("reactions after room deletion = %d, want 0", got)
 		}
 		if got := len(snapshot.badges.snapshot().GetMessages()); got != 0 {
 			t.Fatalf("snapshot messages after room deletion = %d, want 0", got)
@@ -585,9 +566,6 @@ func TestBadgeAccountDeletionForgetsTheAccountsSources(t *testing.T) {
 			if row.GetUserId() == "U1" {
 				t.Fatalf("snapshot keeps a source addressed to the deleted account: %s", row.GetMessageEventId())
 			}
-		}
-		if got := len(snapshot.badges.reactions); got != 0 {
-			t.Fatalf("reactions on the deleted account's messages = %d, want 0", got)
 		}
 		// The account's messages stay indexed as reply parents and roots for
 		// other users.

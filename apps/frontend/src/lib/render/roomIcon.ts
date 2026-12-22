@@ -7,6 +7,7 @@ export type RoomIconInput = {
   type?: RoomKind;
   isUniversal?: boolean;
   isPrivate?: boolean;
+  isConversation?: boolean;
   format?: RoomFormat;
 };
 
@@ -14,11 +15,21 @@ export type RoomIconInput = {
 export function roomIcon(room: RoomIconInput): {
   className: string;
   text: string;
-  labelKey?: 'room.format.call' | 'room.create.private_label' | 'room.directory.universal';
+  labelKey?:
+    | 'room.format.call'
+    | 'common.group_conversation'
+    | 'room.create.private_label'
+    | 'room.directory.universal';
 } {
   if (room.type === RoomKind.DM) return { className: 'iconify icon-[uil--comments]', text: '' };
   if (room.format === RoomFormat.CALL)
     return { className: 'iconify icon-[uil--phone]', text: '', labelKey: 'room.format.call' };
+  if (room.isConversation)
+    return {
+      className: 'iconify icon-[ph--users-three]',
+      text: '',
+      labelKey: 'common.group_conversation'
+    };
   if (room.isPrivate)
     return {
       className: 'iconify icon-[uil--lock]',

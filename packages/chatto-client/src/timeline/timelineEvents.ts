@@ -14,6 +14,7 @@ export const TimelineEventKind = {
   MessagePosted: 'messagePosted',
   RoomArchived: 'roomArchived',
   RoomCreated: 'roomCreated',
+  RoomInvitationCreated: 'roomInvitationCreated',
   RoomDeleted: 'roomDeleted',
   RoomThreadingModeChanged: 'roomThreadingModeChanged',
   RoomUnarchived: 'roomUnarchived',
@@ -68,8 +69,25 @@ export type TimelineEventPayload =
     }
   | { kind: typeof TimelineEventKind.RoomUnarchived; roomId: string }
   | { kind: typeof TimelineEventKind.RoomUpdated; roomId: string }
-  | { kind: typeof TimelineEventKind.UserJoinedRoom; roomId: string }
-  | { kind: typeof TimelineEventKind.UserLeftRoom; roomId: string };
+  | {
+      kind: typeof TimelineEventKind.RoomInvitationCreated;
+      roomId: string;
+      /** A missing or deleted recipient hides this activity. */
+      recipient: UserAvatarUserView | null;
+    }
+  | {
+      kind: typeof TimelineEventKind.UserJoinedRoom;
+      roomId: string;
+      /** Null for an unavailable profile. Omitted for an unattributed join. */
+      addedBy?: UserAvatarUserView | null;
+    }
+  | {
+      kind: typeof TimelineEventKind.UserLeftRoom;
+      roomId: string;
+      /** The conversation member who removed the actor. Null if the profile
+       * is unavailable. Omitted when the server does not attribute the leave. */
+      removedBy?: UserAvatarUserView | null;
+    };
 
 export type TimelineEventView = {
   id: string;

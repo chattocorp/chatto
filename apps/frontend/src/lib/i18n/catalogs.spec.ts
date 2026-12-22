@@ -172,6 +172,24 @@ describe('translated message catalogs', () => {
     }
   });
 
+  it('defines every cardinal category for directory and group layout counts', () => {
+    for (const locale of selectableLocales.filter((locale) => !sparseLocales.has(locale))) {
+      const catalog = JSON.parse(readFileSync(join(messagesRoot, locale, 'room.json'), 'utf8'));
+      const admin = JSON.parse(readFileSync(join(messagesRoot, locale, 'admin.json'), 'utf8'));
+      const layout = admin.admin.layout;
+      const keys = {
+        'room.join.member_count': catalog.room.join.member_count,
+        'admin.layout.rooms_count': layout.rooms_count,
+        'admin.layout.links_count': layout.links_count,
+        'admin.layout.archived_count': layout.archived_count
+      };
+      for (const category of new Intl.PluralRules(locale).resolvedOptions().pluralCategories) {
+        for (const [key, forms] of Object.entries(keys))
+          expect(forms[category], `${locale}.${key}.${category}`).toBeTypeOf('string');
+      }
+    }
+  });
+
   it('keeps every complete locale structurally aligned with the source catalog', () => {
     const sourceFiles = readdirSync(join(messagesRoot, baseLocale))
       .filter((filename) => filename.endsWith('.json'))

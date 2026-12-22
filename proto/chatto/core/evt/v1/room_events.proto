@@ -138,12 +138,15 @@ message RoomFormatChangedEvent {
 // ============================================================================
 
 message UserJoinedRoomEvent {
-  reserved 1;
-  reserved "space_id";
+  reserved 1, 3;
+  reserved "space_id", "history_from_join";
   string room_id = 2;
-  // The join sequence is the exclusive lower bound for readable conversations.
-  // Absent or false preserves full history for legacy memberships.
-  bool history_from_join = 3;
+  // Exclusive EVT lower bound for room history. Zero grants full history.
+  // Direct adds use the last room sequence before the add. Invitations use
+  // the position before the invitation or the last departure, whichever is later.
+  uint64 history_cutoff_seq = 4;
+  // Only for a direct add by a conversation participant. The actor is the new member.
+  optional string added_by_user_id = 5;
 }
 
 message UserLeftRoomEvent {

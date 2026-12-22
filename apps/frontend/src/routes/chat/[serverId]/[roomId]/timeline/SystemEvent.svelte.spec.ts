@@ -1,3 +1,4 @@
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -55,6 +56,22 @@ describe('SystemEvent', () => {
     setReactiveLocale('en-GB');
   });
 
+  it.each([
+    [TimelineEventKind.UserJoinedRoom, 'joined the conversation'],
+    [TimelineEventKind.UserLeftRoom, 'left the conversation'],
+    [TimelineEventKind.RoomArchived, 'archived the conversation'],
+    [TimelineEventKind.CallStarted, 'started a call in this conversation']
+  ] as const)('uses conversation wording for %s', (kind, text) => {
+    const { container } = render(
+      SystemEvent,
+      {
+        props: { event: systemEvent(kind) }
+      },
+      { wrapper: ConversationTestHarness }
+    );
+    expect(container.textContent).toContain(text);
+  });
+
   it('renders member join copy with the actor name', () => {
     const { container } = render(SystemEvent, {
       props: { event: systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice') }
@@ -69,6 +86,41 @@ describe('SystemEvent', () => {
     });
 
     expect(container.textContent).toContain('Alice left the room');
+  });
+
+  it('shows both names in a separate invitation row', () => {
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom);
+    event.event = {
+      kind: TimelineEventKind.RoomInvitationCreated,
+      roomId: 'room-1',
+      recipient: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Alice invited Bob to this room');
+  });
+
+  it('shows who added whom in a conversation', () => {
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
+    event.event = {
+      kind: TimelineEventKind.UserJoinedRoom,
+      roomId: 'room-1',
+      addedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Bob added Alice');
+  });
+
+  it('shows who removed whom in a conversation', async () => {
+    await loadLocaleMessages('de-DE');
+    setReactiveLocale('de-DE');
+    const event = systemEvent(TimelineEventKind.UserLeftRoom, 'Alice');
+    event.event = {
+      kind: TimelineEventKind.UserLeftRoom,
+      roomId: 'room-1',
+      removedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Bob hat Alice entfernt');
   });
 
   it('renders an actor-attributed threading mode change', () => {

@@ -236,12 +236,8 @@
     "untrack": 6
   },
   "src/routes/chat/[serverId]/[roomId]/timeline/EventListTestHarness.svelte": {
-    "effect": 3,
+    "effect": 2,
     "untrack": 1
-  },
-  "src/routes/chat/[serverId]/manage/room-groups/[groupId]/+page.svelte": {
-    "effect": 1,
-    "untrack": 0
   },
   "src/routes/chat/[serverId]/manage/rooms/+page.svelte": {
     "effect": 1,
@@ -272,10 +268,6 @@
     "untrack": 2
   },
   "src/routes/chat/modals/EditAttachmentDescriptionModal.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
-  "src/routes/chat/modals/HtmlViewerModal.svelte": {
     "effect": 0,
     "untrack": 1
   },

@@ -175,6 +175,18 @@ function scrubUserFromEvent(
 ): TimelineEventView {
   const scrubActor = event.actorId === userId || event.actor?.id === userId;
   const payload = event.event;
+  if (
+    payload.kind === TimelineEventKind.RoomInvitationCreated &&
+    payload.recipient?.id === userId
+  ) {
+    return { ...event, event: { ...payload, recipient: null } };
+  }
+  if (payload.kind === TimelineEventKind.UserJoinedRoom && payload.addedBy?.id === userId) {
+    return { ...event, event: { ...payload, addedBy: null } };
+  }
+  if (payload.kind === TimelineEventKind.UserLeftRoom && payload.removedBy?.id === userId) {
+    return { ...event, event: { ...payload, removedBy: null } };
+  }
   if (!isMessagePostedPayload(payload)) {
     return scrubActor ? { ...event, actor: null, actorResolution: 'deleted' } : event;
   }
@@ -378,6 +390,15 @@ export class MessagesStore {
     return this.#loadErrorSignal.get();
   }
 
+  /**
+   * True when the retained window is historical or its latest read failed.
+   * A pending jump or reconnect read alone does not change this value.
+   * Use {@link isCurrent} to wait until the latest window is ready. Reactive.
+   */
+  get needsLatestWindow(): boolean {
+    return this.#needsLatestWindowSignal.get();
+  }
+
   readonly #isCurrent = computed(
     () =>
       !this.#disposedSignal.get() &&
@@ -385,7 +406,7 @@ export class MessagesStore {
       this.loadError === null &&
       this.#pendingAuthoritativeLoadIdSignal.get() === null &&
       this.#pendingJumpIdSignal.get() === null &&
-      !this.#needsLatestWindowSignal.get() &&
+      !this.needsLatestWindow &&
       !this.#projectionAccessRevokedSignal.get()
   );
   /**
@@ -946,6 +967,7 @@ export class MessagesStore {
     }
 
     if (
+      kind === TimelineEventKind.RoomInvitationCreated ||
       kind === TimelineEventKind.UserJoinedRoom ||
       kind === TimelineEventKind.UserLeftRoom ||
       kind === TimelineEventKind.RoomUpdated ||

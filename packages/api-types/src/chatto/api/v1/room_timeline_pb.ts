@@ -56,7 +56,7 @@ export class RoomTimelineIncludes extends Message<RoomTimelineIncludes> {
 }
 
 /**
- * Payload for room lifecycle and membership timeline events.
+ * Payload for room lifecycle events.
  *
  * @generated from message chatto.api.v1.RoomTimelineRoomEvent
  */
@@ -93,6 +93,159 @@ export class RoomTimelineRoomEvent extends Message<RoomTimelineRoomEvent> {
 
   static equals(a: RoomTimelineRoomEvent | PlainMessage<RoomTimelineRoomEvent> | undefined, b: RoomTimelineRoomEvent | PlainMessage<RoomTimelineRoomEvent> | undefined): boolean {
     return proto3.util.equals(RoomTimelineRoomEvent, a, b);
+  }
+}
+
+/**
+ * The event actor joined the room.
+ *
+ * @generated from message chatto.api.v1.RoomTimelineUserJoinedEvent
+ */
+export class RoomTimelineUserJoinedEvent extends Message<RoomTimelineUserJoinedEvent> {
+  /**
+   * Room the actor joined.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Set only when a conversation participant added the actor as a peer.
+   * Absent for manager-only adds, other joins and older events.
+   *
+   * @generated from field: optional string added_by_user_id = 3;
+   */
+  addedByUserId?: string;
+
+  constructor(data?: PartialMessage<RoomTimelineUserJoinedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.RoomTimelineUserJoinedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "added_by_user_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomTimelineUserJoinedEvent {
+    return new RoomTimelineUserJoinedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoomTimelineUserJoinedEvent {
+    return new RoomTimelineUserJoinedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoomTimelineUserJoinedEvent {
+    return new RoomTimelineUserJoinedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoomTimelineUserJoinedEvent | PlainMessage<RoomTimelineUserJoinedEvent> | undefined, b: RoomTimelineUserJoinedEvent | PlainMessage<RoomTimelineUserJoinedEvent> | undefined): boolean {
+    return proto3.util.equals(RoomTimelineUserJoinedEvent, a, b);
+  }
+}
+
+/**
+ * The event actor left the room or was removed.
+ *
+ * @generated from message chatto.api.v1.RoomTimelineUserLeftEvent
+ */
+export class RoomTimelineUserLeftEvent extends Message<RoomTimelineUserLeftEvent> {
+  /**
+   * Room the actor left.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Set only when a conversation participant removed the actor as a peer.
+   * Absent for voluntary departures, management or moderation actions and older events.
+   *
+   * @generated from field: optional string removed_by_user_id = 2;
+   */
+  removedByUserId?: string;
+
+  constructor(data?: PartialMessage<RoomTimelineUserLeftEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.RoomTimelineUserLeftEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "removed_by_user_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomTimelineUserLeftEvent {
+    return new RoomTimelineUserLeftEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoomTimelineUserLeftEvent {
+    return new RoomTimelineUserLeftEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoomTimelineUserLeftEvent {
+    return new RoomTimelineUserLeftEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoomTimelineUserLeftEvent | PlainMessage<RoomTimelineUserLeftEvent> | undefined, b: RoomTimelineUserLeftEvent | PlainMessage<RoomTimelineUserLeftEvent> | undefined): boolean {
+    return proto3.util.equals(RoomTimelineUserLeftEvent, a, b);
+  }
+}
+
+/**
+ * A member sent an invitation. The event actor is the sender. This historical
+ * row gives no information about the recipient's response or current status.
+ * Access follows room history. The membership activity setting controls display.
+ * This row and the realtime refresh event at creation use the invitation ID
+ * as their event ID, so access checks must never rely on its secrecy.
+ *
+ * @generated from message chatto.api.v1.RoomTimelineInvitationCreatedEvent
+ */
+export class RoomTimelineInvitationCreatedEvent extends Message<RoomTimelineInvitationCreatedEvent> {
+  /**
+   * Room the recipient was invited to.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Account that received the invitation.
+   *
+   * @generated from field: string recipient_id = 2;
+   */
+  recipientId = "";
+
+  constructor(data?: PartialMessage<RoomTimelineInvitationCreatedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.RoomTimelineInvitationCreatedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "recipient_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomTimelineInvitationCreatedEvent {
+    return new RoomTimelineInvitationCreatedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoomTimelineInvitationCreatedEvent {
+    return new RoomTimelineInvitationCreatedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoomTimelineInvitationCreatedEvent {
+    return new RoomTimelineInvitationCreatedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoomTimelineInvitationCreatedEvent | PlainMessage<RoomTimelineInvitationCreatedEvent> | undefined, b: RoomTimelineInvitationCreatedEvent | PlainMessage<RoomTimelineInvitationCreatedEvent> | undefined): boolean {
+    return proto3.util.equals(RoomTimelineInvitationCreatedEvent, a, b);
   }
 }
 
@@ -329,18 +482,26 @@ export class RoomTimelineEvent extends Message<RoomTimelineEvent> {
     /**
      * A user joined the room.
      *
-     * @generated from field: chatto.api.v1.RoomTimelineRoomEvent user_joined_room = 30;
+     * @generated from field: chatto.api.v1.RoomTimelineUserJoinedEvent user_joined_room = 30;
      */
-    value: RoomTimelineRoomEvent;
+    value: RoomTimelineUserJoinedEvent;
     case: "userJoinedRoom";
   } | {
     /**
      * A user left the room.
      *
-     * @generated from field: chatto.api.v1.RoomTimelineRoomEvent user_left_room = 31;
+     * @generated from field: chatto.api.v1.RoomTimelineUserLeftEvent user_left_room = 31;
      */
-    value: RoomTimelineRoomEvent;
+    value: RoomTimelineUserLeftEvent;
     case: "userLeftRoom";
+  } | {
+    /**
+     * A room member sent an invitation.
+     *
+     * @generated from field: chatto.api.v1.RoomTimelineInvitationCreatedEvent room_invitation_created = 32;
+     */
+    value: RoomTimelineInvitationCreatedEvent;
+    case: "roomInvitationCreated";
   } | {
     /**
      * A voice call started in the room.
@@ -377,8 +538,9 @@ export class RoomTimelineEvent extends Message<RoomTimelineEvent> {
     { no: 23, name: "room_archived", kind: "message", T: RoomTimelineRoomEvent, oneof: "event" },
     { no: 24, name: "room_unarchived", kind: "message", T: RoomTimelineRoomEvent, oneof: "event" },
     { no: 25, name: "room_threading_mode_changed", kind: "message", T: RoomTimelineThreadingModeChangedEvent, oneof: "event" },
-    { no: 30, name: "user_joined_room", kind: "message", T: RoomTimelineRoomEvent, oneof: "event" },
-    { no: 31, name: "user_left_room", kind: "message", T: RoomTimelineRoomEvent, oneof: "event" },
+    { no: 30, name: "user_joined_room", kind: "message", T: RoomTimelineUserJoinedEvent, oneof: "event" },
+    { no: 31, name: "user_left_room", kind: "message", T: RoomTimelineUserLeftEvent, oneof: "event" },
+    { no: 32, name: "room_invitation_created", kind: "message", T: RoomTimelineInvitationCreatedEvent, oneof: "event" },
     { no: 40, name: "call_started", kind: "message", T: RoomTimelineCallEvent, oneof: "event" },
     { no: 41, name: "call_ended", kind: "message", T: RoomTimelineCallEvent, oneof: "event" },
   ]);

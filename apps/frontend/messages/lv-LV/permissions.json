@@ -22,7 +22,6 @@
       "role_manage": "Izveidojiet, rediģējiet, dzēsiet un pārkārtojiet lomas un to atļaujas",
       "role_assign": "Piešķiriet un atsauciet lietotājiem lomas",
       "admin_view_users": "Skatiet lietotāju lapu admin",
-      "admin_view_system": "Skatiet projekcijas diagnostiku admin",
       "admin_view_audit": "Skatiet audita žurnālu admin",
       "user_delete_any": "Dzēst cita lietotāja kontu",
       "user_delete_self": "Izdzēsiet savu kontu",
@@ -37,7 +36,7 @@
       "call_voice": "Izmantot mikrofonu zvanos",
       "call_camera": "Izmantot kameru zvanos",
       "call_screenshare": "Kopīgot ekrānu vai lietotni, tostarp uztverto audio",
-      "room_invite": "Uzaicināt servera dalībniekus uz istabām, kurām esat pievienojies"
+      "room_invite": "Uzaiciniet cilvēkus uz telpām, kurās esat dalībnieks, vai pievienojiet viņus savām sarunām."
     }
   }
 }

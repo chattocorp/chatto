@@ -31,6 +31,7 @@ three for a text-only entry.
     role,
     checked,
     pressed,
+    menuExpanded,
     ariaLabel,
     title,
     dataTestid,
@@ -48,12 +49,15 @@ three for a text-only entry.
     tone?: MenuItemTone;
     selected?: boolean;
     disabled?: boolean;
+    /** Keep focus while handleClick prevents duplicate submissions. */
     busy?: boolean;
     role?: MenuItemRole;
     /** Checked state for checkbox and radio menu items. */
     checked?: boolean;
     /** Toggle state for a button in a dialog or action sheet; keep its label stable. */
     pressed?: boolean;
+    /** Set for a button that opens a child menu. */
+    menuExpanded?: boolean;
     ariaLabel?: string;
     title?: string;
     dataTestid?: string;
@@ -74,7 +78,7 @@ three for a text-only entry.
   const itemClasses = $derived([
     'menu-entry',
     isSheet && 'menu-entry-sheet',
-    selected && 'menu-entry-selected',
+    selected && 'menu-item-active',
     tone === 'danger' && 'text-danger hover:text-danger',
     className
   ]);
@@ -90,14 +94,7 @@ three for a text-only entry.
 </script>
 
 {#snippet content()}
-  <MenuEntryContent
-    {icon}
-    {mirrorIconInRtl}
-    sheet={isSheet}
-    mutedLeading={tone !== 'danger'}
-    {leading}
-    {trailing}
-  >
+  <MenuEntryContent {icon} {mirrorIconInRtl} mutedLeading={tone !== 'danger'} {leading} {trailing}>
     {@render children()}
   </MenuEntryContent>
 {/snippet}
@@ -125,10 +122,13 @@ three for a text-only entry.
     role={effectiveRole}
     aria-checked={checked}
     aria-pressed={pressed}
+    aria-expanded={menuExpanded}
+    aria-haspopup={menuExpanded === undefined ? undefined : 'menu'}
+    aria-disabled={busy || undefined}
     aria-busy={busy || undefined}
     aria-label={ariaLabel}
     {title}
-    disabled={unavailable}
+    {disabled}
     data-testid={dataTestid}
     onclick={handleClick}
   >

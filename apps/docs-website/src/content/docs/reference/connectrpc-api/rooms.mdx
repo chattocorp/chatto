@@ -201,8 +201,12 @@ Accessible room read states in first-seen request order.
 
 ### CreateRoom
 
-Creates a new channel room in a room group. The caller must be allowed to
-create rooms in the target group.
+Creates a channel room. The caller needs room.create in the target
+group and, for a Universal room, server.manage. The creator receives
+direct room.manage and room.invite grants for the new room only.
+Invitations also require membership. A human who can start DMs can
+create a private conversation without a group or creator grants.
+Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/CreateRoom
@@ -216,10 +220,10 @@ Request to create a channel room.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | `string` | Required. Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
+| `name` | `string` | Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. A public room requires a name, and ALREADY_EXISTS reports a public room with an equivalent name. A private room in a group can have an empty or shared name. Leave the name empty for a conversation. Clients show the names of the members instead. |
 | `description` | `string` | Optional room description. |
-| `group_id` | `string` | Required. Room group that should contain the new channel. |
-| `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
+| `group_id` | `string` | Room group that should contain the new channel. Required for a public room. Leave it empty with `private` set to create a conversation. |
+| `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. Requires a public room and server.manage. |
 | `threading_mode` | [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
 | `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |
 | `format` | [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | Format of the new channel. UNSPECIFIED selects CHAT. |
@@ -240,8 +244,9 @@ Result of creating a room.
 
 ### UpdateRoom
 
-Updates a room's editable metadata. The caller must be allowed to manage
-rooms. Direct-message rooms cannot be universal.
+Updates the selected fields together. The caller needs room.manage
+on the room. Turning Universal on or off also requires server.manage.
+A patch that leaves Universal unchanged needs no extra permission.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/UpdateRoom
@@ -258,14 +263,14 @@ mask stay unchanged.
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room to update. |
-| `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
+| `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. An empty value removes the name of a private room in a group. Conversations cannot have a name. A public room requires a name. CreateRoomRequest.name describes the uniqueness rule. |
 | `description` | `optional string` | New room description, when changing it. Empty clears the description. |
-| `universal` | `optional bool` | New universal membership state, when changing it. Direct-message rooms cannot be universal. |
+| `universal` | `optional bool` | Only public rooms can be Universal. Turning Universal on or off also requires server.manage. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |
 | `threading_mode` | optional [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread. The root starts its author's timer. Zero disables it. Updating this field does not change the root interval. |
-| `show_membership_events` | `optional bool` | Whether clients show join/leave activity in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
+| `show_membership_events` | `optional bool` | Whether clients show invitations, joins and departures in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
 | `format` | optional [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | New channel format. Selecting an absent value resets to CHAT. |
 
 
@@ -458,8 +463,8 @@ Result of starting or fetching a direct-message room.
 
 ### LeaveRoom
 
-Leaves the room as the current user. Direct-message and universal rooms
-cannot be left.
+Leaves the room as the current user. The server archives a conversation
+when its last member leaves. Direct-message and universal rooms cannot be left.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/LeaveRoom
@@ -597,7 +602,11 @@ Batch room member response.
 
 ### AddMember
 
-Adds an account as an explicit channel-room member. room.manage for this
+Adds an account immediately. In a conversation, active human members
+can add other active humans unless room.invite is denied. This takes
+precedence over manager access and names the participant in history.
+Adding a current member does not change their history access.
+For other channel-room adds, room.manage for this
 room or user.manage-accounts overrides the target's missing room.join.
 Bot owners and bot.manage holders may also add bots, but without either
 override the acting human needs effective room.join. The bot's own
@@ -636,9 +645,11 @@ Result of adding a user to a room.
 
 ### RemoveMember
 
-Removes an explicit channel-room member. Requires room.manage for this room,
-user.manage-accounts, ownership of the target bot, or bot.manage.
-Removal is allowed after room.join is lost and from archived rooms.
+Removes an explicit channel-room member without a suspension. A human
+member of an active conversation can remove any other member.
+Callers with room.manage for this room, user.manage-accounts, ownership
+of the target bot, or bot.manage for a bot can also remove members
+after room.join is lost and from archived rooms.
 Preserves permission grants. Universal and DM membership cannot be edited.
 
 ```http
@@ -966,6 +977,32 @@ Response containing a room timeline window around a specific event.
 | `target_index` | `int32` | Zero-based index of the anchor event within page.events. |
 
 
+<a id="chatto-api-v1-RoomService-MarkServerAsRead"></a>
+
+### MarkServerAsRead
+
+Marks all existing room and thread messages as read for the authenticated
+caller, including messages that become accessible later. This grants no
+access and leaves reaction notifications, invitations, and calls unchanged.
+
+```http
+POST /api/connect/chatto.api.v1.RoomService/MarkServerAsRead
+```
+
+<a id="chatto-api-v1-MarkServerAsReadRequest"></a>
+
+#### Input: MarkServerAsReadRequest
+
+Mark all room and thread messages on this server as read for the caller.
+
+
+<a id="chatto-api-v1-MarkServerAsReadResponse"></a>
+
+#### Result: MarkServerAsReadResponse
+
+No message IDs or activity times are disclosed.
+
+
 <a id="chatto-api-v1-RoomService-MarkRoomAsRead"></a>
 
 ### MarkRoomAsRead
@@ -992,6 +1029,7 @@ Request to mark a room timeline as read.
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room whose timeline should be marked read. |
 | `up_to_event_id` | `string` | Highest room event ID the current user has read. When set, the event must exist as a root event in the room timeline. Leave empty to mark through the room's current latest root event. |
+| `include_threads` | `bool` | Also mark all existing thread messages as read, including messages the caller gains access to later. This does not grant access. Leave up_to_event_id empty. Timestamps refer to the room timeline. |
 
 
 <a id="chatto-api-v1-MarkRoomAsReadResponse"></a>

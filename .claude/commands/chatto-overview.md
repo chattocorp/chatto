@@ -2,10 +2,10 @@ Please examine the codebase and give me a high-level overview of its structure a
 
 Please sort it into the following sections, answering the noted questions:
 
-## GraphQL schema
+## ConnectRPC and realtime APIs
 
-- What top-level queries, mutations and subscriptions are defined?
-- What do their resolvers do?
+- Which services, RPCs and realtime events are public?
+- Where do handlers enforce authorization and call domain services?
 - What are the most important types and relationships in the schema?
 
 # NATS messaging

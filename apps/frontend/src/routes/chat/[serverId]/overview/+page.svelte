@@ -2,9 +2,9 @@
 @component
 
 The server Overview: the server's identity, its welcome message and message of
-the day, a setup reminder for administrators, current activity, the room
-directory, and the server's Neighbors. Every section except the identity and
-the directory hides itself when it has nothing to show.
+the day, a setup reminder for administrators, current activity, rooms to join,
+and the server's Neighbors. Every section except the identity and the room
+preview hides itself when it has nothing to show.
 -->
 <script lang="ts">
   import ServerOverviewActivity, {
@@ -19,7 +19,7 @@ the directory hides itself when it has nothing to show.
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
   import { openRoomNotification } from '$lib/notifications/openRoomNotification';
-  import RoomDirectory from '$lib/RoomDirectory.svelte';
+  import ServerOverviewRooms from '$lib/components/overview/ServerOverviewRooms.svelte';
   import { catchUpRooms, missingProfileItems, recentDirectMessages } from '$lib/serverOverview';
   import { getAppUiState } from '$lib/state/appUi.svelte';
   import { openAndJoinRoomCall } from '$lib/navigation/joinRoomCall';
@@ -28,6 +28,7 @@ the directory hides itself when it has nothing to show.
   import { PaneContent, PaneHeader, PageTitle, Panel } from '$lib/ui';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
+  import { roomListName, roomNameById } from '$lib/render/roomName';
   import type { NotificationAttentionLevel } from '@chatto/client/api/notifications';
 
   // Re-derives reactively when the URL `[serverId]` changes. Directory rows
@@ -53,17 +54,24 @@ the directory hides itself when it has nothing to show.
       if (!roomId || !navigation.isRoomMember(roomId)) return [];
       const participants = activeCallRooms.getParticipants(roomId);
       if (participants.length === 0) return [];
-      return [{ roomId, roomName: call.room?.name ?? '', participants }];
+      return [
+        { roomId, roomName: roomNameById(navigation, roomId, call.room?.name), participants }
+      ];
     });
   });
 
   const catchUp = $derived.by(() => {
     const { navigation, roomUnread } = ui;
-    return catchUpRooms(navigation.rooms, (roomId) => roomUnread.roomIsUnread(roomId));
+    return catchUpRooms(
+      navigation.rooms,
+      (roomId) => roomUnread.roomIsUnread(roomId),
+      (room) => roomListName(room, navigation.currentUserId)
+    );
   });
 
   const directMessages = $derived(recentDirectMessages(ui.navigation.rooms));
 
+  const hasWelcome = $derived(!!profile?.welcomeMessage?.trim());
   const motd = $derived(stores.projection.serverState?.motd?.trim() || null);
   /** The side column shows only when it has content; otherwise the main column takes the width. */
   const hasAside = $derived(
@@ -88,7 +96,6 @@ the directory hides itself when it has nothing to show.
 <div class="pane-page">
   <PaneHeader title={m('chat.overview.title')} />
 
-  <!-- The directory's room groups are titled panels; the masonry uses the wide width. -->
   <PaneContent wide>
     <div class="@container flex flex-col gap-8">
       {#if profile}
@@ -115,16 +122,22 @@ the directory hides itself when it has nothing to show.
       <div
         class={[
           'grid gap-8',
-          hasAside && '@4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:grid-rows-[auto_1fr]'
+          hasAside && '@min-[54rem]:grid-cols-[minmax(0,1fr)_22rem]',
+          hasAside && hasWelcome && '@min-[54rem]:grid-rows-[auto_1fr]'
         ]}
       >
-        <div class="min-w-0 empty:hidden @4xl:col-start-1 @4xl:row-start-1">
-          <ServerOverviewWelcome welcomeMessage={profile?.welcomeMessage} />
-        </div>
+        {#if hasWelcome}
+          <div class="min-w-0 @min-[54rem]:col-start-1">
+            <ServerOverviewWelcome welcomeMessage={profile?.welcomeMessage} />
+          </div>
+        {/if}
 
         {#if hasAside}
           <aside
-            class="flex min-w-0 flex-col gap-6 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
+            class={[
+              'flex min-w-0 flex-col gap-6 @min-[54rem]:col-start-2 @min-[54rem]:row-start-1',
+              hasWelcome && '@min-[54rem]:row-span-2'
+            ]}
           >
             {#if motd}
               <Panel title={m('common.message_of_the_day')}>
@@ -149,9 +162,15 @@ the directory hides itself when it has nothing to show.
           </aside>
         {/if}
 
-        <section class="min-w-0 @4xl:col-start-1 @4xl:row-start-2" aria-label={m('common.rooms')}>
-          <RoomDirectory directory={ui.roomDirectory} {serverSegment} />
-        </section>
+        <div class="min-w-0 @min-[54rem]:col-start-1">
+          {#key ui.roomDirectory}
+            <ServerOverviewRooms
+              directory={ui.roomDirectory}
+              activeCallRooms={ui.activeCallRooms}
+              {serverSegment}
+            />
+          {/key}
+        </div>
       </div>
 
       <ServerOverviewNeighbors {serverOrigin} />

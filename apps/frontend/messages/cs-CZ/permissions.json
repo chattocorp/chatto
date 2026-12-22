@@ -22,7 +22,6 @@
       "role_manage": "Vytvářet, upravovat, mazat a měnit pořadí rolí a jejich udělení oprávnění",
       "role_assign": "Přiřaďte a odeberte role uživatelům",
       "admin_view_users": "Zobrazit stránku uživatelů v admin",
-      "admin_view_system": "Zobrazit diagnostiku projekce v admin",
       "admin_view_audit": "Prohlédněte si protokol auditu v admin",
       "user_delete_any": "Smazat účet jiného uživatele",
       "user_delete_self": "Smažte svůj vlastní účet",
@@ -37,7 +36,7 @@
       "call_voice": "Používat mikrofon v hovorech",
       "call_camera": "Používat kameru v hovorech",
       "call_screenshare": "Sdílet obrazovku nebo aplikaci včetně zachyceného zvuku",
-      "room_invite": "Pozvěte členy serveru do místností, do kterých jste se připojili"
+      "room_invite": "Zvěte lidi do místností, kterých jste členem, nebo je přidávejte do svých konverzací."
     }
   }
 }

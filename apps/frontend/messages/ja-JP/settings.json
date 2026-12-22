@@ -66,11 +66,8 @@
       "title": "設定",
       "back_to_server": "サーバーに戻る",
       "profile": "プロフィール",
-      "display": "設定",
       "notifications": "通知",
       "account": "アカウント",
-      "bots": "ボット",
-      "user_preferences": "ユーザー設定",
       "app_preferences": "アプリ設定",
       "your_account": "あなたのアカウント",
       "server_configuration": "サーバー"
@@ -92,7 +89,6 @@
         "title": "アバター",
         "drop_title": "画像をドロップ",
         "drop_subtitle": "アバターとしてアップロード",
-        "alt": "あなたのアバター",
         "description": "アバターをアップロードします。画像は 512x512 ピクセルにサイズ変更されます。",
         "uploading": "アップロード中...",
         "upload": "アバターをアップロードする",
@@ -115,7 +111,6 @@
         "label": "ユーザー名",
         "placeholder": "ユーザー名を入力してください",
         "invalid": "ユーザー名が無効です",
-        "cooldown_error": "ユーザー名は 30 日に 1 回のみ変更できます。 {remaining} で再試行してください。",
         "cooldown_notice": "{remaining} でユーザー名を再度変更できます。",
         "confirm_title": "ユーザー名の変更",
         "confirm_prompt": "ユーザー名を @{login} に変更してもよろしいですか?",
@@ -123,13 +118,10 @@
         "confirm_button": "ユーザー名の変更"
       },
       "status": {
-        "title": "カスタムステータス",
         "dialog_title": "ステータスを設定します",
         "set_custom_status": "カスタムステータスを設定する",
         "edit_button": "ステータスの編集",
         "emoji": {
-          "label": "ステータス絵文字",
-          "placeholder": "🌿",
           "choose": "絵文字を選択してください"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "提案",
         "template": {
-          "label": "テンプレート",
-          "none": "ステータスがありません",
           "out_for_lunch": "ランチに出かけました",
           "vacation": "休日",
-          "sick": "病気です",
-          "custom": "カスタム"
+          "sick": "病気です"
         },
         "emoji_required": "ステータスの絵文字を選択してください",
         "text_required": "ステータステキストを入力してください",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "このサーバーでのプレゼンス",
         "button": "プレゼンス: {status}",
-        "title": "プレゼンス",
         "online": "オンライン",
         "away": "離れています",
         "do_not_disturb": "邪魔しないでください",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "時刻と地域",
       "subtitle": "このサーバーでの日付と時刻の表示方法を選択します",
-      "browser_scope": "この選択は、このブラウザーのすべての Chatto サーバーに適用されます。",
       "theme": {
         "title": "テーマ",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "言語",
-        "description": "このブラウザの言語と地域の文言を選択してください。",
-        "english_uk": "英語（イギリス）",
-        "english_us": "英語（米国）",
-        "german": "ドイツ語"
+        "description": "このブラウザの言語と地域の文言を選択してください。"
       },
       "timezone": {
         "title": "タイムゾーン",
@@ -266,7 +250,6 @@
         "browser_default": "ブラウザのデフォルト",
         "clear": "タイムゾーンをクリアします (ブラウザのデフォルトを使用)",
         "invalid": "リストから有効なタイムゾーンを選択してください",
-        "more_results": "{count} 詳細 - 入力して結果を絞り込む",
         "current_time": "現在の時刻: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "サーバー、ルームグループ、ルームの各範囲で、アクティビティごとの通知方法を選択します。ルームはグループ、サーバーの順に設定を継承します。",
         "load_failed": "通知ポリシーを読み込めませんでした",
         "save_failed": "通知ポリシーを保存できませんでした",
-        "effective": "適用値：{mode}",
         "filter_label": "通知範囲を絞り込む",
         "filter_placeholder": "グループとルームを絞り込む…",
         "no_filter_matches": "この条件に一致する通知範囲はありません。",
@@ -450,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "他のメンバーがチャンネルルームに直接投稿するルートメッセージです。スレッド内のメッセージは含みません。",
-          "direct_message": "他のメンバーがダイレクトメッセージの会話で送信したメッセージです。",
+          "direct_message": "ダイレクトメッセージとグループ会話のスレッド以外に届いた新しいメッセージ。",
           "direct_mention": "あなたのユーザー名を直接メンションしたメッセージです。",
           "reply": "あなたのメッセージに対する返信です。",
           "role_mention": "あなたに割り当てられたロールをメンションしたメッセージです。",
@@ -462,6 +444,24 @@
           "room_call": "チャンネルルームで開始された通話です。",
           "room_invitation": "ルームへの参加の招待。"
         }
+      },
+      "quick": {
+        "change": "通知を変更",
+        "inherit": "デフォルトを使用",
+        "all": "すべてのメッセージ",
+        "mentions": "メンションと返信",
+        "otherwise": "それ以外は未読ドットのみ",
+        "dot": "未読ドットのみ",
+        "custom": "カスタム",
+        "server": "サーバー",
+        "group": "グループ「{group}」",
+        "mixed": "グループとサーバー",
+        "messages": "メッセージとリアクション",
+        "details": "詳細を開く",
+        "confirm": "メッセージとリアクションの個別設定を「{preset}」に置き換えますか？",
+        "replace": "置き換える",
+        "default_mode": "新着メッセージ：{mode}（{source}）",
+        "default_preset": "{preset}（{source}）"
       }
     },
     "account": {
@@ -477,7 +477,6 @@
         "add_description": "アカウントに連携する新しいメールアドレスを入力してください。このアドレスに6桁の確認コードを送信します。",
         "confirm_address_label": "メールアドレスを再入力",
         "addresses_mismatch": "メールアドレスが一致しません",
-        "loading": "メールアドレスを読み込んでいます...",
         "load_failed": "メールアドレスを読み込めませんでした",
         "none": "確認済みのメールアドレスはまだありません。",
         "primary": "メイン",
@@ -489,7 +488,6 @@
         "code_sent": "確認コードを送信しました",
         "request_failed": "確認コードを送信できませんでした",
         "code_label": "確認コード",
-        "code_description": "{email} に送信されたコードを入力してください。",
         "verify": "メールを確認",
         "verified": "メールアドレスを確認しました",
         "already_verified": "このメールアドレスは確認済みです。",
@@ -521,6 +519,7 @@
       "sso": {
         "username_unavailable": "ログインプロバイダーのユーザー名を割り当てられません。サーバー管理者にお問い合わせください。",
         "username_managed": "ユーザー名はログインプロバイダーによって管理されているため、ここでは変更できません。",
+        "display_name_managed": "表示名はログインプロバイダーによって管理されているため、ここでは変更できません。",
         "unlink_disabled": "サーバー管理者はこのプロバイダーの連携解除を許可していません。",
         "popup_blocked": "このサイトのポップアップを許可してから、もう一度連携してください。",
         "account_mismatch": "このサーバーで正しいアカウントにサインインしてから、元のウィンドウでもう一度連携を開始してください。",
@@ -550,7 +549,6 @@
         "disconnect_button": "切断します",
         "disconnecting": "切断中...",
         "disconnect_failed": "サインオンプロバイダーの切断に失敗しました",
-        "disconnect_last_method": "このプロバイダーを切断する前に、パスワードまたは別のサインイン方法を追加してください。",
         "disconnect_fresh_auth_required": "このプロバイダーを切断する前に、再度サインインしてください。",
         "disconnect_modal": {
           "title": "プロバイダーを切断します",
@@ -582,7 +580,6 @@
         "delete_profile": "プロフィール、アバター、関連データを削除します",
         "confirm_label": "「DELETE」と入力して確認します",
         "confirm_placeholder": "DELETE",
-        "cancel": "キャンセル",
         "deleting": "削除中..."
       }
     },
@@ -593,8 +590,6 @@
       "list_title": "ボット アカウント",
       "deactivated": "無効",
       "deactivated_notice": "このボットは無効化されています。管理者が再有効化するまで、サーバーはその API キーと受信 Webhook を拒否します。",
-      "loading": "ボットを読み込んでいます...",
-      "empty_title": "ボットはまだありません",
       "empty_body": "統合に独自の ID と権限が必要な場合は、ボットを作成します。",
       "create_permission_required": "既存のボットは管理できますが、新しいボットを作成する権限がありません。",
       "create": "ボットの作成",
@@ -620,7 +615,6 @@
       "owner_reassign_failed": "ボットの所有者を再割り当てできませんでした",
       "api_key_title": "この API キーを保存",
       "api_key_warning": "このキーは 1 回だけ表示されます。このウィンドウを閉じる前に、安全な場所に保管してください。",
-      "default_key_name": "既定の API キー",
       "key_title": "API キー",
       "key_description": "連携ごとに名前付き API キーを割り当てると、アクセスを個別に取り消せます。",
       "key_create": "API キーを作成",
@@ -649,8 +643,7 @@
       "deleted": "ボットが削除されました",
       "delete_failed": "ボットの削除に失敗しました",
       "permissions": {
-        "owner_ceiling": "このボットに許可する操作を選んでください。自分が持っている権限だけを付与できます。あなたが権限を失うと、ボットもその権限を使用できなくなります。",
-        "save_failed": "ボットの権限を更新できませんでした"
+        "owner_ceiling": "このボットに許可する操作を選んでください。自分が持っている権限だけを付与できます。あなたが権限を失うと、ボットもその権限を使用できなくなります。"
       },
       "webhook_empty_description": "受信 Webhook はまだ作成されていません。",
       "webhook_create": "Webhook を作成",

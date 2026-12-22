@@ -64,12 +64,16 @@ type PendingExternalIdentityFlow struct {
 	AvatarURL     string `json:"avatar_url,omitempty"`
 	LoginHint     string `json:"login_hint,omitempty"`
 	// ProviderUsername is the verified username without email/display-name fallback.
-	ProviderUsername string    `json:"provider_username,omitempty"`
-	DisplayNameHint  string    `json:"display_name_hint,omitempty"`
-	RedirectPath     string    `json:"redirect_path,omitempty"`
-	BoundUserID      string    `json:"bound_user_id,omitempty"`
-	CreatedAt        time.Time `json:"created_at"`
-	InvitationID     string    `json:"invitation_id,omitempty"`
+	ProviderUsername string `json:"provider_username,omitempty"`
+	DisplayNameHint  string `json:"display_name_hint,omitempty"`
+	// ProviderDisplayName is the provider's display name, or its username or
+	// handle, for manage_display_names. It never falls back to an email
+	// address. Flows from older versions do not have it.
+	ProviderDisplayName string    `json:"provider_display_name,omitempty"`
+	RedirectPath        string    `json:"redirect_path,omitempty"`
+	BoundUserID         string    `json:"bound_user_id,omitempty"`
+	CreatedAt           time.Time `json:"created_at"`
+	InvitationID        string    `json:"invitation_id,omitempty"`
 	// Groups and GroupsKnown carry the provider groups claim to account
 	// creation for group role sync. Flows from older versions have neither.
 	Groups      []string `json:"groups,omitempty"`

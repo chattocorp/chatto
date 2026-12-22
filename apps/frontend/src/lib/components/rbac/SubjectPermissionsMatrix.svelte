@@ -17,10 +17,12 @@ its permission row and scope column. With `fillHeight`, the matrix fills its
 parent and scrolls internally with a sticky column header.
 -->
 <script lang="ts">
+  import { accountMembershipLabel } from '$lib/render/roomWording';
   import type { Attachment } from 'svelte/attachments';
   /** Client view of membership, loaded through the room APIs. */
   export type AccountRoomMembership = {
     joined: boolean;
+    isConversation?: boolean;
     automatic: boolean;
     canJoin: boolean;
     canLeave: boolean;
@@ -30,12 +32,12 @@ parent and scrolls internally with a sticky column header.
   import { Panel, Dialog, Hint } from '$lib/ui';
   import { MatrixTable } from '$lib/ui/matrix';
   import { Button, ShortcutTextInput } from '$lib/ui/form';
+  import { getPermissionCategory, getPermissionCategoryLabel } from '$lib/permissions';
   import {
-    getIncludingPermissions,
-    getPermissionCategory,
-    getPermissionCategoryLabel,
-    getPermissionDescription
-  } from '$lib/permissions';
+    buildInclusionChains,
+    filterPermissionIds,
+    sortPermissionIds
+  } from './permissionMatrixRows';
   import MatrixCell from './MatrixCell.svelte';
   import PermissionHelpDialog from './PermissionHelpDialog.svelte';
   import PermissionRowLabel from './PermissionRowLabel.svelte';
@@ -138,15 +140,8 @@ parent and scrolls internally with a sticky column header.
 
   // ----- Row layout -------------------------------------------------------
 
-  const permissions = $derived([...data.applicablePermissions].sort());
-  const inclusionChains = $derived.by(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Map is ephemeral within derived computation
-    const chains = new Map<string, string[]>();
-    for (const permission of permissions) {
-      chains.set(permission, getIncludingPermissions(permissions, permission));
-    }
-    return chains;
-  });
+  const permissions = $derived(sortPermissionIds(data.applicablePermissions));
+  const inclusionChains = $derived(buildInclusionChains(permissions));
   let permissionFilter = $state('');
   let helpPermission = $state<string | null>(null);
   let helpVisible = $state(false);
@@ -160,16 +155,7 @@ parent and scrolls internally with a sticky column header.
     helpPermission = permission;
     helpVisible = true;
   }
-  const filteredPermissions = $derived.by(() => {
-    const query = permissionFilter.trim().toLowerCase();
-    return query
-      ? permissions.filter(
-          (permission) =>
-            permission.toLowerCase().includes(query) ||
-            getPermissionDescription(permission).toLowerCase().includes(query)
-        )
-      : permissions;
-  });
+  const filteredPermissions = $derived(filterPermissionIds(permissions, permissionFilter));
   const membershipRow = '$membership';
   const showMembership = $derived(
     Boolean(onMembershipChange) && data.scopes.some((s) => s.membership)
@@ -341,11 +327,10 @@ parent and scrolls internally with a sticky column header.
             {@const cell = cellFor(scope.id, permission)}
             {#if permission === membershipRow && scope.membership}
               {@const membership = scope.membership}
-              {@const action = m(
-                membership.joined
-                  ? 'rbac.permissions.membership.leave'
-                  : 'rbac.permissions.membership.join',
-                { room: scope.label }
+              {@const action = accountMembershipLabel(
+                !membership.joined,
+                scope.label,
+                membership.isConversation
               )}
               <MatrixCell
                 override={membership.joined ? 'allow' : 'neutral'}

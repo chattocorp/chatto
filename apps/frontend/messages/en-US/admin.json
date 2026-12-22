@@ -1,9 +1,7 @@
 {
   "admin": {
     "rooms_admin": {
-      "subtitle": "Create, edit, organize, and archive rooms",
-      "empty_groups_body": "Create a set to start organizing rooms.",
-      "drag_hint": "Drag rooms between groups to organize them. Drag group headers to reorder groups. Archived rooms stay in their set but are hidden from members."
+      "empty_groups_body": "Create a group to start organizing rooms."
     },
     "system": {
       "asset_cleanup_initializing": "Initializing"

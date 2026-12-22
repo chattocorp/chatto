@@ -22,7 +22,6 @@
       "role_manage": "Crea, modifica, elimina e riordina i ruoli e le relative autorizzazioni",
       "role_assign": "Assegnare e revocare i ruoli per gli utenti",
       "admin_view_users": "Visualizza la pagina degli utenti in amministrazione",
-      "admin_view_system": "Visualizza la diagnostica della proiezione in amministrazione",
       "admin_view_audit": "Visualizza il registro di controllo nell'amministratore",
       "user_delete_any": "Elimina l'account di un altro utente",
       "user_delete_self": "Elimina il tuo account",
@@ -37,7 +36,7 @@
       "call_voice": "Usare il microfono nelle chiamate",
       "call_camera": "Usare la videocamera nelle chiamate",
       "call_screenshare": "Condividere uno schermo o un’applicazione, incluso l’audio acquisito",
-      "room_invite": "Invita i membri del server nelle stanze a cui hai aderito"
+      "room_invite": "Invita persone nelle stanze di cui fai parte o aggiungile alle tue conversazioni."
     }
   }
 }

@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "私人房間",
-      "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
+      "description": "建立私人房間和群組對話。"
+    },
+    "markServerRead": {
+      "name": "將伺服器標示為已讀",
+      "description": "將所有房間、私訊和討論串一起標示為已讀。"
+    },
+    "markThreadsRead": {
+      "name": "將討論串標示為已讀",
+      "description": "將聊天室和其中的討論串一起標示為已讀。"
     },
     "privateRoomHistory": {
       "name": "私人房間記錄",
       "description": "新成員可以閱讀加入後開始的對話。"
+    },
+    "pendingInvitees": {
+      "name": "房間邀請",
+      "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"
     }
   }
 }

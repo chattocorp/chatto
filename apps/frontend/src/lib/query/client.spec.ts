@@ -352,7 +352,7 @@ describe('server query cache', () => {
     expect(listener).toHaveBeenNthCalledWith(1, 'one');
     expect(listener).toHaveBeenNthCalledWith(2, 'two');
     expect(serverListener).toHaveBeenCalledOnce();
-    expect(serverListener).toHaveBeenCalledWith('two');
+    expect(serverListener).toHaveBeenCalledWith('two', 'remove');
     unregister();
     unregisterServer();
   });

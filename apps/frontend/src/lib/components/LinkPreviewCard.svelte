@@ -26,7 +26,7 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
     PreviewToolbar,
     PreviewAction
   } from '$lib/ui';
-  import { toast } from '$lib/ui/toast';
+  import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import {
     renderedLinkTarget,
     handleRenderedLinkClick,
@@ -83,12 +83,7 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
   }
 
   async function handleCopyUrl() {
-    try {
-      await navigator.clipboard.writeText(preview.url);
-      toast.success(m('preview.url_copied'));
-    } catch {
-      toast.error(m('preview.copy_url_failed'));
-    }
+    await copyToClipboard(preview.url);
     contextMenuPos = null;
   }
 

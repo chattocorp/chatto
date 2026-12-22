@@ -27,7 +27,7 @@ export class CompleteSetupRequest extends Message<CompleteSetupRequest> {
   description = "";
 
   /**
-   * Required owner login. Normal username rules apply.
+   * Required owner login. Uses the format described in chatto.api.v1.UpdateUserProfileRequest.
    *
    * @generated from field: string login = 3;
    */

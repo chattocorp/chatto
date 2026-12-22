@@ -52,8 +52,7 @@
       "username_min": "Debe tener al menos 2 caracteres",
       "username_max": "Debe tener como máximo {max} caracteres",
       "username_charset": "Solo letras, números, puntos, guiones, guiones bajos",
-      "username_end_alphanumeric": "Debe terminar con una letra o número",
-      "username_no_consecutive_periods": "No se permiten periodos consecutivos",
+      "username_format": "Empieza y termina con una letra o un número. Separa los grupos con un solo punto, guion bajo o guion.",
       "passwords_match": "Las contraseñas no coinciden",
       "fix_errors": "Por favor corrija los errores anteriores"
     },
@@ -72,6 +71,10 @@
     "clear": "Borrar",
     "unknown": "Desconocido",
     "deleted_user": "[usuario eliminado]",
+    "group_conversation": "Conversación grupal",
+    "members_and_others_count": {
+      "other": "{names} y {count} más"
+    },
     "got_it": "Entendido",
     "saved": "¡Guardado!",
     "rooms": "Habitaciones",

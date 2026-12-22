@@ -47,6 +47,15 @@
   </div>
 </Story>
 
+<Story name="Compact actions in a narrow panel" asChild>
+  <div class="max-w-sm">
+    <Panel title="Lobby" count={8} compactActions>
+      {#snippet actions()}<Button size="compact" variant="ghost">Join all</Button>{/snippet}
+      Browse rooms in the lobby.
+    </Panel>
+  </div>
+</Story>
+
 <Story name="Account title" asChild>
   <Panel title="Assistant (BOT)">
     {#snippet titleContent()}<AccountName name="Assistant" identity={{ isBot: true }} />{/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
@@ -23,14 +24,7 @@
     onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
   } = $props();
 
-  const actionKind = $derived.by(() => {
-    switch (kind) {
-      case 'join':
-        return 'joined';
-      case 'leave':
-        return 'left';
-    }
-  });
+  const wording = useRoomWording();
 
   type Actor = {
     id: string;
@@ -71,11 +65,7 @@
 
   const headActors = $derived(actors.slice(0, NAMES_BEFORE_TRUNCATION));
   const extraCount = $derived(Math.max(actors.length - NAMES_BEFORE_TRUNCATION, 0));
-  const action = $derived(
-    actionKind === 'joined'
-      ? m('room.system_events.joined_count', { count: actors.length })
-      : m('room.system_events.left_count', { count: actors.length })
-  );
+  const action = $derived(wording.membership(kind, actors.length));
 </script>
 
 {#snippet actorName(actor: Actor)}

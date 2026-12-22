@@ -92,7 +92,7 @@ describe('message link resolver', () => {
       roomId: 'room-1',
       threadRootEventId: threadId,
       eventId: 'message-1',
-      notificationId: null
+      notificationIds: []
     });
     expect(highlights.has('room-1', threadId)).toBe(true);
   });

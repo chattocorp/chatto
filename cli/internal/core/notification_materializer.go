@@ -455,20 +455,18 @@ func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *
 			m.publishBadgeAudienceInvalidations(ctx, payload.MessageRetracted.GetEventId(), event.GetActorId())
 		}
 		return err
-	case *evtv1.Event_UserLeftRoom:
-		if err := m.recordVisibilityBoundary(ctx, event.GetActorId(), payload.UserLeftRoom.GetRoomId(), streamSequence); err != nil {
-			return err
-		}
-		_, err := m.core.notificationOccurrences.RemoveRoomForUser(ctx, event.GetActorId(), payload.UserLeftRoom.GetRoomId(), streamSequence)
-		return err
-	case *evtv1.Event_RoomMemberRemoved:
-		if err := m.recordVisibilityBoundary(ctx, payload.RoomMemberRemoved.GetUserId(), payload.RoomMemberRemoved.GetRoomId(), streamSequence); err != nil {
-			return err
-		}
-		_, err := m.core.notificationOccurrences.RemoveRoomForUser(ctx, payload.RoomMemberRemoved.GetUserId(), payload.RoomMemberRemoved.GetRoomId(), streamSequence)
-		return err
 	case *evtv1.Event_RoomMemberBanned:
 		return m.reconcileOccurrenceVisibility(ctx, payload.RoomMemberBanned.GetUserId(), payload.RoomMemberBanned.GetRoomId(), streamSequence, visibilityAt)
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
+		left, ok := RoomDepartureOf(event)
+		if !ok {
+			return nil
+		}
+		if err := m.recordVisibilityBoundary(ctx, left.UserID, left.RoomID, streamSequence); err != nil {
+			return err
+		}
+		_, err := m.core.notificationOccurrences.RemoveRoomForUser(ctx, left.UserID, left.RoomID, streamSequence)
+		return err
 	case *evtv1.Event_RoomUniversalChanged:
 		return m.reconcileOccurrenceVisibility(ctx, "", payload.RoomUniversalChanged.GetRoomId(), streamSequence, visibilityAt)
 	case *evtv1.Event_RoomAddedToGroup:
@@ -701,17 +699,6 @@ func (m *NotificationMaterializer) removeReaction(ctx context.Context, event *ev
 		reaction.GetEmoji(),
 		streamSequence,
 	)
-	if err == nil {
-		authorID := messageAuthorID(target)
-		visible := false
-		_ = m.decisions.Projection().withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
-			visible = snapshot.badgeRoomVisible(authorID, reaction.GetRoomId())
-			return nil
-		})
-		if visible {
-			m.core.NotifyNotificationUnreadStateChanged(ctx, authorID, event.GetActorId(), reaction.GetRoomId(), target.GetMessagePosted().GetInThread())
-		}
-	}
 	return err
 }
 
@@ -779,7 +766,7 @@ func (m *NotificationMaterializer) materializeMessage(ctx context.Context, event
 	}
 	var decisions []notificationRecipientDecision
 	if err := m.decisions.Projection().withCurrent(evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, event, parentActorID)
+		decisions = buildMessageNotificationDecisions(snapshot, event, streamSequence, parentActorID)
 		return nil
 	}); err != nil {
 		return fmt.Errorf("derive current message notification decisions: %w", err)
@@ -815,8 +802,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	var inputs []CreateNotificationOccurrenceInput
 	if err := m.decisions.Projection().withCurrent(evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
 		recipientID := messageAuthorID(target)
-		_, active := snapshot.activeUsers[recipientID]
-		if recipientID == "" || !active || recipientID == event.GetActorId() || !snapshot.notificationVisibilityExists(recipientID, reaction.GetRoomId()) {
+		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), streamSequence) {
 			return nil
 		}
 		reference := newNotificationMessageReference(reaction.GetRoomId(), reaction.GetMessageEventId())
@@ -825,7 +811,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 		}
 		signal := &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_ReactionReceived{ReactionReceived: &notificationv1.ReactionReceived{Message: reference, Emoji: reaction.GetEmoji()}}}
 		mode := snapshot.effectiveNotificationMode(recipientID, reaction.GetRoomId(), KindOfRoom(room), signal)
-		if notificationModeProducesAttention(mode) {
+		if notificationModeProducesOccurrence(mode) {
 			inputs = newNotificationOccurrenceInputs(event, []notificationRecipientDecision{{recipientID: recipientID, signal: signal, mode: mode}})
 		}
 		return nil

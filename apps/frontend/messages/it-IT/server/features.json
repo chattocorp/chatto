@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Stanze private",
-      "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
+      "description": "Crea stanze private e conversazioni di gruppo."
+    },
+    "markServerRead": {
+      "name": "Segna il server come letto",
+      "description": "Segna tutte le stanze, i messaggi diretti e le discussioni come letti insieme."
+    },
+    "markThreadsRead": {
+      "name": "Segna le discussioni come lette",
+      "description": "Segna una stanza e le sue discussioni come lette insieme."
     },
     "privateRoomHistory": {
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
+    },
+    "pendingInvitees": {
+      "name": "Inviti alla stanza",
+      "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."
     }
   }
 }

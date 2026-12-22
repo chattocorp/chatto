@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-13
 
-**Updated:** 2026-09-02
+**Updated:** 2026-12-19
 
 ADR-088 and ADR-089 partially supersede the one-payload-per-projector and
 independent-frontier rules for `ServerContentView`. Its components use one
@@ -339,11 +339,18 @@ subjects, or OAuth consent.
 Every eligible codec uses an explicit protobuf and transactional restore.
 `RoomTimelineProjection` persists immutable event envelopes and encrypted
 `MessageBody` envelopes without decrypting content, then rebuilds indexes.
-`MentionablesProjection` persists wrapped DEK records and the latest encrypted
-login source event rather than its plaintext handle map. `UserProjection`
-persists encrypted profile fields and rebuilds its indexes transactionally.
-Shred markers and the
-existing durable representation of non-secret metadata are preserved.
+
+`MentionablesProjection` stores wrapped DEK records and the latest encrypted
+login source event for each user. It does not store the plaintext handle map.
+Each login source must have a matching key event in the snapshot. A shredding
+request after the snapshot cutoff can destroy the key before restart. If the
+key store reports that it cannot find the key, restore skips that login source,
+as cold replay does ([ADR-007](ADR-007-per-user-encryption-with-crypto-shredding.md)).
+Any other key failure causes restore to reject the snapshot.
+
+`UserProjection` persists encrypted profile fields and rebuilds its indexes
+transactionally. Shred markers and the existing durable representation of
+non-secret metadata are preserved.
 
 Snapshot persistence is disabled by default. Operators enable it with
 `[core].projection_snapshots = true` or

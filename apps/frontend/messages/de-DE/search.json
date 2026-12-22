@@ -3,7 +3,6 @@
     "in_threads": "Deine Threads durchsuchen",
     "no_threads": "Keine passenden Threads",
     "title": "Nachrichten durchsuchen",
-    "open": "Nachrichten durchsuchen",
     "in_room": "In diesem Raum suchen",
     "action": "Suchen",
     "checking": "Suchverfügbarkeit wird geprüft …",
@@ -18,9 +17,7 @@
       "placeholder": "Wörter, Ausdrücke oder Filter …"
     },
     "scope": {
-      "all_rooms": "Alle Räume",
-      "room": "Raum",
-      "clear": "Alle Räume durchsuchen"
+      "room": "Raum"
     },
     "order": {
       "label": "Ergebnisreihenfolge",

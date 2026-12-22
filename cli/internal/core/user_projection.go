@@ -942,6 +942,11 @@ func (p *UserProjection) GetReferenceContext(ctx context.Context, userID string)
 	return nil, false, nil
 }
 
+func (p *UserProjection) activeLocked(id string) bool {
+	user := p.users[id]
+	return user != nil && !user.deleted && !user.shredded
+}
+
 // ActiveIDs filters membership references using lifecycle metadata only. It
 // does not decrypt profiles or resolve encryption keys.
 func (p *UserProjection) ActiveIDs(userIDs []string) []string {
@@ -949,7 +954,7 @@ func (p *UserProjection) ActiveIDs(userIDs []string) []string {
 	defer p.RUnlock()
 	ids := make([]string, 0, len(userIDs))
 	for _, id := range userIDs {
-		if user := p.users[id]; user != nil && !user.deleted && !user.shredded {
+		if p.activeLocked(id) {
 			ids = append(ids, id)
 		}
 	}

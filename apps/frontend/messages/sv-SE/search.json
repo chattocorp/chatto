@@ -3,7 +3,6 @@
     "in_threads": "Sök i mina trådar",
     "no_threads": "Inga matchande trådar",
     "title": "Sök bland meddelanden",
-    "open": "Sök bland meddelanden",
     "in_room": "Sök i det här rummet",
     "action": "Sök",
     "checking": "Kontrollerar om sökning är tillgänglig…",
@@ -18,9 +17,7 @@
       "placeholder": "Ord, fraser eller filter…"
     },
     "scope": {
-      "all_rooms": "Alla rum",
-      "room": "Rum",
-      "clear": "Sök i alla rum"
+      "room": "Rum"
     },
     "order": {
       "label": "Resultatordning",

@@ -47,6 +47,7 @@ export async function loadAccountMemberships(
           scope.membership = {
             joined,
             automatic: room.isUniversal,
+            isConversation: room.isConversation,
             canJoin:
               !joined &&
               !room.isUniversal &&

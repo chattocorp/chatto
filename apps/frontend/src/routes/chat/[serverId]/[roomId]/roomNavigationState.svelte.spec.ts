@@ -19,7 +19,7 @@ describe('RoomNavigationState', () => {
       roomId: 'room-1',
       threadRootEventId: 'thread-1',
       eventId: 'highlight-1',
-      notificationId: null
+      notificationIds: []
     });
     const input = state.composerInputFor('room-1', 'thread-1');
     expect(input).toEqual({

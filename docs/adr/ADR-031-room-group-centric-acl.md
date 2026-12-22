@@ -8,6 +8,10 @@
 static DM permission deny list with the global Direct messages scope. DMs
 remain outside room groups.
 
+**Conversation amendment:** ADR-134 lets a private room exist
+without a room group as a conversation. It also removes the "Conversations"
+seed group.
+
 **Storage evolution:** ADR-033, ADR-034, and ADR-035 replaced the original KV
 and `RoomLayout` storage model with event-sourced group and layout aggregates.
 The room-group permission-container decision remains current.
@@ -56,10 +60,10 @@ compose the current read model. The earlier `RoomLayout` API and
 
 ### Membership and structural invariants
 
-- **Every channel room belongs to exactly one group.** No nullable `groupID`, no "uncategorized" branch in the resolver. (DM rooms do not belong to a group.)
-- **Room groups are operator-managed, not system-protected.** On first boot, one group named "Lobby" is seeded; the auto-created `announcements` and `general` channels go into it. The operator can rename, reorder, or delete this group like any other.
+- **Every channel room belongs to exactly one group.** No nullable `groupID`, no "uncategorized" branch in the resolver. (DM rooms do not belong to a group. ADR-134 adds conversations: private rooms without a group. They resolve room and server decisions only.)
+- **Room groups are operator-managed, not system-protected.** On first boot, a group named "Lobby" is seeded; the auto-created `announcements` and `general` channels go into it. The operator can rename, reorder, or delete these groups like any other.
 - **Room group deletion is rejected while rooms exist.** Operators must move all rooms out first. No "delete and reassign" cascade — the rejection is deliberate to avoid surprise.
-- **Room creation requires a group.** When no room group is implied by UI context, the public room-creation API requires one explicitly. Lower-level bootstrap/import paths may still use the seed "Lobby" group while constructing first-boot state.
+- **Room creation requires a group.** When no room group is implied by UI context, the public room-creation API requires one explicitly. A conversation is the exception: a private room without a group (ADR-134). Lower-level bootstrap/import paths may still use the seed "Lobby" group while constructing first-boot state.
 - **Room group membership is part of the group's durable event history** and
   appears in the composed room-group projection.
 - **Moving a room between groups requires `room.manage` in BOTH the source and target group.** The action changes the room's effective ACL overnight, so the caller must be authorized in both ends of the move.
@@ -108,11 +112,22 @@ Temporary user-targeted restrictions ("mute", "timeout", "suspend") build on the
 
 - Fresh servers create a seed `Lobby` group. New groups store no permission
   decisions and inherit the server tier until an operator adds an override.
+- Fresh servers create `Lobby` and its layout order in one atomic EVT batch
+  that requires an empty room-group history, so concurrent replicas of this
+  version seed once. When an operator deletes all groups, startup creates
+  `Lobby` again. ADR-134 removed the earlier "Conversations" seed group.
 - Fresh server-role defaults are written only when the RBAC event history is
   empty. Startup never backfills a cleared or missing decision.
 - Channel-room creation commits the room, its initial group membership, and its
-  exceptional permission facts in one atomic EVT batch. Ordinary rooms store no
-  default overrides. See ADR-086.
+  exceptional permission facts in one atomic EVT batch. See ADR-086. A room
+  that a user creates in a group stores direct `room.manage` and `room.invite`
+  allows for the creator at room scope (FDR-019 Decision 18). Rooms from
+  bootstrap, seeds, imports and system actors store no creator grants.
+  Conversations store none, also after a move into a group (ADR-134).
+- Creating a Universal room, or turning Universal on or off, needs
+  `server.manage`, because it adds or removes every eligible member of the
+  server. `room.manage` at room or group
+  scope is not sufficient (FDR-019 Decision 19).
 - Fresh `announcements` rooms store an `everyone.message.post` deny and an
   `admin.message.post` allow. Existing rooms are not backfilled when defaults
   change.

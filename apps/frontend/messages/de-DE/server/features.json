@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Private Räume",
-      "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
+      "description": "Private Räume und Gruppenkonversationen erstellen."
+    },
+    "markServerRead": {
+      "name": "Server als gelesen markieren",
+      "description": "Markiere alle Räume, Direktnachrichten und Threads gemeinsam als gelesen."
+    },
+    "markThreadsRead": {
+      "name": "Threads als gelesen markieren",
+      "description": "Markiere einen Raum und seine Threads gemeinsam als gelesen."
     },
     "privateRoomHistory": {
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
+    },
+    "pendingInvitees": {
+      "name": "Raumeinladungen",
+      "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
     }
   }
 }

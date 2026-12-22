@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Medlemskap i et rom gir ikke meldingstillatelser.",
-        "join": "Legg til konto i #{room}",
-        "leave": "Fjern konto fra #{room}",
+        "join": "Legg til konto i {room}",
+        "leave": "Fjern konto fra {room}",
         "unavailable": "Du kan ikke endre dette medlemskapet.",
         "universal_joined": "#{room} er universelt. room.join legger til denne kontoen automatisk.",
         "universal_not_joined": "#{room} er universelt. Tillat room.join for å legge til denne kontoen automatisk.",
         "universal_help": "I et universalrom styrer room.join medlemskapet. For å fjerne en konto, fjern room.join der det er gitt, eller suspender kontoen i det rommet.",
         "confirm_immediate": "Bekreft for å endre medlemskapet umiddelbart. De konfigurerte tillatelsene forblir uendret."
       },
-      "loading": "Laster inn tillatelser...",
       "no_data": "Ingen data tilgjengelig.",
       "no_roles": "Ingen roller gjelder i dette omfanget.",
       "permission": "Tillatelse",
-      "state": "Tilstand",
-      "decided_by": "Bestemt av",
       "granted": "Innvilget",
       "denied": "Avvist",
       "no_decision": "Ingen avgjørelse",
-      "no_role_decided": "Ingen rolle bestemt",
-      "hide_trace": "Skjul spor",
-      "show_trace": "Vis spor",
-      "trace_one": "Oppløsningssporing (1 oppføring)",
-      "trace_many": "Oppløsningssporing ({count}-oppføringer)",
       "allow": "tillat",
       "deny": "avviser",
-      "winning_decision": "(vinnende avgjørelse)",
       "included_by": "Inngår i {permission}",
       "level_server": "Server",
       "level_group": "Gruppe",
       "level_room": "Rom",
       "level_dm": "DM",
-      "empty_category": "Ingen tillatelser i denne kategorien",
       "filter_label": "Filtrer tillatelser",
       "filter_placeholder": "Filtrer tillatelser...",
       "no_filter_matches": "Ingen tillatelser samsvarer med dette filteret.",
@@ -184,7 +174,7 @@
       "call_voice": "Lar en konto sende mikrofonlyd i samtaler. Uten den kan kontoen fortsatt lytte.",
       "call_camera": "Lar en konto sende kameravideo i samtaler.",
       "call_screenshare": "Lar en konto dele en skjerm, et vindu, en fane eller et program i samtaler, med lyd. Den tillater ikke mikrofonlyd; det krever call.voice.",
-      "room_invite": "Inviter servermedlemmer til rom du har blitt med i."
+      "room_invite": "Inviter folk til rom du er med i, eller legg dem til i samtalene dine."
     }
   }
 }

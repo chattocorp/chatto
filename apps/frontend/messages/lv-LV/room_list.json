@@ -18,7 +18,6 @@
     "direct_messages": "Tiešās ziņas",
     "empty_title": "Vēl nav nevienas telpas",
     "empty_prefix": "Jūs neesat pievienojies nevienai telpai šajā serverī. Dodieties uz",
-    "empty_overview": "Pārskats",
     "empty_suffix": "lai pārlūkotu direktoriju un pievienotos tiem, kas jūs interesē.",
     "mark_as_read": "Atzīmēt kā izlasītu",
     "remove_server": "Noņemt serveri",
@@ -26,15 +25,14 @@
     "copy_room_id": "Kopēt telpas ID",
     "copy_server_hostname": "Kopēt servera resursdatora nosaukumu",
     "room_settings": "Telpas iestatījumi",
-    "add_to_group": "Pievienot grupai {group}",
     "group_settings": "Iestatījumi {group}",
     "server_actions": "Darbības {server}",
     "room_actions": "Darbības ar #{room}",
-    "open_group_settings": "Atveriet grupas iestatījumus",
+    "open_group_settings": "Pārvaldīt grupu",
     "open_room_settings": "Atveriet istabas iestatījumus",
     "activity_now": "tagad",
-    "older_conversations": "Vecākas sarunas",
     "show_older_conversations": "Rādīt vecākas ({count})",
-    "show_fewer_conversations": "Rādīt mazāk"
+    "show_fewer_conversations": "Rādīt mazāk",
+    "manage_group": "Pārvaldīt grupu {group}"
   }
 }

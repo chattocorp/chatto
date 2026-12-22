@@ -301,6 +301,35 @@
       <circle cx={x} cy="99" r="6" fill="currentColor" opacity=".65" />
       <path d={`M${x - 11} 116q0-18 22 0`} fill="currentColor" opacity=".3" />
     {/each}
+  {:else if kind === 'roles'}
+    <g transform="rotate(-5 140 70)">
+      {#each [{ x: 38, y: 16, w: 128, tone: 'fill-warning' }, { x: 62, y: 54, w: 146, tone: 'fill-success' }, { x: 38, y: 92, w: 112, tone: 'fill-danger' }] as role (role.y)}
+        <rect
+          x={role.x}
+          y={role.y}
+          width={role.w}
+          height="30"
+          rx="15"
+          class="fill-background stroke-border"
+        />
+        <circle cx={role.x + 17} cy={role.y + 15} r="6" class={role.tone} />
+        <path
+          d={`M${role.x + 34} ${role.y + 15}h${role.w - 54}`}
+          stroke="currentColor"
+          stroke-width="6"
+          opacity=".3"
+        />
+      {/each}
+    </g>
+    <circle
+      cx="216"
+      cy="82"
+      r="34"
+      class="fill-surface-emphasized stroke-border"
+      stroke-width="2"
+    />
+    <circle class="greet" cx="216" cy="72" r="10" fill="currentColor" />
+    <path d="M197 101c0-24 38-24 38 0" fill="currentColor" />
   {:else if kind === 'security'}
     <g stroke="currentColor" stroke-width="2" opacity=".3">
       <path d="M54 47V26h30m142 21V26h-30M54 94v21h30m142-21v21h-30" />
@@ -344,6 +373,43 @@
       stroke-width="3"
     />
     <path d="m241 117 13 13" stroke="currentColor" stroke-width="7" />
+  {:else if kind === 'jobs'}
+    <g transform="rotate(-5 122 70)">
+      {#each [14, 53, 92] as y, index (y)}
+        <rect x="38" {y} width="166" height="32" rx="9" class="fill-background stroke-border" />
+        <path
+          d={`M76 ${y + 16}h${[104, 82, 94][index]}`}
+          stroke="currentColor"
+          stroke-width="6"
+          opacity=".25"
+        />
+        {#if index === 0}
+          <circle cx="57" cy={y + 16} r="8" class="fill-success" />
+          <path d={`m53 ${y + 16} 3 3 6-6`} class="stroke-background" stroke-width="2.5" />
+        {:else}
+          <circle
+            class="pulse"
+            style:--delay={`${index * -0.6}s`}
+            cx="57"
+            cy={y + 16}
+            r="6"
+            fill="currentColor"
+            opacity=".5"
+          />
+        {/if}
+      {/each}
+    </g>
+    <circle
+      cx="219"
+      cy="84"
+      r="33"
+      class="fill-surface-emphasized stroke-border"
+      stroke-width="2"
+    />
+    <g class="cycle" stroke="currentColor" stroke-width="5">
+      <path d="M203 80a17 17 0 0 1 30-7m2 15a17 17 0 0 1-30 7" />
+      <path d="M234 62v12h-12m-18 32V94h12" />
+    </g>
   {:else if kind === 'system'}
     {#each [22, 57, 92] as y (y)}
       <rect x="38" {y} width="114" height="28" rx="7" class="fill-background stroke-border" />
@@ -367,6 +433,33 @@
         stroke="currentColor"
         stroke-width="3"
       />
+    </g>
+  {:else if kind === 'shortcuts'}
+    <g transform="rotate(-5 128 66)">
+      <rect x="30" y="18" width="196" height="96" rx="13" class="fill-background stroke-border" />
+      {#each [34, 58] as y (y)}
+        {#each [44, 69, 94, 119, 144, 169, 194] as x (x)}
+          <rect {x} {y} width="18" height="17" rx="4" fill="currentColor" opacity=".18" />
+        {/each}
+      {/each}
+      <rect x="44" y="82" width="18" height="17" rx="4" fill="currentColor" opacity=".18" />
+      <rect x="69" y="82" width="93" height="17" rx="4" fill="currentColor" opacity=".18" />
+    </g>
+    <g transform="rotate(6 206 90)">
+      <rect
+        x="149"
+        y="66"
+        width="50"
+        height="50"
+        rx="11"
+        class="fill-surface-emphasized stroke-border"
+        stroke-width="2"
+      />
+      <path d="m174 79 12 12h-6v11h-12V91h-6z" stroke="currentColor" stroke-width="3" />
+      <g class="press">
+        <rect x="207" y="66" width="50" height="50" rx="11" fill="currentColor" />
+        <path d="M225 79v24m14-24-13 13 13 11" class="stroke-background" stroke-width="4.5" />
+      </g>
     </g>
   {:else if kind === 'experiments'}
     <path
@@ -423,11 +516,13 @@
   .download,
   .draw,
   .scan,
-  .bubble {
+  .bubble,
+  .press,
+  .cycle {
     animation: pulse 4s ease-in-out infinite;
     animation-delay: var(--delay, 0s);
   }
-  :global(a:not(:hover))
+  :global(.hover-lift-group:not(:hover))
     :is(
       .pulse,
       .write,
@@ -441,7 +536,9 @@
       .download,
       .draw,
       .scan,
-      .bubble
+      .bubble,
+      .press,
+      .cycle
     ) {
     animation-name: none;
   }
@@ -480,6 +577,26 @@
   .bubble {
     animation-name: bubble;
     animation-timing-function: ease-in;
+  }
+  .press {
+    animation-name: press;
+  }
+  .cycle {
+    animation-name: clock;
+    transform-origin: 219px 84px;
+  }
+  @keyframes press {
+    0%,
+    15%,
+    35%,
+    50%,
+    100% {
+      translate: 0 0;
+    }
+    25%,
+    42% {
+      translate: 0 5px;
+    }
   }
   @keyframes bubble {
     0% {
@@ -619,7 +736,10 @@
     .letter,
     .download,
     .draw,
-    .scan {
+    .scan,
+    .bubble,
+    .press,
+    .cycle {
       animation: none;
     }
   }

@@ -16,17 +16,25 @@ export function createReadStateAPI(config: ConnectAPIConfig) {
   const rooms = createChattoClient(RoomService, config);
   const threads = createChattoClient(ThreadService, config);
   return {
+    /** Cover all existing messages on this server with one viewer-scoped command. */
+    async markServerAsRead(): Promise<void> {
+      await rooms.markServerAsRead({});
+    },
+
     async markRoomAsRead(
       input: {
         roomId: string;
         upToEventId?: string;
+        /** Cover all existing replies, including those accessible later. Omit upToEventId. */
+        includeThreads?: boolean;
       },
       options: { signal?: AbortSignal } = {}
     ): Promise<MarkRoomAsReadResult> {
       const response = await rooms.markRoomAsRead(
         {
           roomId: input.roomId,
-          upToEventId: input.upToEventId ?? ''
+          upToEventId: input.upToEventId ?? '',
+          includeThreads: input.includeThreads ?? false
         },
         { signal: options.signal }
       );

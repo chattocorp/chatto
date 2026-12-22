@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CompactActionButton, ContextMenu } from '$lib/ui';
   import { tick } from 'svelte';
-  import { Button, FormField, Select, TextInput } from '$lib/ui/form';
+  import { Button, FormError, FormField, Select, TextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import { createMessageTimestampToken } from '@chatto/client/messaging/timestampTokens';
   import { dateToDatetimeLocalValue, localDatetimeToEpochSeconds } from '$lib/messageTimestamps';
@@ -196,9 +196,7 @@
           </datalist>
         </FormField>
 
-        {#if pickerError}
-          <p class="form-error">{pickerError}</p>
-        {/if}
+        <FormError error={pickerError} />
       </section>
 
       <footer class="flex justify-end gap-2 menu-section px-3 py-2">

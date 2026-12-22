@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "私密房间",
-      "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
+      "description": "创建私密房间和群组对话。"
+    },
+    "markServerRead": {
+      "name": "将服务器标为已读",
+      "description": "将所有房间、私信和话题一起标为已读。"
+    },
+    "markThreadsRead": {
+      "name": "将话题标为已读",
+      "description": "将房间及其中的话题一起标为已读。"
     },
     "privateRoomHistory": {
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"
+    },
+    "pendingInvitees": {
+      "name": "房间邀请",
+      "description": "查看待回复的邀请，并在房间历史记录中查看谁邀请了谁。"
     }
   }
 }

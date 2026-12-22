@@ -30,37 +30,27 @@
     "permissions": {
       "membership": {
         "description": "Medlemskap i ett rum ger inga meddelandebehörigheter.",
-        "join": "Lägg till konto i #{room}",
-        "leave": "Ta bort konto från #{room}",
+        "join": "Lägg till konto i {room}",
+        "leave": "Ta bort konto från {room}",
         "unavailable": "Du kan inte ändra detta medlemskap.",
         "universal_joined": "#{room} är universellt. room.join lägger till det här kontot automatiskt.",
         "universal_not_joined": "#{room} är universellt. Tillåt room.join för att lägga till det här kontot automatiskt.",
         "universal_help": "I ett universalrum styr room.join medlemskapet. För att ta bort ett konto, rensa room.join där det har beviljats, eller stäng av kontot i det rummet.",
         "confirm_immediate": "Bekräfta för att ändra medlemskapet omedelbart. De konfigurerade behörigheterna förblir oförändrade."
       },
-      "loading": "Läser in behörigheter...",
       "no_data": "Ingen data tillgänglig.",
       "no_roles": "Inga roller är tillämpliga i detta omfång.",
       "permission": "Tillstånd",
-      "state": "Tillstånd",
-      "decided_by": "Beslutades av",
       "granted": "Beviljas",
       "denied": "Nekad",
       "no_decision": "Inget beslut",
-      "no_role_decided": "Ingen roll bestämd",
-      "hide_trace": "Dölj spår",
-      "show_trace": "Visa spår",
-      "trace_one": "Upplösningsspårning (1 post)",
-      "trace_many": "Upplösningsspårning ({count}-poster)",
       "allow": "tillåt",
       "deny": "neka",
-      "winning_decision": "(vinnande beslut)",
       "included_by": "Ingår i {permission}",
       "level_server": "Server",
       "level_group": "Grupp",
       "level_room": "Rum",
       "level_dm": "DM",
-      "empty_category": "Inga behörigheter i denna kategori",
       "filter_label": "Filtrera behörigheter",
       "filter_placeholder": "Filtrera behörigheter...",
       "no_filter_matches": "Inga behörigheter matchar detta filter.",
@@ -184,7 +174,7 @@
       "call_voice": "Låter ett konto skicka mikrofonljud i samtal. Utan den kan kontot ändå lyssna.",
       "call_camera": "Låter ett konto skicka kameravideo i samtal.",
       "call_screenshare": "Låter ett konto dela en skärm, ett fönster, en flik eller ett program i samtal, med dess ljud. Den tillåter inte mikrofonljud; det kräver call.voice.",
-      "room_invite": "Bjud in servermedlemmar till rum som du har gått med i."
+      "room_invite": "Bjud in personer till rum du är med i eller lägg till dem i dina konversationer."
     }
   }
 }

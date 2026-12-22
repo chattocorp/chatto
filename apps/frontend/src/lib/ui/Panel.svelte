@@ -17,6 +17,7 @@ their frames.
     count,
     children,
     actions,
+    compactActions = false,
     noPadding = false,
     fillHeight = false,
     titleHiddenOnNarrow = false
@@ -30,6 +31,8 @@ their frames.
     count?: number;
     children: Snippet;
     actions?: Snippet;
+    /** Use the natural title width and keep actions end-aligned, even if they wrap. */
+    compactActions?: boolean;
     noPadding?: boolean;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;
@@ -49,11 +52,16 @@ their frames.
     <div
       class={[
         'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 panel-header px-6 py-3',
+        compactActions && 'max-md:gap-x-1',
         titleHiddenOnNarrow && !subtitle && !actions && 'max-md:py-0'
       ]}
     >
-      <!-- The 18rem basis moves the actions below the title when the panel, not the viewport, is too narrow. -->
-      <div class="flex min-w-0 flex-[1_1_18rem] flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div
+        class={[
+          'flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1',
+          compactActions ? 'flex-auto' : 'flex-[1_1_18rem]'
+        ]}
+      >
         <h2
           class={[
             'flex items-center gap-2 text-base font-semibold text-text-top',
@@ -79,7 +87,7 @@ their frames.
         {/if}
       </div>
       {#if actions}
-        <div class="flex items-center gap-2">
+        <div class={['flex items-center gap-2', compactActions && 'ms-auto']}>
           {@render actions()}
         </div>
       {/if}

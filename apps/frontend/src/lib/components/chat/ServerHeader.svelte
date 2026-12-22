@@ -9,7 +9,7 @@ actions such as Sign out stay available when the Server Gutter is hidden.
   import ServerActionsMenu from '$lib/components/ServerActionsMenu.svelte';
   import { m } from '$lib/i18n/messages';
   import { serverStatus } from '$lib/state/server/serverStatus.svelte';
-  import { HeaderIconButton, PaneHeader } from '$lib/ui';
+  import { IconButton, PaneHeader } from '$lib/ui';
 
   let { serverId, serverName }: { serverId: string; serverName: string } = $props();
 
@@ -37,7 +37,8 @@ actions such as Sign out stay available when the Server Gutter is hidden.
 
 <PaneHeader title={serverName}>
   {#snippet actions()}
-    <HeaderIconButton
+    <IconButton
+      size="header"
       icon="icon-[uil--angle-down]"
       iconSize="lg"
       label={m('room_list.server_actions', { server: serverName })}

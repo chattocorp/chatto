@@ -18,7 +18,6 @@
     "name_empty": "Name cannot be empty",
     "name_trim": "Name cannot have leading or trailing whitespace",
     "load_failed": "Failed to load instance",
-    "not_found": "Server not found",
     "manage_denied": "You do not have permission to manage this instance",
     "save_failed": "Failed to save changes",
     "saving": "Saving...",

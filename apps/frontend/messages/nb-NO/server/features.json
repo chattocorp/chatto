@@ -34,11 +34,23 @@
     },
     "privateRooms": {
       "name": "Private rom",
-      "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
+      "description": "Opprett private rom og gruppesamtaler."
+    },
+    "markServerRead": {
+      "name": "Merk serveren som lest",
+      "description": "Merk alle rom, direktemeldinger og tråder som lest samtidig."
+    },
+    "markThreadsRead": {
+      "name": "Merk tråder som lest",
+      "description": "Merk et rom og trådene i rommet som lest samtidig."
     },
     "privateRoomHistory": {
       "name": "Historikk i private rom",
       "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
+    },
+    "pendingInvitees": {
+      "name": "Rominvitasjoner",
+      "description": "Se ventende invitasjoner og hvem som inviterte hvem i romhistorikken."
     }
   }
 }

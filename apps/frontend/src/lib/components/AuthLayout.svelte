@@ -85,8 +85,8 @@
         {#if title}
           <h1
             class={[
-              'text-center text-balance',
-              titleFollowsName ? 'text-lg font-medium text-muted' : 'text-xl font-semibold',
+              'text-center',
+              titleFollowsName ? 'text-lg font-medium text-balance text-muted' : 'title-section',
               titleOnlyWithSideBranding
                 ? showBranding && hasBranding && !compact
                   ? 'sr-only md:not-sr-only md:mb-6'

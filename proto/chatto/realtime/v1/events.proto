@@ -179,7 +179,7 @@ message RoomThreadingModeChangedEvent {
 }
 
 // RoomMembershipEventsVisibilityChangedEvent changes how clients display room
-// join/leave activity, including history. Clients must still process membership
+// invitations, joins and departures, including history. Clients must still process membership
 // events when this setting is false.
 // Values come from the source fact, not a current room read.
 // Read RoomDirectoryService for current room metadata and viewer state.
@@ -565,8 +565,12 @@ message NotificationUnreadStateChangedEvent {
 // IDs identify the affected resources; this is not their current state.
 // Read RoomService.GetRoomReadState for the current read boundary.
 message RoomReadStateChangedEvent {
-  // ID of the affected room.
+  // ID of the affected room. Empty for a server-wide read.
   string room_id = 1;
+  // Refresh thread read states as well.
+  bool includes_threads = 2;
+  // Refresh all rooms and threads for this viewer on this server.
+  bool server_wide = 3;
 }
 
 // An invitation created. Delivered only to its sender and recipient.
@@ -597,4 +601,11 @@ message RoomInvitationDeclinedEvent {
   string room_id = 1;
   // ID of the affected invitation.
   string invitation_id = 2;
+}
+
+// Refresh ListPendingInvitees for this room using the event cursor.
+// Members other than the sender and recipient receive this event without
+// an actor. Participants receive the corresponding invitation event instead.
+message PendingInviteesChangedEvent {
+  string room_id = 1;
 }
