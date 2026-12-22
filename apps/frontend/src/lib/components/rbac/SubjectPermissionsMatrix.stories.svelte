@@ -87,7 +87,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'Admin/RBAC permission matrix',
+    title: 'Features/Admin/SubjectPermissionsMatrix',
     component: SubjectPermissionsMatrix,
     tags: ['autodocs'],
     parameters: {

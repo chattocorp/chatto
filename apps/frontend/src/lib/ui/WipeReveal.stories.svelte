@@ -2,7 +2,11 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import WipeReveal from './WipeReveal.svelte';
   import PillButtonGroup from './PillButtonGroup.svelte';
-  const { Story } = defineMeta({ title: 'UI/WipeReveal', component: WipeReveal });
+  const { Story } = defineMeta({
+    title: 'Foundations/WipeReveal',
+    tags: ['autodocs'],
+    component: WipeReveal
+  });
 </script>
 
 <script lang="ts">

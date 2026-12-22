@@ -3,13 +3,13 @@
   import ToggleChip from './ToggleChip.svelte';
 
   const componentDescription = `
-    Use ToggleChip for compact binary or independently selectable toggles inside dense editors. It
-    is interactive; use SegmentedControl for one-of-many modes and Pill for passive labels.
-    Compact admin actions use quiet shell lighting without a drop shadow, with the standard button focus ring and quick feedback.
-  `.trim();
+Use ToggleChip for compact binary or independently selectable toggles inside dense editors. It
+is interactive; use SegmentedControl for one-of-many modes and Pill for passive labels.
+Compact admin actions use quiet shell lighting without a drop shadow, with the standard button focus ring and quick feedback.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/ToggleChip',
+    title: 'UI/Actions/ToggleChip',
     component: ToggleChip,
     tags: ['autodocs'],
     parameters: {

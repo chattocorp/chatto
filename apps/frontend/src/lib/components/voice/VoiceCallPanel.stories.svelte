@@ -3,7 +3,7 @@
   import VoiceCallPanelStoryHarness from './VoiceCallPanelStoryHarness.svelte';
 
   const { Story } = defineMeta({
-    title: 'Voice/Voice call panel',
+    title: 'Features/Voice/VoiceCallPanel',
     component: VoiceCallPanelStoryHarness,
     tags: ['autodocs'],
     parameters: {

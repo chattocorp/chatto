@@ -4,7 +4,7 @@
   import ServerProfileCard, { type ServerProfileCardProfile } from './ServerProfileCard.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/ServerProfileCard',
+    title: 'Features/Servers/ServerProfileCard',
     component: ServerProfileCard,
     tags: ['autodocs'],
     parameters: {

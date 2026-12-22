@@ -3,7 +3,7 @@
   import NativeScreenShareDialog from './NativeScreenShareDialog.svelte';
 
   const { Story } = defineMeta({
-    title: 'Voice/Native screen share dialog',
+    title: 'Features/Voice/NativeScreenShareDialog',
     component: NativeScreenShareDialog,
     tags: ['autodocs']
   });

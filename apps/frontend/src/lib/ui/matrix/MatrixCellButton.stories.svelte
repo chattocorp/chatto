@@ -11,7 +11,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Matrix/Cell button',
+    title: 'UI/Lists and data/MatrixCellButton',
     component: MatrixCellButton,
     tags: ['autodocs'],
     parameters: {

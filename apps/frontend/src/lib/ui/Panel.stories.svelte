@@ -18,7 +18,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Panel',
+    title: 'UI/Layout/Panel',
     component: Panel,
     tags: ['autodocs'],
     parameters: {

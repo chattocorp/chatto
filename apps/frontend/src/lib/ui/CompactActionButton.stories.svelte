@@ -1,7 +1,11 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import CompactActionButton from './CompactActionButton.svelte';
-  const { Story } = defineMeta({ title: 'UI/CompactActionButton', component: CompactActionButton });
+  const { Story } = defineMeta({
+    title: 'UI/Actions/CompactActionButton',
+    tags: ['autodocs'],
+    component: CompactActionButton
+  });
 </script>
 
 <Story name="Actions on a surface" asChild>

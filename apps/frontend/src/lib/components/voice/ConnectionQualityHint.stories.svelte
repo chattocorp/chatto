@@ -2,7 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import ConnectionQualityHint from './ConnectionQualityHint.svelte';
   const { Story } = defineMeta({
-    title: 'Voice/Connection quality',
+    title: 'Features/Voice/ConnectionQualityHint',
     component: ConnectionQualityHint,
     tags: ['autodocs']
   });

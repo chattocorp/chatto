@@ -33,7 +33,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Matrix/Table',
+    title: 'UI/Lists and data/MatrixTable',
     component: MatrixTable,
     tags: ['autodocs'],
     parameters: {

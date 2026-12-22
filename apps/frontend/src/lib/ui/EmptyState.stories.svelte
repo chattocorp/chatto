@@ -3,12 +3,12 @@
   import EmptyState from './EmptyState.svelte';
 
   const componentDescription = `
-    Use EmptyState when a panel or list has no actionable content yet. Keep the message short,
-    specific to the missing content, and avoid wrapping it in an extra card.
-  `.trim();
+Use EmptyState when a panel or list has no actionable content yet. Keep the message short,
+specific to the missing content, and avoid wrapping it in an extra card.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/EmptyState',
+    title: 'UI/Status/EmptyState',
     component: EmptyState,
     tags: ['autodocs'],
     parameters: {

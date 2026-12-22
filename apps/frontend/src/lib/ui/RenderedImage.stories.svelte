@@ -2,7 +2,11 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import { expect, waitFor } from 'storybook/test';
   import RenderedImage from './RenderedImage.svelte';
-  const { Story } = defineMeta({ title: 'UI/RenderedImage', component: RenderedImage });
+  const { Story } = defineMeta({
+    title: 'UI/Media/RenderedImage',
+    tags: ['autodocs'],
+    component: RenderedImage
+  });
 </script>
 
 <script lang="ts">

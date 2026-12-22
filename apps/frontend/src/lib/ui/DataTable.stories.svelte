@@ -35,7 +35,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/DataTable',
+    title: 'UI/Lists and data/DataTable',
     component: DataTable,
     tags: ['autodocs'],
     parameters: {

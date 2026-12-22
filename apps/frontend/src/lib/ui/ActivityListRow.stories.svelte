@@ -4,7 +4,7 @@
   import IconButton from './IconButton.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Activity list row',
+    title: 'UI/Lists and data/ActivityListRow',
     component: ActivityListRow,
     tags: ['autodocs']
   });

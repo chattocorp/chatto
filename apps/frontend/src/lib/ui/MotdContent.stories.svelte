@@ -5,7 +5,7 @@
   import MotdModal from '../../routes/chat/modals/MotdModal.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Message of the day content',
+    title: 'Features/Servers/MotdContent',
     component: MotdContent,
     tags: ['autodocs']
   });

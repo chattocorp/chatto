@@ -3,12 +3,12 @@
   import Select from './Select.svelte';
 
   const componentDescription = `
-    Use Select for compact finite option sets where the user only chooses one value. Keep option
-    labels plain and explicit; use helper text or surrounding copy for longer consequences.
-  `.trim();
+Use Select for compact finite option sets where the user only chooses one value. Keep option
+labels plain and explicit; use helper text or surrounding copy for longer consequences.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/Select',
+    title: 'UI/Forms/Select',
     component: Select,
     tags: ['autodocs'],
     parameters: {

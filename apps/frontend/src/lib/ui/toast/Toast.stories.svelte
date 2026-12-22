@@ -4,12 +4,12 @@
   import { accountNameToken } from '@chatto/client/timeline/accountName';
 
   const componentDescription = `
-    Transient toast notifications use the same compact menu shell as context menus and popups,
-    while preserving tone-specific icons and optional single-action affordances.
-  `.trim();
+Transient toast notifications use the same compact menu shell as context menus and popups,
+while preserving tone-specific icons and optional single-action affordances.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Toast',
+    title: 'UI/Status/Toast',
     component: Toast,
     tags: ['autodocs'],
     parameters: {

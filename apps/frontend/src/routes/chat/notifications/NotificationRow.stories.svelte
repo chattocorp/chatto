@@ -8,7 +8,7 @@
   import NotificationRow from './NotificationRow.svelte';
 
   const { Story } = defineMeta({
-    title: 'Notifications/Notification row',
+    title: 'Features/Navigation/NotificationRow',
     component: NotificationRow,
     tags: ['autodocs'],
     parameters: {

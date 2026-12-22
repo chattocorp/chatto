@@ -3,7 +3,7 @@
   import Divider from './Divider.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Divider',
+    title: 'UI/Layout/Divider',
     component: Divider,
     tags: ['autodocs']
   });

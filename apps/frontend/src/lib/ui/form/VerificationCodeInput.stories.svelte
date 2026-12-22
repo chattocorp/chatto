@@ -3,7 +3,7 @@
   import VerificationCodeInput from './VerificationCodeInput.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/VerificationCodeInput',
+    title: 'UI/Forms/VerificationCodeInput',
     component: VerificationCodeInput,
     tags: ['autodocs']
   });

@@ -2,7 +2,8 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
 
   const { Story } = defineMeta({
-    title: 'Chat/Message rows',
+    title: 'Features/Messages/MessageEvent',
+    tags: ['autodocs'],
     parameters: {
       layout: 'fullscreen'
     }

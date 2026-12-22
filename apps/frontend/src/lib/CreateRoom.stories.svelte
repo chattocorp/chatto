@@ -4,7 +4,7 @@
   import CreateConversation from './CreateConversation.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/CreateRoom',
+    title: 'Features/Rooms/CreateRoom',
     component: CreateRoom,
     tags: ['autodocs']
   });

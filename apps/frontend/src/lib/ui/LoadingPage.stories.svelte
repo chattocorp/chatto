@@ -3,7 +3,7 @@
   import LoadingPage from './LoadingPage.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/LoadingPage',
+    title: 'UI/Status/LoadingPage',
     component: LoadingPage,
     tags: ['autodocs']
   });
