@@ -105,7 +105,6 @@ puts scopes there. The caller owns the data, the column headings and the cells.
     columnHeaderHeight="10rem"
     {stickyHeader}
     {fillHeight}
-    stickyHeaderFadeOffset="top-40"
     {trailingColumns}
     spacerTestId="permission-matrix-spacer"
     {columnClass}
