@@ -32,14 +32,16 @@ Write processed images and still previews to the currently configured asset back
 
 Store the assets before committing creation or replacement. Publish only committed entries. Reconcile abandoned uploads against committed references after a grace period. Resolve uncertain writes before cleanup. After deletion or replacement, stop serving obsolete references and retry cleanup idempotently. Never remove the previous image before a replacement commits. Replay must rebuild metadata without downloading images or repeating storage side effects.
 
-### Public catalogue
+### Rendering before sign-in
 
-Project a public allowlist of names, image links and required display metadata for the entire active catalogue. Use bounded pages for public reads. Serve cacheable images and stills with versioned URLs. Never expose storage pointers, creator data, timestamps or management fields in this view. Use the same resolver for pre-registration content and signed-in messages. Cached copies can outlive deletion.
+Resolve only shortcodes used in the returned server description and welcome message. Scan the description as plain text. For the welcome message, respect the Markdown boundaries and exclusions in FDR-032, including code and link destinations. Look up distinct ASCII-folded names in the local index. Omit built-ins, unknown names, deleted entries and conflicts. The work and response size depend on the bounded profile text rather than the size of the catalogue.
+
+Keep both source strings unchanged. Use the existing client resolver with this subset for the current server only. Fall back to literal shortcodes when display data is missing, including on older servers. Never resolve another server's description against this subset. Public image and still URLs remain cacheable and versioned. Cached copies can outlive deletion.
 
 ### Protobuf contracts
 
 - In the stored EVT union, propose tags 960–962 for `CustomEmojiCreatedEvent`, `CustomEmojiImageReplacedEvent` and `CustomEmojiDeletedEvent`. Use the creation actor as owner. Each fact carries the stable ID and immutable name for audit. Creation and replacement embed a processed `AssetRecord` and, for animation, a still. Omit the original filename.
-- `ServerDiscoveryService.ListPublicCustomEmojis` returns only `CustomEmojiDisplay` (name, image URL, optional still URL). Resolve up to 100 names at once or page by exclusive folded name, up to 100 entries. Never resolve a different server's description against the local catalogue.
+- Add `repeated chatto.api.v1.CustomEmojiDisplay custom_emojis = 4` to `chatto.discovery.v1.GetServerResponse`. Return one entry per used emoji across both texts, with registered name, image URL and optional still URL. Keep IDs, storage pointers, creator data, timestamps and management fields out of this type. Discovery provides no catalogue listing or arbitrary name lookup.
 - Authenticated `CustomEmojiService` offers List, Get, BatchGet, Create, ReplaceImage and Delete operations. The canonical resource adds ID, optional creator ID, creation time, built-in conflict and viewer-specific replacement and deletion availability. Commands recheck authority. Reuse `ImageUpload` with an optional square in oriented source pixels. Use stable IDs for mutations of existing entries.
 - Realtime protocol 4 uses three independent public payloads (proposed tags 77–79), each with only the affected ID. Older clients can skip these variants and retain their cursor. Do not send storage records, viewer-specific resources or the full catalogue in realtime frames.
 
