@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Autorisations du serveur",
-          "description": "Fonctionnalités au niveau du serveur conservées sous la clé de catégorie héritée pour des raisons de compatibilité"
-        },
-        "room": {
-          "title": "Autorisations de salle",
-          "description": "Paramètres par défaut du serveur pour la découverte et l'adhésion à une salle, ainsi que la création de salle. Ajouter des refus de chambres/groupes pour les restrictions locales"
-        },
-        "message": {
-          "title": "Autorisations de messages",
-          "description": "Paramètres par défaut du serveur pour la publication, les fils de discussion, les réactions, l'écho et la modération des messages. Les refus de salle/groupe créent des exceptions locales"
-        },
-        "member": {
-          "title": "Autorisations des membres",
-          "description": "Contrôler qui peut inviter et supprimer des membres du serveur"
-        },
-        "role": {
-          "title": "Autorisations de rôle",
-          "description": "Contrôler qui peut modifier les rôles, attribuer des rôles et gérer les préréglages d'autorisations"
-        },
-        "admin": {
-          "title": "Autorisations d'administrateur",
-          "description": "Contrôler l'accès aux vues administratives et aux diagnostics à l'échelle du serveur"
-        },
-        "dm": {
-          "title": "Autorisations DM",
-          "description": "Contrôler l'accès aux points d'entrée de messagerie directe"
-        },
-        "user": {
-          "title": "Autorisations de l'utilisateur",
-          "description": "Contrôlez les opérations de compte d'utilisateur et d'autorisation par utilisateur"
+          "title": "Autorisations du serveur"
         }
       },
       "cell": {

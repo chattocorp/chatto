@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Uprawnienia serwera",
-          "description": "Możliwości na poziomie serwera zachowane w ramach starszego klucza kategorii w celu zapewnienia zgodności"
-        },
-        "room": {
-          "title": "Uprawnienia do pokoju",
-          "description": "Domyślne ustawienia serwera dotyczące odkrywania pokoju i dołączania do niego oraz tworzenia pokoju. Dodaj odmowy dla pomieszczeń/grup ze względu na lokalne ograniczenia"
-        },
-        "message": {
-          "title": "Uprawnienia do wiadomości",
-          "description": "Domyślne ustawienia serwera dotyczące wysyłania postów, wątków, reakcji, powtarzania echa i moderowania wiadomości. Odmowy dla pokoju/grupy powodują utworzenie lokalnych wyjątków"
-        },
-        "member": {
-          "title": "Uprawnienia członkowskie",
-          "description": "Kontroluj, kto może zapraszać i usuwać członków serwera"
-        },
-        "role": {
-          "title": "Uprawnienia roli",
-          "description": "Kontroluj, kto może edytować role, przypisywać role i zarządzać ustawieniami uprawnień"
-        },
-        "admin": {
-          "title": "Uprawnienia administratora",
-          "description": "Kontroluj dostęp do widoków administracyjnych i diagnostyki na całym serwerze"
-        },
-        "dm": {
-          "title": "Uprawnienia w DM",
-          "description": "Kontroluj dostęp do punktów wejścia wiadomości bezpośrednich"
-        },
-        "user": {
-          "title": "Uprawnienia użytkownika",
-          "description": "Kontroluj operacje na koncie użytkownika i uprawnieniach poszczególnych użytkowników"
+          "title": "Uprawnienia serwera"
         }
       },
       "cell": {

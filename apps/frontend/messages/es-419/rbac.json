@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Permisos del servidor",
-          "description": "Las capacidades a nivel de servidor se mantienen bajo la clave de categoría heredada por compatibilidad"
-        },
-        "room": {
-          "title": "Permisos de Sala",
-          "description": "Valores predeterminados del servidor para descubrir y unirse a salas, además de crear salas. Agregar denegaciones de sala/grupo por restricciones locales"
-        },
-        "message": {
-          "title": "Permisos de mensajes",
-          "description": "Valores predeterminados del servidor para publicaciones, hilos, reacciones, ecos y moderación de mensajes. Las denegaciones de sala/grupo crean excepciones locales"
-        },
-        "member": {
-          "title": "Permisos de miembros",
-          "description": "Controlar quién puede invitar y eliminar miembros del servidor"
-        },
-        "role": {
-          "title": "Permisos de rol",
-          "description": "Controla quién puede editar roles, asignar roles y administrar ajustes preestablecidos de permisos"
-        },
-        "admin": {
-          "title": "Permisos de administrador",
-          "description": "Controlar el acceso a vistas administrativas y diagnósticos de todo el servidor"
-        },
-        "dm": {
-          "title": "Permisos DM",
-          "description": "Controlar el acceso a los puntos de entrada de mensajería directa"
-        },
-        "user": {
-          "title": "Permisos de Usuario",
-          "description": "Controlar cuentas de usuario y operaciones de permisos por usuario"
+          "title": "Permisos del servidor"
         }
       },
       "cell": {

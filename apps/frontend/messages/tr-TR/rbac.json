@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Sunucu İzinleri",
-          "description": "Uyumluluk için eski kategori anahtarı altında tutulan sunucu düzeyindeki yetenekler"
-        },
-        "room": {
-          "title": "Oda İzinleri",
-          "description": "Oda keşfi ve katılımına ek olarak oda oluşturma için sunucu varsayılanları. Yerel kısıtlamalar için oda/grup reddetmelerini ekleyin"
-        },
-        "message": {
-          "title": "Mesaj İzinleri",
-          "description": "Gönderim, ileti dizileri, tepkiler, yankılama ve ileti denetimi için sunucu varsayılanları. Oda/grup, yerel istisnalar oluşturmayı reddediyor"
-        },
-        "member": {
-          "title": "Üye İzinleri",
-          "description": "Sunucu üyelerini kimlerin davet edip kaldırabileceğini kontrol edin"
-        },
-        "role": {
-          "title": "Rol İzinleri",
-          "description": "Rolleri kimin düzenleyebileceğini, rol atayabileceğini ve izin ön ayarlarını kimin yönetebileceğini kontrol edin"
-        },
-        "admin": {
-          "title": "Yönetici İzinleri",
-          "description": "Sunucu genelindeki yönetim görünümlerine ve tanılamalara erişimi kontrol edin"
-        },
-        "dm": {
-          "title": "DM İzinleri",
-          "description": "Doğrudan mesajlaşma giriş noktalarına erişimi kontrol edin"
-        },
-        "user": {
-          "title": "Kullanıcı İzinleri",
-          "description": "Kullanıcı hesabını ve kullanıcı başına izin işlemlerini kontrol edin"
+          "title": "Sunucu İzinleri"
         }
       },
       "cell": {
