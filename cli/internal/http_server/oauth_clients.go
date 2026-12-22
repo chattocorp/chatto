@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/ssrf"
 )
 
 const (
@@ -429,38 +430,7 @@ func allowedOAuthClientAddress(host string, address netip.Addr, allowLoopback bo
 	if isLoopbackOAuthRedirectHost(host) {
 		return allowLoopback && address.Unmap().IsLoopback()
 	}
-	if !blockedOAuthClientAddress(address) {
-		return true
-	}
-	return false
-}
-
-func blockedOAuthClientAddress(address netip.Addr) bool {
-	address = address.Unmap()
-	if !address.IsValid() || address.IsUnspecified() || address.IsLoopback() || address.IsMulticast() || address.IsLinkLocalUnicast() || address.IsPrivate() {
-		return true
-	}
-	for _, prefix := range oauthClientSpecialUsePrefixes {
-		if prefix.Contains(address) {
-			return true
-		}
-	}
-	return false
-}
-
-var oauthClientSpecialUsePrefixes = []netip.Prefix{
-	netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"),
-	netip.MustParsePrefix("192.0.0.0/24"), netip.MustParsePrefix("192.0.2.0/24"),
-	netip.MustParsePrefix("192.31.196.0/24"), netip.MustParsePrefix("192.52.193.0/24"),
-	netip.MustParsePrefix("192.88.99.0/24"), netip.MustParsePrefix("192.175.48.0/24"),
-	netip.MustParsePrefix("198.18.0.0/15"), netip.MustParsePrefix("198.51.100.0/24"),
-	netip.MustParsePrefix("203.0.113.0/24"), netip.MustParsePrefix("240.0.0.0/4"),
-	netip.MustParsePrefix("::ffff:0:0:0/96"),
-	netip.MustParsePrefix("64:ff9b::/96"), netip.MustParsePrefix("64:ff9b:1::/48"),
-	netip.MustParsePrefix("100::/64"), netip.MustParsePrefix("2001::/23"),
-	netip.MustParsePrefix("2001:db8::/32"), netip.MustParsePrefix("2002::/16"),
-	netip.MustParsePrefix("2620:4f:8000::/48"), netip.MustParsePrefix("3fff::/20"),
-	netip.MustParsePrefix("5f00::/16"),
+	return !ssrf.BlockedAddress(address)
 }
 
 func (s *HTTPServer) resolveOAuthClient(ctx context.Context, clientID string) (OAuthClient, error) {
