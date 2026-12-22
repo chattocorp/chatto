@@ -51,7 +51,6 @@ export { default as ScrollArea } from './ScrollArea.svelte';
 export { default as SegmentedControl } from './SegmentedControl.svelte';
 export { default as TabNav, type TabNavItem } from './TabNav.svelte';
 export { default as StatCard } from './StatCard.svelte';
-export { default as ToggleChip } from './ToggleChip.svelte';
 export { default as TopOverlayNotice } from './TopOverlayNotice.svelte';
 export { default as UnreadDot } from './UnreadDot.svelte';
 export { default as UserCard } from './UserCard.svelte';

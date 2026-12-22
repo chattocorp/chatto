@@ -1,13 +1,12 @@
 <script lang="ts">
-  // The small parts that report a state: chips, badges, progress, and notices.
+  // The small parts that report a state: labels, badges, progress, and notices.
   import Hint from '$chatto/ui/Hint.svelte';
   import LoadingDots from '$chatto/ui/LoadingDots.svelte';
   import NotificationBadge from '$chatto/ui/NotificationBadge.svelte';
+  import Pill from '$chatto/ui/Pill.svelte';
   import ProgressBar from '$chatto/ui/ProgressBar.svelte';
-  import ToggleChip from '$chatto/ui/ToggleChip.svelte';
   import UnreadDot from '$chatto/ui/UnreadDot.svelte';
 
-  let filters = $state({ mentions: true, threads: false, files: false });
   let progress = $state(35);
 
   $effect(() => {
@@ -19,27 +18,10 @@
 <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center gap-2">
-      <ToggleChip
-        pressed={filters.mentions}
-        tone="action"
-        onclick={() => (filters.mentions = !filters.mentions)}
-      >
-        Mentions
-      </ToggleChip>
-      <ToggleChip
-        pressed={filters.threads}
-        tone="success"
-        onclick={() => (filters.threads = !filters.threads)}
-      >
-        Threads
-      </ToggleChip>
-      <ToggleChip
-        pressed={filters.files}
-        tone="warning"
-        onclick={() => (filters.files = !filters.files)}
-      >
-        Files
-      </ToggleChip>
+      <Pill>System</Pill>
+      <Pill tone="success">Verified</Pill>
+      <Pill tone="action">Waiting</Pill>
+      <Pill tone="danger">Failed</Pill>
     </div>
 
     <div class="flex items-center gap-5 text-text">

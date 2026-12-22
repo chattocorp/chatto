@@ -231,7 +231,7 @@ export class ServerRolesPage {
 
   /**
    * Compatibility shim — exposes the matrix cell so older tests that drove
-   * an Allow ToggleChip via `getPermissionCheckbox` keep working. The
+   * an Allow toggle via `getPermissionCheckbox` keep working. The
    * "Allow" semantic is folded into the cell now (allow when its aria-label
    * matches `Override allow`). NOTE: this is a sync getter, so callers
    * must already be on the matrix; use `expectPermissionEditable` if you

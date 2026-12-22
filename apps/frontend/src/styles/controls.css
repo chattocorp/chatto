@@ -113,11 +113,6 @@
   @apply disabled:cursor-not-allowed disabled:opacity-50;
 }
 
-/* Compact actions and independent toggles share the standard button foundation. */
-@utility toggle-chip {
-  @apply btn gap-1.5 px-2.5 text-xs feedback-quick;
-}
-
 @utility button-content {
   @apply max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap;
 }
