@@ -62,7 +62,7 @@ Renders nothing on other servers or later visits.
       </Hint>
     {/if}
     <section class="flex flex-col gap-3">
-      <h3 class="font-bold text-text-top">{m('chat.owner_welcome.next_steps')}</h3>
+      <h3 class="font-semibold text-text-top">{m('chat.owner_welcome.next_steps')}</h3>
       <nav
         aria-label={m('chat.owner_welcome.next_steps')}
         class="grid grid-cols-1 gap-4 sm:grid-cols-2"

@@ -85,9 +85,9 @@ const checks = [
     // Door arrows and redo point along the reading direction. MenuItem uses
     // its mirrorIconInRtl prop instead of the utility.
     description:
-      'mirror door-arrow and redo icons in right-to-left layouts: add rtl:-scale-x-100, or mirrorIconInRtl on MenuItem',
+      'mirror door-arrow and redo icons in right-to-left layouts: add rtl:-scale-x-100, mirrorInRtl on IconButton, or mirrorIconInRtl on MenuItem',
     pattern:
-      /icon-\[uil--(?:sign-in-alt|sign-out-alt|signin|signout|redo|undo)\](?![^'"`\n]*rtl:-scale-x-100)(?![^>]*mirrorIconInRtl)/g
+      /icon-\[uil--(?:sign-in-alt|sign-out-alt|signin|signout|redo|undo)\](?![^'"`\n]*rtl:-scale-x-100)(?![^>]*mirror(?:Icon)?InRtl)/g
   },
   {
     description:

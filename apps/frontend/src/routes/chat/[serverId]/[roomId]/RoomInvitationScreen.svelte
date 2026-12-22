@@ -84,7 +84,7 @@
   >
     <span class="iconify mb-4 icon-[uil--envelope-alt] text-3xl text-action" aria-hidden="true"
     ></span>
-    <h1 class="text-2xl font-semibold text-text-top">
+    <h1 class="title-page">
       {#if room.isPrivate || isCallRoom}
         <RoomName {...room} {name} />
       {:else}

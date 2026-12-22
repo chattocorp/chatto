@@ -306,7 +306,7 @@ single directory surface for every host and the standalone start page. See FDR-0
     aria-labelledby={inDialog ? undefined : 'server-directory-connect-title'}
   >
     {#if !inDialog}
-      <h2 id="server-directory-connect-title" class="mb-4 text-xl font-semibold text-text-top">
+      <h2 id="server-directory-connect-title" class="mb-4 title-section">
         {m('add_server.directory.connect_by_address')}
       </h2>
     {/if}
@@ -427,10 +427,7 @@ single directory surface for every host and the standalone start page. See FDR-0
          the pane panels used for settings and administration. -->
     <section class="flex flex-col items-center" aria-labelledby="server-directory-welcome-title">
       <div class="flex flex-col items-center gap-6">
-        <h1
-          id="server-directory-welcome-title"
-          class="text-5xl leading-tight font-black tracking-tight text-balance text-text-top sm:text-6xl"
-        >
+        <h1 id="server-directory-welcome-title" class="title-hero">
           {m('add_server.directory.welcome_title')}
         </h1>
         <p class="max-w-2xl text-lg leading-relaxed text-balance text-text">
@@ -445,7 +442,7 @@ single directory surface for every host and the standalone start page. See FDR-0
       class="mx-auto flex max-w-2xl flex-col items-center gap-4"
       aria-labelledby="server-directory-learn-more-title"
     >
-      <h2 id="server-directory-learn-more-title" class="text-xl font-semibold text-text-top">
+      <h2 id="server-directory-learn-more-title" class="title-section">
         {m('add_server.directory.learn_more')}
       </h2>
       <p class="text-balance text-text">
