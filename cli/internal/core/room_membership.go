@@ -397,7 +397,8 @@ func newRoomRemovalEvent(actorID, roomID, userID string, kind evtv1.RoomMemberRe
 }
 
 // The first fact ends membership, and the notification worker removes older
-// notifications of the room when it handles that fact. Commit any suspension, call cleanup and automatic archive in the same batch.
+// notifications of the room when it handles that fact. Commit any suspension,
+// call cleanup and automatic archive in the same batch.
 func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event, related ...*evtv1.Event) error {
 	departure, ok := RoomDepartureOf(event)
 	if !ok {
