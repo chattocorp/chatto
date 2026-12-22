@@ -71,9 +71,8 @@ func (c *ChattoCore) HasServerPermission(ctx context.Context, userID string, per
 }
 
 // IsServerOwner checks whether a user has the durable owner role. Configured
-// owners.emails entries are materialized into that role at boot and by the
-// durable notification-effects worker after email verification, so live and
-// event-time authorization cannot diverge.
+// owners get that role at boot, at sign-in, and when their email or identity is
+// added, so live and event-time authorization cannot diverge.
 func (c *ChattoCore) IsServerOwner(ctx context.Context, userID string) (bool, error) {
 	return c.authorization.IsServerOwner(ctx, userID)
 }
@@ -194,9 +193,10 @@ func (c *ChattoCore) AssignServerRoleToExistingUser(ctx context.Context, actorID
 	return c.assignServerRole(ctx, actorID, userID, roleName, true, nil)
 }
 
-// AssignConfiguredOwnerRole assigns the owner role because owners.emails in
-// the server configuration names a verified email of the user. The event
-// records that reason.
+// AssignConfiguredOwnerRole assigns the owner role because the server
+// configuration names a verified email or a DID of the user. The event records
+// that reason. It does nothing if the user has the role, and returns after the
+// local RBAC projection includes the role.
 func (c *ChattoCore) AssignConfiguredOwnerRole(ctx context.Context, userID string) error {
 	reason := &evtv1.RbacRoleChangeReason{Reason: &evtv1.RbacRoleChangeReason_ConfiguredOwner{ConfiguredOwner: &evtv1.RbacConfiguredOwnerReason{}}}
 	return c.assignServerRole(ctx, SystemActorID, userID, RoleOwner, true, reason)
