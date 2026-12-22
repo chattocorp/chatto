@@ -20,8 +20,6 @@
     "load_failed": "Échec du chargement de l'instance",
     "manage_denied": "Vous n'êtes pas autorisé à gérer cette instance",
     "save_failed": "Échec de l'enregistrement des modifications",
-    "saving": "Enregistrement...",
-    "save_button": "Enregistrer les modifications",
     "description_help": "Affiché dans l'annuaire des serveurs et sur la page Informations du serveur, et utilisé comme description pour les aperçus des liens.",
     "motd_help": "L'en-tête du chat affiche la première ligne. Prend en charge Markdown.",
     "welcome_message_help": "Affiché lors de la connexion et sur la page Informations du serveur. Prend en charge Markdown.",

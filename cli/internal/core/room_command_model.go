@@ -28,6 +28,7 @@ func (c *ChattoCore) RoomCommands() *RoomCommandModel {
 // projection owners keep lifecycle, update and pin consistency inside this model.
 // Explicit capabilities supply the remaining policy and low-level mutations.
 type RoomCommandModel struct {
+	directory     *RoomDirectoryReadModel
 	pins          roomPinOperations
 	rooms         *RoomModel
 	permissions   *PermissionResolver
@@ -45,6 +46,7 @@ type RoomCommandModel struct {
 // dependencies.
 func newRoomCommandModel(
 	rooms *RoomModel,
+	directory *RoomDirectoryReadModel,
 	permissions *PermissionResolver,
 	publisher *evtstream.Publisher,
 	users *UserModel,
@@ -56,7 +58,7 @@ func newRoomCommandModel(
 	logger *log.Logger,
 ) *RoomCommandModel {
 	return &RoomCommandModel{
-		rooms: rooms, permissions: permissions, publisher: publisher, users: users,
+		rooms: rooms, directory: directory, permissions: permissions, publisher: publisher, users: users,
 		rbac: rbac, readState: readState, authorization: authorization,
 		memberships: memberships, pins: pins, logger: logger,
 	}
@@ -734,8 +736,8 @@ type roomPinOperations interface {
 	canonicalReactionMessageEventID(string, string) (string, error)
 }
 
-// JoinGroup joins each eligible active room in a group. Existing memberships
-// are skipped. Each join keeps its own OCC and projection barrier.
+// JoinGroup joins active rooms that offer Join in the directory. Invitations
+// require a separate decision. Each join keeps its own OCC and projection barrier.
 func (s *RoomCommandModel) JoinGroup(ctx context.Context, actorID, groupID string) ([]string, error) {
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
@@ -745,13 +747,17 @@ func (s *RoomCommandModel) JoinGroup(ctx context.Context, actorID, groupID strin
 		return nil, err
 	}
 
+	invitations := s.directory.invitations.projection
+	if err := invitations.Projector().WaitForCurrent(ctx); err != nil {
+		return nil, err
+	}
 	joined := make([]string, 0, len(group.GetRoomIds()))
 	for _, roomID := range group.GetRoomIds() {
 		room, err := s.rooms.GetRoom(ctx, KindChannel, roomID)
 		if err != nil {
 			return nil, err
 		}
-		if room.GetArchived() {
+		if room.GetArchived() || room.GetUniversal() {
 			continue
 		}
 		alreadyMember, err := s.memberships.RoomMembershipExists(ctx, KindChannel, actorID, roomID)
@@ -759,6 +765,16 @@ func (s *RoomCommandModel) JoinGroup(ctx context.Context, actorID, groupID strin
 			return nil, err
 		}
 		if alreadyMember {
+			continue
+		}
+		if _, invited := invitations.Projection().pending(roomID, actorID, time.Now()); invited {
+			continue
+		}
+		visible, err := s.directory.canSeeRoom(ctx, actorID, KindChannel, roomID)
+		if err != nil {
+			return nil, err
+		}
+		if !visible {
 			continue
 		}
 		canJoin, err := s.authorization.CanJoinRoomAt(ctx, actorID, KindChannel, roomID)

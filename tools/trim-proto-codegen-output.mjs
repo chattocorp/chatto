@@ -5,12 +5,7 @@ import { fileURLToPath } from 'node:url';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 
-const generatedFiles = new Set([
-  'apps/docs-website/src/generated/connectrpc-api/admin.raw.mdx',
-  'apps/docs-website/src/generated/connectrpc-api/api.raw.mdx',
-  'apps/docs-website/src/generated/connectrpc-api/auth.raw.mdx',
-  'apps/docs-website/src/generated/connectrpc-api/realtime.raw.mdx'
-]);
+const generatedFiles = new Set();
 
 async function collectGeneratedTypeScript(relativeDir) {
   const dir = path.join(repoRoot, relativeDir);

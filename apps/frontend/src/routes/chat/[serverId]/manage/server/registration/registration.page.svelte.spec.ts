@@ -45,7 +45,7 @@ beforeEach(() => {
 afterEach(() => queryClient.clear());
 
 describe('Registration settings', () => {
-  it('saves admission changes without embedding invitation controls', async () => {
+  it('saves admission changes only after submission, without embedding invitation controls', async () => {
     const view = render(RegistrationPage);
     await expect.element(view.getByText('Email and password', { exact: true })).toBeVisible();
     await expect.element(view.getByText('Company SSO', { exact: true })).toBeVisible();
@@ -57,18 +57,25 @@ describe('Registration settings', () => {
     await expect.element(view.getByRole('table')).not.toBeInTheDocument();
     await userEvent.click(view.getByRole('radio', { name: /^Invite Code Required/ }));
     await expect.element(view.getByRole('radio', { name: /^Invite Code Required/ })).toBeChecked();
+    expect(settings.updateServerConfig).not.toHaveBeenCalled();
+    await userEvent.click(view.getByRole('button', { name: 'Save changes' }));
+    await vi.waitFor(() => expect(refreshProfile).toHaveBeenCalledOnce());
+    await expect.element(view.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await expect.element(view.getByRole('radio', { name: /^Invite Code Required/ })).toBeChecked();
     await expect.element(view.getByRole('link', { name: 'Invites' })).not.toBeInTheDocument();
     expect(settings.updateServerConfig.mock.calls[0][0]).toMatchObject({
       registration: { admission: AccountCreationPolicy.INVITE_ONLY },
       updateMask: { paths: ['registration.admission'] }
     });
-    expect(refreshProfile).toHaveBeenCalledOnce();
-    settings.updateServerConfig.mockReturnValue({
-      config: { registration: { admission: AccountCreationPolicy.OPEN } }
-    });
-    await userEvent.click(view.getByRole('radio', { name: /^Open Registration/ }));
+  });
+
+  it('discards an unsaved choice', async () => {
+    const view = render(RegistrationPage);
+    await userEvent.click(view.getByRole('radio', { name: /^Invite Code Required/ }));
+    await userEvent.click(view.getByRole('button', { name: 'Discard changes' }));
     await expect.element(view.getByRole('radio', { name: /^Open Registration/ })).toBeChecked();
-    await expect.element(view.getByRole('link', { name: 'Invites' })).not.toBeInTheDocument();
+    await expect.element(view.getByRole('button', { name: 'Discard changes' })).toBeDisabled();
+    expect(settings.updateServerConfig).not.toHaveBeenCalled();
   });
 
   it('explains when neither mode has an enabled signup method', async () => {
@@ -89,14 +96,15 @@ describe('Registration settings', () => {
       .not.toBeInTheDocument();
   });
 
-  it('keeps the previous mode when saving fails', async () => {
+  it('keeps the unsaved choice when saving fails', async () => {
     settings.updateServerConfig.mockRejectedValue(
       new ConnectError('Unavailable', Code.Unavailable)
     );
     const view = render(RegistrationPage);
     await userEvent.click(view.getByRole('radio', { name: /^Invite Code Required/ }));
+    await userEvent.click(view.getByRole('button', { name: 'Save changes' }));
     await vi.waitFor(() => expect(settings.updateServerConfig).toHaveBeenCalledOnce());
-    await expect.element(view.getByRole('radio', { name: /^Open Registration/ })).toBeChecked();
-    await expect.element(view.getByRole('link', { name: 'Invites' })).not.toBeInTheDocument();
+    await expect.element(view.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    await expect.element(view.getByRole('radio', { name: /^Invite Code Required/ })).toBeChecked();
   });
 });

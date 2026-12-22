@@ -85,6 +85,11 @@ The policy query is removed when its scope list changes or the screen closes,
 so lost room scopes do not remain in the cache. Server cache removal fences
 late saves and removes cached policies.
 
+The server-wide room-group management list uses the same session-scoped cache.
+Realtime layout updates and privacy boundaries refresh or clear it through the
+cache registry. Only pending row-save queues remain in server UI state, so
+accepted saves can finish across navigation (FDR-017).
+
 [ADR-101](ADR-101-shared-client-user-profiles.md) defines one connection-scoped
 owner for public user profiles shared by snapshot and realtime readers.
 Directory queries retain request and membership state; they do not own a second

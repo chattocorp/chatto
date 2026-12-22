@@ -20,8 +20,6 @@
     "load_failed": "Instanz konnte nicht geladen werden",
     "manage_denied": "Du hast keine Berechtigung, diese Instanz zu verwalten",
     "save_failed": "Änderungen konnten nicht gespeichert werden",
-    "saving": "Wird gespeichert...",
-    "save_button": "Änderungen speichern",
     "description_help": "Wird im Serververzeichnis und auf der Seite „Serverinformationen“ angezeigt und als Beschreibung für Linkvorschauen verwendet.",
     "motd_help": "Der Chat-Header zeigt die erste Zeile. Unterstützt Markdown.",
     "welcome_message_help": "Wird bei der Anmeldung und auf der Seite „Serverinformationen“ angezeigt. Unterstützt Markdown.",

@@ -8,7 +8,6 @@ change the settings goes to the Members section instead.
 <script lang="ts">
   import { errorMessage } from '$lib/utils/errorMessage';
   import FeatureCompatibilityNotice from '$lib/components/chat/FeatureCompatibilityNotice.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
@@ -78,7 +77,6 @@ change the settings goes to the Members section instead.
         );
       }
       invalidateAdminRoomLayoutQueries(variables, variables.roomId);
-      void serverUi(serverScope.store).adminRoomLayout.refresh();
       toast.success(
         m(
           detail.room.isConversation

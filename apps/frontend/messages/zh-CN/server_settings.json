@@ -20,8 +20,6 @@
     "load_failed": "实例加载失败",
     "manage_denied": "您没有管理此实例的权限",
     "save_failed": "更改保存失败",
-    "saving": "正在保存...",
-    "save_button": "保存更改",
     "description_help": "显示在服务器目录和服务器信息页面中，并用作链接预览的描述。",
     "motd_help": "聊天顶栏显示第一行。支持 Markdown。",
     "welcome_message_help": "在登录时和服务器信息页面上显示。支持 Markdown。",

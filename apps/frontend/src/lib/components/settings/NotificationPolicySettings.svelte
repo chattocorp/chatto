@@ -287,6 +287,7 @@ Rows are notification causes. Columns follow the current navigation layout.
     {/snippet}
     {#snippet columnHeader(column, highlighted)}
       <span
+        dir="auto"
         class={[
           column.kind === 'server' ? 'font-semibold' : '',
           highlighted ? 'text-action' : column.kind === 'roomGroup' ? 'text-text' : 'text-muted'

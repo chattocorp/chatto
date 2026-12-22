@@ -20,8 +20,6 @@
     "load_failed": "Malsukcesis ŝargi ekzemplon",
     "manage_denied": "Vi ne havas permeson administri ĉi tiun kazon",
     "save_failed": "Malsukcesis konservi ŝanĝojn",
-    "saving": "Konservante...",
-    "save_button": "Konservu Ŝanĝojn",
     "description_help": "Montrita en la servila katalogo kaj sur la paĝo de servilaj informoj, kaj uzata kiel priskribo por ligilaj antaŭrigardoj.",
     "motd_help": "La babila kapo montras la unuan linion. Subtenas Markdown.",
     "welcome_message_help": "Montrita dum ensaluto kaj sur la paĝo de servilaj informoj. Subtenas Markdown.",

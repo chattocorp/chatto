@@ -126,8 +126,8 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return mapAdminRoomLayoutGroup(response.group);
     },
 
-    async listRoomGroups(): Promise<AdminRoomGroup[]> {
-      const response = await layout.listRoomGroups({});
+    async listRoomGroups(options: { signal?: AbortSignal } = {}): Promise<AdminRoomGroup[]> {
+      const response = await layout.listRoomGroups({}, { signal: options.signal });
       return response.groups.map(mapAdminRoomLayoutGroup);
     },
 

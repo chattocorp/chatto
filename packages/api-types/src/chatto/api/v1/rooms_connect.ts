@@ -149,8 +149,12 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Joins every unarchived room in a group that the current user can join.
-     * Already-joined and non-joinable rooms are skipped.
+     * Joins each room in the group for which the room directory offers the
+     * current user a Join action. This requires both room.list and room.join.
+     * Skips archived rooms, Universal rooms, rooms the user has already joined,
+     * and rooms where the user has a pending invitation.
+     * Older servers join every unarchived room in the group that the user can
+     * join, even if the room directory does not show it.
      *
      * @generated from rpc chatto.api.v1.RoomService.JoinRoomGroup
      */

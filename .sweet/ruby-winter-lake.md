@@ -2,7 +2,9 @@
 type: feature
 ---
 
-The sidebar now has a **Rooms** entry below **Overview**. It opens the room directory, where you can find and join rooms. Each room group is a panel with a row for each room. A row shows the room's description, its member count ("Everyone" for universal rooms) and whether you joined it. If you can create rooms in a room group, its panel has a **New room** button, also when the group is not in your sidebar. The **New room** button above the room list opens the dialog directly when you can create rooms in one group. Otherwise, it shows a menu of those groups. Text that you search for becomes the proposed room name when it is a valid room name.
+The sidebar now has a **Rooms** entry below **Overview**. It opens the room directory, where you can find and join rooms. Each room group is a panel with a row for each room. A row shows the room's description, its member count ("Everyone" for universal rooms) and whether you joined it. If you can create rooms in a room group, its panel has a **New room** button, also when the group is not in your sidebar. The **New room** button above the room list opens the dialog directly when you can create rooms in one group. Otherwise, it shows a menu of those groups.
+
+Search the room directory to see one list of matching rooms from all groups, with the best match first. The search uses names, group names and descriptions. Word order, accents and hyphens do not matter. If no public room has the name that you searched for, select **New room “…”** below the results to create it. When you open a room and go back, your search and position are still there. **Join all** shows how many rooms you join, and asks for confirmation for more than five rooms. It joins only rooms that the directory shows with **Join**.
 
 **New room** now names its room group. Enter the room name, choose who can join (public or private) and choose **Chat room** or **Voice room**. After you create the room, you can invite people before it opens. The **+** of a room group in the sidebar opens the dialog directly.
 
@@ -21,6 +23,8 @@ Create private rooms in room groups. People join by invitation or when a manager
 When you create a public or private room in a room group, you can manage it and invite people to it. Chatto gives you these permissions for your new room only. Administrators can remove them. Conversations and rooms that existed before the upgrade do not get them. To let members create and manage their own rooms, allow `room.create` in a room group.
 
 To turn universal on or off, you now need permission to manage the server as well as the room. Change it in the room settings after you create the room. The `RoomService.CreateRoom` and `UpdateRoom` APIs apply the same rule.
+
+`RoomService.JoinRoomGroup` now skips rooms that the caller cannot list and rooms with a pending invitation. `JoinRoom` still joins a room by its ID when `room.join` allows it.
 
 Clients can build titles for unnamed private rooms directly from room group responses. Only members of the room receive the IDs for its title.
 

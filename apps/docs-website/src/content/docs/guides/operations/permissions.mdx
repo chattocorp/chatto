@@ -140,6 +140,10 @@ list when you restrict a room. Message access still requires a read permission.
 Owners and administrators cannot read conversations through Chatto without
 membership.
 
+A deny of `room.list` hides a public room from the room directory and from
+**Join all**. It does not stop a direct join through the API with the room ID.
+To prevent self-join, deny `room.join`.
+
 A universal room adds members according to `room.join`. Members cannot leave it;
 to remove access, change the relevant permissions or suspend the member in that
 room. Archiving hides a room from active lists but does not erase its data.

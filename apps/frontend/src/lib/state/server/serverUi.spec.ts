@@ -225,7 +225,6 @@ describe('serverUi', () => {
     const ui = serverUi(store);
     ui.pendingHighlights.set('R1', null, 'M1');
     const search = vi.spyOn(ui.messageSearch, 'clearResults');
-    const layout = vi.spyOn(ui.adminRoomLayout, 'resetProjectionState');
 
     emit.reset({ privacy: false, retainView: true });
     expect(ui.pendingHighlights.has('R1', null)).toBe(true);
@@ -234,7 +233,6 @@ describe('serverUi', () => {
     emit.reset({ privacy: true, retainView: false });
     expect(ui.pendingHighlights.has('R1', null)).toBe(false);
     expect(search).toHaveBeenCalledOnce();
-    expect(layout).toHaveBeenCalledOnce();
   });
 
   it('retains an unfinished jump through snapshot replacement but clears it at a privacy reset', () => {
@@ -287,42 +285,12 @@ describe('serverUi', () => {
     expect(clear).toHaveBeenCalledOnce();
   });
 
-  it('rechecks search and an active layout editor when permissions change', async () => {
+  it('rechecks search when permissions change', () => {
     const { store, emit } = fakeStore();
     const ui = serverUi(store);
     const search = vi.spyOn(ui.messageSearch, 'refreshPermissions');
-    const reset = vi.spyOn(ui.adminRoomLayout, 'resetProjectionState');
-    const refresh = vi.spyOn(ui.adminRoomLayout, 'refreshPermissions').mockResolvedValue();
-    vi.spyOn(ui.adminRoomLayout, 'refresh').mockResolvedValue();
-
-    expect(emit.permissionsChanged()).toEqual([undefined]);
+    emit.permissionsChanged();
     expect(search).toHaveBeenCalledOnce();
-    expect(reset).toHaveBeenCalledOnce();
-
-    const release = ui.activateAdminRoomLayout();
-    const [waiting] = emit.permissionsChanged();
-    await expect(waiting).resolves.toBeUndefined();
-    expect(refresh).toHaveBeenCalledOnce();
-    release();
-  });
-
-  it('refreshes an active layout editor after room and group changes', () => {
-    const { store, emit } = fakeStore();
-    const ui = serverUi(store);
-    vi.spyOn(ui.adminRoomLayout, 'refresh').mockResolvedValue();
-    const request = vi.spyOn(ui.adminRoomLayout, 'requestProjectionRefresh');
-    const deactivate = vi.spyOn(ui.adminRoomLayout, 'deactivateProjectionRefresh');
-
-    emit.update({ resource: { case: 'rooms' } });
-    expect(request).not.toHaveBeenCalled();
-
-    const release = ui.activateAdminRoomLayout();
-    emit.update({ resource: { case: 'roomGroups' } });
-    emit.update({ reset: true });
-    emit.update({ resource: { case: 'viewer' } });
-    expect(request).toHaveBeenCalledTimes(2);
-    release();
-    expect(deactivate).toHaveBeenCalledOnce();
   });
 
   it('releases every copy when its store is disposed', () => {

@@ -111,17 +111,14 @@
       "restricted_title": "このルームに参加する権限がありません",
       "search_placeholder": "部屋を検索...",
       "empty": "このサーバーにはまだルームがありません。",
-      "no_results": "フィルターに一致する部屋はありません。",
       "universal": "ユニバーサル",
       "leaving": "出発します",
       "joining": "参加中",
       "join": "参加します",
       "restricted": "制限あり",
-      "join_all": "全員参加",
       "already_in_group": "すでに {group} のすべての部屋にあります",
       "joined_group_one": "{group} の 1 ルームに参加しました",
       "joined_group_many": "{group} の {count} ルームに参加しました",
-      "join_group_failed": "グループに参加できませんでした",
       "left": "#{room}から退出しました",
       "left_generic": "部屋を出ました",
       "leave_confirm": "#{room} を退会してもよろしいですか?",
@@ -139,9 +136,32 @@
       "everyone": "全員",
       "join_room": "{room} に参加",
       "joined_leave": "参加済み：{room} から退出",
-      "join_all_in_group": "{group} のすべてのルームに参加",
       "group_empty": "このグループにはまだルームがありません。",
-      "group_no_match_named": "一致するルームがありません。「新しいルーム」では「{name}」が名前になります。"
+      "results": "検索結果",
+      "results_count": {
+        "other": "{count} 件のルームが見つかりました"
+      },
+      "no_match": "「{query}」に一致するルームはありません。",
+      "no_match_joined": "参加中のルームに「{query}」に一致するものはありません。",
+      "no_match_not_joined": "参加できるルームに「{query}」に一致するものはありません。",
+      "search_all": "すべてのルームを検索",
+      "clear_search": "検索をクリア",
+      "nothing_suitable": "お探しのルームがありませんか？",
+      "new_room_named": "新しいルーム「{name}」",
+      "join_all_count": {
+        "other": "全 {count} 件に参加"
+      },
+      "join_all_in_group_count": {
+        "other": "{group} の全 {count} ルームに参加"
+      },
+      "join_all_title_count": {
+        "other": "{count} 件のルームに参加しますか？"
+      },
+      "join_all_action_count": {
+        "other": "{count} 件のルームに参加"
+      },
+      "join_all_body": "{group} で参加できるすべてのルームに参加します。サイドバーにすべて表示されます。退出するには各ルームで個別に操作してください。",
+      "join_group_partial": "{group} のすべてのルームには参加できませんでした。参加したルームを確認してください。"
     },
     "server": {
       "remove_title": "サーバーを削除",

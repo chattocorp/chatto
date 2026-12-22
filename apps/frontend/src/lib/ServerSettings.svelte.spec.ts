@@ -21,13 +21,15 @@ const { mocks } = vi.hoisted(() => ({
     deleteServerLogo: vi.fn(),
     uploadServerBanner: vi.fn(),
     deleteServerBanner: vi.fn(),
-    goto: vi.fn()
+    goto: vi.fn(),
+    beforeNavigate: vi.fn()
   }
 }));
 
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('$app/navigation')>()),
-  goto: mocks.goto
+  goto: mocks.goto,
+  beforeNavigate: mocks.beforeNavigate
 }));
 
 vi.mock(
@@ -123,6 +125,29 @@ describe('ServerSettings', () => {
       'Unsaved draft'
     );
     expect(container.querySelector('form')).not.toBeNull();
+  });
+
+  it('discards edits and warns before leaving only while there are edits', async () => {
+    const { container } = await renderSettings();
+    const textarea = container.querySelector<HTMLTextAreaElement>('#description')!;
+    const discard = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Discard changes'
+    )!;
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    const cancel = vi.fn();
+    expect(discard.disabled).toBe(true);
+    inputDescription(textarea, 'Unsaved draft');
+    flushSync();
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+
+    discard.click();
+    flushSync();
+    expect(textarea.value).toBe('Original description');
+    expect(discard.disabled).toBe(true);
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(mocks.updateServerConfig).not.toHaveBeenCalled();
   });
 
   it('replaces the exact cached snapshot after a successful save', async () => {

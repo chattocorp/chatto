@@ -14,7 +14,6 @@
  */
 
 import { roomListName } from '$lib/render/roomName';
-import { createAdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
 import { roomNoticeDismissalKey, writeNoticeDismissal } from '$lib/storage/roomNoticeDismissal';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { createMessageSearchAPI, type MessageSearchAPI } from '@chatto/client/api/messageSearch';
@@ -23,13 +22,12 @@ import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import type { RealtimeEvent } from '@chatto/client';
 import type { ServerStateStore } from '@chatto/client/server/store';
 import { ActiveCallRoomsState } from './activeCallRooms';
-import { AdminRoomLayoutStore } from './adminRoomLayout';
 import { CallPreferencesState } from './callPreferences.svelte';
 import type { CallPermissions } from './callTypes';
 import { NavigationStore } from './navigation';
 import { NotificationAttention } from './notificationAttention';
 import { ReadViewRegistry } from './readViews';
-import { RoomDirectoryStore } from './roomDirectory';
+import { DirectoryVisits, RoomDirectoryStore } from './roomDirectory';
 import { RoomUnreadStore } from './roomUnread';
 import { MessageSearchStore } from './messageSearch';
 import { PendingHighlightStore } from './pendingHighlight';
@@ -88,19 +86,20 @@ export class ServerUi {
   readonly navigation: NavigationStore;
   /** Optimistic unread state of rooms over the projection. */
   readonly roomUnread: RoomUnreadStore;
+  /** Rooms page history for this server and viewer. */
+  readonly directoryVisits = new DirectoryVisits();
   /** Optimistic room membership commands and join previews. */
   readonly roomDirectory: RoomDirectoryStore;
   /** One-shot highlight targets for in-app navigation. */
   readonly pendingHighlights = new PendingHighlightStore();
   /** Server-wide message search. */
   readonly messageSearch: MessageSearchStore;
-  /** The admin room-layout editor. Keep it current with {@link activateAdminRoomLayout}. */
-  readonly adminRoomLayout: AdminRoomLayoutStore;
+  /** Row saves survive navigation between group editors in this server session. */
+  readonly adminRoomLayout = { pendingMoves: new Map<string, Promise<void>>() };
   readonly #store: ServerStateStore;
   readonly #searchAPI: MessageSearchAPI;
   /** Room searches, least recently used first. */
   readonly #roomSearches = new Map<string, MessageSearchStore>();
-  #adminRoomLayoutSubscriptions = 0;
 
   constructor(store: ServerStateStore) {
     this.#store = store;
@@ -125,10 +124,12 @@ export class ServerUi {
     );
     this.#searchAPI = connection.getAPI(createMessageSearchAPI);
     this.messageSearch = new MessageSearchStore(this.#searchAPI, () => store.isAuthenticated);
-    this.adminRoomLayout = new AdminRoomLayoutStore(connection.getAPI(createAdminRoomLayoutAPI));
 
     store.onReset(({ privacy, retainView }) => {
-      if (privacy) this.draftReplies.clear();
+      if (privacy) {
+        this.directoryVisits.clear();
+        this.draftReplies.clear();
+      }
       // Navigation targets contain no cached message content. Keep an unfinished
       // jump through snapshot recovery, but never across a viewer privacy reset.
       if (privacy) this.pendingHighlights.clear();
@@ -136,7 +137,6 @@ export class ServerUi {
       this.voiceCall.handleProjectionReset();
       this.roomDirectory.resetOptimisticState();
       this.roomUnread.clear();
-      this.adminRoomLayout.resetProjectionState();
       this.#forEachSearch((search) => search.clearResults());
     });
     store.onRoomAccessLost(({ roomId, messagesOnly, removed }) => {
@@ -159,15 +159,13 @@ export class ServerUi {
       this.#forEachSearch((search) => search.invalidateAuthor(userId));
     });
     store.onSessionEnded(() => {
+      this.directoryVisits.clear();
       this.draftReplies.clear();
       this.messageSearch.availability.reset();
     });
     store.onPermissionsChanged(() => {
       // Search holds plaintext outside the projection: fence it at once.
       this.#forEachSearch((search) => search.refreshPermissions());
-      if (this.#adminRoomLayoutActive && store.permissions.canManageRooms)
-        return this.adminRoomLayout.refreshPermissions();
-      this.adminRoomLayout.resetProjectionState();
     });
     store.onUpdate((update) => {
       const resource = update.resource?.case;
@@ -183,9 +181,6 @@ export class ServerUi {
         }
       }
       if (resource === 'viewer') this.roomUnread.acknowledgeViewerProjection();
-      if (update.reset || resource === 'rooms' || resource === 'roomGroups') {
-        if (this.#adminRoomLayoutActive) this.adminRoomLayout.requestProjectionRefresh();
-      }
       this.#handleCallEvent(update.event);
       const event = update.event?.event;
       if (event?.case === 'messageRetracted') {
@@ -202,8 +197,6 @@ export class ServerUi {
       this.voiceCall.dispose();
       this.readViews.clear();
       this.roomUnread.clear();
-      this.adminRoomLayout.deactivateProjectionRefresh();
-      this.#adminRoomLayoutSubscriptions = 0;
       this.pendingHighlights.clear();
       this.#forEachSearch((search) => search.reset());
       this.messageSearch.availability.reset();
@@ -239,16 +232,6 @@ export class ServerUi {
     return search;
   }
 
-  /** Keep the admin layout editor current while its route is mounted. Returns the release function. */
-  activateAdminRoomLayout(): () => void {
-    this.#adminRoomLayoutSubscriptions += 1;
-    if (this.#adminRoomLayoutSubscriptions === 1) void this.adminRoomLayout.refresh();
-    return () => {
-      this.#adminRoomLayoutSubscriptions = Math.max(0, this.#adminRoomLayoutSubscriptions - 1);
-      if (!this.#adminRoomLayoutActive) this.adminRoomLayout.deactivateProjectionRefresh();
-    };
-  }
-
   /**
    * The server icon's indicator. Notifications take precedence over unread
    * rooms; direct messages count like rooms.
@@ -281,10 +264,6 @@ export class ServerUi {
         this.voiceCall.handleCallEndedEvent(payload.value.roomId, payload.value.callId || null);
         return;
     }
-  }
-
-  get #adminRoomLayoutActive(): boolean {
-    return this.#adminRoomLayoutSubscriptions > 0;
   }
 
   #forEachSearch(callback: (search: MessageSearchStore) => void): void {

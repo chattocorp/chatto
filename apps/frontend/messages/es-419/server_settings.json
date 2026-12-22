@@ -20,8 +20,6 @@
     "load_failed": "No se pudo cargar la instancia",
     "manage_denied": "No tienes permiso para administrar esta instancia",
     "save_failed": "No se pudieron guardar los cambios",
-    "saving": "Guardando...",
-    "save_button": "Guardar cambios",
     "description_help": "Se muestra en el directorio de servidores y en la página de información del servidor, y se utiliza como descripción para las vistas previas de enlaces.",
     "motd_help": "El encabezado del chat muestra la primera línea. Admite Markdown.",
     "welcome_message_help": "Se muestra al iniciar sesión y en la página de información del servidor. Admite Markdown.",
