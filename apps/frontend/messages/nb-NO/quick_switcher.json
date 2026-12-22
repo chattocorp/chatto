@@ -16,6 +16,12 @@
       "prompt": "Skriv etter ? for å søke i meldinger på alle serverne dine",
       "no_results": "Ingen meldinger funnet"
     },
-    "start_dm_failed": "Kunne ikke starte DM"
+    "start_dm_failed": "Kunne ikke starte DM",
+    "show_all_in_rooms": "Vis alle resultater i Rom",
+    "show_all_in_rooms_server": "Vis alle resultater i Rom · {server}",
+    "results_count": {
+      "one": "{count} resultat",
+      "other": "{count} resultater"
+    }
   }
 }

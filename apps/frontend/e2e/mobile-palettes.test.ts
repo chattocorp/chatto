@@ -49,7 +49,7 @@ for (const help of [false, true]) {
       exact: true
     });
     await expect(dialog).toBeVisible();
-    const search = dialog.getByRole('textbox');
+    const search = dialog.getByRole(help ? 'textbox' : 'combobox');
     const back = dialog.getByRole('button', { name: 'Back', exact: true });
     await search.fill(help ? 'Open' : 'general');
     for (const width of [390, 767, 768, 1280, 390]) {

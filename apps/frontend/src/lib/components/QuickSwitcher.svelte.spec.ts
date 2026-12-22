@@ -66,11 +66,16 @@ const mocks = vi.hoisted(() => ({
     },
     viewerId: 'user-current' as string | null,
     navigation: {
+      roomGroups: [] as { roomIds: string[]; name: string }[],
       rooms: [] as Array<{
         id: string;
         name: string;
         type: RoomKind;
         viewerIsMember: boolean;
+        description?: string;
+        viewerCanJoinRoom?: boolean;
+        memberCount?: number;
+        viewerInvitation?: object;
         isConversation?: boolean;
         hasMessageHistory?: boolean | null;
         members: User[];
@@ -118,6 +123,7 @@ vi.mock('$lib/client', async () => ({
   }
 }));
 
+vi.mock('$app/state', () => ({ page: { params: { serverId: '-' } } }));
 vi.mock('$app/navigation', () => ({
   pushState: vi.fn(),
   goto: mocks.goto
@@ -324,6 +330,7 @@ beforeEach(() => {
   resetUserStoresForTests();
   stores.clear();
   mocks.store.navigation.isInitialLoading = false;
+  mocks.store.navigation.roomGroups = [];
   mocks.store.permissions.canStartDMs = true;
   mocks.store.isAuthenticated = true;
   mocks.store.realtimeSync.hasUsableProjection = true;
@@ -503,12 +510,13 @@ describe('QuickSwitcher', () => {
 
   it('shows local conversations while another server loads and preserves selection on arrival', async () => {
     mocks.servers.push({ id: 'second', url: 'https://second.example.test', name: 'Second' });
-    publishNavigation('second', { rooms: [], isInitialLoading: true });
+    publishNavigation('second', { roomGroups: [], rooms: [], isInitialLoading: true });
     const { container } = await renderOpenSwitcher();
     setSearch(container, 'river');
     expect(resultButtons(container)).toHaveLength(1);
     expect(container.querySelector('[class~="icon-[uil--spinner-alt]"]')).not.toBeNull();
     publishNavigation('second', {
+      roomGroups: [],
       isInitialLoading: false,
       rooms: [
         {
@@ -605,7 +613,7 @@ describe('QuickSwitcher', () => {
     const rooms = mocks.store.navigation.rooms.map((room) =>
       room.id === 'dm-empty' ? { ...room, hasMessageHistory: true } : room
     );
-    publishNavigation('origin', { rooms, isInitialLoading: false });
+    publishNavigation('origin', { roomGroups: [], rooms, isInitialLoading: false });
     expect(resultButtons(container)).toHaveLength(1);
 
     const renamed = rooms.map((room) =>
@@ -616,11 +624,12 @@ describe('QuickSwitcher', () => {
           }
         : room
     );
-    publishNavigation('origin', { rooms: renamed, isInitialLoading: false });
+    publishNavigation('origin', { roomGroups: [], rooms: renamed, isInitialLoading: false });
     expect(resultButtons(container)).toHaveLength(0);
     setSearch(container, 'newhandle');
     expect(resultButtons(container)[0].textContent).toContain('Renamed Conversation');
     publishNavigation('origin', {
+      roomGroups: [],
       rooms: renamed.filter((room) => room.id !== 'dm-empty'),
       isInitialLoading: false
     });
@@ -1147,5 +1156,107 @@ describe('QuickSwitcher', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(container.textContent).not.toContain('Stale in-flight plaintext');
+  });
+});
+
+describe('Rooms to join', () => {
+  function suggestion(name: string) {
+    return {
+      id: name,
+      name,
+      type: RoomKind.CHANNEL,
+      viewerIsMember: false,
+      viewerCanJoinRoom: true,
+      memberCount: 34,
+      members: []
+    };
+  }
+  it('names the listbox and groups and keeps the selected option in the input', async () => {
+    const nav = mocks.store.navigation;
+    nav.rooms.push(suggestion('Café crew'), {
+      ...suggestion('cafe recipes'),
+      viewerCanJoinRoom: false,
+      viewerInvitation: {}
+    });
+    nav.roomGroups = [{ name: 'Cafe group', roomIds: nav.rooms.map((r) => r.id) }];
+    const { container } = await renderOpenSwitcher();
+    const search = input(container);
+    expect(search.getAttribute('role')).toBe('combobox');
+    expect(search.getAttribute('aria-expanded')).toBe('true');
+    expect(search.getAttribute('aria-autocomplete')).toBe('list');
+    const list = q(container, '[role=listbox]')!;
+    expect(search.getAttribute('aria-controls')).toBe(list.id);
+    expect(list.getAttribute('aria-label')).toBe('Quick switcher');
+    expect(list.textContent).not.toContain('Café crew');
+    setSearch(container, '#');
+    expect(list.textContent).not.toContain('Rooms to join');
+    setSearch(container, '#cafe');
+    const group = q(list, '[role=group]')!;
+    expect(
+      document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent?.trim()
+    ).toBe('Rooms to join');
+    const options = resultButtons(container);
+    expect(options).toHaveLength(3);
+    expect(options[0].textContent).toMatch(/Café crew.*Cafe group.*34 members/s);
+    expect(options[1].textContent).toContain('Invited');
+    expect(options[2].textContent).toContain('Show all results in Rooms');
+    expect(Array.from(options[0].querySelectorAll('mark'), (mark) => mark.textContent)).toEqual([
+      'Café',
+      'Cafe'
+    ]);
+    expect(options.every((el) => el.tabIndex === -1 && el.role === 'option')).toBe(true);
+    for (const option of options) {
+      expect(document.activeElement).toBe(search);
+      expect(search.getAttribute('aria-activedescendant')).toBe(option.id);
+      expect(Array.from(list.querySelectorAll('[aria-selected=true]'))).toEqual([option]);
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      flushSync();
+    }
+    await vi.waitFor(() =>
+      expect(q(container, '[role=status]')!.textContent).toContain('3 results')
+    );
+    options[2].click();
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/-/rooms', { state: { roomSearch: 'cafe' } });
+    expect(mocks.recents.record).not.toHaveBeenCalled();
+  });
+
+  it('orders own, local and remote rooms before users and retains selection on refresh', async () => {
+    mocks.servers.push({ id: 'remote', url: 'https://remote.test', name: 'Remote' });
+    const nav = mocks.store.navigation;
+    nav.rooms.push(suggestion('general zz'), {
+      ...suggestion('general restricted'),
+      viewerCanJoinRoom: false
+    });
+    stores.set('remote', {
+      ...mocks.store,
+      serverInfo: { ...mocks.store.serverInfo, name: 'Remote' },
+      navigation: { ...nav, rooms: [suggestion('general aa')] }
+    });
+    mocks.store.projection.users.set(
+      'other',
+      new DirectoryMember({
+        user: { id: 'other', login: 'generaluser', displayName: 'General User' }
+      })
+    );
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'general');
+    const options = resultButtons(container);
+    expect(options[0].querySelector('mark')).toBeNull();
+    expect(options[1].textContent).toMatch(/general zz.*Workspace Server/s);
+    expect(options[2].textContent).toMatch(/general aa.*Remote/s);
+    expect(options[3].textContent).toContain('Show all results in Rooms · Workspace Server');
+    expect(options[4].textContent).toContain('General User');
+    options[2].dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    publishNavigation('origin', { ...nav, rooms: [...nav.rooms, suggestion('general new')] });
+    expect(input(container).getAttribute('aria-activedescendant')).toBe(options[2].id);
+    expect(resultButtons(container)[3].id).toBe(options[2].id);
+    stores.set('remote', {
+      ...mocks.store,
+      realtimeSync: { hasUsableProjection: false },
+      navigation: { ...nav, rooms: [suggestion('general aa')] }
+    });
+    flushSync();
+    expect(container.textContent).not.toContain('general aa');
+    expect(mocks.query).not.toHaveBeenCalled();
   });
 });

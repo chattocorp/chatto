@@ -8,6 +8,8 @@ declare global {
     // interface Locals {}
     // interface PageData {}
     interface PageState {
+      /** Consumed on arrival in Rooms, including same-path navigation. */
+      roomSearch?: string;
       threadFilter?: 'all' | 'unread';
       threadTab?: 'mine' | 'followed';
       threadOrder?: 'activity' | 'created';

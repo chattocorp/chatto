@@ -172,12 +172,16 @@ describe('translated message catalogs', () => {
     }
   });
 
-  it('defines every cardinal category for directory and group layout counts', () => {
+  it('defines every cardinal category for directory, switcher and group layout counts', () => {
     for (const locale of selectableLocales.filter((locale) => !sparseLocales.has(locale))) {
       const catalog = JSON.parse(readFileSync(join(messagesRoot, locale, 'room.json'), 'utf8'));
       const admin = JSON.parse(readFileSync(join(messagesRoot, locale, 'admin.json'), 'utf8'));
       const layout = admin.admin.layout;
+      const switcher = JSON.parse(
+        readFileSync(join(messagesRoot, locale, 'quick_switcher.json'), 'utf8')
+      ).quick_switcher;
       const keys = {
+        'quick_switcher.results_count': switcher.results_count,
         'room.directory.results_count': catalog.room.directory.results_count,
         'room.directory.join_all_count': catalog.room.directory.join_all_count,
         'room.directory.join_all_in_group_count': catalog.room.directory.join_all_in_group_count,

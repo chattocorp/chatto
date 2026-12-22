@@ -16,6 +16,12 @@
       "prompt": "Tajpu post ? por serĉi mesaĝojn en ĉiuj viaj serviloj",
       "no_results": "Neniuj mesaĝoj trovitaj"
     },
-    "start_dm_failed": "Malsukcesis komenci DM"
+    "start_dm_failed": "Malsukcesis komenci DM",
+    "show_all_in_rooms": "Montri ĉiujn rezultojn en Ĉambroj",
+    "show_all_in_rooms_server": "Montri ĉiujn rezultojn en Ĉambroj · {server}",
+    "results_count": {
+      "one": "{count} rezulto",
+      "other": "{count} rezultoj"
+    }
   }
 }

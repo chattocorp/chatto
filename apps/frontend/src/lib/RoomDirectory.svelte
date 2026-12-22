@@ -2,10 +2,17 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { roomQuery, searchName, createRoomIndex, matchRoom } from './roomSearch';
+  import {
+    roomQuery,
+    searchName,
+    createRoomIndex,
+    matchRoom,
+    directoryCandidates
+  } from './roomSearch';
   import type { DirectoryVisit } from './state/server/roomDirectory';
   import { canonicalRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
+  import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { focusIfLost } from '$lib/utils/focusIfLost';
   import RoomDirectoryRow from './RoomDirectoryRow.svelte';
   import { getLocale } from '$lib/i18n/runtime';
@@ -69,16 +76,7 @@
   const roomGroups = $derived(directory.roomGroups);
   const hasLayout = $derived(roomGroups.length > 0);
   const collator = $derived(new Intl.Collator(getLocale()));
-  const candidates = $derived.by(() => {
-    const groups = new Map(
-      roomGroups.flatMap((g, index) =>
-        g.roomIds.map((id) => [id, { name: g.name, index }] as const)
-      )
-    );
-    return directory.allRooms
-      .filter((r) => !r.archived && !r.isConversation && (!hasLayout || groups.has(r.id)))
-      .map((room) => ({ room, group: groups.get(room.id) }));
-  });
+  const candidates = $derived(directoryCandidates(directory.allRooms, roomGroups));
   function included(room: DirectoryRoom) {
     return (
       membershipFilter === 'all' ||
@@ -205,6 +203,10 @@
       top: scrollContainer?.scrollTop ?? 0,
       roomId: row?.dataset.directoryRoom
     };
+  }
+  export function startSearch(text: string) {
+    restore({ text, filter: 'all', heldIds: [], top: 0 });
+    if (shouldAutoFocus()) searchInput?.focus({ preventScroll: true });
   }
   export function restore(visit?: DirectoryVisit) {
     focusedResult = null;

@@ -16,6 +16,12 @@
       "prompt": "Skriv efter ? för att söka meddelanden på alla dina servrar",
       "no_results": "Inga meddelanden hittades"
     },
-    "start_dm_failed": "Det gick inte att starta DM"
+    "start_dm_failed": "Det gick inte att starta DM",
+    "show_all_in_rooms": "Visa alla resultat i Rum",
+    "show_all_in_rooms_server": "Visa alla resultat i Rum · {server}",
+    "results_count": {
+      "one": "{count} resultat",
+      "other": "{count} resultat"
+    }
   }
 }

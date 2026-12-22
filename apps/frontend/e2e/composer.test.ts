@@ -468,8 +468,8 @@ async function navigateViaQuickSwitcher(page: import('@playwright/test').Page, t
     .fill(`#${targetRoom}`);
   await expect(
     dialog
-      .getByRole('navigation')
-      .getByRole('button')
+      .getByRole('listbox')
+      .getByRole('option')
       .filter({ hasText: `#${targetRoom}` })
   ).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
   await page.keyboard.press('Enter');

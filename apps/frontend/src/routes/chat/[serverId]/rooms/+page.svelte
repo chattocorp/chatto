@@ -1,6 +1,7 @@
 <!-- @component Browse, join and create rooms on this server. -->
 <script lang="ts">
-  import { afterNavigate } from '$app/navigation';
+  import { page } from '$app/state';
+  import { afterNavigate, replaceState } from '$app/navigation';
   import RoomDirectory from '$lib/RoomDirectory.svelte';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
@@ -29,6 +30,15 @@
     }
   };
   afterNavigate(({ type, from, to }) => {
+    const { roomSearch, ...rest } = page.state;
+    if (roomSearch) {
+      replaceState('', rest);
+      if (type === 'goto') {
+        visitId = undefined;
+        rooms.startSearch(roomSearch);
+        return;
+      }
+    }
     if (type !== 'popstate' && from?.url.pathname === to?.url.pathname) {
       visitId = undefined;
       rooms.restore();

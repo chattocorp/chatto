@@ -5,6 +5,8 @@ A channel room name with its room icon. The name wraps and
 isolates user-authored text from the surrounding reading direction.
 -->
 <script lang="ts">
+  import SearchMatch from '$lib/SearchMatch.svelte';
+  import type { Range } from '$lib/roomSearch';
   import { m } from '$lib/i18n/messages';
   import { roomIcon, type RoomIconInput } from '$lib/render/roomIcon';
 
@@ -14,9 +16,11 @@ isolates user-authored text from the surrounding reading direction.
     isUniversal,
     isPrivate,
     isConversation,
+    ranges,
     truncate = false
   }: RoomIconInput & {
     name: string;
+    ranges?: Range[];
     /** Keep one line when the name shares a compact row. */
     truncate?: boolean;
   } = $props();
@@ -37,5 +41,7 @@ isolates user-authored text from the surrounding reading direction.
     aria-label={iconLabel}
     aria-hidden={iconLabel ? undefined : true}>{icon.text}</span
   >
-  <bdi class={['min-inline-0', truncate ? 'truncate' : 'break-words']}>{name}</bdi>
+  <bdi class={['min-inline-0', truncate ? 'truncate' : 'break-words']}
+    >{#if ranges}<SearchMatch text={name} {ranges} />{:else}{name}{/if}</bdi
+  >
 </span>
