@@ -980,8 +980,8 @@ level.
 clipped `panel-inset` work plane with `px-1 pb-1`; omitting top padding prevents
 the frame gap from visually adding to the title band's bottom padding. Untitled
 edge-to-edge panels use the same rule so the gap does not add to a table header's
-top padding. Untitled padded panels retain `p-1`. Custom shells such as draggable
-room groups must compose the same structure instead of approximating it.
+top padding. Untitled padded panels retain `p-1`. To make a panel draggable, wrap
+`Panel` in the draggable element and put the handle in `leading`.
 `DataTable` owns only its scrollable table viewport and keeps a radius when used
 standalone or inside padded content. Inside `Panel noPadding`, the panel owns the
 single outer radius and clipping boundary: the table viewport becomes square so
@@ -1547,7 +1547,6 @@ to the standard primitives unless their purpose changes.
 | Attachment actions                  | `attachment-action-button` pairs with a `btn-*` tone by design.                                                                                                           |
 | Physical coordinates                | `FloatingPopover`, `SegmentedControl`, `ZoomableImage`, `TopOverlayNotice`, centred overlays, media controls, and the app-header title-bar insets use physical positions. |
 | Custom native dialogs               | `QuickSwitcher` owns a native `<dialog>` for the command palette.                                                                                                         |
-| Draggable room groups               | `AdminRoomLayoutEditor` assembles `panel-shell` directly, as described in the panel rules above.                                                                          |
 | First-run setup                     | `setup/+page.svelte` uses a pane page instead of `AuthLayout` because it runs inside the client shell.                                                                    |
 
 ## Automated Guardrails

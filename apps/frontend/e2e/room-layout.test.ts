@@ -963,6 +963,48 @@ test.describe('Room Layout', () => {
       await serverAdminRoomsPage.expectGroupNotVisible('Renamed Section');
     });
 
+    test('admin can drag rooms between groups and reorder groups', async ({
+      page,
+      serverAdminRoomsPage
+    }) => {
+      await loginAsAdminAndUsePrimaryServer(page);
+      const { generalId, announcementsId } = await getDefaultRoomIds(page);
+      const alphaId = await createRoomViaAPI(page, 'alpha');
+      const seedSetId = await getSeedSetId(page);
+      await updateRoomLayoutViaAPI(page, [
+        { id: seedSetId, name: 'Main', roomIds: [announcementsId, generalId, alphaId] },
+        { id: 'admin-projects', name: 'Projects', roomIds: [] }
+      ]);
+      await serverAdminRoomsPage.returnToOverview();
+
+      await dragWithPointer(
+        page,
+        serverAdminRoomsPage.roomRow('alpha').getByLabel('Drag to reorder room'),
+        page.getByText('Drop rooms here', { exact: true })
+      );
+      // The library checks the drop target on an interval. Release only after
+      // the landing position is in the destination.
+      await expect(page.getByRole('heading', { name: 'Projects (1)', exact: true })).toBeVisible();
+      await page.mouse.up();
+      await expect(async () => {
+        const layout = await getAdminRoomLayoutViaAPI(page);
+        const projects = layout?.groups.find((group) => group.name === 'Projects');
+        expect(projects?.rooms.map((room) => room.id)).toEqual([alphaId]);
+      }).toPass({ timeout: TIMEOUTS.SERVER_MUTATION_SYNC, intervals: [100, 250, 500] });
+
+      await dragWithPointer(
+        page,
+        serverAdminRoomsPage.groupHeaderRow('Projects').getByLabel('Drag to reorder group'),
+        serverAdminRoomsPage.groupHeaderRow('Main')
+      );
+      await expect(page.locator('[data-panel] h2').first()).toContainText('Projects');
+      await page.mouse.up();
+      await expect(async () => {
+        const layout = await getAdminRoomLayoutViaAPI(page);
+        expect(layout?.groups.map((group) => group.name)).toEqual(['Projects', 'Main']);
+      }).toPass({ timeout: TIMEOUTS.SERVER_MUTATION_SYNC, intervals: [100, 250, 500] });
+    });
+
     test('layout auto-saves and persists', async ({ page, serverAdminRoomsPage }) => {
       await createAndLoginTestUser(page);
       const space = await usePrimaryServerViaAPI(page);

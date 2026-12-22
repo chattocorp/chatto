@@ -227,3 +227,19 @@
     </Panel>
   </div>
 </Story>
+
+<Story name="Leading control" asChild>
+  <div class="max-w-2xl">
+    <Panel title="Lobby" count={8} compactActions>
+      {#snippet leading()}
+        <span
+          role="button"
+          tabindex="0"
+          aria-label="Drag to reorder group"
+          class="iconify icon-[uil--draggabledots] shrink-0 cursor-grab text-lg text-muted hover:text-text"
+        ></span>
+      {/snippet}
+      <p>The control stays outside the heading, so the heading name is only the title.</p>
+    </Panel>
+  </div>
+</Story>

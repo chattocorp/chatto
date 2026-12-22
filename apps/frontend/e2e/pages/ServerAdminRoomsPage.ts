@@ -72,7 +72,7 @@ export class ServerAdminRoomsPage {
    * least one group present).
    */
   groupHeaderRow(name: string): Locator {
-    return this.page.locator('.group-header', {
+    return this.page.locator('.panel-header', {
       has: this.page.locator('h2', { hasText: name })
     });
   }

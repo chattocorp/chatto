@@ -19,7 +19,9 @@
     FormDialog,
     Hint,
     Pill,
-    ToggleChip,
+    IconButton,
+    PaneContent,
+    Panel,
     LoadingDots,
     PaneHeader
   } from '$lib/ui';
@@ -329,254 +331,220 @@
   }
 </script>
 
-{#snippet iconButton(opts: {
-  icon: string;
-  title: string;
-  onclick: () => void;
-  disabled?: boolean;
-  tone?: 'neutral' | 'warning' | 'danger';
-  pressed?: boolean;
-})}
-  <ToggleChip
-    tone={opts.tone ?? 'neutral'}
-    square
-    pressed={opts.pressed}
-    title={opts.title}
-    disabled={opts.disabled}
-    onclick={(e) => {
-      e.stopPropagation();
-      opts.onclick();
-    }}
-  >
-    <span class={['iconify text-base', opts.icon]} role="img" aria-label={opts.title}></span>
-  </ToggleChip>
-{/snippet}
-
 {#snippet roomActions(room: DndRoomItem)}
   {#if room.kind === 'room'}
     {@const roomInfo = room.room}
-    {@render iconButton({
-      icon: 'icon-[uil--pen]',
-      title: m('admin.rooms_admin.edit_room_action'),
-      onclick: () => openRoomSettings(roomInfo)
-    })}
+    <IconButton
+      size="sm"
+      icon="icon-[uil--pen]"
+      label={m('admin.rooms_admin.edit_room_action')}
+      onclick={() => openRoomSettings(roomInfo)}
+    />
     {#if roomInfo.archived}
-      {@render iconButton({
-        icon: 'icon-[uil--redo] rtl:-scale-x-100',
-        title: m('admin.rooms_admin.unarchive_room'),
-        disabled: layout.archivingRoomId === roomInfo.id,
-        onclick: () => confirmUnarchiveRoom(roomInfo)
-      })}
+      <IconButton
+        size="sm"
+        icon="icon-[uil--redo]"
+        mirrorInRtl
+        label={m('admin.rooms_admin.unarchive_room')}
+        disabled={layout.archivingRoomId === roomInfo.id}
+        onclick={() => confirmUnarchiveRoom(roomInfo)}
+      />
     {:else}
-      {@render iconButton({
-        icon: 'icon-[uil--archive]',
-        title: archiveRoomLabel(roomInfo.isConversation),
-        tone: 'warning',
-        disabled: layout.archivingRoomId === roomInfo.id,
-        onclick: () => confirmArchiveRoom(roomInfo)
-      })}
+      <IconButton
+        size="sm"
+        icon="icon-[uil--archive]"
+        label={archiveRoomLabel(roomInfo.isConversation)}
+        disabled={layout.archivingRoomId === roomInfo.id}
+        onclick={() => confirmArchiveRoom(roomInfo)}
+      />
     {/if}
   {:else}
-    {@render iconButton({
-      icon: 'icon-[uil--pen]',
-      title: m('room.management.edit_link'),
-      onclick: () => openEditLink(room.link)
-    })}
-    {@render iconButton({
-      icon: 'icon-[uil--trash-alt]',
-      title: m('room.management.delete_link'),
-      tone: 'danger',
-      onclick: () => confirmDeleteLink(room.link)
-    })}
+    <IconButton
+      size="sm"
+      icon="icon-[uil--pen]"
+      label={m('room.management.edit_link')}
+      onclick={() => openEditLink(room.link)}
+    />
+    <IconButton
+      size="sm"
+      icon="icon-[uil--trash-alt]"
+      label={m('room.management.delete_link')}
+      tone="danger"
+      onclick={() => confirmDeleteLink(room.link)}
+    />
   {/if}
 {/snippet}
 
 <div class="pane-page">
   <PaneHeader title={m('admin.rooms_admin.title')} subtitle={m('admin.rooms_admin.subtitle')} />
 
-  <div class="flex flex-col gap-4 overflow-y-auto p-6">
-    {#if layout.loading}
-      <LoadingDots class="h-48 w-full" label={m('admin.rooms_admin.loading')} />
-    {:else if layout.error}
-      <Hint tone="danger">{errorMessage(layout.error)}</Hint>
-    {:else}
-      {#if renderGroups.length === 0}
-        <EmptyState icon="icon-[uil--layer-group]" title={m('admin.rooms_admin.empty_groups')}>
-          {m('admin.rooms_admin.empty_groups_body')}
-        </EmptyState>
+  <PaneContent wide>
+    <div class="flex flex-col gap-6">
+      {#if layout.loading}
+        <LoadingDots class="h-48 w-full" label={m('admin.rooms_admin.loading')} />
+      {:else if layout.error}
+        <Hint tone="danger">{errorMessage(layout.error)}</Hint>
       {:else}
-        <Hint>{m('admin.rooms_admin.drag_hint')}</Hint>
-      {/if}
+        {#if renderGroups.length === 0}
+          <EmptyState icon="icon-[uil--layer-group]" title={m('admin.rooms_admin.empty_groups')}>
+            {m('admin.rooms_admin.empty_groups_body')}
+          </EmptyState>
+        {:else}
+          <Hint>{m('admin.rooms_admin.drag_hint')}</Hint>
+        {/if}
 
-      <div
-        class="flex flex-col gap-4"
-        use:dndzone={{
-          items: renderGroups,
-          flipDurationMs: 200,
-          dropTargetStyle: {},
-          type: 'groups'
-        }}
-        onconsider={handleGroupsConsider}
-        onfinalize={handleGroupsFinalize}
-      >
-        {#each renderGroups as group (group.id)}
-          <section
-            animate:flip={{ duration: userPreferences.reducedMotion ? 0 : 200 }}
-            class={[
-              'shrink-0 overflow-hidden panel-shell panel-shell-raised transition-shadow',
-              layout.draggingGroupId === group.id && 'shadow-lg ring-1 ring-action/30'
-            ]}
-          >
-            <header class="group-header flex items-center gap-3 panel-header px-6 py-3">
-              <span
-                role="button"
-                tabindex="0"
-                class="iconify icon-[uil--draggabledots] shrink-0 cursor-grab text-lg text-muted hover:text-text"
-                title={m('room.management.drag_group')}
-                aria-label={m('room.management.drag_group')}
-              ></span>
-
-              <div class="flex min-w-0 flex-1 items-center gap-2">
-                <h2 class="truncate text-lg font-semibold">{group.name}</h2>
-                <Pill tone="muted">{group.items.length}</Pill>
-              </div>
-
-              <div class="flex items-center gap-2">
-                {#if group.canCreateRoom}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onclick={() => (destination = { id: group.id, name: group.name })}
-                  >
-                    <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
-                    {m('room.management.new_room')}
+        <div
+          class="flex flex-col gap-6"
+          use:dndzone={{
+            items: renderGroups,
+            flipDurationMs: 200,
+            dropTargetStyle: {},
+            type: 'groups'
+          }}
+          onconsider={handleGroupsConsider}
+          onfinalize={handleGroupsFinalize}
+        >
+          {#each renderGroups as group (group.id)}
+            <div
+              animate:flip={{ duration: userPreferences.reducedMotion ? 0 : 200 }}
+              class={[
+                'rounded-lg transition-shadow',
+                layout.draggingGroupId === group.id && 'shadow-lg ring-1 ring-action/30'
+              ]}
+            >
+              <Panel title={group.name} count={group.items.length} compactActions noPadding>
+                {#snippet leading()}
+                  <span
+                    role="button"
+                    tabindex="0"
+                    class="iconify icon-[uil--draggabledots] shrink-0 cursor-grab text-lg text-muted hover:text-text"
+                    title={m('room.management.drag_group')}
+                    aria-label={m('room.management.drag_group')}
+                  ></span>
+                {/snippet}
+                {#snippet titleContent()}
+                  <bdi class="wrap-anywhere">{group.name}</bdi>
+                {/snippet}
+                {#snippet actions()}
+                  {#if group.canCreateRoom}
+                    <Button
+                      variant="secondary"
+                      size="compact"
+                      onclick={() => (destination = { id: group.id, name: group.name })}
+                    >
+                      <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
+                      {m('room.management.new_room')}
+                    </Button>
+                  {/if}
+                  <Button variant="secondary" size="compact" onclick={() => openCreateLink(group)}>
+                    <span aria-hidden="true" class="iconify icon-[uil--external-link-alt]"></span>
+                    {m('room.management.new_link')}
                   </Button>
-                {/if}
-                <Button variant="secondary" size="sm" onclick={() => openCreateLink(group)}>
-                  <span aria-hidden="true" class="iconify icon-[uil--external-link-alt]"></span>
-                  {m('room.management.new_link')}
-                </Button>
-                <div class="flex items-center gap-1.5">
-                  {@render iconButton({
-                    icon: 'icon-[uil--pen]',
-                    title: m('admin.rooms_admin.rename_group_action'),
-                    onclick: () => openGroupSettings(group)
-                  })}
-                  {@render iconButton({
-                    icon: 'icon-[uil--trash-alt]',
-                    title:
-                      group.items.length === 0
+                  <div class="-my-1 flex items-center">
+                    <IconButton
+                      size="sm"
+                      icon="icon-[uil--pen]"
+                      label={m('admin.rooms_admin.rename_group_action')}
+                      onclick={() => openGroupSettings(group)}
+                    />
+                    <IconButton
+                      size="sm"
+                      tone="danger"
+                      icon="icon-[uil--trash-alt]"
+                      label={group.items.length === 0
                         ? m('room.management.delete_group')
-                        : m('admin.rooms_admin.delete_group_blocked'),
-                    tone: 'danger',
-                    disabled: group.items.length > 0,
-                    onclick: () => confirmDeleteGroup(group)
-                  })}
-                </div>
-              </div>
-            </header>
-
-            <div class="px-1 pb-1">
-              <div
-                class="selectable-list min-h-12 overflow-hidden panel-inset"
-                use:dragHandleZone={{
-                  items: group.items,
-                  flipDurationMs: 200,
-                  dropTargetStyle: {
-                    outline: '2px dashed var(--color-action)',
-                    'outline-offset': '-2px',
-                    'border-radius': '0.5rem',
-                    'background-color': 'color-mix(in srgb, var(--color-action) 5%, transparent)'
-                  },
-                  type: 'rooms'
-                }}
-                onconsider={(e) => handleGroupConsider(group.id, e)}
-                onfinalize={(e) => handleGroupFinalize(group.id, e)}
-              >
-                {#each group.items as room (room.id)}
-                  <div
-                    animate:flip={{ duration: userPreferences.reducedMotion ? 0 : 200 }}
-                    class={[
-                      'group flex cursor-grab items-center gap-3 selectable-list-item py-2 ps-3 pe-4',
-                      room.kind === 'room' && room.room.archived && 'opacity-60'
-                    ]}
-                  >
-                    <span
-                      use:dragHandle
-                      class="iconify icon-[uil--draggabledots] shrink-0 cursor-grab text-lg text-muted hover:text-text"
-                      role="button"
-                      aria-label={m('room.management.drag_room')}
-                    ></span>
-                    <div class="min-w-0 flex-1">
-                      {#if room.kind === 'room'}
-                        <div class="flex min-w-0 items-start gap-2">
-                          <div class="min-w-0 flex-1">
-                            <div class="flex min-w-0 items-center gap-2">
-                              <span class="min-w-0 truncate font-medium">
-                                <RoomName
-                                  name={room.room.name || m('common.group_conversation')}
-                                  format={room.room.format}
-                                  isPrivate={room.room.isPrivate}
-                                  truncate
-                                />
-                              </span>
-                              {#if room.room.isUniversal}
-                                <Pill
-                                  tone="action"
-                                  title={m('admin.rooms_admin.universal_room')}
-                                  paddingClass="px-1.5 py-0.5"
-                                  class="inline-flex shrink-0 items-center gap-1"
-                                >
-                                  <span class="iconify icon-[uil--globe] text-xs" aria-hidden="true"
-                                  ></span>
-                                  {m('admin.rooms_admin.universal')}
-                                </Pill>
-                              {/if}
-                              {#if room.room.archived}
-                                <Pill tone="muted" paddingClass="px-1.5 py-0.5" class="shrink-0"
-                                  >{m('admin.rooms_admin.archived')}</Pill
-                                >
-                              {/if}
-                            </div>
-                            {#if room.room.description}
-                              <p class="truncate text-sm text-muted">{room.room.description}</p>
+                        : m('admin.rooms_admin.delete_group_blocked')}
+                      disabled={group.items.length > 0}
+                      onclick={() => confirmDeleteGroup(group)}
+                    />
+                  </div>
+                {/snippet}
+                <div
+                  class="@container selectable-list min-h-12"
+                  use:dragHandleZone={{
+                    items: group.items,
+                    flipDurationMs: 200,
+                    dropTargetStyle: {
+                      outline: '2px dashed var(--color-action)',
+                      'outline-offset': '-2px',
+                      'border-radius': '0.5rem',
+                      'background-color': 'color-mix(in srgb, var(--color-action) 5%, transparent)'
+                    },
+                    type: 'rooms'
+                  }}
+                  onconsider={(e) => handleGroupConsider(group.id, e)}
+                  onfinalize={(e) => handleGroupFinalize(group.id, e)}
+                >
+                  {#each group.items as room (room.id)}
+                    <div
+                      animate:flip={{ duration: userPreferences.reducedMotion ? 0 : 200 }}
+                      class={[
+                        'flex cursor-grab items-center gap-3 selectable-list-item py-2 ps-2 pe-2 @min-[40rem]:h-10 @min-[40rem]:py-1',
+                        room.kind === 'room' && room.room.archived && 'opacity-60'
+                      ]}
+                    >
+                      <span
+                        use:dragHandle
+                        class="iconify icon-[uil--draggabledots] shrink-0 cursor-grab text-lg text-muted hover:text-text"
+                        role="button"
+                        aria-label={m('room.management.drag_room')}
+                      ></span>
+                      <div
+                        class="grid min-w-0 flex-1 items-center gap-x-3 @min-[40rem]:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]"
+                      >
+                        {#if room.kind === 'room'}
+                          <div class="flex min-w-0 items-center gap-2 font-semibold text-text-top">
+                            <RoomName
+                              {...room.room}
+                              name={room.room.name || m('common.group_conversation')}
+                              truncate
+                            />
+                            {#if room.room.archived}
+                              <Pill tone="muted" paddingClass="px-1.5 py-0.5" class="shrink-0"
+                                >{m('admin.rooms_admin.archived')}</Pill
+                              >
                             {/if}
                           </div>
-                        </div>
-                      {:else}
-                        <div class="flex min-w-0 items-baseline gap-1.5">
-                          <span
-                            aria-hidden="true"
-                            class="iconify icon-[uil--external-link-alt] text-muted"
-                          ></span>
-                          <span class="truncate font-medium">{room.link.label}</span>
-                        </div>
-                        <p class="truncate text-sm text-muted">{room.link.url}</p>
-                      {/if}
+                          {#if room.room.description}
+                            <p class="truncate text-sm text-muted">
+                              <bdi>{room.room.description}</bdi>
+                            </p>
+                          {/if}
+                        {:else}
+                          <div class="flex min-w-0 items-center gap-2 font-semibold text-text-top">
+                            <span
+                              aria-hidden="true"
+                              class="iconify icon-[uil--external-link-alt] shrink-0 text-muted"
+                            ></span>
+                            <bdi class="truncate">{room.link.label}</bdi>
+                          </div>
+                          <p class="truncate text-sm text-muted">{room.link.url}</p>
+                        {/if}
+                      </div>
+                      <div class="flex items-center">
+                        {@render roomActions(room)}
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                      {@render roomActions(room)}
+                  {:else}
+                    <div class="px-3 py-4 text-center text-sm text-muted">
+                      {m('admin.rooms_admin.drop_rooms')}
                     </div>
-                  </div>
-                {:else}
-                  <div class="px-3 py-4 text-center text-sm text-muted">
-                    {m('admin.rooms_admin.drop_rooms')}
-                  </div>
-                {/each}
-              </div>
+                  {/each}
+                </div>
+              </Panel>
             </div>
-          </section>
-        {/each}
-      </div>
+          {/each}
+        </div>
 
-      <div class="flex justify-center">
-        <Button variant="secondary" onclick={openCreateGroup}>
-          <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
-          {m('room.management.new_group')}
-        </Button>
-      </div>
-    {/if}
-  </div>
+        <div class="flex justify-center">
+          <Button variant="secondary" onclick={openCreateGroup}>
+            <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
+            {m('room.management.new_group')}
+          </Button>
+        </div>
+      {/if}
+    </div>
+  </PaneContent>
 </div>
 
 {#if destination}

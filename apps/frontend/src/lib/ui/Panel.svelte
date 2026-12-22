@@ -12,6 +12,7 @@ their frames.
   let {
     title,
     titleContent,
+    leading,
     subtitle,
     icon,
     count,
@@ -25,6 +26,8 @@ their frames.
     title?: string;
     /** Optional rich title content, with title kept as a plain-text fallback. */
     titleContent?: Snippet;
+    /** A control before the title, such as a drag handle. It stays outside the heading. */
+    leading?: Snippet;
     /** Follows the title and wraps below it when the available width is too small. */
     subtitle?: string | Snippet;
     icon?: string;
@@ -40,6 +43,23 @@ their frames.
     titleHiddenOnNarrow?: boolean;
   } = $props();
 </script>
+
+{#snippet heading()}
+  <h2
+    class={[
+      'flex items-center gap-2 text-base font-semibold text-text-top',
+      titleHiddenOnNarrow && 'max-md:sr-only'
+    ]}
+  >
+    {#if icon}
+      <span aria-hidden="true" class={icon}></span>
+    {/if}
+    {#if titleContent}{@render titleContent()}{:else}{title}{/if}
+    {#if count !== undefined}
+      <span class="text-muted">({count})</span>
+    {/if}
+  </h2>
+{/snippet}
 
 <div
   data-panel
@@ -62,20 +82,14 @@ their frames.
           compactActions ? 'flex-auto' : 'flex-[1_1_18rem]'
         ]}
       >
-        <h2
-          class={[
-            'flex items-center gap-2 text-base font-semibold text-text-top',
-            titleHiddenOnNarrow && 'max-md:sr-only'
-          ]}
-        >
-          {#if icon}
-            <span aria-hidden="true" class={icon}></span>
-          {/if}
-          {#if titleContent}{@render titleContent()}{:else}{title}{/if}
-          {#if count !== undefined}
-            <span class="text-muted">({count})</span>
-          {/if}
-        </h2>
+        {#if leading}
+          <div class="flex min-w-0 items-center gap-2">
+            {@render leading()}
+            {@render heading()}
+          </div>
+        {:else}
+          {@render heading()}
+        {/if}
         {#if subtitle}
           <p class="max-w-full min-w-0 text-sm text-muted">
             {#if typeof subtitle === 'string'}
