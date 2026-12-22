@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
@@ -205,4 +207,32 @@ func sidebarEntryKeys(entries []*evtv1.SidebarGroupEntry) []string {
 		keys = append(keys, sidebarEntryKey(entry))
 	}
 	return keys
+}
+
+func TestAdminRoomGroupLayoutAuthority(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	layout := c.RoomLayout()
+	user := mustCreateUser(t, ctx, c, SystemActorID, "group-layout-manager", "Manager", "password")
+	group, err := layout.CreateRoomGroup(ctx, SystemActorID, "Managed", "")
+	require.NoError(t, err)
+	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "managed", "")
+	require.NoError(t, err)
+	_, err = c.RoomMemberships().JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	noAccess := func() {
+		t.Helper()
+		result, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		require.Nil(t, result)
+	}
+	noAccess()
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, user.Id, PermRoomManage))
+	noAccess()
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermRoomManage))
+	read, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
+	require.NoError(t, err)
+	require.True(t, read.CanManageRoom[room.Id])
+	require.NoError(t, c.DenyGroupPermission(ctx, SystemActorID, group.Id, RoleEveryone, PermRoomManage))
+	noAccess()
 }

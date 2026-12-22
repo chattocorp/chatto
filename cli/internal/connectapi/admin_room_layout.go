@@ -2,6 +2,7 @@ package connectapi
 
 import (
 	"context"
+	"errors"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -54,6 +55,23 @@ func (s *adminRoomLayoutService) GetRoomGroup(ctx context.Context, req *connect.
 		ViewerCanManageGroup:       details.CanManageGroup,
 		ViewerCanManagePermissions: details.CanManagePermissions,
 	}), nil
+}
+
+func (s *adminRoomLayoutService) GetRoomGroupLayout(ctx context.Context, req *connect.Request[adminv1.GetRoomGroupLayoutRequest]) (*connect.Response[adminv1.GetRoomGroupLayoutResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	layout, err := s.api.core.RoomLayout().GetRoomGroupLayout(ctx, caller.UserID, req.Msg.GetGroupId())
+	if err != nil {
+		return nil, err
+	}
+	group := apiAdminRoomLayoutGroup(layout.Group, layout.RoomsByID, layout.CanManageRoom)
+	if len(group.Items) != len(layout.Group.GetEntries()) {
+		return nil, errors.New("incomplete room group layout")
+	}
+	group.CanCreateRoom = layout.CanCreateRoom
+	return connect.NewResponse(&adminv1.GetRoomGroupLayoutResponse{Group: group}), nil
 }
 
 func (s *adminRoomLayoutService) ListRoomGroups(ctx context.Context, req *connect.Request[adminv1.ListRoomGroupsRequest]) (*connect.Response[adminv1.ListRoomGroupsResponse], error) {
@@ -311,7 +329,7 @@ func (s *adminRoomLayoutService) getAdminRoomLayoutGroups(ctx context.Context, u
 // adminRoomLayoutGroupForViewer keeps capabilities consistent in list and
 // mutation responses. The capability is advisory; commands authorize again.
 func (s *adminRoomLayoutService) adminRoomLayoutGroupForViewer(ctx context.Context, userID string, group *readmodel.RoomGroup, roomsByID map[string]*readmodel.Room) (*adminv1.AdminRoomLayoutGroup, error) {
-	apiGroup := apiAdminRoomLayoutGroup(group, roomsByID)
+	apiGroup := apiAdminRoomLayoutGroup(group, roomsByID, nil)
 	canCreateRoom, err := s.api.core.CanCreateRoom(ctx, userID, core.KindChannel, group.GetId())
 	if err != nil {
 		return nil, err
@@ -332,7 +350,7 @@ func (s *adminRoomLayoutService) channelRoomsByID(ctx context.Context) (map[stri
 	return roomsByID, nil
 }
 
-func apiAdminRoomLayoutGroup(group *readmodel.RoomGroup, roomsByID map[string]*readmodel.Room) *adminv1.AdminRoomLayoutGroup {
+func apiAdminRoomLayoutGroup(group *readmodel.RoomGroup, roomsByID map[string]*readmodel.Room, manage map[string]bool) *adminv1.AdminRoomLayoutGroup {
 	if group == nil {
 		return nil
 	}
@@ -352,9 +370,11 @@ func apiAdminRoomLayoutGroup(group *readmodel.RoomGroup, roomsByID map[string]*r
 			if room == nil {
 				continue
 			}
-			apiGroup.Items = append(apiGroup.Items, &adminv1.AdminRoomLayoutItem{
-				Item: &adminv1.AdminRoomLayoutItem_Room{Room: apiRoom(room)},
-			})
+			item := &adminv1.AdminRoomLayoutItem{Item: &adminv1.AdminRoomLayoutItem_Room{Room: apiRoom(room)}}
+			if allowed, ok := manage[room.Id]; ok {
+				item.ViewerCanManageRoom = &allowed
+			}
+			apiGroup.Items = append(apiGroup.Items, item)
 		case evtv1.SidebarGroupEntry_SIDEBAR_LINK:
 			link := sidebarLinksByID[entry.GetId()]
 			if link == nil {

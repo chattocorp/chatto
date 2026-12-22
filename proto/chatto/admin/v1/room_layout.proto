@@ -15,9 +15,13 @@ message AdminRoomLayoutItem {
     // Sidebar link entry.
     chatto.api.v1.SidebarLink sidebar_link = 2;
   }
+  // Effective room.manage for this room, independent of archive state.
+  // GetRoomGroupLayout sets this on every room and omits it on links.
+  // Other responses may omit it. Absence does not grant management access.
+  optional bool viewer_can_manage_room = 3;
 }
 
-// Ordered room group returned after admin layout mutations.
+// Ordered room group in an administrative layout.
 message AdminRoomLayoutGroup {
   reserved 4;
   reserved "rooms";
@@ -66,6 +70,18 @@ message GetRoomGroupResponse {
   bool viewer_can_manage_group = 2;
   // Whether the caller can configure role permissions for the room group.
   bool viewer_can_manage_permissions = 3;
+}
+
+// Request for the complete layout of one room group.
+message GetRoomGroupLayoutRequest {
+  // Required room group ID.
+  string group_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// The requested group and its complete ordered layout.
+message GetRoomGroupLayoutResponse {
+  // All rooms, including private and archived rooms, and sidebar links.
+  AdminRoomLayoutGroup group = 1;
 }
 
 // Request for the server-admin room group layout.
@@ -308,6 +324,10 @@ service AdminRoomLayoutService {
   // Gets management-authorized room group metadata. Requires role.manage or
   // effective room.manage for the group.
   rpc GetRoomGroup(GetRoomGroupRequest) returns (GetRoomGroupResponse);
+  // Gets one complete layout. Requires effective room.manage in the group.
+  // A deny on a room prevents managing that room but leaves it in the layout
+  // for reordering and moves. Returns NOT_FOUND if the caller has access but the group is missing.
+  rpc GetRoomGroupLayout(GetRoomGroupLayoutRequest) returns (GetRoomGroupLayoutResponse);
   // Lists the editable room group layout. Requires server-scope room.manage
   // and includes archived rooms for administrative actions such as unarchiving.
   rpc ListRoomGroups(ListRoomGroupsRequest) returns (ListRoomGroupsResponse);

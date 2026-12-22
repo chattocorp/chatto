@@ -31,6 +31,9 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		}
 		seen[feature.Id] = true
 	}
+	if !seen["roomGroupLayout"] {
+		t.Fatal("discovery omitted room group layout")
+	}
 	if !seen["shieldRoleSelection"] {
 		t.Fatal("discovery omitted Shield Mode role selection")
 	}
@@ -138,15 +141,15 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
-		{"0.5.0-beta.15", 13},
-		{"0.5.0-beta.16", 12},
-		{"0.5.0-beta.17", 12},
-		{"0.5.0-beta.18", 11},
-		{"0.5.0-beta.18+custom.1", 11},
-		{"0.5.0", 11},
-		{"0.6.0-beta.0", 9},
-		{"0.6.0", 9},
-		{"0.6.1", 7},
+		{"0.5.0-beta.15", 14},
+		{"0.5.0-beta.16", 13},
+		{"0.5.0-beta.17", 13},
+		{"0.5.0-beta.18", 12},
+		{"0.5.0-beta.18+custom.1", 12},
+		{"0.5.0", 12},
+		{"0.6.0-beta.0", 10},
+		{"0.6.0", 10},
+		{"0.6.1", 8},
 		{"0.7.0-beta.0", 0},
 		{"9.0.0", 0},
 	} {

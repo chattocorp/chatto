@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 
@@ -2229,4 +2231,118 @@ func TestSidebarItemJSONRejectsInvalidReferences(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAdminRoomLayoutServiceGetRoomGroupLayout(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	c, ctx := env.core, env.ctx
+	const system = core.SystemActorID
+	group, err := c.RoomLayout().CreateRoomGroup(ctx, system, "Team", "Details")
+	require.NoError(t, err)
+	target, err := c.RoomLayout().CreateRoomGroup(ctx, system, "Target", "")
+	require.NoError(t, err)
+	read := func(as context.Context, id string) (*adminv1.AdminRoomLayoutGroup, error) {
+		res, err := env.adminLayout.GetRoomGroupLayout(as, connect.NewRequest(&adminv1.GetRoomGroupLayoutRequest{GroupId: id}))
+		if err != nil {
+			return nil, err
+		}
+		return res.Msg.Group, nil
+	}
+	_, err = read(ctx, group.Id)
+	requireConnectCode(t, err, connect.CodeUnauthenticated)
+	creator := withCaller(ctx, env.viewer)
+	_, err = read(creator, "")
+	requireConnectCode(t, err, connect.CodeInvalidArgument)
+	require.NoError(t, c.GrantUserPermission(ctx, system, env.viewer.Id, core.PermRoleManage))
+	_, err = read(creator, group.Id)
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	require.NoError(t, c.GrantUserPermission(ctx, system, env.viewer.Id, core.PermRoomCreate))
+	create := func(name string) string {
+		res, err := env.rooms.CreateRoom(creator, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: group.Id, Private: true, Name: name}))
+		require.NoError(t, err)
+		return res.Msg.Room.Id
+	}
+	named := create("named")
+	link, err := c.RoomLayout().CreateSidebarLink(ctx, system, group.Id, "Docs", "/docs")
+	require.NoError(t, err)
+	unnamed := create("")
+	archived := create("archive")
+	_, err = env.rooms.ArchiveRoom(creator, connect.NewRequest(&apiv1.ArchiveRoomRequest{RoomId: archived}))
+	require.NoError(t, err)
+	_, err = read(creator, group.Id)
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	manager, err := c.CreateUser(ctx, system, "team-manager", "Team Manager", "password")
+	require.NoError(t, err)
+	as := withCaller(ctx, manager)
+	_, err = c.CreateServerRole(ctx, system, "team-layout", "Team layout", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, system, manager.Id, "team-layout"))
+	require.NoError(t, c.GrantGroupPermission(ctx, system, group.Id, "team-layout", core.PermRoomManage))
+	require.NoError(t, c.GrantUserGroupPermission(ctx, system, group.Id, manager.Id, core.PermRoomCreate))
+	require.NoError(t, c.DenyUserRoomPermission(ctx, system, named, manager.Id, core.PermRoomManage))
+	require.NoError(t, c.DenyUserRoomPermission(ctx, system, archived, manager.Id, core.PermRoomManage))
+	check := func() {
+		t.Helper()
+		g, err := read(as, group.Id)
+		require.NoError(t, err)
+		require.Equal(t, group.Name, g.Name)
+		require.Equal(t, group.Description, g.Description)
+		require.True(t, g.CanCreateRoom)
+		require.Len(t, g.Items, 4)
+		for i, id := range []string{named, "", unnamed, archived} {
+			item := g.Items[i]
+			if id == "" {
+				require.Equal(t, link.Id, item.GetSidebarLink().GetId())
+				require.Nil(t, item.ViewerCanManageRoom)
+				continue
+			}
+			room := item.GetRoom()
+			require.Equal(t, id, room.GetId())
+			require.True(t, room.Private)
+			require.Equal(t, id == archived, room.Archived)
+			require.Equal(t, id == unnamed, room.Name == "")
+			require.NotNil(t, item.ViewerCanManageRoom)
+			require.Equal(t, id == unnamed, item.GetViewerCanManageRoom())
+			fields := room.ProtoReflect().Descriptor().Fields()
+			require.Nil(t, fields.ByName("member_ids"))
+			require.Nil(t, fields.ByName("member_count"))
+			_, err = env.directory.GetRoom(as, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: id}))
+			requireConnectCode(t, err, connect.CodePermissionDenied)
+		}
+	}
+	check()
+	_, err = env.rooms.UpdateRoom(as, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: named, Description: new("denied")}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	_, err = env.rooms.ArchiveRoom(as, connect.NewRequest(&apiv1.ArchiveRoomRequest{RoomId: named}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	_, err = env.rooms.UnarchiveRoom(as, connect.NewRequest(&apiv1.UnarchiveRoomRequest{RoomId: archived}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	_, err = env.rooms.UpdateRoom(as, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: unnamed, Description: new("allowed")}))
+	require.NoError(t, err)
+	_, err = env.rooms.ArchiveRoom(as, connect.NewRequest(&apiv1.ArchiveRoomRequest{RoomId: unnamed}))
+	require.NoError(t, err)
+	_, err = env.rooms.UnarchiveRoom(as, connect.NewRequest(&apiv1.UnarchiveRoomRequest{RoomId: unnamed}))
+	require.NoError(t, err)
+	move := func(dest string) error {
+		_, err := env.adminLayout.MoveSidebarItem(as, connect.NewRequest(&adminv1.MoveSidebarItemRequest{GroupId: dest, Item: &adminv1.AdminRoomLayoutItemInput{Item: &adminv1.AdminRoomLayoutItemInput_RoomId{RoomId: named}}}))
+		return err
+	}
+	requireConnectCode(t, move(target.Id), connect.CodePermissionDenied)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, system, target.Id, manager.Id, core.PermRoomManage))
+	empty, err := read(as, target.Id)
+	require.NoError(t, err)
+	require.Empty(t, empty.Items)
+	require.NoError(t, move(target.Id))
+	moved, err := read(as, target.Id)
+	require.NoError(t, err)
+	require.Len(t, moved.Items, 1)
+	require.Equal(t, named, moved.Items[0].GetRoom().Id)
+	require.Equal(t, new(false), moved.Items[0].ViewerCanManageRoom)
+	require.NoError(t, c.GrantUserPermission(ctx, system, manager.Id, core.PermRoomManage))
+	require.NoError(t, c.ClearGroupPermissionState(ctx, system, group.Id, "team-layout", core.PermRoomManage))
+	_, err = read(as, "missing")
+	requireConnectCode(t, err, connect.CodeNotFound)
+	_, err = env.adminLayout.MoveSidebarItem(as, connect.NewRequest(&adminv1.MoveSidebarItemRequest{GroupId: group.Id, Item: &adminv1.AdminRoomLayoutItemInput{Item: &adminv1.AdminRoomLayoutItemInput_RoomId{RoomId: named}}, Before: &adminv1.AdminRoomLayoutItemInput{Item: &adminv1.AdminRoomLayoutItemInput_SidebarLinkId{SidebarLinkId: link.Id}}}))
+	require.NoError(t, err)
+	check()
 }
