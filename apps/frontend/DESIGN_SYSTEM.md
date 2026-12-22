@@ -276,6 +276,22 @@ Wider windows keep the compact floating frame. Layout changes retain the
 same input, query, and focus. `modalViewport` keeps top-layer content above
 the software keyboard; it is shared with task dialogs and bottom sheets.
 
+Palette results that the user selects from the search field form a listbox:
+
+- Set `listboxId` and `activeOptionId` on `PaletteSearch`. The input is then a
+  combobox and names the active option.
+- Give the results `role="listbox"` and a name. Keep the listbox in the DOM
+  while the input is mounted, also without results.
+- Give each result `role="option"`, a stable ID, `aria-selected` and
+  `tabindex="-1"`. Focus stays in the input, also after a pointer press.
+- Put the results below a `command-palette-heading` in a `role="group"` that
+  the heading names.
+- Keep the loading and empty content outside the listbox. Announce the number
+  of results or the empty text in a `role="status"` after typing stops.
+
+A palette without selectable results, such as shortcut help, does not set
+these properties.
+
 ### Titles
 
 `PaneHeader` and `Panel` style their own titles. For a title in other content,
@@ -1015,7 +1031,8 @@ filters with text. It wraps each match in a `mark` with the `search-match`
 utility: an accent underline without a background. The underline works in both
 themes, does not depend on colour alone and does not change the text width. Mark
 complete characters of the original text, and give a link that contains marks
-an `aria-label` with the plain name. Do not use `search-match` for selection,
+an `aria-label` with the plain name. The quick switcher marks matches only in
+rooms to join, because a fuzzy match has no clear range. Do not use `search-match` for selection,
 links or status.
 
 Surfaces form a small semantic ladder:
