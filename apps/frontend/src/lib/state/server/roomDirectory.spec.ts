@@ -226,17 +226,24 @@ describe('RoomDirectoryStore', () => {
   });
 });
 
-it('stores at most 20 visits in memory and discards them at a privacy boundary', () => {
+it('evicts the least recently saved visit when a 21st visit arrives', () => {
   const visits = new DirectoryVisits();
   const entry = { text: 'cafe', filter: 'joined' as const, top: 136, roomId: 'a', heldIds: ['a'] };
   const first = visits.save(entry);
-  expect(first).not.toContain(entry.text);
-  for (let i = 0; i < 19; i++) visits.save(entry);
+  const second = visits.save(entry);
+  for (let i = 0; i < 18; i++) visits.save(entry);
   const updated = { ...entry, top: 200 };
   expect(visits.save(updated, first)).toBe(first);
+  expect(visits.get(second)).toEqual(entry);
+  visits.save(entry);
+  expect(visits.get(second)).toBeUndefined();
   expect(visits.get(first)).toEqual(updated);
-  const last = visits.save(entry);
-  expect(visits.get(first)).toBeUndefined();
+});
+
+it('keeps search text out of the snapshot key and discards visits at a privacy boundary', () => {
+  const visits = new DirectoryVisits();
+  const id = visits.save({ text: 'project', filter: 'all', top: 0, heldIds: [] });
+  expect(id).not.toContain('project');
   visits.clear();
-  expect(visits.get(last)).toBeUndefined();
+  expect(visits.get(id)).toBeUndefined();
 });

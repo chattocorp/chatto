@@ -17,6 +17,8 @@ export type DirectoryVisit = {
 export class DirectoryVisits {
   #entries = new Map<string, DirectoryVisit>();
   save(visit: DirectoryVisit, id: string = crypto.randomUUID()) {
+    // Keep insertion order in sync with the most recent save of each visit.
+    this.#entries.delete(id);
     this.#entries.set(id, visit);
     if (this.#entries.size > 20) this.#entries.delete(this.#entries.keys().next().value!);
     return id;
