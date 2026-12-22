@@ -9,7 +9,9 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
+	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -186,4 +188,36 @@ func TestInvitationNotificationSenderDeletionAcrossReplicas(t *testing.T) {
 	eligible, err := other.NotificationAlertEligible(ctx, occurrences[0])
 	require.NoError(t, err)
 	require.False(t, eligible)
+}
+
+// TestInvalidNotificationDoesNotBlockLaterFacts pins that a fact with invalid
+// output is dropped. An invitation that expires before its creation is still
+// pending when its creation time is in the future, and never becomes valid.
+func TestInvalidNotificationDoesNotBlockLaterFacts(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
+	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient)
+	require.NoError(t, err)
+	require.Len(t, testNotificationOccurrences(t, c, recipient), 1)
+
+	event := newEvent(sender, &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{
+		InvitationId: invite.ID, RoomId: room, RecipientId: recipient,
+	}}})
+	event.CreatedAt = timestamppb.New(invite.ExpiresAt.Add(time.Hour))
+	data, err := proto.Marshal(event)
+	require.NoError(t, err)
+	err = c.notificationMaterializer.processInvitationDelivery(ctx, events.DurableDelivery{Subject: "evt.room.test", Data: data, StreamSequence: 1})
+	require.ErrorIs(t, err, ErrInvalidArgument)
+	_, terminated := events.TerminationReason(err)
+	require.True(t, terminated, "an invalid notification must not retry")
+
+	// Other failures retry.
+	unknown, err := proto.Marshal(&evtv1.Event{Id: "future"})
+	require.NoError(t, err)
+	unknown = append(unknown, 0xfa, 0xff, 0x7f, 0x00) // an unknown field
+	err = c.notificationMaterializer.processDelivery(ctx, events.DurableDelivery{Subject: "evt.room.test", Data: unknown, StreamSequence: 1})
+	require.Error(t, err)
+	_, terminated = events.TerminationReason(err)
+	require.False(t, terminated, "an event type of a newer version must retry")
 }

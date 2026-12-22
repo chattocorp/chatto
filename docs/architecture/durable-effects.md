@@ -115,6 +115,7 @@ current state. It does not retain an event-time evaluator or decision
 boundaries.
 
 This keeps notification plans out of permanent domain history. The consumer
+terminates a delivery if its notification output is invalid. Otherwise it
 does not acknowledge a source until its bounded output is durable. A retry can
 therefore recover interrupted output without a separate work queue in
 `RUNTIME_STATE`.
