@@ -111,12 +111,14 @@ export function matchRoom(
               : 4;
   let excerpt = description?.text ?? '';
   let matches = description?.ranges(terms) ?? [];
-  const start = matches[0]?.start;
-  if (rank === 6 && start > 24) {
+  const start = remaining.length ? description?.ranges(remaining)[0]?.start : undefined;
+  if (start !== undefined && start > 24) {
     // Leave space for the matching words even on a phone.
     const from = excerpt.lastIndexOf(' ', start - 1) + 1;
     excerpt = '…' + excerpt.slice(from);
-    matches = matches.map((r) => ({ start: r.start - from + 1, end: r.end - from + 1 }));
+    matches = matches
+      .filter((r) => r.end > from)
+      .map((r) => ({ start: Math.max(0, r.start - from) + 1, end: r.end - from + 1 }));
   }
   return {
     rank,

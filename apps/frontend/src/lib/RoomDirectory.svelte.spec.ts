@@ -478,7 +478,7 @@ describe('RoomDirectory', () => {
   });
 
   it('hides "Join all" when every room in the group is already joined', () => {
-    const { container } = render(Harness, {
+    render(Harness, {
       props: {
         initialRooms: [room('a'), room('b')],
         joinedRooms: [joined('a'), joined('b')],
@@ -488,11 +488,11 @@ describe('RoomDirectory', () => {
       }
     });
     flushSync();
-    expect(findButton(container, 'Join all 2')).toBeUndefined();
+    expect(page.getByRole('button', { name: /^Join all/ }).elements()).toHaveLength(0);
   });
 
   it('hides "Join all" when no room in the group is joinable', () => {
-    const { container } = render(Harness, {
+    render(Harness, {
       props: {
         initialRooms: [
           room('a', { viewerCanJoinRoom: false }),
@@ -510,7 +510,7 @@ describe('RoomDirectory', () => {
       }
     });
     flushSync();
-    expect(findButton(container, 'Join all 2')).toBeUndefined();
+    expect(page.getByRole('button', { name: /^Join all/ }).elements()).toHaveLength(0);
   });
 
   it('clicking "Join all" calls directory.joinGroup with the group ID', async () => {
@@ -741,7 +741,7 @@ describe('ranked discovery', () => {
       initialRooms,
       roomGroups: [{ ...directoryGroup('Teams', true), roomIds: initialRooms.map((r) => r.id) }]
     });
-    await getByRole('button', { name: /Join all/ }).click();
+    await getByRole('button', { name: /^Join all/ }).click();
     await rerender({ initialRooms: initialRooms.slice(0, 3) });
     await expect.element(getByRole('dialog', { name: 'Join 3 rooms?' })).toBeVisible();
     await rerender({ initialRooms: [] });
@@ -749,7 +749,7 @@ describe('ranked discovery', () => {
     await rerender({ initialRooms });
     await expect.element(getByRole('dialog')).not.toBeInTheDocument();
   });
-  it.each([1, 5, 6])(
+  it.each([0, 1, 5, 6])(
     'counts %i joinable rows, hides Join all during search and confirms above five',
     async (count) => {
       const spy = vi
@@ -766,14 +766,14 @@ describe('ranked discovery', () => {
         initialRooms,
         roomGroups: [{ ...directoryGroup('Teams', true), roomIds: initialRooms.map((r) => r.id) }]
       });
-      const join = getByRole('button', { name: /Join all/ });
+      const join = getByRole('button', { name: /^Join all/ });
       await getByRole('textbox').fill('team');
       await expect.element(join).not.toBeInTheDocument();
       await getByRole('textbox').fill('');
       await getByRole('radio', { name: 'Joined', exact: true }).click();
       await expect.element(join).not.toBeInTheDocument();
       await getByRole('radio', { name: 'Not joined' }).click();
-      if (count === 1) {
+      if (count < 2) {
         await expect.element(join).not.toBeInTheDocument();
         return;
       }
@@ -804,6 +804,20 @@ it('restores focus on a live removal without announcing the live count', async (
   await expect.element(announcement).toHaveTextContent('2 rooms found');
 });
 
+it('suppresses an equivalent public name without folding accents or private names', async () => {
+  const { getByRole } = render(Harness, {
+    initialRooms: [room('Straße'), room('Café'), room('Private', { isPrivate: true })],
+    roomGroups: [{ ...directoryGroup('Art', true), roomIds: ['Straße', 'Café', 'Private'] }]
+  });
+  const input = getByRole('textbox');
+  const proposal = getByRole('button', { name: /^New room “/ });
+  await input.fill('strasse');
+  await expect.element(proposal).not.toBeInTheDocument();
+  await input.fill('cafe');
+  await expect.element(proposal).toBeVisible();
+  await input.fill('private');
+  await expect.element(proposal).toBeVisible();
+});
 
 it('does not recover focus from a result the viewer already left', async () => {
   const { getByRole, rerender } = render(Harness, { initialRooms: [room('plan')] });
@@ -814,4 +828,54 @@ it('does not recover focus from a result the viewer already left', async () => {
   await Promise.resolve();
   await rerender({ initialRooms: [] });
   await expect.element(getByRole('textbox')).not.toHaveFocus();
+});
+
+it('uses the description direction and reserves the second line for the group and count at 320px', async () => {
+  const { container, getByRole, rerender } = render(Harness, {
+    initialRooms: [room('project', { memberCount: 2, description: 'العربية' })],
+    roomGroups: [{ ...directoryGroup('Projects', true), roomIds: ['project'] }]
+  });
+  const input = getByRole('textbox');
+  await input.fill('project');
+  const list = getByRole('list').element() as HTMLElement;
+  list.style.width = '390px';
+  const description = container.querySelector('[title="العربية"]') as HTMLElement;
+  expect(getComputedStyle(description).direction).toBe('rtl');
+  const separator = description.parentElement!.parentElement!.previousElementSibling!;
+  expect(
+    description.getBoundingClientRect().left - separator.getBoundingClientRect().right
+  ).toBeCloseTo(6, 0);
+  expect(description.clientWidth).toBeLessThan(80);
+  expect(description.clientWidth).toBeGreaterThan(0);
+  await rerender({
+    initialRooms: [room('project', { memberCount: 2, description: 'العربية '.repeat(30) })]
+  });
+  const count = container.querySelector('[title="2 members"]')!;
+  expect(count.clientWidth).toBe(count.scrollWidth);
+  list.style.width = '320px';
+  expect(description.clientWidth).toBe(0);
+  expect(getComputedStyle(count).flexShrink).toBe('0');
+  await input.fill('العرب');
+  expect(description.clientWidth).toBeGreaterThan(0);
+});
+
+it('spaces the two filtered empty state actions equally', async () => {
+  const { container, getByRole } = render(Harness, {
+    initialRooms: [room('project')],
+    joinedRooms: [joined('project')],
+    roomGroups: [{ ...directoryGroup('Projects', true), roomIds: ['project'] }]
+  });
+  await getByRole('radio', { name: 'Not joined' }).click();
+  await getByRole('textbox').fill('proj');
+  const all = getByRole('button', { name: 'Search all rooms' }).element().getBoundingClientRect();
+  const proposal = getByRole('button', { name: 'New room “proj”' })
+    .element()
+    .getBoundingClientRect();
+  const title = page.getByText('No rooms to join match “proj”.').element().getBoundingClientRect();
+  expect(proposal.top - all.bottom).toBeCloseTo(all.top - title.bottom, 0);
+
+  container.style.width = '288px';
+  await getByRole('textbox').fill('W'.repeat(30));
+  const button = getByRole('button', { name: /^New room “/ }).element();
+  expect(button.clientWidth).toBeLessThanOrEqual(container.clientWidth);
 });

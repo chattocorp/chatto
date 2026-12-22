@@ -94,3 +94,14 @@ describe('room discovery', () => {
     for (const q of ['#', '-', '…', ' ']) expect(roomQuery(q)).toBeNull();
   });
 });
+
+it('brings the term found only in the description into the excerpt', () => {
+  const result = match(
+    'recipes creme',
+    'recipes',
+    'Food',
+    'see our recipes page for lots of things and also Crème brûlée'
+  );
+  expect(result?.excerpt).toBe('…Crème brûlée');
+  expect(result?.description).toEqual([{ start: 1, end: 6 }]);
+});

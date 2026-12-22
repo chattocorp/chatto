@@ -47,6 +47,7 @@
   const invited = $derived(!!room.viewerInvitation);
   const joining = $derived(directory.joiningIds.has(room.id));
   const leaving = $derived(directory.leavingIds.has(room.id));
+  const compactResult = $derived(result && result.rank !== 6);
   const members = $derived(
     room.isUniversal
       ? m('room.directory.everyone')
@@ -158,11 +159,13 @@
         <bdi
           title={result.groupName}
           class={[
-            'max-w-32 truncate font-semibold text-muted @min-[40rem]:hidden',
+            'truncate font-semibold text-muted @min-[40rem]:hidden',
             result.rank === 6 ? 'max-w-[30%]' : 'max-w-[45%]'
           ]}><SearchMatch text={result.groupName} ranges={result.group} /></bdi
         >
-        {#if members || room.description}<span aria-hidden="true" class="@min-[40rem]:hidden"
+        {#if members || room.description}<span
+            aria-hidden="true"
+            class={['@min-[40rem]:hidden', compactResult && !members && '@max-[22rem]:hidden']}
             >·</span
           >{/if}
       {/if}
@@ -170,7 +173,8 @@
         <span
           class={[
             'min-w-0 truncate tabular-nums @min-[40rem]:col-start-4 @min-[40rem]:row-start-1 @min-[40rem]:justify-self-end',
-            result?.rank === 6 && '@max-[40rem]:sr-only'
+            result?.rank === 6 && '@max-[40rem]:sr-only',
+            compactResult && '@max-[22rem]:shrink-0'
           ]}
           title={room.isUniversal ? m('room.directory.universal_title') : members}
         >
@@ -187,7 +191,7 @@
         </span>
         {#if room.description && result?.rank !== 6}<span
             aria-hidden="true"
-            class="@min-[40rem]:hidden">·</span
+            class={['@min-[40rem]:hidden', compactResult && '@max-[22rem]:hidden']}>·</span
           >{/if}
       {/if}
       <div
@@ -203,14 +207,15 @@
             >{/if}
         {/if}
         {#if room.description}
-          <span class="min-w-0 flex-1 truncate" title={room.description}
-            ><bdi
+          <!-- Reserve the remaining space in page direction, then truncate in text direction. -->
+          <span class={['flex min-w-0 flex-1', compactResult && '@max-[22rem]:hidden']}>
+            <span dir="auto" class="truncate" title={room.description}
               >{#if result}<SearchMatch
                   text={result.excerpt}
                   ranges={result.description}
-                />{:else}{room.description}{/if}</bdi
-            ></span
-          >
+                />{:else}{room.description}{/if}</span
+            >
+          </span>
         {/if}
       </div>
     </div>

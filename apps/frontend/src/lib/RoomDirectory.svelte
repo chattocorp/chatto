@@ -4,7 +4,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { roomQuery, searchName, createRoomIndex, matchRoom } from './roomSearch';
   import type { DirectoryVisit } from './state/server/roomDirectory';
-  import { roomNameValidationError } from '@chatto/client/util/roomName';
+  import { canonicalRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import { focusIfLost } from '$lib/utils/focusIfLost';
   import RoomDirectoryRow from './RoomDirectoryRow.svelte';
@@ -89,12 +89,11 @@
   function byName(a: DirectoryRoom, b: DirectoryRoom) {
     return collator.compare(a.name, b.name);
   }
-  function publicName(text: string) {
-    return text.normalize('NFKC').toLowerCase();
-  }
   const publicNames = $derived(
     new Set(
-      candidates.filter(({ room }) => !room.isPrivate).map(({ room }) => publicName(room.name))
+      candidates
+        .filter(({ room }) => !room.isPrivate)
+        .map(({ room }) => canonicalRoomName(room.name))
     )
   );
   const creationGroups = $derived(roomGroups.filter((group) => group.viewerCanCreateRoom));
@@ -102,7 +101,7 @@
     proposedName &&
       membershipFilter !== 'joined' &&
       creationGroups.length &&
-      !publicNames.has(publicName(proposedName))
+      !publicNames.has(canonicalRoomName(proposedName))
   );
 
   const indexRooms = createRoomIndex();
@@ -494,6 +493,30 @@
   </ContextMenu>
 {/if}
 
+{#snippet proposal()}
+  <div
+    class="flex max-w-full flex-wrap items-center justify-center gap-2 text-sm text-muted [&_.button-content]:min-w-0 [&_button]:max-w-full"
+  >
+    {#if results.length}{m('room.directory.nothing_suitable')}{/if}
+    <Button
+      variant="secondary"
+      size="compact"
+      menuExpanded={creationGroups.length > 1
+        ? !!groupMenu && groupMenu.trigger === namedButton
+        : undefined}
+      bind:element={namedButton}
+      onclick={startCreation}
+    >
+      <span class="max-w-full truncate"
+        ><IsolatedText
+          text={m('room.directory.new_room_named', { name: '{name}' })}
+          name={proposedName}
+        /></span
+      >
+    </Button>
+  </div>
+{/snippet}
+
 {#if directory.isLoading}
   <LoadingDots class="h-24" />
 {:else if query}
@@ -520,43 +543,25 @@
         {/each}
       </ul>
     </Panel>
+    {#if canPropose}<div class="mt-4">{@render proposal()}</div>{/if}
   {:else}
     <div class="wrap-anywhere">
       <EmptyState icon="icon-[uil--search-minus]" title={emptyTitle}>
-        {#if matches.length}
-          <Button
-            size="sm"
-            variant="secondary"
-            onclick={() => {
-              changeSearch(searchQuery, 'all');
-              searchInput?.focus();
-            }}>{m('room.directory.search_all')}</Button
-          >
-        {/if}
+        <!-- Let the wrapping title set the width, even for long proposed names. -->
+        <div class="flex w-full flex-col items-center gap-1 [contain:inline-size]">
+          {#if matches.length}
+            <Button
+              size="sm"
+              variant="secondary"
+              onclick={() => {
+                changeSearch(searchQuery, 'all');
+                searchInput?.focus();
+              }}>{m('room.directory.search_all')}</Button
+            >
+          {/if}
+          {#if canPropose}{@render proposal()}{/if}
+        </div>
       </EmptyState>
-    </div>
-  {/if}
-  {#if canPropose}
-    <div
-      class="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted [&_.button-content]:min-w-0 [&_button]:max-w-full"
-    >
-      {#if results.length}{m('room.directory.nothing_suitable')}{/if}
-      <Button
-        variant="secondary"
-        size="compact"
-        menuExpanded={creationGroups.length > 1
-          ? !!groupMenu && groupMenu.trigger === namedButton
-          : undefined}
-        bind:element={namedButton}
-        onclick={startCreation}
-      >
-        <span class="max-w-full truncate"
-          ><IsolatedText
-            text={m('room.directory.new_room_named', { name: '{name}' })}
-            name={proposedName}
-          /></span
-        >
-      </Button>
     </div>
   {/if}
 {:else if !hasVisibleResults && !candidates.length}
