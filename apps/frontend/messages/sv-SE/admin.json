@@ -597,6 +597,7 @@
       "push_subscription_cleanup": "Rensning av push-prenumerationer",
       "user_key_shredding": "Radering av kontonycklar",
       "notification_alert": "Aviseringsvarning",
+      "notification_update": "Uppdatering av aviseringar",
       "email": "E-post",
       "queued": "Köat",
       "running": "Körs",

@@ -190,12 +190,29 @@ supersedes, for all kinds of notification.
   or is no longer visible, also before the consumer cleans it up. A new
   occurrence can appear a short time after its source; a realtime hint follows.
 - A fact whose notification output is invalid is dropped with an error log,
-  because each attempt would fail in the same way. Any other fact that fails is
-  retried without a limit and stops the facts behind it, of all kinds. This
-  includes an event type that an earlier version does not know: a newer replica
-  can handle it. The diagnostics show the worker as stalled after approximately
-  five minutes. Separate consumers gave little isolation: at that time, alert
-  delivery waited for the progress of all of them.
+  because each attempt would fail in the same way. Any other fact that fails
+  stops the facts behind it, of all kinds. After three attempts, about 20
+  seconds, the materializer sets the fact aside as a `notification_update` job
+  (ADR-123) and continues. Later alerts can thus still meet their two-minute
+  deadline. The job retries without a limit, because a long outage must not
+  lose notifications. An event type that an earlier version does not know is
+  set aside in the same way: a newer replica can handle it. When `JOBS` cannot
+  accept the job, the fact stays with the consumer, and the diagnostics show the
+  worker as stalled after approximately five minutes. Separate consumers gave
+  little isolation: at that time, alert delivery waited for the progress of all
+  of them.
+- A fact that was set aside runs after later facts. A handler that creates an
+  occurrence therefore checks the current state of its target and recipient. A
+  handler that removes occurrences removes only those from before its fact, or
+  those of a target that cannot return. The job is not ordered with the
+  consumer. When the recipient leaves the room, or the account is deleted, while
+  the job creates an occurrence, the cleanup can miss it. The job therefore
+  checks both again after it creates occurrences, and removes those that ended.
+  It does not check other ends, such as a deleted message or an ended call.
+  Such an occurrence stays hidden until it expires.
+- A set-aside fact does not help when a projection does not advance. The
+  handlers wait for the projections without a timeout, and all later facts need
+  the same ones.
 - The materializer does not assign the role of configured owners. The request
   that adds the email or identity assigns it (FDR-001, decision 5). Before,
   that request waited for all earlier notification work.

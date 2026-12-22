@@ -207,7 +207,7 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 | Media                                                                                                                                              | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
 | Link-preview GIF conversion                                                                                                                        | 10 until 24-hour expiry     | 1 minute      | 1                                      |
 | Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                  | Unlimited                   | 1 minute      | 1 per replica                          |
-| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
+| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding, notification update | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
 Media, cleanup, and key deletion keep the unlimited retries of the workers that
 they replace. A long tool, KMS, or object-store outage must not leave
@@ -270,6 +270,14 @@ Keep the following execution contracts for the Chatto server:
 - **Notification materialization.** The materializer consumer acknowledges EVT
   after it writes its derived state (ADR-076). Its order keeps a retraction
   behind the source that it supersedes. Requests and reads do not wait for it.
+  **Updated 2026-12-22 (#4121):** a fact that fails three times becomes a
+  `notification_update` job, so that later facts can proceed. The job runs the
+  same handler, out of order. It uses the cleanup pool because it is rare and
+  has the same policy. This type must ship in the same stable release as that
+  pool. An older version that starts removes an unknown type from the filter of
+  the shared consumer. The consumer can then pass over a job of that type, which
+  stays queued. No stable version has the pool without this type. A later new
+  type needs its own consumer, or a new version of the shared consumer.
   A crash before
   acknowledgement replays the source against idempotent output. Once an alert
   signal exists, Web Push is a separate delivery with a deadline and a job.

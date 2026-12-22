@@ -92,7 +92,12 @@ func (e *Effect) selects(subject string) bool {
 	})
 }
 
-func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
+// Enqueue hands one source message to the queue. It returns nil when the queue
+// has the job, or when the effect does not select the message. An EffectSource
+// calls it for each message. An application that runs its own consumer can call
+// it for a message that it cannot process now. Acknowledge the message only
+// after Enqueue returns nil. Repeated calls for one message accept one job.
+func (e *Effect) Enqueue(ctx context.Context, d events.DurableDelivery) error {
 	if !e.selects(d.Subject) {
 		return nil
 	}
@@ -218,7 +223,7 @@ func NewEffectSource(consumer jetstream.Consumer, effects []*Effect, options Eff
 	}
 	worker, err := events.NewDurableWorker(consumer, func(ctx context.Context, d events.DurableDelivery) error {
 		for _, effect := range effects {
-			if err := handOff(effect.kind, effect.enqueue(ctx, d)); err != nil {
+			if err := handOff(effect.kind, effect.Enqueue(ctx, d)); err != nil {
 				return err
 			}
 		}

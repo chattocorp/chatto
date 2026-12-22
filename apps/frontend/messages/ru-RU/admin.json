@@ -621,6 +621,7 @@
       "push_subscription_cleanup": "Очистка push-подписок",
       "user_key_shredding": "Удаление ключей аккаунта",
       "notification_alert": "Оповещение",
+      "notification_update": "Обновление уведомлений",
       "email": "Электронная почта",
       "queued": "В очереди",
       "running": "Выполняется",

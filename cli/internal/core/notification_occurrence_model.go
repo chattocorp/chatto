@@ -385,7 +385,7 @@ type preparedNotificationCreateInput struct {
 
 // CreateMany materializes one source fact's complete recipient fanout with
 // bounded atomic writes, one projection wait, and one live invalidation per
-// recipient. It is intentionally internal to the ordered materializer.
+// recipient. It is intentionally internal to the materializer.
 func (m *NotificationOccurrenceModel) CreateMany(ctx context.Context, inputs []CreateNotificationOccurrenceInput) error {
 	_, err := m.createMany(ctx, inputs)
 	return err
@@ -433,6 +433,17 @@ func (m *NotificationOccurrenceModel) createMany(ctx context.Context, inputs []C
 		return int(b.input.Mode) - int(a.input.Mode)
 	})
 	initialStates := m.projection.Projection().occurrenceStates(refs, now)
+	// A source notifies a recipient once. A retry must not add another cause of
+	// a source that already notified: the broker guard for that covers only
+	// FanoutDedupeWindow.
+	type sourceRecipient struct{ sourceEventID, recipientID string }
+	notified := make(map[sourceRecipient]bool)
+	for _, candidate := range prepared {
+		state := initialStates[notificationOccurrenceRef{recipientID: candidate.input.RecipientID, notificationID: candidate.notificationID}]
+		if state.tombstoned || state.occurrence != nil {
+			notified[sourceRecipient{candidate.input.SourceEventID, candidate.input.RecipientID}] = true
+		}
+	}
 	pendingByID := make(map[string]*pendingNotificationCreate)
 	pending := make([]*pendingNotificationCreate, 0, len(prepared))
 	existingReadCandidates := make([]*notificationv1.NotificationOccurrence, 0)
@@ -448,6 +459,9 @@ func (m *NotificationOccurrenceModel) createMany(ctx context.Context, inputs []C
 			if !input.SkipReadLookup && !state.occurrence.GetRead() {
 				existingReadCandidates = append(existingReadCandidates, state.occurrence)
 			}
+			continue
+		}
+		if notified[sourceRecipient{input.SourceEventID, input.RecipientID}] {
 			continue
 		}
 		if duplicate := pendingByID[candidate.notificationID]; duplicate != nil {
