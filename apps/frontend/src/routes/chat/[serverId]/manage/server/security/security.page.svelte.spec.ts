@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   updateBlockedUsernames: vi.fn(),
   listOAuthClients: vi.fn(),
   updateOAuthClientPolicy: vi.fn(),
+  beforeNavigate: vi.fn(),
   success: vi.fn(),
   error: vi.fn()
 }));
@@ -28,6 +29,8 @@ vi.mock(
   '$lib/state/server/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: mocks.beforeNavigate }));
 
 let server: TestServerScope;
 
@@ -46,6 +49,7 @@ vi.mock('$lib/ui/Panel.svelte', async () => ({
   default: (await import('../roles/[name]/RolePageSnippetMock.svelte')).default
 }));
 vi.mock('$lib/ui', async () => ({
+  ConfirmDialog: (await import('../roles/[name]/RolePageSnippetMock.svelte')).default,
   Panel: (await import('$lib/ui/Panel.svelte')).default,
   PaneHeader: (await import('$lib/ui/PaneHeader.svelte')).default,
   PageTitle: (await import('$lib/ui/PageTitle.svelte')).default,
@@ -88,6 +92,7 @@ describe('server security query lifecycle', () => {
     server = createTestServerScope({
       serverId: 'origin',
       viewer: null,
+      permissions: { canManageServer: true },
       api: {
         list: mocks.listOAuthClients,
         updatePolicy: mocks.updateOAuthClientPolicy
@@ -168,6 +173,59 @@ describe('server security query lifecycle', () => {
     );
     expect(save.disabled).toBe(true);
     expect(mocks.success).toHaveBeenCalledOnce();
+  });
+
+  it('discards edits and warns before leaving only while there are edits', async () => {
+    const { container } = render(SecurityPage);
+    await settle();
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    const discard = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Discard changes'
+    )!;
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    const cancel = vi.fn();
+    const navigation = {
+      type: 'link',
+      to: { url: new URL('https://chatto.test/jobs') },
+      cancel
+    };
+    expect(discard.disabled).toBe(true);
+
+    textarea.value = 'draft';
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    navigate(navigation);
+    expect(cancel).toHaveBeenCalledOnce();
+
+    discard.click();
+    flushSync();
+    expect(textarea.value).toBe('root\nadmin');
+    expect(discard.disabled).toBe(true);
+    navigate(navigation);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(mocks.updateBlockedUsernames).not.toHaveBeenCalled();
+  });
+
+  it('keeps the edits after a failed save', async () => {
+    mocks.updateBlockedUsernames.mockRejectedValue(new Error('Save failed'));
+    const { container } = render(SecurityPage);
+    await settle();
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = 'draft';
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    textarea.closest('form')!.requestSubmit();
+    await vi.waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(textarea.disabled).toBe(false));
+    expect(textarea.value).toBe('draft');
+    expect(container.textContent).toContain('Save failed');
+  });
+
+  it('shows no editor when the saved list cannot be read', async () => {
+    mocks.getServerSecurityConfig.mockRejectedValue(new Error('List unavailable'));
+    const { container } = render(SecurityPage);
+    await vi.waitFor(() => expect(container.textContent).toContain('List unavailable'), 5_000);
+    expect(container.querySelector('textarea')).toBeNull();
   });
 
   it('does not restore private data after an admin cache privacy boundary', async () => {
