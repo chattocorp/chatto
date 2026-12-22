@@ -100,6 +100,23 @@ messages value, the Server setting applies.
 
 In a room group, private rooms require an invitation or a manager add. The room directory
 shows a private room to its members and to people with a pending invitation.
+
+Private means that people cannot join the room on their own. It does not mean
+that the room is secret from managers and permission editors:
+
+- `room.manage` in a room group or on the server includes the private and
+  archived rooms there. Managers can read their names, descriptions, settings,
+  and member lists, and can add members, including themselves.
+- People with `role.manage` see the names of private rooms in the permissions
+  of a role. People with `user.manage-permissions` see them in the permissions
+  of a user. Archived rooms and conversations do not show there.
+- A deny of `room.manage` for one room stops a manager from managing that
+  room. It does not hide the room. A manager of the group can still get its
+  name and settings from the management API, change its position, and move it
+  to another group that they manage.
+
+Do not put confidential information in the name or description of a room.
+
 Upgrade all serving replicas to Chatto 0.7.0-beta.0 or later before you create
 a private room. An earlier replica reads the room as an ordinary channel and
 uses its regular room permissions.
@@ -187,10 +204,14 @@ settings button of the group. On the **Layout** tab, they change the order of
 rooms and links, add links, and move items to other groups that they manage.
 To let them create rooms there, also allow `room.create`.
 
-`room.manage` in a group includes the metadata of all its rooms, also private
-and archived rooms, through the management API. The **Layout** tab shows them
-only the rooms in their own room list. A server-wide `room.manage` shows all
-rooms. When a room moves, the permissions of the new group apply. Chatto does
+`room.manage` in a group includes the management of all its rooms, also private
+and archived rooms. A deny of `room.manage` for one room does not hide that
+room from them (see [Check room access](#check-room-access)).
+
+The **Layout** tab does not yet show them private rooms that they are not a
+member of or invited to
+([#4110](https://github.com/chattocorp/chatto/issues/4110)). A person with a
+server-wide `room.manage` sees all rooms there. When a room moves, the permissions of the new group apply. Chatto does
 not list who gains or loses access, so check the new group first.
 
 ## Where to configure permissions
