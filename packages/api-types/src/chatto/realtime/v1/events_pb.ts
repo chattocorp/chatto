@@ -2753,6 +2753,9 @@ export class ViewerPresencePreferenceChangedEvent extends Message<ViewerPresence
 /**
  * NotificationOccurrencesChangedEvent reports that the caller's current
  * notification occurrences changed and requests an authoritative resource read.
+ * It does not report access changes. A role, permission, room layout, or
+ * universal room event can also hide or show occurrences, so read them again
+ * after such an event.
  *
  * @generated from message chatto.realtime.v1.NotificationOccurrencesChangedEvent
  */

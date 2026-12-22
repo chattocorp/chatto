@@ -402,21 +402,25 @@ recipient; it does not require room membership or message access.
 Message-derived occurrences also require current
 `message.read`, or `message.read-interactions` with a relationship to the
 target's thread. Without applicable
-access, Chatto hides the occurrence. Removed reactions, retracted targets,
-deleted rooms, and lost room access remove the corresponding occurrence.
-Durable visibility-loss boundaries prevent old queued activity from
-reappearing after a quick regain of room access.
+access, Chatto hides the occurrence but keeps it. It shows again, with its read
+state, if the recipient regains access before it expires. No push follows.
+"Delete all" does not remove hidden occurrences. Removed reactions, retracted
+targets, deleted rooms, and a departure from the room remove the corresponding
+occurrence. Activity from before the recipient's current membership does not
+notify.
 Actor identity is hydrated from current account data; an unavailable or deleted
 actor does not by itself expose copied profile data or make an otherwise valid
 occurrence invisible. Unread dot attention is computed from the current room,
 target, and read state, the current membership start, and the
-current notification policy (ADR-109). It does not use visibility-loss
-boundaries: an unread message counts again when the user can read it again.
+current notification policy (ADR-109). An unread
+message counts again when the user can read it again.
 
 **Why:** Source-time eligibility explains why the notification was created, but
-it cannot override present-day privacy and target existence.
+it cannot override present-day privacy and target existence. One check on each
+read and push is sufficient. A second, stored result of the same check would
+need cleanup work after each permission change.
 
-**Tradeoff:** An occurrence can disappear without direct user triage, and reads
+**Tradeoff:** An occurrence can disappear and return without direct user triage, and reads
 must coordinate with current authorization state before reporting absence or
 success.
 

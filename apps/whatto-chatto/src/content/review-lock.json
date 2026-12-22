@@ -10,7 +10,7 @@
       "ADR-021": "e055289af3bb",
       "ADR-033": "19fea2d157b5",
       "ADR-034": "51ade708fbc5",
-      "ADR-036": "dbca6283dc86",
+      "ADR-036": "1966ae7f280a",
       "ADR-041": "bdb8afff87fd",
       "ADR-042": "705ba8ae978e",
       "ADR-044": "d0439d4ece9d",
@@ -20,7 +20,7 @@
       "ADR-052": "f926d833b17d",
       "ADR-054": "db51d4d35f1f",
       "ADR-073": "21f6e15a646c",
-      "ADR-076": "46811b8ae7ed",
+      "ADR-076": "86c636f6fad3",
       "ADR-087": "6f5c692f2889",
       "ADR-088": "47040f6a54a3",
       "ADR-093": "4cb29864a9a1",
@@ -43,13 +43,13 @@
     }
   },
   "the-log-of-facts": {
-    "reviewed": "2026-12-01",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-008": "d92294479305",
       "ADR-026": "a64b4186a3ef",
       "ADR-033": "19fea2d157b5",
       "ADR-034": "51ade708fbc5",
-      "ADR-036": "dbca6283dc86",
+      "ADR-036": "1966ae7f280a",
       "ADR-068": "cd8b5c3a6a0e",
       "ADR-073": "21f6e15a646c",
       "ADR-084": "a76b923e17eb",
@@ -98,28 +98,28 @@
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
       "ADR-134": "5789a2815602",
-      "FDR-001": "15217c582e4a",
-      "FDR-019": "fdef5083a840",
+      "FDR-001": "b089a3b15c03",
+      "FDR-019": "8f28a60effbd",
       "FDR-039": "e008a3eb1ab3",
       "FDR-051": "dd2770487dc7"
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-19",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-007": "5d2f52eb794e",
       "ADR-050": "9371ce3667d6",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "573f565f54d5",
-      "FDR-018": "882aa20eca68"
+      "FDR-018": "8ffe1bf22411"
     }
   },
   "background-work": {
     "reviewed": "2026-12-22",
     "records": {
       "ADR-066": "6e1506dd42c5",
-      "ADR-069": "5c7351eca0e8",
-      "ADR-076": "46811b8ae7ed",
+      "ADR-069": "3c00b2d75ce2",
+      "ADR-076": "86c636f6fad3",
       "ADR-097": "a201821c265f",
       "ADR-123": "718d677cf029",
       "FDR-008": "83454f2c6f56",
@@ -148,9 +148,9 @@
     "reviewed": "2026-12-22",
     "records": {
       "ADR-033": "19fea2d157b5",
-      "ADR-036": "dbca6283dc86",
+      "ADR-036": "1966ae7f280a",
       "ADR-049": "295f1551c994",
-      "ADR-069": "5c7351eca0e8",
+      "ADR-069": "3c00b2d75ce2",
       "ADR-073": "21f6e15a646c",
       "ADR-114": "c98771abb771",
       "ADR-115": "574a52d763f5",

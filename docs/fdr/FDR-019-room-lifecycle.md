@@ -99,11 +99,11 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 - **Choose how to remove a member** — open a participant's menu from the member list or a message they wrote. A participant with `room.remove-member` can also choose **Moderate…** (`RemoveUser`). The dialog explains what the history shows, requires a reason and offers a suspension. Other participants see an ordinary departure when membership activity is visible. The public timeline and realtime stream omit the moderator's identity and the reason.
 - **Moderated removal** — `room.remove-member` holders can remove a current user from a channel room with a required reason. Removal ends room read, write, live, notification, and call access. Without suspension, the user can rejoin when normal permissions allow it. A timed or indefinite suspension prevents rejoining. Universal rooms require a suspension because membership would otherwise return immediately.
 - **Delete** — `room.manage` commits `RoomDeletedEvent` and the room-group removal in one atomic EVT batch. Projections remove the room from the catalog and memberships.
-- Leaving, removal, a room suspension, loss of Universal eligibility, a group move, or
-  an RBAC change removes notification occurrences the user can no longer see.
-  Room deletion removes all occurrences targeting that room. A durable
-  visibility boundary prevents older queued activity from reappearing after a
-  quick regain of access.
+- Leaving, removal, or a room suspension removes the user's notifications for the
+  room. Activity from before a new join does not notify. Loss of Universal
+  eligibility, a group move, or an RBAC change hides notifications that the user
+  can no longer see; they show again with the access (FDR-012). Room deletion
+  removes all notifications for that room.
 - Moving a room between groups requires `room.manage` in both groups (see FDR-017).
 
 ## Design Decisions

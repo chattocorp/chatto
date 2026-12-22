@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -34,6 +35,16 @@ func testNotificationOccurrences(t *testing.T, chattoCore *ChattoCore, userID st
 		t.Fatalf("List notification occurrences: %v", err)
 	}
 	return items
+}
+
+// visibleTestNotificationOccurrences returns what the user can see now, outside
+// privileged mode.
+func visibleTestNotificationOccurrences(t *testing.T, chattoCore *ChattoCore, userID string) []*notificationv1.NotificationOccurrence {
+	t.Helper()
+	ctx := withPrivilegedModeEvaluation(testContext(t), userID, false)
+	visible, err := chattoCore.NotificationOccurrences().VisibleOccurrences(ctx, userID, testNotificationOccurrences(t, chattoCore, userID))
+	require.NoError(t, err)
+	return visible
 }
 
 // WaitCurrent waits until the worker has handled all facts stored before the

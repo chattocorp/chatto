@@ -166,7 +166,7 @@ func initializeCoreServices(
 	)
 	core.roomMemberships = newRoomMembershipModel(
 		core.roomModel, core.userModel, core.EventPublisher, core.authorization,
-		core.readStateModel, core.callModel, core.notificationMaterializer, core.logger,
+		core.readStateModel, core.callModel, core.logger,
 	)
 	core.roomLayout = newRoomLayoutModel(core.roomModel, core.EventPublisher, core.authorization, core.logger)
 	core.roomCommands = newRoomCommandModel(

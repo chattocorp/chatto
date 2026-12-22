@@ -56,10 +56,11 @@ func TestNotificationDecisionUsesCurrentPolicyAfterSourceEvent(t *testing.T) {
 	}
 }
 
-func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T) {
+func TestNotificationDecisionRequiresMembershipSinceBeforeTheSource(t *testing.T) {
 	p := NewNotificationDecisionProjection()
 	const (
 		roomID    = "R1"
+		memberID  = "member"
 		oldID     = "old-member"
 		newID     = "new-member"
 		invitedID = "late-invitee"
@@ -68,13 +69,15 @@ func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T)
 	events := []*evtv1.Event{
 		{Id: "room", Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: roomID, Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL}}},
 		{Id: "read", Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", RoleEveryone, PermMessageRead)}},
+		{Id: "member-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: memberID}}},
+		{Id: "member-join", ActorId: memberID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID}}},
 		{Id: "old-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: oldID}}},
 		{Id: "new-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: newID}}},
 		{Id: "old-join", ActorId: oldID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID}}},
 		source,
 		{Id: "old-leave", ActorId: oldID, Event: &evtv1.Event_UserLeftRoom{UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: roomID}}},
 		{Id: "new-join", ActorId: newID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID}}},
-		// The invited member can read the source, but it predates their join.
+		// The invited member can also read the source, but it predates their join.
 		{Id: "invited-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: invitedID}}},
 		{Id: "invited-join", ActorId: invitedID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryCutoffSeq: 4}}},
 	}
@@ -82,13 +85,13 @@ func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T)
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, 6, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 8, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
 	}
-	if len(decisions) != 1 || decisions[0].recipientID != newID || notificationSignalIdentity(decisions[0].signal) != string(notificationTestSignalRoomMessage) {
-		t.Fatalf("decisions = %+v, want only current member %q", decisions, newID)
+	if len(decisions) != 1 || decisions[0].recipientID != memberID || notificationSignalIdentity(decisions[0].signal) != string(notificationTestSignalRoomMessage) {
+		t.Fatalf("decisions = %+v, want only %q", decisions, memberID)
 	}
 }
 

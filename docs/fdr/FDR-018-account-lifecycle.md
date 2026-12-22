@@ -1,7 +1,7 @@
 # FDR-018: Account Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-10-27
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -106,8 +106,8 @@ This FDR covers human accounts from registration through deletion: signup, email
 - On deletion, the server: records `UserKeyShreddingRequestedEvent` with the complete opaque key coordinates, immediately tombstones the user's profile, authentication, search, and authored message state, then idempotently shreds app-owned DEK refs from `RUNTIME_STATE` and KMS wrapping-key refs from `ENCRYPTION_KEYS`. `UserKeyShreddedEvent` records physical completion. Durable workers retry unfinished key shredding and current message-owned asset deletion facts across crashes and replicas.
 - Account deletion does not close the realtime connections of other users. The server sends `UserAccountDeletedEvent` for the key-shredding request, after its room timeline has the tombstones, and again for the account-deletion fact. A resume across these facts delivers the same events and does not select a snapshot. `UserKeyShreddedEvent` changes no client state and is not sent. Each client discards its copies when it gets the event: the profile, and the content of each loaded message of that user. The bundled client makes those messages tombstones at once, applies the same rule to later rows of that user, clears loaded file and pin lists, and reads its loaded timelines again. A client that does not do this keeps content that it already shows until it loads the timeline again.
 - After deletion, all messages the user ever posted are tombstoned by projection before decryption and cryptographically unreadable. Timeline clients apply the normal deleted-message retention rule, so placeholders without current attachments, previews, reactions, or thread replies disappear immediately. A DM with a deleted participant keeps these placeholders and shows a notice that the other user has been deleted (FDR-007).
-- Deleting an account removes its notification list, notification read and
-  visibility boundaries, and push subscriptions. Push-credential cleanup
+- Deleting an account removes its notification list, notification read
+  boundaries, and push subscriptions. Push-credential cleanup
   retries from the durable account-deletion fact across crashes and partial
   failures. Occurrences caused by the deleted account retain no copied profile
   PII; current actor hydration may disappear without exposing the deleted

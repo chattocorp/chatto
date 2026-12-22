@@ -3139,6 +3139,9 @@ func (*ViewerPresencePreferenceChangedEvent) Descriptor() ([]byte, []int) {
 
 // NotificationOccurrencesChangedEvent reports that the caller's current
 // notification occurrences changed and requests an authoritative resource read.
+// It does not report access changes. A role, permission, room layout, or
+// universal room event can also hide or show occurrences, so read them again
+// after such an event.
 type NotificationOccurrencesChangedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// ID of a newly created notification, including read notifications and
