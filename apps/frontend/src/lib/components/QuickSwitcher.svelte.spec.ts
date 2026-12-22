@@ -442,6 +442,23 @@ describe('QuickSwitcher', () => {
     });
   });
 
+  it('opens the exact room with Enter even when a longer match is recent', async () => {
+    for (const name of ['project-nova-archive', 'project-nova']) {
+      mocks.store.navigation.rooms.push({
+        id: name,
+        name,
+        type: RoomKind.CHANNEL,
+        viewerIsMember: true,
+        members: []
+      });
+    }
+    mocks.recents.urls = ['/chat/-/project-nova-archive'];
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, '#project-nova');
+    input(container).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/chat/-/project-nova'));
+  });
+
   it('records and navigates when selecting a room with Enter', async () => {
     const { container } = await renderOpenSwitcher();
 

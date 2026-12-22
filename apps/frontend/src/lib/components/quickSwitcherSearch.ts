@@ -30,7 +30,8 @@ const INSTANCE_WEIGHT = 0.4;
  * Returns `null` when the query is empty or any token fails to match.
  */
 export function scoreItem(query: string, item: Searchable): number | null {
-  const tokens = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  // Split first so folding hyphens and underscores preserves exact and prefix scores.
+  const tokens = query.split(/\s+/).map(normalizeSearch).filter(Boolean);
   if (tokens.length === 0) return null;
 
   const identities = [item.label, ...(item.searchTerms ?? [])].map(normalizeSearch);

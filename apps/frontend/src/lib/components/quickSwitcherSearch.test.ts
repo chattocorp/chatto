@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EXACT_MATCH_SCORE } from '$lib/fuzzyMatch';
 import {
   scoreItem,
   discoverRooms,
@@ -26,6 +27,17 @@ const random: Searchable = {
 };
 
 describe('scoreItem', () => {
+  it('scores a hyphenated name as one ordered token', () => {
+    expect(scoreItem('design-critique', { ...random, label: 'design-critique' })).toBe(
+      EXACT_MATCH_SCORE
+    );
+    expect(scoreItem('design-critique', { ...random, label: 'critique-design' })).toBeNull();
+  });
+
+  it('preserves exact matches for logins with underscores', () => {
+    expect(scoreItem('dev_ops', { ...random, searchTerms: ['dev_ops'] })).toBe(EXACT_MATCH_SCORE);
+  });
+
   it('returns null for an empty query', () => {
     expect(scoreItem('', generalEng)).toBeNull();
     expect(scoreItem('   ', generalEng)).toBeNull();
@@ -129,6 +141,10 @@ describe('directory suggestions', () => {
     ).not.toBeNull();
     expect(scoreItem('bakend', { ...random, label: 'backend' })).not.toBeNull();
     expect(search('bakend', [directory('local', [room('backend')])]).suggestions).toEqual([]);
+  });
+  it('still finds rooms to join by separate words in a hyphenated name', () => {
+    const servers = [directory('local', [room('design-critique')])];
+    expect(search('design crit', servers).suggestions[0].match.rank).toBe(2);
   });
   it('uses rank before current server, then name, server order and ID, capped at five', () => {
     const servers = [
