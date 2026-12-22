@@ -1,3 +1,5 @@
+import { serverDisplayName } from '@chatto/client/server/state';
+import { serverHost } from '$lib/serverUrl';
 import { toastError } from '$lib/utils/errorMessage';
 import { serverUi } from '$lib/state/server/serverUi';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
@@ -378,7 +380,8 @@ export class QuickSwitcherModel {
 
     for (const instance of instances) {
       const store = serverRegistry.tryGetStore(instance.id);
-      const serverName = store?.serverInfo.name || instance.name || getHostname(instance.url);
+      const savedName = instance.name || serverHost(instance.url);
+      const serverName = store ? serverDisplayName(store.serverInfo, savedName) : savedName;
       const serverLabel = multiInstance ? serverName : '';
       const currentUserId = store?.viewerId ?? undefined;
       const logo: ServerLogo = { name: serverName, logoUrl: store?.serverInfo.iconUrl ?? null };
@@ -541,7 +544,10 @@ export class QuickSwitcherModel {
       await serverUi(store).messageSearch.availability.ensureStatus();
       if (!serverUi(store).messageSearch.availability.available) return [];
 
-      const serverName = store.serverInfo.name || instance.name || getHostname(instance.url);
+      const serverName = serverDisplayName(
+        store.serverInfo,
+        instance.name || serverHost(instance.url)
+      );
       try {
         const page = await serverConnectionManager
           .getClient(instance.id)
@@ -613,14 +619,6 @@ export class QuickSwitcherModel {
   #isRecent(item: QuickSwitcherItem): boolean {
     const url = this.#itemUrl(item);
     return url !== undefined && recentQuickSwitcher.urls.includes(url);
-  }
-}
-
-function getHostname(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
   }
 }
 

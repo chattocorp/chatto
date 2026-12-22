@@ -61,23 +61,26 @@
 <section
   class="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface shadow-md"
 >
-  <div
-    class="flex h-28 items-center justify-center gap-4 bg-action/10 bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-action)_28%,transparent)_1px,transparent_1px)] bg-size-[12px_12px] sm:h-32"
-    aria-hidden="true"
-  >
-    <img src={chattoIcon} alt="" class="size-14 -rotate-6 rounded-xl shadow-md" />
-    <span aria-hidden="true" class="iconify icon-[uil--link] text-2xl text-text"></span>
-    <div class="grid size-14 rotate-6 place-items-center rounded-xl bg-surface shadow-md">
-      {#if origin}
-        <ServerLogo server={{ name: serverHost(origin) }} fill />
-      {:else}
-        <span aria-hidden="true" class="iconify icon-[uil--globe] text-3xl"></span>
-      {/if}
+  {#if canAddServers()}
+    <div
+      class="flex h-28 items-center justify-center gap-4 bg-action/10 bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-action)_28%,transparent)_1px,transparent_1px)] bg-size-[12px_12px] sm:h-32"
+      aria-hidden="true"
+    >
+      <img src={chattoIcon} alt="" class="size-14 -rotate-6 rounded-xl shadow-md" />
+      <span aria-hidden="true" class="iconify icon-[uil--link] text-2xl text-text"></span>
+      <div class="grid size-14 rotate-6 place-items-center rounded-xl bg-surface shadow-md">
+        {#if origin}
+          <ServerLogo server={{ name: serverHost(origin) }} fill />
+        {:else}
+          <span aria-hidden="true" class="iconify icon-[uil--globe] text-3xl"></span>
+        {/if}
+      </div>
     </div>
-  </div>
+  {/if}
   <div class="flex flex-col items-stretch gap-5 p-6 text-center sm:p-8">
     {#if !canAddServers()}
-      <Hint tone="warning">{m('add_server.unavailable_here')}</Hint>
+      <h1 class="text-xl font-bold text-text-top">{m('add_server.unavailable_here')}</h1>
+      {#if origin}<bdi dir="ltr" class="wrap-anywhere text-text">{serverHost(origin)}</bdi>{/if}
     {:else if origin}
       <h1
         class="text-xl leading-tight font-bold tracking-tight wrap-anywhere text-text-top sm:text-2xl"

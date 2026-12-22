@@ -53,24 +53,22 @@
   }
 </script>
 
-{#if canRemoveServer(modal.serverId)}
-  <ConfirmDialog
-    title={m('room.server.remove_title')}
-    actionLabel={m('room.server.remove_action')}
-    actionIcon="iconify icon-[uil--minus-circle]"
-    loading={removing}
-    onconfirm={removeServer}
-    {onclose}
-  >
-    <p>{m('room.server.remove_prompt', { server: modal.spaceName })}</p>
-    <p class="mt-3 text-sm text-muted">
-      {m('room.server.remove_account_prefix')}
-      <a
-        href={resolve('/chat/[serverId]/settings/account', {
-          serverId: serverIdToSegment(modal.serverId)
-        })}
-        class="link">{m('room.server.remove_account_link')}</a
-      >{m('room.server.remove_account_suffix')}
-    </p>
-  </ConfirmDialog>
-{/if}
+<ConfirmDialog
+  title={m('room.server.remove_title')}
+  actionLabel={m('room.server.remove_action')}
+  actionIcon="iconify icon-[uil--minus-circle]"
+  loading={removing}
+  onconfirm={removeServer}
+  {onclose}
+>
+  <p>{m('room.server.remove_prompt', { server: modal.spaceName })}</p>
+  <p class="mt-3 text-sm text-muted">
+    {m('room.server.remove_account_prefix')}
+    <a
+      href={resolve('/chat/[serverId]/settings/account', {
+        serverId: serverIdToSegment(modal.serverId)
+      })}
+      class="link">{m('room.server.remove_account_link')}</a
+    >{m('room.server.remove_account_suffix')}
+  </p>
+</ConfirmDialog>

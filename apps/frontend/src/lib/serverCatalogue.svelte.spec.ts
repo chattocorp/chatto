@@ -1,3 +1,4 @@
+import { setLastRoom, clearLastRoom } from '$lib/storage/lastRoom';
 import { serverConfig } from './frontendConfig';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicServerInfo } from '@chatto/client/api/server';
@@ -301,6 +302,12 @@ describe('preconfigured servers', () => {
     expect(serverRegistry.getServer('other')?.token).toBe('kept');
   });
 
+  it('keeps the port in the fallback name', () => {
+    serverConfig.origins = ['https://listed.example:8443'];
+    reconcilePreconfiguredServers();
+    expect(serverRegistry.servers[0].name).toBe('listed.example:8443');
+  });
+
   it('remembers a removal until an explicit re-add', () => {
     reconcilePreconfiguredServers();
     const id = findServerByUrl(listed)!.id;
@@ -358,5 +365,13 @@ describe('preconfigured servers', () => {
     await expect(route(event as never)).rejects.toMatchObject({
       location: '/chat/signed-in.example/overview'
     });
+    setLastRoom('signed-in', 'room-1');
+    try {
+      await expect(route(event as never)).rejects.toMatchObject({
+        location: '/chat/signed-in.example/room-1'
+      });
+    } finally {
+      clearLastRoom('signed-in');
+    }
   });
 });

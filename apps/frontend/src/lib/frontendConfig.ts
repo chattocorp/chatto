@@ -19,14 +19,17 @@ export function readGutterEnabled(doc: Document | undefined): boolean {
 /** The standalone image supplies an ordered list of HTTPS origins. */
 export function readServerConfig(doc: Document | undefined) {
   const list = doc?.querySelector<HTMLMetaElement>('meta[name="chatto-servers"]')?.content;
-  const origins = new Set<string>();
+  const origins = new Map<string, string>();
   for (const entry of list?.split(',') ?? []) {
     const origin = canonicalServerOrigin(entry);
-    if (origin?.startsWith('https://')) origins.add(origin);
+    if (!origin?.startsWith('https://')) continue;
+    // Server routes identify registrations by hostname alone.
+    const hostname = new URL(origin).hostname;
+    if (!origins.has(hostname)) origins.set(hostname, origin);
   }
   const lock = doc?.querySelector<HTMLMetaElement>('meta[name="chatto-servers-locked"]');
   // A locked directory needs a valid landing server.
-  return { origins: [...origins], locked: origins.size > 0 && lock?.content === 'true' };
+  return { origins: [...origins.values()], locked: origins.size > 0 && lock?.content === 'true' };
 }
 
 /** Settings stay fixed for the lifetime of the page. */

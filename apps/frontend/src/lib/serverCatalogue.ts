@@ -13,7 +13,7 @@ import { isBackendCapableOrigin } from '@chatto/client/util/runtimeOrigin';
 import { Codecs, globalSlot } from '@chatto/client/storage/slot';
 import { serverConfig } from '$lib/frontendConfig';
 import { serverRegistry } from '$lib/client';
-import { canonicalServerOrigin } from '$lib/serverUrl';
+import { canonicalServerOrigin, serverHost } from '$lib/serverUrl';
 
 /** Users can add servers unless the deployment locks the list. */
 export function canAddServers(): boolean {
@@ -53,7 +53,7 @@ export function reconcilePreconfiguredServers(): void {
   for (const origin of serverConfig.origins) {
     if (findServerByUrl(origin)) continue;
     if (!serverConfig.locked && (removedOnPage.has(origin) || removalSlot(origin).get())) continue;
-    addServer(origin, { name: new URL(origin).hostname });
+    addServer(origin, { name: serverHost(origin) });
   }
 }
 
