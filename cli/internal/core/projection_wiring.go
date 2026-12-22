@@ -173,6 +173,7 @@ func initializeCoreProjections(
 	projections := &coreProjections{}
 
 	roomDirectory := NewRoomDirectoryProjection()
+	roomInvitations := NewRoomInvitationProjection()
 	serverConfig := NewConfigProjection()
 	roomGroupLayout := NewRoomGroupLayoutProjection()
 	// The room timeline, thread, and reaction components and the Notification
@@ -196,10 +197,11 @@ func initializeCoreProjections(
 	rbac := NewRBACProjection()
 	mentionables := newMentionablesProjectionWithDEKResolver(infra.dekResolver)
 	contentComponents := []events.SnapshotComponentModel{
-		roomDirectory, serverConfig, roomGroupLayout, roomTimeline, callState,
+		roomDirectory, roomInvitations, serverConfig, roomGroupLayout, roomTimeline, callState,
 		assets, threads, reactions, users, contentKeys, rbac, mentionables,
 	}
 	contentView := newServerContentView(
+		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomInvitationsKey, roomInvitations, roomInvitations.Apply),
 		newServerContentComponent(projectionsnapshot.ProjectionRoomDirectoryKey, roomDirectory, roomDirectory),
 		newInfallibleServerContentComponent(projectionsnapshot.ProjectionServerConfigKey, serverConfig, serverConfig.Apply),
 		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomGroupLayoutKey, roomGroupLayout, roomGroupLayout.Apply),
@@ -227,6 +229,7 @@ func initializeCoreProjections(
 	contentView.bindProjector(contentHandle.Projector())
 	projections.contentView = contentView
 
+	projections.roomInvitations = evtstream.BindProjectionHandle(roomInvitations, contentView.projector)
 	projections.roomDirectory = evtstream.BindProjectionHandle(roomDirectory, contentView.projector)
 	projections.serverConfig = evtstream.BindProjectionHandle(serverConfig, contentView.projector)
 	projections.roomGroupLayout = evtstream.BindProjectionHandle(roomGroupLayout, contentView.projector)
@@ -294,12 +297,6 @@ func initializeCoreProjections(
 	if err != nil {
 		return nil, err
 	}
-	roomInvitations := NewRoomInvitationProjection()
-	projections.roomInvitations, err = registerProjection(registrar, roomInvitations, "room_invitations", "Room Invitations", roomInvitations.adminProjectionEstimate, coldReplayOnly)
-	if err != nil {
-		return nil, err
-	}
-
 	invitations := NewInvitationProjection()
 	projections.invitations, err = registerProjection(
 		registrar,

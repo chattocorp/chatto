@@ -40,6 +40,7 @@ const (
 const (
 	ProjectionThreadsKey               = "threads"
 	ProjectionRoomDirectoryKey         = "room_directory"
+	ProjectionRoomInvitationsKey       = "room_invitations"
 	ProjectionNotificationDecisionsKey = "notification_decisions"
 	ProjectionNotificationsKey         = "notifications"
 	ProjectionServerConfigKey          = "server_config"

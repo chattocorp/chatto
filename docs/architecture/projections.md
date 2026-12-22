@@ -23,6 +23,8 @@ The call to `newServerContentView` in
 the components and their snapshot keys. Each component gives its contract
 token as the first argument of its `snapshotContractID` call.
 
+[Room invitations](../../cli/internal/core/room_invitation_projection.go) share the content-view projector and snapshot cohort; registration invitation capabilities remain independent (ADR-089).
+
 Room Timeline, Threads, Reactions, Notification Decisions, and Notifications
 share one process-wide event ID table (ADR-110).
 
