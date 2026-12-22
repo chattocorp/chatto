@@ -175,7 +175,6 @@
       "role_not_found": "Função não encontrada",
       "system_metadata_locked": "Os metadados da função do sistema não podem ser modificados.",
       "everyone_pingable_description": "Use @all para entrega em todo o quarto; nem todo mundo é um identificador de ping de função.",
-      "save_changes": "Salvar alterações",
       "delete_role_description": "Excluir esta função irá removê-la de todos os usuários aos quais ela foi atribuída.",
       "owner_permissions_hint": "Os proprietários sempre recebem todas as permissões. A matriz é somente leitura porque as permissões do proprietário não são armazenadas como concessões ou negações editáveis.",
       "role_permissions_hint": "Concessões e negações desta função em todos os escopos. Combinado com outras funções do usuário no momento da resolução - use a matriz por usuário para ver o que um usuário individual obtém.",
@@ -243,8 +242,6 @@
         "permissions": "Permissões"
       },
       "settings": {
-        "discard_changes": "Descartar alterações",
-        "unsaved_changes": "Você tem alterações não salvas. Quer sair desta página e descartá-las?",
         "name_title": "Nome e descrição",
         "name_subtitle": "Os membros veem essas informações na lista de salas e no topo da sala.",
         "visibility_title": "Visibilidade",

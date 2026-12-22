@@ -102,6 +102,11 @@
       "yesterday": "昨日",
       "this_week": "今週",
       "this_month": "今月"
+    },
+    "settings_form": {
+      "save_changes": "変更を保存",
+      "discard_changes": "変更を破棄",
+      "unsaved_changes": "保存されていない変更があります。このページを離れて変更を破棄しますか？"
     }
   }
 }

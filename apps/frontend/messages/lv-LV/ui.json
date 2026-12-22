@@ -102,6 +102,11 @@
       "yesterday": "vakar",
       "this_week": "Šonedēļ",
       "this_month": "Šomēnes"
+    },
+    "settings_form": {
+      "save_changes": "Saglabāt izmaiņas",
+      "discard_changes": "Atmest izmaiņas",
+      "unsaved_changes": "Jums ir nesaglabātas izmaiņas. Vai atstāt šo lapu un tās atmest?"
     }
   }
 }

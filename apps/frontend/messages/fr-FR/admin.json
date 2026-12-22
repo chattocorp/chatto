@@ -175,7 +175,6 @@
       "role_not_found": "Rôle introuvable",
       "system_metadata_locked": "Les métadonnées du rôle système ne peuvent pas être modifiées.",
       "everyone_pingable_description": "Utilisez @all pour une diffusion dans toute la salle ; tout le monde n'est pas un gestionnaire de rôle.",
-      "save_changes": "Enregistrer les modifications",
       "delete_role_description": "La suppression de ce rôle le supprimera de tous les utilisateurs auxquels il est attribué.",
       "owner_permissions_hint": "Les propriétaires disposent toujours de toutes les autorisations. La matrice est en lecture seule car les autorisations du propriétaire ne sont pas stockées sous forme d'autorisations ou de refus modifiables.",
       "role_permissions_hint": "Accords et refus de ce rôle dans toutes les étendues. Combiné avec les autres rôles de l'utilisateur au moment de la résolution, utilisez la matrice par utilisateur pour voir ce qu'un utilisateur individuel obtient.",
@@ -243,8 +242,6 @@
         "permissions": "Autorisations"
       },
       "settings": {
-        "discard_changes": "Abandonner les modifications",
-        "unsaved_changes": "Vous avez des modifications non enregistrées. Quitter cette page et les abandonner ?",
         "name_title": "Nom et description",
         "name_subtitle": "Les membres les voient dans la liste des salles et en haut de la salle.",
         "visibility_title": "Visibilité",

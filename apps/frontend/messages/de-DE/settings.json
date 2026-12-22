@@ -166,7 +166,6 @@
       "saved": "Profil erfolgreich aktualisiert",
       "save_failed": "Profil konnte nicht gespeichert werden",
       "conflict": "Dieses Profil wurde geändert, während du es bearbeitet hast. Lade die Seite neu und speichere deine Änderungen dann erneut.",
-      "save_button": "Änderungen speichern",
       "bio": {
         "label": "Über",
         "description": "Bis zu {max} Zeichen, sichtbar in deinem Profil.",

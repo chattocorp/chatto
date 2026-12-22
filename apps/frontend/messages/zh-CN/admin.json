@@ -175,7 +175,6 @@
       "role_not_found": "未找到角色",
       "system_metadata_locked": "无法修改系统角色的元数据。",
       "everyone_pingable_description": "使用 @all 将消息发送到整个聊天室；everyone 不是角色提及标识。",
-      "save_changes": "保存更改",
       "delete_role_description": "删除此角色后，所有获分配此角色的用户都会失去该角色。",
       "owner_permissions_hint": "所有者始终拥有全部权限。由于所有者权限不会存储为可编辑的允许或拒绝项，因此此矩阵为只读。",
       "role_permissions_hint": "此角色在各个作用域内的允许和拒绝项。解析权限时会与用户的其他角色合并；如需查看单个用户最终获得的权限，请使用用户权限矩阵。",
@@ -243,8 +242,6 @@
         "permissions": "权限"
       },
       "settings": {
-        "discard_changes": "放弃更改",
-        "unsaved_changes": "你有尚未保存的更改。要离开此页面并放弃更改吗？",
         "name_title": "名称和描述",
         "name_subtitle": "成员会在聊天室列表和聊天室顶部看到这些信息。",
         "visibility_title": "可见范围",

@@ -166,7 +166,6 @@
       "saved": "Profiili värskendamine õnnestus",
       "save_failed": "Profiili salvestamine ebaõnnestus",
       "conflict": "See profiil muutus sinu muutmise ajal. Laadi leht uuesti ja salvesta seejärel muudatused uuesti.",
-      "save_button": "Salvesta muudatused",
       "bio": {
         "label": "Teave",
         "description": "Kuni {max} tähemärki, nähtav sinu profiilis.",

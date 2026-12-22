@@ -166,7 +166,6 @@
       "saved": "Perfil actualizado exitosamente",
       "save_failed": "No se pudo guardar el perfil",
       "conflict": "Este perfil ha cambiado mientras lo editabas. Vuelve a cargar la página y guarda tus cambios de nuevo.",
-      "save_button": "Guardar cambios",
       "bio": {
         "label": "Acerca de",
         "description": "Hasta {max} caracteres, visible en tu perfil.",

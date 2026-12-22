@@ -1,4 +1,4 @@
-<!-- @component Shared Save/Discard behavior for independent administrative settings panels. -->
+<!-- @component Shared Save/Discard behavior for independent settings panels. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Button } from '$lib/ui/form';
@@ -48,10 +48,10 @@
   {@render children(saving)}
   <div class="flex justify-end gap-2">
     <Button variant="secondary" disabled={saving || !changed} onclick={onDiscard}>
-      {m('admin.rooms_admin.settings.discard_changes')}
+      {m('ui.settings_form.discard_changes')}
     </Button>
     <Button type="submit" loading={saving} disabled={disabled || !changed}>
-      {m('admin.permissions.save_changes')}
+      {m('ui.settings_form.save_changes')}
     </Button>
   </div>
 </form>

@@ -175,7 +175,6 @@
       "role_not_found": "Rolle nicht gefunden",
       "system_metadata_locked": "Metadaten von Systemrollen können nicht geändert werden.",
       "everyone_pingable_description": "Nutze @all für raumweite Zustellung; everyone ist kein Rollen-Ping-Handle.",
-      "save_changes": "Änderungen speichern",
       "delete_role_description": "Das Löschen dieser Rolle entfernt sie von allen Benutzern, denen sie zugewiesen ist.",
       "owner_permissions_hint": "Owner erhalten immer alle Berechtigungen. Die Matrix ist schreibgeschützt, weil Owner-Berechtigungen nicht als bearbeitbare Erlaubnisse oder Verweigerungen gespeichert werden.",
       "role_permissions_hint": "Erlaubnisse und Verweigerungen dieser Rolle über alle Bereiche. Sie werden zur Auflösungszeit mit den anderen Rollen des Benutzers kombiniert - nutze die Matrix pro Benutzer, um das Ergebnis für eine Person zu sehen.",
@@ -243,8 +242,6 @@
         "permissions": "Berechtigungen"
       },
       "settings": {
-        "discard_changes": "Änderungen verwerfen",
-        "unsaved_changes": "Du hast ungespeicherte Änderungen. Möchtest du diese Seite verlassen und sie verwerfen?",
         "name_title": "Name & Beschreibung",
         "name_subtitle": "Mitglieder sehen beides in der Raumliste und oben im Raum.",
         "visibility_title": "Sichtbarkeit",

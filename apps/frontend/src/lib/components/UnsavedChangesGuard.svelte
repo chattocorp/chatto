@@ -71,12 +71,12 @@
 
 {#if enabled && pendingNavigation}
   <ConfirmDialog
-    title={m('admin.rooms_admin.settings.discard_changes')}
+    title={m('ui.settings_form.discard_changes')}
     tone="warning"
-    actionLabel={m('admin.rooms_admin.settings.discard_changes')}
+    actionLabel={m('ui.settings_form.discard_changes')}
     onconfirm={discardAndLeave}
     onclose={() => (pendingNavigation = null)}
   >
-    {m('admin.rooms_admin.settings.unsaved_changes')}
+    {m('ui.settings_form.unsaved_changes')}
   </ConfirmDialog>
 {/if}

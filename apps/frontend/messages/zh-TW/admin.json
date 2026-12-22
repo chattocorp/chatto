@@ -175,7 +175,6 @@
       "role_not_found": "找不到角色",
       "system_metadata_locked": "無法修改系統角色的中繼資料。",
       "everyone_pingable_description": "使用 @all 將訊息傳送給整個聊天室；everyone 並不是角色提及代號。",
-      "save_changes": "儲存變更",
       "delete_role_description": "刪除此角色後，所有獲指派此角色的使用者都會失去該角色。",
       "owner_permissions_hint": "擁有者一律獲授所有權限。由於擁有者權限不會儲存為可編輯的允許或拒絕設定，因此此矩陣僅供檢視。",
       "role_permissions_hint": "此角色在各個範圍內的允許與拒絕設定。解析權限時會與使用者的其他角色合併；若要查看個別使用者最終取得的權限，請使用個別使用者矩陣。",
@@ -243,8 +242,6 @@
         "permissions": "權限"
       },
       "settings": {
-        "discard_changes": "捨棄變更",
-        "unsaved_changes": "你有尚未儲存的變更。要離開此頁面並捨棄變更嗎？",
         "name_title": "名稱和描述",
         "name_subtitle": "成員會在聊天室清單和聊天室頂端看到這些資訊。",
         "visibility_title": "可見範圍",

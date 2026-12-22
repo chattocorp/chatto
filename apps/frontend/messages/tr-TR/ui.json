@@ -102,6 +102,11 @@
       "yesterday": "Dün",
       "this_week": "Bu hafta",
       "this_month": "Bu ay"
+    },
+    "settings_form": {
+      "save_changes": "Değişiklikleri Kaydet",
+      "discard_changes": "Değişiklikleri iptal et",
+      "unsaved_changes": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan çıkıp değişiklikleri iptal etmek istiyor musunuz?"
     }
   }
 }
