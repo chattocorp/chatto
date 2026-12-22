@@ -68,7 +68,12 @@
         >
       </div>
     {:else}
-      <DataTable items={roles} columns={6} getKey={(role) => role.name}>
+      <DataTable
+        label={m('admin.common.roles')}
+        items={roles}
+        columns={6}
+        getKey={(role) => role.name}
+      >
         {#snippet header()}
           <th class="table-header-cell">{m('admin.permissions.role_tab')}</th>
           <th class="table-header-cell">{m('rbac.role_form.description')}</th>
