@@ -641,3 +641,34 @@ message SidebarLinkSnapshot {
   string label = 2;  // Display label shown in the server sidebar
   string url = 3;    // Absolute http(s) URL or server-local path starting with /
 }
+
+// RoomInvitationProjectionSnapshot is a disposable content-view component.
+// Rows retain terminal and expired invitations. Latest IDs preserve creation
+// order independently of timestamps; each room/recipient pair selects one row.
+message RoomInvitationProjectionSnapshot {
+  repeated RoomInvitationSnapshot invitations = 1;
+  repeated string latest_invitation_ids = 2;
+}
+
+// RoomInvitationSnapshot retains the admission boundary and private history choice.
+message RoomInvitationSnapshot {
+  string id = 1;
+  string room_id = 2;
+  string sender_id = 3;
+  string recipient_id = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  RoomInvitationSnapshotStatus status = 7;
+  bool include_history = 8;
+  // Exclusive EVT lower bound for acceptance without earlier history.
+  uint64 history_cutoff = 9;
+}
+
+// RoomInvitationSnapshotStatus is durable invitation state; expiry is not a transition.
+// Restore rejects unspecified and unknown values and selects cold replay.
+enum RoomInvitationSnapshotStatus {
+  ROOM_INVITATION_SNAPSHOT_STATUS_UNSPECIFIED = 0;
+  ROOM_INVITATION_SNAPSHOT_STATUS_PENDING = 1;
+  ROOM_INVITATION_SNAPSHOT_STATUS_ACCEPTED = 2;
+  ROOM_INVITATION_SNAPSHOT_STATUS_DECLINED = 3;
+}

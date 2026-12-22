@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-21
 
-**Updated:** 2026-10-18
+**Updated:** 2026-12-22
 
 **Status:** Accepted
 
@@ -74,6 +74,15 @@ remote cache off, so published artifacts build from source.
 Check tasks are cached. Lint and test tasks remain uncached. Use loose
 environment mode to retain existing release, test, and development settings.
 Keep publishing, signing, and installed-package tests outside Turbo.
+
+Each CI unit suite has one job owner. The product jobs own Translatto,
+Runling, the Runling bot, Botto, and Whatto tests. The workspace matrix
+excludes these suites but retains dependency builds. Product test jobs run
+when either their product or the workspace `web` group is selected, so all
+previously selected unit suites remain covered. Product-only checks and
+package tests retain their original selection. Botto tests always run in
+an isolated network namespace. The stable `test-workspace` check waits for
+all unit-suite owners when `web` is selected.
 
 ## Consequences
 

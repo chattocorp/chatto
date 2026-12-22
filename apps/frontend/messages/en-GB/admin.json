@@ -99,7 +99,6 @@
       "rename_cooldown": "Rename cooldown",
       "rename_available": "Rename available",
       "admin_rename_description": "Admin renames bypass the 30-day cooldown.",
-      "reset": "Reset",
       "cooldown_active": "Self-rename cooldown active for this user - {remaining} remaining.",
       "last_self_rename": "Last self-rename: {time}.",
       "never_renamed": "User has never changed their username.",
@@ -176,7 +175,6 @@
       "role_not_found": "Role not found",
       "system_metadata_locked": "System role metadata cannot be modified.",
       "everyone_pingable_description": "Use @all for room-wide delivery; everyone is not a role ping handle.",
-      "save_changes": "Save changes",
       "delete_role_description": "Deleting this role will remove it from all users who have it assigned.",
       "owner_permissions_hint": "Owners are always granted all permissions. The matrix is read-only because owner permissions are not stored as editable grants or denials.",
       "role_permissions_hint": "This role's grants and denials across every scope. Combined with the user's other roles at resolution time - use the per-user matrix to see what an individual user ends up with.",
@@ -244,8 +242,6 @@
         "permissions": "Permissions"
       },
       "settings": {
-        "discard_changes": "Discard changes",
-        "unsaved_changes": "You have unsaved changes. Leave this page and discard them?",
         "name_title": "Name & Description",
         "name_subtitle": "Members see these in the room list and at the top of the room.",
         "visibility_title": "Visibility",

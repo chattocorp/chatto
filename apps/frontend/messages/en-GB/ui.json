@@ -102,6 +102,11 @@
       "yesterday": "Yesterday",
       "this_week": "This week",
       "this_month": "This month"
+    },
+    "settings_form": {
+      "save_changes": "Save changes",
+      "discard_changes": "Discard changes",
+      "unsaved_changes": "You have unsaved changes. Leave this page and discard them?"
     }
   }
 }

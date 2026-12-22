@@ -29,6 +29,7 @@ owner reassignment, deactivation, and deletion actions.
     Panel
   } from '$lib/ui';
   import BotProfileSection from '$lib/components/bots/BotProfileSection.svelte';
+  import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import AvatarEditor from '$lib/components/users/AvatarEditor.svelte';
   import UserCombobox from '$lib/components/users/UserCombobox.svelte';
   import UserIdentity from '$lib/components/users/UserIdentity.svelte';
@@ -80,6 +81,7 @@ owner reassignment, deactivation, and deletion actions.
   });
   const owner = $derived(ownerQuery.data?.[0] ?? null);
 
+  let profileSection = $state<BotProfileSection>();
   let deactivationVisible = $state(false);
   let deactivationLoading = $state(false);
   let deleteVisible = $state(false);
@@ -224,6 +226,12 @@ owner reassignment, deactivation, and deletion actions.
     identity={bot ? { isBot: true } : undefined}
   />{/snippet}
 
+<!-- Deletion leaves this page. Unsaved edits of the deleted bot must not stop it. -->
+<UnsavedChangesGuard
+  enabled={detail.canEditIdentity && !deleteLoading}
+  hasChanges={() => profileSection?.hasChanges()}
+/>
+
 {#if bot}
   <Panel title={bot.displayName} titleContent={botName} subtitle={`@${bot.login}`}>
     {#snippet actions()}
@@ -268,7 +276,12 @@ owner reassignment, deactivation, and deletion actions.
 
   {#if detail.canEditIdentity}
     {#key detail.botId}
-      <BotProfileSection {bot} canBypassLoginCooldown={canManageAccounts} onsave={updateProfile} />
+      <BotProfileSection
+        bind:this={profileSection}
+        {bot}
+        canBypassLoginCooldown={canManageAccounts}
+        onsave={updateProfile}
+      />
       <AvatarEditor
         user={{ ...bot, isBot: true }}
         onupload={uploadAvatar}

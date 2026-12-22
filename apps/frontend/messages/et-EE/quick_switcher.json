@@ -16,6 +16,12 @@
       "prompt": "Sisestage pärast ? et otsida sõnumeid oma serverites",
       "no_results": "Sõnumeid ei leitud"
     },
-    "start_dm_failed": "DM-i alustamine ebaõnnestus"
+    "start_dm_failed": "DM-i alustamine ebaõnnestus",
+    "show_all_in_rooms": "Kuva kõik tulemused jaotises Toad",
+    "show_all_in_rooms_server": "Kuva kõik tulemused jaotises Toad · {server}",
+    "results_count": {
+      "one": "{count} tulemus",
+      "other": "{count} tulemust"
+    }
   }
 }

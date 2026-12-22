@@ -102,6 +102,11 @@
       "yesterday": "昨天",
       "this_week": "本週",
       "this_month": "本月"
+    },
+    "settings_form": {
+      "save_changes": "儲存變更",
+      "discard_changes": "捨棄變更",
+      "unsaved_changes": "你有尚未儲存的變更。要離開此頁面並捨棄變更嗎？"
     }
   }
 }

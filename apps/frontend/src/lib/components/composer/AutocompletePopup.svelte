@@ -19,7 +19,8 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
 - `testid` - Optional data-testid for e2e tests
 - `class` - Additional classes for the menu, such as a wider-screen width
 - `item` - Snippet to render each item (receives { item, selected })
-- `initialSelectedKey` - Item highlighted when results change
+- `query` - Search text. Late results for the same text keep the chosen item. New text discards it
+- `initialSelectedKey` - Item highlighted until the user chooses another one
 -->
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
@@ -28,6 +29,7 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
   import { FloatingPopover } from '$lib/ui';
 
   type Props = {
+    query?: string;
     items: T[];
     getKey: (item: T) => string;
     onSelect: (item: T, key: string) => void;
@@ -36,11 +38,10 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     class?: ClassValue;
     item: Snippet<[{ item: T; selected: boolean }]>;
     initialSelectedKey?: string;
-    /** Preserve keyboard and pointer selection while the same query receives fresh results. */
-    selectionQuery?: string;
   };
 
   let {
+    query,
     items,
     getKey,
     onSelect,
@@ -48,8 +49,7 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     testid,
     class: className,
     item,
-    initialSelectedKey,
-    selectionQuery
+    initialSelectedKey
   }: Props = $props();
 
   /** Viewport rect of the composer surface that the menu opens above. */
@@ -80,15 +80,18 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     };
   }
 
-  let selectedKey = $derived.by(() => {
-    void (selectionQuery ?? items);
-    return initialSelectedKey;
+  // The owner can update `query` without changing its value.
+  const currentQuery = $derived(query);
+  // Keep the key, not the index: search results can arrive after the user chose
+  // an item, and must not move the highlight to another one.
+  let chosenKey = $derived.by<string | undefined>(() => {
+    void currentQuery;
+    return undefined;
   });
   const selectedIndex = $derived.by(() => {
-    return Math.max(
-      0,
-      items.findIndex((entry) => getKey(entry) === selectedKey)
-    );
+    const indexOf = (key: string | undefined) => items.findIndex((entry) => getKey(entry) === key);
+    const chosen = indexOf(chosenKey);
+    return chosen >= 0 ? chosen : Math.max(0, indexOf(initialSelectedKey));
   });
 
   export function handleKeyDown(event: KeyboardEvent): boolean {
@@ -98,11 +101,11 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        selectedKey = getKey(items[(selectedIndex + 1) % items.length]);
+        chosenKey = getKey(items[(selectedIndex + 1) % items.length]);
         return true;
       case 'ArrowUp':
         event.preventDefault();
-        selectedKey = getKey(items[(selectedIndex - 1 + items.length) % items.length]);
+        chosenKey = getKey(items[(selectedIndex - 1 + items.length) % items.length]);
         return true;
       case 'Escape':
         event.preventDefault();
@@ -142,7 +145,7 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
               <button
                 type="button"
                 class={['menu-item', index === selectedIndex && 'menu-item-active']}
-                onpointermove={() => (selectedKey = getKey(entry))}
+                onpointermove={() => (chosenKey = getKey(entry))}
                 onpointerdown={(event) => event.preventDefault()}
                 onclick={() => onSelect(entry, 'click')}
               >

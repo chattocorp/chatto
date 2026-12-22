@@ -97,7 +97,7 @@ func (m *RoomInvitationModel) requireInviteeListAccess(ctx context.Context, acto
 // ListPendingInvitees returns current non-member recipients in ID order.
 // Acceptance eligibility is private and can depend on the sender's history choice.
 func (m *RoomInvitationModel) ListPendingInvitees(ctx context.Context, actorID, roomID string) ([]PendingInvitee, error) {
-	// The minimum cursor covers only the content view. Catch up the independent invitation projection too.
+	// Catch up the shared content view before combining invitations and membership.
 	if _, err := m.catchUp(ctx, roomID); err != nil {
 		return nil, err
 	}
@@ -202,9 +202,6 @@ func (m *RoomInvitationModel) catchUp(ctx context.Context, roomID string) (uint6
 	}
 	pos := events.SubjectPosition(filter, seq)
 	if err = m.projection.Projector().WaitFor(ctx, pos); err != nil {
-		return 0, err
-	}
-	if err = m.core.roomModel.waitForDirectory(ctx, pos); err != nil {
 		return 0, err
 	}
 	return seq, nil
@@ -331,8 +328,5 @@ func (m *RoomInvitationModel) append(ctx context.Context, roomID string, seq uin
 		return err
 	}
 	pos := events.SubjectPosition(entries[len(entries)-1].Subject, seqs[len(seqs)-1])
-	if err = m.projection.Projector().WaitFor(ctx, pos); err != nil {
-		return err
-	}
-	return m.core.roomModel.waitForDirectoryAndTimeline(ctx, pos)
+	return m.projection.Projector().WaitFor(ctx, pos)
 }

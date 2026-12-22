@@ -99,7 +99,6 @@
       "rename_cooldown": "Rinomina il tempo di recupero",
       "rename_available": "Rinomina disponibile",
       "admin_rename_description": "Le rinominazioni effettuate dall'amministratore ignorano il tempo di recupero di 30 giorni.",
-      "reset": "Ripristina",
       "cooldown_active": "Tempo di recupero della ridenominazione automatica attivo per questo utente - {remaining} rimanenti.",
       "last_self_rename": "Ultima ridenominazione automatica: {time}.",
       "never_renamed": "L'utente non ha mai cambiato il proprio nome utente.",
@@ -176,7 +175,6 @@
       "role_not_found": "Ruolo non trovato",
       "system_metadata_locked": "I metadati del ruolo di sistema non possono essere modificati.",
       "everyone_pingable_description": "Utilizza @all per la consegna in tutta la stanza; tutti non sono un handle di ping del ruolo.",
-      "save_changes": "Salva modifiche",
       "delete_role_description": "L'eliminazione di questo ruolo lo rimuoverà da tutti gli utenti a cui è assegnato.",
       "owner_permissions_hint": "Ai proprietari vengono sempre concesse tutte le autorizzazioni. La matrice è di sola lettura perché le autorizzazioni del proprietario non vengono archiviate come concessioni o rifiuti modificabili.",
       "role_permissions_hint": "Le concessioni e i rifiuti di questo ruolo in ogni ambito. In combinazione con gli altri ruoli dell'utente al momento della risoluzione: utilizza la matrice per utente per vedere cosa ottiene un singolo utente.",
@@ -244,8 +242,6 @@
         "permissions": "Autorizzazioni"
       },
       "settings": {
-        "discard_changes": "Annulla modifiche",
-        "unsaved_changes": "Hai modifiche non salvate. Vuoi lasciare questa pagina e annullarle?",
         "name_title": "Nome e descrizione",
         "name_subtitle": "I membri li vedono nell’elenco delle stanze e in cima alla stanza.",
         "visibility_title": "Visibilità",

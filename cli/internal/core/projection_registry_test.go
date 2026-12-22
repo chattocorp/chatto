@@ -25,8 +25,8 @@ func registeredProjector(t *testing.T, core *ChattoCore, key string) *events.Pro
 func TestProjectionRegistryDrivesAdminStates(t *testing.T) {
 	core, _ := setupTestCore(t)
 
-	if len(core.projections) != 10 {
-		t.Fatalf("registered projections = %d, want 10", len(core.projections))
+	if len(core.projections) != 9 {
+		t.Fatalf("registered projections = %d, want 9", len(core.projections))
 	}
 
 	registryNames := make(map[string]struct{}, len(core.projections))
@@ -71,6 +71,12 @@ func TestProjectionRegistryDrivesAdminStates(t *testing.T) {
 	}
 	if registryKeys["moderation"] != "Moderation" {
 		t.Fatal("missing moderation projection")
+	}
+	if _, exists := registryKeys[projectionsnapshot.ProjectionRoomInvitationsKey]; exists {
+		t.Fatal("room invitations must not have an independent projector")
+	}
+	if !core.contentView.OwnsProjection(core.roomInvitations.projection.Projection()) {
+		t.Fatal("room invitations must belong to the server content view")
 	}
 	if _, ok := registryNames["Notification Decisions"]; !ok {
 		t.Fatal("Notification Decisions projection is not registered")

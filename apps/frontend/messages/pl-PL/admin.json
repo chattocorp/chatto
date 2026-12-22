@@ -99,7 +99,6 @@
       "rename_cooldown": "Zmień nazwę czasu odnowienia",
       "rename_available": "Zmiana nazwy dostępna",
       "admin_rename_description": "Zmiana nazwy administratora omija 30-dniowy okres odnowienia.",
-      "reset": "Zresetuj",
       "cooldown_active": "Aktywny czas odnowienia samodzielnej zmiany nazwy dla tego użytkownika - pozostało {remaining}.",
       "last_self_rename": "Ostatnia samozmiana nazwy: {time}.",
       "never_renamed": "Użytkownik nigdy nie zmieniał swojej nazwy użytkownika.",
@@ -176,7 +175,6 @@
       "role_not_found": "Nie znaleziono roli",
       "system_metadata_locked": "Nie można modyfikować metadanych roli systemowej.",
       "everyone_pingable_description": "Użyj @all, aby dostarczać treści w całym pomieszczeniu; nie każdy jest uchwytem do pingowania roli.",
-      "save_changes": "Zapisz zmiany",
       "delete_role_description": "Usunięcie tej roli spowoduje usunięcie jej ze wszystkich użytkowników, którzy mają ją przypisaną.",
       "owner_permissions_hint": "Właściciele zawsze otrzymują wszystkie uprawnienia. Macierz jest tylko do odczytu, ponieważ uprawnienia właściciela nie są przechowywane jako edytowalne uprawnienia lub odmowy.",
       "role_permissions_hint": "Przyznaje i odmawia tej roli w każdym zakresie. W połączeniu z innymi rolami użytkownika w momencie rozwiązywania problemu — użyj macierzy poszczególnych użytkowników, aby zobaczyć, z czym zakończy się dany użytkownik.",
@@ -244,8 +242,6 @@
         "permissions": "Uprawnienia"
       },
       "settings": {
-        "discard_changes": "Odrzuć zmiany",
-        "unsaved_changes": "Masz niezapisane zmiany. Czy chcesz opuścić tę stronę i je odrzucić?",
         "name_title": "Nazwa i opis",
         "name_subtitle": "Członkowie widzą je na liście pokojów i u góry pokoju.",
         "visibility_title": "Widoczność",

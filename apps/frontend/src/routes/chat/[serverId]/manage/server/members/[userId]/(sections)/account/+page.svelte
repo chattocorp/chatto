@@ -14,12 +14,26 @@ account managers, plus deletion for viewers with the required permission.
   import { m } from '$lib/i18n/messages';
   import { createMutation } from '$lib/query/client';
   import { Hint } from '$lib/ui';
+  import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import MemberDangerZone from '../../MemberDangerZone.svelte';
   import MemberIdentitySettings from '../../MemberIdentitySettings.svelte';
   import { useMemberDetail, type MemberMutationScope } from '../../memberDetailContext';
 
   const detail = useMemberDetail();
   const canManageIdentity = $derived(!detail.isBot && detail.canAdminManageAccounts);
+
+  let identitySettings = $state<MemberIdentitySettings>();
+  let deleting = $state(false);
+
+  /** Deletion leaves this page. Unsaved edits of the deleted member must not stop it. */
+  async function deleteMember(): Promise<void> {
+    deleting = true;
+    try {
+      await detail.deleteMember();
+    } finally {
+      deleting = false;
+    }
+  }
 
   type IdentityMutationVariables = MemberMutationScope & {
     input: UpdateUserProfileInput;
@@ -107,10 +121,16 @@ account managers, plus deletion for viewers with the required permission.
   }
 </script>
 
+<UnsavedChangesGuard
+  enabled={canManageIdentity && !deleting}
+  hasChanges={() => identitySettings?.hasChanges()}
+/>
+
 {#if canManageIdentity || detail.canDeleteHere}
   {#if canManageIdentity}
     {#key detail.userId}
       <MemberIdentitySettings
+        bind:this={identitySettings}
         member={detail.member}
         isSelf={detail.isSelf}
         {updateIdentity}
@@ -126,7 +146,7 @@ account managers, plus deletion for viewers with the required permission.
         member={detail.member}
         canDelete={detail.canDeleteHere}
         {changeDeactivation}
-        deleteMember={detail.deleteMember}
+        {deleteMember}
       />
     {/key}
   {/if}

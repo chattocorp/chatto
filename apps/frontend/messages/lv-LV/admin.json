@@ -99,7 +99,6 @@
       "rename_cooldown": "Pārdēvējiet atdzišanu",
       "rename_available": "Pieejams pārdēvēšana",
       "admin_rename_description": "Administratora pārdēvēšana apiet 30 dienu pārtraukumu.",
-      "reset": "Atiestatīt",
       "cooldown_active": "Pašpārdēvēšanas atdzišana ir aktīva šim lietotājam — atlikuši {remaining}.",
       "last_self_rename": "Pēdējā pašpārdēvēšana: {time}.",
       "never_renamed": "Lietotājs nekad nav mainījis savu lietotājvārdu.",
@@ -176,7 +175,6 @@
       "role_not_found": "Loma nav atrasta",
       "system_metadata_locked": "Sistēmas lomu metadatus nevar mainīt.",
       "everyone_pingable_description": "Izmantojiet @all piegādei visā telpā; visi nav lomu ping rokturi.",
-      "save_changes": "Saglabāt izmaiņas",
       "delete_role_description": "Dzēšot šo lomu, tā tiks noņemta no visiem lietotājiem, kuriem tā ir piešķirta.",
       "owner_permissions_hint": "Īpašniekiem vienmēr tiek piešķirtas visas atļaujas. Matrica ir tikai lasāma, jo īpašnieka atļaujas netiek glabātas kā rediģējamas piešķiršanas vai atteikumi.",
       "role_permissions_hint": "Šīs lomas piešķiršana un atteikums visās jomās. Apvienojumā ar citām lietotāja lomām izšķirtspējas laikā — izmantojiet katra lietotāja matricu, lai redzētu, ar ko beidzas atsevišķs lietotājs.",
@@ -244,8 +242,6 @@
         "permissions": "Atļaujas"
       },
       "settings": {
-        "discard_changes": "Atmest izmaiņas",
-        "unsaved_changes": "Jums ir nesaglabātas izmaiņas. Vai atstāt šo lapu un tās atmest?",
         "name_title": "Nosaukums un apraksts",
         "name_subtitle": "Dalībnieki tos redz istabu sarakstā un istabas augšdaļā.",
         "visibility_title": "Redzamība",

@@ -99,7 +99,6 @@
       "rename_cooldown": "クールダウンの名前を変更",
       "rename_available": "名前変更が可能です",
       "admin_rename_description": "管理者が名前を変更すると、30 日間のクールダウンが回避されます。",
-      "reset": "リセット",
       "cooldown_active": "このユーザーの自己名前変更クールダウンが有効です - 残りは {remaining} です。",
       "last_self_rename": "最後の自己名前変更: {time}。",
       "never_renamed": "ユーザーはユーザー名を変更したことがありません。",
@@ -176,7 +175,6 @@
       "role_not_found": "ロールが見つかりません",
       "system_metadata_locked": "システムロールのメタデータは変更できません。",
       "everyone_pingable_description": "部屋全体への配信には @all を使用します。誰もがロール ping ハンドルではありません。",
-      "save_changes": "変更を保存",
       "delete_role_description": "このロールを削除すると、このロールが割り当てられているすべてのユーザーから削除されます。",
       "owner_permissions_hint": "所有者には常にすべての権限が付与されます。所有者の権限は編集可能な許可または拒否として保存されないため、マトリックスは読み取り専用です。",
       "role_permissions_hint": "このロールのすべてのスコープにわたる許可と拒否。解決時にユーザーの他の役割と組み合わせて、ユーザーごとのマトリックスを使用して、個々のユーザーが最終的にどうなるかを確認します。",
@@ -244,8 +242,6 @@
         "permissions": "権限"
       },
       "settings": {
-        "discard_changes": "変更を破棄",
-        "unsaved_changes": "保存されていない変更があります。このページを離れて変更を破棄しますか？",
         "name_title": "名前と説明",
         "name_subtitle": "メンバーはルーム一覧とルーム上部でこれらを確認できます。",
         "visibility_title": "表示範囲",

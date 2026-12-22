@@ -102,6 +102,11 @@
       "yesterday": "Учора",
       "this_week": "Цього тижня",
       "this_month": "Цього місяця"
+    },
+    "settings_form": {
+      "save_changes": "Зберегти зміни",
+      "discard_changes": "Відхилити зміни",
+      "unsaved_changes": "У вас є незбережені зміни. Залишити цю сторінку та відхилити їх?"
     }
   }
 }

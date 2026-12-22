@@ -99,7 +99,6 @@
       "rename_cooldown": "Alinomu cooldown",
       "rename_available": "Alinomi disponebla",
       "admin_rename_description": "Administrantaj renomoj preteriras la 30-tagan malvarmigon.",
-      "reset": "Restarigi",
       "cooldown_active": "Mem-alinomita malvarmigo aktiva por ĉi tiu uzanto - {remaining} restas.",
       "last_self_rename": "Lasta mem-alinomo: {time}.",
       "never_renamed": "Uzanto neniam ŝanĝis sian uzantnomon.",
@@ -176,7 +175,6 @@
       "role_not_found": "Rolo ne trovita",
       "system_metadata_locked": "Sistemaj rolmetadatenoj ne povas esti modifitaj.",
       "everyone_pingable_description": "Uzu @ĉiu por livero en la tuta ĉambro; ĉiuj ne estas rola ping-tenilo.",
-      "save_changes": "Konservu Ŝanĝojn",
       "delete_role_description": "Forigo de ĉi tiu rolo forigos ĝin de ĉiuj uzantoj, kiuj havas ĝin asignita.",
       "owner_permissions_hint": "Posedantoj ĉiam ricevas ĉiujn permesojn. La matrico estas nurlegebla ĉar posedantoj permesoj ne estas stokitaj kiel redakteblaj subvencioj aŭ neoj.",
       "role_permissions_hint": "La subvencioj kaj neoj de ĉi tiu rolo trans ĉiu amplekso. Kombinite kun la aliaj roloj de la uzanto ĉe rezoluciotempo - uzu la po-uzantan matricon por vidi, kion individua uzanto finas.",
@@ -244,8 +242,6 @@
         "permissions": "Permesoj"
       },
       "settings": {
-        "discard_changes": "Forĵeti ŝanĝojn",
-        "unsaved_changes": "Vi havas nekonservitajn ŝanĝojn. Ĉu forlasi ĉi tiun paĝon kaj forĵeti ilin?",
         "name_title": "Nomo kaj priskribo",
         "name_subtitle": "Membroj vidas ilin en la listo de ĉambroj kaj supre en la ĉambro.",
         "visibility_title": "Videbleco",

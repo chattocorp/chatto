@@ -133,6 +133,11 @@ func (m *RoomModel) roomExists(roomID string) bool {
 
 // The room catalog and group layout share the server content projector.
 func (m *RoomModel) waitForContentCurrent(ctx context.Context) error {
+	// A nested read uses the captured generation. Waiting for newer facts here
+	// would block their application behind the read barrier.
+	if active, ok := ctx.Value(serverContentViewReadContextKey{}).(serverContentViewReadContext); ok && active.view != nil && active.view.projector == m.directory.Projector() {
+		return nil
+	}
 	return m.directory.Projector().WaitForCurrent(ctx)
 }
 

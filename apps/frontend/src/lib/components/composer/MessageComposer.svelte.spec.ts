@@ -1550,6 +1550,30 @@ describe('MessageComposer', () => {
       await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
     });
 
+    it('keeps the chosen mention when search results arrive before it is confirmed', async () => {
+      roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
+      const search = deferred<RoomMember[]>();
+      mentionSearchMock.mockReturnValue(search.promise);
+      const { container } = renderMessageComposer({ roomId: 'mention-late-search' });
+      const editor = await findEditor(container);
+      await typeEditorKeys(editor, '@ali');
+      await vi.waitFor(() => expect(mentionSearchMock).toHaveBeenCalledWith('ali'));
+      const active = () => container.querySelector('.menu-item-active')?.textContent;
+      await vi.waitFor(() => expect(active()).toContain('@alice'));
+      await userEvent.keyboard('{ArrowDown}');
+      expect(active()).toContain('@alicia');
+
+      search.resolve([roomMember('alice'), roomMember('alicia'), roomMember('alina')]);
+      await vi.waitFor(() =>
+        expect(
+          container.querySelector('[data-testid="mention-autocomplete"]')?.textContent
+        ).toContain('@alina')
+      );
+      expect(active()).toContain('@alicia');
+      await userEvent.keyboard('{Tab}');
+      await vi.waitFor(() => expect(editor.textContent).toBe('@alicia '));
+    });
+
     it('completes mentions before Enter can submit Markdown', async () => {
       roomStateMock.members = [roomMember('alice')];
       const { container, roomId } = renderMessageComposer({ roomId: 'markdown-mention' });

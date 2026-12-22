@@ -102,6 +102,11 @@
       "yesterday": "Hier",
       "this_week": "Cette semaine",
       "this_month": "Ce mois-ci"
+    },
+    "settings_form": {
+      "save_changes": "Enregistrer les modifications",
+      "discard_changes": "Abandonner les modifications",
+      "unsaved_changes": "Vous avez des modifications non enregistrées. Quitter cette page et les abandonner ?"
     }
   }
 }

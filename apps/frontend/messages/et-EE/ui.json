@@ -102,6 +102,11 @@
       "yesterday": "eile",
       "this_week": "Sel nädalal",
       "this_month": "Sel kuul"
+    },
+    "settings_form": {
+      "save_changes": "Salvesta muudatused",
+      "discard_changes": "Loobu muudatustest",
+      "unsaved_changes": "Teil on salvestamata muudatusi. Kas soovite sellelt lehelt lahkuda ja neist loobuda?"
     }
   }
 }

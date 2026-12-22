@@ -140,7 +140,7 @@ func (s *RoomDirectoryReadModel) ListRooms(ctx context.Context, actorID string, 
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 	if opts.ArchiveFilter < RoomArchiveActive || opts.ArchiveFilter > RoomArchiveAll {
@@ -204,7 +204,7 @@ func (s *RoomDirectoryReadModel) ListRoomsPage(ctx context.Context, actorID stri
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 	if opts.ArchiveFilter < RoomArchiveActive || opts.ArchiveFilter > RoomArchiveAll {
@@ -282,7 +282,7 @@ func (s *RoomDirectoryReadModel) ListRoomGroups(ctx context.Context, actorID str
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 
@@ -317,7 +317,7 @@ func (s *RoomDirectoryReadModel) GetRoomGroup(ctx context.Context, actorID, grou
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 	lookup, err := s.visibleChannelLookup(ctx, actorID, opts.IncludeArchivedRooms)
@@ -335,7 +335,7 @@ func (s *RoomDirectoryReadModel) BatchGetRoomGroups(ctx context.Context, actorID
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 	lookup, err := s.visibleChannelLookup(ctx, actorID, opts.IncludeArchivedRooms)
@@ -371,7 +371,7 @@ func (s *RoomDirectoryReadModel) GetRoom(ctx context.Context, actorID, roomID st
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 	return s.getRoom(ctx, actorID, roomID)
@@ -397,7 +397,7 @@ func (s *RoomDirectoryReadModel) BatchGetRooms(ctx context.Context, actorID stri
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
 

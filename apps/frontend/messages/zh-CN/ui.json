@@ -102,6 +102,11 @@
       "yesterday": "昨天",
       "this_week": "本周",
       "this_month": "本月"
+    },
+    "settings_form": {
+      "save_changes": "保存更改",
+      "discard_changes": "放弃更改",
+      "unsaved_changes": "你有尚未保存的更改。要离开此页面并放弃更改吗？"
     }
   }
 }

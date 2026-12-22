@@ -99,7 +99,6 @@
       "rename_cooldown": "Přejmenovat cooldown",
       "rename_available": "Přejmenování je k dispozici",
       "admin_rename_description": "Admin přejmenování obejde 30denní cooldown.",
-      "reset": "Resetovat",
       "cooldown_active": "Cooldown self-rename aktivní pro tohoto uživatele – zbývá {remaining}.",
       "last_self_rename": "Poslední vlastní přejmenování: {time}.",
       "never_renamed": "Uživatel nikdy nezměnil své uživatelské jméno.",
@@ -176,7 +175,6 @@
       "role_not_found": "Role nenalezena",
       "system_metadata_locked": "Metadata systémové role nelze upravit.",
       "everyone_pingable_description": "Použijte @all pro doručení po celé místnosti; každý není role ping handle.",
-      "save_changes": "Uložit změny",
       "delete_role_description": "Smazáním této role ji odeberete všem uživatelům, kteří ji mají přiřazenou.",
       "owner_permissions_hint": "Vlastníkům jsou vždy udělena všechna oprávnění. Matice je pouze pro čtení, protože oprávnění vlastníka nejsou uložena jako upravitelná udělení nebo zamítnutí.",
       "role_permissions_hint": "Udělení a zamítnutí této role ve všech oblastech. V kombinaci s dalšími rolemi uživatele v době řešení – použijte matici pro jednotlivé uživatele, abyste viděli, s čím jednotlivý uživatel skončí.",
@@ -244,8 +242,6 @@
         "permissions": "Oprávnění"
       },
       "settings": {
-        "discard_changes": "Zahodit změny",
-        "unsaved_changes": "Máte neuložené změny. Chcete opustit tuto stránku a zahodit je?",
         "name_title": "Název a popis",
         "name_subtitle": "Členové je vidí v seznamu místností a v horní části místnosti.",
         "visibility_title": "Viditelnost",

@@ -99,7 +99,6 @@
       "rename_cooldown": "Bekleme süresini yeniden adlandır",
       "rename_available": "Yeniden adlandırma mevcut",
       "admin_rename_description": "Yönetici yeniden adlandırmaları 30 günlük bekleme süresini atlar.",
-      "reset": "Sıfırla",
       "cooldown_active": "Bu kullanıcı için kendini yeniden adlandırma bekleme süresi etkin - {remaining} kaldı.",
       "last_self_rename": "Son kendini yeniden adlandırma: {time}.",
       "never_renamed": "Kullanıcı kullanıcı adını hiç değiştirmedi.",
@@ -176,7 +175,6 @@
       "role_not_found": "Rol bulunamadı",
       "system_metadata_locked": "Sistem rolü meta verileri değiştirilemez.",
       "everyone_pingable_description": "Oda çapında dağıtım için @all'ı kullanın; herkes bir rol ping kolu değildir.",
-      "save_changes": "Değişiklikleri Kaydet",
       "delete_role_description": "Bu rolün silinmesi, bu rolün atandığı tüm kullanıcılardan kaldırılmasına neden olacaktır.",
       "owner_permissions_hint": "Sahiplere her zaman tüm izinler verilir. Sahip izinleri düzenlenebilir izinler veya reddetmeler olarak saklanmadığından matris salt okunurdur.",
       "role_permissions_hint": "Bu rolün her kapsamda verilmesi ve reddedilmesi. Çözümleme sırasında kullanıcının diğer rolleriyle birlikte, bireysel bir kullanıcının neyle sonuçlandığını görmek için kullanıcı başına matrisi kullanın.",
@@ -244,8 +242,6 @@
         "permissions": "İzinler"
       },
       "settings": {
-        "discard_changes": "Değişiklikleri iptal et",
-        "unsaved_changes": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan çıkıp değişiklikleri iptal etmek istiyor musunuz?",
         "name_title": "Ad ve açıklama",
         "name_subtitle": "Üyeler bunları oda listesinde ve odanın üst kısmında görür.",
         "visibility_title": "Görünürlük",

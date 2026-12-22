@@ -102,6 +102,11 @@
       "yesterday": "I går",
       "this_week": "Denne uken",
       "this_month": "Denne måneden"
+    },
+    "settings_form": {
+      "save_changes": "Lagre endringer",
+      "discard_changes": "Forkast endringer",
+      "unsaved_changes": "Du har ulagrede endringer. Vil du forlate siden og forkaste dem?"
     }
   }
 }

@@ -99,7 +99,6 @@
       "rename_cooldown": "Cambiar nombre del tiempo de reutilización",
       "rename_available": "Cambio de nombre disponible",
       "admin_rename_description": "Los cambios de nombre del administrador omiten el tiempo de reutilización de 30 días.",
-      "reset": "Restablecer",
       "cooldown_active": "Tiempo de reutilización de cambio de nombre automático activo para este usuario: queda {remaining}.",
       "last_self_rename": "Último cambio de nombre: {time}.",
       "never_renamed": "El usuario nunca ha cambiado su nombre de usuario.",
@@ -176,7 +175,6 @@
       "role_not_found": "Rol no encontrado",
       "system_metadata_locked": "Los metadatos de la función del sistema no se pueden modificar.",
       "everyone_pingable_description": "Utilice @all para entrega en toda la sala; No todo el mundo es un identificador de ping de rol.",
-      "save_changes": "Guardar cambios",
       "delete_role_description": "Eliminar este rol lo eliminará de todos los usuarios que lo tengan asignado.",
       "owner_permissions_hint": "Los propietarios siempre tienen todos los permisos. La matriz es de sólo lectura porque los permisos del propietario no se almacenan como concesiones o denegaciones editables.",
       "role_permissions_hint": "Las concesiones y denegaciones de este rol en todos los ámbitos. Combinado con los otros roles del usuario en el momento de la resolución: use la matriz por usuario para ver con qué termina un usuario individual.",
@@ -244,8 +242,6 @@
         "permissions": "Permisos"
       },
       "settings": {
-        "discard_changes": "Descartar cambios",
-        "unsaved_changes": "Tienes cambios sin guardar. ¿Quieres salir de esta página y descartarlos?",
         "name_title": "Nombre y descripción",
         "name_subtitle": "Los miembros los ven en la lista de salas y en la parte superior de la sala.",
         "visibility_title": "Visibilidad",

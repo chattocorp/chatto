@@ -1,7 +1,7 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-19
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -112,7 +112,8 @@ channel room in a room group. The recipient accepts or declines in the room welc
 ### 2. Keep invitation history independent of attention
 
 **Decision:** Record creation, acceptance, and decline as durable domain facts,
-with the acting account and time. Acceptance and membership change are atomic.
+with the acting account and time. Acceptance and membership change are atomic. Their projected state shares the
+ServerContentView apply barrier and snapshot cohort (ADR-089).
 **Why:** Invitation decisions must remain available for auditing and recovery.
 **Tradeoff:** Notifications must follow invitation state. Reading or deleting
 a notification does not change the invitation.

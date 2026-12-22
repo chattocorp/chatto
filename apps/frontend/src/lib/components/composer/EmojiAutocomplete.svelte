@@ -87,8 +87,8 @@ Shows matching emojis when typing :shortcode in chat input.
 {:else}
   <AutocompletePopup
     bind:this={searchPopup}
+    {query}
     {items}
-    selectionQuery={currentQuery}
     getKey={(r) => (r.custom ? 'custom:' + r.custom.id : r.name)}
     initialSelectedKey={previousKey}
     onSelect={handleSelect}

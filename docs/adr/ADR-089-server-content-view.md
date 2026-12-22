@@ -49,7 +49,7 @@ The content view contains these state areas:
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Server presentation and preferences | Server profile, branding, Neighbor records, and client-visible user preferences                                                  |
 | User directory                      | Account and profile state, custom status, verified-email state, bot ownership, and encrypted PII needed for authorized hydration |
-| Rooms                               | Room metadata, membership, bans, Universal-room behavior, Room Groups, and sidebar layout                                        |
+| Rooms                               | Room metadata, membership, bans, room invitations, Universal-room behavior, Room Groups, and sidebar layout                      |
 | Timelines                           | Compact visible room-entry and message-body references, tombstones, channel echoes, pins, and message hydration metadata         |
 | Threads                             | Thread identity, replies, participants, follow state, and interaction relationships                                              |
 | Reactions and calls                 | Current message reactions and active durable room-call state                                                                     |
@@ -66,7 +66,7 @@ The following state does not join `ServerContentView`:
 
 - password verifiers, authentication generations, bot API key verifiers,
   incoming-webhook verifiers, external identity subjects, and OAuth consent;
-- OAuth client registration and invitation-capability state;
+- OAuth client registration and server-registration invitation-capability state;
 - presence, sessions, read markers, and other latest-value runtime state;
 - notification-decision state and notification occurrences;
 - the disk-backed message search index;
@@ -77,6 +77,21 @@ The following state does not join `ServerContentView`:
 These materializations keep an independent projector when they still need
 ordered replay. The notification occurrence projection keeps its independent
 `NOTIFICATIONS` sequence. Runtime-state indexes do not receive an EVT sequence.
+
+### Room invitations
+
+Room invitations are room content, distinct from server-registration invitation
+capabilities. `RoomInvitationModel` owns the operations. Its projection shares
+the content-view projector, read barrier and snapshot cohort with room membership.
+The snapshot retains terminal and expired rows, the latest invitation selected
+for each room and recipient, and the admission history cutoff. The selection
+follows creation order in EVT, not timestamps. Expiry remains a read-time rule.
+Registration invitation capabilities keep their independent projection.
+
+Adding this component changes the disposable cohort contract. Earlier cohorts
+select a complete cold replay. The durable EVT and public API contracts do not
+change; this addition does not require the exclusive cutover described for the
+initial migration below.
 
 ### Sequence and reads
 

@@ -99,7 +99,6 @@
       "rename_cooldown": "Hernoem cooldown",
       "rename_available": "Hernoemen mogelijk",
       "admin_rename_description": "Bij het hernoemen van beheerders wordt de cooldown van 30 dagen omzeild.",
-      "reset": "Opnieuw instellen",
       "cooldown_active": "Afkoelperiode voor zelfhernoemen actief voor deze gebruiker - {remaining} resterend.",
       "last_self_rename": "Laatste zelfhernoeming: {time}.",
       "never_renamed": "Gebruiker heeft zijn gebruikersnaam nooit gewijzigd.",
@@ -176,7 +175,6 @@
       "role_not_found": "Rol niet gevonden",
       "system_metadata_locked": "Metagegevens van systeemrollen kunnen niet worden gewijzigd.",
       "everyone_pingable_description": "Gebruik @all voor bezorging in de hele kamer; iedereen is geen rol-ping-handle.",
-      "save_changes": "Wijzigingen opslaan",
       "delete_role_description": "Als u deze rol verwijdert, wordt deze verwijderd van alle gebruikers aan wie deze is toegewezen.",
       "owner_permissions_hint": "Eigenaren krijgen altijd alle rechten. De matrix is ​​alleen-lezen omdat eigenaarsrechten niet worden opgeslagen als bewerkbare toekenningen of weigeringen.",
       "role_permissions_hint": "De toekenningen en weigeringen van deze rol voor elk bereik. Gecombineerd met de andere rollen van de gebruiker op het moment dat het probleem wordt opgelost: gebruik de matrix per gebruiker om te zien waar een individuele gebruiker mee eindigt.",
@@ -244,8 +242,6 @@
         "permissions": "Rechten"
       },
       "settings": {
-        "discard_changes": "Wijzigingen verwerpen",
-        "unsaved_changes": "Je hebt niet-opgeslagen wijzigingen. Wil je deze pagina verlaten en ze verwerpen?",
         "name_title": "Naam en beschrijving",
         "name_subtitle": "Leden zien deze in de lijst met kamers en bovenaan de kamer.",
         "visibility_title": "Zichtbaarheid",

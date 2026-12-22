@@ -16,6 +16,12 @@
       "prompt": "Typ na ? om berichten op al je servers te zoeken",
       "no_results": "Geen berichten gevonden"
     },
-    "start_dm_failed": "Kan DM niet starten"
+    "start_dm_failed": "Kan DM niet starten",
+    "show_all_in_rooms": "Alle resultaten in Kamers tonen",
+    "show_all_in_rooms_server": "Alle resultaten in Kamers tonen · {server}",
+    "results_count": {
+      "one": "{count} resultaat",
+      "other": "{count} resultaten"
+    }
   }
 }
