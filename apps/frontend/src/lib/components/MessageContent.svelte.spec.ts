@@ -1150,6 +1150,8 @@ describe('custom emoji in message prose', () => {
         view.container.querySelector<HTMLImageElement>('[data-custom-emoji] img');
       await expect.poll(() => custom()?.width).toBe(48);
       expect(getComputedStyle(custom()!).cursor).toBe('text');
+      expect(custom()!.draggable).toBe(false);
+      expect(getComputedStyle(custom()!).pointerEvents).toBe('none');
       custom()?.dispatchEvent(new Event('error'));
       expect(view.container.textContent).toContain(':MyCat:');
       expect(getComputedStyle(view.container.querySelector('.message-emoji')!).fontSize).toBe(
@@ -1158,9 +1160,12 @@ describe('custom emoji in message prose', () => {
       await view.rerender({ body: 'Hi :MyCat:', emojiSource: source('/assets/emoji/id/next') });
       await expect.poll(() => custom()?.width).toBe(22);
       expect(getComputedStyle(custom()!).cursor).toBe('text');
+      expect(custom()!.draggable).toBe(false);
+      expect(getComputedStyle(custom()!).pointerEvents).toBe('none');
       await view.rerender({ body: '[:MyCat:](https://example.com)' });
       await expect.poll(() => custom()?.closest('a')).toBeTruthy();
       expect(getComputedStyle(custom()!).cursor).not.toBe('text');
+      expect(getComputedStyle(custom()!).pointerEvents).toBe('auto');
     } finally {
       view.unmount();
       set.mockRestore();

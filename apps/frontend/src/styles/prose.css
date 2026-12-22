@@ -342,8 +342,13 @@
       font-size: var(--message-emoji-font);
     }
 
-    & [data-custom-emoji] img:not(a *) {
+    & [data-custom-emoji]:not(a *) {
       cursor: text;
+
+      /* Start the selection on the inline text wrapper, even over the image. */
+      & img {
+        pointer-events: none;
+      }
     }
 
     & [data-custom-emoji] img {

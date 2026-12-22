@@ -91,6 +91,8 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     if (current instanceof HTMLImageElement && current.src === url) continue;
     const image = new Image();
     image.className = 'inline-block size-[1.25em] align-[-0.25em] object-contain outline-none';
+    // Let a pointer drag start a text selection, as it does on a Unicode emoji.
+    image.draggable = false;
     image.alt = literal;
     image.referrerPolicy = 'no-referrer';
     image.onerror = () => {
