@@ -44,7 +44,14 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',
-    store: {},
+    store: {
+      customEmojis: {
+        get status() {
+          return catalogueStatus;
+        },
+        resolve: () => undefined
+      }
+    },
     connection: {
       client: {
         mutation: vi.fn().mockResolvedValue({ error: null })
@@ -114,7 +121,28 @@ function reaction(overrides: Partial<ReactionSummaryView> = {}): ReactionSummary
   };
 }
 
+let catalogueStatus = 'complete';
 describe('MessageMetaBar', () => {
+  it.each(['loading', 'failed', 'complete'])(
+    'checks an unknown reaction only after a complete catalogue (%s)',
+    (status) => {
+      catalogueStatus = status;
+      onTestFinished(() => {
+        catalogueStatus = 'complete';
+      });
+      const item = reaction({ emoji: 'SomeCat' });
+      const { container } = render(MessageMetaBar, {
+        props: {
+          ...baseProps,
+          reactions: [item],
+          action: buildAction({ canReact: true, reactions: [item] })
+        }
+      });
+      const button = q(container, 'button[aria-label=":SomeCat: 2"]') as HTMLButtonElement;
+      expect(button.disabled).toBe(status === 'complete');
+    }
+  );
+
   it('keeps long reaction names inside the message column', () => {
     const name = 'x'.repeat(128);
     const { container } = render(MessageMetaBar, {

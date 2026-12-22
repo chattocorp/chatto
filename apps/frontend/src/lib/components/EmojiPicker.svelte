@@ -55,7 +55,10 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   const catalogue = $derived(mode === 'unicode' ? undefined : (source ?? scopedSource(serverId)));
   const recent = $derived(recentChoices(recentStore.recent, catalogue));
   const canUpload = $derived(
-    upload && mode !== 'unicode' && scopedSource(serverId)?.permissions?.canCreateEmojis
+    upload &&
+      mode !== 'unicode' &&
+      scopedSource(serverId)?.permissions?.canCreateEmojis &&
+      scopedSource(serverId)?.customEmojis?.status !== 'unsupported'
   );
   const custom = $derived(customChoices(catalogue));
 

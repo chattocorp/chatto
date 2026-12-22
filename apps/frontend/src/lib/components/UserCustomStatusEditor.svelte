@@ -53,6 +53,7 @@
   const selectedRow = $derived(activeId && catalogue?.byId.get(activeId));
   const unavailable = $derived(
     activeId &&
+      catalogue?.status === 'complete' &&
       (!selectedRow ||
         !selectedRow.display ||
         catalogue?.resolve(selectedRow.display.name)?.id !== activeId)

@@ -300,6 +300,7 @@ local to the footer.
         onblur={hideReactionTooltip}
         disabled={!action?.canReact ||
           (!reaction.hasReacted &&
+            emojiScope?.store.customEmojis?.status === 'complete' &&
             !getEmojiByName(reaction.emoji) &&
             !emojiScope?.store.customEmojis?.resolve(reaction.emoji))}
         aria-describedby={tooltipReactionEmoji === reaction.emoji ? reactionTooltipId : undefined}

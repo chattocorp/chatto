@@ -10,6 +10,7 @@
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
 
+  let failedImage = $state<string>();
   let {
     summary,
     summaryAccounts,
@@ -117,7 +118,8 @@
     <span class="shrink-0 self-start">
       <ActivityAvatar {actor} {server} size="sm">
         {#snippet badge()}
-          {#if reactionImage}<img
+          {#if reactionImage && failedImage !== reactionImage}<img
+              onerror={() => (failedImage = reactionImage)}
               src={reactionImage}
               alt=""
               class="size-full object-contain outline-none"
