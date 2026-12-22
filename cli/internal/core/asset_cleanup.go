@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -204,8 +205,8 @@ func (s *AssetModel) historicalAssetCreation(ctx context.Context, id string) (*e
 	if err != nil {
 		return nil, err
 	}
-	for i := len(facts) - 1; i >= 0; i-- {
-		created := facts[i].GetAssetCreated()
+	for _, fact := range slices.Backward(facts) {
+		created := fact.GetAssetCreated()
 		if created.GetAsset().GetId() == id {
 			return created, nil
 		}

@@ -32,11 +32,11 @@ A durable consumer is a named read position on a stream. JetStream stores this p
 The queue has no claims or leases of its own. It uses the delivery rules of the consumer (ADR-123):
 
 - A worker must acknowledge a delivered fact in a set time. This time is the claim on the job. The worker extends it every fifteen seconds while the job runs.
-- The delivery count is the attempt number.
+- For jobs without a scheduled start, the delivery count is the attempt number.
 - A failed attempt returns the delivery with a delay. The delay doubles for each attempt, up to thirty minutes.
 - After a crash, the time ends, and JetStream delivers the fact to a different process.
 
-The worker writes `succeeded` or `failed` before it acknowledges the delivery. An attempt that a restart interrupts counts as an attempt.
+The worker writes `succeeded` or `failed` before it acknowledges the delivery. A restart does not reset the attempt count.
 
 All processes share each consumer, so its position belongs to the deployment, not to one process (ADR-069). A worker never deletes its consumer when it stops, and JetStream does not remove an idle consumer. An incompatible change gets a new name with a version, such as `-v2`.
 
@@ -62,7 +62,7 @@ Delivery to an external system is at least once. If a process crashes after the 
 
 ## Failed jobs stay visible
 
-A cleanup job can have an earliest start time. If the consumer receives it early, it requests another delivery at that time. The worker stays free for other jobs. Only jobs with unlimited retries use this option. The delivery count includes early deliveries.
+A cleanup job can have an earliest start time. If the consumer receives it early, it requests another delivery at that time. The worker stays free for other jobs. Only jobs with unlimited retries use this option. For a scheduled job, the worker adds one to the last recorded attempt number. An early delivery does not count as an attempt.
 
 The Jobs page in the server settings shows the jobs with their state and attempt count (FDR-056). The page reads a projection of the `JOBS` stream that each server process keeps in memory.
 
