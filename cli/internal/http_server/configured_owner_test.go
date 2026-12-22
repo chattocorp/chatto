@@ -3,6 +3,7 @@ package http_server
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -19,8 +20,10 @@ func TestSignInRepairsConfiguredOwner(t *testing.T) {
 	issuer := newNoEmailOIDCIssuer(t, "client-id")
 	defer issuer.Close()
 	// The first core has no configured owners, so it stores only the email.
+	var serving *core.ChattoCore
 	ts, client, accounts := setupTestHTTPServerWithHook(t, func(s *HTTPServer) {
-		serving, err := core.NewChattoCore(testContext(t), s.nc, config.CoreConfig{
+		var err error
+		serving, err = core.NewChattoCore(testContext(t), s.nc, config.CoreConfig{
 			SkipSetupWizard: true,
 			Owners:          config.OwnersConfig{Emails: []string{"password@example.test", "provider@example.test"}},
 		})
@@ -51,6 +54,11 @@ func TestSignInRepairsConfiguredOwner(t *testing.T) {
 			owner, err := accounts.IsServerOwner(ctx, user.Id)
 			require.NoError(t, err)
 			require.False(t, owner)
+			// The serving core reads the email from its own projection.
+			require.Eventually(t, func() bool {
+				verified, err := serving.HasVerifiedEmail(ctx, user.Id)
+				return err == nil && verified
+			}, 5*time.Second, 10*time.Millisecond)
 			signIn(user.Id)
 			roles, err := accounts.GetRoleUsers(ctx, core.RoleOwner)
 			require.NoError(t, err)
