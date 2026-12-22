@@ -35,7 +35,7 @@
   } from '$lib/query/adminInvalidation';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createInfiniteQuery, createMutation, createQuery, queryClient } from '$lib/query/client';
-  import RoleMetadataPanel from './RoleMetadataPanel.svelte';
+  import RoleMetadataPanel, { type RoleSettingsPatch } from './RoleMetadataPanel.svelte';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { m } from '$lib/i18n/messages';
 
@@ -115,7 +115,6 @@
   }
   const loading = $derived(roleQuery.isPending);
   let deleteConfirmRoleName = $state<string | null>(null);
-  let metadataRevision = $state(0);
 
   function isCurrentRole(variables: RoleMutationScope | undefined): variables is RoleMutationScope {
     return session.isCurrent(variables) && variables.roleName === roleName;
@@ -129,21 +128,11 @@
     invalidatePermissionTiers(variables);
   }
 
-  const metadataMutation = createMutation(() => ({
+  const updateMutation = createMutation(() => ({
     mutationFn: ({ api, input }: UpdateRoleVariables) => api.updateRole(input),
     onSuccess: (updatedRole, variables) => {
       updateRoleSnapshot(variables, updatedRole);
-      if (isCurrentRole(variables)) metadataRevision += 1;
-    }
-  }));
-
-  const settingMutation = createMutation(() => ({
-    mutationFn: ({ api, input }: UpdateRoleVariables) => api.updateRole(input),
-    onSuccess: (updatedRole, variables) => {
-      updateRoleSnapshot(variables, updatedRole);
-      if (isCurrentRole(variables)) {
-        toast.success(m('common.saved'));
-      }
+      if (isCurrentRole(variables)) toast.success(m('common.saved'));
     }
   }));
 
@@ -177,37 +166,17 @@
     };
   }
 
-  function saveMetadata(displayName: string, description: string): void {
-    if (!role || savingSetting) return;
-    metadataMutation.mutate({
-      ...mutationScope(role),
-      input: {
-        name: role.name,
-        displayName,
-        description
-      }
-    });
-  }
-
-  async function saveSetting(
-    field: 'pingable' | 'requiresShieldMode',
-    checked: boolean
-  ): Promise<boolean> {
-    if (!role || saving || savingSetting) return false;
-    if (checked === role[field]) return true;
-    const variables = {
-      ...mutationScope(role),
-      input: {
-        name: role.name,
-        [field]: checked
-      }
-    };
+  /** Resolves to true when the role accepted the patch and the page still shows that role. */
+  async function saveSettings(patch: RoleSettingsPatch): Promise<boolean> {
+    if (!role) return false;
+    const variables = { ...mutationScope(role), input: { ...patch, name: role.name } };
     try {
-      await settingMutation.mutateAsync(variables);
-      return isCurrentRole(variables);
+      await updateMutation.mutateAsync(variables);
     } catch {
+      // The page shows the mutation error above the form.
       return false;
     }
+    return isCurrentRole(variables);
   }
 
   function deleteRole() {
@@ -249,20 +218,13 @@
     return items;
   });
 
-  const saving = $derived(metadataMutation.isPending && isCurrentRole(metadataMutation.variables));
-  const savingSetting = $derived(
-    settingMutation.isPending && isCurrentRole(settingMutation.variables)
-  );
   const deleting = $derived(deleteMutation.isPending && isCurrentRole(deleteMutation.variables));
   const error = $derived.by(() => {
     if (roleQuery.error) {
       return errorMessage(roleQuery.error);
     }
-    if (metadataMutation.isError && isCurrentRole(metadataMutation.variables)) {
-      return errorMessage(metadataMutation.error, m('admin.permissions.update_role_failed'));
-    }
-    if (settingMutation.isError && isCurrentRole(settingMutation.variables)) {
-      return errorMessage(settingMutation.error, m('admin.permissions.update_role_failed'));
+    if (updateMutation.isError && isCurrentRole(updateMutation.variables)) {
+      return errorMessage(updateMutation.error, m('admin.permissions.update_role_failed'));
     }
     if (deleteMutation.isError && isCurrentRole(deleteMutation.variables)) {
       return errorMessage(deleteMutation.error, m('admin.permissions.delete_role_failed'));
@@ -319,16 +281,12 @@
         {#if error}
           <FormError {error} />
         {/if}
-        {#key `${role.name}:${metadataRevision}`}
+        {#key role.name}
           <RoleMetadataPanel
             bind:this={metadataPanel}
             {role}
-            {saving}
-            {savingSetting}
-            onSaveMetadata={saveMetadata}
             {showShieldSetting}
-            onSavePingable={(checked) => saveSetting('pingable', checked)}
-            onSaveShield={(checked) => saveSetting('requiresShieldMode', checked)}
+            onSave={saveSettings}
             onDelete={() => (deleteConfirmRoleName = role.name)}
           />
         {/key}
