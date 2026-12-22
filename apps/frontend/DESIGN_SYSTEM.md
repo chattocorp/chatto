@@ -1071,6 +1071,11 @@ bespoke because their vertical labels have different spatial needs.
 Use `DataTableDateTime` for a date with a time in a cell. It keeps each on its
 own line, so a narrow table does not break them.
 
+`MatrixTable` uses `columnHeaderHeight` for the height of the vertical headings
+and the start of the scroll fade. The default is 12rem, including padding.
+Supply each heading as one element with the full label and a `title`. Long
+labels end in an ellipsis. Keep the full text in the accessible name.
+
 When a matrix container is narrower than 640px, each row label occupies a
 separate line above its cells. Labels wrap and stay visible during horizontal
 scrolling, as do category labels. Column headings and cells share one native

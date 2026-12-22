@@ -175,7 +175,11 @@
         ...rows,
         { id: 'long', label: 'A long permission label that wraps onto another line' }
       ]}
-      columns={[...columns, ...columns.map((column) => ({ ...column, id: `${column.id}-extra` }))]}
+      columns={[
+        { id: 'testing', label: '#Testing (Threads Encouraged)', kind: 'room' },
+        ...columns,
+        ...columns.map((column) => ({ ...column, id: `${column.id}-extra` }))
+      ]}
       getRowKey={(row) => row.id}
       getColumnKey={(column) => column.id}
       getGroupKey={() => 'permissions'}
@@ -227,7 +231,8 @@
 {/snippet}
 
 {#snippet labelColumn(column: Column, highlighted: boolean)}
-  <span class={highlighted ? 'text-action' : 'text-muted'}>{column.label}</span>
+  <span title={column.label} class={highlighted ? 'text-action' : 'text-muted'}>{column.label}</span
+  >
 {/snippet}
 
 {#snippet interactiveCell(row: Row, column: Column)}

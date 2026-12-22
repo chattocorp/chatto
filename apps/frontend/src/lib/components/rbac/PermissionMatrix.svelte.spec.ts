@@ -392,8 +392,10 @@ describe('PermissionMatrix', () => {
   it.each([1000, 360])(
     'starts the scroll fade at the sticky header boundary in a %ipx pane',
     async (width) => {
+      const roleName = 'community-event-organisers';
       nextTierRoles = {
         ...HAPPY_TIER_ROLES,
+        roles: [{ ...HAPPY_TIER_ROLES.roles[0], roleName }],
         applicablePermissions: Object.keys(PERMISSION_DEFINITIONS)
       };
       const host = document.createElement('div');
@@ -402,9 +404,11 @@ describe('PermissionMatrix', () => {
       try {
         const { container } = render(PermissionMatrix, {
           target: host,
-          props: { fillHeight: true }
+          props: { fillHeight: true, onRoleClick: vi.fn() }
         });
-        await expect.poll(() => container.querySelector('tbody td[data-permission]')).toBeTruthy();
+        const role = page.getByRole('button', { name: `@${roleName}`, exact: true });
+        await expect.element(role).toBeVisible();
+        expect(role.element().scrollHeight).toBeGreaterThan(role.element().clientHeight);
 
         const viewport = container.querySelector<HTMLElement>('.data-table-viewport')!;
         const scroll = viewport.querySelector<HTMLElement>('[role="region"]')!;

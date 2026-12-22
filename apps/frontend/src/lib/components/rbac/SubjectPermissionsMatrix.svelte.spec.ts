@@ -488,8 +488,20 @@ it('localizes tri-state cell labels, titles, and scope headings', async () => {
 });
 
 it('fills the parent and keeps column headings visible while permission rows scroll', async () => {
+  const label = 'Testing (Threads Encouraged)';
   const { container } = render(SubjectPermissionsMatrix, {
-    props: { data, fillHeight: true, onCycle: vi.fn() }
+    props: {
+      data: {
+        ...data,
+        scopes: [
+          ...data.scopes,
+          { id: 'room:testing', kind: 'ROOM', label, parentGroupId: 'general' }
+        ],
+        cells: [...data.cells, { ...data.cells[0], scopeId: 'room:testing' }]
+      },
+      fillHeight: true,
+      onCycle: vi.fn()
+    }
   });
   container.style.cssText = 'display: flex; flex-direction: column; height: 300px; width: 900px;';
   const matrix = container.querySelector<HTMLElement>(
@@ -507,6 +519,13 @@ it('fills the parent and keeps column headings visible while permission rows scr
     expect(viewport.scrollTop).toBeGreaterThan(0);
     expect(header.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
+  const fade = container.querySelector<HTMLElement>('.scroll-edge-fade')!;
+  expect(fade.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().bottom);
+  const room = page.getByRole('columnheader', { name: `#${label}` });
+  const text = room.element().querySelector<HTMLElement>('[title]')!;
+  expect(text.title).toContain(label);
+  expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
+  expect(getComputedStyle(text).textOverflow).toBe('ellipsis');
   expect(matrix.getBoundingClientRect().bottom).toBeLessThanOrEqual(
     container.getBoundingClientRect().bottom
   );
