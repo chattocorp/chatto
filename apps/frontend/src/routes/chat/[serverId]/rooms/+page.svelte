@@ -16,12 +16,23 @@
   );
   let scrollContainer = $state<HTMLDivElement>();
   let rooms: RoomDirectory;
+  // SvelteKit also captures on tab hide. Replace the same entry until navigation.
+  let visitId: string | undefined;
   export const snapshot = {
-    capture: () => ui.directoryVisits.save(rooms.capture()),
-    restore: (id: string) => rooms.restore(ui.directoryVisits.get(id))
+    capture() {
+      visitId = ui.directoryVisits.save(rooms.capture(), visitId);
+      return visitId;
+    },
+    restore(id: string) {
+      visitId = id;
+      rooms.restore(ui.directoryVisits.get(id));
+    }
   };
   afterNavigate(({ type, from, to }) => {
-    if (type !== 'popstate' && from?.url.pathname === to?.url.pathname) rooms.restore();
+    if (type !== 'popstate' && from?.url.pathname === to?.url.pathname) {
+      visitId = undefined;
+      rooms.restore();
+    }
   });
 </script>
 

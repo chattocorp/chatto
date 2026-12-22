@@ -152,14 +152,22 @@
   });
   // A removed row may already have lost DOM focus when Svelte tears it down.
   let focusedResult: HTMLElement | null = null;
+  function releaseResultFocus() {
+    const row = focusedResult;
+    // A DOM removal can fire focusout before the row is detached.
+    queueMicrotask(() => {
+      if (row?.isConnected && row === focusedResult && !row.contains(document.activeElement))
+        focusedResult = null;
+    });
+  }
   function recoverResultFocus(toolbar: HTMLElement) {
     const rows = results;
     return () => {
       const row = focusedResult;
       if (!row || !rows.length) return;
       queueMicrotask(() => {
-        if (!row.isConnected) {
-          if (focusedResult === row) focusedResult = null;
+        if (!row.isConnected && focusedResult === row) {
+          focusedResult = null;
           if (toolbar.isConnected) focusIfLost(searchInput);
         }
       });
@@ -190,21 +198,24 @@
   }
   let pending = $state.raw<DirectoryVisit>();
   export function capture(): DirectoryVisit {
+    const row = document.activeElement?.closest<HTMLElement>('[data-directory-room]');
     return {
       text: searchQuery,
       filter: membershipFilter,
+      heldIds: [...held],
       top: scrollContainer?.scrollTop ?? 0,
-      roomId:
-        document.activeElement?.closest<HTMLElement>('[data-directory-room]')?.dataset.directoryRoom
+      roomId: row?.dataset.directoryRoom
     };
   }
   export function restore(visit?: DirectoryVisit) {
+    focusedResult = null;
     clearTimeout(timer);
     announcement = '';
     searchQuery = visit?.text ?? '';
     membershipFilter = visit?.filter ?? 'all';
     held.clear();
-    pending = visit ?? { text: '', filter: 'all', top: 0 };
+    for (const id of visit?.heldIds ?? []) held.add(id);
+    pending = visit ?? { text: '', filter: 'all', top: 0, heldIds: [] };
   }
   function restorePosition(toolbar: HTMLElement) {
     const visit = pending;
@@ -214,12 +225,12 @@
       if (!toolbar.isConnected || pending !== visit) return;
       pending = undefined;
       container.scrollTop = visit.top;
-      if (visit.roomId)
-        focusIfLost(
-          container.querySelector<HTMLAnchorElement>(
-            `[data-directory-room="${CSS.escape(visit.roomId)}"] a`
-          ) ?? undefined
+      if (visit.roomId) {
+        const restored = container.querySelector<HTMLAnchorElement>(
+          `[data-directory-room="${CSS.escape(visit.roomId)}"] a`
         );
+        focusIfLost(restored ?? searchInput);
+      }
     });
   }
   let namedButton = $state<HTMLButtonElement | HTMLAnchorElement>();
@@ -491,6 +502,7 @@
       <ul
         class="@container selectable-list [&>li]:[contain-intrinsic-block-size:auto_3.75rem] [&>li]:[content-visibility:auto]"
         aria-label={m('room.directory.results')}
+        onfocusout={releaseResultFocus}
         onfocusin={(event) =>
           (focusedResult = (event.target as Element).closest<HTMLElement>('[data-directory-room]'))}
       >

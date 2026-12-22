@@ -2,7 +2,11 @@ import { expect } from '@playwright/test';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { test } from './setup';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
-import { connectPost, getDefaultRoomGroupIdViaConnect } from './fixtures/connectHelpers';
+import {
+  connectPost,
+  createRoomViaConnect,
+  getDefaultRoomGroupIdViaConnect
+} from './fixtures/connectHelpers';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import * as routes from './routes';
 
@@ -207,4 +211,63 @@ test('Join all confirms the visible count and excludes unlisted rooms', async ({
   await page.reload();
   await expect(list.getByRole('button', { name: /^Joined:/ })).toHaveCount(6);
   await expect(page.getByText('emergency', { exact: true })).not.toBeAttached();
+});
+
+test.describe('Room directory visits on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  for (const search of ['support', '']) {
+    test(`Back keeps a joined row in ${search ? 'results' : 'its group'} and Rooms resets without focusing search`, async ({
+      page,
+      serverURL
+    }) => {
+      await createAndLoginTestUser(page);
+      const id = await withBootstrapAdminRequest(serverURL, async (admin) =>
+        createRoomViaConnect(admin, 'support-team', await getDefaultRoomGroupIdViaConnect(admin))
+      );
+      await page.goto(routes.serverRooms);
+      const input = page.getByPlaceholder('Search rooms...');
+      await page.getByRole('radio', { name: 'Not joined' }).tap();
+      if (search) await input.fill(search);
+      const row = page.locator('[data-directory-room="' + id + '"]');
+      await row.getByRole('button', { name: 'Join support-team' }).tap();
+      await expect(row.getByRole('button', { name: /^Joined:/ })).toBeVisible();
+      const link = row.getByRole('link');
+      await link.tap();
+      await expect(page).toHaveURL(routes.room(id));
+      await page.goBack();
+      await expect(link).toBeFocused();
+      await expect(input).toHaveValue(search);
+      await expect(page.getByRole('radio', { name: 'Not joined' })).toBeChecked();
+      await page.getByRole('button', { name: 'Toggle sidebar', exact: true }).tap();
+      await page
+        .getByTestId('server-sidebar')
+        .getByRole('link', { name: 'Rooms', exact: true })
+        .tap();
+      await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
+      await expect(input).toHaveValue('');
+      await expect(input).not.toBeFocused();
+    });
+  }
+});
+
+test('Back focuses search if the opened room was archived', async ({ page, serverURL }) => {
+  await createAndLoginTestUser(page);
+  const roomId = await withBootstrapAdminRequest(serverURL, async (admin) => {
+    const group = await getDefaultRoomGroupIdViaConnect(admin);
+    await createRoomViaConnect(admin, 'plan-a', group);
+    return createRoomViaConnect(admin, 'plan-b', group);
+  });
+  await page.goto(routes.serverRooms);
+  await page.getByPlaceholder('Search rooms...').fill('plan-');
+  const results = page.getByRole('list', { name: 'Results' });
+  await results.getByRole('link', { name: 'plan-b' }).click();
+  await expect(page.getByTestId('room-join-preview')).toBeVisible();
+  await withBootstrapAdminRequest(serverURL, async (admin) => {
+    await connectPost(admin, 'chatto.api.v1.RoomService/ArchiveRoom', { roomId });
+  });
+  await page.goBack();
+  await expect(results).toBeVisible();
+  await expect(results.getByRole('link', { name: 'plan-b' })).not.toBeAttached();
+  await expect(page.getByPlaceholder('Search rooms...')).toBeFocused();
 });

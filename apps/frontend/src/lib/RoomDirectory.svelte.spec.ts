@@ -803,3 +803,15 @@ it('restores focus on a live removal without announcing the live count', async (
   await expect.element(search).toHaveFocus();
   await expect.element(announcement).toHaveTextContent('2 rooms found');
 });
+
+
+it('does not recover focus from a result the viewer already left', async () => {
+  const { getByRole, rerender } = render(Harness, { initialRooms: [room('plan')] });
+  await getByRole('textbox').fill('plan');
+  const link = getByRole('link', { name: 'plan' }).element() as HTMLElement;
+  link.focus();
+  link.blur();
+  await Promise.resolve();
+  await rerender({ initialRooms: [] });
+  await expect.element(getByRole('textbox')).not.toHaveFocus();
+});

@@ -228,11 +228,13 @@ describe('RoomDirectoryStore', () => {
 
 it('stores at most 20 visits in memory and discards them at a privacy boundary', () => {
   const visits = new DirectoryVisits();
-  const entry = { text: 'cafe', filter: 'joined' as const, top: 136, roomId: 'a' };
+  const entry = { text: 'cafe', filter: 'joined' as const, top: 136, roomId: 'a', heldIds: ['a'] };
   const first = visits.save(entry);
   expect(first).not.toContain(entry.text);
   for (let i = 0; i < 19; i++) visits.save(entry);
-  expect(visits.get(first)).toEqual(entry);
+  const updated = { ...entry, top: 200 };
+  expect(visits.save(updated, first)).toBe(first);
+  expect(visits.get(first)).toEqual(updated);
   const last = visits.save(entry);
   expect(visits.get(first)).toBeUndefined();
   visits.clear();

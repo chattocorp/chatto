@@ -8,6 +8,7 @@ import type { RoomsListGroup, RoomsListItem } from './navigation';
 export type DirectoryVisit = {
   text: string;
   filter: 'all' | 'joined' | 'not_joined';
+  heldIds: string[];
   top: number;
   roomId?: string;
 };
@@ -15,8 +16,7 @@ export type DirectoryVisit = {
 /** Only the random key goes in the router snapshot. Search text stays in memory. */
 export class DirectoryVisits {
   #entries = new Map<string, DirectoryVisit>();
-  save(visit: DirectoryVisit) {
-    const id = crypto.randomUUID();
+  save(visit: DirectoryVisit, id: string = crypto.randomUUID()) {
     this.#entries.set(id, visit);
     if (this.#entries.size > 20) this.#entries.delete(this.#entries.keys().next().value!);
     return id;
