@@ -102,6 +102,11 @@
       "yesterday": "Gestern",
       "this_week": "Diese Woche",
       "this_month": "Dieser Monat"
+    },
+    "settings_form": {
+      "save_changes": "Änderungen speichern",
+      "discard_changes": "Änderungen verwerfen",
+      "unsaved_changes": "Du hast ungespeicherte Änderungen. Möchtest du diese Seite verlassen und sie verwerfen?"
     }
   }
 }

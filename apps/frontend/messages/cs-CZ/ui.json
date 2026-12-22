@@ -102,6 +102,11 @@
       "yesterday": "včera",
       "this_week": "Tento týden",
       "this_month": "Tento měsíc"
+    },
+    "settings_form": {
+      "save_changes": "Uložit změny",
+      "discard_changes": "Zahodit změny",
+      "unsaved_changes": "Máte neuložené změny. Chcete opustit tuto stránku a zahodit je?"
     }
   }
 }

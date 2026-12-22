@@ -102,6 +102,11 @@
       "yesterday": "Igår",
       "this_week": "Den här veckan",
       "this_month": "Den här månaden"
+    },
+    "settings_form": {
+      "save_changes": "Spara ändringar",
+      "discard_changes": "Kasta ändringar",
+      "unsaved_changes": "Du har osparade ändringar. Vill du lämna sidan och kasta dem?"
     }
   }
 }

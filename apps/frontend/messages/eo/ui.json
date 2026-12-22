@@ -102,6 +102,11 @@
       "yesterday": "Hieraŭ",
       "this_week": "Ĉi-semajne",
       "this_month": "Ĉi-monate"
+    },
+    "settings_form": {
+      "save_changes": "Konservu Ŝanĝojn",
+      "discard_changes": "Forĵeti ŝanĝojn",
+      "unsaved_changes": "Vi havas nekonservitajn ŝanĝojn. Ĉu forlasi ĉi tiun paĝon kaj forĵeti ilin?"
     }
   }
 }

@@ -175,7 +175,6 @@
       "role_not_found": "Rollen hittades inte",
       "system_metadata_locked": "Systemrollens metadata kan inte ändras.",
       "everyone_pingable_description": "Använd @all för leverans i hela rummet; alla är inte en roll ping handtag.",
-      "save_changes": "Spara ändringar",
       "delete_role_description": "Om du tar bort den här rollen tas den bort från alla användare som har den tilldelad.",
       "owner_permissions_hint": "Ägare beviljas alltid alla behörigheter. Matrisen är skrivskyddad eftersom ägarbehörigheter inte lagras som redigerbara tillstånd eller avslag.",
       "role_permissions_hint": "Den här rollens bidrag och avslag i alla omfattningar. Kombinerat med användarens övriga roller vid upplösningstidpunkten – använd per-användarmatrisen för att se vad en enskild användare hamnar på.",
@@ -243,8 +242,6 @@
         "permissions": "Behörigheter"
       },
       "settings": {
-        "discard_changes": "Kasta ändringar",
-        "unsaved_changes": "Du har osparade ändringar. Vill du lämna sidan och kasta dem?",
         "name_title": "Namn och beskrivning",
         "name_subtitle": "Medlemmar ser dessa i rumslistan och högst upp i rummet.",
         "visibility_title": "Synlighet",

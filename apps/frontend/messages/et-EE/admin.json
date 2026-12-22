@@ -175,7 +175,6 @@
       "role_not_found": "Rolli ei leitud",
       "system_metadata_locked": "Süsteemi rolli metaandmeid ei saa muuta.",
       "everyone_pingable_description": "Kasutage kogu ruumi kohaletoimetamiseks @all; igaüks ei ole rollipingi käepide.",
-      "save_changes": "Salvesta muudatused",
       "delete_role_description": "Selle rolli kustutamisel eemaldatakse see kõigilt kasutajatelt, kellele see roll on määratud.",
       "owner_permissions_hint": "Omanikele antakse alati kõik load. Maatriks on kirjutuskaitstud, kuna omaniku õigusi ei salvestata redigeeritavate lubade või keeldudena.",
       "role_permissions_hint": "Selle rolli toetused ja keeldumised igas ulatuses. Kombineerituna kasutaja muude rollidega lahenduse ajal – kasutage kasutajapõhist maatriksit, et näha, millega üksikkasutaja välja jõuab.",
@@ -243,8 +242,6 @@
         "permissions": "Load"
       },
       "settings": {
-        "discard_changes": "Loobu muudatustest",
-        "unsaved_changes": "Teil on salvestamata muudatusi. Kas soovite sellelt lehelt lahkuda ja neist loobuda?",
         "name_title": "Nimi ja kirjeldus",
         "name_subtitle": "Liikmed näevad neid ruumide loendis ja ruumi ülaosas.",
         "visibility_title": "Nähtavus",
