@@ -249,6 +249,11 @@ it('plays only the highlighted animation, respects reduced motion and inserts th
     await expect.poll(images).toEqual(['animated', 'still']);
     view.component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     await expect.poll(images).toEqual(['still', 'animated']);
+    await view.rerender({ results: [...results] });
+    expect(images()).toEqual(['still', 'animated']);
+    await view.rerender({ results: [...results].reverse() });
+    expect(images()).toEqual(['animated', 'still']);
+    await view.rerender({ results });
     motion.mockReturnValue(true);
     view.component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     await expect.poll(images).toEqual(['still', 'still']);

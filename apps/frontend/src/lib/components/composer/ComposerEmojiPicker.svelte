@@ -31,13 +31,19 @@
     button?.focus();
   }
 
-  async function insertEmoji(emoji: string) {
+  async function insertEmoji(emoji: string, customId?: string) {
     const editor = editorApi;
     if (disabled || !editor) return;
     trigger = null;
     // Remove the touch modal before focusing the editor outside it.
     await tick();
-    if (!disabled && editorApi === editor) editor.insertText(emoji);
+    if (disabled || editorApi !== editor) return;
+    if (!customId) return editor.insertText(emoji);
+    // Keep word characters outside the shortcode, including the next keystroke.
+    const prefix = /[\p{L}\p{N}\p{M}_]$/u.test(editor.getTextBeforeCursor('selectionStart'))
+      ? ' '
+      : '';
+    editor.insertText(`${prefix}${emoji} `);
   }
 </script>
 

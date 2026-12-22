@@ -322,7 +322,7 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
   );
   const button = () => view.container.querySelector<HTMLButtonElement>('button[title="MyKitty"]')!;
   button().click();
-  expect(onSelect).toHaveBeenCalledWith(':MyKitty:');
+  expect(onSelect).toHaveBeenCalledWith(':MyKitty:', 'a');
   expect(recent.recent).toEqual(['custom:a', '🚀']);
   await view.rerender({ source: catalogue('a', '2'), mode: 'reaction' });
   expect(view.container.querySelector<HTMLButtonElement>('.grid button')?.title).toBe('MyKitty');

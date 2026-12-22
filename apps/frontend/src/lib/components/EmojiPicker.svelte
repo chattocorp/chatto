@@ -100,8 +100,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   function selectCustom(entry: EmojiResult) {
     if (!entry.custom) return;
     recentStore.recordCustom(entry.custom.id);
-    if (mode === 'reaction') onSelect(entry.name, entry.custom.id);
-    else onSelect(entry.emoji);
+    onSelect(mode === 'reaction' ? entry.name : entry.emoji, entry.custom.id);
   }
 
   function backToResults() {

@@ -36,6 +36,8 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     class?: ClassValue;
     item: Snippet<[{ item: T; selected: boolean }]>;
     initialSelectedKey?: string;
+    /** Preserve keyboard and pointer selection while the same query receives fresh results. */
+    selectionQuery?: string;
   };
 
   let {
@@ -46,7 +48,8 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     testid,
     class: className,
     item,
-    initialSelectedKey
+    initialSelectedKey,
+    selectionQuery
   }: Props = $props();
 
   /** Viewport rect of the composer surface that the menu opens above. */
@@ -77,10 +80,14 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     };
   }
 
-  let selectedIndex = $derived.by(() => {
+  let selectedKey = $derived.by(() => {
+    void (selectionQuery ?? items);
+    return initialSelectedKey;
+  });
+  const selectedIndex = $derived.by(() => {
     return Math.max(
       0,
-      items.findIndex((entry) => getKey(entry) === initialSelectedKey)
+      items.findIndex((entry) => getKey(entry) === selectedKey)
     );
   });
 
@@ -91,11 +98,11 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        selectedIndex = (selectedIndex + 1) % items.length;
+        selectedKey = getKey(items[(selectedIndex + 1) % items.length]);
         return true;
       case 'ArrowUp':
         event.preventDefault();
-        selectedIndex = (selectedIndex - 1 + items.length) % items.length;
+        selectedKey = getKey(items[(selectedIndex - 1 + items.length) % items.length]);
         return true;
       case 'Escape':
         event.preventDefault();
@@ -135,7 +142,7 @@ never takes focus: the editor keeps focus and forwards keys to `handleKeyDown`.
               <button
                 type="button"
                 class={['menu-item', index === selectedIndex && 'menu-item-active']}
-                onpointermove={() => (selectedIndex = index)}
+                onpointermove={() => (selectedKey = getKey(entry))}
                 onpointerdown={(event) => event.preventDefault()}
                 onclick={() => onSelect(entry, 'click')}
               >

@@ -579,10 +579,13 @@ describe('MessageComposer', () => {
       await expect.element(page.getByText(':PartyKitty:', { exact: true }).first()).toBeVisible();
       await userEvent.keyboard('{Tab}');
       await expect.element(editor).toHaveTextContent(':PartyKitty:');
+      await userEvent.keyboard('hello!{ArrowLeft}{Shift>}{ArrowRight}{/Shift}');
       await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
       await page.getByRole('textbox', { name: 'Search emojis...' }).fill('PARTYKITTY');
       await page.getByTitle('PartyKitty', { exact: true }).click();
-      await expect.element(editor).toHaveTextContent(':PartyKitty: :PartyKitty:');
+      await settleEditorFocus();
+      await userEvent.keyboard('world');
+      await expect.element(editor).toHaveTextContent(':PartyKitty: hello :PartyKitty: world');
       expect(createMessageConnectMock).not.toHaveBeenCalled();
     });
 
