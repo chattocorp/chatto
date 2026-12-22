@@ -13,13 +13,14 @@ only when they materially simplify the change.
 
 ## Scope
 
+- For `apps/frontend/`, include `chatto-frontend-review` in this pass.
 - Compare defaults, limits, retries, timeouts and retention with the base.
   Check whether differences cause unintended behavior.
 - Review every changed Chatto `.proto` source with the
   [schema design review](../../../proto/AGENTS.md#schema-design-review).
   Flag duplicated value groups, invalid states and unnecessary legacy
   fields even when Buf passes. Explain the affected reader or writer.
-- For public contracts use `chatto-api-compatibility`. Apply the
+- For public API or protocol changes use `chatto-api-compatibility`. Apply the
   [protobuf rules](../../../proto/AGENTS.md#compatibility) to removals.
   Check [field shapes](../../../proto/AGENTS.md#presence-and-api-shape)
   before adding parallel fields. Reuse existing client operations when possible.
@@ -27,8 +28,7 @@ only when they materially simplify the change.
 - Preserve multi-server support. Register new optional server features in
   `ServerDiscoveryService.ListFeatures` with translated names and descriptions.
   Apply the
-  [connection policy](../../../AGENTS.md#compatibility) to version changes.
-  Discuss connection floor increases with the user.
+  [connection policy](../chatto-api-compatibility/SKILL.md#server-version-thresholds) to version changes.
 
 ## Replica Lag And Mixed-Version Rollouts
 

@@ -23,7 +23,9 @@ internal events, stored records and transient messages as well as public APIs.
    validate invariants that the schema cannot express.
 4. **Check evolution.** Compare field numbers, types, names, presence and
    enum values with the target branch and supported stored schemas. Apply
-   the [compatibility rules](#compatibility). Remove superseded fields and
+   the [compatibility rules](#compatibility) for wire, generated-source and
+   storage compatibility. Keep public, private and stored payloads separate.
+   Remove superseded fields and
    fallback code from the same unmerged change. Handle local development
    data separately and flag any risk before a reset or migration.
 5. **Verify the contract.** Read the final message definitions together
@@ -35,7 +37,9 @@ internal events, stored records and transient messages as well as public APIs.
 ## Public API Protos
 
 Follow the local package instructions and `chatto-api-rules` for public APIs.
-Use `chatto-api-compatibility` when reviewing API changes.
+Use `chatto-api-compatibility` when reviewing API changes. Check canonical
+resources, RPC semantics, update masks and consistent access and absence
+rules across clients. Check public comments, generated bindings and references.
 
 - `chatto.realtime.v1.RealtimeEvent.event` is the public realtime catalogue.
   Every member uses a dedicated payload from
@@ -76,8 +80,9 @@ Use `chatto-api-compatibility` when reviewing API changes.
   are experimental while Chatto is pre-1.0. Prefer compatibility. A breaking
   change requires explicit user approval, a design benefit, a compatibility
   plan, generated-client and documentation updates, release-note guidance, and
-  the `api-breaking-change` PR label. Apply the current release policy in
-  root `AGENTS.md` when deciding which client versions must remain supported.
+  the `api-breaking-change` PR label. Apply [ADR-045](../docs/adr/ADR-045-public-api-stability-tiers.md)
+  to client compatibility. For server version changes, follow the
+  [threshold policy](../.agents/skills/chatto-api-compatibility/SKILL.md#server-version-thresholds).
 - Except for projection snapshots described below, do not renumber fields that
   can be persisted or consumed by clients.
 - Except for projection snapshots, do not change a field type at an existing
@@ -141,6 +146,7 @@ Use `chatto-api-compatibility` when reviewing API changes.
 ## Code Generation
 
 - Run `mise codegen-proto` for public and internal `.proto` changes.
+  Follow the [tooling rules](../CONTRIBUTING.md#tooling-rules) for exclusive access.
 - Commit all generated Go/TypeScript bindings and docs-website ConnectRPC
   reference outputs.
 - `mise codegen-proto` does not remove stale generated Go files. When a symbol

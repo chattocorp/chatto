@@ -22,6 +22,20 @@ machine-specific settings, and private prompts out of tracked files; use local
 settings such as `.conductor/settings.local.toml` or your tool's user-level
 configuration for those.
 
+## Tooling Rules
+
+- Keep `-trimpath` in Go flags. Do not set user-wide Go flags or use
+  `t.Parallel()`. Let Go run packages with its default concurrency.
+- Each pnpm package needs a `check` script covering source, tests and examples.
+  Use `mise check-workspace` or `mise x -- pnpm turbo run check --filter=...<package>`
+  for a package and its dependents. A trailing `...` selects dependencies
+  instead. Use `pnpm -w turbo` in package scripts.
+  Workspace API types, Translatto and Chatto client exports need a compiling loader.
+- Run `mise codegen-proto` separately from builds, `mise test-cli` and other
+  readers of `packages/api-types`. It replaces the generated files.
+- Start Chatto with `mise dev` or `mise dev-full` for email, LiveKit, Authling
+  or the Runling bot. Stop the stack before handoff.
+
 ## Server Compatibility Threshold Changes
 
 CI requires PR labels for any value change to the client's server compatibility
@@ -607,6 +621,7 @@ This changes files but does not commit or publish them. See
 Write each Sweet note as a changelog entry for the affected reader: a member,
 administrator, operator, or integration author.
 
+- Keep each paragraph and list item on one line.
 - Describe what the reader will notice after the upgrade. Use “Reply now opens
   the existing thread” rather than an implementation instruction such as
   “Route replies into threads”.

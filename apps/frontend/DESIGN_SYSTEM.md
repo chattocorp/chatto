@@ -27,6 +27,37 @@ This order is a decision aid, not a ban on native elements. Specialized chat,
 media, menu, and toolbar controls often need native buttons combined with a
 semantic utility because their behavior is not a committed form action.
 
+## Styling and accessibility
+
+- Use Tailwind 4 utilities and established components; avoid one-off CSS.
+- Keep `src/app.css` scoped to Tailwind's `source('./')` detection root. Production
+  CSS must not scan frontend E2E tests, scripts, or build configuration outside
+  `src`; co-located unit tests and stories remain inside the application boundary.
+- Use Iconify's dynamic utilities, for example `icon-[uil--check]`. Keep its Tailwind
+  plugin in dynamic mode; configuring `prefixes` eagerly expands complete icon
+  collections and materially increases production-build memory.
+- Follow [Inset Frame](#inset-frame) and
+  [Preview surfaces](#preview-surfaces) for menus and media.
+  Keep the matching Storybook comparisons current.
+- Use base text for content and smaller text for metadata. Use existing
+  color tokens. Tailwind silently drops unknown utilities such as `bg-elevated`.
+  Avoid decorative edge stripes. Give controls a pointer cursor.
+- Hide decorative Iconify spans with `aria-hidden="true"`. An icon that alone
+  carries meaning needs `role="img"` and an `aria-label`; a `title` alone is not
+  an accessible name.
+- Give toggle buttons a stable accessible name and express their state with
+  `aria-pressed`, rather than switching the label between two actions.
+- Every `svelte-ignore a11y_*` comment needs a separate comment directly above
+  it that states why the element stays accessible.
+- Render loading, empty, and error states inside the panel or list area that
+  they replace, with `LoadingDots`, `EmptyState`, and `Hint`. Do not leave a
+  blank area while the first page loads. Use `LoadingFog` only for pending
+  images, video, and other media.
+- Do not use `{@html}` directly in feature components. Render trusted markdown
+  HTML through `$lib/ui/MarkdownHtml.svelte`, which is the reviewed exception.
+- Use `<SkeletonImg>` instead of `<img class="skeleton">`.
+- Use `link` for inline links, not a hand-built `text-action` treatment.
+
 ## Selectable Record Collections
 
 Selectable or directly actionable records use the same inset-box treatment as

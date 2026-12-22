@@ -10,12 +10,10 @@ Read [frontend instructions](../../../apps/frontend/AGENTS.md) and trace
 changed behavior through its callers. Apply these rules before declaring the
 review complete. Passing tests or the Svelte analyser do not replace this review.
 
-Focus on frontend implementation quality: Svelte patterns, component boundaries,
-design-system consistency, shared UI reuse, and simplicity. Check behavior where
-these choices affect it. Leave broader application, API, and persistence
-correctness to the general code review
-([chatto-code-review](../chatto-code-review/SKILL.md)). A change being in a Svelte file does not
-make every correctness concern part of this review.
+Review Svelte patterns, component boundaries, design consistency, reuse
+and simplicity. Check behavior affected by these choices. Leave broader
+application, API and persistence checks to the
+[general review](../chatto-code-review/SKILL.md).
 
 ## Rules
 

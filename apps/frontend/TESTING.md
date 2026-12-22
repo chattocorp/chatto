@@ -157,3 +157,18 @@ mise test-e2e
   and call scans free of blanket axe exclusions. Add a scan when you add a page
   or overlay. Overlay scans include only the overlay, because an open overlay
   can cover page controls that another scan covers.
+
+## Local browser setup
+
+- `mise dev` creates development bootstrap users. Sign in as `alice` (server
+  owner) or `bob` with the password `foobar123`. `cli/chatto.toml` defines
+  these users. Use `mise dev-full` for features that need email, LiveKit,
+  Authling, or replies from TestBot.
+
+## Selecting tests
+
+- Unit and component specs live next to source. Route specs should not start
+  with `+`; use descriptive names such as `members.page.svelte.spec.ts`.
+- Pure functions/classes can use Node Vitest. Mounted Svelte components,
+  DOM/CSS/localStorage/drag behavior, context, and `$effect` runtime behavior
+  need browser/component tests.

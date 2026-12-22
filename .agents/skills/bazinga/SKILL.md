@@ -1,29 +1,42 @@
 ---
-name: "bazinga"
-description: Use for requested end-to-end feature delivery, from planning through review, PR and CI.
+name: 'bazinga'
+description: Select the requested phases for investigation, planning, implementation, review, PR and CI.
 ---
 
 # Feature delivery
 
-Use the requested phases. Keep optional notes in `.context/`.
+Use only the requested phases. Stop at the requested outcome.
+
+| Request                   | Scope                                                                      |
+| ------------------------- | -------------------------------------------------------------------------- |
+| Question or investigation | Check evidence and answer. Reproduce reported bugs where possible.         |
+| Plan or proposal          | Investigate and recommend a design. Stop before edits.                     |
+| Review                    | Inspect and report without edits.                                          |
+| Fix or feature            | Implement, verify and review. For a small correction, keep checks focused. |
+| Fix CI on a PR            | Follow [Watch CI](#watch-ci) through push and verification.                |
+| PR or end-to-end delivery | Continue through PR, CI and final report.                                  |
+
+Apply all required checks for the affected paths, even for small changes.
+In Geordi, follow the team workflow for handoffs and independent review.
 
 ## Plan
 
-- Work in a dedicated worktree. Check the target branch and follow the
+- For changes, work in a dedicated worktree. Check the target branch and follow the
   workspace branch rules.
-- Read relevant instructions, tests and decisions. Choose reversible details
-  yourself. Ask when a material product choice, irreversible action or required
-  approval is unresolved. Give a brief plan when that helps the decision.
+- Reproduce reported UI bugs before editing. For a new interface or major
+  UI change, show visual options and ask the person to choose.
+- Follow the [working rules](../../../AGENTS.md#working-rules) for decisions
+  and approvals. Give a brief plan when it helps the decision.
 - For complex changes with a concrete risk of data loss, unauthorized access
   or failed recovery, map the important failure sequences to tests.
-  Apply the [Chatto reporting threshold](../../../AGENTS.md#chatto-replica-lag-and-mixed-version-rollouts)
-  to replica lag and mixed-version rollouts.
 
 ## Implement and review
 
 - Implement the requested change. Update affected tests and documentation.
   Verify at the layer that can catch the regression. Check visual changes in
-  a browser and changed concurrency with an appropriate race or concurrency test.
+  a browser. Repeat the reproduction steps after a fix. Check changed
+  concurrency with an appropriate race or concurrency test. Verify documentation
+  against the code and tests.
   For `apps/frontend/`, follow its [testing rules](../../../apps/frontend/AGENTS.md#testing)
   on focused checks and the single full suite run.
 - Simplify the changed code during review. Group related changes in logical
@@ -38,14 +51,14 @@ Use the requested phases. Keep optional notes in `.context/`.
 
 ## Pull request
 
-Push the reviewed branch and open a ready-for-review PR. Link the issue if
-provided. Check the stored title, description and target against the diff.
+Follow [delivery rules](../../../AGENTS.md#delivery). Push the reviewed branch
+and open the PR. Check the stored title, description and target against the diff.
 
 ## Watch CI
 
 Wait for checks on the current PR head. Missing checks do not mean success.
 Poll compact status summaries and inspect failed job logs. Avoid duplicate
-runs. Fix failures, verify the affected paths and push. Repeat until checks
+runs. Fix failures, verify and review the affected paths, then push. Repeat until checks
 pass or a specific blocker prevents progress.
 
 ## Final report

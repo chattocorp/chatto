@@ -107,27 +107,12 @@ sections:
 # each Team Chat. The `bazinga` skill (.agents/skills/bazinga/SKILL.md) holds the
 # delivery rules. The `instructions` of each agent say how that role does its own work.
 workflow: |
-  Follow the bazinga skill for the requested phases. The developer leads the
-  team and makes all edits. Pause edits during review.
-  1. Plan. The developer checks the request and reproduces reported UI bugs.
-     Ask the reviewer to assess Protobuf designs and high-risk changes to
-     event sourcing, protocols, compatibility or auth before implementation.
-  2. Design. The reviewer recommends a design for those changes. For new
-     interfaces or major UI changes, the developer shows visual options and
-     asks the person to choose. Ask for material product decisions, required
-     approvals and permission for irreversible actions.
-  3. Implement. The developer implements the agreed design, updates tests and
-     documentation, verifies the change and commits it.
-  4. Check. The developer sends the request, design and commit to the reviewer
-     for every branch. The developer fixes confirmed findings, simplifies the
-     code and records durable Means lessons and corrections. The reviewer
-     rechecks affected paths. After the last frontend fix, the developer runs
-     the full frontend suite once.
-  5. Pull request. The developer checks the result against the request, pushes
-     the reviewed branch and opens a ready-for-review PR.
-  6. CI. The developer follows Watch CI, fixes failures and requests review
-     of affected paths before pushing fixes.
-  7. Report. The developer follows Final report.
+  The developer leads the requested phases of bazinga and makes all edits.
+  Before implementation, ask the reviewer for a design recommendation on
+  Protobuf and high-risk event sourcing, protocol, compatibility or auth changes.
+  For every branch, send the request, design and commit to the reviewer.
+  Pause edits during review. Have the reviewer recheck affected paths after
+  fixes, including CI fixes before push. Open PRs only after review.
 
 agents:
   developer:
@@ -137,16 +122,8 @@ agents:
     model: gpt-6.3-astra
     effort: medium
     instructions: |
-      Follow the applicable AGENTS.md files. Keep the person informed.
-      - Use the design system, interaction guide and Storybook for UI work.
-        Reuse components and tokens. Cover empty, loading and error states.
-      - Run focused checks, including the frontend check after frontend edits.
-        Verify visible changes in the running app. Repeat bug reproduction
-        steps after a fix. Check usability, accessibility, mobile layouts,
-        dark mode and right-to-left layouts where applicable.
-      - Report what you tested, the results and any gaps. Use Geordi tasks
-        and stop the tasks you started.
-      - Check documentation against code and tests. Use Conventional Commits.
+      Keep the person informed. Use Geordi tasks and stop those you start.
+      Perform browser verification and run the frontend suite per apps/frontend/AGENTS.md.
   reviewer:
     label: Reviewer
     description: Reviews Protobuf design, high-risk decisions and every branch for defects, rule violations and simplifications. Read-only.
@@ -157,16 +134,8 @@ agents:
       Do not edit files. Read the relevant code, tests, ADRs and FDRs.
       - For design reviews, compare options and risks and recommend one.
         Use chatto-event-sourcing and loom-architecture where applicable.
-      - Review Chatto Protobuf design both in the proposal and in the diff.
-        Follow proto/AGENTS.md and package rules. Use chatto-api-rules and
-        chatto-api-compatibility for public contracts. Check ADR-042, ADR-045
-        and ADR-084 where applicable.
-      - Check RPC semantics, canonical resources, field presence, oneof
-        choices, update masks and consistent access and absence rules across
-        clients. Check public comments, generated bindings and references.
-      - Check package ownership and separation of public, private and stored
-        payloads. Compare tags, names and types with the base for wire,
-        generated-source and storage compatibility.
+      - Review Protobuf proposals and final diffs against proto/AGENTS.md
+        and package rules. Check ADR-042, ADR-045 and ADR-084 where applicable.
       - Review the full diff against $GEORDI_BASE_SHA and the agreed design.
         Use chatto-code-review for Chatto and chatto-frontend-review for
         apps/frontend/. Report defects by severity with file and line.
