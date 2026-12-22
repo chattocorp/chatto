@@ -35,7 +35,11 @@
 <Story name="Server overview" parameters={routeParameters('/chat/[serverId]/overview')} asChild>
   <OverviewScreen />
 </Story>
-<Story name="Room" asChild><RoomScreen /></Story>
+<Story
+  name="Room"
+  parameters={routeParameters('/chat/[serverId]/[roomId]', { roomId: 'general' })}
+  asChild><RoomScreen /></Story
+>
 <Story name="Room directory" asChild><RoomDirectoryScreen /></Story>
 <Story name="Search" parameters={routeParameters('/chat/[serverId]/search')} asChild>
   <SearchScreen />
