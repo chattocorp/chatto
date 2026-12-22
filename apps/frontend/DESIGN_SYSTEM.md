@@ -977,8 +977,14 @@ area and the visible keyboard focus outline. The colour changes with
 For adjacent filter controls, put `SegmentedControl` components directly inside
 `segmented-control-group`. The group stays content-sized while the controls fit
 on one line. When they wrap, each control fills its line and its option pills
-expand with it. Wrapping follows the labels' actual widths, including translated
+expand with it. Each pill is as wide as its label and gets an equal share of the
+free space. Wrapping follows the labels' actual widths, including translated
 labels. Do not add wrappers between the group and its controls.
+
+`SegmentedControl` does not truncate labels. When the options do not fit, the
+track scrolls sideways and keeps the selected option in view. Use short labels,
+so that people rarely need to scroll. The accessible name of the group gives the
+context, for example "All" in the notification type filter.
 
 Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
 their rounded corners, one-pixel border, and subtle inset shadow. Inputs and

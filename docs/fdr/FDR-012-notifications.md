@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-19
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -71,8 +71,9 @@ targets, unread counts, read state, or deletion semantics.
   (direct, role, @here, and @all). Filters combine, and pagination continues
   past pages without matches. Dismiss read still applies across all servers
   and types. Dismiss controls use the standard neutral icon treatment.
-  The filters start with All notifications and All types to distinguish their
-  purposes without visible group labels.
+  Both filters start with All, so that the labels fit on a phone. The other
+  options show the purpose of each filter, and each group has an accessible
+  name. When translated labels do not fit, the filter scrolls sideways.
   URL parameters `status` and `type` retain the filters through navigation,
   browser Back, and reload. Missing or unknown values select All.
   All notification rows use

@@ -13,8 +13,8 @@
       "confirmation": "Damit aktivierst du für 15 Minuten die zusätzlichen Berechtigungen, die dir auf diesem Server zugewiesen sind."
     },
     "notifications": {
-      "all_notifications": "Alle Benachrichtigungen",
-      "all_types": "Alle Typen",
+      "all_notifications": "Alle",
+      "all_types": "Alle",
       "filter_status": "Status",
       "filter_type": "Typ",
       "reactions": "Reaktionen",

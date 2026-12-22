@@ -13,8 +13,8 @@
       "confirmation": "See aktiveerib 15 minutiks sulle selles serveris määratud lisaõigused."
     },
     "notifications": {
-      "all_notifications": "Kõik teavitused",
-      "all_types": "Kõik tüübid",
+      "all_notifications": "Kõik",
+      "all_types": "Kõik",
       "filter_status": "Olek",
       "filter_type": "Tüüp",
       "reactions": "Reaktsioonid",

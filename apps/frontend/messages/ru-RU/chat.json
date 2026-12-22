@@ -13,8 +13,8 @@
       "confirmation": "На 15 минут это включит дополнительные разрешения, назначенные вам на этом сервере."
     },
     "notifications": {
-      "all_notifications": "Все уведомления",
-      "all_types": "Все типы",
+      "all_notifications": "Все",
+      "all_types": "Все",
       "filter_status": "Статус",
       "filter_type": "Тип",
       "reactions": "Реакции",

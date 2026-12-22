@@ -13,8 +13,8 @@
       "confirmation": "Hiermee schakel je gedurende 15 minuten de extra machtigingen in die je op deze server hebt gekregen."
     },
     "notifications": {
-      "all_notifications": "Alle meldingen",
-      "all_types": "Alle typen",
+      "all_notifications": "Alle",
+      "all_types": "Alle",
       "filter_status": "Status",
       "filter_type": "Type",
       "reactions": "Reacties",

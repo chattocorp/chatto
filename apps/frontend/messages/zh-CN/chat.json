@@ -13,8 +13,8 @@
       "confirmation": "这会在 15 分钟内启用你在此服务器上获得的额外权限。"
     },
     "notifications": {
-      "all_notifications": "所有通知",
-      "all_types": "所有类型",
+      "all_notifications": "全部",
+      "all_types": "全部",
       "filter_status": "状态",
       "filter_type": "类型",
       "reactions": "表情回应",

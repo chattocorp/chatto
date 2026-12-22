@@ -270,11 +270,11 @@
   @apply flex w-fit max-w-full flex-wrap items-center gap-x-6 gap-y-3;
 
   & > [role='radiogroup'] {
-    @apply grid w-max flex-auto auto-cols-fr grid-flow-col;
+    @apply grid w-max flex-auto auto-cols-auto grid-flow-col;
   }
 
   & > [role='radiogroup'] > label > span {
-    @apply w-full;
+    @apply w-full max-sm:px-2;
   }
 }
 

@@ -6,6 +6,9 @@ sort modes that belong together, such as “All / Unread” or
 “Most relevant / Newest”. Native radio inputs provide keyboard navigation and
 selection semantics; the surrounding pill presents the options as one control.
 
+Labels are never truncated. When the options do not fit, the track scrolls
+sideways and keeps the selected option in view.
+
 Use `Checkbox` instead when choices can be toggled independently.
 Place adjacent filters directly in `segmented-control-group` to fill each row
 when the controls wrap.
@@ -49,12 +52,20 @@ when the controls wrap.
 
           const controlBounds = node.getBoundingClientRect();
           const labelBounds = selectedLabel.getBoundingClientRect();
+          const scrollLeft = node.scrollLeft;
           node.style.setProperty(
             '--segmented-indicator-x',
-            `${labelBounds.left - controlBounds.left - node.clientLeft}px`
+            `${labelBounds.left - controlBounds.left - node.clientLeft + scrollLeft}px`
           );
           node.style.setProperty('--segmented-indicator-width', `${labelBounds.width}px`);
           node.dataset.indicatorReady = 'true';
+
+          // Scroll only the track. `scrollIntoView` can also move the page.
+          const inset = parseFloat(getComputedStyle(node).paddingLeft) + node.clientLeft;
+          const before = controlBounds.left + inset - labelBounds.left;
+          const after = labelBounds.right - (controlBounds.right - inset);
+          if (before > 0) node.scrollLeft = scrollLeft - before;
+          else if (after > 0) node.scrollLeft = scrollLeft + after;
         });
       }
 
@@ -78,7 +89,7 @@ when the controls wrap.
   aria-label={label}
   aria-disabled={disabled || undefined}
   class={[
-    'group/segmented relative inline-flex h-10 w-fit max-w-full min-w-0 items-center gap-1 segmented-track p-1',
+    'group/segmented relative inline-flex h-10 w-fit max-w-full min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto overscroll-x-contain segmented-track p-1 [&::-webkit-scrollbar]:hidden',
     className
   ]}
   {@attach selectedIndicator(value)}
@@ -89,7 +100,7 @@ when the controls wrap.
   ></span>
 
   {#each options as option (option.value)}
-    <label class="relative flex h-full min-w-0 cursor-pointer rounded-lg">
+    <label class="relative flex h-full shrink-0 cursor-pointer rounded-lg">
       <input
         class="peer absolute inset-0 z-20 m-0 h-full w-full cursor-pointer appearance-none rounded-full opacity-0 disabled:cursor-not-allowed"
         type="radio"
@@ -104,7 +115,7 @@ when the controls wrap.
           'relative z-10 inline-flex h-full min-w-10 items-center justify-center rounded-lg px-3 text-sm font-medium text-muted transition-[background-color,color] feedback-quick peer-checked:bg-[var(--segmented-fill)] peer-checked:text-text-top group-data-[indicator-ready=true]/segmented:peer-checked:bg-transparent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action peer-disabled:cursor-not-allowed peer-disabled:opacity-60 peer-[:not(:checked):hover]:bg-surface-emphasized/50 peer-[:not(:checked):hover]:text-text'
         ]}
       >
-        <span class="min-w-0 truncate" title={option.label}>{option.label}</span>
+        <span class="whitespace-nowrap">{option.label}</span>
       </span>
     </label>
   {/each}
