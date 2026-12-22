@@ -72,11 +72,10 @@
 />
 
 {#if detail.canManageGroup}
-  {#key `${detail.group.id}:${detail.formRevision}`}
+  {#key detail.group.id}
     <RoomGroupGeneralSettingsPanel
       bind:this={generalSection}
       group={detail.group}
-      saving={detail.saving}
       onSave={detail.saveGeneralSettings}
     />
   {/key}

@@ -7,7 +7,7 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { ChoiceRow, Hint, Panel } from '$lib/ui';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { threadingModeLabel } from '$lib/roomThreadingMode';
@@ -23,7 +23,7 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
   } = $props();
 
   const mode = new DraftField(() => room.threadingMode);
-  let form = $state<RoomSettingsForm>();
+  let form = $state<SettingsForm>();
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
@@ -59,7 +59,7 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
   subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.threading_subtitle')}
   icon="iconify icon-[uil--comments-alt]"
 >
-  <RoomSettingsForm
+  <SettingsForm
     bind:this={form}
     changed={mode.changed}
     onSave={() => onSave({ threadingMode: mode.value })}
@@ -92,5 +92,5 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
         )}</Hint
       >
     {/snippet}
-  </RoomSettingsForm>
+  </SettingsForm>
 </Panel>

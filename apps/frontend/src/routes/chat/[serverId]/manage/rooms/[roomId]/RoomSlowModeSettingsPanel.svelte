@@ -8,7 +8,7 @@ Slow Mode of a room. The interval stays local until the form submits.
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Select } from '$lib/ui/form';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import { formatSlowModeInterval, SLOW_MODE_PRESETS } from '$lib/slowMode';
@@ -25,7 +25,7 @@ Slow Mode of a room. The interval stays local until the form submits.
 
   const interval = new DraftField(() => String(room.slowModeSeconds));
   const threadInterval = new DraftField(() => String(room.threadSlowModeSeconds ?? 0));
-  let form = $state<RoomSettingsForm>();
+  let form = $state<SettingsForm>();
   const changed = $derived(
     interval.changed || (room.threadSlowModeSeconds !== undefined && threadInterval.changed)
   );
@@ -86,7 +86,7 @@ Slow Mode of a room. The interval stays local until the form submits.
   )}
   icon="iconify icon-[uil--stopwatch]"
 >
-  <RoomSettingsForm bind:this={form} {changed} onSave={save} onDiscard={discard}>
+  <SettingsForm bind:this={form} {changed} onSave={save} onDiscard={discard}>
     {#snippet children(saving: boolean)}
       <Select
         id="room-settings-slow-mode"
@@ -110,5 +110,5 @@ Slow Mode of a room. The interval stays local until the form submits.
         <Hint>{m('admin.rooms_admin.settings.slow_mode_help')}</Hint>
       {/if}
     {/snippet}
-  </RoomSettingsForm>
+  </SettingsForm>
 </Panel>

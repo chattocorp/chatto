@@ -49,7 +49,6 @@
   const session = createSessionGuard(serverScope);
   /** Increases when the group snapshot changes, so an older save does not overwrite it. */
   let snapshotGeneration = 0;
-  let formRevision = $state(0);
 
   type GroupMutationScope = SessionSnapshot & {
     groupId: string;
@@ -110,7 +109,6 @@
               }
             : current
         );
-        formRevision += 1;
       }
       invalidateAdminRoomLayoutQueries(variables, undefined, variables.groupId);
       toast.success(m('admin.rooms_admin.group_renamed'));
@@ -125,17 +123,26 @@
     }
   }));
 
-  function saveGeneralSettings(input: ReturnType<typeof buildRoomGroupSettingsUpdate>): void {
-    if (!canManageGroup || updateGroupMutation.isPending) return;
+  async function saveGeneralSettings(
+    input: ReturnType<typeof buildRoomGroupSettingsUpdate>
+  ): Promise<boolean> {
+    if (!canManageGroup || updateGroupMutation.isPending) return false;
     const snapshot = session.snapshot();
-    updateGroupMutation.mutate({
+    const variables: GroupMutationScope = {
       ...snapshot,
       groupId,
       queryKey: adminQueryKeys.roomGroup(snapshot, groupId),
       api: snapshot.connection.getAPI(createAdminRoomLayoutAPI),
       snapshotGeneration,
       input
-    });
+    };
+    try {
+      await updateGroupMutation.mutateAsync(variables);
+    } catch {
+      // The mutation reports the failure.
+      return false;
+    }
+    return isCurrentGroup(variables);
   }
 
   useProjectionEvent((event) => {
@@ -194,9 +201,6 @@
     },
     get saving() {
       return saving;
-    },
-    get formRevision() {
-      return formRevision;
     },
     saveGeneralSettings
   });

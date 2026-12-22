@@ -8,7 +8,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import type { RoomSettingsPatch } from './roomSettings';
 
@@ -27,7 +27,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   // Drop the draft on permission loss and keep showing the saved value.
   let draft = $derived(editable ? original : undefined);
   const universal = $derived(draft ?? original);
-  let form = $state<RoomSettingsForm>();
+  let form = $state<SettingsForm>();
   const changed = $derived(editable && universal !== original);
 
   /** Lets the page guard navigation without copying the section's draft state. */
@@ -56,7 +56,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
         : m('room.create.private_description')}</Hint
     >
   {:else}
-    <RoomSettingsForm
+    <SettingsForm
       bind:this={form}
       {changed}
       disabled={!editable}
@@ -75,6 +75,6 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
         />
         <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
       {/snippet}
-    </RoomSettingsForm>
+    </SettingsForm>
   {/if}
 </Panel>

@@ -912,6 +912,25 @@ describe('room-group management query lifecycle', () => {
     );
   });
 
+  it('discards a draft, including one that cannot be saved', async () => {
+    const { container } = render(RoomGroupPage);
+    await settle();
+    const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
+    const original = input.value;
+    input.value = ' ';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    expect(
+      (container.querySelector('form button[type="submit"]') as HTMLButtonElement).disabled
+    ).toBe(true);
+    [...container.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Discard changes')!
+      .click();
+    await settle();
+    expect(input.value).toBe(original);
+    expect(mocks.updateRoomGroup).not.toHaveBeenCalled();
+  });
+
   it('acknowledges a save without overwriting a newer projected snapshot', async () => {
     const pendingSave = deferred<ReturnType<typeof managedGroup>['group']>();
     mocks.updateRoomGroup.mockReturnValueOnce(pendingSave.promise);
