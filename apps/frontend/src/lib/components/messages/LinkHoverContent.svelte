@@ -112,6 +112,6 @@
   <span class="iconify icon-[uil--globe] shrink-0" aria-hidden="true"></span>
   <div class="min-w-0 flex-1" dir="ltr">
     <span class="sr-only">{href}</span>
-    <div class="truncate" aria-hidden="true">{host}<span class="opacity-70">{path}</span></div>
+    <div class="truncate" aria-hidden="true"><span class="text-text">{host}</span>{path}</div>
   </div>
 </div>
