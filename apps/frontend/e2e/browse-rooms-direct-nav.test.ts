@@ -117,3 +117,94 @@ for (const [path, name, format, touch] of [
     });
   });
 }
+
+test('search, filter, focus and scroll return with Back and reset on a new visit', async ({
+  page,
+  serverURL
+}) => {
+  await createAndLoginTestUser(page);
+  await page.setViewportSize({ width: 390, height: 440 });
+  await withBootstrapAdminRequest(serverURL, async (admin) => {
+    const groupId = await getDefaultRoomGroupIdViaConnect(admin);
+    for (let i = 0; i < 10; i++)
+      await connectPost(admin, 'chatto.api.v1.RoomService/CreateRoom', {
+        name: 'Café-project-' + i,
+        groupId
+      });
+  });
+  await page.goto(routes.serverRooms);
+  const search = page.getByPlaceholder('Search rooms...');
+  const filter = page.getByRole('radio', { name: 'Not joined' });
+  await filter.click();
+  const query = 'project cafe';
+  await search.fill(query);
+  const results = page.getByRole('list', { name: 'Results' });
+  await expect(results.getByRole('link')).toHaveCount(10);
+  const row = results.getByRole('link', { name: 'Café-project-9' });
+  await row.focus();
+  await expect(row).toBeInViewport();
+  const top = () => row.evaluate((node) => node.closest('[role=region]')!.scrollTop);
+  const previous = await top();
+  expect(previous).toBeGreaterThan(0);
+  await row.press('Enter');
+  await expect(page.getByTestId('room-join-preview')).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.goBack();
+    await expect(search).toHaveValue(query);
+    await expect(filter).toBeChecked();
+    await expect(row).toBeFocused();
+    await expect.poll(top).toBe(previous);
+    if (!i) {
+      await page.goForward();
+      await expect(page.getByTestId('room-join-preview')).toBeVisible();
+    }
+  }
+  expect(page.url()).not.toContain('cafe');
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(query);
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
+});
+
+test('Join all confirms the visible count and excludes unlisted rooms', async ({
+  page,
+  serverURL
+}) => {
+  await createAndLoginTestUser(page);
+  await withBootstrapAdminRequest(serverURL, async (admin) => {
+    const { group } = await connectPost<{ group: { id: string } }>(
+      admin,
+      'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
+      { name: 'Operations' }
+    );
+    for (const name of ['emergency', 'pager', 'duty', 'incident', 'ops', 'monitor', 'report']) {
+      const { room } = await connectPost<{ room: { id: string } }>(
+        admin,
+        'chatto.api.v1.RoomService/CreateRoom',
+        { name, groupId: group.id }
+      );
+      if (name === 'emergency')
+        await connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetRolePermission', {
+          roleName: 'everyone',
+          permission: 'room.list',
+          decision: 'PERMISSION_DECISION_DENY',
+          scope: { kind: 'PERMISSION_SCOPE_KIND_ROOM', id: room.id }
+        });
+    }
+  });
+  await page.goto(routes.serverRooms);
+  const list = page.getByRole('list', { name: 'Operations' });
+  await expect(list.getByRole('button', { name: /^Join / })).toHaveCount(6);
+  const join = page.getByRole('button', { name: 'Join all 6 rooms in Operations' });
+  await join.click();
+  const dialog = page.getByRole('dialog', { name: 'Join 6 rooms?' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(join).toBeFocused();
+  await join.click();
+  await dialog.getByRole('button', { name: 'Join 6 rooms' }).click();
+  await expect(list.getByRole('button', { name: /^Joined:/ })).toHaveCount(6);
+  await expect(list.getByRole('link').first()).toBeFocused();
+  await page.reload();
+  await expect(list.getByRole('button', { name: /^Joined:/ })).toHaveCount(6);
+  await expect(page.getByText('emergency', { exact: true })).not.toBeAttached();
+});
