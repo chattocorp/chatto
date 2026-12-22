@@ -941,6 +941,12 @@ description = "Run TypeScript and ESLint checks on frontend"
 depends = ["setup-frontend"]
 run = ["pnpm run check:frontend", "pnpm run lint:frontend"]
 
+# `mise lint` runs every `lint-*` task, so this name must not match that pattern.
+[tasks.eslint-frontend-changed]
+description = "Run ESLint on frontend files changed since the base branch"
+depends = ["setup-frontend"]
+run = "pnpm run lint:frontend:changed"
+
 [tasks.lint-cli]
 description = "Vet the Chatto CLI module and check it for formatting, unused code, unreachable code, and outdated idioms"
 depends = ["setup-cli", "build-frontend"]

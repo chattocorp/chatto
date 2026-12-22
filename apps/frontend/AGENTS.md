@@ -189,7 +189,8 @@ Use `chatto-i18n-hygiene` for audits.
 
 - Review visible frontend changes with an available browser tool suited to
   the task, such as Playwright MCP or Chrome DevTools MCP. Also run the
-  relevant automated tests.
+  relevant automated tests. In a team, the roles in
+  [.geordi.yml](../../.geordi.yml) decide who does the browser review.
 - `mise dev` creates development bootstrap users. Sign in as `alice` (server
   owner) or `bob` with the password `foobar123`. `cli/chatto.toml` defines
   these users. Use `mise dev-full` for features that need email, LiveKit,
@@ -197,9 +198,17 @@ Use `chatto-i18n-hygiene` for audits.
 - Format changed frontend files with Prettier.
 - Run SvelteKit sync, checks, builds, tests and Playwright sequentially in
   one checkout. They share generated state. Lint can run separately.
-- Run `mise x -- pnpm run check:frontend` for types. Use
-  `mise test-frontend-focused -- <spec>` for focused tests and
-  `mise test-frontend` for the suite. Run `mise lint-frontend` for lint.
+- Run `mise x -- pnpm run check:frontend` for types and
+  `mise eslint-frontend-changed` for lint. CI lints all files. Run the slow
+  `mise lint-frontend` locally only after changes that can affect unchanged
+  files: the ESLint configuration, custom rules or shared types.
+  In a workspace that starts from a feature branch, `$GEORDI_BASE_SHA` is on
+  that branch, so the task does not lint that branch's earlier changes.
+- During implementation and fixes, run only the affected specs with
+  `mise test-frontend-focused -- <spec>`. Run the full suite with
+  `mise test-frontend` once, on the reviewed revision before the PR. In a
+  team, only the developer runs it. Later fixes need only focused tests,
+  because CI runs the full suite.
 - Unit and component specs live next to source. Route specs should not start
   with `+`; use descriptive names such as `members.page.svelte.spec.ts`.
 - Pure functions/classes can use Node Vitest. Mounted Svelte components,

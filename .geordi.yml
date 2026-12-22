@@ -127,6 +127,8 @@ workflow: |
      The coordinator sends confirmed documentation findings to the writer, and all
      other confirmed findings and simplifications to the developer. The checking
      agents recheck fixes and affected paths.
+     After the last fix of a frontend change, the coordinator asks the developer
+     for the one full frontend suite run.
      Before the PR, the coordinator collects reported Means corrections and lessons.
      The coordinator sends them to the writer or, if none, the developer to include
      in the same change.
@@ -155,6 +157,8 @@ agents:
       and report to the person in a few lines. You do not write or edit code yourself.
       - Give each agent a complete brief with the commit to build on or check.
         Make sure that commit is available in the agent's worktree.
+      - If you assign a tester, say in the developer's brief that the tester does the
+        browser acceptance. Do not ask the developer to go through the acceptance list.
       - Check the result against the request and applicable instructions.
       - You own the branch and the pull request: push, open the PR, and watch CI.
   developer:
@@ -168,9 +172,12 @@ agents:
       describes, and nothing more.
       - Follow AGENTS.md and the nested AGENTS.md files of the paths you change.
       - Run verification that can find regressions in the changed area, including the
-        frontend check after frontend edits. Report exactly what you ran and the result.
-      - If the coordinator assigns a tester, leave browser checks to the tester.
-        If the coordinator assigns a writer, leave substantial documentation work to the writer.
+        frontend check after frontend edits. If a coordinator leads the work, wait for
+        its request before the one full frontend suite run. Report exactly what you ran
+        and the result.
+      - If the coordinator assigns a tester, limit browser work to a short smoke check
+        of the changed flow. Do not go through the acceptance list.
+      - If the coordinator assigns a writer, leave substantial documentation work to the writer.
       - Apply the simplifications that the coordinator sends.
       - Do not run the review phases of the bazinga workflow; the reviewer preset does that.
       - Commit with Conventional Commits. Do not push or open pull requests.
