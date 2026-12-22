@@ -17,22 +17,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Release builds are signed with the Play upload key only in CI. Google
-    // Play signs the installed app with its own app signing key.
-    def uploadKeystore = System.getenv('ANDROID_UPLOAD_KEYSTORE')
-    signingConfigs {
-        if (uploadKeystore) {
-            upload {
-                storeFile file(uploadKeystore)
-                storePassword System.getenv('ANDROID_UPLOAD_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('ANDROID_UPLOAD_KEY_ALIAS')
-                keyPassword System.getenv('ANDROID_UPLOAD_KEY_PASSWORD')
-            }
-        }
-    }
+    // Release builds stay unsigned here. publish-play.sh signs them.
     buildTypes {
         release {
-            if (uploadKeystore) signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

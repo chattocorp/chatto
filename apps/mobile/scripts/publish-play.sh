@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Release Chatto Mobile for Android to the Google Play internal testing track.
-# Run only on an ephemeral CI runner, after mobile-android-sync:
 #
-#   publish-play.sh bundle   Sign an Android App Bundle with the upload key.
-#   publish-play.sh upload   Release that bundle with a service account key.
+#   publish-play.sh sign     Sign the built App Bundle with the upload key.
+#   publish-play.sh upload   Release the signed bundle. CI only: the job signs
+#                            in to Google with its GitHub OIDC token.
 #
-# Each mode gets only its own credentials, so Gradle and its plugins never see
-# the service account key.
+# Neither mode runs build code.
 set -euo pipefail
 umask 077
 
@@ -31,48 +30,54 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 sign_bundle() {
-  require ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD \
-    ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD ANDROID_VERSION_NAME ANDROID_VERSION_CODE
+  require ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS
   printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$work/upload.jks"
-  (
-    export ANDROID_UPLOAD_KEYSTORE="$work/upload.jks"
-    cd apps/mobile/android
-    ./gradlew --quiet bundleRelease \
-      "-PchattoVersionCode=$ANDROID_VERSION_CODE" "-PchattoVersionName=$ANDROID_VERSION_NAME"
-  )
+  # A PKCS12 keystore has one password for the store and its keys.
+  jarsigner -keystore "$work/upload.jks" -storepass:env ANDROID_UPLOAD_KEYSTORE_PASSWORD \
+    "$bundle" "$ANDROID_UPLOAD_KEY_ALIAS" > /dev/null
 }
 
-# Exchange a signed service account assertion for an access token.
-# See https://developers.google.com/identity/protocols/oauth2/service-account.
+# Send a request and print the response. Print an error response to stderr:
+# callers read or discard stdout.
+request() {
+  local response
+  if ! response="$(curl -sS --fail-with-body "$@")"; then
+    printf '%s\n' "$response" >&2
+    return 1
+  fi
+  printf '%s' "$response"
+}
+
+# Exchange the GitHub OIDC token of this job for a short-lived access token of
+# the service account. No Google key exists. See
+# https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines.
+# Tokens go through files and stdin, not process arguments.
 authorize() {
-  local token_uri now header claims signature
-  base64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-  printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$work/account.json"
-  jq -r .private_key "$work/account.json" > "$work/account.pem"
-  token_uri="$(jq -r .token_uri "$work/account.json")"
-  now="$(date +%s)"
-  header="$(printf '{"alg":"RS256","typ":"JWT"}' | base64url)"
-  claims="$(jq -cn --arg iss "$(jq -r .client_email "$work/account.json")" --arg aud "$token_uri" \
-    --argjson iat "$now" --argjson exp "$((now + 600))" \
-    '{iss: $iss, scope: "https://www.googleapis.com/auth/androidpublisher", aud: $aud, iat: $iat, exp: $exp}' |
-    base64url)"
-  signature="$(printf '%s.%s' "$header" "$claims" | openssl dgst -sha256 -sign "$work/account.pem" | base64url)"
-  # Pass the assertion and the token through stdin and a file, not process arguments.
-  printf '%s.%s.%s' "$header" "$claims" "$signature" |
-    curl -sS --fail-with-body "$token_uri" \
-      --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
-      --data-urlencode 'assertion@-' |
-    jq -r '"Authorization: Bearer " + .access_token' > "$work/auth"
+  local audience="//iam.googleapis.com/$PLAY_WORKLOAD_IDENTITY_PROVIDER"
+  printf 'Authorization: Bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" > "$work/github"
+  request -G -H "@$work/github" --data-urlencode "audience=https:$audience" \
+    "$ACTIONS_ID_TOKEN_REQUEST_URL" > "$work/oidc.json"
+  jq --arg audience "$audience" '{
+    grantType: "urn:ietf:params:oauth:grant-type:token-exchange",
+    audience: $audience,
+    scope: "https://www.googleapis.com/auth/cloud-platform",
+    requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
+    subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
+    subjectToken: .value
+  }' "$work/oidc.json" |
+    request -H 'Content-Type: application/json' --data @- 'https://sts.googleapis.com/v1/token' |
+    jq -er '"Authorization: Bearer " + .access_token' > "$work/federated"
+  request -H "@$work/federated" -H 'Content-Type: application/json' \
+    --data '{"scope": ["https://www.googleapis.com/auth/androidpublisher"], "lifetime": "900s"}' \
+    "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$PLAY_SERVICE_ACCOUNT:generateAccessToken" |
+    jq -er '"Authorization: Bearer " + .accessToken' > "$work/auth"
 }
 
-play() { curl -sS --fail-with-body -H "@$work/auth" "$@"; }
+play() { request -H "@$work/auth" "$@"; }
 
 upload_bundle() {
-  require PLAY_SERVICE_ACCOUNT_JSON ANDROID_VERSION_NAME ANDROID_VERSION_CODE
-  if [[ ! -f "$bundle" ]]; then
-    echo '::error::Sign the bundle first.'
-    exit 1
-  fi
+  require PLAY_WORKLOAD_IDENTITY_PROVIDER PLAY_SERVICE_ACCOUNT ANDROID_VERSION_NAME \
+    ANDROID_VERSION_CODE ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
   authorize
   local edit highest release
   # Google rejects a POST without a body length.
@@ -97,10 +102,10 @@ upload_bundle() {
 }
 
 case "${1:-}" in
-  bundle) sign_bundle ;;
+  sign) sign_bundle ;;
   upload) upload_bundle ;;
   *)
-    echo 'Usage: publish-play.sh bundle|upload' >&2
+    echo 'Usage: publish-play.sh sign|upload' >&2
     exit 2
     ;;
 esac

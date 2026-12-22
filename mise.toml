@@ -389,10 +389,11 @@ env = { ANDROID_HOME = "{{ env.ANDROID_HOME | default(value=env.HOME ~ '/Library
 run = "pnpm build:android"
 
 [tasks.mobile-android-bundle]
-description = "CI only: sign the synced Android app bundle with the Play upload key"
+description = "Build the synced Android app as an unsigned release bundle for Google Play"
+dir = "apps/mobile/android"
 tools = { java = "temurin-21.0.13.1+2.0.LTS" }
 env = { ANDROID_HOME = "{{ env.ANDROID_HOME | default(value=env.HOME ~ '/Library/Android/sdk') }}" }
-run = "bash apps/mobile/scripts/publish-play.sh bundle"
+run = './gradlew --quiet bundleRelease "-PchattoVersionCode=$ANDROID_VERSION_CODE" "-PchattoVersionName=$ANDROID_VERSION_NAME"'
 
 [tasks.test-runling-bot]
 description = "Test the Runling webhook bot example"

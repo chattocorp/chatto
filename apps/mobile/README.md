@@ -209,26 +209,16 @@ Before the first run:
 
 3. Upload the first bundle manually in Play Console to the internal testing
    track. Google Play does not accept the first bundle of a new app through the
-   API. Build it with the same upload key:
-
-   Run these commands from the repository root in Bash or zsh. The prompts
-   keep the passwords out of the shell history. The signing task uses the same
-   JDK and SDK settings as CI:
-
-   The parentheses run the commands in a subshell, so the key and passwords
-   are not kept in your shell after signing:
+   API. Build it and sign it with the upload key:
 
    ```sh
    mise mobile-android-sync
-   (
-     printf 'Keystore password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEYSTORE_PASSWORD; stty echo; echo
-     printf 'Key password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEY_PASSWORD; stty echo; echo
-     export ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD
-     export ANDROID_UPLOAD_KEYSTORE_BASE64="$(base64 < ~/chatto-play/upload.jks)"
-     export ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.0.0
-     RUNNER_TEMP="$(mktemp -d)" mise mobile-android-bundle
-   )
+   env ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.0.0 mise mobile-android-bundle
+   mise x java@temurin-21.0.13.1+2.0.LTS -- jarsigner -keystore ~/chatto-play/upload.jks \
+     apps/mobile/android/app/build/outputs/bundle/release/app-release.aab upload
    ```
+
+   `jarsigner` asks for the keystore password.
 
    Upload `apps/mobile/android/app/build/outputs/bundle/release/app-release.aab`
    to the internal testing track and roll out the release. Complete the app
@@ -237,33 +227,61 @@ Before the first run:
    testers. While the app is a draft, Google Play accepts only draft releases,
    and the workflow fails.
 
-4. In Google Cloud, enable the Google Play Android Developer API in a project.
-   Create a service account in that project and a JSON key for it. In Play
-   Console, open Users and permissions, invite the service account email, and
-   give it the "Release apps to testing tracks" permission for this app only.
+4. Let the workflow sign in to Google with its GitHub OIDC token. This is
+   Workload Identity Federation: no service account key exists that can leak or
+   expire. Run these commands in Bash, for example in Google Cloud Shell. Set
+   the project first:
+
+   ```bash
+   PROJECT_ID=your-project-id
+   REPOSITORY_ID=1205013299 # chattocorp/chatto
+   ACCOUNT="chatto-play-upload@$PROJECT_ID.iam.gserviceaccount.com"
+
+   gcloud config set project "$PROJECT_ID"
+   gcloud services enable androidpublisher.googleapis.com iam.googleapis.com \
+     iamcredentials.googleapis.com sts.googleapis.com
+   gcloud iam service-accounts create chatto-play-upload
+   gcloud iam workload-identity-pools create github --location=global
+   gcloud iam workload-identity-pools providers create-oidc chatto-play \
+     --location=global --workload-identity-pool=github \
+     --issuer-uri=https://token.actions.githubusercontent.com/ \
+     --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
+     --attribute-condition="assertion.repository_id == '$REPOSITORY_ID' && assertion.environment == 'mobile-play' && assertion.job_workflow_ref.startsWith('chattocorp/chatto/.github/workflows/mobile-play.yml@')"
+   PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+   POOL="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github"
+   gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" \
+     --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/$POOL/attribute.repository_id/$REPOSITORY_ID"
+   echo "PLAY_SERVICE_ACCOUNT=$ACCOUNT"
+   echo "PLAY_WORKLOAD_IDENTITY_PROVIDER=$POOL/providers/chatto-play"
+   ```
+
+   Google accepts tokens only from the publish job of this workflow in this
+   repository. In Play Console, open Users and permissions, invite the service
+   account email, and give it the "Release apps to testing tracks" permission
+   for this app only.
+
 5. Create the `mobile-play` GitHub environment. Limit its deployment branches
    and tags to `main`, `release-[0-9]*`, and `v*`. A run on an admitted ref uses
    the workflow of that ref, so only maintainers may create or change these
    refs: protect the branches, and add a tag ruleset that restricts creation,
    update, and deletion of `v*` tags. The same applies to the
    `mobile-testflight` environment. Add required reviewers if uploads need
-   approval. Store these environment secrets:
+   approval. Store these environment secrets and variables:
 
-| Secret                             | Value                                          |
-| ---------------------------------- | ---------------------------------------------- |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64`   | Base64-encoded upload keystore (`upload.jks`). |
-| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Password of the keystore.                      |
-| `ANDROID_UPLOAD_KEY_ALIAS`         | Alias of the upload key, such as `upload`.     |
-| `ANDROID_UPLOAD_KEY_PASSWORD`      | Password of the upload key.                    |
-| `PLAY_SERVICE_ACCOUNT_JSON`        | JSON key of the service account.               |
+| Name                               | Type     | Value                                             |
+| ---------------------------------- | -------- | ------------------------------------------------- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`   | Secret   | Base64-encoded upload keystore (`upload.jks`).    |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Secret   | Password of the keystore and its key.             |
+| `ANDROID_UPLOAD_KEY_ALIAS`         | Variable | Alias of the upload key, such as `upload`.        |
+| `PLAY_SERVICE_ACCOUNT`             | Variable | Service account email, printed in step 4.         |
+| `PLAY_WORKLOAD_IDENTITY_PROVIDER`  | Variable | Name of the identity provider, printed in step 4. |
 
 If the upload key is lost or exposed, ask Google Play support to reset it, then
 replace the secrets. The app signing key and the installed apps stay the same.
-The workflow signs the bundle and uploads it in separate steps. Only the
-signing step, which runs Gradle, gets the upload key. Only the upload step gets
-the service account key. Each step decodes its key into a temporary directory
-and removes it after use. The upload step calls the Google Play Developer API
-with `curl`; no third-party action receives the secrets.
+One job builds the unsigned bundle without credentials. A second job, in the
+`mobile-play` environment, signs and uploads it. That job runs no build tools
+or plugins, and calls the Google APIs with `curl`.
 
 The version name is the full version from `apps/frontend/package.json`,
 including a prerelease suffix. The version code is

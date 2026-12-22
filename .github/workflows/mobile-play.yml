@@ -15,10 +15,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # This job runs build tools and plugins, so it gets no credentials.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: mobile-play
+    outputs:
+      version-name: ${{ steps.version.outputs.name }}
+      version-code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -48,6 +51,7 @@ jobs:
           turbo-remote-cache: 'false'
 
       - name: Resolve version
+        id: version
         shell: bash
         run: |
           set -euo pipefail
@@ -70,6 +74,10 @@ jobs:
             echo "ANDROID_VERSION_CODE=${version_code}"
           } >> "$GITHUB_ENV"
           {
+            echo "name=${version}"
+            echo "code=${version_code}"
+          } >> "$GITHUB_OUTPUT"
+          {
             echo '### Play internal testing build'
             echo "- Commit: $(git rev-parse HEAD)"
             echo "- Version: ${version} (${version_code})"
@@ -78,17 +86,47 @@ jobs:
       - name: Build and sync bundled frontend
         run: mise mobile-android-sync
 
-      # Gradle gets the upload key only. The service account key goes to the
-      # upload step, which runs no build code.
+      - name: Build unsigned bundle
+        run: mise mobile-android-bundle
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-bundle
+          path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  # This job runs only the publish script. Google accepts its OIDC token only
+  # for this workflow file and the `mobile-play` environment.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: mobile-play
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-bundle
+          path: apps/mobile/android/app/build/outputs/bundle/release
+
       - name: Sign bundle
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: mise mobile-android-bundle
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ vars.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: bash apps/mobile/scripts/publish-play.sh sign
 
       - name: Upload to internal testing
         env:
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          ANDROID_VERSION_NAME: ${{ needs.build.outputs.version-name }}
+          ANDROID_VERSION_CODE: ${{ needs.build.outputs.version-code }}
         run: bash apps/mobile/scripts/publish-play.sh upload
