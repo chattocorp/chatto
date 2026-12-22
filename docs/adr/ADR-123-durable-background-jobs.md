@@ -267,8 +267,8 @@ acknowledge after JOBS accepts it. Its acknowledgement then proves acceptance.
 
 Keep the following execution contracts for the Chatto server:
 
-- **Notification materialization.** The message and policy, invitation, and
-  role-protection consumers acknowledge EVT after writing their derived state.
+- **Notification materialization.** The materializer consumer acknowledges EVT
+  after it writes its derived state (ADR-076).
   Reads that wait for materialization depend on that progress. A crash before
   acknowledgement replays the source against idempotent output. Once an alert
   signal exists, Web Push is a separate delivery with a deadline and a job.

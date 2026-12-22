@@ -9,13 +9,8 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
-	"github.com/chattocorp/chatto/pkg/events"
 	"google.golang.org/protobuf/proto"
 )
-
-// A separate ordered consumer lets upgraded replicas handle calls without
-// changing the filter or pending work of the existing notification consumers.
-const callNotificationConsumerName = "chatto-call-notifications-v1"
 
 func callNotificationSubjects() []string {
 	return []string{
@@ -43,24 +38,20 @@ func (s *notificationDecisionSnapshot) callAudienceMember(userID, roomID string,
 		s.roomPermissionAllowed(userID, roomID, s.groups.Groups.GroupForRoom(roomID), PermCallJoin)
 }
 
-func (m *NotificationMaterializer) processCallDelivery(ctx context.Context, delivery events.DurableDelivery) error {
-	var source evtv1.Event
-	if err := proto.Unmarshal(delivery.Data, &source); err != nil {
-		return events.TerminateDelivery("invalid call notification source", err)
-	}
+func (m *NotificationMaterializer) processCall(ctx context.Context, source *evtv1.Event) error {
 	if err := m.decisions.Projector().WaitForCurrent(ctx); err != nil {
 		return err
 	}
 	if err := m.core.callModel.callState.Projector().WaitForCurrent(ctx); err != nil {
 		return err
 	}
-	roomID := roomIDOfEvent(&source)
+	roomID := roomIDOfEvent(source)
 	if started := source.GetVoiceCallStarted(); started != nil {
 		call, ok := m.core.callModel.activeCall(roomID)
 		if !ok || call.CallID != started.GetCallId() || call.Source != evtv1.CallParticipantEventSource_CALL_PARTICIPANT_EVENT_SOURCE_USER {
 			return nil
 		}
-		return m.materializeCall(ctx, &source, roomID, call)
+		return m.materializeCall(ctx, source, roomID, call)
 	}
 	recipientID := ""
 	callID := source.GetVoiceCallEnded().GetCallId()
