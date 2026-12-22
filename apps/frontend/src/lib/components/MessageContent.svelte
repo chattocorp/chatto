@@ -159,13 +159,18 @@
     return root.innerHTML;
   }
 
-  // Only source and locale changes need asynchronous Markdown parsing. Room
+  // Only source, rendering mode and locale changes need asynchronous Markdown parsing. Room
   // snapshots can replace mention and role arrays on every new message; they
   // must not send unchanged artwork through the await block's loading branch.
   const sourceBody = $derived(body);
+  const sizeEmoji = $derived(messageEmojiSizes);
   const markdown = $derived.by(() => {
     getLocale();
-    return renderMd(sourceBody, { mentions: true, customEmojis: true, messageEmojiSizes });
+    return renderMd(sourceBody, {
+      mentions: true,
+      customEmojis: true,
+      messageEmojiSizes: sizeEmoji
+    });
   });
 
   /** Apply current message metadata without replacing unchanged Markdown DOM. */
