@@ -458,15 +458,6 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 	if err != nil {
 		return fmt.Errorf("publish room leave batch: %w", err)
 	}
-	leaveSequence := seqs[0]
-	// Record the committed cutoff before a rejoin can make an older delayed
-	// source look visible again. Creation itself remains owned exclusively by
-	// the causally ordered durable worker.
-	if m.notifications != nil {
-		if err := m.notifications.recordVisibilityBoundary(ctx, userID, roomID, leaveSequence); err != nil {
-			return fmt.Errorf("record notification visibility boundary: %w", err)
-		}
-	}
 	pos := events.SubjectPosition(filter, seqs[len(seqs)-1])
 
 	cleanupErr := m.calls.cleanupMembershipEndedCallKey(ctx, cleanup.endedKeyRef)

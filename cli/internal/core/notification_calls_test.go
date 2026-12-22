@@ -236,6 +236,7 @@ func TestCallNotificationAcrossReplicas(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("room group call preference did not reach push delivery")
 	}
+	require.Len(t, visibleTestNotificationOccurrences(t, callerReplica, recipient.Id), 1)
 	require.NoError(t, receiver.DenyUserRoomPermission(ctx, SystemActorID, room.Id, recipient.Id, PermCallJoin))
-	require.Empty(t, testNotificationOccurrences(t, callerReplica, recipient.Id))
+	require.Empty(t, visibleTestNotificationOccurrences(t, callerReplica, recipient.Id))
 }

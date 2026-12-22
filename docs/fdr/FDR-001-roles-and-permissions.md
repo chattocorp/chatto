@@ -159,10 +159,9 @@ the backend permission catalog. Update both catalogs together.
 - Role assignment and revocation events can record a reason: an auth provider's `group_roles` mapping, or `owners.emails`. An event without a reason is an admin change or an event from an older version. Chatto remembers which provider created each current assignment. Chatto revokes a provider-owned assignment automatically only for that provider ([FDR-050](FDR-050-provider-group-roles.md)); admins can revoke every assignment.
 - Roles have a `pingable` setting that controls whether `@role` pings notify assigned room members. Fresh servers seed `moderator` as pingable and leave `owner`, `admin`, and `everyone` unpingable.
 - User-initiated RBAC writes carry the authenticated user's ID as the event actor. Synthetic `system` actors are reserved for bootstrap, seeding, migrations, and other non-user maintenance.
-- Losing effective room visibility through membership, room-group layout, or
-  RBAC removes inaccessible notification occurrences. A durable visibility
-  boundary prevents activity queued before that loss from becoming visible if
-  access is quickly regained.
+- Losing access to a room through room-group layout or RBAC hides its
+  notifications. They show again if the user regains access before they expire.
+  Leaving the room removes them (FDR-012, decision 5).
 
 ## Design Decisions
 

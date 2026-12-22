@@ -13,7 +13,10 @@ import (
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
 
-const notificationReadBoundaryKeyPrefix = "notification_read_boundary."
+const (
+	notificationReadBoundaryKeyPrefix       = "notification_read_boundary."
+	maxNotificationReadBoundaryWriteRetries = 8
+)
 
 type notificationReadBoundary struct {
 	targetSequence uint64
@@ -53,7 +56,7 @@ func decodeNotificationReadBoundary(value []byte) (notificationReadBoundary, err
 func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context.Context, userID, roomID, threadRootEventID string, targetSequence uint64) (notificationReadBoundary, error) {
 	next := notificationReadBoundary{targetSequence: targetSequence}
 	key := notificationReadBoundaryKey(userID, roomID, threadRootEventID)
-	for range maxNotificationStateWriteRetries {
+	for range maxNotificationReadBoundaryWriteRetries {
 		current, err := m.kv.Get(ctx, key)
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
 			if revision, err := m.kv.Create(ctx, key, encodeNotificationReadBoundary(next), jetstream.KeyTTL(notificationTTL)); err == nil {
@@ -89,7 +92,7 @@ func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context
 			return notificationReadBoundary{}, fmt.Errorf("update notification read boundary: %w", err)
 		}
 	}
-	return notificationReadBoundary{}, fmt.Errorf("write notification read boundary after %d attempts", maxNotificationStateWriteRetries)
+	return notificationReadBoundary{}, fmt.Errorf("write notification read boundary after %d attempts", maxNotificationReadBoundaryWriteRetries)
 }
 
 func (m *NotificationOccurrenceModel) notificationReadBoundary(ctx context.Context, userID, roomID, threadRootEventID string) (notificationReadBoundary, bool, error) {
@@ -127,7 +130,7 @@ func (m *NotificationOccurrenceModel) purgeNotificationReadBoundaries(ctx contex
 		return fmt.Errorf("list notification read boundaries: %w", err)
 	}
 	for key := range lister.Keys() {
-		if err := m.core.notificationMaterializer.deleteRuntimeStateKey(ctx, key); err != nil {
+		if err := m.core.deleteRuntimeStateKey(ctx, key); err != nil {
 			return err
 		}
 	}

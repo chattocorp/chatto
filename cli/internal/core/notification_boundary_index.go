@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"strings"
 	"sync"
@@ -12,21 +11,12 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-const (
-	notificationVisibilityBoundaryFilterAll = notificationVisibilityKeyPrefix + ">"
-	notificationReadBoundaryFilterAll       = notificationReadBoundaryKeyPrefix + ">"
-)
+const notificationReadBoundaryFilterAll = notificationReadBoundaryKeyPrefix + ">"
 
 type notificationReadBoundaryScope struct {
 	userID            string
 	roomID            string
 	threadRootEventID string
-}
-
-type notificationVisibilityBoundaryEntry struct {
-	sequence uint64
-	revision uint64
-	deleted  bool
 }
 
 type notificationReadBoundaryEntry struct {
@@ -36,16 +26,14 @@ type notificationReadBoundaryEntry struct {
 }
 
 // notificationBoundaryIndex maintains the process-local mirror of notification
-// visibility boundaries and read boundaries in RUNTIME_STATE.
-// The KV bucket remains authoritative; one single-filter watcher per key
-// family, merged by watchKeyFilters, supplies the initial latest-value
-// snapshot and every later update from local or remote replicas.
+// read boundaries in RUNTIME_STATE. The KV bucket remains authoritative; one
+// watcher supplies the initial latest-value snapshot and every later update
+// from local or remote replicas.
 type notificationBoundaryIndex struct {
 	kv     jetstream.KeyValue
 	logger *log.Logger
 
 	mu         sync.RWMutex
-	visibility map[string]notificationVisibilityBoundaryEntry
 	read       map[string]notificationReadBoundaryEntry
 	changed    chan struct{}
 	ready      chan struct{}
@@ -61,7 +49,6 @@ func newNotificationBoundaryIndex(kv jetstream.KeyValue, logger *log.Logger) *no
 	return &notificationBoundaryIndex{
 		kv:             kv,
 		logger:         logger,
-		visibility:     make(map[string]notificationVisibilityBoundaryEntry),
 		read:           make(map[string]notificationReadBoundaryEntry),
 		changed:        make(chan struct{}),
 		ready:          make(chan struct{}),
@@ -80,7 +67,6 @@ func (i *notificationBoundaryIndex) run(ctx context.Context) error {
 	var pendingResync chan error
 	for {
 		watcher, err := watchKeyFilters(ctx, i.kv, []string{
-			notificationVisibilityBoundaryFilterAll,
 			notificationReadBoundaryFilterAll,
 		})
 		if err != nil {
@@ -141,7 +127,6 @@ func (i *notificationBoundaryIndex) run(ctx context.Context) error {
 func (i *notificationBoundaryIndex) resetSnapshot() {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	i.visibility = make(map[string]notificationVisibilityBoundaryEntry)
 	i.read = make(map[string]notificationReadBoundaryEntry)
 	i.synced = false
 	i.ready = make(chan struct{})
@@ -156,7 +141,6 @@ func (i *notificationBoundaryIndex) completeSync(fullRepair bool) {
 		close(i.ready)
 		if i.logger != nil {
 			i.logger.Debug("Notification boundary index sync complete",
-				"visibility_boundaries", len(i.visibility),
 				"read_boundaries", len(i.read),
 			)
 		}
@@ -170,48 +154,31 @@ func (i *notificationBoundaryIndex) completeSync(fullRepair bool) {
 
 func (i *notificationBoundaryIndex) apply(entry jetstream.KeyValueEntry) error {
 	key := entry.Key()
-	deleted := entry.Operation() == jetstream.KeyValueDelete || entry.Operation() == jetstream.KeyValuePurge
-	visibilityUserID, visibilityRoomID, isVisibility := parseNotificationVisibilityBoundaryKey(key)
-	readScope, isRead := parseNotificationReadBoundaryKey(key)
-	if !isVisibility && !isRead {
+	scope, ok := parseNotificationReadBoundaryKey(key)
+	if !ok {
 		return nil
 	}
 
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	wasSynced := i.synced
-	switch {
-	case isVisibility:
-		current := i.visibility[key]
-		if entry.Revision() <= current.revision {
-			return nil
+	if entry.Revision() <= i.read[key].revision {
+		return nil
+	}
+	next := notificationReadBoundaryEntry{
+		revision: entry.Revision(),
+		deleted:  entry.Operation() == jetstream.KeyValueDelete || entry.Operation() == jetstream.KeyValuePurge,
+	}
+	if !next.deleted {
+		boundary, err := decodeNotificationReadBoundary(entry.Value())
+		if err != nil {
+			return fmt.Errorf("decode %s: %w", key, err)
 		}
-		next := notificationVisibilityBoundaryEntry{revision: entry.Revision(), deleted: deleted}
-		if !deleted {
-			if len(entry.Value()) != 8 {
-				return fmt.Errorf("notification visibility boundary %s has invalid length %d", key, len(entry.Value()))
-			}
-			next.sequence = binary.BigEndian.Uint64(entry.Value())
-		}
-		i.visibility[notificationVisibilityBoundaryKey(visibilityUserID, visibilityRoomID)] = next
-	case isRead:
-		current := i.read[key]
-		if entry.Revision() <= current.revision {
-			return nil
-		}
-		next := notificationReadBoundaryEntry{revision: entry.Revision(), deleted: deleted}
-		if !deleted {
-			boundary, err := decodeNotificationReadBoundary(entry.Value())
-			if err != nil {
-				return fmt.Errorf("decode %s: %w", key, err)
-			}
-			next.boundary = boundary
-		}
-		i.read[key] = next
-		if wasSynced {
-			i.readDirty[readScope] = struct{}{}
-			i.signalReadChangeLocked()
-		}
+		next.boundary = boundary
+	}
+	i.read[key] = next
+	if i.synced {
+		i.readDirty[scope] = struct{}{}
+		i.signalReadChangeLocked()
 	}
 	close(i.changed)
 	i.changed = make(chan struct{})
@@ -252,16 +219,6 @@ func (i *notificationBoundaryIndex) requeueReadChanges(scopes []notificationRead
 	}
 }
 
-func (i *notificationBoundaryIndex) visibilityBoundary(ctx context.Context, userID, roomID string) (uint64, bool, error) {
-	if err := i.waitReady(ctx); err != nil {
-		return 0, false, err
-	}
-	i.mu.RLock()
-	entry, exists := i.visibility[notificationVisibilityBoundaryKey(userID, roomID)]
-	i.mu.RUnlock()
-	return entry.sequence, exists && !entry.deleted, nil
-}
-
 // readBoundaryNow returns the indexed read boundary without waiting for the
 // initial sync. Callers wait once with waitReady before they take other locks,
 // because this lookup can run while the notification decision projection's
@@ -300,7 +257,7 @@ func (i *notificationBoundaryIndex) waitForRevision(ctx context.Context, key str
 	}
 	for {
 		i.mu.RLock()
-		current := i.revisionForKeyLocked(key)
+		current := i.read[key].revision
 		changed := i.changed
 		i.mu.RUnlock()
 		if current >= revision {
@@ -312,16 +269,6 @@ func (i *notificationBoundaryIndex) waitForRevision(ctx context.Context, key str
 			return ctx.Err()
 		}
 	}
-}
-
-func (i *notificationBoundaryIndex) revisionForKeyLocked(key string) uint64 {
-	if _, _, ok := parseNotificationVisibilityBoundaryKey(key); ok {
-		return i.visibility[key].revision
-	}
-	if _, ok := parseNotificationReadBoundaryKey(key); ok {
-		return i.read[key].revision
-	}
-	return 0
 }
 
 func (i *notificationBoundaryIndex) waitReady(ctx context.Context) error {
@@ -354,14 +301,6 @@ func (i *notificationBoundaryIndex) resync(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-}
-
-func parseNotificationVisibilityBoundaryKey(key string) (userID, roomID string, ok bool) {
-	parts := strings.Split(key, ".")
-	if len(parts) != 3 || parts[0] != strings.TrimSuffix(notificationVisibilityKeyPrefix, ".") || parts[1] == "" || parts[2] == "" {
-		return "", "", false
-	}
-	return parts[1], parts[2], true
 }
 
 func parseNotificationReadBoundaryKey(key string) (notificationReadBoundaryScope, bool) {

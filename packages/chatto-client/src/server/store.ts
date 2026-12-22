@@ -59,7 +59,7 @@ import { RoomStores, type KeepRecent, type RoomStoreAccess } from './roomStores.
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
-import { isConversationRoom, roomActivityAccess, RoomKind } from '../api/roomDirectory.js';
+import { roomActivityAccess, RoomKind } from '../api/roomDirectory.js';
 import { mapDirectoryMember } from '../api/memberDirectory.js';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -2244,8 +2244,10 @@ export class ServerStateStore {
         }
         if (payload.case === 'roomUniversalChanged' && roomId) {
           this.invalidateRoomMembership(roomId);
-          // Effective membership can expose a call that started before access.
+          // Effective membership can expose a call that started before access,
+          // and hide or show stored notifications.
           this.refreshRealtimeResource('activeCalls');
+          this.refreshRealtimeResource('notifications');
         }
         if (payload.case === 'userJoinedRoom') {
           if (roomId && event.actorId) {
@@ -2285,20 +2287,13 @@ export class ServerStateStore {
         }
         return;
       }
-      case 'roomLayoutChanged': {
+      case 'roomLayoutChanged':
+        // A move changes the group of a room, and thus its inherited permissions.
+        // The event has no room ID, so read everything that these can change.
         this.refreshRealtimeResource('roomGroups');
-        // A move can put a conversation into a group (ADR-134). The event has
-        // no room ID, so read the conversations again for their new group.
-        const conversationIds = new Set(
-          [...this.projection.rooms.values()].flatMap(({ room }) =>
-            room && isConversationRoom(room) ? [room.id] : []
-          )
-        );
-        if (conversationIds.size > 0) {
-          this.refreshRealtimeResource('rooms', undefined, conversationIds);
-        }
+        this.refreshRealtimeResource('rooms');
+        this.refreshRealtimeResource('notifications');
         return;
-      }
       case 'serverProfileChanged':
         this.refreshRealtimeResource('server');
         return;

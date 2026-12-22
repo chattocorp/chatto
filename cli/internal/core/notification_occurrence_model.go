@@ -883,8 +883,9 @@ func (m *NotificationOccurrenceModel) MarkCoveredRead(ctx context.Context, userI
 // VisibleOccurrences returns occurrences whose message or pending invitation
 // targets recipientID can currently access, in input order. It waits once for the
 // current authorization inputs and then checks the occurrences in chunks, each
-// under one content-view barrier. The notification API deletes occurrences
-// that it omits; alert delivery skips them.
+// under one content-view barrier. This is the only check of access to a stored
+// notification: the notification API hides occurrences that it omits, and
+// alert delivery skips them. They stay stored and show again with the access.
 func (m *NotificationOccurrenceModel) VisibleOccurrences(ctx context.Context, recipientID string, occurrences []*notificationv1.NotificationOccurrence) ([]*notificationv1.NotificationOccurrence, error) {
 	if len(occurrences) == 0 {
 		return nil, nil

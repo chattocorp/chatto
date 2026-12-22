@@ -153,11 +153,6 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, c.DeleteMessage(ctx, sender, KindChannel, room.Id, retracted.Id))
 	require.NoError(t, c.JoinVoiceCall(ctx, sender, room.Id))
-	_, err = c.CreateServerRole(ctx, SystemActorID, "readers", "Readers", "")
-	require.NoError(t, err)
-	protected := true
-	_, err = c.AdminUpdateServerRole(ctx, sender, AdminRoleUpdateInput{Name: "readers", RequiresShieldMode: &protected})
-	require.NoError(t, err)
 
 	before := testNotificationOccurrences(t, c, recipient)
 	require.Len(t, before, 3, "invitation, message, and call")
@@ -176,7 +171,7 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 			replayed++
 		}
 	}
-	require.Greater(t, replayed, 8)
+	require.Greater(t, replayed, 5)
 	after := testNotificationOccurrences(t, c, recipient)
 	require.Len(t, after, len(before))
 	for i := range before {

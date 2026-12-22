@@ -53,8 +53,7 @@ A room query includes the room's threads. The first reply in a thread counts
 for the root author unless the author explicitly unfollowed the thread,
 because posting that reply follows the thread for the author only afterwards.
 
-Read boundaries remain in `RUNTIME_STATE`. Badge attention does not use the
-visibility boundary. It uses current visibility only, so an unread message
+Read boundaries remain in `RUNTIME_STATE`. Badge attention uses current visibility only, so an unread message
 counts again when the user can read it again. Recording a boundary for every
 user who cannot see a source would reintroduce per-message writes.
 
@@ -75,10 +74,10 @@ Realtime hints remain content-free:
 - A notification policy change compares the actor's room attention in the
   policy scope before and after the change and hints the changed rooms. A
   manual follow or unfollow hints the thread.
-- A user-scoped visibility change hints the user's rooms. A room-scoped
-  visibility change hints the room's members. Server-wide and room-group-wide
-  changes send no hints; clients converge when they next read their rooms.
-  Hints go only to users who belong to the room or can join it.
+- Role, permission, room-group, and universal-room changes send no hints. They
+  have realtime events of their own, and clients read their rooms and
+  notifications again when they receive one (#4121). Before 2026-12-22, changes
+  for one user or one room sent hints.
 
 ## Consequences
 
