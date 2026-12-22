@@ -369,6 +369,7 @@
       "create_link": "Link maken",
       "label": "Label",
       "url": "URL",
+      "link_url_unsupported": "Je browser kan dit adres niet openen.",
       "link_url_invalid": "Voer een HTTP- of HTTPS-URL in of een pad zoals /docs.",
       "link_max_bytes": "Gebruik maximaal {max} bytes.",
       "link_rejected": "Controleer het label en de URL.",

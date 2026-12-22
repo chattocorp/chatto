@@ -371,6 +371,7 @@
       "create_link": "Vytvořit odkaz",
       "label": "Štítek",
       "url": "URL",
+      "link_url_unsupported": "Váš prohlížeč nemůže tuto adresu otevřít.",
       "link_url_invalid": "Zadejte adresu URL s protokolem HTTP nebo HTTPS nebo cestu jako /docs.",
       "link_max_bytes": "Použijte nejvýše {max} bajtů.",
       "link_rejected": "Zkontrolujte štítek a URL.",

@@ -369,6 +369,7 @@
       "create_link": "创建链接",
       "label": "标签",
       "url": "URL",
+      "link_url_unsupported": "你的浏览器无法打开此网址。",
       "link_url_invalid": "请输入 HTTP 或 HTTPS 网址，或类似 /docs 的路径。",
       "link_max_bytes": "请勿超过 {max} 字节。",
       "link_rejected": "请检查标签和 URL。",

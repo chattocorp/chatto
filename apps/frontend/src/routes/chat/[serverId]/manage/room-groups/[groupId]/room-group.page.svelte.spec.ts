@@ -381,6 +381,31 @@ describe('room-group management query lifecycle', () => {
     });
   });
 
+  it.each(['create', 'edit'])('rejects links the browser cannot open in %s mode', async (mode) => {
+    const { view } = openLayout();
+    if (mode === 'edit') {
+      await view.getByRole('button', { name: 'Actions for Docs' }).click();
+      await view.getByRole('menuitem', { name: 'Edit link' }).click();
+    } else {
+      await view.getByRole('button', { name: 'New link' }).click();
+      await view.getByLabelText('Label').fill('Guide');
+    }
+    const url = view.getByLabelText('URL');
+    const submit = view.getByRole('button', {
+      name: mode === 'edit' ? 'Save' : 'Create link',
+      exact: true
+    });
+    for (const address of ['192.168.1.256', 'https://example.org:80800']) {
+      await url.fill(address);
+      await expect
+        .element(url)
+        .toHaveAccessibleDescription('Your browser cannot open this address.');
+      await expect.element(submit).toBeDisabled();
+    }
+    await url.fill('https://example.org:8080');
+    await expect.element(submit).toBeEnabled();
+  });
+
   it('localises a server validation error and allows the link to be corrected', async () => {
     mocks.updateLink.mockRejectedValueOnce(
       new ConnectError('raw validation error', Code.InvalidArgument)

@@ -369,6 +369,7 @@
       "create_link": "Krei ligilon",
       "label": "Etikedo",
       "url": "URL",
+      "link_url_unsupported": "Via retumilo ne povas malfermi ĉi tiun adreson.",
       "link_url_invalid": "Enigu HTTP- aŭ HTTPS-adreson aŭ vojon kiel /docs.",
       "link_max_bytes": "Uzu maksimume {max} bajtojn.",
       "link_rejected": "Kontrolu la etikedon kaj la URL-on.",

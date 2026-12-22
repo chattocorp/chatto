@@ -369,6 +369,7 @@
       "create_link": "Link erstellen",
       "label": "Beschriftung",
       "url": "URL",
+      "link_url_unsupported": "Dein Browser kann diese Adresse nicht öffnen.",
       "link_url_invalid": "Gib eine HTTP- oder HTTPS-URL oder einen Pfad wie /docs ein.",
       "link_max_bytes": "Verwende höchstens {max} Bytes.",
       "link_rejected": "Prüfe die Beschriftung und die URL.",

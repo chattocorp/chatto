@@ -378,6 +378,7 @@
       "create_link": "Utwórz link",
       "label": "Etykieta",
       "url": "URL",
+      "link_url_unsupported": "Twoja przeglądarka nie może otworzyć tego adresu.",
       "link_url_invalid": "Wpisz adres URL HTTP lub HTTPS albo ścieżkę, np. /docs.",
       "link_max_bytes": "Użyj maksymalnie {max} bajtów.",
       "link_rejected": "Sprawdź etykietę i adres URL.",

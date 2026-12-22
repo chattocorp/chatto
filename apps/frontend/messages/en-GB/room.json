@@ -369,6 +369,7 @@
       "create_link": "Create link",
       "label": "Label",
       "url": "URL",
+      "link_url_unsupported": "Your browser cannot open this address.",
       "link_url_invalid": "Enter an HTTP or HTTPS URL or a path like /docs.",
       "link_max_bytes": "Use at most {max} bytes.",
       "link_rejected": "Check the label and URL.",

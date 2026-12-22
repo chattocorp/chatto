@@ -369,6 +369,7 @@
       "create_link": "リンクを作成",
       "label": "ラベル",
       "url": "URL",
+      "link_url_unsupported": "お使いのブラウザーではこのアドレスを開けません。",
       "link_url_invalid": "HTTP または HTTPS の URL か、/docs のようなパスを入力してください。",
       "link_max_bytes": "{max} バイト以内で入力してください。",
       "link_rejected": "ラベルと URL を確認してください。",

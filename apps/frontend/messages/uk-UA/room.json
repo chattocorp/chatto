@@ -378,6 +378,7 @@
       "create_link": "Створити посилання",
       "label": "Мітка",
       "url": "URL",
+      "link_url_unsupported": "Ваш браузер не може відкрити цю адресу.",
       "link_url_invalid": "Введіть URL-адресу HTTP чи HTTPS або шлях, наприклад /docs.",
       "link_max_bytes": "Використовуйте не більше ніж {max} байтів.",
       "link_rejected": "Перевірте мітку і URL-адресу.",

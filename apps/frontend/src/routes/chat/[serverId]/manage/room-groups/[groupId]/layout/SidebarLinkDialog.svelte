@@ -9,7 +9,7 @@
   } from '@chatto/client/room/sidebarLink';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createAdminRoomLayoutAPI, type AdminSidebarLinkInfo } from '$lib/api/adminRoomLayout';
-  import { normalizeSidebarLinkURL } from '$lib/navigation/sidebarLinkTarget';
+  import { normalizeSidebarLinkURL, sidebarLinkTarget } from '$lib/navigation/sidebarLinkTarget';
   import { m } from '$lib/i18n/messages';
   import { FormDialog } from '$lib/ui';
   import { TextInput } from '$lib/ui/form';
@@ -33,6 +33,21 @@
   let urlEdited = $state(false);
   let rejected = $state(false);
   const fields = $derived(validateSidebarLink(draft.label, normalizeSidebarLinkURL(draft.url)));
+
+  const urlError = $derived.by(() => {
+    if (fields.urlError === 'tooLong') {
+      return m('room.management.link_max_bytes', { max: MAX_SIDEBAR_LINK_URL_BYTES });
+    }
+    if (fields.urlError) {
+      return urlEdited || draft.url ? m('room.management.link_url_invalid') : undefined;
+    }
+    // Some server-valid hosts and ports cannot be opened by the sidebar.
+    // Local paths start at the server origin, so the API path is ignored.
+    if (!sidebarLinkTarget(fields.url, scope.connection.connectBaseUrl).valid) {
+      return m('room.management.link_url_unsupported');
+    }
+    return undefined;
+  });
 
   async function save() {
     saving = true;
@@ -62,7 +77,7 @@
   size="sm"
   submitLabel={link ? m('common.save') : m('room.management.create_link')}
   submitIcon={link ? undefined : 'iconify icon-[uil--plus]'}
-  disabled={!!fields.labelError || !!fields.urlError}
+  disabled={!!fields.labelError || !fields.url || !!urlError}
   error={rejected ? m('room.management.link_rejected') : undefined}
   loading={saving}
   onsubmit={save}
@@ -92,11 +107,7 @@
       urlEdited = true;
       rejected = false;
     }}
-    error={fields.urlError === 'tooLong'
-      ? m('room.management.link_max_bytes', { max: MAX_SIDEBAR_LINK_URL_BYTES })
-      : (urlEdited || draft.url) && fields.urlError
-        ? m('room.management.link_url_invalid')
-        : undefined}
+    error={urlError}
     placeholder={m('room.management.link_url_placeholder')}
   />
 </FormDialog>

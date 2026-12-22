@@ -372,6 +372,7 @@
       "create_link": "Создать ссылку",
       "label": "Этикетка",
       "url": "URL-адрес",
+      "link_url_unsupported": "Ваш браузер не может открыть этот адрес.",
       "link_url_invalid": "Введите URL с протоколом HTTP или HTTPS либо путь, например /docs.",
       "link_max_bytes": "Используйте не более {max} байт.",
       "link_rejected": "Проверьте этикетку и URL.",

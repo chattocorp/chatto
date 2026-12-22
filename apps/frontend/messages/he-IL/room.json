@@ -373,6 +373,7 @@
       "create_link": "צור קישור",
       "label": "תווית",
       "url": "כתובת URL",
+      "link_url_unsupported": "הדפדפן שלך לא יכול לפתוח את הכתובת הזו.",
       "link_url_invalid": "הזן כתובת HTTP או HTTPS או נתיב כמו ⁦/docs⁩.",
       "link_max_bytes": "השתמש ב־{max} בתים לכל היותר.",
       "link_rejected": "בדוק את התווית ואת כתובת URL.",

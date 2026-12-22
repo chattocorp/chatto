@@ -370,6 +370,7 @@
       "create_link": "Crear enlace",
       "label": "Etiqueta",
       "url": "URL",
+      "link_url_unsupported": "Tu navegador no puede abrir esta dirección.",
       "link_url_invalid": "Introduce una URL HTTP o HTTPS o una ruta como /docs.",
       "link_max_bytes": "Usa un máximo de {max} bytes.",
       "link_rejected": "Comprueba la etiqueta y la URL.",

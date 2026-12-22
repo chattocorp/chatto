@@ -385,6 +385,7 @@
       "create_link": "إنشاء رابط",
       "label": "التسمية",
       "url": "عنوان URL",
+      "link_url_unsupported": "لا يستطيع متصفحك فتح هذا العنوان.",
       "link_url_invalid": "أدخل عنوان HTTP أو HTTPS أو مسارًا مثل ⁦/docs⁩.",
       "link_max_bytes": "استخدم {max} بايت كحد أقصى.",
       "link_rejected": "تحقق من التسمية وعنوان URL.",

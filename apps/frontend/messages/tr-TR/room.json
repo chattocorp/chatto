@@ -369,6 +369,7 @@
       "create_link": "Bağlantı oluşturun",
       "label": "Etiket",
       "url": "URL'si",
+      "link_url_unsupported": "Tarayıcınız bu adresi açamıyor.",
       "link_url_invalid": "Bir HTTP veya HTTPS adresi ya da /docs gibi bir yol girin.",
       "link_max_bytes": "En fazla {max} bayt kullanın.",
       "link_rejected": "Etiketi ve URL’yi kontrol edin.",
