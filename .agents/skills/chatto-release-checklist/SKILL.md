@@ -76,7 +76,8 @@ distinguish stable documentation from development documentation.
 
 ## Signing And Publication Approval
 
-When the tagged release workflow reaches **Review deployments**, stop and give
+When the tagged release workflow or the Android Play workflow reaches
+**Review deployments**, stop and give
 the user the release tag and a link to the workflow run. Leave signing and
 publication approval to the user unless they explicitly ask you to approve
 that specific release. A request such as “release the next beta” still requires
@@ -107,6 +108,10 @@ artifacts and publication workflows. Check each applicable target separately:
 - The Homebrew update and stable docs build for the highest final release.
   Verify the deployed stable docs version and release links after deployment.
 - The independent iOS TestFlight workflow and upload result.
+- The independent Android Play internal testing workflow and upload result.
+  Its `publish` job waits for approval in the `mobile-play` environment. For
+  failures and retries, see the
+  [mobile guide](../../../apps/mobile/README.md#automated-play-internal-testing-updates).
 
 Confirm that artifacts and workflow results match the intended version and
 source commit. Check GitHub's draft and prerelease status; only the highest
