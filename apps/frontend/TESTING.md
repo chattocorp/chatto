@@ -142,6 +142,9 @@ mise test-e2e
   `src/stories/screens/ServerScreen.svelte` and supply its data with the `api`,
   `routes`, `store`, or `ui` options of `createTestServerScope`. Set the current
   route with `routeParameters`. A screen must not send requests to a server.
+  The room screen uses a real server store with a fake API from
+  `src/stories/screens/roomServer.ts`. Use this method only for a page that
+  needs the real store.
 - Literal fixture copy local to a story is exempt from application catalogs.
   For production strings follow the [catalog conventions](../../.agents/skills/chatto-i18n-hygiene/catalogs.md).
 - The app preview uses Chatto tokens; do not retint Storybook manager/docs chrome.

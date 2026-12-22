@@ -92,14 +92,18 @@ export const navigation = {
 };
 
 /** Story parameters that make `$app/state` report the given route as the current page. */
-export function routeParameters(id: string) {
-  const path = id.replace('[serverId]', '-');
+export function routeParameters(id: string, params: Record<string, string> = {}) {
+  const allParams = { ...(id.includes('[serverId]') && { serverId: '-' }), ...params };
+  const path = Object.entries(allParams).reduce(
+    (result, [name, value]) => result.replace(`[${name}]`, value),
+    id
+  );
   return {
     sveltekit_experimental: {
       state: {
         page: {
           url: new URL(path, 'https://chatto.example.test'),
-          params: id.includes('[serverId]') ? { serverId: '-' } : {},
+          params: allParams,
           route: { id },
           state: {}
         }
