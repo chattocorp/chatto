@@ -560,12 +560,9 @@ func (c *compactProjections) digest(t *testing.T, h *compactHistory) string {
 		line("reactions %s: %+v", id, rp.Reactions(id))
 		for _, userID := range h.users {
 			for _, emoji := range h.emojis {
-				line("reaction mutation %s %s %s: %+v has=%v", id, userID, emoji, rp.ReactionMutationSnapshot(h.messageRoom[id], id, emoji, userID), rp.HasReaction(id, emoji, userID))
+				line("reaction mutation %s %s %s: %+v has=%v", id, userID, emoji, rp.ReactionMutationSnapshot(id, emoji, userID), rp.HasReaction(id, emoji, userID))
 			}
 		}
-	}
-	for _, roomID := range h.rooms {
-		line("reaction room %s: %d", roomID, rp.RoomSequence(roomID))
 	}
 	reactedMessages, activeReactions := rp.Stats()
 	line("reaction stats: %d %d", reactedMessages, activeReactions)
@@ -677,13 +674,4 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 
 	assertSameSnapshots(t, "restore after startup replay", straight.snapshots(t), resumed.snapshots(t))
 	assertSameDigest(t, "restore after startup replay", straight.digest(t, h), resumed.digest(t, h))
-}
-
-// RoomSequence returns the highest applied EVT sequence among the events that
-// this projection attributes to the room. Every reaction in the room that this
-// projection has applied has a sequence at or below it.
-func (p *ReactionProjection) RoomSequence(roomID string) uint64 {
-	p.RLock()
-	defer p.RUnlock()
-	return p.roomSeq[roomID]
 }

@@ -1078,7 +1078,7 @@ func (m *NotificationOccurrenceModel) targetVisibleFromCurrentProjections(ctx co
 		return false, nil
 	}
 	if reaction := occurrence.GetSignal().GetReactionReceived(); reaction != nil {
-		snapshot := m.core.roomModel.reactionMutationSnapshot(room.GetId(), message.GetEventId(), reaction.GetEmoji(), occurrence.GetActorId())
+		snapshot := m.core.roomModel.reactionMutationSnapshot(message.GetEventId(), reaction.GetEmoji(), occurrence.GetActorId())
 		return snapshot.Exists && snapshot.SourceEventID == occurrence.GetSourceEventId(), nil
 	}
 	return true, nil

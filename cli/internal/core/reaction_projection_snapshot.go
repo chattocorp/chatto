@@ -2,14 +2,17 @@ package core
 
 import (
 	"fmt"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 	"slices"
 	"strings"
 
 	"google.golang.org/protobuf/proto"
+
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-var reactionSnapshotContractID = snapshotContractID("v2", &projectionv1.ReactionProjectionSnapshot{})
+// v3 omits obsolete ownership indexes. Older readers must cold-replay rather
+// than restore a snapshot without their required room sequence state.
+var reactionSnapshotContractID = snapshotContractID("v3", &projectionv1.ReactionProjectionSnapshot{})
 
 func (*ReactionProjection) SnapshotContractID() string { return reactionSnapshotContractID }
 
@@ -38,30 +41,15 @@ func (p *ReactionProjection) Snapshot() ([]byte, error) {
 		}
 		snapshot.Messages = append(snapshot.Messages, row)
 	}
-	for _, key := range sortedMapKeys(p.roomSeq) {
-		snapshot.RoomSequences = append(snapshot.RoomSequences, &projectionv1.StringUint64Snapshot{Key: key, Value: p.roomSeq[key]})
-	}
 	sortedRows := func(rows []*projectionv1.StringStringSnapshot) []*projectionv1.StringStringSnapshot {
 		slices.SortFunc(rows, func(a, b *projectionv1.StringStringSnapshot) int { return strings.Compare(a.Key, b.Key) })
 		return rows
 	}
-	messageRooms := make([]*projectionv1.StringStringSnapshot, 0, len(p.messageRooms))
-	for i, room := range p.messageRooms {
-		if room != 0 {
-			messageRooms = append(messageRooms, &projectionv1.StringStringSnapshot{Key: p.messages.Resolve(eventHandle(i + 1)), Value: p.ids.Resolve(room)})
-		}
-	}
-	snapshot.MessageRooms = sortedRows(messageRooms)
 	echoOriginals := make([]*projectionv1.StringStringSnapshot, 0, len(p.echoOriginal))
 	for echo, original := range p.echoOriginal {
 		echoOriginals = append(echoOriginals, &projectionv1.StringStringSnapshot{Key: p.messages.Resolve(echo), Value: p.messages.Resolve(original)})
 	}
 	snapshot.EchoOriginals = sortedRows(echoOriginals)
-	assetRooms := make([]*projectionv1.StringStringSnapshot, 0, len(p.assetRoom))
-	for asset, room := range p.assetRoom {
-		assetRooms = append(assetRooms, &projectionv1.StringStringSnapshot{Key: asset, Value: room})
-	}
-	snapshot.AssetRooms = sortedRows(assetRooms)
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -119,15 +107,7 @@ func (p *ReactionProjection) Restore(data []byte) error {
 			restored.byMessage[messageHandle] = reactions
 		}
 	}
-	for _, row := range snapshot.GetRoomSequences() {
-		if row.GetKey() == "" {
-			return fmt.Errorf("reaction snapshot has empty room sequence key")
-		}
-		if _, duplicate := restored.roomSeq[row.GetKey()]; duplicate {
-			return fmt.Errorf("reaction snapshot repeats room sequence")
-		}
-		restored.roomSeq[row.GetKey()] = row.GetValue()
-	}
+	// Legacy ownership and room-sequence fields are no longer read.
 	validRows := func(rows []*projectionv1.StringStringSnapshot) error {
 		seen := make(map[string]struct{}, len(rows))
 		for _, row := range rows {
@@ -141,19 +121,11 @@ func (p *ReactionProjection) Restore(data []byte) error {
 		}
 		return nil
 	}
-	for _, rows := range [][]*projectionv1.StringStringSnapshot{snapshot.GetMessageRooms(), snapshot.GetEchoOriginals(), snapshot.GetAssetRooms()} {
-		if err := validRows(rows); err != nil {
-			return err
-		}
-	}
-	for _, row := range snapshot.GetMessageRooms() {
-		restored.messageRooms.set(restored.messages.Intern(row.GetKey()), restored.ids.Intern(row.GetValue()))
+	if err := validRows(snapshot.GetEchoOriginals()); err != nil {
+		return err
 	}
 	for _, row := range snapshot.GetEchoOriginals() {
 		restored.echoOriginal[restored.messages.Intern(row.GetKey())] = restored.messages.Intern(row.GetValue())
-	}
-	for _, row := range snapshot.GetAssetRooms() {
-		restored.assetRoom[row.GetKey()] = row.GetValue()
 	}
 	p.Lock()
 	p.reactionState = restored.reactionState

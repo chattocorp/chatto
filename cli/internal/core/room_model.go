@@ -418,8 +418,8 @@ func (m *RoomModel) reactionsBatch(eventIDs []string) map[string][]ReactionSumma
 	return m.reactions.Projection().ReactionsBatch(eventIDs)
 }
 
-func (m *RoomModel) reactionMutationSnapshot(roomID, messageEventID, emoji, userID string) ReactionMutationSnapshot {
-	return m.reactions.Projection().ReactionMutationSnapshot(roomID, messageEventID, emoji, userID)
+func (m *RoomModel) reactionMutationSnapshot(messageEventID, emoji, userID string) ReactionMutationSnapshot {
+	return m.reactions.Projection().ReactionMutationSnapshot(messageEventID, emoji, userID)
 }
 
 func (m *RoomModel) appendDirectoryEventually(ctx context.Context, pub *evtstream.Publisher, agg evtstream.Aggregate, event *evtv1.Event) (events.StreamPosition, error) {
