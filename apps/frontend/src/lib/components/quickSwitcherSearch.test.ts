@@ -192,7 +192,7 @@ describe('directory suggestions', () => {
     const { suggestions, more } = search('creme brulee', servers);
     expect(suggestions).toEqual([]);
     expect(more?.serverId).toBe('local');
-    expect(search('creme', servers, null).more).toBeUndefined();
+    expect(search('creme', servers, null).more?.serverId).toBe('local');
     expect(
       search(
         're',
@@ -200,5 +200,17 @@ describe('directory suggestions', () => {
         null
       ).more?.serverId
     ).toBe('remote');
+  });
+  it('uses the first extra directory match only without a current server or suggestion', () => {
+    const servers = [
+      directory('local', [room('payroll', { viewerIsMember: true })]),
+      directory('remote', [room('payroll', { viewerCanJoinRoom: false })]),
+      directory('other', [room('recipes', { description: 'payroll' })])
+    ];
+    const listed = [{ serverId: 'local', id: 'payroll' }];
+    expect(search('payroll', servers, null, listed).more?.serverId).toBe('remote');
+    expect(search('payroll', servers, 'local', listed).more).toBeUndefined();
+    servers.push(directory('suggested', [room('payroll-help')]));
+    expect(search('payroll', servers, null, listed).more).toBeUndefined();
   });
 });

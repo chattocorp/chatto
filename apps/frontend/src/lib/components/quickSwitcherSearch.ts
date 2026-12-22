@@ -98,15 +98,18 @@ export function discoverRooms(
         a.room.id.localeCompare(b.room.id)
     )
     .slice(0, 5);
-  const target = current ? directories.find((d) => d.serverId === current) : suggestions[0]?.server;
-  if (!target) return { suggestions, more: undefined };
-  const shown = new Set(
-    listed.filter((item) => item.serverId === target.serverId).map((item) => item.id)
-  );
-  for (const { server, room } of suggestions) if (server === target) shown.add(room.id);
-  const missing = target.rows.some(
-    ({ room, name, group, description }) =>
-      !shown.has(room.id) && matchRoom(query, name, group, description)
-  );
-  return { suggestions, more: missing ? target : undefined };
+  // On global pages without suggestions, try ready servers in directory order.
+  const targetId = current ?? suggestions[0]?.server.serverId;
+  const more = directories.find((target) => {
+    if (targetId !== undefined && target.serverId !== targetId) return false;
+    const shown = new Set(
+      listed.filter((item) => item.serverId === target.serverId).map((item) => item.id)
+    );
+    for (const { server, room } of suggestions) if (server === target) shown.add(room.id);
+    return target.rows.some(
+      ({ room, name, group, description }) =>
+        !shown.has(room.id) && matchRoom(query, name, group, description)
+    );
+  });
+  return { suggestions, more };
 }
