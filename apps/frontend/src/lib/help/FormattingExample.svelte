@@ -34,7 +34,7 @@
 
 <section class="flex flex-col gap-5" aria-label={m('help.example')}>
   <div class="flex flex-wrap items-center justify-between gap-4">
-    <h2 class="text-2xl font-semibold tracking-tight text-text-top">{m('help.example')}</h2>
+    <h2 class="title-page">{m('help.example')}</h2>
     <SegmentedControl
       label={m('settings.preferences.editor.title')}
       {options}
@@ -72,7 +72,7 @@
 {#if showReference}
   <section class="flex flex-col gap-5" aria-label={m('help.design.reference')}>
     <div class="flex flex-col gap-2">
-      <h2 class="text-2xl font-semibold tracking-tight text-text-top">
+      <h2 class="title-page">
         {m('help.design.reference')}
       </h2>
       <p class="text-muted">{m('help.design.reference_hint')}</p>

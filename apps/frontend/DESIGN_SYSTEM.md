@@ -213,6 +213,7 @@ rows without handles, for example for archived rooms.
 | Durable content container                   | `Panel` or `panel-shell`                                                        | Ad hoc card borders, radius, and elevation                   |
 | Compact nested row                          | `surface-box`                                                                   | A panel nested inside another panel                          |
 
+| Title outside a pane header or `Panel` | `title-hero`, `title-page`, or `title-section` | Repeating text size and weight recipes |
 | Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
 | Status or scope label | `Pill`; `ToggleChip` when independently interactive | One-off colored badges |
 | Inline contextual notice | `Hint` | A panel used as an alert |
@@ -270,6 +271,22 @@ the selected header action on the first click. Desktop palettes remain modal.
 Wider windows keep the compact floating frame. Layout changes retain the
 same input, query, and focus. `modalViewport` keeps top-layer content above
 the software keyboard; it is shared with task dialogs and bottom sheets.
+
+### Titles
+
+`PaneHeader` and `Panel` style their own titles. For a title in other content,
+use one of these utilities. Each sets the size, weight, colour and line wrapping:
+
+- `title-hero`: the opening title of a welcome page, such as first run, server
+  setup and the help overview.
+- `title-page`: the name of the thing that a page or panel shows, such as a
+  role, a member or a room invitation. Help articles use it for main sections.
+- `title-section`: the title of a dialog or an authentication form, or of a
+  group of cards on an overview page.
+
+Keep the heading level correct for the document structure. The utility sets only
+the appearance. Server names keep their own bold style because they are part of
+the server's identity.
 
 ### Section Labels
 

@@ -125,9 +125,7 @@
         height="112"
         class="mb-8 size-24 outline-none sm:mb-10 sm:size-28"
       />
-      <h1
-        class="text-4xl leading-tight font-semibold tracking-tight text-balance text-text-top sm:text-5xl lg:text-6xl"
-      >
+      <h1 class="title-hero">
         {m('add_server.directory.welcome_title')}
       </h1>
       <p

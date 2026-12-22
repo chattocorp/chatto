@@ -80,9 +80,7 @@
             </span>
           </div>
           <div class="min-w-0 space-y-2">
-            <h3
-              class="text-2xl font-semibold tracking-tight break-words text-text-top @min-[24rem]/role:text-3xl"
-            >
+            <h3 class="title-page">
               {role.displayName}
             </h3>
             {#if role.description}

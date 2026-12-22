@@ -221,10 +221,7 @@ and cannot be combined with semantic actions.
           {#if title}
             <h2
               id={titleId}
-              class={[
-                'min-w-0 text-xl font-semibold text-balance wrap-anywhere text-text-top',
-                mediaViewer && 'line-clamp-2'
-              ]}
+              class={['min-w-0 title-section wrap-anywhere', mediaViewer && 'line-clamp-2']}
             >
               {#if titleContent}{@render titleContent()}{:else}<bdi>{title}</bdi>{/if}
             </h2>
