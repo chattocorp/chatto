@@ -37,10 +37,14 @@
   );
 
   const preview = $derived.by(() => {
-    const rows = roomsToJoin(candidates, new Intl.Collator(getLocale()));
     const joined = rooms
       .filter((room) => positions.has(room.id) && directory.isJoined(room.id))
       .sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
+    // Held rooms still occupy their new-room places. Rank them before
+    // pinning them so a join cannot promote another room under the pointer.
+    const rows = roomsToJoin([...candidates, ...joined], new Intl.Collator(getLocale())).filter(
+      (room) => !joined.includes(room)
+    );
     for (const room of joined) rows.splice(positions.get(room.id)!, 0, room);
     return rows.slice(0, ROOMS_TO_JOIN_LIMIT);
   });
