@@ -209,7 +209,7 @@ Rows are notification causes. Columns follow the current navigation layout.
   noPadding
 >
   {#snippet actions()}
-    <div class="w-48 sm:w-64">
+    <div class="w-80 max-w-full">
       <ShortcutTextInput
         id="notification-scope-filter"
         testid="notification-scope-filter"
@@ -264,6 +264,7 @@ Rows are notification causes. Columns follow the current navigation layout.
   {/if}
 
   <MatrixTable
+    label={m('settings.notifications.policy.title')}
     rows={visibleRows}
     {columns}
     getRowKey={(row) => row.field}

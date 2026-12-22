@@ -58,7 +58,8 @@ gives its filter and deliver policy.
 
 All durable consumers are file-backed and required. Cleanup, shredding, media,
 webhook, and alert sources acknowledge a source message after `JOBS` accepts
-its job. The notification materializer writes notification output.
+its job. The notification materializer writes notification output, and
+acknowledges a fact that keeps failing after `JOBS` accepts its job.
 
 Retired durable consumers: `chatto-asset-cleanup-v1`,
 `chatto-branding-cleanup-v1`, `chatto-call-key-cleanup-v1`,
@@ -80,7 +81,8 @@ unused for fifteen minutes
 
 Each job pool of `jobPools` in [`jobs.go`](../../cli/internal/core/jobs.go)
 has one durable consumer on `JOBS`. `jobPoolConsumerConfig` gives its
-configuration. The cleanup job types share `chatto-jobs-cleanup-v1`.
+configuration. The cleanup job types and
+`notification_update` share `chatto-jobs-cleanup-v1`.
 
 Retired job consumers: `chatto-jobs-asset-cleanup-v1`,
 `chatto-jobs-branding-cleanup-v1`, `chatto-jobs-call-key-cleanup-v1`,

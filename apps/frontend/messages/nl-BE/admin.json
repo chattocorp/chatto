@@ -597,6 +597,7 @@
       "push_subscription_cleanup": "Pushabonnementen opruimen",
       "user_key_shredding": "Accountsleutels verwijderen",
       "notification_alert": "Meldingswaarschuwing",
+      "notification_update": "Meldingen bijwerken",
       "email": "E-mail",
       "queued": "In wachtrij",
       "running": "Actief",

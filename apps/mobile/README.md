@@ -221,11 +221,10 @@ Before the first run:
    `jarsigner` asks for the keystore password.
 
    Upload `apps/mobile/android/app/build/outputs/bundle/release/app-release.aab`
-   to the internal testing track and roll out the release. Complete the app
-   setup tasks that Play Console shows on the Dashboard until the app is no
-   longer a draft, and make sure that the release is available to internal
-   testers. While the app is a draft, Google Play accepts only draft releases,
-   and the workflow fails.
+   to the internal testing track and roll out the release. Make sure that the
+   release is available to internal testers. Internal testing does not need the
+   app setup tasks that Play Console shows on the Dashboard. Complete them
+   before you use a closed, open, or production track.
 
 4. Let the workflow sign in to Google with its GitHub OIDC token. This is
    Workload Identity Federation: no service account key exists that can leak or

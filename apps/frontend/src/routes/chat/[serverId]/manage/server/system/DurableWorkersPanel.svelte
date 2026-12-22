@@ -49,7 +49,12 @@
 </script>
 
 <Panel title={m('admin.system.durable_workers')} icon="iconify icon-[uil--cog]" noPadding>
-  <DataTable items={workers} columns={6} emptyMessage={m('admin.system.no_durable_workers')}>
+  <DataTable
+    label={m('admin.system.durable_workers')}
+    items={workers}
+    columns={6}
+    emptyMessage={m('admin.system.no_durable_workers')}
+  >
     {#snippet header()}
       <th class="table-header-cell">{m('admin.system.consumer')}</th>
       <th class="table-header-cell">{m('admin.system.state')}</th>

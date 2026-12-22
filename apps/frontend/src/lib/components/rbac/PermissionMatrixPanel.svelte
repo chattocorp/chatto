@@ -78,7 +78,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
 
 <Panel {title} {subtitle} {fillHeight} noPadding>
   {#snippet actions()}
-    <div class="w-48 sm:w-64">
+    <div class="w-80 max-w-full">
       <ShortcutTextInput
         id="permission-filter"
         testid="permission-filter"
@@ -93,6 +93,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
     </div>
   {/snippet}
   <MatrixTable
+    label={title}
     {rows}
     {columns}
     getRowKey={(row) => row}

@@ -10,6 +10,7 @@ export { default as ContextMenu } from './ContextMenu.svelte';
 export { default as CopyId } from './CopyId.svelte';
 export { default as CopyButton } from './CopyButton.svelte';
 export { default as DataTable } from './DataTable.svelte';
+export { default as DataTableDateTime } from './DataTableDateTime.svelte';
 export { default as DetailItem } from './DetailItem.svelte';
 export { default as DetailList } from './DetailList.svelte';
 export { default as Dialog } from './Dialog.svelte';

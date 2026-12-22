@@ -27,7 +27,7 @@ Chatto appends `queued` only when the job has no facts. Thus, a repeated request
 
 ## How a job runs
 
-A durable consumer is a named read position on a stream. JetStream stores this position, so it continues to exist while no process reads from it. Each job pool has one durable consumer and its own workers. Thus, a slow pool cannot delay a different pool. Most job types have their own pool. The rare cleanup and key-deletion types share one pool, because each consumer adds work to every NATS server (ADR-123).
+A durable consumer is a named read position on a stream. JetStream stores this position, so it continues to exist while no process reads from it. Each job pool has one durable consumer and its own workers. Thus, a slow pool cannot delay a different pool. Most job types have their own pool. The rare types for cleanup, key deletion, and failed notification updates share one pool, because each consumer adds work to every NATS server (ADR-123).
 
 The queue has no claims or leases of its own. It uses the delivery rules of the consumer (ADR-123):
 
@@ -55,6 +55,8 @@ Such a job stores only a reference to its source fact, never content or credenti
 A bot can register an HTTP endpoint. When a user mentions the bot or sends it a direct message, Chatto adds a `webhook` job (ADR-097). ADR-123 replaces the queue of ADR-097. Its other rules stay: before each attempt, the handler checks the current endpoint, the access of the bot, and the state of the message. Chatto never follows a redirect.
 
 Push notifications use two steps. First, a durable consumer on `EVT` writes notification facts to the `NOTIFICATIONS` stream (ADR-076). Then each new notification that permits a push becomes a `notification_alert` job. An alert expires two minutes after its source, so an old alert does not arrive late (FDR-013).
+
+The consumer of the first step handles one fact at a time. A fact that fails three times becomes a `notification_update` job, so it does not block the notifications after it.
 
 Delivery to an external system is at least once. If a process crashes after the other system accepted the request, the next attempt can send it again. Thus, a webhook request or a push can arrive twice.
 
