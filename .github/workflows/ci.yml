@@ -233,7 +233,7 @@ jobs:
 
   test-translatto-package:
     needs: changes
-    if: ${{ needs.changes.outputs.translatto == 'true' }}
+    if: ${{ needs.changes.outputs.translatto == 'true' || needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -242,11 +242,14 @@ jobs:
         with:
           install-cli-deps: 'false'
       - run: mise x -- pnpm --filter @chatto/translatto check
+        if: needs.changes.outputs.translatto == 'true'
       - run: mise x -- pnpm --filter @chatto/translatto test
       - run: mise x -- pnpm --filter @chatto/translatto test:package
+        if: needs.changes.outputs.translatto == 'true'
         env:
           TRANSLATTO_RELEASE_DIR: ${{ runner.temp }}/translatto-release
       - uses: actions/upload-artifact@v7
+        if: needs.changes.outputs.translatto == 'true'
         with:
           name: translatto-package
           path: ${{ runner.temp }}/translatto-release/*.tgz
@@ -254,7 +257,7 @@ jobs:
 
   test-runling:
     needs: changes
-    if: ${{ needs.changes.outputs.runling == 'true' }}
+    if: ${{ needs.changes.outputs.runling == 'true' || needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -263,18 +266,22 @@ jobs:
         with:
           install-cli-deps: 'false'
       - name: Verify runtime build after clean
+        if: needs.changes.outputs.runling == 'true'
         run: |
           mise clean
           mise x -- pnpm --filter runling build:runtime
       - run: mise check-runling
+        if: needs.changes.outputs.runling == 'true'
       - run: mise test-runling
       - run: mise test-runling-bot
       - run: mise test-runling-package
+        if: needs.changes.outputs.runling == 'true'
       - run: mise x -- pnpm --filter runling test:server
+        if: needs.changes.outputs.runling == 'true'
 
   test-botto:
     needs: changes
-    if: ${{ needs.changes.outputs.botto == 'true' }}
+    if: ${{ needs.changes.outputs.botto == 'true' || needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -284,6 +291,7 @@ jobs:
           install-cli-deps: 'false'
       - run: mise x -- pnpm --filter runling build:runtime
       - run: mise x -- pnpm --filter @chatto/example-botto check
+        if: needs.changes.outputs.botto == 'true'
       - name: Test Botto without network access
         working-directory: examples/botto
         # Pi tests use mocks or local transcripts. A separate network namespace
@@ -784,8 +792,8 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.web == 'true' }}
     # The frontend suite is the longest, so it runs on its own runner. The other
-    # entry excludes the frontend; both entries exclude local experiments.
-    # New product workspace tests run without a matrix change.
+    # entry excludes the frontend. Product jobs own the five excluded suites
+    # and also run on web changes. New unowned workspace suites stay here.
     name: test-workspace (${{ matrix.name }})
     # runs-on: ubicloud-standard-4
     runs-on: ubuntu-latest
@@ -829,7 +837,10 @@ jobs:
       - name: Run workspace unit tests
         env:
           TURBO_FILTER: ${{ matrix.filter }}
-        run: pnpm turbo run test --concurrency=1 "--filter=$TURBO_FILTER" '--filter=!./experimental/*'
+        run: >-
+          pnpm turbo run test --concurrency=1 "--filter=$TURBO_FILTER" '--filter=!./experimental/*'
+          '--filter=!@chatto/translatto' '--filter=!runling' '--filter=!@chatto/runling-bot'
+          '--filter=!@chatto/example-botto' '--filter=!whatto-chatto'
 
       # The client npm package test packs and installs the tarball outside
       # the workspace.
@@ -838,7 +849,13 @@ jobs:
         run: pnpm --filter @chatto/client test:package
 
   test-workspace:
-    needs: [changes, test-workspace-packages]
+    needs:
+      - changes
+      - test-workspace-packages
+      - test-translatto-package
+      - test-runling
+      - test-botto
+      - check-whatto
     if: ${{ always() && needs.changes.outputs.web == 'true' }}
     # Keep this job name stable because it can be a required branch check.
     runs-on: ubuntu-latest
@@ -846,7 +863,14 @@ jobs:
       - name: Verify workspace test jobs
         env:
           PACKAGES_RESULT: ${{ needs.test-workspace-packages.result }}
-        run: test "$PACKAGES_RESULT" = success
+          TRANSLATTO_RESULT: ${{ needs.test-translatto-package.result }}
+          RUNLING_RESULT: ${{ needs.test-runling.result }}
+          BOTTO_RESULT: ${{ needs.test-botto.result }}
+          WHATTO_RESULT: ${{ needs.check-whatto.result }}
+        run: |
+          for result in "$PACKAGES_RESULT" "$TRANSLATTO_RESULT" "$RUNLING_RESULT" "$BOTTO_RESULT" "$WHATTO_RESULT"; do
+            test "$result" = success || exit 1
+          done
 
   test-cli-shared:
     needs: changes
@@ -1467,7 +1491,7 @@ jobs:
   # changes its properties or no longer compiles outside the web app.
   check-whatto:
     needs: changes
-    if: needs.changes.outputs.whatto == 'true'
+    if: ${{ needs.changes.outputs.whatto == 'true' || needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -1475,7 +1499,11 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-cli-deps: 'false'
-      - run: pnpm turbo run check test build --filter=whatto-chatto
+      - run: pnpm turbo run check --filter=whatto-chatto
+        if: needs.changes.outputs.whatto == 'true'
+      - run: pnpm turbo run test --filter=whatto-chatto
+      - run: pnpm turbo run build --filter=whatto-chatto
+        if: needs.changes.outputs.whatto == 'true'
 
   # Tag and publish releases in this run, after every check job. See
   # release-gate.yml and docs/RELEASING.md.
