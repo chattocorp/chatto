@@ -282,6 +282,8 @@ Palette results that the user selects from the search field form a listbox:
   combobox and names the active option.
 - Give the results `role="listbox"` and a name. Keep the listbox in the DOM
   while the input is mounted, also without results.
+- Let the listbox scroll, not the section around it. Set `tabindex="-1"` on
+  the listbox, so that a scrollable list is not a Tab stop.
 - Give each result `role="option"`, a stable ID, `aria-selected` and
   `tabindex="-1"`. Focus stays in the input, also after a pointer press.
 - Put the results below a `command-palette-heading` in a `role="group"` that

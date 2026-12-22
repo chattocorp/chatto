@@ -38,10 +38,13 @@ fuzzy matching and remembers recent destinations on the device.
   remains while an authenticated server's initial catalogue is incomplete.
   Catalogue updates preserve the selected destination when it is still present.
 - Typing filters results with a fuzzy matcher. Items match on both label and
-  detail, such as the server name. Label matches score higher. Case, accents,
-  and the difference between hyphens, underscores and spaces do not matter:
-  `cafe` finds a joined room `Café crew`. The room directory uses the same
-  rule (FDR-017).
+  detail, such as the server name. Label matches score higher. Case and accents do
+  not matter: `cafe` finds a joined room `Café crew`.
+- For the user's own destinations and known users, only spaces separate search
+  words. Each word can match in any order. A name typed with hyphens or
+  underscores is one word: `design-critique` finds `design-critique` as an
+  exact match and does not find `critique-design`. `design critique` is two
+  words and can find both.
 - While the user types, **Rooms to join** shows at most five rooms after the
   user's own matches. They come from all servers whose initial catalogue is
   complete. The user is not a member and can join the room or has a pending
@@ -50,9 +53,11 @@ fuzzy matching and remembers recent destinations on the device.
   and the server name when there is more than one server. The matching text is
   underlined.
 - **Rooms to join** uses the search rules of the room directory for the room
-  name and the group name. It has no fuzzy match and does not search
-  descriptions. The best match comes first. Rooms of the server in view come
-  first at the same rank, then the order is by name.
+  name and the group name (FDR-017). There, hyphens, underscores and spaces are
+  equal, so `design-critique` and `design critique` give the same rooms. It has
+  no fuzzy match and does not search descriptions. The best match comes first.
+  Rooms of the server in view come first at the same rank, then the order is by
+  name.
 - Enter or a click on a room to join opens its join preview, or the invitation
   screen for an invited room. It never joins the room and never starts a call.
 - **Show all results in Rooms** follows the rooms to join. It shows only when
@@ -113,9 +118,9 @@ missing users. See ADR-101.
 
 ### 2. Fuzzy match with prefix-bias and recent-boost
 
-**Decision:** The user's own destinations match on label and detail strings; label matches outrank detail matches; recent destinations get an additional score boost. The query and the strings are normalized as in the room directory, so a room that the user finds before joining stays easy to find after joining.
-**Why:** Three tiers of relevance: exact label match > label substring > detail match. Recent boost layers on top because users who just visited a room are likely to want to go back. Without it, the user's most-likely target can be buried under alphabetical noise.
-**Tradeoff:** The scoring is opinionated and not easily tunable per user. Worth it for the speed wins.
+**Decision:** The user's own destinations match on label and detail strings; label matches outrank detail matches; recent destinations get an additional score boost. The palette first splits the query at spaces. Then it normalizes each word and the strings as in the room directory. Rooms to join use the complete search rules of the room directory instead (Decision 7).
+**Why:** Three tiers of relevance: exact label match > label substring > detail match. Recent boost layers on top because users who just visited a room are likely to want to go back. Without it, the user's most-likely target can be buried under alphabetical noise. Normalization keeps a room that the user finds before joining easy to find after joining. The split comes first because normalization changes hyphens and underscores to spaces. Otherwise, a complete name such as `project-nova` would become two words and lose its exact match. An exact name must come before a longer recent name, so that Enter opens the expected room.
+**Tradeoff:** A name typed with hyphens can find different rooms in the user's own matches and in the rooms to join. The scoring is opinionated and not easily tunable per user. Worth it for the speed wins.
 
 ### 3. `#` prefix as a room filter
 
