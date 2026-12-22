@@ -63,15 +63,12 @@ type NotificationMaterializer struct {
 }
 
 func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHandle[*NotificationDecisionProjection]) *NotificationMaterializer {
-	materializer := &NotificationMaterializer{
-		core:      core,
-		decisions: decisions,
-		assignConfiguredOwnerRole: func(ctx context.Context, userID string) error {
-			return core.AssignConfiguredOwnerRole(ctx, userID)
-		},
-		ready: make(chan struct{}),
+	return &NotificationMaterializer{
+		core:                      core,
+		decisions:                 decisions,
+		assignConfiguredOwnerRole: core.AssignConfiguredOwnerRole,
+		ready:                     make(chan struct{}),
 	}
-	return materializer
 }
 
 // Initialize creates the durable consumer before projectors start. This
@@ -113,10 +110,9 @@ func (m *NotificationMaterializer) Run(ctx context.Context) error {
 	return err
 }
 
-// consumerInfo serializes nats.go's cached consumer metadata mutation. The
-// materializer polls this from its lifecycle loop while request paths wait for
-// read-your-writes, and the shared consumer handle is not safe for concurrent
-// Info calls.
+// consumerInfo serializes Info calls. Concurrent requests that wait for
+// read-your-writes share the consumer handle, and nats.go changes the cached
+// metadata of the handle without a lock.
 func (m *NotificationMaterializer) consumerInfo(ctx context.Context) (*jetstream.ConsumerInfo, error) {
 	m.consumerInfoMu.Lock()
 	defer m.consumerInfoMu.Unlock()
@@ -245,11 +241,7 @@ func ensureNotificationConsumer(ctx context.Context, stream jetstream.Stream) (j
 }
 
 func sameNotificationWorkerFilterSubjects(left, right []string) bool {
-	left = slices.Clone(left)
-	right = slices.Clone(right)
-	slices.Sort(left)
-	slices.Sort(right)
-	return slices.Equal(left, right)
+	return slices.Equal(slices.Sorted(slices.Values(left)), slices.Sorted(slices.Values(right)))
 }
 
 func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery events.DurableDelivery) error {
@@ -258,6 +250,8 @@ func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery
 		m.core.logger.Error("Terminating malformed notification delivery", "error", err)
 		return events.TerminateDelivery("invalid Chatto event envelope", err)
 	}
+	position := events.SubjectPosition(delivery.Subject, delivery.StreamSequence)
+	var err error
 	switch event.GetEvent().(type) {
 	case nil:
 		// An unsupported or empty fact needs no projection.
@@ -266,73 +260,49 @@ func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery
 		return m.processCall(ctx, &event)
 	case *evtv1.Event_RoomInvitationCreated, *evtv1.Event_RoomInvitationAccepted, *evtv1.Event_RoomInvitationDeclined:
 		return m.processInvitation(ctx, &event, delivery.StreamSequence)
+	case *evtv1.Event_UserExternalIdentityLinked:
+		err = m.core.userModel.waitForUserAuth(ctx, position)
+	case *evtv1.Event_UserAccountDeleted, *evtv1.Event_UserVerifiedEmailAdded:
+		err = m.core.userModel.waitForUsers(ctx, position)
+	case *evtv1.Event_RbacRoleProtectionChanged, *evtv1.Event_RbacRoleDeleted,
+		*evtv1.Event_RbacRoleAssigned, *evtv1.Event_RbacRoleRevoked,
+		*evtv1.Event_RbacPermissionGranted, *evtv1.Event_RbacPermissionDenied, *evtv1.Event_RbacPermissionCleared:
+		err = m.core.rbacModel.waitFor(ctx, position)
+	case *evtv1.Event_RoomAddedToGroup, *evtv1.Event_RoomRemovedFromGroup, *evtv1.Event_RoomGroupDeleted:
+		err = m.core.roomModel.waitForGroupLayout(ctx, position)
+	default:
+		err = m.core.roomModel.waitForLiveEVTEvent(ctx, position, &event)
 	}
-	position := events.SubjectPosition(delivery.Subject, delivery.StreamSequence)
-	// Every other worker subject is also a logical Notification Decisions subject.
-	// Wait until the local current-state projection includes this source fact;
-	// it may include later facts too, which intentionally affect the decision.
+	if err != nil {
+		return fmt.Errorf("wait for source projections: %w", err)
+	}
+	// Every subject that reaches this point is also a logical Notification
+	// Decisions subject. Wait until the local current-state projection includes
+	// this source fact; it may include later facts too, which intentionally
+	// affect the decision.
 	if err := m.decisions.Projector().WaitFor(ctx, position); err != nil {
 		return fmt.Errorf("wait for notification decision projection: %w", err)
 	}
-	switch event.GetEvent().(type) {
-	case *evtv1.Event_UserExternalIdentityLinked:
-		if err := m.core.userModel.waitForUserAuth(ctx, position); err != nil {
-			return err
-		}
-	case *evtv1.Event_UserAccountDeleted, *evtv1.Event_UserVerifiedEmailAdded:
-		if err := m.core.userModel.waitForUsers(ctx, position); err != nil {
-			return fmt.Errorf("wait for user projection: %w", err)
-		}
-	case *evtv1.Event_RbacRoleProtectionChanged, *evtv1.Event_RbacRoleDeleted,
-		*evtv1.Event_RbacRoleAssigned,
-		*evtv1.Event_RbacRoleRevoked,
-		*evtv1.Event_RbacPermissionGranted,
-		*evtv1.Event_RbacPermissionDenied,
-		*evtv1.Event_RbacPermissionCleared:
-		if err := m.core.rbacModel.waitFor(ctx, position); err != nil {
-			return fmt.Errorf("wait for RBAC projection: %w", err)
-		}
-	case *evtv1.Event_RoomAddedToGroup, *evtv1.Event_RoomRemovedFromGroup, *evtv1.Event_RoomGroupDeleted:
-		if err := m.core.roomModel.waitForGroupLayout(ctx, position); err != nil {
-			return fmt.Errorf("wait for room group projection: %w", err)
-		}
-	default:
-		if err := m.core.roomModel.waitForLiveEVTEvent(ctx, position, &event); err != nil {
-			return fmt.Errorf("wait for room projections: %w", err)
-		}
-	}
-	if err := m.materializeEvent(ctx, &event, delivery.StreamSequence); err != nil {
-		return err
-	}
-	return nil
+	return m.materializeEvent(ctx, &event, delivery.StreamSequence)
 }
 
 func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *evtv1.Event, streamSequence uint64) error {
 	if event.GetImportContext() != nil {
 		return nil
 	}
-	if event == nil {
-		return nil
-	}
 	if event.GetEvent() == nil && len(event.ProtoReflect().GetUnknown()) > 0 {
 		return errUnsupportedNotificationEvent
+	}
+	if streamSequence == 0 {
+		return invalidArgument("notification materialization requires an EVT stream sequence")
 	}
 	visibilityAt := time.Now().UTC()
 	switch payload := event.GetEvent().(type) {
 	case *evtv1.Event_MessagePosted:
-		if streamSequence == 0 {
-			return invalidArgument("notification materialization requires an EVT stream sequence")
-		}
 		return m.materializeMessage(ctx, event, streamSequence, visibilityAt)
 	case *evtv1.Event_ReactionAdded:
-		if streamSequence == 0 {
-			return invalidArgument("notification materialization requires an EVT stream sequence")
-		}
 		return m.materializeReaction(ctx, event, payload.ReactionAdded, streamSequence, visibilityAt)
 	case *evtv1.Event_ReactionRemoved:
-		if streamSequence == 0 {
-			return invalidArgument("notification materialization requires an EVT stream sequence")
-		}
 		return m.removeReaction(ctx, event, payload.ReactionRemoved, streamSequence)
 	case *evtv1.Event_MessageRetracted:
 		_, err := m.core.notificationOccurrences.RemoveTarget(ctx, payload.MessageRetracted.GetRoomId(), payload.MessageRetracted.GetEventId())
@@ -707,16 +677,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	}); err != nil {
 		return fmt.Errorf("derive current reaction notification decision: %w", err)
 	}
-	for _, input := range inputs {
-		if err := m.materializeInput(ctx, input, streamSequence); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (m *NotificationMaterializer) materializeInput(ctx context.Context, input CreateNotificationOccurrenceInput, streamSequence uint64) error {
-	return m.materializeInputs(ctx, []CreateNotificationOccurrenceInput{input}, streamSequence)
+	return m.materializeInputs(ctx, inputs, streamSequence)
 }
 
 func (m *NotificationMaterializer) materializeInputs(ctx context.Context, inputs []CreateNotificationOccurrenceInput, streamSequence uint64) error {
