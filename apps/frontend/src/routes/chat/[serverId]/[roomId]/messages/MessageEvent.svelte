@@ -563,7 +563,6 @@
         <div class="mt-2">
           <LinkPreviewCard
             preview={msg.linkPreview}
-            showDismiss={false}
             canDelete={target.isAuthor}
             serverId={activeServerId}
             {roomId}
