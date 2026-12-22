@@ -7,42 +7,25 @@ requested scope. Each cell shows the override at this tier (saturated)
 layered over the inherited baseline from above (faded). Clicking a cell cycles
 `neutral → allow → deny → neutral`.
 
-Scope is implied by which of `spaceId` / `roomId` are set:
+Scope is implied by `roomId` and `groupId`. Without them, the matrix shows the
+server tier.
 
-  spaceId | roomId | matrix shows
-  --------+--------+---------------------------------------------
-  ∅       | ∅      | all instance roles, no inheritance
-  set     | ∅      | space + instance roles at space scope, with
-                     instance-tier inheritance for instance roles
-  set     | set    | same role set at room scope, inheriting the
-                     resolved space + instance state per role
-
-The table viewport scrolls when there are too many rows or roles to fit unless
-`scrollContents` is disabled for a page-owned scroll container. The role header
-and first column (permission name) remain sticky in the contained variant. Column
-headers are clickable when `onRoleClick` is provided
-(routing to per-role detail pages owned by the parent route). Hovering or
-focusing a cell highlights its permission row and role column.
+Column headers are clickable when `onRoleClick` is provided (routing to per-role
+detail pages owned by the parent route). `PermissionMatrixPanel` supplies the
+filter, the permission rows and the help dialog.
 -->
 <script lang="ts">
   import { errorMessage } from '$lib/utils/errorMessage';
   import { onDestroy, type Snippet } from 'svelte';
-  import { Panel, Hint } from '$lib/ui';
-  import { MatrixColumnHeading, MatrixTable } from '$lib/ui/matrix';
-  import { ShortcutTextInput } from '$lib/ui/form';
+  import { Hint } from '$lib/ui';
+  import { MatrixColumnHeading } from '$lib/ui/matrix';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { toast } from '$lib/ui/toast';
-  import { getPermissionCategory, getPermissionCategoryLabel } from '$lib/permissions';
-  import {
-    buildInclusionChains,
-    filterPermissionIds,
-    sortPermissionIds
-  } from './permissionMatrixRows';
+  import { buildInclusionChains, sortPermissionIds } from './permissionMatrixRows';
   import { setRolePermission, type MutationScope } from './permissionMutations';
   import MatrixCell from './MatrixCell.svelte';
-  import PermissionHelpDialog from './PermissionHelpDialog.svelte';
-  import PermissionRowLabel from './PermissionRowLabel.svelte';
+  import PermissionMatrixPanel from './PermissionMatrixPanel.svelte';
   import { decisionTitle, decisionWord } from './decisionLabels';
   import { m } from '$lib/i18n/messages';
   import { adminQueryKeys } from '$lib/query/admin';
@@ -67,53 +50,16 @@ focusing a cell highlights its permission row and role column.
     applicablePermissions: string[];
     roles: TierRole[];
   };
-  const CATEGORY_META: Record<string, { title: string; description: string }> = {
-    space: {
-      title: m('rbac.permissions.categories.space.title'),
-      description: m('rbac.permissions.categories.space.description')
-    },
-    room: {
-      title: m('rbac.permissions.categories.room.title'),
-      description: m('rbac.permissions.categories.room.description')
-    },
-    message: {
-      title: m('rbac.permissions.categories.message.title'),
-      description: m('rbac.permissions.categories.message.description')
-    },
-    member: {
-      title: m('rbac.permissions.categories.member.title'),
-      description: m('rbac.permissions.categories.member.description')
-    },
-    role: {
-      title: m('rbac.permissions.categories.role.title'),
-      description: m('rbac.permissions.categories.role.description')
-    },
-    admin: {
-      title: m('rbac.permissions.categories.admin.title'),
-      description: m('rbac.permissions.categories.admin.description')
-    },
-    dm: {
-      title: m('rbac.permissions.categories.dm.title'),
-      description: m('rbac.permissions.categories.dm.description')
-    },
-    user: {
-      title: m('rbac.permissions.categories.user.title'),
-      description: m('rbac.permissions.categories.user.description')
-    }
-  };
 
   let {
-    spaceId = null,
     roomId = null,
     groupId = null,
     onRoleClick,
     isRoleClickable,
     newRoleHref,
     subtitle,
-    fillHeight = false,
-    scrollContents = true
+    fillHeight = false
   }: {
-    spaceId?: string | null;
     roomId?: string | null;
     /**
      * Set-scope editing (ADR-031). When provided, the matrix shows the
@@ -140,8 +86,6 @@ focusing a cell highlights its permission row and role column.
     subtitle?: string | Snippet;
     /** Fill the remaining height when this matrix is the page's primary content. */
     fillHeight?: boolean;
-    /** Use a contained vertical viewport instead of flowing with the owning page. */
-    scrollContents?: boolean;
   } = $props();
 
   const serverScope = useServerScope();
@@ -172,9 +116,7 @@ focusing a cell highlights its permission row and role column.
     updating = [];
     mutationError = null;
   });
-  const activeMutationContext = $derived(
-    mutationContext(spaceId ?? null, roomId ?? null, groupId ?? null)
-  );
+  const activeMutationContext = $derived(mutationContext(roomId ?? null, groupId ?? null));
   const visibleMutationError = $derived(
     mutationError?.context === activeMutationContext ? mutationError.message : null
   );
@@ -187,24 +129,11 @@ focusing a cell highlights its permission row and role column.
 
   const permissions = $derived(sortPermissionIds(data?.applicablePermissions ?? []));
   const inclusionChains = $derived(buildInclusionChains(permissions));
-  let permissionFilter = $state('');
-  let helpPermission = $state<string | null>(null);
-  let helpVisible = $state(false);
-
-  function showHelp(permission: string) {
-    helpPermission = permission;
-    helpVisible = true;
-  }
-  const filteredPermissions = $derived(filterPermissionIds(permissions, permissionFilter));
   const panelTitle = $derived(
-    !spaceId && !roomId && !groupId ? CATEGORY_META.space.title : m('admin.permissions.title')
+    roomId || groupId ? m('admin.permissions.title') : m('rbac.permissions.categories.space.title')
   );
 
-  const inheritedFromLabel = $derived.by(() => {
-    if (roomId) return 'space';
-    if (spaceId) return 'instance';
-    return null;
-  });
+  const inheritedFromLabel = $derived(roomId ? 'space' : null);
 
   // ----- State accessors --------------------------------------------------
 
@@ -245,12 +174,8 @@ focusing a cell highlights its permission row and role column.
    * only the tier changes. The server session cannot change while the matrix is
    * mounted (see ServerScope).
    */
-  function mutationContext(
-    activeSpaceId: string | null,
-    activeRoomId: string | null,
-    activeGroupId: string | null
-  ): string {
-    return JSON.stringify([activeSpaceId, activeRoomId, activeGroupId]);
+  function mutationContext(activeRoomId: string | null, activeGroupId: string | null): string {
+    return JSON.stringify([activeRoomId, activeGroupId]);
   }
 
   function cellIsUpdating(cellKey: string): boolean {
@@ -276,7 +201,7 @@ focusing a cell highlights its permission row and role column.
     const queryKey = adminQueryKeys.permissionTier(serverScope, roomId ?? null, groupId ?? null);
     const mutationScope = scopeFor(role);
     const cellKey = `${role.roleName}::${permission}`;
-    const context = mutationContext(spaceId ?? null, roomId ?? null, groupId ?? null);
+    const context = mutationContext(roomId ?? null, groupId ?? null);
     const pendingKey = `${context}:${cellKey}`;
     if (updating.includes(pendingKey)) return;
     updating = [...updating, pendingKey];
@@ -330,153 +255,110 @@ focusing a cell highlights its permission row and role column.
   <Hint tone="info">{m('rbac.permissions.no_roles')}</Hint>
 {:else}
   {@const roles = [...(data?.roles ?? [])].sort((a, b) => b.position - a.position)}
-  <Panel title={panelTitle} {subtitle} {fillHeight} noPadding>
-    {#snippet actions()}
-      <div class="w-48 sm:w-64">
-        <ShortcutTextInput
-          id="permission-filter"
-          testid="permission-filter"
-          label={m('rbac.permissions.filter_label')}
-          labelHidden
-          shortcutKey="/"
-          placeholder={m('rbac.permissions.filter_placeholder')}
-          leadingIcon="iconify icon-[uil--search]"
-          autocomplete="off"
-          bind:value={permissionFilter}
-        />
-      </div>
+  <PermissionMatrixPanel
+    title={panelTitle}
+    {subtitle}
+    {permissions}
+    columns={roles}
+    getColumnKey={(role) => role.roleName}
+    columnAttribute="data-role"
+    {loading}
+    {fillHeight}
+    stickyHeader
+    trailingColumns={newRoleHref ? 1 : 0}
+  >
+    {#snippet columnHeader(role, highlighted)}
+      {@const handle =
+        onRoleClick && (isRoleClickable ? isRoleClickable(role) : true) ? onRoleClick : undefined}
+      {#if handle}
+        <button
+          type="button"
+          class={['cursor-pointer hover:underline', highlighted ? 'text-action' : '']}
+          onclick={() => handle(role)}
+          title={m('rbac.permissions.cell.manage_role', { role: role.displayName })}
+        >
+          @{role.roleName}
+        </button>
+      {:else}
+        <span class={highlighted ? 'text-action' : ''}>@{role.roleName}</span>
+      {/if}
     {/snippet}
-    <MatrixTable
-      rows={filteredPermissions}
-      columns={roles}
-      getRowKey={(permission) => permission}
-      getColumnKey={(role) => role.roleName}
-      getGroupKey={(permission) => getPermissionCategory(permission)}
-      {loading}
-      emptyMessage={m('rbac.permissions.no_filter_matches')}
-      compact
-      columnHeaderHeight="10rem"
-      stickyHeader={scrollContents}
-      {fillHeight}
-      stickyHeaderFadeOffset="top-40"
-      trailingColumns={newRoleHref ? 1 : 0}
-      spacerTestId="permission-matrix-spacer"
-      columnAttributes={(role) => ({ 'data-role': role.roleName })}
-      cellAttributes={(permission, role) => ({
-        'data-role': role.roleName,
-        'data-permission': permission
-      })}
-    >
-      {#snippet leadingHeader()}
-        {m('rbac.permissions.permission')}
-      {/snippet}
-      {#snippet group(permission)}
-        <h3 data-testid="permission-section-divider" class="text-sm font-medium text-muted">
-          {getPermissionCategoryLabel(getPermissionCategory(permission))}
-        </h3>
-      {/snippet}
-      {#snippet columnHeader(role, highlighted)}
-        {@const handle =
-          onRoleClick && (isRoleClickable ? isRoleClickable(role) : true) ? onRoleClick : undefined}
-        {#if handle}
-          <button
-            type="button"
-            class={['cursor-pointer hover:underline', highlighted ? 'text-action' : '']}
-            onclick={() => handle(role)}
-            title={m('rbac.permissions.cell.manage_role', { role: role.displayName })}
-          >
-            @{role.roleName}
-          </button>
-        {:else}
-          <span class={highlighted ? 'text-action' : ''}>@{role.roleName}</span>
-        {/if}
-      {/snippet}
-      {#snippet trailingHeader()}
-        {#if newRoleHref}
-          <th
-            class="bg-background px-0 py-3 text-center align-bottom font-medium"
-            style="width: 2rem; min-width: 2rem; height: 10rem"
-          >
-            <MatrixColumnHeading>
-              <!-- eslint-disable svelte/no-navigation-without-resolve -- newRoleHref is resolved by the owning route -->
-              <a href={newRoleHref} class="font-medium link" data-testid="new-role-column">
-                {m('admin.permissions.new_role_action')}
-              </a>
-              <!-- eslint-enable svelte/no-navigation-without-resolve -->
-            </MatrixColumnHeading>
-          </th>
-        {/if}
-      {/snippet}
-      {#snippet rowHeader(permission, highlighted)}
-        <PermissionRowLabel
-          label={permission}
-          {highlighted}
-          helpLabel={m('rbac.permissions.help.open', { permission })}
-          onhelp={() => showHelp(permission)}
-        />
-      {/snippet}
-      {#snippet cell(permission, role)}
-        {@const permissionId = permission}
-        {@const ov = overrideState(role, permission)}
-        {@const inh = inheritedState(role, permission)}
-        {@const includedBy = includingPermission(role, permission)}
-        {@const virtualOwner = roleIsVirtualOwner(role)}
-        {@const displayOverride = virtualOwner ? 'allow' : ov}
-        {@const displayInherited = virtualOwner ? 'neutral' : inh}
-        {@const ariaParts = virtualOwner
-          ? [m('rbac.permissions.cell.owner_always_granted', { permission: permissionId })]
-          : [
-              ov !== 'neutral'
-                ? m('rbac.permissions.cell.override_for_role', {
-                    state: decisionWord(ov),
-                    role: role.displayName,
-                    permission: permissionId
-                  })
-                : m('rbac.permissions.cell.no_override_for_role', {
-                    role: role.displayName,
-                    permission: permissionId
-                  }),
-              inh !== 'neutral' && inheritedFromLabel
-                ? m('rbac.permissions.cell.inheriting_from', {
-                    state: decisionWord(inh),
-                    source: inheritedFromLabel
-                  })
-                : null
-            ].filter(Boolean)}
-        {@const ariaLabel = ariaParts.join(', ')}
-        {@const titleParts = virtualOwner
-          ? [m('rbac.permissions.cell.owner_allow'), m('rbac.permissions.cell.owner_not_editable')]
-          : [
-              ov !== 'neutral'
-                ? m('rbac.permissions.cell.override_here', { state: decisionTitle(ov) })
-                : null,
-              inh !== 'neutral' && inheritedFromLabel
-                ? m('rbac.permissions.cell.inherits_from', {
-                    state: decisionTitle(inh),
-                    source: inheritedFromLabel
-                  })
-                : null,
-              includedBy
-                ? m('rbac.permissions.cell.effective_included_by', { permission: includedBy })
-                : null,
-              ov === 'neutral' && inh === 'neutral' ? m('rbac.permissions.no_decision') : null
-            ].filter(Boolean)}
-        <MatrixCell
-          override={displayOverride}
-          inherited={displayInherited}
-          updating={cellIsUpdating(`${role.roleName}::${permission}`)}
-          disabled={virtualOwner}
-          {ariaLabel}
-          title={titleParts.join(' · ')}
-          onCycle={(next) => void cycle(role, permission, next)}
-        />
-      {/snippet}
-      {#snippet trailingCell()}
-        {#if newRoleHref}
-          <td class="px-0 py-0.5" style="width: 2.5rem; min-width: 2.5rem" aria-hidden="true"></td>
-        {/if}
-      {/snippet}
-    </MatrixTable>
-  </Panel>
-  <PermissionHelpDialog bind:visible={helpVisible} bind:permission={helpPermission} {permissions} />
+    {#snippet trailingHeader()}
+      {#if newRoleHref}
+        <th
+          class="bg-background px-0 py-3 text-center align-bottom font-medium"
+          style="width: 2rem; min-width: 2rem; height: 10rem"
+        >
+          <MatrixColumnHeading>
+            <!-- eslint-disable svelte/no-navigation-without-resolve -- newRoleHref is resolved by the owning route -->
+            <a href={newRoleHref} class="font-medium link" data-testid="new-role-column">
+              {m('admin.permissions.new_role_action')}
+            </a>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
+          </MatrixColumnHeading>
+        </th>
+      {/if}
+    {/snippet}
+    {#snippet cell(permission, role)}
+      {@const permissionId = permission}
+      {@const ov = overrideState(role, permission)}
+      {@const inh = inheritedState(role, permission)}
+      {@const includedBy = includingPermission(role, permission)}
+      {@const virtualOwner = roleIsVirtualOwner(role)}
+      {@const displayOverride = virtualOwner ? 'allow' : ov}
+      {@const displayInherited = virtualOwner ? 'neutral' : inh}
+      {@const ariaParts = virtualOwner
+        ? [m('rbac.permissions.cell.owner_always_granted', { permission: permissionId })]
+        : [
+            ov !== 'neutral'
+              ? m('rbac.permissions.cell.override_for_role', {
+                  state: decisionWord(ov),
+                  role: role.displayName,
+                  permission: permissionId
+                })
+              : m('rbac.permissions.cell.no_override_for_role', {
+                  role: role.displayName,
+                  permission: permissionId
+                }),
+            inh !== 'neutral' && inheritedFromLabel
+              ? m('rbac.permissions.cell.inheriting_from', {
+                  state: decisionWord(inh),
+                  source: inheritedFromLabel
+                })
+              : null
+          ].filter(Boolean)}
+      {@const ariaLabel = ariaParts.join(', ')}
+      {@const titleParts = virtualOwner
+        ? [m('rbac.permissions.cell.owner_allow'), m('rbac.permissions.cell.owner_not_editable')]
+        : [
+            ov !== 'neutral'
+              ? m('rbac.permissions.cell.override_here', { state: decisionTitle(ov) })
+              : null,
+            inh !== 'neutral' && inheritedFromLabel
+              ? m('rbac.permissions.cell.inherits_from', {
+                  state: decisionTitle(inh),
+                  source: inheritedFromLabel
+                })
+              : null,
+            includedBy
+              ? m('rbac.permissions.cell.effective_included_by', { permission: includedBy })
+              : null,
+            ov === 'neutral' && inh === 'neutral' ? m('rbac.permissions.no_decision') : null
+          ].filter(Boolean)}
+      <MatrixCell
+        override={displayOverride}
+        inherited={displayInherited}
+        updating={cellIsUpdating(`${role.roleName}::${permission}`)}
+        disabled={virtualOwner}
+        {ariaLabel}
+        title={titleParts.join(' · ')}
+        onCycle={(next) => void cycle(role, permission, next)}
+      />
+    {/snippet}
+    {#snippet trailingCell()}
+      {#if newRoleHref}
+        <td class="px-0 py-0.5" style="width: 2.5rem; min-width: 2.5rem" aria-hidden="true"></td>
+      {/if}
+    {/snippet}
+  </PermissionMatrixPanel>
 {/if}

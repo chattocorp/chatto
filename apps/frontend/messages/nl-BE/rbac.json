@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Serverrechten",
-          "description": "Mogelijkheden op serverniveau worden vanwege compatibiliteit onder de oude categoriesleutel gehouden"
-        },
-        "room": {
-          "title": "Kamerrechten",
-          "description": "Serverstandaarden voor het ontdekken en deelnemen aan ruimtes, plus het maken van ruimtes. Voeg kamer-/groepsweigeringen toe voor lokale beperkingen"
-        },
-        "message": {
-          "title": "Berichtrechten",
-          "description": "Serverstandaarden voor posten, discussies, reacties, echo's en berichtmoderatie. Weigeringen voor kamers/groepen creëren lokale uitzonderingen"
-        },
-        "member": {
-          "title": "Lidrechten",
-          "description": "Bepaal wie serverleden kan uitnodigen en verwijderen"
-        },
-        "role": {
-          "title": "Rolrechten",
-          "description": "Bepaal wie rollen kan bewerken, rollen kan toewijzen en voorinstellingen voor machtigingen kan beheren"
-        },
-        "admin": {
-          "title": "Beheerdersrechten",
-          "description": "Beheer de toegang tot serverbrede beheerdersweergaven en diagnostiek"
-        },
-        "dm": {
-          "title": "DM-rechten",
-          "description": "Beheer de toegang tot toegangspunten voor directe berichten"
-        },
-        "user": {
-          "title": "Gebruikersrechten",
-          "description": "Beheer bewerkingen voor gebruikersaccounts en machtigingen per gebruiker"
+          "title": "Serverrechten"
         }
       },
       "cell": {

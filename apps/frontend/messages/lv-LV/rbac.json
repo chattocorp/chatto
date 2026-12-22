@@ -64,36 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Servera atļaujas",
-          "description": "Servera līmeņa iespējas saderības nodrošināšanai tiek saglabātas zem mantotās kategorijas atslēgas"
-        },
-        "room": {
-          "title": "Telpu atļaujas",
-          "description": "Servera noklusējuma iestatījumi telpu atrašanai un pievienošanai, kā arī telpas izveidei. Vietējo ierobežojumu dēļ pievienojiet telpas/grupas aizliegumus"
-        },
-        "message": {
-          "title": "Ziņojumu atļaujas",
-          "description": "Servera noklusējuma iestatījumi publicēšanai, pavedieniem, reakcijām, atbalsošanai un ziņojumu regulēšanai. Telpas/grupas aizliegumi rada lokālus izņēmumus"
-        },
-        "member": {
-          "title": "Dalībnieku atļaujas",
-          "description": "Kontrolējiet, kas var uzaicināt un noņemt servera dalībniekus"
-        },
-        "role": {
-          "title": "Lomas atļaujas",
-          "description": "Kontrolējiet, kas var rediģēt lomas, piešķirt lomas un pārvaldīt atļauju sākotnējos iestatījumus"
-        },
-        "admin": {
-          "title": "Administratora atļaujas",
-          "description": "Kontrolējiet piekļuvi servera mēroga administratīvajiem skatiem un diagnostikai"
-        },
-        "dm": {
-          "title": "DM atļaujas",
-          "description": "Kontrolējiet piekļuvi tiešās ziņojumapmaiņas ieejas punktiem"
-        },
-        "user": {
-          "title": "Lietotāja atļaujas",
-          "description": "Kontrolējiet lietotāja konta un katra lietotāja atļauju darbības"
+          "title": "Servera atļaujas"
         }
       },
       "cell": {
