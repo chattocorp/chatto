@@ -621,6 +621,12 @@ test.describe('Room Layout', () => {
         await page.locator('#destination-group').selectOption({ label: 'Projects' });
         await editor.dialog.getByRole('button', { name: 'Move link' }).click();
         await expect(sidebarGroup(member, 'Projects').getByText('Docs')).toBeVisible();
+        // The member can see Docs before the editor has finished sliding general
+        // into its place. Scrolling the moving row into view dismisses its menu.
+        await expect(editor.roomRow('Docs')).toHaveCount(0);
+        await expect
+          .poll(() => editor.roomRow('general').evaluate((row) => row.getAnimations().length))
+          .toBe(0);
         await editor.menu('general');
         await page.getByRole('menuitem', { name: 'Move to group…' }).click();
         await page.locator('#destination-group').selectOption({ label: 'Projects' });
