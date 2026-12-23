@@ -134,6 +134,11 @@ With 20,000 synthetic users and two encryption keys each, Users retained
 and Content Keys 8.6 MB, down from 9.0 MB. The removal of the content keys of
 one user took 2 to 3 µs, down from 0.4 to 0.5 ms.
 
+On the production copy, with 4,498 encryption keys, Users retained 5.93 MB,
+down from 6.74 MB. Mentionables retained 3.71 MB, down from 4.52 MB, and
+Content Keys 0.95 MB, down from 1.05 MB. Snapshot bytes and reads were the
+same, and each version restored the snapshots of the other.
+
 ## Alternatives
 
 - **Keep separate maps.** This needs less code at first, but each projection
