@@ -147,3 +147,4 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-131](ADR-131-shared-rate-limiter.md)                                | One Rate Limiter With Named Buckets                              | Accepted             | 2026-12-02 |
 | [ADR-132](ADR-132-room-group-assignment-replacement.md)                  | Apply Room-Group Assignments as Replacements                     | Accepted             | 2026-12-10 |
 | [ADR-134](ADR-134-conversations-are-private-rooms-without-a-group.md)    | Conversations Are Private Rooms Without a Room Group             | Accepted             | 2026-12-16 |
+| [ADR-136](ADR-136-in-memory-sqlite-for-server-state.md)                  | Keep Server State in an In-Memory SQLite Database                | Rejected             | 2026-12-23 |

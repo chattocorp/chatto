@@ -56,7 +56,7 @@
         "voice": "Configurez votre microphone, vos haut-parleurs et vos préférences d’appel.",
         "system": "Vérifiez l’état du serveur, le stockage et les tâches en arrière-plan.",
         "event_log": "Explorez les événements du serveur et examinez les changements.",
-        "jobs": "Consultez les tâches en arrière-plan et relancez celles qui ont échoué."
+        "jobs": "Consultez les tâches en arrière-plan, et relancez ou supprimez celles qui ont échoué."
       },
       "title": "Vue d’ensemble",
       "shield_active": "Mode privilégié actif",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Gérer les informations de votre profil",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Déposer l'image",
         "drop_subtitle": "Télécharger en tant qu'avatar",
         "description": "Télécharger un avatar. Les images seront redimensionnées à 512 x 512 pixels.",
-        "uploading": "Téléchargement...",
         "upload": "Télécharger l'avatar",
         "change": "Changer d'avatar",
-        "removing": "Suppression...",
-        "remove": "Supprimer",
-        "invalid_type": "Veuillez choisir un fichier image",
-        "too_large": "L'image doit faire moins de 10 Mo",
         "uploaded": "L'avatar a été téléchargé avec succès",
         "upload_failed": "Échec du téléchargement de l'avatar",
         "removed": "Avatar supprimé",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Heure et région",
-      "subtitle": "Choisissez comment ce serveur affiche les dates et les heures pour vous",
       "theme": {
         "title": "Thème",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Langue",
-        "description": "Choisissez la langue et la formulation régionale de ce navigateur."
+        "title": "Langue"
       },
       "timezone": {
         "title": "Fuseau horaire",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Notifications",
-      "subtitle": "Configurez comment vous recevez les notifications",
       "push": {
         "title": "Notifications poussées",
         "not_supported": "Les notifications poussées ne sont pas prises en charge dans ce navigateur.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Compte",
-      "subtitle": "Gérer les paramètres de votre compte",
       "info_title": "Renseignements sur le compte",
       "username": "Nom d'utilisateur",
       "display_name": "Nom d'affichage",
@@ -576,7 +563,6 @@
     },
     "bots": {
       "title": "Robots",
-      "subtitle": "Créez des comptes API et contrôlez exactement ce qu'ils peuvent faire",
       "singular": "bot",
       "list_title": "Comptes de robots",
       "deactivated": "Désactivé",

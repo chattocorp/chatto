@@ -107,6 +107,14 @@
       "save_changes": "Spara ändringar",
       "discard_changes": "Kasta ändringar",
       "unsaved_changes": "Du har osparade ändringar. Vill du lämna sidan och kasta dem?"
+    },
+    "image_upload": {
+      "drop_title": "Släpp bilden",
+      "uploading": "Laddar upp...",
+      "remove": "Ta bort",
+      "removing": "Tar bort...",
+      "invalid_type": "Välj en bildfil",
+      "too_large": "Bilden måste vara mindre än 10 MB"
     }
   }
 }

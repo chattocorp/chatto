@@ -12,8 +12,6 @@
       "no_methods": "No hay métodos de registro habilitados. Los usuarios no pueden crear cuentas en ninguno de los modos."
     },
     "neighbors": {
-      "title": "Vecinos",
-      "subtitle": "Publica servidores de Chatto amigos en tu directorio público",
       "add_title": "Agregar vecino",
       "list_title": "Vecinos",
       "origin": "Dirección del servidor",
@@ -32,7 +30,6 @@
       "deleted": "Vecino eliminado"
     },
     "common": {
-      "page_title": "{title} | administrador",
       "server_admin_page_title": "{title} | Administrador del servidor",
       "loading": "Cargando...",
       "unknown": "Desconocido",
@@ -48,17 +45,12 @@
       "danger_zone": "Zona de Peligro"
     },
     "moderation": {
-      "title": "Moderación",
-      "subtitle": "Revisar las suspensiones activas de salas",
       "suspensions_title": "Suspensiones de salas",
       "loading_suspensions": "Cargando suspensiones de salas...",
       "empty_suspensions": "No hay suspensiones activas de salas",
       "admin_unavailable": "Acceso de administrador no disponible",
       "lift_failed": "No se pudo levantar la suspensión",
       "lift_success": "Suspensión levantada"
-    },
-    "general": {
-      "subtitle": "Identidad del servidor, marca y mensajes"
     },
     "members": {
       "deactivate": "Desactivar cuenta",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "El bot ya no podrá usar este servidor. Sus claves de API y webhooks entrantes dejarán de funcionar de inmediato. Sus datos y credenciales se conservarán. Puedes reactivar el bot más adelante.",
       "bot_deactivated_description": "Este bot está desactivado. Al reactivarlo, sus claves de API y webhooks entrantes actuales volverán a funcionar.",
       "deactivation_failed": "No se pudo cambiar el acceso a la cuenta.",
-      "title": "Miembros",
-      "subtitle": "Ver y administrar los miembros del servidor y sus roles",
       "search": "Buscar miembros",
       "loading": "Cargando miembros...",
       "loading_more": "Cargando más miembros...",
@@ -158,7 +148,6 @@
     },
     "permissions": {
       "title": "Permisos",
-      "subtitle": "Administrar los valores predeterminados de roles en todo el servidor",
       "create_role_title": "Crear Rol",
       "create_role_subtitle": "Crear un nuevo rol para este servidor",
       "create_role_action": "Crear Rol",
@@ -188,8 +177,6 @@
       "delete_role_failed": "No se pudo eliminar el rol"
     },
     "rooms_admin": {
-      "title": "Habitaciones",
-      "subtitle": "Ordenar, crear y eliminar grupos de salas",
       "group_permissions_subtitle": "Concesión y denegación de permisos de roles por grupo",
       "room_permissions_subtitle": "Permisos de anulación por sala (en capas encima del grupo de la sala)",
       "back_to_rooms": "Volver a salas",
@@ -267,8 +254,6 @@
       }
     },
     "security": {
-      "title": "Seguridad",
-      "subtitle": "Restricciones de registro y protección de cuenta",
       "blocked_usernames": "Nombres de usuario bloqueados",
       "blocked_usernames_description": "Uno por línea. Los usuarios no pueden registrarse con estos nombres.",
       "settings_saved": "Configuración guardada",
@@ -286,8 +271,6 @@
       }
     },
     "system": {
-      "title": "Sistema",
-      "subtitle": "Broker, almacenamiento JetStream, consumidores y estado de proyección",
       "tabs": {
         "label": "Secciones del sistema",
         "overview": "Resumen",
@@ -503,8 +486,6 @@
       "livekit_unavailable": "Los detalles de LiveKit no están disponibles."
     },
     "event_log": {
-      "title": "Registro de eventos",
-      "subtitle": "Explore el flujo de abastecimiento de eventos duraderos (EVT). Sólo lectura: útil para depurar y como punto de partida para el registro de auditoría.",
       "filters": "Filtros",
       "seq": "Sec.",
       "time": "Hora",
@@ -512,7 +493,6 @@
       "aggregate": "Agregado",
       "actor": "Actor",
       "event_title": "Evento {sequence}",
-      "event_page_title": "Evento {sequence} | administrador",
       "event_subtitle": "Entrada única desde EVT",
       "loading_event": "Cargando evento...",
       "metadata": "Metadatos",
@@ -574,8 +554,6 @@
       }
     },
     "jobs": {
-      "title": "Tareas",
-      "subtitle": "Consulta las tareas en segundo plano y reintenta o elimina las fallidas.",
       "load_failed": "No se pudieron cargar las tareas.",
       "retry_failed": "No se pudo reintentar esta tarea.",
       "delete_failed": "No se pudo eliminar esta tarea.",

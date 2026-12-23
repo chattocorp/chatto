@@ -26,7 +26,7 @@
   function openShieldDialog(onActivated?: () => void) {
     if (privilegedModeLoading || privilegedMode?.active || !privilegedMode?.available) return;
     afterActivation = onActivated;
-    selectedRoles = [];
+    selectedRoles = availableRoles.length === 1 ? [...availableRoles] : [];
     if (availableRoles.length) void activeStore.mentionRoles.load();
     privilegedModeDialogVisible = true;
   }

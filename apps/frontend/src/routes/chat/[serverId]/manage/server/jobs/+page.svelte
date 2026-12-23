@@ -113,10 +113,15 @@
   }
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.jobs.title') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.jobs') })}
+/>
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.jobs.title')} subtitle={m('admin.jobs.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.jobs')}
+    subtitle={m('settings.overview.descriptions.jobs')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
@@ -128,7 +133,7 @@
           <Hint tone="danger">{loadError}</Hint>
         {/if}
 
-        <Panel title={m('admin.jobs.title')} noPadding>
+        <Panel title={m('chat.management_nav.jobs')} noPadding>
           {#snippet actions()}
             <SegmentedControl
               label={m('admin.common.status')}
@@ -138,7 +143,7 @@
             />
           {/snippet}
           <DataTable
-            label={m('admin.jobs.title')}
+            label={m('chat.management_nav.jobs')}
             items={jobs}
             columns={6}
             loading={jobsQuery.isPending}

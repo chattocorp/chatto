@@ -6,7 +6,7 @@
 > replaces the stored Badge marker. Badge attention is computed from the
 > Server Content View and the read boundary when it is read. The materializer no longer writes Badge state.
 
-**Updated:** 2026-09-05
+**Updated:** 2026-12-23
 
 ## Context
 
@@ -135,11 +135,17 @@ are still derived.
 Current writers populate `mentions` with every rich cause.
 
 The materializer waits until the Server Content View (ADR-089) includes
-the delivered source fact. It then reads the notification sources, active
-accounts, room directory, group layout, RBAC and notification policy in one
-view transaction. Later facts that the view has already applied intentionally
-affect that decision. The source index keeps membership and account boundaries
-so that a later join cannot create attention for an earlier message.
+the delivered source fact. It can copy candidate IDs in an earlier read.
+For each recipient, it checks all causes, account and membership state,
+history access, room and group placement, RBAC and policy in one view
+transaction. It releases the barrier between batches so other reads and
+new facts can proceed. Later batches can see newer facts. A join after
+the source cannot create attention for it. A new follow cannot make an
+earlier reply followed activity. The first reply has a separate rule for
+the root author (FDR-012).
+
+The materializer collects the results of all batches before it writes
+occurrences or sends Badge hints. A failed read discards the results.
 
 The shared `chatto-notification-materializer-v4` durable consumer reads only
 existing domain-changing `EVT` facts. It derives durable delivery output from

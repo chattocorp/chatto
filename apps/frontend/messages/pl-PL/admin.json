@@ -12,8 +12,6 @@
       "no_methods": "Nie włączono żadnej metody rejestracji. Użytkownicy nie mogą tworzyć kont w żadnym trybie."
     },
     "neighbors": {
-      "title": "Sąsiedzi",
-      "subtitle": "Promuj zaprzyjaźnione serwery Chatto w swoim publicznym katalogu",
       "add_title": "Dodaj sąsiada",
       "list_title": "Sąsiedzi",
       "origin": "Adres serwera",
@@ -32,7 +30,6 @@
       "deleted": "Usunięto sąsiada"
     },
     "common": {
-      "page_title": "{title} | Administrator",
       "server_admin_page_title": "{title} | Administrator serwera",
       "loading": "Ładowanie...",
       "unknown": "Nieznane",
@@ -48,17 +45,12 @@
       "danger_zone": "Strefa zagrożenia"
     },
     "moderation": {
-      "title": "Moderacja",
-      "subtitle": "Sprawdź aktywne zawieszenia dostępu do pokoi",
       "suspensions_title": "Zawieszenia dostępu do pokoi",
       "loading_suspensions": "Wczytywanie zawieszeń...",
       "empty_suspensions": "Brak aktywnych zawieszeń",
       "admin_unavailable": "Dostęp administratora niedostępny",
       "lift_failed": "Nie udało się cofnąć zawieszenia",
       "lift_success": "Zawieszenie cofnięte"
-    },
-    "general": {
-      "subtitle": "Tożsamość serwera, marka i wiadomości"
     },
     "members": {
       "deactivate": "Dezaktywuj konto",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Bot nie będzie już mógł korzystać z tego serwera. Jego klucze API i przychodzące webhooki natychmiast przestaną działać. Jego dane i poświadczenia pozostaną zachowane. Możesz później ponownie aktywować bota.",
       "bot_deactivated_description": "Ten bot jest nieaktywny. Ponowna aktywacja pozwoli jego istniejącym kluczom API i przychodzącym webhookom znów działać.",
       "deactivation_failed": "Nie udało się zmienić dostępu do konta.",
-      "title": "Członkowie",
-      "subtitle": "Przeglądaj i zarządzaj członkami serwera i ich rolami",
       "search": "Wyszukaj członków",
       "loading": "Ładowanie członków...",
       "loading_more": "Ładowanie większej liczby członków...",
@@ -158,7 +148,6 @@
     },
     "permissions": {
       "title": "Uprawnienia",
-      "subtitle": "Zarządzaj domyślnymi rolami na całym serwerze",
       "create_role_title": "Utwórz rolę",
       "create_role_subtitle": "Utwórz nową rolę dla tego serwera",
       "create_role_action": "Utwórz rolę",
@@ -188,8 +177,6 @@
       "delete_role_failed": "Nie udało się usunąć roli"
     },
     "rooms_admin": {
-      "title": "Pokoje",
-      "subtitle": "Porządkuj, twórz i usuwaj grupy pokoi",
       "group_permissions_subtitle": "Przyznawanie i odmawianie uprawnień roli dla poszczególnych grup",
       "room_permissions_subtitle": "Zastąpienie uprawnień dla poszczególnych pomieszczeń (nałożone na grupę pomieszczeń)",
       "back_to_rooms": "Powrót do pokoi",
@@ -267,8 +254,6 @@
       }
     },
     "security": {
-      "title": "Bezpieczeństwo",
-      "subtitle": "Ograniczenia rejestracji i ochrona konta",
       "blocked_usernames": "Zablokowane nazwy użytkowników",
       "blocked_usernames_description": "Jeden na linię. Użytkownicy nie mogą rejestrować się pod tymi nazwami.",
       "settings_saved": "Ustawienia zapisane",
@@ -286,8 +271,6 @@
       }
     },
     "system": {
-      "title": "System",
-      "subtitle": "Broker, pamięć masowa JetStream, konsumenci i kondycja projekcji",
       "tabs": {
         "label": "Sekcje systemu",
         "overview": "Przegląd",
@@ -527,8 +510,6 @@
       "livekit_unavailable": "Szczegóły LiveKit są niedostępne."
     },
     "event_log": {
-      "title": "Dziennik zdarzeń",
-      "subtitle": "Przeglądaj trwały strumień pozyskiwania zdarzeń (EVT). Tylko do odczytu — przydatne do debugowania i jako punkt wyjścia dla dziennika audytu.",
       "filters": "Filtry",
       "seq": "Sekw",
       "time": "Czas",
@@ -536,7 +517,6 @@
       "aggregate": "Agregat",
       "actor": "Aktor",
       "event_title": "Zdarzenie {sequence}",
-      "event_page_title": "Zdarzenie {sequence} | Administrator",
       "event_subtitle": "Pojedynczy wpis z EVT",
       "loading_event": "Ładowanie wydarzenia...",
       "metadata": "Metadane",
@@ -598,8 +578,6 @@
       }
     },
     "jobs": {
-      "title": "Zadania",
-      "subtitle": "Przeglądaj zadania w tle oraz ponawiaj lub usuwaj nieudane zadania.",
       "load_failed": "Nie udało się wczytać zadań.",
       "retry_failed": "Nie udało się ponowić tego zadania.",
       "delete_failed": "Nie udało się usunąć tego zadania.",

@@ -107,6 +107,14 @@
       "save_changes": "Guardar cambios",
       "discard_changes": "Descartar cambios",
       "unsaved_changes": "Tienes cambios sin guardar. ¿Quieres salir de esta página y descartarlos?"
+    },
+    "image_upload": {
+      "drop_title": "Soltar imagen",
+      "uploading": "Subiendo...",
+      "remove": "Eliminar",
+      "removing": "Eliminando...",
+      "invalid_type": "Por favor seleccione un archivo de imagen",
+      "too_large": "La imagen debe tener menos de 10MB"
     }
   }
 }

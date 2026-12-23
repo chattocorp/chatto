@@ -95,10 +95,15 @@
   }
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.members.title') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.members') })}
+/>
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.members.title')} subtitle={m('admin.members.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.members')}
+    subtitle={m('settings.overview.descriptions.members')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
@@ -118,12 +123,12 @@
       </div>
 
       <Panel
-        title={m('admin.members.title')}
+        title={m('chat.management_nav.members')}
         count={initialLoading ? undefined : totalCount}
         noPadding
       >
         <DataTable
-          label={m('admin.members.title')}
+          label={m('chat.management_nav.members')}
           items={users}
           columns={5}
           loading={initialLoading}

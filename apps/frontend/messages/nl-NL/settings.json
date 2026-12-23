@@ -56,7 +56,7 @@
         "voice": "Stel je microfoon, luidsprekers en gespreksvoorkeuren in.",
         "system": "Controleer de serverstatus, opslag en achtergrondtaken.",
         "event_log": "Bekijk servergebeurtenissen en onderzoek wijzigingen.",
-        "jobs": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw."
+        "jobs": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw of verwijder ze."
       },
       "title": "Overzicht",
       "shield_active": "Bevoorrechte modus actief",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profiel",
-      "subtitle": "Beheer uw profielinformatie",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Afbeelding neerzetten",
         "drop_subtitle": "Upload als je avatar",
         "description": "Upload een avatar. Het formaat van afbeeldingen wordt gewijzigd naar 512 x 512 pixels.",
-        "uploading": "Uploaden...",
         "upload": "Avatar uploaden",
         "change": "Avatar wijzigen",
-        "removing": "Verwijderen...",
-        "remove": "Verwijderen",
-        "invalid_type": "Selecteer een afbeeldingsbestand",
-        "too_large": "Afbeelding moet kleiner zijn dan 10 MB",
         "uploaded": "Avatar succesvol geüpload",
         "upload_failed": "Kan avatar niet uploaden",
         "removed": "Avatar verwijderd",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tijd en regio",
-      "subtitle": "Kies hoe deze server datums en tijden voor je weergeeft",
       "theme": {
         "title": "Thema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Taal",
-        "description": "Kies de taal en regionale bewoording voor deze browser."
+        "title": "Taal"
       },
       "timezone": {
         "title": "Tijdzone",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Meldingen",
-      "subtitle": "Configureer hoe u meldingen ontvangt",
       "push": {
         "title": "Pushmeldingen",
         "not_supported": "Pushmeldingen worden niet ondersteund in deze browser.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Account",
-      "subtitle": "Beheer uw accountinstellingen",
       "info_title": "Accountgegevens",
       "username": "Gebruikersnaam",
       "display_name": "Weergavenaam",
@@ -576,7 +563,6 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Maak API-accounts en beheer precies wat ze kunnen doen",
       "singular": "bot",
       "list_title": "Bot-accounts",
       "deactivated": "Gedeactiveerd",

@@ -24,10 +24,13 @@
   }
 </script>
 
-<PageTitle title={m('settings.account.title')} />
+<PageTitle title={m('settings.nav.account')} />
 
 <div class="pane-page">
-  <PaneHeader title={m('settings.account.title')} subtitle={m('settings.account.subtitle')} />
+  <PaneHeader
+    title={m('settings.nav.account')}
+    subtitle={m('settings.overview.descriptions.account')}
+  />
 
   <PaneContent>
     <SettingsColumns>

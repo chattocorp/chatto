@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"fmt"
-	"sort"
 	"sync"
 	"time"
 
@@ -89,6 +88,33 @@ func (p *NotificationSourceProjection) Restore(data []byte) error {
 	return nil
 }
 
+// A notificationRead borrows the current generation for one callback.
+type notificationRead func(func(*notificationDecisionSnapshot)) error
+
+func (m *NotificationMaterializer) readAt(ctx context.Context, at time.Time) notificationRead {
+	return func(decide func(*notificationDecisionSnapshot)) error {
+		return m.withCurrent(ctx, at, func(s *notificationDecisionSnapshot) error {
+			decide(s)
+			return nil
+		})
+	}
+}
+
+const notificationBatchSize = 250
+
+// Each batch can see a newer generation. Decide all causes for one recipient
+// together and publish nothing until every read succeeds.
+func (read notificationRead) batches(count int, decide func(*notificationDecisionSnapshot, int, int)) error {
+	for start := 0; start < count; start += notificationBatchSize {
+		if err := read(func(s *notificationDecisionSnapshot) {
+			decide(s, start, min(start+notificationBatchSize, count))
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // withCurrent borrows one content generation. The callback must not retain
 // the snapshot, wait for a projector or perform external I/O.
 func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time, evaluate func(*notificationDecisionSnapshot) error) error {
@@ -101,6 +127,7 @@ func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time
 			config:  c.configModel.config.Projection(),
 			badges:  m.decisions.Projection().badges,
 			threads: m.decisions.Projection().threads,
+			calls:   c.callModel.callState.Projection(),
 			at:      at,
 		})
 	})
@@ -139,6 +166,7 @@ type notificationDecisionSnapshot struct {
 	rbac    *RBACProjection
 	config  *ConfigProjection
 	threads *ThreadProjection
+	calls   *CallStateProjection
 	badges  *notificationBadgeSources
 	at      time.Time
 }
@@ -172,26 +200,17 @@ func (s *notificationDecisionSnapshot) rootMessagesAreDirect(roomID string) bool
 	return room.Private && s.groups.Groups.GroupForRoom(roomID) == ""
 }
 
-func (s *notificationDecisionSnapshot) roomMemberIDs(roomID string) []string {
-	seen := make(map[string]struct{})
-	for _, userID := range s.rooms.Membership.Members(roomID) {
-		seen[userID] = struct{}{}
-	}
-	room, exists := s.rooms.Catalog.Get(roomID)
-	if exists && room.GetKind() == evtv1.RoomKind_ROOM_KIND_CHANNEL && room.GetUniversal() {
+// roomCandidates copies IDs only. A later explicit join or switch to universal
+// access cannot qualify for an older source. In an already universal room,
+// join permission can return, so include every account and check it later.
+func (s *notificationDecisionSnapshot) roomCandidates(roomID string) []string {
+	ids := s.rooms.Membership.Members(roomID)
+	if room, exists := s.rooms.Catalog.Get(roomID); exists && room.GetKind() == evtv1.RoomKind_ROOM_KIND_CHANNEL && room.GetUniversal() {
 		for user := range s.badges.accountSince {
-			userID := s.badges.ids.Resolve(user)
-			if s.membershipExists(userID, roomID) {
-				seen[userID] = struct{}{}
-			}
+			ids = append(ids, s.badges.ids.Resolve(user))
 		}
 	}
-	result := make([]string, 0, len(seen))
-	for userID := range seen {
-		result = append(result, userID)
-	}
-	sort.Strings(result)
-	return result
+	return ids
 }
 
 func (s *notificationDecisionSnapshot) effectiveNotificationMode(userID, roomID string, roomKind RoomKind, signal *notificationv1.NotificationSignal) evtv1.NotificationDeliveryMode {

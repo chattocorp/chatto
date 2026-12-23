@@ -5,11 +5,14 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.server_admin_page_title', { title: m('server_settings.general') })}
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.general') })}
 />
 
 <div class="pane-page">
-  <PaneHeader title={m('server_settings.general')} subtitle={m('admin.general.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.general')}
+    subtitle={m('settings.overview.descriptions.general')}
+  />
 
   <PaneContent>
     <ServerSettings />

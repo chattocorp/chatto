@@ -323,7 +323,7 @@ export class AdminPage {
   async expectSystemPageVisible(): Promise<void> {
     await expect(this.page.getByRole('heading', { name: 'System' })).toBeVisible();
     await expect(
-      this.page.getByText('Broker, JetStream storage, consumers, and projection health')
+      this.page.getByText('Check server health, storage, and background tasks.')
     ).toBeVisible();
   }
 

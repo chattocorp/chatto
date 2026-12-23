@@ -601,7 +601,7 @@ func (c *compactProjections) digest(t *testing.T, h *compactHistory) string {
 		for _, id := range h.messages {
 			// The message handle depends on the table, so the digest omits it.
 			roomID, rootID, _, audience := s.badgeAudience(id)
-			line("decision audience %s: %s %s %v", id, roomID, rootID, audience)
+			line("decision audience %s: %s %s %v", id, roomID, rootID, uniqueSortedStrings(audience))
 		}
 		return nil
 	}); err != nil {
@@ -733,7 +733,7 @@ func TestCompactThreadNotificationHistory(t *testing.T) {
 				t.Fatalf("step %d: wrong reply history", i)
 			}
 			snapshot := notificationDecisionSnapshot{threads: th, badges: c.decisions.badges}
-			if got := slices.Contains(snapshot.followedThreadRecipientIDs("live"), "U"); got != step.attention {
+			if got := snapshot.followedThreadRecipient("U", "live"); got != step.attention {
 				t.Fatalf("step %d: recipient of live=%t", i, got)
 			}
 		}

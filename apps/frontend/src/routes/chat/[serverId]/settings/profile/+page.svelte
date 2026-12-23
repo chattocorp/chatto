@@ -12,7 +12,7 @@
   let profileDetails = $state<ProfileDetailsSettings>();
 </script>
 
-<PageTitle title={m('settings.profile.title')} />
+<PageTitle title={m('settings.nav.profile')} />
 
 <!-- The end of the session removes this page. Unsaved edits must not stop that. -->
 <UnsavedChangesGuard
@@ -21,7 +21,10 @@
 />
 
 <div class="pane-page">
-  <PaneHeader title={m('settings.profile.title')} subtitle={m('settings.profile.subtitle')} />
+  <PaneHeader
+    title={m('settings.nav.profile')}
+    subtitle={m('settings.overview.descriptions.profile')}
+  />
 
   <PaneContent>
     <SettingsColumns>

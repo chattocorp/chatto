@@ -271,7 +271,7 @@ func BenchmarkBadgeAttentionFromStore(b *testing.B) {
 	if err := p.withCurrent(now, func(snapshot *notificationDecisionSnapshot) error {
 		for room := range snapshot.badges.rooms {
 			roomID := snapshot.badges.ids.Resolve(room)
-			for _, userID := range snapshot.roomMemberIDs(roomID) {
+			for _, userID := range uniqueSortedStrings(snapshot.roomCandidates(roomID)) {
 				queries = append(queries, badgeQuery{userID: userID, roomID: roomID, now: now})
 			}
 		}
@@ -583,6 +583,7 @@ func TestBadgeAudienceIgnoresExpiredTargetedSources(t *testing.T) {
 		var users []string
 		if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
 			_, _, _, users = snapshot.badgeAudience(messageEventID)
+			users = uniqueSortedStrings(users)
 			return nil
 		}); err != nil {
 			t.Fatalf("withCurrent: %v", err)
@@ -676,7 +677,7 @@ func TestBadgeFirstReplyAcrossComponentOrders(t *testing.T) {
 			}
 		}
 		s := notificationDecisionSnapshot{threads: c.threads, badges: c.decisions.badges}
-		if !slices.Equal(s.followedThreadRecipientIDs("first"), []string{"U1"}) || len(s.followedThreadRecipientIDs("second")) != 0 {
+		if !s.followedThreadRecipient("U1", "first") || s.followedThreadRecipient("U1", "second") {
 			t.Fatalf("incorrect root author recipients with threadsFirst=%t", threadsFirst)
 		}
 	}

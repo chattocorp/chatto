@@ -107,6 +107,14 @@
       "save_changes": "Wijzigingen opslaan",
       "discard_changes": "Wijzigingen verwerpen",
       "unsaved_changes": "Je hebt niet-opgeslagen wijzigingen. Wil je deze pagina verlaten en ze verwerpen?"
+    },
+    "image_upload": {
+      "drop_title": "Afbeelding neerzetten",
+      "uploading": "Uploaden...",
+      "remove": "Verwijderen",
+      "removing": "Verwijderen...",
+      "invalid_type": "Selecteer een afbeeldingsbestand",
+      "too_large": "Afbeelding moet kleiner zijn dan 10 MB"
     }
   }
 }
