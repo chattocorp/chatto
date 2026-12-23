@@ -73,6 +73,7 @@ func (g Grant) clientKey() clientKey { return clientKey{g.AccountID, g.clientDig
 func (g Grant) grantKey() grantKey   { return grantKey{g.AccountID, g.ID} }
 
 // Projection rebuilds active OIDC grants from account aggregate history.
+// Use NewProjection to initialize its maps and indexes.
 type Projection struct {
 	events.MemoryProjection
 	passwordVersions map[string]string
@@ -85,7 +86,18 @@ type Projection struct {
 }
 
 // NewProjection creates an empty authorization-grant projection.
-func NewProjection() *Projection { return &Projection{} }
+func NewProjection() *Projection {
+	grants := table.New(Grant.clientKey)
+	return &Projection{
+		passwordVersions: make(map[string]string),
+		accounts:         make(map[string]accountKeys),
+		erased:           make(map[string]bool),
+		grants:           grants,
+		byID:             table.NewIndex(grants, func(g Grant) (grantKey, bool) { return g.grantKey(), true }),
+		byAccount:        table.NewIndex(grants, func(g Grant) (string, bool) { return g.AccountID, true }),
+		usedIDs:          make(map[string]struct{}),
+	}
+}
 
 // Subjects returns the account event family consumed by this projection.
 func (*Projection) Subjects() []string { return []string{evtstream.AccountSubjectFilter} }
@@ -95,14 +107,6 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 	if created := event.GetAccountCreated(); created != nil {
 		p.Lock()
 		defer p.Unlock()
-		if p.accounts == nil {
-			p.accounts = make(map[string]accountKeys)
-			p.passwordVersions = make(map[string]string)
-			p.usedIDs = make(map[string]struct{})
-			p.grants = table.New(Grant.clientKey)
-			p.byID = table.NewIndex(p.grants, func(g Grant) (grantKey, bool) { return g.grantKey(), true })
-			p.byAccount = table.NewIndex(p.grants, func(g Grant) (string, bool) { return g.AccountID, true })
-		}
 		if _, exists := p.accounts[created.GetAccountId()]; exists || p.erased[created.GetAccountId()] {
 			return fmt.Errorf("authorization projection saw duplicate account creation")
 		}
@@ -126,9 +130,6 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 		keys, ok := p.accounts[id]
 		if !ok || keys.userRef != requested.GetUserKeyRef() || keys.dataRef != requested.GetCredentialKeyRef() {
 			return fmt.Errorf("erasure references absent account or wrong keys")
-		}
-		if p.erased == nil {
-			p.erased = make(map[string]bool)
 		}
 		p.erased[id] = true
 		delete(p.accounts, id)
@@ -201,9 +202,6 @@ func (p *Projection) hasAccount(accountID string) bool {
 func (p *Projection) grantForClientDigest(accountID, clientDigest string) (Grant, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	if p.grants == nil {
-		return Grant{}, false
-	}
 	grant, ok := p.grants.Get(clientKey{accountID, clientDigest})
 	grant.PasswordVersion = p.passwordVersions[accountID]
 	grant.Scopes = append([]string(nil), grant.Scopes...)
@@ -213,9 +211,6 @@ func (p *Projection) grantForClientDigest(accountID, clientDigest string) (Grant
 func (p *Projection) grantByID(accountID, grantID string) (Grant, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	if p.byID == nil {
-		return Grant{}, false
-	}
 	grant, ok := p.byID.First(grantKey{accountID, grantID})
 	grant.Scopes = append([]string(nil), grant.Scopes...)
 	return grant, ok
@@ -224,9 +219,6 @@ func (p *Projection) grantByID(accountID, grantID string) (Grant, bool) {
 func (p *Projection) list(accountID string) []Grant {
 	p.RLock()
 	defer p.RUnlock()
-	if p.byAccount == nil {
-		return []Grant{}
-	}
 	grants := make([]Grant, 0, p.byAccount.Count(accountID))
 	for grant := range p.byAccount.Find(accountID) {
 		grant.Scopes = append([]string(nil), grant.Scopes...)

@@ -40,7 +40,7 @@ func TestProjectionRejectsGrantForAbsentAccount(t *testing.T) {
 }
 
 func TestProjectionRenewsAndRevokesBothLookups(t *testing.T) {
-	var p Projection
+	p := NewProjection()
 	first := grantAuthorized("evt_grant", "grant_one", "")
 	digest := string(first.GetOidcGrantAuthorized().GetClientIdDigest())
 	renew := grantAuthorized("evt_renew", "grant_one", "evt_grant")
