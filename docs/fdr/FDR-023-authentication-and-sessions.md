@@ -79,6 +79,13 @@ providers, and a bootstrap path for first-boot operator setup.
   validates client registration; the page also checks that the callback and
   its reported origin agree before it offers approval or denial.
 
+- **Consent request binding** — a browser session has one pending
+  authorization request, and a new request replaces it. The consent page sends
+  the ID of the request that it shows with each approval or denial. If a
+  different request is pending, or the ID is missing, the server returns HTTP
+  409, records no decision, and keeps the pending request. The page then
+  removes its actions and tells the user to start again from the app.
+
 - **Official mobile client** — the fixed OAuth identity is
   `eu.chattocorp.chatto.mobile`, with the exact callback
   `eu.chattocorp.chatto.mobile:/oauth/callback`. Servers recognize it without
