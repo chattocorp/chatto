@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room Finder</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><span class="mark" aria-hidden="true">#</span>Room Finder</strong
+      ><span id="host"></span>
+    </header>
+    <main>
+      <section id="welcome" hidden>
+        <span class="label">Room directory</span>
+        <h1>Find your rooms</h1>
+        <p>Sign in to browse the rooms available to you on <b id="name"></b>.</p>
+        <div id="providers"></div>
+        <button class="secondary" id="retry" hidden>Retry loading sign-in options</button>
+        <button id="login">Sign in</button>
+        <button class="secondary" id="signup" hidden>Create account</button>
+        <p id="invite" hidden>You need an invitation to join this server.</p>
+        <small>Sign-in opens in a separate window.</small>
+      </section>
+      <section id="directory" hidden>
+        <span class="label">Room directory</span>
+        <h1>Your rooms</h1>
+        <input
+          type="search"
+          aria-label="Search rooms"
+          placeholder="Search rooms"
+          autocomplete="off"
+        />
+        <p id="count" role="status"></p>
+        <ul></ul>
+      </section>
+      <p id="status" role="status"></p>
+      <p id="message" role="alert"></p>
+      <button id="cancel" class="secondary" hidden>Cancel</button>
+      <footer hidden>
+        <span id="user"></span><button id="logout" class="secondary">Sign out</button>
+      </footer>
+    </main>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
