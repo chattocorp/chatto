@@ -2,13 +2,10 @@ import { desktopBrowserAuthorization, DESKTOP_CALLBACK } from '$lib/desktop/brow
 import { authorizationWindowOptions } from '$lib/oauth/authorizationWindow';
 import { goto, invalidateAll } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { getPublicServerInfo, type PublicServerInfo } from '@chatto/client/api/server';
-import {
-  openOAuthPopup,
-  type OAuthPopup,
-  requireAuthorizationCode
-} from '@chatto/client/auth/oauthPopup';
-import { serverRegistry } from '$lib/client';
+import { getPublicServerInfo } from '@chatto/client/api/server';
+import { createBrowserAuth } from '@chatto/client/auth/browser';
+import { requireAuthorizationCode, type OAuthPopup } from '@chatto/client/auth/oauthPopup';
+import { client, serverRegistry } from '$lib/client';
 import { findServerByUrl } from '$lib/serverCatalogue';
 import { getActiveServer } from '$lib/state/activeServer.svelte';
 import type { RegisteredServer } from '@chatto/client/server/registry';
@@ -40,38 +37,27 @@ class ServerNotRegisteredError extends Error {
   }
 }
 
-/**
- * Sign in to the registered server at `serverUrl` and open it. Call this
- * synchronously from the user's action: the browser opens the sign-in window
- * before `serverInfo` settles. A rejected `serverInfo` closes the window and
- * rejects the returned promise with the same error. If the browser blocks the
- * window, the returned promise rejects with that error instead.
- */
-async function runServerOAuthFlow(
-  serverUrl: string,
-  serverInfo: Promise<Pick<PublicServerInfo, 'name' | 'authorizeUrl' | 'iconUrl'>>,
+/** Installed hosts use their own registered callback schemes. */
+async function authorizeInstalled(
+  server: RegisteredServer,
+  state: string,
+  desktop: OAuthPopup | undefined,
   providerId?: string,
   screenHint?: 'signup',
   loginHint?: string
-): Promise<void> {
+): Promise<string> {
   const verifier = randomOAuthValue(64);
-  const state = randomOAuthValue(32);
-  const native = hasNativeAuthorization();
-  const desktop = native ? undefined : desktopBrowserAuthorization(serverUrl, state);
-  const redirectUri = native
-    ? MOBILE_CALLBACK
-    : desktop
-      ? DESKTOP_CALLBACK
-      : `${window.location.origin}/servers/callback?mode=popup`;
-  const clientId = native
-    ? MOBILE_CLIENT_ID
-    : desktop
-      ? DESKTOP_CLIENT_ID
-      : oauthClientIdForLocation(window.location, serverUrl);
-  const requestUrl = (authorizeUrl: string) =>
-    authorizationRequestUrl({
-      origin: serverUrl,
-      authorizeUrl,
+  const clientId = desktop ? DESKTOP_CLIENT_ID : MOBILE_CLIENT_ID;
+  const redirectUri = desktop ? DESKTOP_CALLBACK : MOBILE_CALLBACK;
+  if (desktop) abandonActiveFlows.set(server.url, desktop.cancel);
+  try {
+    const discovery = getPublicServerInfo(server.url, { signal: AbortSignal.timeout(10000) });
+    const info = await (desktop
+      ? Promise.race([discovery, desktop.response.then(() => discovery)])
+      : discovery);
+    const url = await authorizationRequestUrl({
+      origin: server.url,
+      authorizeUrl: info.authorizeUrl,
       clientId,
       redirectUri,
       state,
@@ -80,54 +66,49 @@ async function runServerOAuthFlow(
       loginHint,
       screenHint
     });
-  const complete = async (info: Awaited<typeof serverInfo>, code: string) => {
-    const serverId = await completeServerOAuthFlow(
-      {
-        verifier,
-        clientId,
-        remoteUrl: serverUrl,
-        serverName: info.name,
-        serverIconUrl: info.iconUrl ?? null
-      },
-      code,
+    if (desktop) await desktop.navigate(url);
+    const response = desktop ? await desktop.response : await authorizeNatively(url, state);
+    return completeServerOAuthFlow(
+      { verifier, clientId, remoteUrl: server.url },
+      requireAuthorizationCode(response, server.url),
       redirectUri
     );
-    await openSignedInServer(serverId);
-  };
-  if (native) {
-    const info = await serverInfo;
-    if (!info.authorizeUrl) throw new Error('This server does not support OAuth sign-in.');
-    const response = await authorizeNatively(await requestUrl(info.authorizeUrl), state);
-    return complete(info, requireAuthorizationCode(response, serverUrl));
-  }
-  // Open synchronously from the user's click before hashing the PKCE verifier;
-  // otherwise browsers may treat the secondary window as an unsolicited popup.
-  let popup: OAuthPopup;
-  try {
-    popup = desktop ?? openOAuthPopup(state, authorizationWindowOptions());
   } catch (error) {
-    // The blocked window replaces any later server-data error.
-    serverInfo.catch(() => {});
+    desktop?.cancel();
     throw error;
+  } finally {
+    if (desktop && abandonActiveFlows.get(server.url) === desktop.cancel)
+      abandonActiveFlows.delete(server.url);
   }
-  abandonActiveFlows.set(serverUrl, popup.cancel);
-  const forget = () => {
-    if (abandonActiveFlows.get(serverUrl) === popup.cancel) abandonActiveFlows.delete(serverUrl);
-  };
-  popup.response.then(forget, forget);
+}
+
+/** Bind only to the selected catalogue entry. Open before leaving the click handler. */
+async function authorizeBrowser(
+  server: RegisteredServer,
+  providerId?: string,
+  screenHint?: 'signup',
+  loginHint?: string
+): Promise<string> {
+  const { launchUrl, onWindowClosed } = authorizationWindowOptions();
+  const origin = new URL(server.url).origin;
+  const auth = createBrowserAuth(client, {
+    serverUrl: origin,
+    serverId: server.id,
+    clientId: oauthClientIdForLocation(window.location, origin),
+    redirectUri: '/servers/callback?mode=popup',
+    launchUri: launchUrl,
+    onWindowClosed,
+    // Preserve existing HTTP registrations on local development networks.
+    allowInsecureServer: true
+  });
+  abandonActiveFlows.set(server.url, auth.cancel);
   try {
-    // A deliberate close must end the attempt even while discovery is pending.
-    // Both promises stay observed, including a late discovery failure.
-    const info = await Promise.race([serverInfo, popup.response.then(() => serverInfo)]);
-    if (!info.authorizeUrl) {
-      throw new Error('This server does not support OAuth sign-in.');
-    }
-    await popup.navigate(await requestUrl(info.authorizeUrl));
-    const code = requireAuthorizationCode(await popup.response, serverUrl);
-    await complete(info, code);
-  } catch (err) {
-    popup.cancel();
-    throw err;
+    const hints = { providerId, loginHint };
+    const store = await (screenHint === 'signup' ? auth.signUp(hints) : auth.signIn(hints));
+    return store.serverId;
+  } finally {
+    if (abandonActiveFlows.get(server.url) === auth.cancel) abandonActiveFlows.delete(server.url);
+    auth.dispose();
   }
 }
 
@@ -136,6 +117,19 @@ async function runServerOAuthFlow(
  * the server, refresh its route data in place so the deep link uses the new session.
  */
 async function openSignedInServer(serverId: string): Promise<void> {
+  const store = serverRegistry.tryGetStore(serverId);
+  if (!store) return;
+  resumePushRegistrationAfterAuthentication(serverId);
+  // Complete discovery before routing so the first transition includes the projection stream.
+  await store.serverInfo.init();
+  const server = serverRegistry.getServer(serverId);
+  if (!server || serverRegistry.tryGetStore(serverId) !== store) return;
+  const info = store.serverInfo.discovery;
+  if (info)
+    serverRegistry.updateRegistration(serverId, {
+      name: info.name || server.name,
+      iconUrl: info.iconUrl ?? server.iconUrl
+    });
   if (getActiveServer() === serverId) return invalidateAll();
   await goto(resolve('/chat/[serverId]', { serverId: serverIdToSegment(serverId) }));
 }
@@ -162,8 +156,6 @@ export function cancelServerOAuthFlow(serverUrl: string): void {
 export async function completeServerOAuthFlow(
   flow: {
     remoteUrl: string;
-    serverName: string;
-    serverIconUrl: string | null;
     verifier: string;
     clientId: string;
   },
@@ -186,10 +178,6 @@ export async function completeServerOAuthFlow(
   // The user can remove the server while the exchange runs.
   const server = findServerByUrl(flow.remoteUrl);
   if (!server) throw new ServerNotRegisteredError();
-  serverRegistry.updateRegistration(server.id, {
-    name: flow.serverName || server.name,
-    iconUrl: flow.serverIconUrl ?? server.iconUrl
-  });
   serverRegistry.replaceServerAuthentication(server.id, {
     ...persistedCredentials,
     userId: user.id,
@@ -198,11 +186,6 @@ export async function completeServerOAuthFlow(
     userAvatarUrl: user.avatarUrl,
     reauthRequiredAt: null
   });
-  resumePushRegistrationAfterAuthentication(server.id);
-  // Complete discovery before routing to the server so the transport
-  // coordinator can include its projection stream on the first route
-  // transition.
-  await serverRegistry.getStore(server.id).serverInfo.init();
   return server.id;
 }
 
@@ -238,31 +221,26 @@ export function oauthClientIdForLocation(
 }
 
 /**
- * Sign in to a registered remote server in a separate window and open the
- * server when sign-in completes. Call this synchronously from the user's
- * action, so the browser allows the window. An optional provider ID hints at
- * one of the server's configured providers; the server validates the hint.
- * The signup screen hint opens registration on servers that support it.
- */
-/**
  * Sign in to `server` in its OAuth window. `providerId` starts that provider
  * directly; `loginHint` is the identity to use there, such as a known AT
  * Protocol handle (FDR-058).
  */
-export function startRemoteReauthentication(
+export async function startRemoteReauthentication(
   server: RegisteredServer,
   providerId?: string,
   screenHint?: 'signup',
   loginHint?: string
 ): Promise<void> {
-  const serverInfo = getPublicServerInfo(server.url, { signal: AbortSignal.timeout(10000) }).then(
-    (info) => ({
-      name: info.name || server.name,
-      authorizeUrl: info.authorizeUrl,
-      iconUrl: info.iconUrl ?? server.iconUrl
-    })
-  );
-  return runServerOAuthFlow(server.url, serverInfo, providerId, screenHint, loginHint);
+  let id: string;
+  const native = hasNativeAuthorization();
+  if (native || window.chattoDesktop?.browserAuthorization) {
+    const state = randomOAuthValue(32);
+    const desktop = native ? undefined : desktopBrowserAuthorization(server.url, state);
+    id = await authorizeInstalled(server, state, desktop, providerId, screenHint, loginHint);
+  } else {
+    id = await authorizeBrowser(server, providerId, screenHint, loginHint);
+  }
+  await openSignedInServer(id);
 }
 
 export function beginOriginReauthentication(returnPath?: string): void {
