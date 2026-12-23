@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Laiks un reģions",
-      "subtitle": "Izvēlieties, kā šis serveris attēlo datumus un laikus",
       "theme": {
         "title": "Tēma",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Valoda",
-        "description": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai."
+        "title": "Valoda"
       },
       "timezone": {
         "title": "Laika josla",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Paziņojumi",
-      "subtitle": "Konfigurējiet paziņojumu saņemšanas veidu",
       "push": {
         "title": "Push paziņojumi",
         "not_supported": "Push paziņojumi šajā pārlūkprogrammā netiek atbalstīti.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "Konts",
       "subtitle": "Pārvaldiet sava konta iestatījumus",
       "info_title": "Konta informācija",
       "username": "Lietotājvārds",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Boti",
-      "subtitle": "Izveidojiet API kontus un precīzi kontrolējiet, ko tie var darīt",
       "singular": "bot",
       "list_title": "Bot konti",
       "deactivated": "Deaktivizēts",

@@ -12,8 +12,6 @@
       "no_methods": "Ükski registreerimisviis pole lubatud. Kasutajad ei saa kummaski režiimis kontosid luua."
     },
     "neighbors": {
-      "title": "Naabrid",
-      "subtitle": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis",
       "add_title": "Lisa naaber",
       "list_title": "Naabrid",
       "origin": "Serveri aadress",
@@ -48,17 +46,12 @@
       "danger_zone": "Ohutu tsoon"
     },
     "moderation": {
-      "title": "Mõõdukus",
-      "subtitle": "Vaata üle aktiivsed ruumi kasutamise peatamised",
       "suspensions_title": "Ruumide peatamised",
       "loading_suspensions": "Ruumi peatamiste laadimine...",
       "empty_suspensions": "Aktiivseid ruumi peatamisi pole",
       "admin_unavailable": "Administraatori juurdepääs pole saadaval",
       "lift_failed": "Peatamist ei õnnestunud lõpetada",
       "lift_success": "Peatamine lõpetatud"
-    },
-    "general": {
-      "subtitle": "Serveri identiteet, kaubamärk ja sõnumid"
     },
     "members": {
       "deactivate": "Inaktiveeri konto",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "Bot ei saa enam seda serverit kasutada. Tema API-võtmed ja sissetulevad veebihaagid lakkavad kohe töötamast. Tema andmed ja volitused jäävad alles. Saad boti hiljem uuesti aktiveerida.",
       "bot_deactivated_description": "See bot on deaktiveeritud. Uuesti aktiveerimine laseb tema olemasolevatel API-võtmetel ja sissetulevatel veebihaakidel taas töötada.",
       "deactivation_failed": "Konto juurdepääsu ei saanud muuta.",
-      "title": "liikmed",
-      "subtitle": "Saate vaadata ja hallata serveriliikmeid ja nende rolle",
       "search": "Otsige liikmeid",
       "loading": "Liikmete laadimine...",
       "loading_more": "Rohkemate liikmete laadimine...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "load",
-      "subtitle": "Hallake kogu serveri rolli vaikeseadeid",
       "create_role_title": "Loo roll",
       "create_role_subtitle": "Looge sellele serverile uus roll",
       "create_role_action": "Loo roll",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Rolli kustutamine ebaõnnestus"
     },
     "rooms_admin": {
-      "title": "Toad",
       "subtitle": "Järjestage, looge ja kustutage ruumirühmi",
       "group_permissions_subtitle": "Grupipõhiste rollide lubade andmine ja keelamine",
       "room_permissions_subtitle": "Ruumipõhised alistamise load (kihina ruumi rühma peal)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Turvalisus",
-      "subtitle": "Registreerumispiirangud ja konto kaitse",
       "blocked_usernames": "Blokeeritud kasutajanimed",
       "blocked_usernames_description": "Üks rea kohta. Kasutajad ei saa nende nimedega registreeruda.",
       "settings_saved": "Seaded salvestatud",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "Süsteem",
       "subtitle": "Maakler, JetStreami salvestusruum, tarbijad ja projektsiooni tervis",
       "tabs": {
         "label": "Süsteemi jaotised",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Tööd",
       "subtitle": "Vaadake taustatöid ning proovige ebaõnnestunud töid uuesti või kustutage need.",
       "load_failed": "Töid ei saanud laadida.",
       "retry_failed": "Seda tööd ei saanud uuesti proovida.",

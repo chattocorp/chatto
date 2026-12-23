@@ -173,7 +173,10 @@
 <PageTitle title={m('admin.common.server_admin_page_title', { title: m('settings.bots.title') })} />
 
 <div class="pane-page">
-  <PaneHeader title={m('settings.bots.title')} subtitle={m('settings.bots.subtitle')} />
+  <PaneHeader
+    title={m('settings.bots.title')}
+    subtitle={m('settings.overview.descriptions.bots')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">

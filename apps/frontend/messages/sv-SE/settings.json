@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Tid och region",
-      "subtitle": "Välj hur den här servern visar datum och tider för dig",
       "theme": {
         "title": "Tema",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Språk",
-        "description": "Välj språk och regional formulering för den här webbläsaren."
+        "title": "Språk"
       },
       "timezone": {
         "title": "Tidszon",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Aviseringar",
-      "subtitle": "Konfigurera hur du tar emot aviseringar",
       "push": {
         "title": "Push-meddelanden",
         "not_supported": "Push-meddelanden stöds inte i den här webbläsaren.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "Konto",
       "subtitle": "Hantera dina kontoinställningar",
       "info_title": "Kontoinformation",
       "username": "Användarnamn",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Skapa API-konton och kontrollera exakt vad de kan göra",
       "singular": "bot",
       "list_title": "Botkonton",
       "deactivated": "Inaktiverad",

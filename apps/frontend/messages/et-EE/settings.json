@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Aeg ja piirkond",
-      "subtitle": "Vali, kuidas see server sulle kuupäevi ja kellaaegu kuvab",
       "theme": {
         "title": "Teema",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Keel",
-        "description": "Valige selle brauseri jaoks keel ja piirkondlik sõnastus."
+        "title": "Keel"
       },
       "timezone": {
         "title": "Ajavöönd",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Märguanded",
-      "subtitle": "Seadistage teatiste saamise viis",
       "push": {
         "title": "Tõukemärguanded",
         "not_supported": "See brauser ei toeta tõukemärguandeid.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "konto",
       "subtitle": "Hallake oma konto seadeid",
       "info_title": "Konto teave",
       "username": "Kasutajanimi",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Botid",
-      "subtitle": "Looge API kontosid ja kontrollige täpselt, mida nad saavad teha",
       "singular": "bot",
       "list_title": "Botikontod",
       "deactivated": "Deaktiveeritud",

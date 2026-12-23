@@ -12,8 +12,6 @@
       "no_methods": "Hiçbir kayıt yöntemi etkin değil. Kullanıcılar her iki modda da hesap oluşturamaz."
     },
     "neighbors": {
-      "title": "Komşular",
-      "subtitle": "Dost Chatto sunucularını herkese açık dizininizde tanıtın",
       "add_title": "Komşu ekle",
       "list_title": "Komşular",
       "origin": "Sunucu adresi",
@@ -48,17 +46,12 @@
       "danger_zone": "Tehlikeli Bölge"
     },
     "moderation": {
-      "title": "Moderasyon",
-      "subtitle": "Etkin oda uzaklaştırmalarını incele",
       "suspensions_title": "Oda uzaklaştırmaları",
       "loading_suspensions": "Oda uzaklaştırmaları yükleniyor...",
       "empty_suspensions": "Etkin oda uzaklaştırması yok",
       "admin_unavailable": "Yönetici erişimi kullanılamıyor",
       "lift_failed": "Uzaklaştırma kaldırılamadı",
       "lift_success": "Uzaklaştırma kaldırıldı"
-    },
-    "general": {
-      "subtitle": "Sunucu kimliği, markalama ve mesajlar"
     },
     "members": {
       "deactivate": "Hesabı devre dışı bırak",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "Bot artık bu sunucuyu kullanamayacak. API anahtarları ve gelen webhook'ları hemen çalışmayı durduracak. Verileri ve kimlik bilgileri korunacak. Botu daha sonra yeniden etkinleştirebilirsiniz.",
       "bot_deactivated_description": "Bu bot devre dışı. Yeniden etkinleştirme, mevcut API anahtarlarının ve gelen webhook'larının tekrar çalışmasını sağlar.",
       "deactivation_failed": "Hesap erişimi değiştirilemedi.",
-      "title": "Üyeler",
-      "subtitle": "Sunucu üyelerini ve rollerini görüntüleyin ve yönetin",
       "search": "Üye ara",
       "loading": "Üyeler yükleniyor...",
       "loading_more": "Daha fazla üye yükleniyor...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "İzinler",
-      "subtitle": "Sunucu genelindeki rol varsayılanlarını yönetin",
       "create_role_title": "Rol Oluştur",
       "create_role_subtitle": "Bu sunucu için yeni bir rol oluştur",
       "create_role_action": "Rol Oluştur",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Rol silinemedi"
     },
     "rooms_admin": {
-      "title": "Odalar",
       "subtitle": "Oda gruplarını sıralayın, oluşturun ve silin",
       "group_permissions_subtitle": "Grup başına rol izni verme ve reddetme",
       "room_permissions_subtitle": "Oda başına geçersiz kılma izinleri (oda grubunun üstüne yerleştirilmiş)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Güvenlik",
-      "subtitle": "Kayıt kısıtlamaları ve hesap koruması",
       "blocked_usernames": "Engellenen Kullanıcı Adları",
       "blocked_usernames_description": "Her satıra bir tane. Kullanıcılar bu isimlerle kayıt olamazlar.",
       "settings_saved": "Ayarlar kaydedildi",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "Sistem",
       "subtitle": "Aracı, JetStream depolama, tüketiciler ve projeksiyon sağlığı",
       "tabs": {
         "label": "Sistem bölümleri",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "İşler",
       "subtitle": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin veya silin.",
       "load_failed": "İşler yüklenemedi.",
       "retry_failed": "Bu iş yeniden denenemedi.",

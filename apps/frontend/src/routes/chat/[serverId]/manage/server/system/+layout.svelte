@@ -101,10 +101,10 @@ its section explains reports a warning or a problem.
   });
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.system.title') })} />
+<PageTitle title={m('admin.common.page_title', { title: m('chat.management_nav.system') })} />
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.system.title')} subtitle={m('admin.system.subtitle')}>
+  <PaneHeader title={m('chat.management_nav.system')} subtitle={m('admin.system.subtitle')}>
     {#snippet actions()}
       <IconButton
         size="header"

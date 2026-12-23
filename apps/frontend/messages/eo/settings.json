@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Tempo kaj regiono",
-      "subtitle": "Elektu kiel ĉi tiu servilo montras datojn kaj horojn al vi",
       "theme": {
         "title": "Temo",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Lingvo",
-        "description": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo."
+        "title": "Lingvo"
       },
       "timezone": {
         "title": "Horzono",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Sciigoj",
-      "subtitle": "Agordu kiel vi ricevas sciigojn",
       "push": {
         "title": "Puŝaj Sciigoj",
         "not_supported": "Puŝaj sciigoj ne estas subtenataj en ĉi tiu retumilo.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "Konto",
       "subtitle": "Administri viajn kontajn agordojn",
       "info_title": "Kontaj Informoj",
       "username": "Uzantnomo",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Botoj",
-      "subtitle": "Kreu API-kontojn kaj kontrolu precize kion ili povas fari",
       "singular": "bot",
       "list_title": "Bot-Kontoj",
       "deactivated": "Malaktivigita",

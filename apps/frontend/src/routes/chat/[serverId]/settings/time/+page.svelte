@@ -141,7 +141,7 @@
 <div class="pane-page">
   <PaneHeader
     title={m('settings.preferences.title')}
-    subtitle={m('settings.preferences.subtitle')}
+    subtitle={m('settings.overview.descriptions.time')}
   />
 
   <PaneContent>

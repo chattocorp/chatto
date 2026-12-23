@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Saat ve bölge",
-      "subtitle": "Bu sunucunun tarihleri ve saatleri size nasıl göstereceğini seçin",
       "theme": {
         "title": "Tema",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Dil",
-        "description": "Bu tarayıcı için dili ve bölgesel ifadeyi seçin."
+        "title": "Dil"
       },
       "timezone": {
         "title": "Saat dilimi",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Bildirimler",
-      "subtitle": "Bildirimleri nasıl alacağınızı yapılandırın",
       "push": {
         "title": "Anlık bildirimler",
         "not_supported": "Anında bildirimler bu tarayıcıda desteklenmiyor.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "Hesap",
       "subtitle": "Hesap ayarlarınızı yönetin",
       "info_title": "Hesap Bilgileri",
       "username": "Kullanıcı adı",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Botlar",
-      "subtitle": "API hesapları oluşturun ve tam olarak ne yapabileceklerini kontrol edin",
       "singular": "bot",
       "list_title": "Bot Hesapları",
       "deactivated": "Devre dışı",

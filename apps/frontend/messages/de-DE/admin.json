@@ -12,8 +12,6 @@
       "no_methods": "Keine Registrierungsmethoden sind aktiviert. In keinem der beiden Modi können Nutzer Konten erstellen."
     },
     "neighbors": {
-      "title": "Nachbarn",
-      "subtitle": "Bewirb befreundete Chatto-Server in deinem öffentlichen Verzeichnis",
       "add_title": "Nachbarn hinzufügen",
       "list_title": "Nachbarn",
       "origin": "Serveradresse",
@@ -48,17 +46,12 @@
       "danger_zone": "Gefahrenbereich"
     },
     "moderation": {
-      "title": "Moderation",
-      "subtitle": "Aktive Raumsperren prüfen",
       "suspensions_title": "Raumsperren",
       "loading_suspensions": "Raumsperren werden geladen...",
       "empty_suspensions": "Keine aktiven Raumsperren",
       "admin_unavailable": "Adminzugriff nicht verfügbar",
       "lift_failed": "Sperre konnte nicht aufgehoben werden",
       "lift_success": "Sperre aufgehoben"
-    },
-    "general": {
-      "subtitle": "Serveridentität, Branding und Nachrichten"
     },
     "members": {
       "deactivate": "Konto deaktivieren",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "Der Bot kann diesen Server nicht mehr nutzen. Seine API-Schlüssel und eingehenden Webhooks funktionieren sofort nicht mehr. Seine Daten und Zugangsdaten bleiben erhalten. Du kannst den Bot später reaktivieren.",
       "bot_deactivated_description": "Dieser Bot ist deaktiviert. Nach der Reaktivierung funktionieren seine bestehenden API-Schlüssel und eingehenden Webhooks wieder.",
       "deactivation_failed": "Der Kontozugriff konnte nicht geändert werden.",
-      "title": "Mitglieder",
-      "subtitle": "Servermitglieder und ihre Rollen anzeigen und verwalten",
       "search": "Mitglieder suchen",
       "loading": "Mitglieder werden geladen...",
       "loading_more": "Weitere Mitglieder werden geladen...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "Berechtigungen",
-      "subtitle": "Serverweite Rollenvorgaben verwalten",
       "create_role_title": "Rolle erstellen",
       "create_role_subtitle": "Eine neue Rolle für diesen Server erstellen",
       "create_role_action": "Rolle erstellen",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Rolle konnte nicht gelöscht werden"
     },
     "rooms_admin": {
-      "title": "Räume",
       "subtitle": "Raumgruppen anordnen, erstellen und löschen",
       "group_permissions_subtitle": "Rollenberechtigungen pro Gruppe erlauben und verweigern",
       "room_permissions_subtitle": "Berechtigungsüberschreibungen pro Raum (auf der Raumgruppe aufbauend)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Sicherheit",
-      "subtitle": "Registrierungsbeschränkungen und Kontoschutz",
       "blocked_usernames": "Blockierte Benutzernamen",
       "blocked_usernames_description": "Eine pro Zeile. Benutzer können sich nicht mit diesen Namen registrieren.",
       "settings_saved": "Einstellungen gespeichert",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "System",
       "subtitle": "Broker, JetStream-Speicher, Consumer und Projektionszustand",
       "tabs": {
         "label": "Systembereiche",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Aufträge",
       "subtitle": "Sieh dir Hintergrundaufträge an und wiederhole oder lösche fehlgeschlagene Aufträge.",
       "load_failed": "Aufträge konnten nicht geladen werden.",
       "retry_failed": "Dieser Auftrag konnte nicht wiederholt werden.",

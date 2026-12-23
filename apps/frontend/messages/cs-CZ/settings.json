@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Čas a oblast",
-      "subtitle": "Zvolte, jak tento server zobrazuje data a časy",
       "theme": {
         "title": "téma",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Jazyk",
-        "description": "Vyberte jazyk a regionální znění pro tento prohlížeč."
+        "title": "Jazyk"
       },
       "timezone": {
         "title": "Časové pásmo",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Oznámení",
-      "subtitle": "Nakonfigurujte způsob přijímání oznámení",
       "push": {
         "title": "Push oznámení",
         "not_supported": "Push notifikace nejsou v tomto prohlížeči podporovány.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "účet",
       "subtitle": "Spravujte nastavení účtu",
       "info_title": "Informace o účtu",
       "username": "Uživatelské jméno",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Boti",
-      "subtitle": "Vytvářejte účty API a řiďte, co přesně mohou dělat",
       "singular": "bot",
       "list_title": "Účty robotů",
       "deactivated": "Deaktivován",
