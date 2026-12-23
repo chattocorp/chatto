@@ -550,7 +550,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Kódy pozvánek umožňují ostatním připojit se k tomuto serveru.",
       "created_by": "Vytvořil",
       "note_label": "Poznámka (volitelná)",
       "note_placeholder": "Pro Alexe z designového týmu",

@@ -60,7 +60,7 @@
       href="/chat/-/manage/server/roles"
       icon="iconify icon-[uil--shield]"
       label="Roles"
-      description="Manage roles and their members."
+      description="Manage roles and their members"
     />
     <DestinationCard
       href="/chat/-/manage/server/jobs"

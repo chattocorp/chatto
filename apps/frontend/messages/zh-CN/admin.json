@@ -514,7 +514,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "邀请码可让其他人加入此服务器。",
       "created_by": "创建者",
       "note_label": "备注（可选）",
       "note_placeholder": "给设计团队的 Alex",

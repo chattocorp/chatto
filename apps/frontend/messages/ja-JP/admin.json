@@ -514,7 +514,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "招待コードを使うと、他の人がこのサーバーに参加できます。",
       "created_by": "作成者",
       "note_label": "メモ（任意）",
       "note_placeholder": "デザインチームのAlex用",

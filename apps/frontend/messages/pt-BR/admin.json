@@ -526,7 +526,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Os códigos de convite permitem que outras pessoas entrem neste servidor.",
       "created_by": "Criado por",
       "note_label": "Nota (opcional)",
       "note_placeholder": "Para Alex da equipe de design",

@@ -526,7 +526,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Kutsekoodid võimaldavad teistel inimestel selle serveriga liituda.",
       "created_by": "Looja",
       "note_label": "Märkus (valikuline)",
       "note_placeholder": "Alexile disainimeeskonnast",

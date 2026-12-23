@@ -526,7 +526,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "I codici di invito consentono ad altre persone di unirsi a questo server.",
       "created_by": "Creato da",
       "note_label": "Nota (facoltativa)",
       "note_placeholder": "Per Alex del team di design",

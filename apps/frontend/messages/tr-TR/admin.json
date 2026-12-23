@@ -526,7 +526,6 @@
       "id": "kimlik"
     },
     "invitations": {
-      "management_help": "Davet kodları, diğer kişilerin bu sunucuya katılmasını sağlar.",
       "created_by": "Oluşturan",
       "note_label": "Not (isteğe bağlı)",
       "note_placeholder": "Tasarım ekibinden Alex için",

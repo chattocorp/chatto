@@ -29,7 +29,10 @@
 />
 
 <div class="pane-page">
-  <PaneHeader title={m('chat.management_nav.moderation')}>
+  <PaneHeader
+    title={m('chat.management_nav.moderation')}
+    subtitle={m('settings.overview.descriptions.moderation')}
+  >
     {#snippet actions()}
       <IconButton
         size="header"
