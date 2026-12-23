@@ -17,6 +17,11 @@ import (
 func allowsSystemKey(procedure string) bool {
 	switch procedure {
 	case adminv1connect.AdminUserServiceListMembersProcedure,
+		apiv1connect.AssetUploadServiceCreateUploadProcedure,
+		apiv1connect.AssetUploadServiceGetUploadProcedure,
+		apiv1connect.AssetUploadServiceUploadChunkProcedure,
+		apiv1connect.AssetUploadServiceCompleteUploadProcedure,
+		apiv1connect.AssetUploadServiceCancelUploadProcedure,
 		adminv1connect.AdminUserServiceCreateUserProcedure,
 		adminv1connect.AdminUserServiceAddVerifiedEmailProcedure,
 		adminv1connect.AdminUserServiceGetLoginPolicyProcedure,

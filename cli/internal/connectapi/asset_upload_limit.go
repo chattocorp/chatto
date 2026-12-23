@@ -21,7 +21,7 @@ const (
 	// API has no limit.
 	maxConcurrentUploadChunks = 4
 	// maxConcurrentUploadChunksPerUser keeps one user from holding all slots.
-	// Two slots let a user upload two files in parallel. Each bot is a
+	// Two slots let a caller upload two files in parallel. Each system key and bot is a
 	// separate user.
 	maxConcurrentUploadChunksPerUser = 2
 	// uploadChunkReadTimeout is the time that a request can hold a slot while
@@ -41,7 +41,7 @@ type uploadChunkLimiter struct {
 	warnDeadlineOnce sync.Once
 
 	mu    sync.Mutex
-	users map[string]*userUploadSlots
+	users map[Caller]*userUploadSlots
 }
 
 // userUploadSlots holds the slots of one user. refs counts the requests that
@@ -58,7 +58,7 @@ func newUploadChunkLimiter(next http.Handler, options ...connect.HandlerOption) 
 		perUser:     maxConcurrentUploadChunksPerUser,
 		readTimeout: uploadChunkReadTimeout,
 		errorWriter: connect.NewErrorWriter(options...),
-		users:       make(map[string]*userUploadSlots),
+		users:       make(map[Caller]*userUploadSlots),
 	}
 }
 
@@ -74,8 +74,8 @@ func (l *uploadChunkLimiter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// The authentication middleware runs first. Unauthenticated requests
 	// share one entry, and the handler rejects them.
 	caller, _ := authn.GetInfo(r.Context()).(Caller)
-	user := l.acquireUser(caller.UserID)
-	defer l.releaseUser(caller.UserID, user)
+	user := l.acquireUser(caller)
+	defer l.releaseUser(caller, user)
 
 	select {
 	case user.slots <- struct{}{}:
@@ -102,24 +102,24 @@ func (l *uploadChunkLimiter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	l.next.ServeHTTP(w, r)
 }
 
-func (l *uploadChunkLimiter) acquireUser(userID string) *userUploadSlots {
+func (l *uploadChunkLimiter) acquireUser(principal Caller) *userUploadSlots {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	user, ok := l.users[userID]
+	user, ok := l.users[principal]
 	if !ok {
 		user = &userUploadSlots{slots: make(chan struct{}, l.perUser)}
-		l.users[userID] = user
+		l.users[principal] = user
 	}
 	user.refs++
 	return user
 }
 
-func (l *uploadChunkLimiter) releaseUser(userID string, user *userUploadSlots) {
+func (l *uploadChunkLimiter) releaseUser(principal Caller, user *userUploadSlots) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	user.refs--
 	if user.refs == 0 {
-		delete(l.users, userID)
+		delete(l.users, principal)
 	}
 }
 

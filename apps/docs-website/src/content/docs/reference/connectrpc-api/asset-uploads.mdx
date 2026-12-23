@@ -19,12 +19,14 @@ Shared message and enum definitions are documented in [Shared Types And Enums](/
 ## AssetUploadService
 
 Creates room-scoped attachment assets through chunked ConnectRPC uploads.
+System uploads can be resumed by any configured system key. Account
+credentials cannot access them, including those of the mapped author.
 
 <a id="chatto-api-v1-AssetUploadService-CreateUpload"></a>
 
 ### CreateUpload
 
-Starts a room-scoped attachment upload for the authenticated user.
+Starts a room-scoped attachment upload for the caller or mapped author.
 
 ```http
 POST /api/connect/chatto.api.v1.AssetUploadService/CreateUpload
@@ -43,6 +45,7 @@ Request to start a room-scoped attachment upload.
 | `content_type` | `string` | MIME content type. Empty values are treated as application/octet-stream. |
 | `size` | `int64` | Required total file size in bytes. |
 | `sha256` | `string` | Required SHA-256 digest of the complete file, lowercase hexadecimal. |
+| `import_context` | [`ImportUploadContext`](/reference/connectrpc-api/types/#chatto-api-v1-ImportUploadContext) | Required for a system key. Forbidden for account credentials. |
 
 
 <a id="chatto-api-v1-CreateUploadResponse"></a>
@@ -128,6 +131,7 @@ Response containing upload state.
 ### CompleteUpload
 
 Verifies the completed upload and creates the attachment asset.
+System keys receive asset metadata without URLs or video processing state.
 
 ```http
 POST /api/connect/chatto.api.v1.AssetUploadService/CompleteUpload
