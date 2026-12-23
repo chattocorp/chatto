@@ -30,7 +30,6 @@
       "deleted": "Vizinho excluído"
     },
     "common": {
-      "page_title": "{title} | Administrador",
       "server_admin_page_title": "{title} | Administrador do servidor",
       "loading": "Carregando...",
       "unknown": "Desconhecido",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Falha ao excluir função"
     },
     "rooms_admin": {
-      "subtitle": "Ordenar, criar e excluir grupos de salas",
       "group_permissions_subtitle": "Concessões e negações de permissão de função por grupo",
       "room_permissions_subtitle": "Permissões de substituição por sala (colocadas no topo do grupo da sala)",
       "back_to_rooms": "Voltar às salas",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, armazenamento JetStream, consumidores e integridade da projeção",
       "tabs": {
         "label": "Seções do sistema",
         "overview": "Visão geral",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "Os detalhes do LiveKit não estão disponíveis."
     },
     "event_log": {
-      "title": "Registro de eventos",
-      "subtitle": "Navegue pelo fluxo de fornecimento de eventos duráveis (EVT). Somente leitura – útil para depuração e como ponto de partida para o log de auditoria.",
       "filters": "Filtros",
       "seq": "Seq.",
       "time": "Hora",
@@ -498,7 +493,6 @@
       "aggregate": "Agregado",
       "actor": "Ator",
       "event_title": "Evento {sequence}",
-      "event_page_title": "Evento {sequence} | Administrador",
       "event_subtitle": "Entrada única do EVT",
       "loading_event": "Carregando evento...",
       "metadata": "Metadados",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Veja as tarefas em segundo plano e tente novamente ou exclua as que falharam.",
       "load_failed": "Não foi possível carregar as tarefas.",
       "retry_failed": "Não foi possível tentar esta tarefa novamente.",
       "delete_failed": "Não foi possível excluir esta tarefa.",

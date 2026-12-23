@@ -56,7 +56,7 @@
         "voice": "Set up your microphone, speakers, and call preferences.",
         "system": "Check server health, storage, and background tasks.",
         "event_log": "Explore server events and investigate changes.",
-        "jobs": "View background jobs and retry failed jobs."
+        "jobs": "View background jobs, and retry or delete failed jobs."
       },
       "title": "Overview",
       "shield_active": "Shield Mode active",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profile",
-      "subtitle": "Manage your profile information",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Upload as your avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Manage your account settings",
       "info_title": "Account Information",
       "username": "Username",
       "display_name": "Display Name",

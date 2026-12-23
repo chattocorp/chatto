@@ -10,7 +10,9 @@
   let scrollContainer = $state<HTMLDivElement>();
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('chat.management_nav.moderation') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.moderation') })}
+/>
 
 <div class="pane-page">
   <PaneHeader title={m('chat.management_nav.moderation')} />

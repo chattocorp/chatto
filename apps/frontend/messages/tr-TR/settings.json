@@ -56,7 +56,7 @@
         "voice": "Mikrofonunuzu, hoparlörlerinizi ve arama tercihlerinizi ayarlayın.",
         "system": "Sunucu sağlığını, depolamayı ve arka plan görevlerini kontrol edin.",
         "event_log": "Sunucu olaylarını keşfedin ve değişiklikleri inceleyin.",
-        "jobs": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin."
+        "jobs": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin veya silin."
       },
       "title": "Genel bakış",
       "shield_active": "Ayrıcalıklı mod etkin",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Profil bilgilerinizi yönetin",
       "avatar": {
         "title": "avatar",
         "drop_subtitle": "Avatarınız olarak yükleyin",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Hesap ayarlarınızı yönetin",
       "info_title": "Hesap Bilgileri",
       "username": "Kullanıcı adı",
       "display_name": "Görünen Ad",

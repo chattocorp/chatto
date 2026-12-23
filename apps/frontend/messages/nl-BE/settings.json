@@ -56,7 +56,7 @@
         "voice": "Stel je microfoon, luidsprekers en gespreksvoorkeuren in.",
         "system": "Controleer de serverstatus, opslag en achtergrondtaken.",
         "event_log": "Bekijk servergebeurtenissen en onderzoek wijzigingen.",
-        "jobs": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw."
+        "jobs": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw of verwijder ze."
       },
       "title": "Overzicht",
       "shield_active": "Bevoorrechte modus actief",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profiel",
-      "subtitle": "Beheer uw profielinformatie",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Upload als je avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Beheer uw accountinstellingen",
       "info_title": "Accountgegevens",
       "username": "Gebruikersnaam",
       "display_name": "Weergavenaam",

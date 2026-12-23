@@ -56,7 +56,7 @@
         "voice": "Seadistage mikrofon, kõlarid ja kõneeelistused.",
         "system": "Kontrollige serveri seisundit, salvestusruumi ja taustaülesandeid.",
         "event_log": "Sirvige serverisündmusi ja uurige muudatusi.",
-        "jobs": "Vaadake taustatöid ja proovige ebaõnnestunud töid uuesti."
+        "jobs": "Vaadake taustatöid ning proovige ebaõnnestunud töid uuesti või kustutage need."
       },
       "title": "Ülevaade",
       "shield_active": "Privilegeeritud režiim on aktiivne",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profiil",
-      "subtitle": "Hallake oma profiiliteavet",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Laadige üles oma avatarina",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Hallake oma konto seadeid",
       "info_title": "Konto teave",
       "username": "Kasutajanimi",
       "display_name": "Kuvatav nimi",

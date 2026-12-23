@@ -56,7 +56,7 @@
         "voice": "Ställ in mikrofon, högtalare och samtalsinställningar.",
         "system": "Kontrollera serverstatus, lagring och bakgrundsuppgifter.",
         "event_log": "Utforska serverhändelser och undersök ändringar.",
-        "jobs": "Visa bakgrundsjobb och försök igen med misslyckade jobb."
+        "jobs": "Visa bakgrundsjobb och försök igen med eller ta bort misslyckade jobb."
       },
       "title": "Översikt",
       "shield_active": "Privilegierat läge aktivt",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Hantera din profilinformation",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Ladda upp som din avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Hantera dina kontoinställningar",
       "info_title": "Kontoinformation",
       "username": "Användarnamn",
       "display_name": "Visningsnamn",

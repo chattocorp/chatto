@@ -30,7 +30,6 @@
       "deleted": "Nabo slettet"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Server Admin",
       "loading": "Laster ...",
       "unknown": "Ukjent",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Kunne ikke slette rollen"
     },
     "rooms_admin": {
-      "subtitle": "Ordne, opprett og slett romgrupper",
       "group_permissions_subtitle": "Tillatelser og avslag per gruppe roller",
       "room_permissions_subtitle": "Overstyringstillatelser per rom (lagt på toppen av rommets gruppe)",
       "back_to_rooms": "Tilbake til rommene",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Megler, JetStream lagring, forbrukere og projeksjonshelse",
       "tabs": {
         "label": "Systemseksjoner",
         "overview": "Oversikt",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKit-detaljer er ikke tilgjengelige."
     },
     "event_log": {
-      "title": "Hendelseslogg",
-      "subtitle": "Bla gjennom den varige hendelseskildestrømmen (EVT). Skrivebeskyttet – nyttig for feilsøking og som utgangspunkt for revisjonsloggen.",
       "filters": "Filtre",
       "seq": "Sekv",
       "time": "Tid",
@@ -498,7 +493,6 @@
       "aggregate": "Samlet",
       "actor": "Skuespiller",
       "event_title": "Hendelse {sequence}",
-      "event_page_title": "Hendelse {sequence} | Admin",
       "event_subtitle": "Enkeltoppføring fra EVT",
       "loading_event": "Laster inn hendelse ...",
       "metadata": "Metadata",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Se bakgrunnsjobber, og prøv mislykkede jobber på nytt eller slett dem.",
       "load_failed": "Kunne ikke laste inn jobber.",
       "retry_failed": "Kunne ikke prøve denne jobben på nytt.",
       "delete_failed": "Kunne ikke slette denne jobben.",

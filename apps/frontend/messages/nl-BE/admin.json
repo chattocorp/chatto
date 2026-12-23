@@ -30,7 +30,6 @@
       "deleted": "Buur verwijderd"
     },
     "common": {
-      "page_title": "{title} | Beheerder",
       "server_admin_page_title": "{title} | Serverbeheerder",
       "loading": "Laden...",
       "unknown": "Onbekend",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Kan rol niet verwijderen"
     },
     "rooms_admin": {
-      "subtitle": "Kamergroepen ordenen, maken en verwijderen",
       "group_permissions_subtitle": "Toekenning en weigering van rolrechten per groep",
       "room_permissions_subtitle": "Overschrijvingsrechten per kamer (gelaagd bovenop de groep van de kamer)",
       "back_to_rooms": "Terug naar kamers",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, JetStream-opslag, consumenten en projectiestatus",
       "tabs": {
         "label": "Systeemonderdelen",
         "overview": "Overzicht",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKit-details zijn niet beschikbaar."
     },
     "event_log": {
-      "title": "Gebeurtenislogboek",
-      "subtitle": "Blader door de duurzame event-sourcing-stream (EVT). Alleen-lezen - handig voor foutopsporing en als startpunt voor het auditlogboek.",
       "filters": "Filters",
       "seq": "Volg",
       "time": "Tijd",
@@ -498,7 +493,6 @@
       "aggregate": "Samenvoegen",
       "actor": "Acteur",
       "event_title": "Evenement {sequence}",
-      "event_page_title": "Evenement {sequence} | Beheerder",
       "event_subtitle": "Enkele invoer van EVT",
       "loading_event": "Evenement laden...",
       "metadata": "Metagegevens",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw of verwijder ze.",
       "load_failed": "Taken konden niet worden geladen.",
       "retry_failed": "Deze taak kon niet opnieuw worden geprobeerd.",
       "delete_failed": "Deze taak kon niet worden verwijderd.",

@@ -113,10 +113,15 @@
   }
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('chat.management_nav.jobs') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.jobs') })}
+/>
 
 <div class="pane-page">
-  <PaneHeader title={m('chat.management_nav.jobs')} subtitle={m('admin.jobs.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.jobs')}
+    subtitle={m('settings.overview.descriptions.jobs')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">

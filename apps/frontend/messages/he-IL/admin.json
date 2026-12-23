@@ -30,7 +30,6 @@
       "deleted": "השכן נמחק"
     },
     "common": {
-      "page_title": "{title} | מנהל מערכת",
       "server_admin_page_title": "{title} | מנהל שרת",
       "loading": "טוען...",
       "unknown": "לא ידוע",
@@ -178,7 +177,6 @@
       "delete_role_failed": "מחיקת התפקיד נכשלה"
     },
     "rooms_admin": {
-      "subtitle": "סדר, צור ומחק קבוצות חדרים",
       "group_permissions_subtitle": "מתן הרשאות וסירוב לתפקידים לכל קבוצה",
       "room_permissions_subtitle": "הרשאות עקיפה לכל חדר, מעל הרשאות קבוצת החדר",
       "back_to_rooms": "חזרה לחדרים",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "ברוקר, אחסון JetStream, צרכנים ובריאות הקרנה",
       "tabs": {
         "label": "חלקי המערכת",
         "overview": "סקירה כללית",
@@ -501,8 +498,6 @@
       "livekit_unavailable": "פרטי LiveKit אינם זמינים."
     },
     "event_log": {
-      "title": "יומן אירועים",
-      "subtitle": "עיין בזרם ה-Event-Sourcing העמיד (EVT). לקריאה בלבד - שימושי לניפוי באגים וכנקודת התחלה ליומן הביקורת.",
       "filters": "מסננים",
       "seq": "Seq",
       "time": "זמן",
@@ -510,7 +505,6 @@
       "aggregate": "מצטבר",
       "actor": "שחקן",
       "event_title": "אירוע {sequence}",
-      "event_page_title": "אירוע {sequence} | ניהול",
       "event_subtitle": "כניסה בודדת מ-EVT",
       "loading_event": "טוען אירוע...",
       "metadata": "מטא נתונים",
@@ -572,7 +566,6 @@
       }
     },
     "jobs": {
-      "subtitle": "הצג משימות רקע ונסה שוב או מחק משימות שנכשלו.",
       "load_failed": "לא ניתן לטעון משימות.",
       "retry_failed": "לא ניתן לנסות שוב משימה זו.",
       "delete_failed": "לא ניתן למחוק משימה זו.",

@@ -30,7 +30,6 @@
       "deleted": "Granne borttagen"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Server Admin",
       "loading": "Laddar...",
       "unknown": "Okänd",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Det gick inte att ta bort rollen"
     },
     "rooms_admin": {
-      "subtitle": "Ordna, skapa och ta bort rumsgrupper",
       "group_permissions_subtitle": "Beviljande och avslag på behörigheter per grupp",
       "room_permissions_subtitle": "Åsidosättningsbehörigheter per rum (lagrat ovanpå rummets grupp)",
       "back_to_rooms": "Tillbaka till rummen",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Mäklare, JetStream lagring, konsumenter och projektionshälsa",
       "tabs": {
         "label": "Systemavsnitt",
         "overview": "Översikt",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKit-information är inte tillgänglig."
     },
     "event_log": {
-      "title": "Händelselogg",
-      "subtitle": "Bläddra i den varaktiga strömmen för event-sourcing (EVT). Skrivskyddad - användbar för felsökning och som utgångspunkt för granskningsloggen.",
       "filters": "Filter",
       "seq": "Sekv",
       "time": "Tid",
@@ -498,7 +493,6 @@
       "aggregate": "Sammanlagt",
       "actor": "Skådespelare",
       "event_title": "Händelse {sequence}",
-      "event_page_title": "Händelse {sequence} | Admin",
       "event_subtitle": "Enkelt inlägg från EVT",
       "loading_event": "Laddar händelse...",
       "metadata": "Metadata",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Visa bakgrundsjobb och försök igen med eller ta bort misslyckade jobb.",
       "load_failed": "Det gick inte att läsa in jobb.",
       "retry_failed": "Det gick inte att försöka med jobbet igen.",
       "delete_failed": "Det gick inte att ta bort jobbet.",

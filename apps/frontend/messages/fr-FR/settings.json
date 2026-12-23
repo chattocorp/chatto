@@ -56,7 +56,7 @@
         "voice": "Configurez votre microphone, vos haut-parleurs et vos préférences d’appel.",
         "system": "Vérifiez l’état du serveur, le stockage et les tâches en arrière-plan.",
         "event_log": "Explorez les événements du serveur et examinez les changements.",
-        "jobs": "Consultez les tâches en arrière-plan et relancez celles qui ont échoué."
+        "jobs": "Consultez les tâches en arrière-plan, et relancez ou supprimez celles qui ont échoué."
       },
       "title": "Vue d’ensemble",
       "shield_active": "Mode privilégié actif",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Gérer les informations de votre profil",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Téléchargez en tant qu'avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Gérer les paramètres de votre compte",
       "info_title": "Informations sur le compte",
       "username": "Nom d'utilisateur",
       "display_name": "Nom d'affichage",

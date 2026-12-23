@@ -56,7 +56,7 @@
         "voice": "Nastavte mikrofon, reproduktory a předvolby hovorů.",
         "system": "Zkontrolujte stav serveru, úložiště a úlohy na pozadí.",
         "event_log": "Procházejte události serveru a zkoumejte změny.",
-        "jobs": "Prohlížejte úlohy na pozadí a opakujte neúspěšné úlohy."
+        "jobs": "Prohlížejte úlohy na pozadí a opakujte nebo mažte neúspěšné úlohy."
       },
       "title": "Přehled",
       "shield_active": "Privilegovaný režim je aktivní",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Spravujte informace ve svém profilu",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Nahrajte jako svůj avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Spravujte nastavení účtu",
       "info_title": "Informace o účtu",
       "username": "Uživatelské jméno",
       "display_name": "Zobrazovaný název",

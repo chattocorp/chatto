@@ -30,7 +30,6 @@
       "deleted": "已删除邻居"
     },
     "common": {
-      "page_title": "{title} | 管理后台",
       "server_admin_page_title": "{title} | 服务器管理",
       "loading": "加载中...",
       "unknown": "未知",
@@ -178,7 +177,6 @@
       "delete_role_failed": "删除角色失败"
     },
     "rooms_admin": {
-      "subtitle": "排列、创建和删除聊天室群组",
       "group_permissions_subtitle": "各群组的角色权限允许和拒绝项",
       "room_permissions_subtitle": "各聊天室的覆盖权限（叠加在聊天室所属群组之上）",
       "back_to_rooms": "返回聊天室",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker、JetStream 存储、consumer 和 projection 健康状态",
       "tabs": {
         "label": "系统分区",
         "overview": "概览",
@@ -477,8 +474,6 @@
       "livekit_unavailable": "LiveKit 详细信息不可用。"
     },
     "event_log": {
-      "title": "事件日志",
-      "subtitle": "浏览持久化的事件溯源 stream（EVT）。只读，可用于调试，也可作为审计日志的起点。",
       "filters": "筛选条件",
       "seq": "序号",
       "time": "时间",
@@ -486,7 +481,6 @@
       "aggregate": "聚合",
       "actor": "执行者",
       "event_title": "事件 {sequence}",
-      "event_page_title": "事件 {sequence} | 管理后台",
       "event_subtitle": "EVT 中的单个条目",
       "loading_event": "正在加载事件...",
       "metadata": "元数据",
@@ -548,7 +542,6 @@
       }
     },
     "jobs": {
-      "subtitle": "查看后台任务，并重试或删除失败的任务。",
       "load_failed": "无法加载任务。",
       "retry_failed": "无法重试此任务。",
       "delete_failed": "无法删除此任务。",

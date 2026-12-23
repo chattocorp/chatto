@@ -30,7 +30,6 @@
       "deleted": "تم حذف الجار"
     },
     "common": {
-      "page_title": "{title} | مسؤل",
       "server_admin_page_title": "{title} | إدارة الخادم",
       "loading": "جارٍ التحميل...",
       "unknown": "غير معروف",
@@ -178,7 +177,6 @@
       "delete_role_failed": "فشل في حذف الدور"
     },
     "rooms_admin": {
-      "subtitle": "ترتيب مجموعات الغرف وإنشاؤها وحذفها",
       "group_permissions_subtitle": "منح ورفض إذن الدور لكل مجموعة",
       "room_permissions_subtitle": "أذونات تجاوز لكل غرفة، فوق أذونات مجموعة الغرفة",
       "back_to_rooms": "العودة إلى الغرف",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "وسيط NATS وتخزين JetStream والمستهلكون وسلامة الإسقاطات",
       "tabs": {
         "label": "أقسام النظام",
         "overview": "نظرة عامة",
@@ -537,8 +534,6 @@
       "livekit_unavailable": "تفاصيل LiveKit غير متاحة."
     },
     "event_log": {
-      "title": "سجل الأحداث",
-      "subtitle": "تصفح البث الدائم لمصادر الأحداث (EVT). للقراءة فقط - مفيد لتصحيح الأخطاء وكنقطة بداية لسجل التدقيق.",
       "filters": "عوامل التصفية",
       "seq": "التسلسل",
       "time": "الوقت",
@@ -546,7 +541,6 @@
       "aggregate": "الركام",
       "actor": "الفاعل",
       "event_title": "الحدث {sequence}",
-      "event_page_title": "الحدث {sequence} | الإدارة",
       "event_subtitle": "دخول فردي من EVT",
       "loading_event": "جارٍ تحميل الحدث...",
       "metadata": "البيانات الوصفية",
@@ -608,7 +602,6 @@
       }
     },
     "jobs": {
-      "subtitle": "اعرض المهام الخلفية وأعد محاولة المهام الفاشلة أو احذفها.",
       "load_failed": "تعذر تحميل المهام.",
       "retry_failed": "تعذرت إعادة محاولة هذه المهمة.",
       "delete_failed": "تعذر حذف هذه المهمة.",

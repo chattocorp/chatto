@@ -56,7 +56,7 @@
         "voice": "设置麦克风、扬声器和通话偏好。",
         "system": "检查服务器状态、存储空间和后台任务。",
         "event_log": "浏览服务器事件并调查更改。",
-        "jobs": "查看后台任务并重试失败的任务。"
+        "jobs": "查看后台任务，并重试或删除失败的任务。"
       },
       "title": "概览",
       "shield_active": "特权模式已启用",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "个人资料",
-      "subtitle": "管理个人资料信息",
       "avatar": {
         "title": "头像",
         "drop_subtitle": "上传为头像",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "管理账号设置",
       "info_title": "账号信息",
       "username": "用户名",
       "display_name": "显示名称",

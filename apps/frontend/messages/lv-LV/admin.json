@@ -30,7 +30,6 @@
       "deleted": "Kaimiņš izdzēsts"
     },
     "common": {
-      "page_title": "{title} | Administrators",
       "server_admin_page_title": "{title} | Servera administrators",
       "loading": "Notiek ielāde...",
       "unknown": "Nezināms",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Neizdevās izdzēst lomu"
     },
     "rooms_admin": {
-      "subtitle": "Kārtojiet, izveidojiet un dzēsiet telpu grupas",
       "group_permissions_subtitle": "Atļauju piešķiršana un atteikumi katrai grupai",
       "room_permissions_subtitle": "Katrai telpai piešķirtās ignorēšanas atļaujas (novietotas virs telpas grupas)",
       "back_to_rooms": "Atpakaļ uz istabām",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Brokeris, JetStream krātuve, patērētāji un projekcijas veselība",
       "tabs": {
         "label": "Sistēmas sadaļas",
         "overview": "Pārskats",
@@ -501,8 +498,6 @@
       "livekit_unavailable": "LiveKit informācija nav pieejama."
     },
     "event_log": {
-      "title": "Notikumu žurnāls",
-      "subtitle": "Pārlūkojiet ilgstošu notikumu avotu straumi (EVT). Tikai lasāms — noderīga atkļūdošanai un kā sākumpunkts audita žurnālam.",
       "filters": "Filtri",
       "seq": "Seq",
       "time": "Laiks",
@@ -510,7 +505,6 @@
       "aggregate": "Agregāts",
       "actor": "Aktieris",
       "event_title": "Pasākums {sequence}",
-      "event_page_title": "Pasākums {sequence} | Administrators",
       "event_subtitle": "Viena ieeja no EVT",
       "loading_event": "Notiek pasākuma ielāde...",
       "metadata": "Metadati",
@@ -572,7 +566,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Skatiet fona uzdevumus un atkārtojiet vai dzēsiet neizdevušos uzdevumus.",
       "load_failed": "Neizdevās ielādēt uzdevumus.",
       "retry_failed": "Neizdevās atkārtot šo uzdevumu.",
       "delete_failed": "Neizdevās dzēst šo uzdevumu.",

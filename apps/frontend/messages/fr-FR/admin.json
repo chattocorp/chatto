@@ -30,7 +30,6 @@
       "deleted": "Voisin supprimé"
     },
     "common": {
-      "page_title": "{title} | Administrateur",
       "server_admin_page_title": "{title} | Administrateur du serveur",
       "loading": "Chargement...",
       "unknown": "Inconnu",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Échec de la suppression du rôle"
     },
     "rooms_admin": {
-      "subtitle": "Organiser, créer et supprimer des groupes de salles",
       "group_permissions_subtitle": "Octroi et refus d'autorisations de rôle par groupe",
       "room_permissions_subtitle": "Autorisations de remplacement par salle (superposées au groupe de la salle)",
       "back_to_rooms": "Retour aux chambres",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Courtier, stockage JetStream, consommateurs et intégrité de la projection",
       "tabs": {
         "label": "Sections du système",
         "overview": "Vue d’ensemble",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "Les détails de LiveKit ne sont pas disponibles."
     },
     "event_log": {
-      "title": "Journal des événements",
-      "subtitle": "Parcourez le flux de sourcing d'événements durables (EVT). Lecture seule : utile pour le débogage et comme point de départ pour le journal d'audit.",
       "filters": "Filtres",
       "seq": "Séquence",
       "time": "Heure",
@@ -498,7 +493,6 @@
       "aggregate": "Agrégat",
       "actor": "Acteur",
       "event_title": "Événement {sequence}",
-      "event_page_title": "Événement {sequence} | Administrateur",
       "event_subtitle": "Entrée unique d'EVT",
       "loading_event": "Chargement de l'événement...",
       "metadata": "Métadonnées",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Consultez les tâches en arrière-plan, et relancez ou supprimez celles qui ont échoué.",
       "load_failed": "Impossible de charger les tâches.",
       "retry_failed": "Impossible de relancer cette tâche.",
       "delete_failed": "Impossible de supprimer cette tâche.",

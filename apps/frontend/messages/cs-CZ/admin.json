@@ -30,7 +30,6 @@
       "deleted": "Soused smazán"
     },
     "common": {
-      "page_title": "{title} | Administrace",
       "server_admin_page_title": "{title} | Správce serveru",
       "loading": "Načítání...",
       "unknown": "Neznámý",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Nepodařilo se smazat roli"
     },
     "rooms_admin": {
-      "subtitle": "Řazení, vytváření a mazání skupin místností",
       "group_permissions_subtitle": "Udělení a zamítnutí oprávnění role podle skupiny",
       "room_permissions_subtitle": "Oprávnění pro přepsání pro jednotlivé místnosti (vrstvené nad skupinou místnosti)",
       "back_to_rooms": "Zpět do pokojů",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, úložiště JetStream, spotřebitelé a zdraví projekce",
       "tabs": {
         "label": "Sekce systému",
         "overview": "Přehled",
@@ -513,8 +510,6 @@
       "livekit_unavailable": "Podrobnosti o LiveKit nejsou k dispozici."
     },
     "event_log": {
-      "title": "Protokol událostí",
-      "subtitle": "Procházejte trvanlivý stream sourcingu událostí (EVT). Pouze pro čtení – užitečné pro ladění a jako výchozí bod pro protokol auditu.",
       "filters": "Filtry",
       "seq": "Seq",
       "time": "Čas",
@@ -522,7 +517,6 @@
       "aggregate": "Agregát",
       "actor": "herec",
       "event_title": "Událost {sequence}",
-      "event_page_title": "Událost {sequence} | Admin",
       "event_subtitle": "Jediný záznam z EVT",
       "loading_event": "Načítání události...",
       "metadata": "Metadata",
@@ -584,7 +578,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Prohlížejte úlohy na pozadí a opakujte nebo mažte neúspěšné úlohy.",
       "load_failed": "Úlohy se nepodařilo načíst.",
       "retry_failed": "Tuto úlohu se nepodařilo zopakovat.",
       "delete_failed": "Tuto úlohu se nepodařilo smazat.",

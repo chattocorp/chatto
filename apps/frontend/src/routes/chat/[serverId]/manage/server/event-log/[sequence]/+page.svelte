@@ -53,7 +53,11 @@
   }
 </script>
 
-<PageTitle title={m('admin.event_log.event_page_title', { sequence })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', {
+    title: m('admin.event_log.event_title', { sequence })
+  })}
+/>
 
 <div class="pane-page">
   <PaneHeader

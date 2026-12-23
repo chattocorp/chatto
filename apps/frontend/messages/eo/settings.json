@@ -56,7 +56,7 @@
         "voice": "Agordu vian mikrofonon, laŭtparolilojn kaj alvokajn preferojn.",
         "system": "Kontrolu servilan staton, stokadon kaj fonajn taskojn.",
         "event_log": "Esploru servilajn eventojn kaj ekzamenu ŝanĝojn.",
-        "jobs": "Vidu fonajn taskojn kaj reprovu malsukcesajn taskojn."
+        "jobs": "Vidu fonajn taskojn, kaj reprovu aŭ forigu malsukcesajn taskojn."
       },
       "title": "Superrigardo",
       "shield_active": "Privilegia reĝimo aktivas",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profilo",
-      "subtitle": "Administri viajn profilinformojn",
       "avatar": {
         "title": "Avataro",
         "drop_subtitle": "Alŝutu kiel via avataro",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Administri viajn kontajn agordojn",
       "info_title": "Kontaj Informoj",
       "username": "Uzantnomo",
       "display_name": "Afiŝnomo",

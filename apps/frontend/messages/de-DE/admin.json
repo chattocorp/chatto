@@ -30,7 +30,6 @@
       "deleted": "Nachbar gelöscht"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Server Admin",
       "loading": "Wird geladen...",
       "unknown": "Unbekannt",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Rolle konnte nicht gelöscht werden"
     },
     "rooms_admin": {
-      "subtitle": "Raumgruppen anordnen, erstellen und löschen",
       "group_permissions_subtitle": "Rollenberechtigungen pro Gruppe erlauben und verweigern",
       "room_permissions_subtitle": "Berechtigungsüberschreibungen pro Raum (auf der Raumgruppe aufbauend)",
       "back_to_rooms": "Zurück zu Räumen",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, JetStream-Speicher, Consumer und Projektionszustand",
       "tabs": {
         "label": "Systembereiche",
         "overview": "Übersicht",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKit-Details sind nicht verfügbar."
     },
     "event_log": {
-      "title": "Event-Log",
-      "subtitle": "Durchsuche den dauerhaften Event-Sourcing-Stream (EVT). Schreibgeschützt - nützlich zur Fehlersuche und als Ausgangspunkt für das Audit-Log.",
       "filters": "Filter",
       "seq": "Seq",
       "time": "Zeit",
@@ -498,7 +493,6 @@
       "aggregate": "Aggregat",
       "actor": "Akteur",
       "event_title": "Event {sequence}",
-      "event_page_title": "Event {sequence} | Admin",
       "event_subtitle": "Ein einzelner Eintrag aus EVT",
       "loading_event": "Event wird geladen...",
       "metadata": "Metadaten",
@@ -508,7 +502,7 @@
       "event_id": "Event-ID",
       "created_at": "Erstellt am",
       "payload": "Payload",
-      "unavailable": "Event-Log nicht verfügbar (Audit-Berechtigung erforderlich)",
+      "unavailable": "Ereignisprotokoll nicht verfügbar (Audit-Berechtigung erforderlich)",
       "not_found": "Kein Event bei Sequenz {sequence} gefunden.",
       "filtered_scan": "Der gefilterte Scan hat {limit} aufbewahrte Events geprüft und kann ältere Treffer außerhalb dieses Fensters haben.",
       "scan_older": "Ältere Events scannen",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Sieh dir Hintergrundaufträge an und wiederhole oder lösche fehlgeschlagene Aufträge.",
       "load_failed": "Aufträge konnten nicht geladen werden.",
       "retry_failed": "Dieser Auftrag konnte nicht wiederholt werden.",
       "delete_failed": "Dieser Auftrag konnte nicht gelöscht werden.",

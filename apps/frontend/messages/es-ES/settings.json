@@ -56,7 +56,7 @@
         "voice": "Configura tu micrófono, altavoces y preferencias de llamadas.",
         "system": "Comprueba el estado del servidor, el almacenamiento y las tareas en segundo plano.",
         "event_log": "Explora los eventos del servidor e investiga los cambios.",
-        "jobs": "Consulta las tareas en segundo plano y reintenta las fallidas."
+        "jobs": "Consulta las tareas en segundo plano y reintenta o elimina las fallidas."
       },
       "title": "Resumen",
       "shield_active": "Modo privilegiado activo",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Perfil",
-      "subtitle": "Administra la información de tu perfil",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Subir como tu avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Administra la configuración de tu cuenta",
       "info_title": "Información de la cuenta",
       "username": "Nombre de usuario",
       "display_name": "Nombre para mostrar",

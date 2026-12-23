@@ -30,7 +30,6 @@
       "deleted": "Naaber kustutatud"
     },
     "common": {
-      "page_title": "{title} | Haldus",
       "server_admin_page_title": "{title} | Serveri administraator",
       "loading": "Laadimine...",
       "unknown": "Tundmatu",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Rolli kustutamine ebaõnnestus"
     },
     "rooms_admin": {
-      "subtitle": "Järjestage, looge ja kustutage ruumirühmi",
       "group_permissions_subtitle": "Grupipõhiste rollide lubade andmine ja keelamine",
       "room_permissions_subtitle": "Ruumipõhised alistamise load (kihina ruumi rühma peal)",
       "back_to_rooms": "Tagasi tubadesse",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Maakler, JetStreami salvestusruum, tarbijad ja projektsiooni tervis",
       "tabs": {
         "label": "Süsteemi jaotised",
         "overview": "Ülevaade",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKiti üksikasjad pole saadaval."
     },
     "event_log": {
-      "title": "Sündmuste logi",
-      "subtitle": "Sirvige püsivat sündmuste hankimise voogu (EVT). Kirjutuskaitstud – kasulik silumiseks ja auditilogi lähtepunktina.",
       "filters": "Filtrid",
       "seq": "Seq",
       "time": "Aeg",
@@ -498,7 +493,6 @@
       "aggregate": "Agregaat",
       "actor": "Näitleja",
       "event_title": "Sündmus {sequence}",
-      "event_page_title": "Sündmus {sequence} | Admin",
       "event_subtitle": "Üksikkanne EVT-st",
       "loading_event": "Sündmuse laadimine...",
       "metadata": "Metaandmed",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Vaadake taustatöid ning proovige ebaõnnestunud töid uuesti või kustutage need.",
       "load_failed": "Töid ei saanud laadida.",
       "retry_failed": "Seda tööd ei saanud uuesti proovida.",
       "delete_failed": "Seda tööd ei saanud kustutada.",

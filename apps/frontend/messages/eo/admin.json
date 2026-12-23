@@ -30,7 +30,6 @@
       "deleted": "Najbaro forigita"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Administranto de Servilo",
       "loading": "Ŝarĝante...",
       "unknown": "Nekonata",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Malsukcesis forigi rolon"
     },
     "rooms_admin": {
-      "subtitle": "Ordigi, krei kaj forigi ĉambrogrupojn",
       "group_permissions_subtitle": "Per-grupaj rolaj permesoj kaj rifuzoj",
       "room_permissions_subtitle": "Per-ĉambraj anstataŭigaj permesoj (tavoligitaj sur la grupo de la ĉambro)",
       "back_to_rooms": "Reen al ĉambroj",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Makleristo, JetStream stokado, konsumantoj kaj projekcia sano",
       "tabs": {
         "label": "Sistemaj sekcioj",
         "overview": "Superrigardo",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "Detaloj pri LiveKit ne estas disponeblaj."
     },
     "event_log": {
-      "title": "Protokolo de Eventoj",
-      "subtitle": "Foliumi la daŭran evento-fontan fluon (EVT). Nurlegebla - utila por sencimigi kaj kiel deirpunkto por la revizia protokolo.",
       "filters": "Filtriloj",
       "seq": "Sek",
       "time": "Tempo",
@@ -498,7 +493,6 @@
       "aggregate": "Entute",
       "actor": "Aktoro",
       "event_title": "Evento {sequence}",
-      "event_page_title": "Evento {sequence} | Admin",
       "event_subtitle": "Ununura eniro de EVT",
       "loading_event": "Ŝarĝante eventon...",
       "metadata": "Metadatenoj",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Vidu fonajn taskojn, kaj reprovu aŭ forigu malsukcesajn taskojn.",
       "load_failed": "Ne eblis ŝargi taskojn.",
       "retry_failed": "Ne eblis reprovi ĉi tiun taskon.",
       "delete_failed": "Ne eblis forigi ĉi tiun taskon.",
