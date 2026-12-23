@@ -1,5 +1,11 @@
 package table
 
+import (
+	"unsafe"
+
+	"github.com/chattocorp/chatto/pkg/events/internal/memsize"
+)
+
 const pageSize = 256
 
 // pages is a list in blocks of fixed size. Growth does not copy elements, and
@@ -30,4 +36,8 @@ func (p *pages[T]) pop() {
 		p.blocks[last] = nil
 		p.blocks = p.blocks[:last]
 	}
+}
+
+func (p *pages[T]) estimatedBytes() int64 {
+	return memsize.Slice(p.blocks) + int64(len(p.blocks))*memsize.Alloc(int(unsafe.Sizeof([pageSize]T{})))
 }

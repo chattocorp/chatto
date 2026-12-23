@@ -188,9 +188,7 @@ func (p *RoomMembershipProjection) adminProjectionEstimate() (int64, int64, []Pr
 	p.RLock()
 	defer p.RUnlock()
 	memberships := int64(p.members.rows.Len())
-	// A row takes 16 bytes, its key map entry about 24 and each index 8.
-	bytes := memberships*56 + int64(p.members.byRoom.Len()+p.members.byUser.Len())*projectionMapEntryOverhead +
-		p.members.rooms.EstimatedBytes() + p.members.users.EstimatedBytes()
+	bytes := p.members.rows.EstimatedBytes() + p.members.rooms.EstimatedBytes() + p.members.users.EstimatedBytes()
 	return memberships, bytes, []ProjectionAdminMetric{
 		{Name: "rooms", Value: int64(p.members.byRoom.Len()), Bytes: 0},
 		{Name: "memberships", Value: memberships, Bytes: bytes},

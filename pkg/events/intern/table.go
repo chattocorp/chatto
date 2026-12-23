@@ -1,5 +1,7 @@
 package intern
 
+import "github.com/chattocorp/chatto/pkg/events/internal/memsize"
+
 // Table interns opaque IDs as dense, one-based uint32 handles.
 // Kind distinguishes this namespace from other ID kinds at compile time.
 // Handle zero means "no ID". A projection stores handles in its indexes instead
@@ -65,10 +67,10 @@ func (t *Table[Kind]) Len() int {
 // EstimatedBytes approximates retained memory for diagnostics.
 // It is not an allocator measurement.
 func (t *Table[Kind]) EstimatedBytes() int64 {
-	var bytes int64
+	bytes := memsize.Slice(t.ids) + memsize.Map[string, ID[Kind]](len(t.handles))
 	for _, id := range t.ids {
-		// One map entry and one slice element share the same string data.
-		bytes += mapEntryOverhead + 4 + sliceEntryOverhead + int64(len(id))
+		// The map and the slice share the text of each ID.
+		bytes += memsize.Alloc(len(id))
 	}
 	return bytes
 }
