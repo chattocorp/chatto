@@ -15,12 +15,9 @@
  * `data-theme="dark"`.
  */
 :root {
-  /* Depth never scales focus or boundaries.
-     Palette colours fade between themes, tones, accents, and contrast steps. */
+  /* Palette colours fade between themes, tones, accents, and contrast steps. */
   --palette-transition: 240ms ease-out;
   transition:
-    --depth-strength 220ms ease-out,
-    --depth-width 220ms ease-out,
     --color-background var(--palette-transition),
     --color-surface var(--palette-transition),
     --color-surface-emphasized var(--palette-transition),
@@ -35,40 +32,8 @@
     --color-on-action var(--palette-transition),
     --color-button-action var(--palette-transition),
     --color-neutral-action var(--palette-transition);
-  /* The Depth slider sets --depth-level from 0 to 100. 0, 50, and 100 give the
-     former Flat, Kinda 3D, and Very 3D modes; other steps interpolate. Strength
-     rises to 0.75 at 50 and to 1.75 at 100; width grows only above 50. */
-  --depth-level: 50;
-  --depth-strength: calc(
-    min(var(--depth-level), 50) * 0.015 + max(var(--depth-level) - 50, 0) * 0.02
-  );
-  --depth-width: calc(1 + max(var(--depth-level) - 50, 0) * 0.01);
-  --depth-shadow-xs: 0 1px 2px rgb(0 0 0 / calc(0.05 * var(--depth-strength)));
-  --depth-shadow-sm:
-    0 1px 3px rgb(0 0 0 / calc(0.1 * var(--depth-strength))),
-    0 1px 2px -1px rgb(0 0 0 / calc(0.1 * var(--depth-strength)));
   color-scheme: light;
   --segmented-fill: white;
-  /* Pale shell surfaces need a soft bevel, not a dark stamped lower rim. */
-  --shell-highlight: 0.045;
-  --shell-shade: 0.008;
-  --shell-edge-highlight: 0.35;
-  --shell-edge-shade: 0.045;
-  --shell-edge-blur: 0.6px;
-  --app-edge-upper: rgb(255 255 255 / calc(0.65 * var(--depth-strength)));
-  --app-edge-lower: rgb(0 0 0 / calc(0.12 * var(--depth-strength)));
-  --app-frame-elevation: 0 2px 4px rgb(0 0 0 / calc(0.06 * var(--depth-strength)));
-  --app-inset-opacity: 0;
-
-  /* Pale surfaces need less frame shading than dark surfaces. */
-  --frame-shade-alpha: 0.02;
-  --frame-edge-shade-alpha: 0.04;
-  --frame-inset-shadow-alpha: 0.08;
-  --frame-inset-edge-alpha: 0.025;
-  --frame-inset-shadow-offset: 0 1px 3px;
-  /* SVG diagrams consume resolved colours; frame utilities apply depth locally. */
-  --frame-shade: rgb(0 0 0 / calc(var(--frame-shade-alpha) * var(--depth-strength)));
-  --frame-edge-shade: rgb(0 0 0 / calc(var(--frame-edge-shade-alpha) * var(--depth-strength)));
 
   --color-background: color-mix(
     in srgb,
@@ -108,8 +73,8 @@
       var(--contrast-strong-border) var(--contrast-strong-mix)
     )
   );
-  /* Depth-only edges gain the semantic border as contrast rises. */
-  --color-depth-border: color-mix(
+  /* Surfaces without a border gain the semantic border as contrast rises. */
+  --color-contrast-border: color-mix(
     in srgb,
     transparent,
     var(--color-border) var(--contrast-strong-mix)
@@ -236,21 +201,6 @@
 
   color-scheme: dark;
   --segmented-fill: var(--tone-700);
-  --shell-highlight: 0.025;
-  --shell-shade: 0.025;
-  --shell-edge-highlight: 0.08;
-  --shell-edge-shade: 0.12;
-  --shell-edge-blur: 0px;
-  --app-edge-upper: rgb(0 0 0 / calc(0.34 * var(--depth-strength)));
-  --app-edge-lower: rgb(255 255 255 / calc(0.12 * var(--depth-strength)));
-  --app-frame-elevation: 0 0 #0000;
-  --app-inset-opacity: 0.85;
-
-  --frame-shade-alpha: 0.06;
-  --frame-edge-shade-alpha: 0.1;
-  --frame-inset-shadow-alpha: 0.18;
-  --frame-inset-edge-alpha: 0.06;
-  --frame-inset-shadow-offset: 0 2px 4px;
 
   /* See light-mode comment — sits below all surfaces for an inset well look. */
   --color-input: var(--tone-950);

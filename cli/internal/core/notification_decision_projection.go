@@ -19,20 +19,20 @@ import (
 // v9 stores only notification sources in the content-view cohort.
 var notificationDecisionSnapshotContractID = snapshotContractID("v9", &projectionv1.NotificationDecisionProjectionSnapshot{})
 
-// NotificationSourceProjection owns the visibility boundaries, Badge sources
-// and thread state used by notification decisions in ServerContentView.
+// NotificationSourceProjection owns visibility boundaries and Badge sources.
+// Threads supplies reply order and follow state under the same view barrier.
 type NotificationSourceProjection struct {
-	mu sync.RWMutex
-	// eventIDs is the event ID table that badges use, or nil for a private
-	// table. It does not change after construction.
-	eventIDs *eventIDTable
-	// badges indexes the sources of computed Badge attention, thread follow
-	// states, and thread reply counts.
-	badges *notificationBadgeSources
+	mu       sync.RWMutex
+	threads  *ThreadProjection
+	timeline *RoomTimelineProjection
+	badges   *notificationBadgeSources
 }
 
-func newNotificationSourceProjection(eventIDs *eventIDTable) *NotificationSourceProjection {
-	return &NotificationSourceProjection{eventIDs: eventIDs, badges: newNotificationBadgeSources(eventIDs)}
+func newNotificationSourceProjection(threads *ThreadProjection, timeline *RoomTimelineProjection) *NotificationSourceProjection {
+	if threads.eventIDs != timeline.eventIDs {
+		panic("notification sources require shared event IDs")
+	}
+	return &NotificationSourceProjection{threads: threads, timeline: timeline, badges: newNotificationBadgeSources(timeline)}
 }
 
 func (*NotificationSourceProjection) Subjects() []string {
@@ -45,9 +45,6 @@ func (*NotificationSourceProjection) Subjects() []string {
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned),
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberRemoved),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
-		evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
-		evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed),
-		evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
 	}
@@ -56,7 +53,9 @@ func (*NotificationSourceProjection) Subjects() []string {
 func (p *NotificationSourceProjection) Apply(event *evtv1.Event, seq uint64) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.badges.apply(event, seq)
+	root := event.GetMessagePosted().GetInThread()
+	firstReply := root != "" && p.threads.firstPostedReply(root, event.GetId())
+	p.badges.apply(event, seq, firstReply)
 	return nil
 }
 
@@ -68,7 +67,6 @@ func (p *NotificationSourceProjection) Snapshot() ([]byte, error) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 	snapshot := &projectionv1.NotificationDecisionProjectionSnapshot{BadgeSources: p.badges.snapshot()}
-	snapshot.ThreadFollows, snapshot.Threads = p.badges.threadStateSnapshot()
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -81,11 +79,8 @@ func (p *NotificationSourceProjection) Restore(data []byte) error {
 	}
 	// A restore that fails after this point leaves only extra IDs in the
 	// append-only event ID table.
-	badges, err := restoreNotificationBadgeSources(snapshot.GetBadgeSources(), p.eventIDs)
+	badges, err := restoreNotificationBadgeSources(snapshot.GetBadgeSources(), p.timeline)
 	if err != nil {
-		return err
-	}
-	if err := badges.restoreThreadState(snapshot.GetThreadFollows(), snapshot.GetThreads()); err != nil {
 		return err
 	}
 	p.mu.Lock()
@@ -100,12 +95,13 @@ func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time
 	c := m.core
 	return c.contentView.ReadContext(ctx, func(context.Context, uint64) error {
 		return evaluate(&notificationDecisionSnapshot{
-			rooms:  c.roomModel.directory.Projection(),
-			groups: c.roomModel.groupLayout.Projection(),
-			rbac:   c.rbacModel.rbac.Projection(),
-			config: c.configModel.config.Projection(),
-			badges: m.decisions.Projection().badges,
-			at:     at,
+			rooms:   c.roomModel.directory.Projection(),
+			groups:  c.roomModel.groupLayout.Projection(),
+			rbac:    c.rbacModel.rbac.Projection(),
+			config:  c.configModel.config.Projection(),
+			badges:  m.decisions.Projection().badges,
+			threads: m.decisions.Projection().threads,
+			at:      at,
 		})
 	})
 }
@@ -113,10 +109,12 @@ func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time
 func (p *NotificationSourceProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
+	// Count retained list entries, including each post only once.
 	var badgeMessages int64
-	for _, record := range p.badges.messages {
-		if record != (badgeMessage{}) {
-			badgeMessages++
+	for _, room := range p.badges.rooms {
+		badgeMessages += int64(len(room.roots))
+		for _, replies := range room.replies {
+			badgeMessages += int64(len(replies))
 		}
 	}
 	badgeBytes := p.badges.estimatedBytes()
@@ -136,12 +134,13 @@ func notificationDeliveryModeFieldCount(modes *evtv1.NotificationDeliveryModes) 
 }
 
 type notificationDecisionSnapshot struct {
-	rooms  *RoomDirectoryProjection
-	groups *RoomGroupLayoutProjection
-	rbac   *RBACProjection
-	config *ConfigProjection
-	badges *notificationBadgeSources
-	at     time.Time
+	rooms   *RoomDirectoryProjection
+	groups  *RoomGroupLayoutProjection
+	rbac    *RBACProjection
+	config  *ConfigProjection
+	threads *ThreadProjection
+	badges  *notificationBadgeSources
+	at      time.Time
 }
 
 func (s *notificationDecisionSnapshot) activeUser(userID string) bool {
@@ -193,16 +192,6 @@ func (s *notificationDecisionSnapshot) roomMemberIDs(roomID string) []string {
 	}
 	sort.Strings(result)
 	return result
-}
-
-func (s *notificationDecisionSnapshot) threadFollowerIDs(roomID, threadRootEventID string) []string {
-	return s.badges.followerIDs(roomID, threadRootEventID)
-}
-
-// followedThreadRecipientIDs returns the users for whom a thread reply is
-// followed-thread activity.
-func (s *notificationDecisionSnapshot) followedThreadRecipientIDs(messageEventID string) []string {
-	return s.badges.followedThreadRecipientIDs(messageEventID)
 }
 
 func (s *notificationDecisionSnapshot) effectiveNotificationMode(userID, roomID string, roomKind RoomKind, signal *notificationv1.NotificationSignal) evtv1.NotificationDeliveryMode {

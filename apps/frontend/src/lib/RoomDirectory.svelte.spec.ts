@@ -407,6 +407,43 @@ describe('RoomDirectory', () => {
     await expect.element(getByRole('button', { name: 'Join design' })).toHaveFocus();
   });
 
+  it('reserves the rendered row height before Back reveals offscreen rooms', async () => {
+    const rooms = [
+      room('team-a'),
+      room('team-b', { memberCount: 2 }),
+      room('team-restricted', { viewerCanJoinRoom: false }),
+      room('team-invited', {
+        viewerInvitation: {
+          id: 'invite-1',
+          senderId: 'alice',
+          expiresAt: new Date('2099-01-01'),
+          viewerCanAccept: true
+        }
+      })
+    ];
+    const { container, getByRole } = render(Harness, {
+      initialRooms: rooms,
+      roomGroups: [{ ...directoryGroup('Teams', false), roomIds: rooms.map((r) => r.id) }]
+    });
+    for (const query of ['', 'team']) {
+      if (query) await getByRole('textbox').fill(query);
+      const rows = container.querySelectorAll<HTMLElement>('[data-directory-room]');
+      expect(rows).toHaveLength(rooms.length);
+      for (const width of [390, 900]) {
+        container.style.width = width + 'px';
+        for (const row of rows) {
+          // A fresh row has no remembered size for content-visibility: auto.
+          const placeholder = row.cloneNode(false) as HTMLElement;
+          placeholder.style.contentVisibility = 'hidden';
+          row.after(placeholder);
+          row.style.contentVisibility = 'visible';
+          expect.soft(placeholder.offsetHeight, row.dataset.directoryRoom).toBe(row.offsetHeight);
+          placeholder.remove();
+        }
+      }
+    }
+  });
+
   it('widens the status column for long translations instead of overflowing', async () => {
     await loadLocaleMessages('ru-RU');
     try {

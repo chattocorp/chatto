@@ -309,13 +309,6 @@
         "softer": "pehmem kontrast",
         "current": "praegune kontrast",
         "stronger": "tugevam kontrast"
-      },
-      "depth": {
-        "title": "Kasutajaliidese stiil",
-        "label": "Sügavus",
-        "flat": "Lame",
-        "three_d": "Veidi 3D",
-        "very_3d": "Tugev 3D"
       }
     },
     "notifications": {

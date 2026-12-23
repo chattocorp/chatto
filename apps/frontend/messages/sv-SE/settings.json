@@ -309,13 +309,6 @@
         "softer": "mjukare kontrast",
         "current": "nuvarande kontrast",
         "stronger": "starkare kontrast"
-      },
-      "depth": {
-        "title": "Gränssnittsstil",
-        "label": "Djup",
-        "flat": "Platt",
-        "three_d": "Lite 3D",
-        "very_3d": "Tydlig 3D"
       }
     },
     "notifications": {

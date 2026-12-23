@@ -195,7 +195,7 @@ func initializeCoreProjections(
 	contentKeys.onUserKeysCleared = infra.dekResolver.ForgetUser
 	rbac := NewRBACProjection()
 	mentionables := newMentionablesProjectionWithDEKResolver(infra.dekResolver)
-	notificationDecisions := newNotificationSourceProjection(eventIDs)
+	notificationDecisions := newNotificationSourceProjection(threads, roomTimeline)
 	contentComponents := []events.SnapshotComponentModel{
 		roomDirectory, roomInvitations, serverConfig, roomGroupLayout, roomTimeline, callState,
 		assets, threads, reactions, users, contentKeys, rbac, mentionables, notificationDecisions,

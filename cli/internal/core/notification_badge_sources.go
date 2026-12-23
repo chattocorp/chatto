@@ -94,26 +94,13 @@ func badgeSourceKindForMention(mention *evtv1.MessageMention) badgeSourceKind {
 	}
 }
 
-// badgeMessage is one indexed message post. thread is an eventIDs handle;
-// room, actor, and author are ids handles. The record is never all zero, so a
-// zero record in the messages slice means that no post is indexed.
-type badgeMessage struct {
-	seq uint64
-	// createdAt is the post's compact creation time (see projectionTime).
+// badgeMessageSource keeps the fields needed to trim and scan recent posts.
+// Timeline owns the post metadata beyond the attention window.
+type badgeMessageSource struct {
+	seq       uint64
 	createdAt int64
-	room      badgeHandle
-	// thread is the thread root handle, or zero for a root message.
-	thread eventHandle
-	// actor posted the message; a user's own activity never gives them Badge
-	// attention.
-	actor badgeHandle
-	// author receives replies to this message.
-	author    badgeHandle
-	retracted bool
-	// source is false for echoes, historical imports, and posts without a
-	// creation time, which are never Badge sources. They stay indexed as
-	// reply parents.
-	source bool
+	message   eventHandle
+	actor     badgeHandle
 }
 
 // badgeTargetedSource is one source addressed to one user. Its scope is the
@@ -130,8 +117,8 @@ type badgeTargetedSource struct {
 // latest append. Message and thread handles are eventIDs handles; user handles
 // are ids handles.
 type badgeRoomSources struct {
-	roots   []eventHandle
-	replies map[eventHandle][]eventHandle
+	roots   []badgeMessageSource
+	replies map[eventHandle][]badgeMessageSource
 	// targeted maps a user to their sources per scope: zero for the room, or
 	// a thread root handle.
 	targeted map[badgeHandle]map[eventHandle][]badgeTargetedSource
@@ -149,36 +136,16 @@ type badgeMembershipKey struct {
 	room badgeHandle
 }
 
-// badgeThreadKey identifies a thread by its ids room handle and eventIDs root
-// handle.
-type badgeThreadKey struct {
-	room   badgeHandle
-	thread eventHandle
-}
-
-// badgeFollowKey identifies one user's relationship with one thread.
-type badgeFollowKey struct {
-	user badgeHandle
-	badgeThreadKey
-}
-
-// notificationBadgeSources indexes every fact that can give a user Badge
-// attention or decide thread notification recipients, so Badge attention is
-// computed from current state when it is read instead of being stored per
-// recipient. Decisions read under the content-view barrier. The component
-// lock also protects snapshots and admin estimates from concurrent writes.
+// notificationBadgeSources indexes recent sources of Badge attention.
+// Timeline supplies post metadata, including authors of older messages.
+// Decisions read under the content-view barrier. The component lock also
+// protects snapshots and admin estimates from concurrent writes.
 type notificationBadgeSources struct {
-	// ids interns user, room, and emoji IDs.
+	// ids interns user and room IDs.
 	ids projectionIDTable[badgeIDKind]
-	// eventIDs interns message and thread-root event IDs. Production shares
-	// the process's event ID table with the ServerContentView; a standalone
-	// index owns a private table.
-	eventIDs       *eventIDTable
-	sharedEventIDs bool
-	// messages holds the record of each indexed message post, indexed by
-	// eventIDs handle. Records are pointer-free and stay indexed after their
-	// sources expire, because later replies address them.
-	messages handleSlice[badgeMessage]
+	// Timeline, Threads and notification sources share message and root handles.
+	eventIDs *eventIDTable
+	timeline *RoomTimelineProjection
 	rooms    map[badgeHandle]*badgeRoomSources
 	// memberSince holds the sequence of each current explicit membership's
 	// first join. Sources at or before it predate the membership.
@@ -187,58 +154,26 @@ type notificationBadgeSources struct {
 	// membership: it starts when both the account and universal access exist.
 	accountSince   map[badgeHandle]uint64
 	universalSince map[badgeHandle]uint64
-	// follows maps a (user, room) pair to the threads that the user currently
-	// follows there, with the sequence of the follow.
-	follows map[badgeMembershipKey]map[eventHandle]uint64
-	// followStates holds the latest explicit follow state of each user and
-	// thread, including unfollows.
-	followStates map[badgeFollowKey]compactThreadFollowState
-	// followers holds the users who currently follow each thread.
-	followers map[badgeThreadKey][]badgeHandle
-	// replyCounts counts the posted replies of each thread root handle.
-	replyCounts map[eventHandle]uint64
 	// latestCreatedAt is the creation time of the newest indexed source. The
 	// sweep and the snapshot drop sources that are expired relative to it.
 	latestCreatedAt int64
 }
 
-// newNotificationBadgeSources returns an empty index that interns event IDs in
-// eventIDs. A nil table gives the index a private table.
-func newNotificationBadgeSources(eventIDs *eventIDTable) *notificationBadgeSources {
-	shared := eventIDs != nil
-	if !shared {
-		eventIDs = newEventIDTable()
-	}
+func newNotificationBadgeSources(timeline *RoomTimelineProjection) *notificationBadgeSources {
 	return &notificationBadgeSources{
-		eventIDs:       eventIDs,
-		sharedEventIDs: shared,
+		eventIDs:       timeline.eventIDs,
+		timeline:       timeline,
 		rooms:          make(map[badgeHandle]*badgeRoomSources),
-
 		memberSince:    make(map[badgeMembershipKey]uint64),
 		accountSince:   make(map[badgeHandle]uint64),
 		universalSince: make(map[badgeHandle]uint64),
-		follows:        make(map[badgeMembershipKey]map[eventHandle]uint64),
-		followStates:   make(map[badgeFollowKey]compactThreadFollowState),
-		followers:      make(map[badgeThreadKey][]badgeHandle),
-		replyCounts:    make(map[eventHandle]uint64),
 	}
-}
-
-// message returns the indexed record of a message handle.
-func (b *notificationBadgeSources) message(message eventHandle) (badgeMessage, bool) {
-	return b.messages.get(message)
-}
-
-// messageRecord returns the record of a message handle, or a zero record.
-func (b *notificationBadgeSources) messageRecord(message eventHandle) badgeMessage {
-	record, _ := b.messages.get(message)
-	return record
 }
 
 func (b *notificationBadgeSources) room(room badgeHandle) *badgeRoomSources {
 	sources := b.rooms[room]
 	if sources == nil {
-		sources = &badgeRoomSources{replies: make(map[eventHandle][]eventHandle), targeted: make(map[badgeHandle]map[eventHandle][]badgeTargetedSource)}
+		sources = &badgeRoomSources{replies: make(map[eventHandle][]badgeMessageSource), targeted: make(map[badgeHandle]map[eventHandle][]badgeTargetedSource)}
 		b.rooms[room] = sources
 	}
 	return sources
@@ -256,7 +191,7 @@ func (b *notificationBadgeSources) noteSource(sources *badgeRoomSources, created
 	cutoff := expiredBefore(b.latestCreatedAt)
 	for thread, replies := range sources.replies {
 		drop := 0
-		for drop < len(replies) && b.messageRecord(replies[drop]).createdAt <= cutoff {
+		for drop < len(replies) && replies[drop].createdAt <= cutoff {
 			drop++
 		}
 		if drop == len(replies) {
@@ -289,15 +224,12 @@ func expiredBefore(now int64) int64 {
 	return now - int64(notificationTTL)
 }
 
-// appendMessage appends a message handle and drops expired handles from the
-// front of the list.
-func (b *notificationBadgeSources) appendMessage(list []eventHandle, message eventHandle, createdAt int64) []eventHandle {
-	cutoff := expiredBefore(createdAt)
-	drop := 0
-	for drop < len(list) && b.messageRecord(list[drop]).createdAt <= cutoff {
-		drop++
+func appendBadgeMessage(list []badgeMessageSource, source badgeMessageSource) []badgeMessageSource {
+	cutoff := expiredBefore(source.createdAt)
+	for len(list) > 0 && list[0].createdAt <= cutoff {
+		list = list[1:]
 	}
-	return append(list[drop:], message)
+	return append(list, source)
 }
 
 // addTargeted appends a targeted source and drops expired sources from the
@@ -318,23 +250,10 @@ func (b *notificationBadgeSources) addTargeted(sources *badgeRoomSources, user b
 }
 
 // apply indexes one decision-projection fact.
-func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64) {
+func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64, firstReply bool) {
 	switch payload := event.GetEvent().(type) {
 	case *evtv1.Event_MessagePosted:
-		var replyCount uint64
-		if rootID := payload.MessagePosted.GetInThread(); rootID != "" {
-			thread := b.eventIDs.Intern(rootID)
-			b.replyCounts[thread]++
-			replyCount = b.replyCounts[thread]
-		}
-		b.applyMessagePosted(event, payload.MessagePosted, seq, replyCount)
-	case *evtv1.Event_MessageRetracted:
-		if message, ok := b.eventIDs.Lookup(payload.MessageRetracted.GetEventId()); ok {
-			if record, exists := b.message(message); exists {
-				record.retracted = true
-				b.messages.set(message, record)
-			}
-		}
+		b.applyMessagePosted(event, payload.MessagePosted, seq, firstReply)
 	case *evtv1.Event_UserJoinedRoom:
 		if event.GetActorId() != "" && payload.UserJoinedRoom.GetRoomId() != "" {
 			key := badgeMembershipKey{user: b.ids.Intern(event.GetActorId()), room: b.ids.Intern(payload.UserJoinedRoom.GetRoomId())}
@@ -375,74 +294,7 @@ func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64) {
 		if user, ok := b.ids.Lookup(payload.UserAccountDeleted.GetUserId()); ok {
 			b.deleteUser(user)
 		}
-	case *evtv1.Event_ThreadFollowed:
-		follow := payload.ThreadFollowed
-		if follow.GetUserId() == "" || follow.GetRoomId() == "" || follow.GetThreadRootEventId() == "" {
-			return
-		}
-		key := badgeFollowKey{user: b.ids.Intern(follow.GetUserId()), badgeThreadKey: badgeThreadKey{room: b.ids.Intern(follow.GetRoomId()), thread: b.eventIDs.Intern(follow.GetThreadRootEventId())}}
-		b.setFollowState(key, compactThreadFollowFollowing)
-		membership := badgeMembershipKey{user: key.user, room: key.room}
-		threads := b.follows[membership]
-		if threads == nil {
-			threads = make(map[eventHandle]uint64)
-			b.follows[membership] = threads
-		}
-		if _, following := threads[key.thread]; !following {
-			threads[key.thread] = seq
-		}
-	case *evtv1.Event_ThreadUnfollowed:
-		unfollow := payload.ThreadUnfollowed
-		if unfollow.GetUserId() == "" || unfollow.GetRoomId() == "" || unfollow.GetThreadRootEventId() == "" {
-			return
-		}
-		key := badgeFollowKey{user: b.ids.Intern(unfollow.GetUserId()), badgeThreadKey: badgeThreadKey{room: b.ids.Intern(unfollow.GetRoomId()), thread: b.eventIDs.Intern(unfollow.GetThreadRootEventId())}}
-		b.setFollowState(key, compactThreadFollowUnfollowed)
-		membership := badgeMembershipKey{user: key.user, room: key.room}
-		delete(b.follows[membership], key.thread)
-		if len(b.follows[membership]) == 0 {
-			delete(b.follows, membership)
-		}
 	}
-}
-
-// setFollowState records a user's latest explicit follow state for a thread
-// and maintains the thread's follower list.
-func (b *notificationBadgeSources) setFollowState(key badgeFollowKey, state compactThreadFollowState) {
-	if b.followStates[key] == compactThreadFollowFollowing {
-		followers := slices.DeleteFunc(b.followers[key.badgeThreadKey], func(user badgeHandle) bool { return user == key.user })
-		if len(followers) == 0 {
-			delete(b.followers, key.badgeThreadKey)
-		} else {
-			b.followers[key.badgeThreadKey] = followers
-		}
-	}
-	b.followStates[key] = state
-	if state == compactThreadFollowFollowing {
-		b.followers[key.badgeThreadKey] = append(b.followers[key.badgeThreadKey], key.user)
-	}
-}
-
-// threadKey returns the handles of a thread without interning its IDs.
-func (b *notificationBadgeSources) threadKey(roomID, threadRootEventID string) (badgeThreadKey, bool) {
-	room, roomKnown := b.ids.Lookup(roomID)
-	thread, threadKnown := b.eventIDs.Lookup(threadRootEventID)
-	return badgeThreadKey{room: room, thread: thread}, roomKnown && threadKnown
-}
-
-// followerIDs returns the users who currently follow a thread, sorted.
-func (b *notificationBadgeSources) followerIDs(roomID, threadRootEventID string) []string {
-	thread, known := b.threadKey(roomID, threadRootEventID)
-	if !known {
-		return []string{}
-	}
-	followers := b.followers[thread]
-	userIDs := make([]string, len(followers))
-	for i, user := range followers {
-		userIDs[i] = b.ids.Resolve(user)
-	}
-	slices.Sort(userIDs)
-	return userIDs
 }
 
 // followedThreadRecipientIDs returns the users for whom a thread reply is
@@ -451,27 +303,25 @@ func (b *notificationBadgeSources) followerIDs(roomID, threadRootEventID string)
 // thread. A follow that the reply causes, such as the automatic follow of a
 // mentioned user or of the root author, begins after the reply. Thus facts
 // that the index applies after the reply do not add recipients.
-func (b *notificationBadgeSources) followedThreadRecipientIDs(messageEventID string) []string {
+func (s *notificationDecisionSnapshot) followedThreadRecipientIDs(messageEventID string) []string {
+	b := s.badges
 	message, ok := b.eventIDs.Lookup(messageEventID)
 	if !ok {
 		return nil
 	}
-	record, exists := b.message(message)
+	record, exists := b.timeline.notificationPost(message)
 	if !exists || record.thread == 0 {
 		return nil
 	}
-	thread := badgeThreadKey{room: record.room, thread: record.thread}
-	var userIDs []string
-	for _, user := range b.followers[thread] {
-		if b.follows[badgeMembershipKey{user: user, room: record.room}][record.thread] < record.seq {
-			userIDs = append(userIDs, b.ids.Resolve(user))
-		}
-	}
-	if root, exists := b.message(record.thread); exists && b.followStates[badgeFollowKey{user: root.author, badgeThreadKey: thread}] != compactThreadFollowUnfollowed {
-		if sources := b.rooms[record.room]; sources != nil && slices.ContainsFunc(sources.targeted[root.author][record.thread], func(source badgeTargetedSource) bool {
+	roomID, rootID := record.roomID, b.eventIDs.Resolve(record.thread)
+	userIDs := s.threads.threadFollowersBefore(roomID, rootID, record.seq)
+	if root, exists := b.timeline.notificationPost(record.thread); exists && s.threads.FollowState(root.authorID, roomID, rootID) != ThreadFollowStateUnfollowed {
+		room, _ := b.ids.Lookup(record.roomID)
+		author, _ := b.ids.Lookup(root.authorID)
+		if sources := b.rooms[room]; sources != nil && slices.ContainsFunc(sources.targeted[author][record.thread], func(source badgeTargetedSource) bool {
 			return source.kind == badgeSourceFirstThreadReply && source.message == message
 		}) {
-			userIDs = append(userIDs, b.ids.Resolve(root.author))
+			userIDs = append(userIDs, root.authorID)
 		}
 	}
 	slices.Sort(userIDs)
@@ -491,19 +341,9 @@ func (b *notificationBadgeSources) endMembership(userID, roomID string) {
 func (b *notificationBadgeSources) deleteRoom(room badgeHandle) {
 	delete(b.rooms, room)
 	delete(b.universalSince, room)
-	for i, record := range b.messages {
-		if record.room == room {
-			b.messages[i] = badgeMessage{}
-		}
-	}
 	for key := range b.memberSince {
 		if key.room == room {
 			delete(b.memberSince, key)
-		}
-	}
-	for key := range b.follows {
-		if key.room == room {
-			delete(b.follows, key)
 		}
 	}
 }
@@ -520,43 +360,32 @@ func (b *notificationBadgeSources) deleteUser(user badgeHandle) {
 			delete(b.memberSince, key)
 		}
 	}
-	for key := range b.follows {
-		if key.user == user {
-			delete(b.follows, key)
-		}
-	}
 }
 
-func (b *notificationBadgeSources) applyMessagePosted(event *evtv1.Event, posted *evtv1.MessagePostedEvent, seq uint64, replyCount uint64) {
+func (b *notificationBadgeSources) applyMessagePosted(event *evtv1.Event, posted *evtv1.MessagePostedEvent, seq uint64, firstReply bool) {
 	if event.GetId() == "" || posted.GetRoomId() == "" {
 		return
 	}
 	message := b.eventIDs.Intern(event.GetId())
-	if _, exists := b.message(message); exists {
+	// The Timeline component can commit on either side of this component.
+	if previous, exists := b.timeline.notificationPost(message); exists && previous.seq != seq {
 		return
 	}
-	record := badgeMessage{
-		seq:       seq,
-		createdAt: eventCreatedNanos(event),
-		room:      b.ids.Intern(posted.GetRoomId()),
-		thread:    b.eventIDs.Intern(posted.GetInThread()),
-		actor:     b.ids.Intern(event.GetActorId()),
-		author:    b.ids.Intern(messageAuthorID(event)),
-	}
-	record.source = record.createdAt != 0 && posted.GetEchoOfEventId() == "" && !posted.GetHistoricalImport()
-	b.messages.set(message, record)
-	if !record.source {
+	createdAt := eventCreatedNanos(event)
+	if createdAt == 0 || posted.GetEchoOfEventId() != "" || posted.GetHistoricalImport() {
 		return
 	}
-	sources := b.room(record.room)
-	b.noteSource(sources, record.createdAt)
-	if record.thread == 0 {
-		sources.roots = b.appendMessage(sources.roots, message, record.createdAt)
+	thread := b.eventIDs.Intern(posted.GetInThread())
+	source := badgeMessageSource{seq: seq, message: message, createdAt: createdAt, actor: b.ids.Intern(event.GetActorId())}
+	sources := b.room(b.ids.Intern(posted.GetRoomId()))
+	b.noteSource(sources, createdAt)
+	if thread == 0 {
+		sources.roots = appendBadgeMessage(sources.roots, source)
 	} else {
-		sources.replies[record.thread] = b.appendMessage(sources.replies[record.thread], message, record.createdAt)
-		if replyCount == 1 {
-			if root, exists := b.message(record.thread); exists && root.author != 0 && root.author != record.actor {
-				b.addTargeted(sources, root.author, record.thread, badgeTargetedSource{seq: seq, createdAt: record.createdAt, message: message, kind: badgeSourceFirstThreadReply})
+		sources.replies[thread] = appendBadgeMessage(sources.replies[thread], source)
+		if firstReply {
+			if root, exists := b.timeline.notificationPost(thread); exists && root.authorID != "" && root.authorID != event.GetActorId() {
+				b.addTargeted(sources, b.ids.Intern(root.authorID), thread, badgeTargetedSource{seq: seq, createdAt: createdAt, message: message, kind: badgeSourceFirstThreadReply})
 			}
 		}
 	}
@@ -565,12 +394,12 @@ func (b *notificationBadgeSources) applyMessagePosted(event *evtv1.Event, posted
 		if kind == 0 || mention.GetUserId() == "" || mention.GetUserId() == event.GetActorId() {
 			continue
 		}
-		b.addTargeted(sources, b.ids.Intern(mention.GetUserId()), record.thread, badgeTargetedSource{seq: seq, createdAt: record.createdAt, message: message, kind: kind})
+		b.addTargeted(sources, b.ids.Intern(mention.GetUserId()), thread, badgeTargetedSource{seq: seq, createdAt: createdAt, message: message, kind: kind})
 	}
 	if parentID := posted.GetInReplyTo(); parentID != "" {
 		if parent, ok := b.eventIDs.Lookup(parentID); ok {
-			if parentRecord, exists := b.message(parent); exists && parentRecord.author != 0 && parentRecord.author != record.actor {
-				b.addTargeted(sources, parentRecord.author, record.thread, badgeTargetedSource{seq: seq, createdAt: record.createdAt, message: message, kind: badgeSourceReply})
+			if parentRecord, exists := b.timeline.notificationPost(parent); exists && parentRecord.authorID != "" && parentRecord.authorID != event.GetActorId() {
+				b.addTargeted(sources, b.ids.Intern(parentRecord.authorID), thread, badgeTargetedSource{seq: seq, createdAt: createdAt, message: message, kind: badgeSourceReply})
 			}
 		}
 	}
@@ -644,7 +473,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 		if cutoff == 0 || thread == 0 {
 			return true
 		}
-		root, ok := b.message(thread)
+		root, ok := b.timeline.notificationPost(thread)
 		return ok && root.source && root.seq > cutoff
 	}
 	lower := s.badgeMembershipStart(user, room, q.userID, q.roomID)
@@ -671,13 +500,15 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	excluded := func(seq uint64) bool { return q.before != 0 && seq >= q.before }
 	// newestMessage reports whether a message list has a qualifying message
 	// above the floor.
-	newestMessage := func(list []eventHandle, floor uint64) bool {
-		for _, messageIndex := range slices.Backward(list) {
-			message := b.messageRecord(messageIndex)
+	newestMessage := func(list []badgeMessageSource, floor uint64) bool {
+		for _, message := range slices.Backward(list) {
 			if message.seq <= floor || message.createdAt <= expired {
 				return false
 			}
-			if !excluded(message.seq) && (!message.retracted || messageIndex == q.unretracted) && message.actor != user {
+			if excluded(message.seq) || message.actor == user {
+				continue
+			}
+			if message.message == q.unretracted || b.timeline.liveBadgePost(message.message) {
 				return true
 			}
 		}
@@ -710,14 +541,14 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 			if excluded(source.seq) {
 				continue
 			}
-			message, exists := b.message(source.message)
+			message, exists := b.timeline.notificationPost(source.message)
 			if !exists || message.seq <= cutoff || (message.retracted && source.message != q.unretracted) {
 				continue
 			}
 			if !broad && source.kind != badgeSourceDirectMention {
 				continue
 			}
-			if source.kind == badgeSourceFirstThreadReply && b.followStates[badgeFollowKey{user: user, badgeThreadKey: badgeThreadKey{room: room, thread: thread}}] == compactThreadFollowUnfollowed {
+			if source.kind == badgeSourceFirstThreadReply && s.threads.FollowState(q.userID, q.roomID, b.eventIDs.Resolve(thread)) == ThreadFollowStateUnfollowed {
 				continue
 			}
 			if cause, ok := source.kind.cause(); !ok || !badge(cause) {
@@ -729,18 +560,16 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 
 	// Activity in threads that the user follows, after the follow began.
 	if broad && user != 0 && badge(badgeCauseFollowedThread) {
-		for thread, since := range b.follows[badgeMembershipKey{user: user, room: room}] {
+		return s.threads.anyRoomFollow(q.userID, q.roomID, func(thread eventHandle, since uint64) bool {
 			replies := sources.replies[thread]
 			if !includes(thread) || len(replies) == 0 {
-				continue
+				return false
 			}
-			if newest := b.messageRecord(replies[len(replies)-1]); newest.seq <= max(lower, since) || newest.createdAt <= expired {
-				continue
+			if newest := replies[len(replies)-1]; newest.seq <= max(lower, since) || newest.createdAt <= expired {
+				return false
 			}
-			if newestMessage(replies, floor(thread, since)) {
-				return true
-			}
-		}
+			return newestMessage(replies, floor(thread, since))
+		})
 	}
 	return false
 }
@@ -786,25 +615,29 @@ func (s *notificationDecisionSnapshot) badgeAudience(messageEventID string) (roo
 	if !ok {
 		return "", "", 0, nil
 	}
-	record, exists := b.message(message)
+	record, exists := b.timeline.notificationPost(message)
 	if !exists {
 		return "", "", 0, nil
 	}
-	roomID, threadRootEventID = b.ids.Resolve(record.room), b.eventIDs.Resolve(record.thread)
+	if _, ok := s.roomKind(record.roomID); !ok {
+		return "", "", 0, nil
+	}
+	roomID, threadRootEventID = record.roomID, b.eventIDs.Resolve(record.thread)
 	users := make(map[string]struct{})
 	if record.thread == 0 {
 		for _, userID := range s.roomMemberIDs(roomID) {
 			users[userID] = struct{}{}
 		}
 	} else {
-		for _, userID := range s.threadFollowerIDs(roomID, threadRootEventID) {
+		for _, userID := range s.threads.ThreadFollowers(roomID, threadRootEventID) {
 			users[userID] = struct{}{}
 		}
-		if root, exists := b.message(record.thread); exists && root.author != 0 {
-			users[b.ids.Resolve(root.author)] = struct{}{}
+		if root, exists := b.timeline.notificationPost(record.thread); exists && root.authorID != "" {
+			users[root.authorID] = struct{}{}
 		}
 	}
-	if sources := b.rooms[record.room]; sources != nil {
+	room, _ := b.ids.Lookup(record.roomID)
+	if sources := b.rooms[room]; sources != nil {
 		expired := expiredBefore(s.at.UnixNano())
 		for user, scopes := range sources.targeted {
 			if slices.ContainsFunc(scopes[record.thread], func(source badgeTargetedSource) bool {
@@ -856,17 +689,14 @@ func (b *notificationBadgeSources) estimatedBytes() int64 {
 		table    = unsafe.Sizeof(map[badgeHandle]uint64(nil))
 	)
 	bytes := b.ids.EstimatedBytes()
-	if !b.sharedEventIDs {
-		bytes += b.eventIDs.EstimatedBytes()
-	}
-	bytes += int64(cap(b.messages)) * int64(unsafe.Sizeof(badgeMessage{}))
+	const sourceSize = int(unsafe.Sizeof(badgeMessageSource{}))
 	bytes += int64(len(b.memberSince)) * entry(unsafe.Sizeof(badgeMembershipKey{}), sequence)
 	bytes += int64(len(b.accountSince)+len(b.universalSince)) * entry(handle, sequence)
 	for _, sources := range b.rooms {
 		bytes += entry(handle, unsafe.Sizeof(sources)) + int64(unsafe.Sizeof(*sources))
-		bytes += int64(cap(sources.roots) * int(handle))
+		bytes += int64(cap(sources.roots) * sourceSize)
 		for _, replies := range sources.replies {
-			bytes += entry(handle, list) + int64(cap(replies)*int(handle))
+			bytes += entry(handle, list) + int64(cap(replies)*sourceSize)
 		}
 		for _, scopes := range sources.targeted {
 			bytes += entry(handle, table) + projectionMapEntryOverhead
@@ -875,14 +705,6 @@ func (b *notificationBadgeSources) estimatedBytes() int64 {
 			}
 		}
 	}
-	for _, threads := range b.follows {
-		bytes += entry(unsafe.Sizeof(badgeMembershipKey{}), table) + projectionMapEntryOverhead + int64(len(threads))*entry(handle, sequence)
-	}
-	bytes += int64(len(b.followStates)) * entry(unsafe.Sizeof(badgeFollowKey{}), unsafe.Sizeof(compactThreadFollowState(0)))
-	for _, followers := range b.followers {
-		bytes += entry(unsafe.Sizeof(badgeThreadKey{}), list) + int64(cap(followers)*int(handle))
-	}
-	bytes += int64(len(b.replyCounts)) * entry(handle, sequence)
 	return bytes
 }
 
@@ -892,23 +714,24 @@ func (b *notificationBadgeSources) estimatedBytes() int64 {
 func (b *notificationBadgeSources) snapshot() *projectionv1.NotificationBadgeSourcesSnapshot {
 	snapshot := &projectionv1.NotificationBadgeSourcesSnapshot{LatestCreatedAtUnixNanos: b.latestCreatedAt}
 	cutoff := expiredBefore(b.latestCreatedAt)
-	messages := make([]eventHandle, 0, len(b.messages))
-	for i, record := range b.messages {
-		if record != (badgeMessage{}) {
-			messages = append(messages, eventHandle(i+1))
+	appendList := func(room badgeHandle, thread eventHandle, list []badgeMessageSource) {
+		var rows []*projectionv1.NotificationBadgeSourceSnapshot
+		for _, source := range list {
+			if source.createdAt <= cutoff {
+				continue
+			}
+			rows = append(rows, &projectionv1.NotificationBadgeSourceSnapshot{EventId: b.eventIDs.Resolve(source.message), ActorId: b.ids.Resolve(source.actor), Sequence: source.seq, CreatedAtUnixNanos: source.createdAt})
 		}
-	}
-	slices.SortFunc(messages, func(a, c eventHandle) int { return cmp.Compare(b.messageRecord(a).seq, b.messageRecord(c).seq) })
-	for _, message := range messages {
-		record := b.messageRecord(message)
-		snapshot.Messages = append(snapshot.Messages, &projectionv1.NotificationBadgeMessageSnapshot{
-			EventId: b.eventIDs.Resolve(message), RoomId: b.ids.Resolve(record.room), ThreadRootEventId: b.eventIDs.Resolve(record.thread),
-			ActorId: b.ids.Resolve(record.actor), AuthorId: b.ids.Resolve(record.author), Sequence: record.seq,
-			CreatedAtUnixNanos: record.createdAt, Retracted: record.retracted, Source: record.source,
-		})
+		if len(rows) > 0 {
+			snapshot.Lists = append(snapshot.Lists, &projectionv1.NotificationBadgeListSnapshot{RoomId: b.ids.Resolve(room), ThreadRootEventId: b.eventIDs.Resolve(thread), Sources: rows})
+		}
 	}
 	for _, room := range sortedHandleKeys(&b.ids, b.rooms) {
 		sources := b.rooms[room]
+		appendList(room, 0, sources.roots)
+		for _, thread := range sortedHandleKeys(b.eventIDs, sources.replies) {
+			appendList(room, thread, sources.replies[thread])
+		}
 		for _, user := range sortedHandleKeys(&b.ids, sources.targeted) {
 			for _, thread := range sortedHandleKeys(b.eventIDs, sources.targeted[user]) {
 				for _, source := range sources.targeted[user][thread] {
@@ -916,7 +739,7 @@ func (b *notificationBadgeSources) snapshot() *projectionv1.NotificationBadgeSou
 						continue
 					}
 					snapshot.Targets = append(snapshot.Targets, &projectionv1.NotificationBadgeTargetSnapshot{
-						UserId: b.ids.Resolve(user), RoomId: b.ids.Resolve(room), MessageEventId: b.eventIDs.Resolve(source.message),
+						UserId: b.ids.Resolve(user), RoomId: b.ids.Resolve(room), MessageEventId: b.eventIDs.Resolve(source.message), ThreadRootEventId: b.eventIDs.Resolve(thread),
 						Kind: uint32(source.kind), Sequence: source.seq, CreatedAtUnixNanos: source.createdAt,
 					})
 				}
@@ -939,38 +762,7 @@ func (b *notificationBadgeSources) snapshot() *projectionv1.NotificationBadgeSou
 	for _, room := range sortedHandleKeys(&b.ids, b.universalSince) {
 		snapshot.UniversalRooms = append(snapshot.UniversalRooms, &projectionv1.NotificationBadgeSinceSnapshot{RoomId: b.ids.Resolve(room), Sequence: b.universalSince[room]})
 	}
-	follows := make([]badgeMembershipKey, 0, len(b.follows))
-	for key := range b.follows {
-		follows = append(follows, key)
-	}
-	slices.SortFunc(follows, b.compareMembershipKeys)
-	for _, key := range follows {
-		for _, thread := range sortedHandleKeys(b.eventIDs, b.follows[key]) {
-			snapshot.Follows = append(snapshot.Follows, &projectionv1.NotificationBadgeFollowSnapshot{
-				UserId: b.ids.Resolve(key.user), RoomId: b.ids.Resolve(key.room), ThreadRootEventId: b.eventIDs.Resolve(thread), Sequence: b.follows[key][thread],
-			})
-		}
-	}
 	return snapshot
-}
-
-// threadStateSnapshot encodes the explicit thread follow states ordered by
-// user, room, and thread ID, and the reply counts ordered by thread ID.
-func (b *notificationBadgeSources) threadStateSnapshot() ([]*projectionv1.ThreadFollowSnapshot, []*projectionv1.NotificationThreadStateSnapshot) {
-	follows := make([]*projectionv1.ThreadFollowSnapshot, 0, len(b.followStates))
-	for key, state := range b.followStates {
-		follows = append(follows, &projectionv1.ThreadFollowSnapshot{
-			UserId: b.ids.Resolve(key.user), RoomId: b.ids.Resolve(key.room), ThreadRootEventId: b.eventIDs.Resolve(key.thread), State: string(state.public()),
-		})
-	}
-	slices.SortFunc(follows, func(a, c *projectionv1.ThreadFollowSnapshot) int {
-		return cmp.Or(cmp.Compare(a.GetUserId(), c.GetUserId()), cmp.Compare(a.GetRoomId(), c.GetRoomId()), cmp.Compare(a.GetThreadRootEventId(), c.GetThreadRootEventId()))
-	})
-	threads := make([]*projectionv1.NotificationThreadStateSnapshot, 0, len(b.replyCounts))
-	for _, thread := range sortedHandleKeys(b.eventIDs, b.replyCounts) {
-		threads = append(threads, &projectionv1.NotificationThreadStateSnapshot{ThreadRootEventId: b.eventIDs.Resolve(thread), ReplyCount: b.replyCounts[thread]})
-	}
-	return follows, threads
 }
 
 func (b *notificationBadgeSources) compareMembershipKeys(a, c badgeMembershipKey) int {
@@ -980,33 +772,32 @@ func (b *notificationBadgeSources) compareMembershipKeys(a, c badgeMembershipKey
 	return cmp.Compare(b.ids.Resolve(a.room), b.ids.Resolve(c.room))
 }
 
-// restoreNotificationBadgeSources rebuilds the index from a snapshot. It
-// interns event IDs in eventIDs; a nil table gives the index a private table.
-func restoreNotificationBadgeSources(snapshot *projectionv1.NotificationBadgeSourcesSnapshot, eventIDs *eventIDTable) (*notificationBadgeSources, error) {
-	b := newNotificationBadgeSources(eventIDs)
+// Restore the lists without reading Timeline. Components can restore in any order.
+func restoreNotificationBadgeSources(snapshot *projectionv1.NotificationBadgeSourcesSnapshot, timeline *RoomTimelineProjection) (*notificationBadgeSources, error) {
+	b := newNotificationBadgeSources(timeline)
 	b.latestCreatedAt = snapshot.GetLatestCreatedAtUnixNanos()
-	var previous uint64
-	for _, row := range snapshot.GetMessages() {
-		if row.GetEventId() == "" || row.GetRoomId() == "" || row.GetSequence() == 0 || row.GetSequence() <= previous {
-			return nil, fmt.Errorf("notification badge snapshot has an invalid message")
+	for _, group := range snapshot.GetLists() {
+		if group.GetRoomId() == "" || len(group.GetSources()) == 0 {
+			return nil, fmt.Errorf("invalid Badge source list")
 		}
-		previous = row.GetSequence()
-		message := b.eventIDs.Intern(row.GetEventId())
-		record := badgeMessage{
-			seq: row.GetSequence(), createdAt: row.GetCreatedAtUnixNanos(),
-			room: b.ids.Intern(row.GetRoomId()), thread: b.eventIDs.Intern(row.GetThreadRootEventId()),
-			actor: b.ids.Intern(row.GetActorId()), author: b.ids.Intern(row.GetAuthorId()),
-			retracted: row.GetRetracted(), source: row.GetSource(),
+		room := b.room(b.ids.Intern(group.GetRoomId()))
+		thread := b.eventIDs.Intern(group.GetThreadRootEventId())
+		if (thread == 0 && len(room.roots) > 0) || (thread != 0 && len(room.replies[thread]) > 0) {
+			return nil, fmt.Errorf("duplicate Badge source list")
 		}
-		b.messages.set(message, record)
-		if !record.source {
-			continue
+		list := make([]badgeMessageSource, 0, len(group.GetSources()))
+		var previous uint64
+		for _, row := range group.GetSources() {
+			if row.GetEventId() == "" || row.GetCreatedAtUnixNanos() == 0 || row.GetSequence() <= previous {
+				return nil, fmt.Errorf("invalid Badge source")
+			}
+			previous = row.GetSequence()
+			list = append(list, badgeMessageSource{seq: previous, createdAt: row.GetCreatedAtUnixNanos(), message: b.eventIDs.Intern(row.GetEventId()), actor: b.ids.Intern(row.GetActorId())})
 		}
-		sources := b.room(record.room)
-		if record.thread == 0 {
-			sources.roots = b.appendMessage(sources.roots, message, record.createdAt)
+		if thread == 0 {
+			room.roots = list
 		} else {
-			sources.replies[record.thread] = b.appendMessage(sources.replies[record.thread], message, record.createdAt)
+			room.replies[thread] = list
 		}
 	}
 	for _, row := range snapshot.GetTargets() {
@@ -1015,16 +806,14 @@ func restoreNotificationBadgeSources(snapshot *projectionv1.NotificationBadgeSou
 		if kind == legacyBadgeSourceReaction {
 			continue
 		}
-		message, known := b.eventIDs.Lookup(row.GetMessageEventId())
-		record, exists := b.message(message)
-		if _, valid := kind.cause(); !valid || row.GetUserId() == "" || row.GetRoomId() == "" || !known || !exists {
+		if _, valid := kind.cause(); !valid || row.GetUserId() == "" || row.GetRoomId() == "" || row.GetMessageEventId() == "" || row.GetSequence() == 0 || row.GetCreatedAtUnixNanos() == 0 {
 			return nil, fmt.Errorf("notification badge snapshot has an invalid targeted source")
 		}
 		source := badgeTargetedSource{
-			seq: row.GetSequence(), createdAt: row.GetCreatedAtUnixNanos(), message: message,
+			seq: row.GetSequence(), createdAt: row.GetCreatedAtUnixNanos(), message: b.eventIDs.Intern(row.GetMessageEventId()),
 			kind: kind,
 		}
-		b.addTargeted(b.room(b.ids.Intern(row.GetRoomId())), b.ids.Intern(row.GetUserId()), record.thread, source)
+		b.addTargeted(b.room(b.ids.Intern(row.GetRoomId())), b.ids.Intern(row.GetUserId()), b.eventIDs.Intern(row.GetThreadRootEventId()), source)
 	}
 	for _, row := range snapshot.GetMemberships() {
 		if row.GetUserId() == "" || row.GetRoomId() == "" {
@@ -1044,37 +833,5 @@ func restoreNotificationBadgeSources(snapshot *projectionv1.NotificationBadgeSou
 		}
 		b.universalSince[b.ids.Intern(row.GetRoomId())] = row.GetSequence()
 	}
-	for _, row := range snapshot.GetFollows() {
-		if row.GetUserId() == "" || row.GetRoomId() == "" || row.GetThreadRootEventId() == "" {
-			return nil, fmt.Errorf("notification badge snapshot has an invalid follow")
-		}
-		key := badgeMembershipKey{user: b.ids.Intern(row.GetUserId()), room: b.ids.Intern(row.GetRoomId())}
-		if b.follows[key] == nil {
-			b.follows[key] = make(map[eventHandle]uint64)
-		}
-		b.follows[key][b.eventIDs.Intern(row.GetThreadRootEventId())] = row.GetSequence()
-	}
 	return b, nil
-}
-
-// restoreThreadState rebuilds the explicit thread follow states and reply
-// counts of a decision snapshot.
-func (b *notificationBadgeSources) restoreThreadState(follows []*projectionv1.ThreadFollowSnapshot, threads []*projectionv1.NotificationThreadStateSnapshot) error {
-	for _, row := range follows {
-		state := compactFollowState(ThreadFollowState(row.GetState()))
-		if row.GetUserId() == "" || row.GetRoomId() == "" || row.GetThreadRootEventId() == "" || state == compactThreadFollowNone {
-			return fmt.Errorf("notification decision snapshot has invalid thread follow")
-		}
-		b.setFollowState(badgeFollowKey{
-			user:           b.ids.Intern(row.GetUserId()),
-			badgeThreadKey: badgeThreadKey{room: b.ids.Intern(row.GetRoomId()), thread: b.eventIDs.Intern(row.GetThreadRootEventId())},
-		}, state)
-	}
-	for _, row := range threads {
-		if row.GetThreadRootEventId() == "" {
-			return fmt.Errorf("notification decision snapshot has empty thread root event ID")
-		}
-		b.replyCounts[b.eventIDs.Intern(row.GetThreadRootEventId())] = row.GetReplyCount()
-	}
-	return nil
 }

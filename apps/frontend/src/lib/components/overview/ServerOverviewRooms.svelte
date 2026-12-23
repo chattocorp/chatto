@@ -5,9 +5,9 @@
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import RoomDirectoryRow from '$lib/RoomDirectoryRow.svelte';
-  import { isNewRoom } from '$lib/serverOverview';
+  import { ROOMS_TO_JOIN_LIMIT, roomsToJoin } from '$lib/serverOverview';
   import type { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
-  import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import type { RoomDirectoryStore } from '$lib/state/server/roomDirectory';
   import { LoadingDots, Panel } from '$lib/ui';
   import { Button } from '$lib/ui/form';
 
@@ -37,22 +37,16 @@
   );
 
   const preview = $derived.by(() => {
-    const now = Date.now();
-    const collator = new Intl.Collator(getLocale());
-    const recent = (room: DirectoryRoom) =>
-      room.createdAt && isNewRoom(room.createdAt, now) ? Date.parse(room.createdAt) : 0;
-    function compare(a: DirectoryRoom, b: DirectoryRoom) {
-      const byName = collator.compare(a.name, b.name);
-      if (a.viewerInvitation || b.viewerInvitation)
-        return Number(!!b.viewerInvitation) - Number(!!a.viewerInvitation) || byName;
-      return recent(b) - recent(a) || (b.memberCount ?? 0) - (a.memberCount ?? 0) || byName;
-    }
-    const rows = [...candidates].sort(compare).slice(0, 5);
     const joined = rooms
       .filter((room) => positions.has(room.id) && directory.isJoined(room.id))
       .sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
+    // Held rooms still occupy their new-room places. Rank them before
+    // pinning them so a join cannot promote another room under the pointer.
+    const rows = roomsToJoin([...candidates, ...joined], new Intl.Collator(getLocale())).filter(
+      (room) => !joined.includes(room)
+    );
     for (const room of joined) rows.splice(positions.get(room.id)!, 0, room);
-    return rows.slice(0, 5);
+    return rows.slice(0, ROOMS_TO_JOIN_LIMIT);
   });
 </script>
 

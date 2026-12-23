@@ -624,42 +624,6 @@ describe('Mermaid previews', () => {
       expect(block.hasAttribute('tabindex')).toBe(false);
     }
   );
-  it('keeps Mermaid artwork unchanged when UI Depth changes', async () => {
-    const root = document.documentElement;
-    const previous = root.style.getPropertyValue('--depth-level');
-    try {
-      root.style.setProperty('--depth-level', '0');
-      const { container } = render(MarkdownHtml, {
-        html: await renderMarkdown(
-          '```mermaid rendered\nflowchart LR\nsubgraph Port\nA[Dock]-->B[Trade]\nend\n```'
-        )
-      });
-      await expect
-        .poll(() => container.querySelector<HTMLImageElement>('img')?.naturalWidth)
-        .toBeGreaterThan(0);
-      const image = container.querySelector<HTMLImageElement>('img')!;
-      const originalUrl = image.src;
-      const source = decodeURIComponent(originalUrl.split(',')[1]);
-      expect(source).not.toMatch(/<filter\b|\bfilter\s*:|chatto-pele-/u);
-      const width = image.naturalWidth;
-      const loads = vi.fn();
-      image.addEventListener('load', loads);
-      for (const depth of ['100', '0']) {
-        root.style.setProperty('--depth-level', depth);
-        // Let the root mutation observer process the changed preference.
-        await new Promise<void>((resolve) => queueMicrotask(resolve));
-        root.dispatchEvent(new TransitionEvent('transitionend'));
-        expect(image.src).toBe(originalUrl);
-        expect(image.complete && image.naturalWidth === width).toBe(true);
-      }
-      expect(loads).not.toHaveBeenCalled();
-      image.removeEventListener('load', loads);
-      expect(container.querySelector('img')).toBe(image);
-    } finally {
-      if (previous) root.style.setProperty('--depth-level', previous);
-      else root.style.removeProperty('--depth-level');
-    }
-  });
   it('loads a real worker result as an image with accessible text and updates its theme', async () => {
     const { container } = render(MarkdownHtml, {
       html: await renderMarkdown(

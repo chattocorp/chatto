@@ -66,8 +66,8 @@ Message bodies are stored and exchanged as plain text while bundled clients rend
 
 ## Design Decisions
 
-Code blocks use the shared preview frame: a raised surface with a four-pixel rim
-and recessed content. Message artifacts and the visual composer share this frame
+Code blocks use the shared preview frame: a filled surface with a four-pixel rim
+and inset content. Message artifacts and the visual composer share this frame
 and a thin header; the source editor uses its surfaces around editable fence lines.
 Editors do not show line numbers. The visual editor places
 only its language selector in the header. The Markdown
@@ -136,7 +136,7 @@ render jobs still belong to the mounted HTML version.
 
 **Decision:** Recognise `mermaid` fences with an optional `rendered` hint, ignoring case. Bundle Pele locally and load its worker only when Render is selected and the diagram approaches the viewport. Display the generated SVG as an image in the shared frame. A loading result must not change the selected tab. Show source on failure. The composer, stored message and message copy retain the source. Use `accTitle` and `accDescr` as image text; without them, use the source as the text alternative.
 
-Disable links and external images. Reject frontmatter and configuration directives. Do not supply icon or math markup resolvers. No diagram content is sent to an external service. Apply the current application colours inside each image and update them when the theme changes. Keep Pele's node shapes and group presentation. UI Depth does not change diagram artwork. Author-specified fills remain unchanged.
+Disable links and external images. Reject frontmatter and configuration directives. Do not supply icon or math markup resolvers. No diagram content is sent to an external service. Apply the current application colours inside each image and update them when the theme changes. Keep Pele's node shapes and group presentation. Author-specified fills remain unchanged.
 
 Allow at most four diagrams per message and 10,000 source characters per diagram. Limit parsed model objects to 1,000, flowchart edges to 250, SVG output to 500,000 characters, each dimension to 8,192 pixels, and area to 16 million pixels. Reuse one worker for sequential jobs and queue at most 32 jobs. Allow up to 30 seconds to load and start the worker; each diagram then has a separate three-second execution limit. Discard the worker after a timeout, worker error or active-job cancellation; the next job starts a new one. An HTML update or unmount cancels its jobs and disposes its mounted image canvases.
 

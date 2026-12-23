@@ -177,8 +177,7 @@
   parameters={{
     docs: {
       description: {
-        story:
-          '`panel-shell` is the canonical bordered surface frame. Add `panel-shell-raised` only when the shell needs to sit above a scrolling page surface.'
+        story: '`panel-shell` is the canonical bordered surface frame.'
       }
     }
   }}
@@ -190,27 +189,15 @@
       side-and-bottom frame and <code>panel-inset</code> work plane.
     </p>
 
-    <div class="grid gap-4 md:grid-cols-2">
+    <div>
       <section class="overflow-hidden panel-shell">
         <header class="panel-header px-6 py-3">
-          <h3 class="font-semibold">Flat shell</h3>
-          <p class="text-sm text-muted">Embedded in a dense view.</p>
-        </header>
-        <div class="px-1 pb-1">
-          <div class="panel-inset p-4 text-sm text-muted">
-            Bordered, token-backed background, no elevation.
-          </div>
-        </div>
-      </section>
-
-      <section class="overflow-hidden panel-shell panel-shell-raised">
-        <header class="panel-header px-6 py-3">
-          <h3 class="font-semibold">Raised shell</h3>
+          <h3 class="font-semibold">Panel shell</h3>
           <p class="text-sm text-muted">Used by admin panels.</p>
         </header>
         <div class="px-1 pb-1">
           <div class="panel-inset p-4 text-sm text-muted">
-            Same shell with the approved quiet shadow.
+            Bordered, token-backed background, no elevation.
           </div>
         </div>
       </section>
@@ -266,7 +253,7 @@
     <p class="max-w-prose text-sm text-muted">
       Icon button used in the global app header (hamburger, notifications, quick switcher). 44px tap
       target with a quiet highlight that appears on hover or keyboard focus. At rest, only the icon
-      is visible. Shared lighting and quick feedback keep the highlight consistent.
+      is visible. Shared quick feedback keep the highlight consistent.
     </p>
     <div
       class="flex items-center gap-3 rounded border border-input-border bg-surface p-2 text-muted"
@@ -355,7 +342,7 @@
 <Story name="Shell surfaces" asChild>
   <div class="flex max-w-2xl flex-col gap-5">
     <p class="text-muted">
-      The user card, server tiles, composer, and sidebar inputs share a quiet raised finish.
+      The user card, server tiles, composer, and sidebar inputs share one surface.
     </p>
     <div class="flex items-center gap-3">
       <button type="button" class="server-gutter-item cursor-pointer" aria-label="Add server">
@@ -412,19 +399,6 @@
           Show unread rooms
         </button>
       </div>
-    </div>
-  </div>
-</Story>
-
-<Story name="Surface depth" asChild>
-  <div class="grid max-w-xl grid-cols-2 gap-6">
-    <div class="rounded-xl bg-surface surface-raised p-6">
-      <p class="font-medium">Raised</p>
-      <p class="mt-2 text-sm text-muted">Light catches the upper edge.</p>
-    </div>
-    <div class="rounded-xl bg-surface p-6 surface-lowered">
-      <p class="font-medium">Lowered</p>
-      <p class="mt-2 text-sm text-muted">Shadow falls inside the surface.</p>
     </div>
   </div>
 </Story>

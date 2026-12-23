@@ -478,7 +478,8 @@ requires `openid`, and accepts optional `profile` and `email` scopes. S256 PKCE 
 configured confidential clients with `require_pkce = false`. Supplied PKCE
 challenges always require matching verifiers; unexpected verifiers are rejected.
 Signed-out requests resume through an opaque server-side request ID after
-login. Encrypted session state carries a separate authentication timestamp;
+login. Approval moves the request to a new ID that only the approving browser
+receives. Encrypted session state carries a separate authentication timestamp;
 email-change session replacement preserves it. Encrypted OIDC request state
 stores `max_age` and forced-login constraints. Both grant reuse and approval
 check these constraints, return stale sessions to login, and copy the actual

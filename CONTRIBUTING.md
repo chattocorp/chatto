@@ -471,7 +471,7 @@ matches the paths against the filters in `.github/workflows/ci.yml`.
 
 - Sweet notes in any `.sweet/` directory and generated `CHANGELOG.md` files
   do not select product jobs or Authling image builds. Release preparation
-  still runs for Sweet notes on `main`.
+  still runs for Sweet notes on `main` and `release-X.Y`.
 - Chatto checks have two groups. Go sources, protobufs, Docker files, and
   frontend build settings select the server tests and Go lint. Frontend
   sources, workspace packages, protobufs, and Docker files select the
@@ -488,8 +488,8 @@ matches the paths against the filters in `.github/workflows/ci.yml`.
 - Shared build and dependency configuration selects all products. Release
   version files and package manifests still select their product checks.
 - A release pull request that changes only release files selects no product
-  jobs. The checks ran on `main` before, and run again on `main` after the
-  merge, before CI makes a tag. If you push another change to a release
+  jobs. CI runs the checks on the target branch after the merge, before
+  it makes a tag. If you push another change to a release
   branch, CI selects jobs as for an ordinary pull request.
 - `NOTICE`, `LICENSES/`, the Sweet Release configuration, and the workflows
   that do not run product jobs select no product jobs.
@@ -602,9 +602,11 @@ the package's `.sweet/*.md` file with the change. Internal changes do not need
 a release note. Commit titles do not supply release notes.
 
 Changes to Sweet notes, manifests, repository configuration, or the preparation
-workflow on `main` create or update one release PR per package. Run the Prepare
-releases workflow manually to refresh a PR after unrelated changes or retry a
-failure. Correct release content on `main`; generated PR edits can be replaced.
+workflow create or update one release PR per package on `main`. On
+[maintenance branches](docs/RELEASING.md#maintenance-branches), only Chatto
+patches qualify. Run Prepare releases on the target branch to refresh a PR
+or retry a failure. Correct release content on the target branch because a
+refresh can replace edits to the generated PR.
 
 After all selected CI checks pass, CI tags each release commit in the full push
 range. The same CI run then publishes each tagged version. A manual tag push

@@ -139,6 +139,8 @@ type timelineRow struct {
 	reply bool
 
 	historicalImport bool
+	// Only a MessageRetracted fact after this post suppresses Badge attention.
+	explicitlyRetracted bool
 }
 
 type timelineEventKind uint8
@@ -345,6 +347,45 @@ func (p *RoomTimelineProjection) indexEventLocked(idx int) {
 	if handle := p.entries[idx].event; handle != 0 {
 		p.rowByEvent.set(handle, uint32(idx+1))
 	}
+}
+
+// liveBadgePost checks only the retraction flag on the Badge scan path.
+func (p *RoomTimelineProjection) liveBadgePost(message eventHandle) bool {
+	p.RLock()
+	defer p.RUnlock()
+	index, ok := p.rowByEvent.get(message)
+	return ok && p.entries[index-1].kind == timelineMessagePosted && !p.entries[index-1].explicitlyRetracted
+}
+
+// timelinePost is a copy of the metadata needed for notification decisions.
+// Only event handles are shared across components.
+type timelinePost struct {
+	seq               uint64
+	roomID, authorID  string
+	thread            eventHandle
+	source, retracted bool
+}
+
+func (p *RoomTimelineProjection) notificationPost(message eventHandle) (timelinePost, bool) {
+	p.RLock()
+	defer p.RUnlock()
+	index, ok := p.rowByEvent.get(message)
+	if !ok {
+		return timelinePost{}, false
+	}
+	row := p.entries[index-1]
+	if row.kind != timelineMessagePosted {
+		return timelinePost{}, false
+	}
+	author := row.author
+	if author == 0 {
+		author = row.actor
+	}
+	post := timelinePost{seq: row.streamSeq, roomID: p.rooms.Resolve(row.room), authorID: p.users.Resolve(author), retracted: row.explicitlyRetracted, source: row.createdAt != 0 && row.echoOf == 0 && !row.historicalImport}
+	if row.reply {
+		post.thread = row.threadRoot
+	}
+	return post, true
 }
 
 // rowIndexLocked returns the row index that event-ID lookups resolve for
@@ -671,6 +712,9 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_MessageRetracted:
 		targetID := ev.MessageRetracted.GetEventId()
 		if targetID != "" {
+			if index, ok := p.rowIndexLocked(targetID); ok && p.entries[index].kind == timelineMessagePosted {
+				p.entries[index].explicitlyRetracted = true
+			}
 			p.setTombstonedAtLocked(targetID, eventCreatedAt(event))
 			if origID := p.echoOriginalIDLocked(targetID); origID != "" {
 				if _, originalRetracted := p.retractedFlags[origID]; !originalRetracted {

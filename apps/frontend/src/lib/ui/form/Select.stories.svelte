@@ -101,24 +101,6 @@ labels plain and explicit; use helper text or surrounding copy for longer conseq
   </div>
 </Story>
 
-<Story name="Flat" asChild>
-  <div class="max-w-md" style="--depth-strength: 0; --depth-width: 1">
-    <Select id="flat-role" label="Role" options={role} value="member" />
-  </div>
-</Story>
-
-<Story name="Kinda 3D" asChild>
-  <div class="max-w-md" style="--depth-strength: 0.75; --depth-width: 1">
-    <Select id="raised-role" label="Role" options={role} value="member" />
-  </div>
-</Story>
-
-<Story name="Very 3D" asChild>
-  <div class="max-w-md" style="--depth-strength: 1.75; --depth-width: 1.5">
-    <Select id="very-raised-role" label="Role" options={role} value="member" />
-  </div>
-</Story>
-
 <Story
   name="With placeholder"
   asChild

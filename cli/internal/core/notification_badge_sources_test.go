@@ -387,23 +387,11 @@ func TestBadgeUnretractedQueryCountsTheRetractedMessage(t *testing.T) {
 	}
 }
 
-// followState returns a user's latest explicit follow state for a thread.
-func (b *notificationBadgeSources) followState(userID, roomID, threadRootEventID string) ThreadFollowState {
-	user, userKnown := b.ids.Lookup(userID)
-	thread, threadKnown := b.threadKey(roomID, threadRootEventID)
-	if !userKnown || !threadKnown {
-		return ThreadFollowStateNone
-	}
-	return b.followStates[badgeFollowKey{user: user, badgeThreadKey: thread}].public()
-}
-
-// replyCount returns the number of posted replies of a thread root.
-func (b *notificationBadgeSources) replyCount(threadRootEventID string) uint64 {
-	thread, ok := b.eventIDs.Lookup(threadRootEventID)
-	if !ok {
-		return 0
-	}
-	return b.replyCounts[thread]
+func (p *ThreadProjection) postedReplyCount(rootID string) uint64 {
+	p.RLock()
+	defer p.RUnlock()
+	root, _ := p.eventIDs.Lookup(rootID)
+	return uint64(len(p.byThread[root]))
 }
 
 func threadFollowEvent(userID, rootID string, follow bool) *evtv1.Event {
@@ -422,9 +410,9 @@ func threadState(t *testing.T, p *decisionTestView, userID string) (ThreadFollow
 		replies   uint64
 	)
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		state = snapshot.badges.followState(userID, "R1", "ROOT")
-		followers = snapshot.threadFollowerIDs("R1", "ROOT")
-		replies = snapshot.badges.replyCount("ROOT")
+		state = snapshot.threads.FollowState(userID, "R1", "ROOT")
+		followers = snapshot.threads.ThreadFollowers("R1", "ROOT")
+		replies = snapshot.threads.postedReplyCount("ROOT")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -528,7 +516,7 @@ func TestBadgeRoomDeletionClearsMessageRecords(t *testing.T) {
 		if roomID, _, _, users := snapshot.badgeAudience("ROOT"); roomID != "" || len(users) != 0 {
 			t.Fatalf("badgeAudience after room deletion = %q, %v; want none", roomID, users)
 		}
-		if got := len(snapshot.badges.snapshot().GetMessages()); got != 0 {
+		if got := len(snapshot.badges.snapshot().GetLists()); got != 0 {
 			t.Fatalf("snapshot messages after room deletion = %d, want 0", got)
 		}
 		return nil
@@ -557,10 +545,8 @@ func TestBadgeAccountDeletionForgetsTheAccountsSources(t *testing.T) {
 				t.Fatal("snapshot keeps the deleted account")
 			}
 		}
-		for _, row := range encoded.GetFollows() {
-			if row.GetUserId() == "U1" {
-				t.Fatalf("snapshot keeps a follow of the deleted account: %s", row.GetThreadRootEventId())
-			}
+		if snapshot.activeUser("U1") {
+			t.Fatal("deleted follower is still active")
 		}
 		for _, row := range encoded.GetTargets() {
 			if row.GetUserId() == "U1" {
@@ -619,6 +605,204 @@ func TestBadgeAudienceIgnoresExpiredTargetedSources(t *testing.T) {
 		}
 		if got := audience(p, "NEW"); !slices.Equal(got, []string{"U1", "U2"}) {
 			t.Fatalf("%s badgeAudience(NEW) = %v, want [U1 U2]", name, got)
+		}
+	}
+}
+
+func TestBadgeFirstReplySurvivesHistoryChanges(t *testing.T) {
+	for _, imported := range []bool{false, true} {
+		f := newBadgeTestFixture(t)
+		f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+		f.post("ROOT", "U1", "")
+		f.apply(&evtv1.Event{Id: "created", Event: &evtv1.Event_ThreadCreated{ThreadCreated: &evtv1.ThreadCreatedEvent{RoomId: "R1", ThreadRootEventId: "ROOT"}}})
+		first := &evtv1.Event{Id: "first", ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "ROOT", HistoricalImport: imported}}}
+		f.apply(first)
+		if f.unread("U1", "ROOT") == imported {
+			t.Fatalf("wrong first reply attention for imported=%t", imported)
+		}
+		f.apply(first)
+		f.apply(&evtv1.Event{Id: "retract", Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "first"}}})
+		data, err := f.p.view.SnapshotComponents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.p = newDecisionTestView(nil)
+		if err := f.p.view.RestoreComponents(data); err != nil {
+			t.Fatal(err)
+		}
+		f.post("later", "U2", "ROOT")
+		if f.unread("U1", "ROOT") {
+			t.Fatalf("later reply counted as first for imported=%t", imported)
+		}
+	}
+}
+
+func TestBadgeReplayIgnoresDuplicateFollow(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+	f.post("ROOT", "U2", "")
+	follow := threadFollowSnapshotTestEvent("start", "R1", "ROOT", "U1", true)
+	f.apply(follow)
+	f.apply(threadFollowSnapshotTestEvent("stop", "R1", "ROOT", "U1", false))
+	f.apply(follow)
+	f.post("reply", "U2", "ROOT")
+	if f.unread("U1", "ROOT") || f.p.threads.FollowState("U1", "R1", "ROOT") != ThreadFollowStateUnfollowed {
+		t.Fatal("a repeated follow ID undid the unfollow during replay")
+	}
+}
+
+func TestBadgeFirstReplyAcrossComponentOrders(t *testing.T) {
+	for _, threadsFirst := range []bool{false, true} {
+		c := newSharedCompactProjections(3)
+		for i, id := range []string{"ROOT", "first", "second"} {
+			event := postedEvent(postedOpts{envelopeID: id, roomID: "R1", actorID: "U2", inThread: "ROOT"})
+			if i == 0 {
+				event = postedEvent(postedOpts{envelopeID: id, roomID: "R1", actorID: "U1"})
+			}
+			event.CreatedAt = timestamppb.Now()
+			apply := func(fn func(*evtv1.Event, uint64) error) {
+				t.Helper()
+				if err := fn(event, uint64(i+1)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if threadsFirst {
+				apply(c.threads.Apply)
+			}
+			apply(c.decisions.NotificationSourceProjection.Apply)
+			apply(c.timeline.Apply)
+			if !threadsFirst {
+				apply(c.threads.Apply)
+			}
+		}
+		s := notificationDecisionSnapshot{threads: c.threads, badges: c.decisions.badges}
+		if !slices.Equal(s.followedThreadRecipientIDs("first"), []string{"U1"}) || len(s.followedThreadRecipientIDs("second")) != 0 {
+			t.Fatalf("incorrect root author recipients with threadsFirst=%t", threadsFirst)
+		}
+	}
+}
+
+func TestBadgeFollowEndsWithAccountOrRoomAccess(t *testing.T) {
+	for _, event := range []*evtv1.Event{
+		{Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}}},
+		{Event: &evtv1.Event_RoomDeleted{RoomDeleted: &evtv1.RoomDeletedEvent{RoomId: "R1"}}},
+	} {
+		f := newBadgeTestFixture(t)
+		f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+		f.post("ROOT", "U2", "")
+		f.apply(threadFollowEvent("U1", "ROOT", true))
+		f.post("reply", "U2", "ROOT")
+		if !f.unread("U1", "ROOT") {
+			t.Fatal("missing attention before deletion")
+		}
+		f.apply(event)
+		if f.unread("U1", "ROOT") {
+			t.Fatalf("attention survived %T", event.GetEvent())
+		}
+	}
+}
+
+func TestBadgeExplicitRetractionAfterPost(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	retract := func(id string) {
+		f.apply(&evtv1.Event{Id: id, Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "post"}}})
+	}
+	retract("early")
+	f.post("post", "U2", "")
+	f.apply(userKeyShreddedSnapshotTestEvent("shred", "U2"))
+	for _, want := range []bool{true, false} {
+		if !want {
+			retract("late")
+		}
+		data, err := f.p.view.SnapshotComponents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.p = newDecisionTestView(nil)
+		if err := f.p.view.RestoreComponents(data); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.unread("U1", ""); got != want {
+			t.Fatalf("attention after restore=%t, want %t", got, want)
+		}
+	}
+}
+
+func TestBadgeReplyToExpiredLegacyParentAfterRestore(t *testing.T) {
+	for _, imported := range []bool{false, true} {
+		f := newBadgeTestFixture(t)
+		f.setMode("U1", &evtv1.NotificationDeliveryModes{RoomMessages: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF.Enum(), Replies: badgeMode})
+		f.apply(&evtv1.Event{Id: "parent", ActorId: "U1", CreatedAt: timestamppb.New(time.Now().Add(-2 * notificationTTL)), Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", HistoricalImport: imported}}})
+		f.post("recent", "U1", "")
+		data, err := f.p.view.SnapshotComponents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.p = newDecisionTestView(nil)
+		if err := f.p.view.RestoreComponents(data); err != nil {
+			t.Fatal(err)
+		}
+		if f.unread("U1", "") {
+			t.Fatal("unexpected attention before reply")
+		}
+		f.apply(&evtv1.Event{Id: "reply", ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InReplyTo: "parent"}}})
+		if !f.unread("U1", "") {
+			t.Fatal("reply lost the parent actor after restore")
+		}
+	}
+}
+
+func TestBadgeDuplicatePostInEitherCommitOrder(t *testing.T) {
+	for _, first := range []bool{false, true} {
+		p := newDecisionTestView(nil)
+		event := &evtv1.Event{Id: "post", CreatedAt: timestamppb.Now(), ActorId: "U", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R"}}}
+		a, b := p.timeline.Apply, p.NotificationSourceProjection.Apply
+		if !first {
+			a, b = b, a
+		}
+		for _, seq := range []uint64{1, 2} {
+			if err := a(event, seq); err != nil {
+				t.Fatal(err)
+			}
+			if err := b(event, seq); err != nil {
+				t.Fatal(err)
+			}
+		}
+		count, _, _ := p.adminProjectionEstimate()
+		if count != 1 {
+			t.Fatalf("Timeline first=%t: got %d sources", first, count)
+		}
+	}
+}
+
+func TestBadgeTimelineExplicitRetractionSurvivesShredding(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	f.post("root", "U1", "")
+	f.post("post", "U2", "root")
+	f.apply(&evtv1.Event{Id: "echo", ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", EchoOfEventId: "post", EchoFromThreadRootEventId: "root"}}})
+	for _, id := range []string{"echo", "post"} {
+		f.apply(&evtv1.Event{Id: "retract-" + id, Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: id}}})
+		if id == "echo" {
+			post, _ := f.p.timeline.eventIDs.Lookup("post")
+			if !f.p.timeline.liveBadgePost(post) {
+				t.Fatal("echo retraction suppressed original")
+			}
+		}
+	}
+	f.apply(userKeyShreddedSnapshotTestEvent("shred", "U2"))
+	data, err := f.p.view.SnapshotComponents()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.p = newDecisionTestView(nil)
+	if err := f.p.view.RestoreComponents(data); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"echo", "post"} {
+		handle, _ := f.p.timeline.eventIDs.Lookup(id)
+		row, ok := f.p.timeline.notificationPost(handle)
+		if !ok || !row.retracted {
+			t.Fatalf("missing explicit retraction for %s", id)
 		}
 	}
 }

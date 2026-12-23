@@ -53,19 +53,6 @@
   scroll-behavior: auto !important;
 }
 
-/* Registered numbers let the whole design system interpolate depth together. */
-@property --depth-strength {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0.75;
-}
-
-@property --depth-width {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
-
 /* Registered colours interpolate, so theme, tone, accent, and contrast changes
    fade instead of snapping. Only `:root` transitions them; tokens derived with
    var(), such as hover shades and links, follow automatically. Keep every value

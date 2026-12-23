@@ -25,7 +25,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-013](FDR-013-web-push-notifications.md)                | Web Push Notifications                | Active       | 2026-10-28    |
 | [FDR-014](FDR-014-jump-to-present.md)                       | Jump to Present                       | Active       | 2026-12-21    |
 | [FDR-015](FDR-015-quick-switcher.md)                        | Quick Switcher (Cmd-K)                | Active       | 2026-12-22    |
-| [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-12-11    |
+| [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-12-22    |
 | [FDR-017](FDR-017-room-groups-and-sidebar-layout.md)        | Room Groups & Sidebar Layout          | Active       | 2026-12-22    |
 | [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-12-22    |
 | [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-22    |
@@ -57,7 +57,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-045](FDR-045-realtime-event-stream.md)                 | Realtime Event Stream                 | Experimental | 2026-09-25    |
 | [FDR-046](FDR-046-privileged-mode.md)                       | Privileged Mode                       | Active       | 2026-11-19    |
 | [FDR-047](FDR-047-first-run-setup.md)                       | First-Run Setup                       | Active       | 2026-10-10    |
-| [FDR-048](FDR-048-chatto-mobile.md)                         | Chatto Mobile                         | Experimental | 2026-12-11    |
+| [FDR-048](FDR-048-chatto-mobile.md)                         | Chatto Mobile                         | Experimental | 2026-12-22    |
 | [FDR-049](FDR-049-server-gutter.md)                         | Server Gutter                         | Active       | 2026-10-09    |
 | [FDR-050](FDR-050-provider-group-roles.md)                  | Provider Group Roles                  | Active       | 2026-10-14    |
 | [FDR-051](FDR-051-room-invitations.md)                      | Room Invitations                      | Experimental | 2026-12-22    |
@@ -70,7 +70,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-058](FDR-058-atproto-sign-in.md)                       | AT Protocol Sign-In                   | Experimental | 2026-11-12    |
 | [FDR-059](FDR-059-client-experimental-features.md)          | Client Experimental Features          | Active       | 2026-11-19    |
 | [FDR-060](FDR-060-release-highlights.md)                    | Release Highlights and Changelog      | Active       | 2026-11-22    |
-| [FDR-061](FDR-061-server-overview.md)                       | Server Overview                       | Active       | 2026-12-21    |
+| [FDR-061](FDR-061-server-overview.md)                       | Server Overview                       | Active       | 2026-12-22    |
 | [FDR-062](FDR-062-hidden-messages-and-threads.md)           | Hidden Messages and Threads           | Proposed     | 2026-12-02    |
 | [FDR-063](FDR-063-user-muting.md)                           | User Muting                           | Proposed     | 2026-12-02    |
 | [FDR-064](FDR-064-user-blocking.md)                         | User Blocking                         | Proposed     | 2026-12-02    |

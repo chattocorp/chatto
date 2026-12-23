@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -420,6 +421,9 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 	for i, event := range history {
 		seq := uint64(i + 1)
 		event.CreatedAt = timestamppb.New(at)
+		if event.GetId() == "" {
+			event.Id = fmt.Sprintf("fixture-%d", seq)
+		}
 		aggregate := evtstream.RoomAggregate("R1")
 		switch event.GetEvent().(type) {
 		case *evtv1.Event_UserAccountCreated:
@@ -506,8 +510,11 @@ type decisionTestView struct {
 }
 
 func newDecisionTestView(ids *eventIDTable) *decisionTestView {
+	if ids == nil {
+		ids = newEventIDTable()
+	}
 	p := &decisionTestView{
-		NotificationSourceProjection: newNotificationSourceProjection(ids),
+		NotificationSourceProjection: newNotificationSourceProjection(newThreadProjection(ids), newRoomTimelineProjection(ids)),
 		rooms:                        NewRoomDirectoryProjection(),
 		groups:                       NewRoomGroupLayoutProjection(),
 		config:                       NewConfigProjection(),
@@ -518,11 +525,17 @@ func newDecisionTestView(ids *eventIDTable) *decisionTestView {
 		newInfallibleServerContentComponent("groups", p.groups, p.groups.Apply),
 		newInfallibleServerContentComponent("config", p.config, p.config.Apply),
 		newInfallibleServerContentComponent("rbac", p.rbac, p.rbac.Apply),
-		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply))
+		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply),
+		newInfallibleServerContentComponent("threads", p.threads, p.threads.Apply),
+		newInfallibleServerContentComponent("timeline", p.timeline, p.timeline.Apply))
 	return p
 }
 
 func (p *decisionTestView) Apply(event *evtv1.Event, seq uint64) error {
+	// Timeline snapshots require the envelope ID that EVT supplies in production.
+	if event.GetId() == "" {
+		event.Id = fmt.Sprintf("fixture-%d", seq)
+	}
 	m, err := p.view.Prepare(event, seq)
 	if err != nil {
 		return err
@@ -532,7 +545,7 @@ func (p *decisionTestView) Apply(event *evtv1.Event, seq uint64) error {
 }
 
 func (p *decisionTestView) withCurrent(at time.Time, read func(*notificationDecisionSnapshot) error) error {
-	return read(&notificationDecisionSnapshot{rooms: p.rooms, groups: p.groups, config: p.config, rbac: p.rbac, badges: p.badges, at: at})
+	return read(&notificationDecisionSnapshot{rooms: p.rooms, groups: p.groups, config: p.config, rbac: p.rbac, threads: p.threads, badges: p.badges, at: at})
 }
 
 func TestUniversalNotificationMembersAfterAccountDeletion(t *testing.T) {

@@ -21,7 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   delete document.documentElement.dataset.accent;
   delete document.documentElement.dataset.theme;
-  document.documentElement.style.removeProperty('--depth-level');
   delete document.documentElement.dataset.lightTone;
   delete document.documentElement.dataset.darkTone;
   document.documentElement.style.removeProperty('--contrast-soft-mix');
@@ -102,27 +101,11 @@ it.each(accentColors)(
       }
       expect(contrast(color('action'), color('on-action'))).toBeGreaterThanOrEqual(4.5);
       expect(color('on-button-action')).toEqual([1, 1, 1]);
-      // Read the real gloss from CSS so stronger modes cannot bypass this check.
-      const probe = document.createElement('span');
-      probe.className = 'btn-action';
-      probe.style.color = 'var(--lighting-top)';
-      document.body.append(probe);
-      try {
-        for (const depth of [0, 50, 100]) {
-          root.style.setProperty('--depth-level', String(depth));
-          const highlight = rgba(getComputedStyle(probe).color);
-          for (const fill of ['button-action', 'button-action-hover']) {
-            const glossy = color(fill).map(
-              (channel, index) => channel * (1 - highlight[3]) + highlight[index] * highlight[3]
-            );
-            expect(
-              contrast(glossy, color('on-button-action')),
-              `${accent}/${theme}/${depth} ${fill} gloss`
-            ).toBeGreaterThanOrEqual(4.5);
-          }
-        }
-      } finally {
-        probe.remove();
+      for (const fill of ['button-action', 'button-action-hover']) {
+        expect(
+          contrast(color(fill), color('on-button-action')),
+          `${accent}/${theme} ${fill}`
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
   }
@@ -355,21 +338,6 @@ it('saves startup colours that match app.html for the default tones', () => {
   expect(palettes?.light.background).not.toBe('#f3f4f6');
   expect(palettes?.dark.background).not.toBe('#171717');
   expect(palettes?.tones).toEqual({ light: 'forest', dark: 'plum' });
-});
-
-it.each([
-  [0, 0, 1],
-  [30, 0.45, 1],
-  [50, 0.75, 1],
-  [80, 1.35, 1.3],
-  [100, 1.75, 1.5]
-])('depth level %s gives strength %s and width %s', (level, strength, width) => {
-  const root = document.documentElement;
-  // 0, 50, and 100 match the former Flat, Kinda 3D, and Very 3D modes.
-  root.style.setProperty('--depth-level', String(level));
-  const style = getComputedStyle(root);
-  expect(Number(style.getPropertyValue('--depth-strength'))).toBeCloseTo(strength);
-  expect(Number(style.getPropertyValue('--depth-width'))).toBeCloseTo(width);
 });
 
 it.each([

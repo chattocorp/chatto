@@ -1,7 +1,7 @@
 # FDR-048: Chatto Mobile
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-11
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -13,8 +13,6 @@ or item names one platform.
 ## Behavior
 
 - The app presents the shared multi-server interface and preferences.
-- The native apps default to Flat surface depth. A saved depth choice takes
-  precedence. Browser, PWA, and desktop defaults are unchanged.
 - The web page paints the top iOS safe area with the client frame colour and
   the bottom safe area with the inner background colour. Native content
   insets are disabled; the shared layout reserves the top inset and
@@ -95,8 +93,6 @@ or item names one platform.
 **Decision:** Bundle the existing frontend with Capacitor for iOS and
 Android. Use native system authentication as the first host capability. On
 Android, this is a Custom Tab with a callback intent filter.
-Keep the native Flat surface default separate from native capability detection;
-it changes presentation and does not grant access to a native operation.
 **Why:** This retains the shared interface and session behaviour while allowing
 later native media support. See ADR-072 and ADR-099.
 **Tradeoff:** WebKit behaviour still applies to the shared interface. Native

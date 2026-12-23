@@ -64,34 +64,8 @@ describe('App Preferences appearance page', () => {
     userPreferences.accentColor = 'cyan';
     userPreferences.lightSurfaceTone = 'gray';
     userPreferences.darkSurfaceTone = 'neutral';
-    userPreferences.surfaceDepth = 50;
     userPreferences.contrastAge = 30;
     userPreferences.threadPanePresentation = 'overlay';
-  });
-
-  it('changes depth in 10% steps with the slider and persists the choice', async () => {
-    const screen = render(AppearancePage);
-    await settle();
-    await expect.element(screen.getByText('UI Style', { exact: true })).toBeVisible();
-    const slider = screen.getByRole('slider', { name: /^Depth/ });
-    await expect.element(slider).toHaveValue('50');
-    await expect.element(slider).toHaveAttribute('step', '10');
-    await expect.element(slider).toHaveAttribute('aria-valuetext', '50%, Kinda 3D');
-    await slider.click();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(userPreferences.surfaceDepth).toBe(60);
-    await expect.element(slider).toHaveAttribute('aria-valuetext', '60%');
-    expect(document.documentElement.style.getPropertyValue('--depth-level')).toBe('60');
-
-    const input = slider.element() as HTMLInputElement;
-    input.value = '0';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
-    expect(userPreferences.surfaceDepth).toBe(0);
-    await expect.element(slider).toHaveAttribute('aria-valuetext', '0%, Flat');
-    expect(JSON.parse(localStorage.getItem('chatto:preferences') ?? '{}')).toMatchObject({
-      surfaceDepth: 0
-    });
   });
 
   it('identifies its app-wide scope without server-specific preferences', async () => {
@@ -110,11 +84,11 @@ describe('App Preferences appearance page', () => {
   it('applies and saves contrast while the slider moves with the keyboard', async () => {
     const screen = render(AppearancePage);
     await settle();
-    // Colours, depth, and contrast share one Theme customisation panel.
+    // Colours and contrast share one Theme customisation panel.
     const customizationPanel = [...screen.container.querySelectorAll('.panel-shell')].find(
       (panel) => panel.querySelector('h2')?.textContent?.includes('Theme customisation')
     );
-    for (const control of ['#ui-depth', '#ui-contrast', '[data-tone-theme]']) {
+    for (const control of ['#ui-contrast', '[data-tone-theme]']) {
       expect(customizationPanel?.querySelector(control), control).not.toBeNull();
     }
     const slider = screen.getByRole('slider', { name: /^Contrast/ });

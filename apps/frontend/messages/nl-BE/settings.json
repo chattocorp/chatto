@@ -309,13 +309,6 @@
         "softer": "zachter contrast",
         "current": "huidig contrast",
         "stronger": "sterker contrast"
-      },
-      "depth": {
-        "title": "Interfacestijl",
-        "label": "Diepte",
-        "flat": "Vlak",
-        "three_d": "Een beetje 3D",
-        "very_3d": "Sterk 3D"
       }
     },
     "notifications": {

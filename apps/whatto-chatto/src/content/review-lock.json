@@ -57,7 +57,7 @@
     }
   },
   "projections": {
-    "reviewed": "2026-12-22",
+    "reviewed": "2026-12-23",
     "records": {
       "ADR-033": "19fea2d157b5",
       "ADR-050": "cbbc7dbd1d41",
@@ -65,7 +65,7 @@
       "ADR-073": "21f6e15a646c",
       "ADR-076": "0c6b3b357d77",
       "ADR-088": "47040f6a54a3",
-      "ADR-089": "50ec4417043a",
+      "ADR-089": "dc84e8ad0b75",
       "ADR-090": "41116f3c536d",
       "ADR-110": "25c5132202cd",
       "FDR-051": "cf3cb5c3e800"

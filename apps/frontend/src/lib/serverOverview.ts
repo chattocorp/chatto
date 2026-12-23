@@ -1,11 +1,12 @@
 /**
  * View logic for the server Overview page: the setup reminder for
- * administrators and the rooms that the "Catch up" card lists.
+ * administrators and the rooms and conversations to display.
  */
 
 import type { ServerPublicProfile } from '@chatto/api-types/api/v1/server_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
 import type { RoomsListItem } from '$lib/state/server/navigation';
 
 /** A public profile field that a server without it shows as a setup step. */
@@ -85,6 +86,28 @@ export function isNewRoom(createdAt: string | null | undefined, now = Date.now()
   const created = Date.parse(createdAt);
   if (Number.isNaN(created)) return false;
   return now - created < NEW_ROOM_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** Number of rows in the Overview's Rooms to join panel. */
+export const ROOMS_TO_JOIN_LIMIT = 5;
+
+/** Give two new rooms priority after invitations. Other new rooms compete by size. */
+export function roomsToJoin(
+  candidates: readonly DirectoryRoom[],
+  collator: Intl.Collator,
+  now = Date.now()
+): DirectoryRoom[] {
+  const byName = (a: DirectoryRoom, b: DirectoryRoom) => collator.compare(a.name, b.name);
+  const invited = candidates.filter((room) => room.viewerInvitation).sort(byName);
+  const others = candidates.filter((room) => !room.viewerInvitation);
+  const newest = others
+    .filter((room) => isNewRoom(room.createdAt, now))
+    .sort((a, b) => Date.parse(b.createdAt!) - Date.parse(a.createdAt!) || byName(a, b))
+    .slice(0, 2);
+  const popular = others
+    .filter((room) => !newest.includes(room))
+    .sort((a, b) => (b.memberCount ?? 0) - (a.memberCount ?? 0) || byName(a, b));
+  return [...invited, ...newest, ...popular].slice(0, ROOMS_TO_JOIN_LIMIT);
 }
 
 /** The maximum number of conversations in the "Direct messages" card. */

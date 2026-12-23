@@ -21,7 +21,7 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 		},
 		{
 			name: "notification sources use focused history facts",
-			got:  newNotificationSourceProjection(nil).Subjects(),
+			got:  newDecisionTestView(nil).NotificationSourceProjection.Subjects(),
 			want: []string{
 				evtstream.RoomEventTypeFilter(evtstream.EventRoomCreated),
 				evtstream.RoomEventTypeFilter(evtstream.EventRoomUniversalChanged),
@@ -31,9 +31,6 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 				evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned),
 				evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberRemoved),
 				evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
-				evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
-				evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed),
-				evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed),
 				evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 				evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
 			},
@@ -173,7 +170,7 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 func TestFocusedProjectionsDoNotUseAggregateNamespaceFilters(t *testing.T) {
 	for name, subjects := range map[string][]string{
 		"content keys":         NewContentKeyProjection().Subjects(),
-		"notification sources": newNotificationSourceProjection(nil).Subjects(),
+		"notification sources": newDecisionTestView(nil).NotificationSourceProjection.Subjects(),
 		"threads":              NewThreadProjection().Subjects(),
 		"user auth":            newUserAuthProjection().Subjects(),
 	} {
