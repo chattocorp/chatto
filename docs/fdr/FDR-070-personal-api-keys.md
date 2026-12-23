@@ -22,9 +22,11 @@ password or keeping an interactive session open.
   of the 15-minute Shield Mode session. A newly assigned unrelated role
   cannot join that selection.
 - Revocation blocks new use immediately and closes affected live connections.
-  Expiry and account deletion end access. Password changes, resets and
-  deactivation invalidate existing keys permanently. Reactivation requires
-  new keys. Revoking one key leaves other valid keys alone.
+  Expiry and account deletion end access. Password changes, resets,
+  deactivation and signing out of all sessions invalidate existing keys
+  permanently. Warn about key revocation before signing out everywhere.
+  Reactivation requires new keys. Revoking one key leaves other valid keys
+  alone. Disconnecting an external identity preserves existing keys.
 
 ## Design Decisions
 
