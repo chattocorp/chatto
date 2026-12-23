@@ -133,7 +133,7 @@
     }
   },
   "the-client": {
-    "reviewed": "2026-12-22",
+    "reviewed": "2026-12-23",
     "records": {
       "ADR-018": "48db8f14d3be",
       "ADR-025": "b522c60910df",
@@ -143,7 +143,7 @@
       "ADR-101": "03b9b617e728",
       "ADR-107": "07ccdac0bbcf",
       "ADR-111": "cadf0d3641ae",
-      "ADR-112": "5bd7855cb02b",
+      "ADR-112": "8f8766604558",
       "ADR-116": "da0786550dec",
       "ADR-130": "0d107afd122b"
     }

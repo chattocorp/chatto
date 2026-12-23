@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OAUTH_POPUP_RESPONSE_TYPE, oauthPopupChannelName, openOAuthPopup } from './popup';
+import {
+  OAUTH_POPUP_RESPONSE_TYPE,
+  openOAuthPopup as openPopup,
+  requireAuthorizationCode,
+  deliverOAuthPopupResponse
+} from './oauthPopup.js';
+const openOAuthPopup = (state: string) => openPopup(state, { launchUrl: '/launch' });
 
 const mocks = vi.hoisted(() => ({ open: vi.fn() }));
-vi.mock('./authorizationWindow', () => ({
+vi.mock('./authorizationWindow.js', () => ({
   openAuthorizationWindow: mocks.open,
   authorizationWindowFeatures: () => 'popup'
 }));
@@ -55,50 +61,68 @@ describe('provider popup outcomes', () => {
 
   it('uses the native closure of the matching desktop window after navigation', async () => {
     vi.useFakeTimers();
-    const subscribe = vi.fn<(callback: (name: string) => void) => () => void>();
-    const unsubscribe = vi.fn();
-    subscribe.mockReturnValue(unsubscribe);
-    vi.stubGlobal('chattoDesktop', { onAuthorizationWindowClosed: subscribe });
-    const isClosed = vi.fn().mockResolvedValue(true);
+    const closed = Promise.withResolvers<void>();
+    const isClosed = vi.fn();
     mocks.open.mockReturnValue({
-      detachOpener: vi.fn(),
+      nativeClosed: closed.promise,
+      isClosed,
       close: vi.fn(),
       navigate: vi.fn(),
-      isClosed
+      detachOpener: vi.fn()
     });
     const popup = openOAuthPopup('desktop');
     const result = expect(popup.response).rejects.toMatchObject({ reason: 'cancelled' });
+    await popup.navigate('https://provider.example/');
     await vi.advanceTimersByTimeAsync(500);
     expect(isClosed).not.toHaveBeenCalled();
-    await popup.navigate('https://provider.example/');
-    const [notify] = subscribe.mock.calls[0];
-    notify('chatto-oauth-other');
-    expect(unsubscribe).not.toHaveBeenCalled();
-    notify('chatto-oauth-desktop');
+    closed.resolve();
     await result;
-    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
-  it('preserves a successful callback when the native window closes afterward', async () => {
-    const unsubscribe = vi.fn();
-    const subscribe = vi.fn((_callback: (name: string) => void) => unsubscribe);
-    vi.stubGlobal('chattoDesktop', { onAuthorizationWindowClosed: subscribe });
+  it('does not navigate when request preparation finishes after cancellation', async () => {
+    const navigate = vi.fn();
+    mocks.open.mockReturnValue({ navigate, detachOpener: vi.fn(), close: vi.fn() });
+    const popup = openOAuthPopup('cancel');
+    popup.cancel();
+    await popup.navigate('https://provider.example/');
+    await expect(popup.response).rejects.toMatchObject({ reason: 'cancelled' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('delivers only the matching response and ignores later closure', async () => {
+    const closed = Promise.withResolvers<void>();
     const close = vi.fn();
-    mocks.open.mockReturnValue({ detachOpener: vi.fn(), close });
-    const state = 'completed';
-    const popup = openOAuthPopup(state);
-    const channel = new BroadcastChannel(oauthPopupChannelName(state));
-    try {
-      const response = { type: OAUTH_POPUP_RESPONSE_TYPE, state, completed: true };
-      channel.postMessage(response);
-      await expect(popup.response).resolves.toEqual(response);
-      const [notify] = subscribe.mock.calls[0];
-      notify('chatto-oauth-completed');
-      expect(unsubscribe).toHaveBeenCalledOnce();
-      expect(close).toHaveBeenCalledOnce();
-    } finally {
-      channel.close();
-    }
+    mocks.open.mockReturnValue({ nativeClosed: closed.promise, close, detachOpener: vi.fn() });
+    const popup = openOAuthPopup('completed');
+    const response = {
+      type: OAUTH_POPUP_RESPONSE_TYPE,
+      state: 'completed',
+      code: 'test',
+      iss: 'https://chat.example'
+    } as const;
+    expect(deliverOAuthPopupResponse(response)).toBe(true);
+    expect(requireAuthorizationCode(await popup.response, response.iss)).toBe('test');
+    closed.resolve();
+    await closed.promise;
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('delivers to the same-origin opener without a channel', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const postMessage = vi.fn();
+    vi.stubGlobal('opener', { postMessage });
+    const response = {
+      type: OAUTH_POPUP_RESPONSE_TYPE,
+      state: 'test',
+      error: 'denied',
+      iss: 'https://chat.example'
+    } as const;
+    expect(deliverOAuthPopupResponse(response)).toBe(true);
+    expect(postMessage).toHaveBeenCalledWith(response, window.location.origin);
+    expect(() => requireAuthorizationCode(response, response.iss)).toThrow('denied');
+    expect(() => requireAuthorizationCode(response, 'https://other.example')).toThrow(
+      'different server'
+    );
   });
 
   it('keeps waiting when an installed app loses its launch window handle', async () => {
