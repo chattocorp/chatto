@@ -622,7 +622,7 @@
                             userPreferences.reducedMotion
                           )?.(
                             item.group.occurrences.find((o) => o.reactionEmoji)?.reactionEmoji ?? ''
-                          )
+                          )?.url
                         : undefined}
                       roomName={room && itemStore
                         ? roomNameById(serverUi(itemStore).navigation, room.id, room.name) || null

@@ -12,7 +12,7 @@ Members can upload individual images, including animated GIFs, for use as emoji 
 ### Choose and display emoji
 
 - Match the size of Unicode emoji in messages, including the larger size for emoji-only messages in FDR-032.
-- Show Custom Emoji below Recently Used in the picker. Include custom names in search and autocomplete. Match without regard to case. Insert the registered spelling, for example `:PogChamp:`, in either editor. Keep manually typed source unchanged.
+- Show Custom Emoji below Recently Used in the picker. Include custom names in search and autocomplete. Match without regard to case. Insert the registered spelling, for example `:PogChamp:`, in either editor. On hover, show the registered shortcode in a tooltip. Keep manually typed source unchanged.
 - Apply the Markdown boundaries and code exclusions in FDR-032 to messages, replies and edits. Show images in reaction counts, details and notifications. Use the shortcode as accessible text and as a fallback if the image is unavailable.
 - Use the same picker for personal status. Deleting the emoji clears only the image. Keep the status text and expiry visible. To save an edited status, select a new emoji. Clearing the status still works.
 - Mix custom and built-in emoji in each server's recent lists. Include custom emoji in recent quick reactions. Replacement updates the image. Deletion removes the item. Registering the name again does not restore a previous status or history entry.

@@ -8,7 +8,7 @@ export type EmojiSource = {
   readonly customEmojis: Pick<ServerStateStore['customEmojis'], 'byName'>;
 };
 
-export type EmojiImage = (name: string) => string | undefined;
+export type EmojiImage = (name: string) => { name: string; url: string } | undefined;
 
 /** Resolve against one server only. The client already excludes built-in conflicts. */
 export function emojiImages(
@@ -19,8 +19,10 @@ export function emojiImages(
   if (!catalogue || !source) return;
   return (name) => {
     const display = catalogue.get(name.toLowerCase())?.display;
-    const raw = reducedMotion ? (display?.stillUrl ?? display?.imageUrl) : display?.imageUrl;
-    return raw && emojiAssetUrl(raw, source.connection.connectBaseUrl);
+    if (!display) return;
+    const raw = reducedMotion ? (display.stillUrl ?? display.imageUrl) : display.imageUrl;
+    const url = raw && emojiAssetUrl(raw, source.connection.connectBaseUrl);
+    if (url) return { name: display.name, url };
   };
 }
 
@@ -69,7 +71,7 @@ export function publicEmojiImages(
   const images = new Map(
     entries.map(({ name, imageUrl, stillUrl }) => [
       name.toLowerCase(),
-      reducedMotion ? (stillUrl ?? imageUrl) : imageUrl
+      { name, url: reducedMotion ? (stillUrl ?? imageUrl) : imageUrl }
     ])
   );
   return (name) => images.get(name.toLowerCase());
@@ -82,13 +84,18 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
   for (const target of root.querySelectorAll<HTMLElement>('[data-custom-emoji]')) {
     const name = target.dataset.customEmoji!;
     const literal = `:${name}:`;
-    const url = resolve?.(name);
+    const emoji = resolve?.(name);
     const current = target.firstElementChild;
-    if (!url) {
+    if (!emoji) {
+      target.removeAttribute('title');
       target.classList.remove('emoji-resolved');
       if (current) target.textContent = literal;
       continue;
     }
+    // The wrapper receives pointer events so that users can select the text.
+    const { url } = emoji;
+    const title = `:${emoji.name}:`;
+    if (target.title !== title) target.title = title;
     if (current instanceof HTMLImageElement && current.src === url) continue;
     const image = new Image();
     image.className = 'inline-block size-[1.25em] align-[-0.25em] object-contain outline-none';
@@ -100,6 +107,7 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     image.referrerPolicy = 'no-referrer';
     image.onerror = () => {
       if (image.parentNode === target) {
+        target.removeAttribute('title');
         target.classList.remove('emoji-resolved');
         target.textContent = literal;
       }

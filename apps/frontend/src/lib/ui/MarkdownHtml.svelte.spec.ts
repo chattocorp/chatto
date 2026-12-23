@@ -35,7 +35,10 @@ it('renders adjacent custom emoji without the global image outline', async () =>
   const html = await renderMarkdown('💩:Bird::Bird:', { customEmojis: true });
   const { container } = render(MarkdownHtml, {
     html,
-    emojiImage: () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+    emojiImage: () => ({
+      name: 'Bird',
+      url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+    })
   });
   container.classList.add('prose');
   const images = container.querySelectorAll<HTMLImageElement>('[data-custom-emoji] img');

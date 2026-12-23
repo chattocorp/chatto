@@ -245,7 +245,7 @@ it('uses discovery only for matching text and follows the completed server catal
     isAuthenticated: false
   };
   const lookup = () => publicEmojiImages(profileEmojis(store, 'description'), false)?.('catmeow');
-  expect(lookup()).toBe(origin + '/assets/emoji/id/old');
+  expect(lookup()).toEqual({ name: 'CatMeow', url: origin + '/assets/emoji/id/old' });
   store.serverInfo.description = 'New :CatMeow:';
   expect(lookup()).toBeUndefined();
   store.isAuthenticated = true;
@@ -253,7 +253,7 @@ it('uses discovery only for matching text and follows the completed server catal
     'catmeow',
     new CustomEmoji({ display: { name: 'CatMeow', imageUrl: '/assets/emoji/id/new' } })
   );
-  expect(lookup()).toBe(origin + '/assets/emoji/id/new');
+  expect(lookup()).toEqual({ name: 'CatMeow', url: origin + '/assets/emoji/id/new' });
   store.serverInfo.description = discovery.description;
   store.customEmojis.status = 'complete';
   byName.clear();

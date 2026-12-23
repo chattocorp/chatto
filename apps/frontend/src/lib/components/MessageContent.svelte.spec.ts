@@ -1133,6 +1133,7 @@ describe('custom emoji in message prose', () => {
       await view.rerender({ emojiSource: source('/assets/emoji/id/first') });
       await expect.poll(() => image()?.naturalWidth).toBe(1);
       expect(image()?.alt).toBe('');
+      expect(image()?.parentElement?.title).toBe(':MyCat:');
       expect(strong?.textContent).toBe(':mYcAt:');
       expect(image()?.dataset.request).toBe(window.location.origin + '/assets/emoji/id/first');
       expect(view.container.querySelector('code')?.textContent).toBe(':mycat:');
@@ -1146,6 +1147,7 @@ describe('custom emoji in message prose', () => {
       await view.rerender({ emojiSource: source('/assets/emoji/id/second') });
       expect(image()?.dataset.request).toContain('/assets/emoji/id/still');
       image()!.dispatchEvent(new Event('error'));
+      expect(strong?.querySelector('[title]')).toBeNull();
       expect(strong?.textContent).toBe(':mYcAt:');
       motion.mockReturnValue(false);
       await view.rerender({
@@ -1157,6 +1159,7 @@ describe('custom emoji in message prose', () => {
       await view.rerender({ emojiSource: source('/assets/emoji/id/new') });
       expect(image()).toBeTruthy();
       await view.rerender({ emojiSource: null });
+      expect(strong?.querySelector('[title]')).toBeNull();
       expect(strong?.textContent).toBe(':mYcAt:');
       await view.rerender({ body: '💩 :MyCat:', emojiSource: source('/assets/emoji/id/first') });
       const custom = () =>
