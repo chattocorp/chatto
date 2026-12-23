@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -61,6 +63,74 @@ func TestAssetUploadUsesOneLimitForAllFileTypes(t *testing.T) {
 				t.Fatalf("oversized upload = %v, want size rejection before room lookup", err)
 			}
 		})
+	}
+}
+
+// cancelOnAssetCreated ends the request when it publishes an asset creation
+// fact, as a client disconnect does, and records the subject of that fact.
+type cancelOnAssetCreated struct {
+	jetstream.JetStream
+	cancel  context.CancelFunc
+	subject string
+}
+
+func (js *cancelOnAssetCreated) Publish(ctx context.Context, subject string, data []byte, opts ...jetstream.PublishOpt) (*jetstream.PubAck, error) {
+	if strings.HasSuffix(subject, "."+evtstream.EventAssetCreated) {
+		js.subject = subject
+		js.cancel()
+		return nil, ctx.Err()
+	}
+	return js.JetStream.Publish(ctx, subject, data, opts...)
+}
+
+func TestAssetUploadCancelledCompletionDeletesUnrecordedBinary(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, err := core.CreateUser(ctx, SystemActorID, "cancelled-completion", "Cancelled Completion", "password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, err := core.CreateRoom(ctx, user.Id, KindChannel, "", "cancelled-completion", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id); err != nil {
+		t.Fatal(err)
+	}
+	content := []byte("content")
+	sum := sha256.Sum256(content)
+	hash := hex.EncodeToString(sum[:])
+	upload, err := core.AssetUploads().CreateUpload(ctx, AssetUploadCreateInput{
+		ActorID: user.Id, RoomID: room.Id, Filename: "file.txt", ContentType: "text/plain", Size: int64(len(content)), SHA256: hash,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.AssetUploads().UploadChunk(ctx, AssetUploadChunkInput{ActorID: user.Id, UploadID: upload.UploadID, Content: content, ChunkSHA256: hash}); err != nil {
+		t.Fatal(err)
+	}
+
+	publisher := core.EventPublisher
+	requestCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	js := &cancelOnAssetCreated{JetStream: core.js, cancel: cancel}
+	core.EventPublisher = evtstream.NewPublisher(js, core.storage.serverEvtStream, testCoreLogger())
+	complete := AssetUploadCompleteInput{ActorID: user.Id, UploadID: upload.UploadID}
+	_, _, err = core.AssetUploads().CompleteUpload(requestCtx, complete)
+	core.EventPublisher = publisher
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("CompleteUpload = %v, want context.Canceled", err)
+	}
+
+	subject := strings.Split(js.subject, ".")
+	if len(subject) != 4 {
+		t.Fatalf("asset creation subject = %q", js.subject)
+	}
+	if _, err := core.storage.serverAssets.GetInfo(ctx, subject[2]); !errors.Is(err, jetstream.ErrObjectNotFound) {
+		t.Fatalf("unrecorded binary lookup = %v, want ErrObjectNotFound", err)
+	}
+	if _, _, err := core.AssetUploads().CompleteUpload(ctx, complete); err != nil {
+		t.Fatalf("retry after cancelled completion: %v", err)
 	}
 }
 

@@ -282,14 +282,21 @@ func (c *MediaModel) UploadDerivativeAttachmentWithDimensions(
 			// Preserve the storage handle so the worker can attempt prompt cleanup.
 			return attachment, err
 		}
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), attachmentWriteCompensationTimeout)
-		defer cancel()
-		if cleanupErr := c.DeleteAttachmentFromStorage(cleanupCtx, attachment); cleanupErr != nil {
-			return nil, errors.Join(err, fmt.Errorf("delete unrecorded derivative binary: %w", cleanupErr))
-		}
+		c.deleteUnrecordedAttachment(ctx, attachment)
 		return nil, err
 	}
 	return attachment, nil
+}
+
+// deleteUnrecordedAttachment removes a stored binary after its creation fact
+// could not be recorded. No later cleanup can find such a binary, so the
+// deletion continues when the request is cancelled, within its own deadline.
+func (c *MediaModel) deleteUnrecordedAttachment(ctx context.Context, attachment *evtv1.Attachment) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), attachmentWriteCompensationTimeout)
+	defer cancel()
+	if err := c.DeleteAttachmentFromStorage(cleanupCtx, attachment); err != nil {
+		c.logger.Warn("Failed to delete unrecorded attachment binary", "attachment_id", attachment.GetId(), "error", err)
+	}
 }
 
 // AttachmentInfo contains metadata about an attachment.
