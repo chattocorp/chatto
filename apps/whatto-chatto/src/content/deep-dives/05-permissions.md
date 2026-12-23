@@ -41,9 +41,11 @@ A permission can include another permission. The permission catalog states each 
 
 An owner is a user with the `owner` role. Owners are entitled to all permissions, and no stored decision can change that (ADR-040). Thus an owner cannot lock themselves out with an unusual configuration.
 
-The entitlement is not always in effect. The owner override applies only while the session of the owner has privileged mode active with the `owner` role selected (ADR-105). The app calls this Shield Mode. Without it, an owner resolves through the rules above like each other user.
+The entitlement is not always in effect. In an interactive session, the owner override applies only while privileged mode is active with the `owner` role selected (ADR-105). The app calls this Shield Mode. Without it, an owner resolves through the rules above like each other user.
 
 Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
+
+A personal API key has its own selection of protected roles (ADR-135 and FDR-070). A key with a protected role must have an expiry. The owner override requires an explicit selection of `owner`. If the user loses a selected role, the key loses it too. A later assignment does not restore it.
 
 ## Private rooms, direct messages, and the permission to read
 
@@ -92,11 +94,13 @@ The room history shows who
 invited whom only to a reader who can read that part of the history
 (FDR-051).
 
-A direct message (DM) is a room without a room group. Membership is the privacy boundary: only a participant can find or use a DM. An owner does not bypass this rule.
+A direct message (DM) is a room without a room group. For account credentials, only a participant can find or use a DM. An owner does not bypass this rule.
 
 For permissions, all DMs share one scope named Direct messages. A DM check uses Direct messages first, then Server. All `message.*` permissions apply there, and no `room.*` permission does (ADR-095).
 
-To read messages, membership is necessary but not sufficient. The user also needs `message.read` (ADR-080). This permission gates timelines, search, attachments, message notifications, typing indicators, and live delivery of message events. A new server gives it to `everyone` at server scope.
+For a user, membership alone does not permit message reads. The user also needs `message.read` (ADR-080). This permission gates timelines, search, attachments, message notifications, typing indicators, and live delivery of message events. A new server gives it to `everyone` at server scope.
+
+A system key has no user or room membership. It can read a specific message by ID in a private room or DM through `GetMessage` or `BatchGetMessages` (FDR-071). The response omits viewer state and asset tickets.
 
 Reading and writing stay separate. `message.read` does not permit a user to post, and `message.post` does not permit a user to read.
 

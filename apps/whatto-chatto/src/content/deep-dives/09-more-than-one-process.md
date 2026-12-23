@@ -63,9 +63,11 @@ The key expires after 30 minutes. Only `EVT` proves that the message exists.
 
 When an administrator deactivates an account, a fact goes to `EVT`. A replica that is behind does not know this yet. To be exact, a replica can ask NATS for the newest position of that user and wait until its projection has applied it. This strict check costs requests to NATS for each API request.
 
-ADR-127 sets a limit for the delay. After a strict check accepts a user, the replica remembers this for 60 seconds. During that time, it checks the credentials of that user against its own projection only.
+For sessions, ADR-127 sets a limit for the delay. After a strict check accepts a user, the replica remembers this for 60 seconds. During that time, it checks the credentials of that user against its own projection only.
 
-Only a "valid" answer can be old. If the projection says that the credential is not valid, the replica runs the strict check before it rejects. Thus, the worst case has a limit: a replica that is behind can accept a revoked credential for 60 seconds at most.
+Only a "valid" answer can be old. If the projection says that the credential is not valid, the replica runs the strict check before it rejects. Thus, the worst case has a limit: a replica that is behind can accept a revoked session credential for 60 seconds at most.
+
+Personal and bot API keys do not use that window (ADR-135). On each request, the replica waits for current account and credential data. If it cannot establish that its data is current, the request fails.
 
 ## Read the code
 

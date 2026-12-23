@@ -51,7 +51,9 @@ The basic operations are in a shared module, `pkg/datacrypto`: key generation, e
 
 ## Deleting an account
 
-Account deletion cannot be undone, so the user must type a confirmation first (FDR-018). Then the server does these steps (ADR-007):
+To delete their own account in the app, a user must type a confirmation (FDR-018). A personal API key cannot delete its own account. Chatto encrypts the names of personal keys with the user's key, so account deletion protects those names too (FDR-070).
+
+The server takes these steps (ADR-007):
 
 1. It appends a `UserKeyShreddingRequestedEvent` fact for the user. If the server cannot store this fact, the deletion stops and nothing is destroyed.
 2. All projections treat this fact as the privacy boundary. The profile, the login data, the search data, and the messages of the user become unavailable immediately.
