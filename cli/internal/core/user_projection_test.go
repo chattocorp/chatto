@@ -686,3 +686,25 @@ func TestUserProjection_PublicAvatarIndexTracksLifecycle(t *testing.T) {
 	}}}, 7))
 	require.False(t, p.IsPublicAvatarAsset("legacy-avatar-key"))
 }
+
+func TestUserProjectionRepeatedBotCreationKeepsEarlierClaims(t *testing.T) {
+	p, key := newEncryptedUserProjection(t, "bot")
+	for i, owner := range []string{"U1", "U2"} {
+		id := fmt.Sprintf("E%d", i+1)
+		created := accountCreated(t, key, id, "bot", "bot"+id, "Bot")
+		created.GetUserAccountCreated().IsBot = true
+		created.GetUserAccountCreated().BotOwnerUserId = owner
+		require.NoError(t, p.Apply(userEvent(id, time.Now(), created), uint64(i+2)))
+	}
+	require.True(t, p.LoginExists("botE1"))
+	require.True(t, p.LoginExists("botE2"))
+	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U1"))
+	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U2"))
+
+	require.NoError(t, p.Apply(&evtv1.Event{Id: "E3", Event: &evtv1.Event_BotOwnerReassigned{
+		BotOwnerReassigned: &evtv1.BotOwnerReassignedEvent{UserId: "bot", OwnerUserId: "U3"},
+	}}, 4))
+	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U1"))
+	require.Empty(t, p.BotIDsOwnedBy("U2"))
+	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U3"))
+}

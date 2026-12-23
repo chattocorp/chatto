@@ -37,7 +37,10 @@ event handles and has special memory limits. Do not add a query language,
 joins, or transactions to the package.
 
 Room membership, room invitations, and Notifications use the table first.
-Other projections move in separate changes.
+The Users projection indexes email claims by digest and user, and stores
+bot-owner pairs by owner to preserve earlier pairs on repeated creation.
+It keeps maps for profiles that change in place, login claims with one
+lookup key, and avatar reference counts.
 
 ### Measurements
 
