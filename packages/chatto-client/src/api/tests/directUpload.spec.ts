@@ -162,6 +162,22 @@ describe('direct uploads', () => {
     expect(Math.max(...seen)).toBe(4);
   });
 
+  it('does not send more parts at once because a short last part was fast', async () => {
+    let active = 0;
+    let most = 0;
+    put.mockImplementation(async (_url, init) => {
+      most = Math.max(most, ++active);
+      const full = (init.body as Blob).size === 4;
+      await new Promise((resolve) => setTimeout(resolve, full ? 20_000 : 5_000));
+      active--;
+      return ok();
+    });
+    const uploads = api();
+    await settle(uploads.uploadAttachment({ roomId: 'R1', file }));
+    await settle(Promise.all([1, 2].map(() => uploads.uploadAttachment({ roomId: 'R1', file }))));
+    expect(most).toBe(1);
+  });
+
   it('does not count the wait for a slot as a slow first part', async () => {
     // Each part takes 40 seconds, so the third first part starts after 80 seconds.
     put.mockImplementation(async (_url, init) => {

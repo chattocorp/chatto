@@ -54,8 +54,12 @@ export class DirectUploadRoute {
   #active = 0;
   #waiting: (() => void)[] = [];
 
-  /** Runs one part transfer when a slot is free and adjusts the limit to its duration. */
-  async run(transfer: () => Promise<void>): Promise<void> {
+  /**
+   * Runs one part transfer when a slot is free and adjusts the limit to its
+   * duration. A short last part says little about the speed of the connection,
+   * so only a full part can raise the limit.
+   */
+  async run(fullPart: boolean, transfer: () => Promise<void>): Promise<void> {
     while (this.#active >= this.#limit) {
       await new Promise<void>((resolve) => this.#waiting.push(resolve));
     }
@@ -63,10 +67,11 @@ export class DirectUploadRoute {
     try {
       const started = performance.now();
       await transfer();
-      const fast = performance.now() - started < fastPartMs;
-      this.#limit = fast
-        ? Math.min(maxParallelParts, this.#limit * 2)
-        : Math.max(1, this.#limit >> 1);
+      if (performance.now() - started >= fastPartMs) {
+        this.#limit = Math.max(1, this.#limit >> 1);
+      } else if (fullPart) {
+        this.#limit = Math.min(maxParallelParts, this.#limit * 2);
+      }
     } finally {
       this.#active--;
       // Each waiting transfer checks the limit again.
@@ -116,7 +121,7 @@ export async function sendFileParts(
     const body = file.slice(start, start + partSize);
     for (let attempt = 0; ; attempt++) {
       try {
-        await route.run(async () => {
+        await route.run(body.size === partSize, async () => {
           if (first && !route.available) throw new DirectUploadUnavailableError();
           try {
             await transferPart(partNumber, body, first ? firstPartTimeoutMs : partTimeoutMs);
