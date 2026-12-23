@@ -204,7 +204,7 @@ describe('server admin moderation bans', () => {
     button('21–21')!.click();
     await vi.waitFor(() => expect(button('Back')).toBeDefined());
     entries.pop();
-    button('Refresh')!.click();
+    container.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Reports (20)');
       expect(button('Dismiss')).toBeDefined();
@@ -334,6 +334,15 @@ describe('server admin moderation bans', () => {
       expect(dialog?.textContent).not.toContain('#' + label);
     }
   );
+
+  it('refreshes the suspensions from the page header', async () => {
+    mocks.listSuspensions.mockResolvedValueOnce(result([ban('1')])).mockResolvedValue(result([]));
+    const { container } = render(ModerationPage);
+    await vi.waitFor(() => expect(container.textContent).toContain('policy'));
+    container.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
+    await vi.waitFor(() => expect(container.textContent).toContain('No active room suspensions'));
+    expect(mocks.listSuspensions).toHaveBeenCalledTimes(2);
+  });
 
   it('invalidates and refreshes the scoped bans query after an unban', async () => {
     mocks.listSuspensions.mockResolvedValueOnce(result([ban('1')])).mockResolvedValue(result([]));
