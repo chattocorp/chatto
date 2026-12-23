@@ -6,7 +6,9 @@ package assets
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/gif"
@@ -272,5 +274,76 @@ func TestEmojiRejectsMissingPixels(t *testing.T) {
 	}
 	if _, err = src.Transform(MaxEmojiDim, MaxEmojiDim, FitContain); !errors.Is(err, ErrEmojiInvalid) {
 		t.Fatalf("expected invalid image, got %v", err)
+	}
+}
+
+// A red left half and a blue right half become top and bottom after rotation.
+func TestEmojiOrientedCrop(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 4, 2))
+	for y := range 2 {
+		for x := range 4 {
+			c := color.NRGBA{R: 255, A: 255}
+			if x >= 2 {
+				c = color.NRGBA{B: 255, A: 255}
+			}
+			src.SetNRGBA(x, y, c)
+		}
+	}
+	var p, w bytes.Buffer
+	if err := png.Encode(&p, src); err != nil {
+		t.Fatal(err)
+	}
+	if err := nativewebp.Encode(&w, src, nil); err != nil {
+		t.Fatal(err)
+	}
+	exif := []byte("II*\x00\x08\x00\x00\x00\x01\x00\x12\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00")
+	pngData := bytes.Clone(p.Bytes()[:33])
+	pngData = binary.BigEndian.AppendUint32(pngData, uint32(len(exif)))
+	pngData = append(pngData, "eXIf"...)
+	pngData = append(pngData, exif...)
+	pngData = binary.BigEndian.AppendUint32(pngData, crc32.ChecksumIEEE(pngData[37:]))
+	pngData = append(pngData, p.Bytes()[33:]...)
+	webp := bytes.Clone(w.Bytes()[:12])
+	webp = append(webp, "VP8X\x0a\x00\x00\x00\x08\x00\x00\x00\x03\x00\x00\x01\x00\x00"...)
+	webp = append(webp, w.Bytes()[12:]...)
+	webp = append(webp, "EXIF"...)
+	webp = binary.LittleEndian.AppendUint32(webp, uint32(len(exif)))
+	webp = append(webp, exif...)
+	binary.LittleEndian.PutUint32(webp[4:], uint32(len(webp)-8))
+	for name, data := range map[string][]byte{"PNG": pngData, "WebP": webp} {
+		t.Run(name, func(t *testing.T) {
+			full, err := png.Decode(bytes.NewReader(renderTestEmoji(t, data, nil).Data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if color.NRGBAModel.Convert(full.At(1, 0)) != (color.NRGBA{R: 255, A: 255}) || color.NRGBAModel.Convert(full.At(1, 3)) != (color.NRGBA{B: 255, A: 255}) {
+				t.Fatal("expected red above blue")
+			}
+			crop := image.Rect(0, 2, 2, 4)
+			bottom, err := png.Decode(bytes.NewReader(renderTestEmoji(t, data, &crop).Data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if color.NRGBAModel.Convert(bottom.At(0, 0)) != (color.NRGBA{B: 255, A: 255}) {
+				t.Fatal("expected blue crop")
+			}
+		})
+	}
+}
+
+func TestEmojiOrientationMetadata(t *testing.T) {
+	// Big-endian TIFF, one horizontal mirror tag and an optional WebP prefix.
+	tag := []byte("Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x02\x00\x00")
+	if exifOrientation(tag) == nil {
+		t.Fatal("missing mirror transform")
+	}
+	for i := range tag {
+		if exifOrientation(tag[:i]) != nil {
+			t.Fatalf("accepted truncated directory at byte %d", i)
+		}
+	}
+	binary.BigEndian.PutUint32(tag[10:], 0xffffffff)
+	if exifOrientation(tag) != nil {
+		t.Fatal("accepted out-of-bounds offset")
 	}
 }

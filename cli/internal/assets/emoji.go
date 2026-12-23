@@ -14,6 +14,7 @@ import (
 	"image/gif"
 	"image/png"
 
+	"github.com/disintegration/gift"
 	"github.com/disintegration/imageorient"
 	xdraw "golang.org/x/image/draw"
 )
@@ -84,6 +85,11 @@ func prepareEmoji(data []byte, opts EmojiOptions) (*ImageTransform, error) {
 	if info.Frames > maxEmojiFrames || int64(info.Width)*int64(info.Height)*int64(info.Frames) > maxEmojiPixels {
 		return nil, ErrEmojiFrameLimit
 	}
+	orient := emojiOrientation(data, info.Format)
+	if orient != nil {
+		bounds := orient.Bounds(image.Rect(0, 0, info.Width, info.Height))
+		info.Width, info.Height = bounds.Dx(), bounds.Dy()
+	}
 	if opts.Crop != nil {
 		r := *opts.Crop
 		if r.Empty() || !r.In(image.Rect(0, 0, info.Width, info.Height)) || r.Dx() != r.Dy() {
@@ -91,7 +97,7 @@ func prepareEmoji(data []byte, opts EmojiOptions) (*ImageTransform, error) {
 		}
 		opts.Crop = &r
 	}
-	return &ImageTransform{data: data, info: info, emoji: &opts}, nil
+	return &ImageTransform{data: data, info: info, emoji: &opts, emojiOrientation: orient}, nil
 }
 
 // Fit a composited frame onto a transparent square without enlarging it.
@@ -126,6 +132,11 @@ func (src *ImageTransform) renderEmoji(limit int) (*TransformResult, error) {
 		img, _, err := imageorient.Decode(bytes.NewReader(src.data))
 		if err != nil {
 			return nil, ErrEmojiInvalid
+		}
+		if filter := src.emojiOrientation; filter != nil {
+			dst := image.NewNRGBA(filter.Bounds(img.Bounds()))
+			gift.New(filter).Draw(dst, img)
+			img = dst
 		}
 		data, err := emojiPNG(src.emojiFrame(img, limit))
 		if err != nil {

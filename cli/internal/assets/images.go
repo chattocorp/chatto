@@ -16,6 +16,7 @@ import (
 	"io"
 
 	"github.com/HugoSmits86/nativewebp"
+	"github.com/disintegration/gift"
 	"github.com/disintegration/imageorient"
 	xdraw "golang.org/x/image/draw"
 )
@@ -500,11 +501,12 @@ func hasTransparency(img image.Image) bool {
 
 // ImageTransform binds the validated headers to the source used for decoding.
 type ImageTransform struct {
-	emoji        *EmojiOptions
-	data         []byte
-	info         ImageInfo
-	quality      int
-	originalType string
+	emoji            *EmojiOptions
+	emojiOrientation gift.Filter
+	data             []byte
+	info             ImageInfo
+	quality          int
+	originalType     string
 }
 
 // PrepareTransform checks image limits before the caller reserves decoder

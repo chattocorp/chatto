@@ -1,6 +1,6 @@
 <!-- @component The picker and server settings submit the same original image and optional crop. -->
 <script lang="ts">
-  import { decodeEmojiPreview, emojiCrop, type EmojiPreview } from '$lib/emojiUpload';
+  import { decodeEmojiPreview, emojiCrop, type EmojiPreview } from '$lib/emojiPreview';
   import { onDestroy } from 'svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { createCustomEmojiAPI } from '@chatto/client/api/customEmojis';
@@ -178,7 +178,7 @@
     <span class="text-muted">PNG · JPEG · WebP · GIF · ≤ 2 MiB · ≤ 2048 × 2048 px</span>
   </label>
   {#if photo}
-    {@const src = userPreferences.reducedMotion ? photo.still : photo.url}
+    {@const src = userPreferences.reducedMotion ? photo.still : photo.src}
     {#snippet preview()}
       {#if photo}
         <span class="relative inline-block size-full overflow-hidden align-middle" dir="ltr">
