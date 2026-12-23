@@ -56,7 +56,7 @@
         "voice": "設定麥克風、喇叭和通話偏好。",
         "system": "檢查伺服器狀態、儲存空間和背景工作。",
         "event_log": "瀏覽伺服器事件並調查變更。",
-        "jobs": "檢視背景工作並重試失敗的工作。"
+        "jobs": "檢視背景工作，並重試或刪除失敗的工作。"
       },
       "title": "總覽",
       "shield_active": "特權模式已啟用",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "個人檔案",
-      "subtitle": "管理您的個人檔案資訊",
       "avatar": {
         "title": "大頭貼",
-        "drop_title": "拖放圖片",
         "drop_subtitle": "上傳為您的大頭貼",
         "description": "上傳大頭貼。圖片將調整為 512x512 像素。",
-        "uploading": "正在上傳...",
         "upload": "上傳大頭貼",
         "change": "更換大頭貼",
-        "removing": "正在移除...",
-        "remove": "移除",
-        "invalid_type": "請選擇圖片檔案",
-        "too_large": "圖片必須小於 10MB",
         "uploaded": "大頭貼上傳成功",
         "upload_failed": "無法上傳大頭貼",
         "removed": "已移除大頭貼",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "時間與地區",
-      "subtitle": "選擇此伺服器為你顯示日期與時間的方式",
       "theme": {
         "title": "佈景主題",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "語言",
-        "description": "選擇此瀏覽器使用的語言與地區用語。"
+        "title": "語言"
       },
       "timezone": {
         "title": "時區",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "設定通知接收方式",
       "push": {
         "title": "推播通知",
         "not_supported": "此瀏覽器不支援推播通知。",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "帳號",
-      "subtitle": "管理您的帳號設定",
       "info_title": "帳號資訊",
       "username": "使用者名稱",
       "display_name": "顯示名稱",
@@ -576,7 +563,6 @@
     },
     "bots": {
       "title": "機器人",
-      "subtitle": "建立 API 帳戶並準確控制他們可以執行的操作",
       "singular": "機器人",
       "list_title": "機器人帳號",
       "deactivated": "已停用",

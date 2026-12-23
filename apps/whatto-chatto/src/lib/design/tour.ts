@@ -70,14 +70,14 @@ export const DESIGN_SECTIONS: DesignSection[] = [
     lede: 'Each type of field has one component. The label, the description, and the error are in the same position in each of them.',
     rules: [
       'A field with focus shows the action colour on its border. An invalid field shows the error colour in the same way. Type a capital letter in the room address.',
-      '`Checkbox` is for an independent setting that is on or off. `ChoiceRow` is for one choice from a short list that stays visible.',
+      '`Checkbox` is for an independent setting that is on or off. `ChoiceGroup` is for one choice from a short list that stays visible.',
       '`Select` is for a compact choice from a long list. `SegmentedControl` is for a compact choice of one mode.'
     ],
     sources: [
       'apps/frontend/src/lib/ui/form/TextInput.svelte',
       'apps/frontend/src/lib/ui/form/Select.svelte',
       'apps/frontend/src/lib/ui/form/Checkbox.svelte',
-      'apps/frontend/src/lib/ui/ChoiceRow.svelte',
+      'apps/frontend/src/lib/ui/ChoiceGroup.svelte',
       'apps/frontend/src/lib/ui/SegmentedControl.svelte'
     ]
   },

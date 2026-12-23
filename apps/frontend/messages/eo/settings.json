@@ -56,7 +56,7 @@
         "voice": "Agordu vian mikrofonon, laŭtparolilojn kaj alvokajn preferojn.",
         "system": "Kontrolu servilan staton, stokadon kaj fonajn taskojn.",
         "event_log": "Esploru servilajn eventojn kaj ekzamenu ŝanĝojn.",
-        "jobs": "Vidu fonajn taskojn kaj reprovu malsukcesajn taskojn."
+        "jobs": "Vidu fonajn taskojn, kaj reprovu aŭ forigu malsukcesajn taskojn."
       },
       "title": "Superrigardo",
       "shield_active": "Privilegia reĝimo aktivas",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profilo",
-      "subtitle": "Administri viajn profilinformojn",
       "avatar": {
         "title": "Avataro",
-        "drop_title": "Forigu bildon",
         "drop_subtitle": "Alŝutu kiel via avataro",
         "description": "Alŝutu avataron. Bildoj estos regrandigitaj al 512x512 pikseloj.",
-        "uploading": "Alŝutante...",
         "upload": "Alŝutu avataron",
         "change": "Ŝanĝi avataron",
-        "removing": "Forigante...",
-        "remove": "Forigi",
-        "invalid_type": "Bonvolu elekti bilddosieron",
-        "too_large": "Bildo devas esti malpli ol 10MB",
         "uploaded": "Avataro sukcese alŝutita",
         "upload_failed": "Malsukcesis alŝuti avataron",
         "removed": "Avataro forigita",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tempo kaj regiono",
-      "subtitle": "Elektu kiel ĉi tiu servilo montras datojn kaj horojn al vi",
       "theme": {
         "title": "Temo",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Lingvo",
-        "description": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo."
+        "title": "Lingvo"
       },
       "timezone": {
         "title": "Horzono",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Sciigoj",
-      "subtitle": "Agordu kiel vi ricevas sciigojn",
       "push": {
         "title": "Puŝaj Sciigoj",
         "not_supported": "Puŝaj sciigoj ne estas subtenataj en ĉi tiu retumilo.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Administri viajn kontajn agordojn",
       "info_title": "Kontaj Informoj",
       "username": "Uzantnomo",
       "display_name": "Afiŝnomo",
@@ -576,7 +563,6 @@
     },
     "bots": {
       "title": "Botoj",
-      "subtitle": "Kreu API-kontojn kaj kontrolu precize kion ili povas fari",
       "singular": "bot",
       "list_title": "Bot-Kontoj",
       "deactivated": "Malaktivigita",

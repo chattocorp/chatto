@@ -21,14 +21,13 @@
   import { m } from '$lib/i18n/messages';
 
   import { FormSection, Panel, Hint, LoadingDots } from '$lib/ui';
-  import { TextInput, TextArea, Button, FormError } from '$lib/ui/form';
+  import { TextInput, TextArea, FormError } from '$lib/ui/form';
+  import ImageUpload from '$lib/components/settings/ImageUpload.svelte';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import MarkdownEditorField from '$lib/components/composer/MarkdownEditorField.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { toast } from '$lib/ui/toast';
-  import { dropZone } from '$lib/dom/dropZone.svelte';
-  import DropZoneOverlay from '$lib/dom/DropZoneOverlay.svelte';
 
   // Server limits from cli/internal/core/errors.go. The server counts UTF-8
   // bytes and `maxlength` counts characters, so text with many multibyte
@@ -73,17 +72,8 @@
     draft[field] = !saving && value === (snapshot?.[field] ?? '') ? undefined : value;
   }
 
-  // Logo state
   const logoUrl = $derived(snapshot?.logoUrl ?? null);
-  let logoFileInput = $state<HTMLInputElement>();
-
-  // Banner state
   const bannerUrl = $derived(snapshot?.bannerUrl ?? null);
-  let bannerFileInput = $state<HTMLInputElement>();
-
-  // Drag state
-  let isDraggingLogo = $state(false);
-  let isDraggingBanner = $state(false);
 
   // Validation
   let nameError = $derived.by(() => {
@@ -205,11 +195,6 @@
     onError: (mutationError, variables) => {
       if (!session.isCurrent(variables)) return;
       toastError(mutationError, assetErrorMessage(variables.operation));
-    },
-    onSettled: (_profile, _error, variables) => {
-      if (!session.isCurrent(variables)) return;
-      if (variables.operation === 'upload-logo' && logoFileInput) logoFileInput.value = '';
-      if (variables.operation === 'upload-banner' && bannerFileInput) bannerFileInput.value = '';
     }
   }));
 
@@ -254,43 +239,16 @@
     return false;
   }
 
-  function uploadAsset(file: File | undefined, operation: 'upload-logo' | 'upload-banner') {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error(m('server_settings.invalid_image'));
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error(m('server_settings.image_too_large'));
-      return;
-    }
-
+  function changeAsset(operation: AssetOperation, file?: File) {
     if (!assetMutation.isPending) {
       assetMutation.mutate({ ...mutationScope(), operation, file });
     }
   }
 
-  const logoDropZone = dropZone({
-    onDrop: (files) => uploadAsset(files[0], 'upload-logo'),
-    onDragStateChange: (dragging) => (isDraggingLogo = dragging),
-    acceptedTypes: ['image/*']
-  });
-
-  function handleLogoDelete() {
-    if (!logoUrl || assetMutation.isPending) return;
-    assetMutation.mutate({ ...mutationScope(), operation: 'delete-logo' });
-  }
-
-  const bannerDropZone = dropZone({
-    onDrop: (files) => uploadAsset(files[0], 'upload-banner'),
-    onDragStateChange: (dragging) => (isDraggingBanner = dragging),
-    acceptedTypes: ['image/*']
-  });
-
-  function handleBannerDelete() {
-    if (!bannerUrl || assetMutation.isPending) return;
-    assetMutation.mutate({ ...mutationScope(), operation: 'delete-banner' });
+  /** The request of one image that runs now, for its upload controls. */
+  function pendingAsset(asset: 'logo' | 'banner'): 'upload' | 'delete' | null {
+    if (activeAssetOperation === `upload-${asset}`) return 'upload';
+    return activeAssetOperation === `delete-${asset}` ? 'delete' : null;
   }
 </script>
 
@@ -366,147 +324,72 @@
 
     <!-- Logo Section -->
     <Panel title={m('server_settings.logo')} icon="iconify icon-[uil--image]">
-      <div
-        class="relative flex items-start gap-6"
-        data-testid="logo-drop-zone"
-        {@attach logoDropZone}
+      <ImageUpload
+        title={m('server_settings.logo')}
+        description={m('server_settings.logo_description')}
+        dropSubtitle={m('server_settings.logo_drop_subtitle')}
+        uploadLabel={logoUrl ? m('server_settings.logo_change') : m('server_settings.logo_upload')}
+        hasImage={!!logoUrl}
+        pending={pendingAsset('logo')}
+        disabled={assetMutation.isPending}
+        testid="logo-drop-zone"
+        onupload={(file) => changeAsset('upload-logo', file)}
+        ondelete={() => changeAsset('delete-logo')}
       >
-        <DropZoneOverlay
-          visible={isDraggingLogo}
-          title={m('server_settings.drop_image')}
-          subtitle={m('server_settings.logo_drop_subtitle')}
-        />
-        <!-- Logo Preview -->
-        <div
-          class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface text-5xl font-black text-muted"
-        >
-          {#if logoUrl}
-            <img
-              src={logoUrl}
-              alt={m('server_settings.logo_alt')}
-              class="h-full w-full object-cover"
-            />
-          {:else}
-            {name?.[0]?.toUpperCase() || '?'}
-          {/if}
-        </div>
-
-        <!-- Upload Controls -->
-        <div class="flex min-w-0 flex-col gap-3">
-          <p class="text-sm text-muted">
-            {m('server_settings.logo_description')}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <input
-              type="file"
-              accept="image/*"
-              class="hidden"
-              bind:this={logoFileInput}
-              onchange={(event) => uploadAsset(event.currentTarget.files?.[0], 'upload-logo')}
-            />
-            <Button
-              onclick={() => logoFileInput?.click()}
-              loading={activeAssetOperation === 'upload-logo'}
-              disabled={assetMutation.isPending}
-              loadingText={m('server_settings.uploading')}
-            >
-              <span class="inline-flex items-center gap-2">
-                <span aria-hidden="true" class="iconify icon-[uil--image-upload]"></span>
-                {logoUrl ? m('server_settings.logo_change') : m('server_settings.logo_upload')}
-              </span>
-            </Button>
+        {#snippet preview()}
+          <div
+            class="me-2 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface text-5xl font-black text-muted"
+          >
             {#if logoUrl}
-              <Button
-                variant="danger-secondary"
-                onclick={handleLogoDelete}
-                loading={activeAssetOperation === 'delete-logo'}
-                disabled={assetMutation.isPending}
-                loadingText={m('server_settings.removing')}
-              >
-                <span class="inline-flex items-center gap-2">
-                  <span aria-hidden="true" class="iconify icon-[uil--trash-alt]"></span>
-                  {m('server_settings.remove')}
-                </span>
-              </Button>
+              <img
+                src={logoUrl}
+                alt={m('server_settings.logo_alt')}
+                class="h-full w-full object-cover"
+              />
+            {:else}
+              {name?.[0]?.toUpperCase() || '?'}
             {/if}
           </div>
-        </div>
-      </div>
+        {/snippet}
+      </ImageUpload>
     </Panel>
 
     <!-- Banner Section -->
     <Panel title={m('server_settings.banner')} icon="iconify icon-[uil--scenery]">
-      <div
-        class="relative flex flex-col gap-4"
-        data-testid="banner-drop-zone"
-        {@attach bannerDropZone}
+      <ImageUpload
+        title={m('server_settings.banner')}
+        description={m('server_settings.banner_description')}
+        dropSubtitle={m('server_settings.banner_drop_subtitle')}
+        uploadLabel={bannerUrl
+          ? m('server_settings.banner_change')
+          : m('server_settings.banner_upload')}
+        hasImage={!!bannerUrl}
+        pending={pendingAsset('banner')}
+        disabled={assetMutation.isPending}
+        layout="below"
+        testid="banner-drop-zone"
+        onupload={(file) => changeAsset('upload-banner', file)}
+        ondelete={() => changeAsset('delete-banner')}
       >
-        <DropZoneOverlay
-          visible={isDraggingBanner}
-          title={m('server_settings.drop_image')}
-          subtitle={m('server_settings.banner_drop_subtitle')}
-        />
-        <!-- Banner Preview — capped width so the OG-aspect 1200×630 doesn't
-             swallow the panel on wide layouts. -->
-        {#if bannerUrl}
-          <div class="w-full max-w-md overflow-hidden rounded-lg bg-surface">
-            <img
-              src={bannerUrl}
-              alt={m('server_settings.banner_alt')}
-              class="aspect-[1200/630] w-full object-cover"
-            />
-          </div>
-        {:else}
-          <div
-            class="flex aspect-[1200/630] w-full max-w-md items-center justify-center rounded-lg border-2 border-dashed border-border bg-surface text-muted"
-          >
-            <span class="text-sm">{m('server_settings.no_banner')}</span>
-          </div>
-        {/if}
-
-        <!-- Upload Controls -->
-        <div class="flex flex-col gap-3">
-          <p class="text-sm text-muted">
-            {m('server_settings.banner_description')}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <input
-              type="file"
-              accept="image/*"
-              class="hidden"
-              bind:this={bannerFileInput}
-              onchange={(event) => uploadAsset(event.currentTarget.files?.[0], 'upload-banner')}
-            />
-            <Button
-              onclick={() => bannerFileInput?.click()}
-              loading={activeAssetOperation === 'upload-banner'}
-              disabled={assetMutation.isPending}
-              loadingText={m('server_settings.uploading')}
+        {#snippet preview()}
+          <!-- The width limit keeps the 1200×630 image from filling the panel on wide layouts. -->
+          {#if bannerUrl}
+            <div class="w-full max-w-md overflow-hidden rounded-lg bg-surface">
+              <img
+                src={bannerUrl}
+                alt={m('server_settings.banner_alt')}
+                class="aspect-[1200/630] w-full object-cover"
+              />
+            </div>
+          {:else}
+            <div
+              class="flex aspect-[1200/630] w-full max-w-md items-center justify-center rounded-lg border-2 border-dashed border-border bg-surface text-muted"
             >
-              <span class="inline-flex items-center gap-2">
-                <span aria-hidden="true" class="iconify icon-[uil--image-upload]"></span>
-                {bannerUrl
-                  ? m('server_settings.banner_change')
-                  : m('server_settings.banner_upload')}
-              </span>
-            </Button>
-            {#if bannerUrl}
-              <Button
-                variant="danger-secondary"
-                onclick={handleBannerDelete}
-                loading={activeAssetOperation === 'delete-banner'}
-                disabled={assetMutation.isPending}
-                loadingText={m('server_settings.removing')}
-              >
-                <span class="inline-flex items-center gap-2">
-                  <span aria-hidden="true" class="iconify icon-[uil--trash-alt]"></span>
-                  {m('server_settings.remove')}
-                </span>
-              </Button>
-            {/if}
-          </div>
-        </div>
-      </div>
+              <span class="text-sm">{m('server_settings.no_banner')}</span>
+            </div>
+          {/if}
+        {/snippet}
+      </ImageUpload>
     </Panel>
   </div>
 {:else if error}

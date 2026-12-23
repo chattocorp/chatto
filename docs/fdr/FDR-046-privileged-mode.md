@@ -1,7 +1,7 @@
 # FDR-046: Privileged Mode
 
 **Status:** Active
-**Last reviewed:** 2026-11-19
+**Last reviewed:** 2026-12-23
 
 ## Overview
 
@@ -19,7 +19,7 @@ server session when they need them.
 - Activating the mode requires a confirmation. One exception: after first-run
   setup, the client activates the mode for the new owner without a
   confirmation and explains it in a welcome dialog (FDR-047).
-- The dialog lists the user's assigned protected roles. The user selects the roles to activate. Direct account grants apply at their configured scopes during ordinary use and during Shield Mode.
+- The dialog lists the user's assigned protected roles. When the dialog opens, it selects the only available role. If several roles are available, it selects none. The user can change the selection before confirmation. Direct account grants apply at their configured scopes during ordinary use and during Shield Mode.
 - A protected role contributes its grants only while selected. Its denies always apply during normal permission resolution. Grants from unprotected roles, including `everyone`, apply at their configured scopes.
 - Selecting `owner` activates the owner override. Without
   the mode, an owner has only the permissions of their other roles, direct

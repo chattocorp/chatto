@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Panel, ChoiceRow, FormSection, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { Panel, ChoiceGroup, FormSection, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import {
     userPreferences,
@@ -101,22 +101,14 @@
             icon="iconify icon-[uil--palette]"
           >
             <div class="max-w-md">
-              <div
-                class="flex flex-col gap-2"
-                role="radiogroup"
-                aria-label={m('settings.preferences.theme.title')}
-              >
-                {#each themeOptions as option (option.value)}
-                  <ChoiceRow
-                    label={option.label}
-                    description={option.description}
-                    selected={userPreferences.displayTheme === option.value}
-                    onclick={(event) => {
-                      transitionTheme(event, () => (userPreferences.displayTheme = option.value));
-                    }}
-                  />
-                {/each}
-              </div>
+              <ChoiceGroup
+                label={m('settings.preferences.theme.title')}
+                options={themeOptions}
+                value={userPreferences.displayTheme}
+                onchange={(value, event) => {
+                  transitionTheme(event, () => (userPreferences.displayTheme = value));
+                }}
+              />
             </div>
           </Panel>
         {/snippet}
@@ -126,19 +118,13 @@
             title={m('settings.preferences.animations.title')}
             icon="iconify icon-[uil--play-circle]"
           >
-            <div
-              class="flex max-w-md flex-col gap-2"
-              role="radiogroup"
-              aria-label={m('settings.preferences.animations.title')}
-            >
-              {#each animationOptions as option (option.value)}
-                <ChoiceRow
-                  label={option.label}
-                  description={option.description}
-                  selected={userPreferences.animations === option.value}
-                  onclick={() => (userPreferences.animations = option.value)}
-                />
-              {/each}
+            <div class="max-w-md">
+              <ChoiceGroup
+                label={m('settings.preferences.animations.title')}
+                options={animationOptions}
+                value={userPreferences.animations}
+                onchange={(value) => (userPreferences.animations = value)}
+              />
             </div>
           </Panel>
         {/snippet}
@@ -195,20 +181,12 @@
         icon="iconify icon-[uil--window-section]"
       >
         <div class="max-w-md">
-          <div
-            class="flex flex-col gap-2"
-            role="radiogroup"
-            aria-label={m('settings.preferences.thread_pane.title')}
-          >
-            {#each threadPaneOptions as option (option.value)}
-              <ChoiceRow
-                label={option.label}
-                description={option.description}
-                selected={userPreferences.threadPanePresentation === option.value}
-                onclick={() => (userPreferences.threadPanePresentation = option.value)}
-              />
-            {/each}
-          </div>
+          <ChoiceGroup
+            label={m('settings.preferences.thread_pane.title')}
+            options={threadPaneOptions}
+            value={userPreferences.threadPanePresentation}
+            onchange={(value) => (userPreferences.threadPanePresentation = value)}
+          />
         </div>
       </Panel>
     </div>

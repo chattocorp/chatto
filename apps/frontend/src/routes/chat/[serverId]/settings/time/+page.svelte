@@ -6,7 +6,15 @@
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createAccountAPI, type UpdateSettingsInput } from '@chatto/client/api/account';
-  import { Panel, PageTitle, ChoiceRow, FormSection, Hint, PaneContent, PaneHeader } from '$lib/ui';
+  import {
+    Panel,
+    PageTitle,
+    ChoiceGroup,
+    FormSection,
+    Hint,
+    PaneContent,
+    PaneHeader
+  } from '$lib/ui';
   import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
   import { Checkbox, Combobox, FormError } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
@@ -141,7 +149,7 @@
 <div class="pane-page">
   <PaneHeader
     title={m('settings.preferences.title')}
-    subtitle={m('settings.preferences.subtitle')}
+    subtitle={m('settings.overview.descriptions.time')}
   />
 
   <PaneContent>
@@ -202,21 +210,13 @@
         </FormSection>
 
         <FormSection title={m('settings.preferences.time_format.title')} bordered>
-          <div
-            class="flex flex-col gap-2"
-            role="radiogroup"
-            aria-label={m('settings.preferences.time_format.title')}
-          >
-            {#each timeFormatOptions as option (option.value)}
-              <ChoiceRow
-                label={option.label}
-                description={option.description}
-                selected={selectedTimeFormat === option.value}
-                disabled={currentUser.loading}
-                onclick={() => (draft = { ...draft, timeFormat: option.value })}
-              />
-            {/each}
-          </div>
+          <ChoiceGroup
+            label={m('settings.preferences.time_format.title')}
+            options={timeFormatOptions}
+            value={selectedTimeFormat}
+            disabled={currentUser.loading}
+            onchange={(value) => (draft = { ...draft, timeFormat: value })}
+          />
         </FormSection>
 
         {#if error}

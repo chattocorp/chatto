@@ -6,7 +6,7 @@
   import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ChoiceRow, Hint, SegmentedControl } from '$lib/ui';
+  import { ChoiceGroup, Hint, SegmentedControl } from '$lib/ui';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { TextInput } from '$lib/ui/form';
 
@@ -32,7 +32,6 @@
 
   const scope = useServerScope();
   const info = $derived(scope.store.serverInfo);
-  const accessLabel = $props.id();
   let format = $state<'chat' | 'call'>('chat');
   let isPrivate = $state(false);
   let name = $derived(initialName);
@@ -95,25 +94,27 @@
         disabled={loading}
       />
       {#if info?.supportsPrivateRooms}
-        <div role="radiogroup" aria-labelledby={accessLabel} class="flex flex-col gap-1">
-          <span id={accessLabel} class="font-medium">{m('room.create.access_label')}</span>
-          <ChoiceRow
-            label={m('room.create.public')}
-            description={m('room.create.public_hint')}
-            selected={!isPrivate}
+        <div class="flex flex-col gap-1">
+          <span class="font-medium" aria-hidden="true">{m('room.create.access_label')}</span>
+          <ChoiceGroup
+            label={m('room.create.access_label')}
+            options={[
+              {
+                value: 'public',
+                label: m('room.create.public'),
+                description: m('room.create.public_hint')
+              },
+              {
+                value: 'private',
+                label: m('room.create.private'),
+                description: m('room.create.private_hint')
+              }
+            ]}
+            value={isPrivate ? 'private' : 'public'}
             disabled={loading}
-            onclick={() => {
-              isPrivate = false;
-              clearError();
-            }}
-          />
-          <ChoiceRow
-            label={m('room.create.private')}
-            description={m('room.create.private_hint')}
-            selected={isPrivate}
-            disabled={loading}
-            onclick={() => {
-              isPrivate = true;
+            dense
+            onchange={(value) => {
+              isPrivate = value === 'private';
               clearError();
             }}
           />

@@ -12,8 +12,6 @@
       "no_methods": "Nav iespējota neviena reģistrācijas metode. Lietotāji nevar izveidot kontus nevienā režīmā."
     },
     "neighbors": {
-      "title": "Kaimiņi",
-      "subtitle": "Popularizējiet draudzīgus Chatto serverus savā publiskajā katalogā",
       "add_title": "Pievienot kaimiņu",
       "list_title": "Kaimiņi",
       "origin": "Servera adrese",
@@ -32,7 +30,6 @@
       "deleted": "Kaimiņš izdzēsts"
     },
     "common": {
-      "page_title": "{title} | Administrators",
       "server_admin_page_title": "{title} | Servera administrators",
       "loading": "Notiek ielāde...",
       "unknown": "Nezināms",
@@ -48,17 +45,12 @@
       "danger_zone": "Bīstamā zona"
     },
     "moderation": {
-      "title": "Mērenība",
-      "subtitle": "Pārskatīt aktīvos telpu piekļuves apturējumus",
       "suspensions_title": "Telpu apturējumi",
       "loading_suspensions": "Ielādē telpu apturējumus...",
       "empty_suspensions": "Nav aktīvu telpu apturējumu",
       "admin_unavailable": "Administratora piekļuve nav pieejama",
       "lift_failed": "Neizdevās atcelt apturējumu",
       "lift_success": "Apturējums atcelts"
-    },
-    "general": {
-      "subtitle": "Servera identitāte, zīmols un ziņojumi"
     },
     "members": {
       "deactivate": "Deaktivizēt kontu",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Bots vairs nevarēs izmantot šo serveri. Tā API atslēgas un ienākošie tīmekļa āķi nekavējoties pārstās darboties. Tā dati un akreditācijas dati tiks saglabāti. Botu varat atkārtoti aktivizēt vēlāk.",
       "bot_deactivated_description": "Šis bots ir deaktivizēts. Atkārtota aktivizēšana ļauj tā esošajām API atslēgām un ienākošajiem tīmekļa āķiem atkal darboties.",
       "deactivation_failed": "Neizdevās mainīt piekļuvi kontam.",
-      "title": "Biedri",
-      "subtitle": "Skatiet un pārvaldiet servera dalībniekus un viņu lomas",
       "search": "Meklēt dalībniekus",
       "loading": "Notiek dalībnieku ielāde...",
       "loading_more": "Notiek citu dalībnieku ielāde...",
@@ -158,7 +148,6 @@
     },
     "permissions": {
       "title": "Atļaujas",
-      "subtitle": "Pārvaldiet servera mēroga lomu noklusējuma iestatījumus",
       "create_role_title": "Izveidot lomu",
       "create_role_subtitle": "Izveidojiet šim serverim jaunu lomu",
       "create_role_action": "Izveidot lomu",
@@ -188,8 +177,6 @@
       "delete_role_failed": "Neizdevās izdzēst lomu"
     },
     "rooms_admin": {
-      "title": "Istabas",
-      "subtitle": "Kārtojiet, izveidojiet un dzēsiet telpu grupas",
       "group_permissions_subtitle": "Atļauju piešķiršana un atteikumi katrai grupai",
       "room_permissions_subtitle": "Katrai telpai piešķirtās ignorēšanas atļaujas (novietotas virs telpas grupas)",
       "back_to_rooms": "Atpakaļ uz istabām",
@@ -267,8 +254,6 @@
       }
     },
     "security": {
-      "title": "Drošība",
-      "subtitle": "Reģistrēšanās ierobežojumi un konta aizsardzība",
       "blocked_usernames": "Bloķētie lietotājvārdi",
       "blocked_usernames_description": "Viens katrā rindā. Lietotāji nevar reģistrēties ar šiem vārdiem.",
       "settings_saved": "Iestatījumi saglabāti",
@@ -286,8 +271,6 @@
       }
     },
     "system": {
-      "title": "Sistēma",
-      "subtitle": "Brokeris, JetStream krātuve, patērētāji un projekcijas veselība",
       "tabs": {
         "label": "Sistēmas sadaļas",
         "overview": "Pārskats",
@@ -515,8 +498,6 @@
       "livekit_unavailable": "LiveKit informācija nav pieejama."
     },
     "event_log": {
-      "title": "Notikumu žurnāls",
-      "subtitle": "Pārlūkojiet ilgstošu notikumu avotu straumi (EVT). Tikai lasāms — noderīga atkļūdošanai un kā sākumpunkts audita žurnālam.",
       "filters": "Filtri",
       "seq": "Seq",
       "time": "Laiks",
@@ -524,7 +505,6 @@
       "aggregate": "Agregāts",
       "actor": "Aktieris",
       "event_title": "Pasākums {sequence}",
-      "event_page_title": "Pasākums {sequence} | Administrators",
       "event_subtitle": "Viena ieeja no EVT",
       "loading_event": "Notiek pasākuma ielāde...",
       "metadata": "Metadati",
@@ -586,8 +566,6 @@
       }
     },
     "jobs": {
-      "title": "Uzdevumi",
-      "subtitle": "Skatiet fona uzdevumus un atkārtojiet vai dzēsiet neizdevušos uzdevumus.",
       "load_failed": "Neizdevās ielādēt uzdevumus.",
       "retry_failed": "Neizdevās atkārtot šo uzdevumu.",
       "delete_failed": "Neizdevās dzēst šo uzdevumu.",

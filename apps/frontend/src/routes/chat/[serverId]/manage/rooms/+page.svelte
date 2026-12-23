@@ -14,7 +14,7 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.server_admin_page_title', { title: m('admin.rooms_admin.title') })}
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.rooms') })}
 />
 
 <AdminRoomLayoutEditor

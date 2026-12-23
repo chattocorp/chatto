@@ -56,7 +56,7 @@
         "voice": "Iestatiet mikrofonu, skaļruņus un zvanu preferences.",
         "system": "Pārbaudiet servera stāvokli, krātuvi un fona uzdevumus.",
         "event_log": "Pārlūkojiet servera notikumus un izpētiet izmaiņas.",
-        "jobs": "Skatiet fona uzdevumus un atkārtojiet neizdevušos uzdevumus."
+        "jobs": "Skatiet fona uzdevumus un atkārtojiet vai dzēsiet neizdevušos uzdevumus."
       },
       "title": "Pārskats",
       "shield_active": "Privileģētais režīms ir aktīvs",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profils",
-      "subtitle": "Pārvaldiet sava profila informāciju",
       "avatar": {
         "title": "Iemiesojums",
-        "drop_title": "Nometiet attēlu",
         "drop_subtitle": "Augšupielādējiet kā savu iemiesojumu",
         "description": "Augšupielādējiet iemiesojumu. Attēlu izmērs tiks mainīts uz 512x512 pikseļiem.",
-        "uploading": "Notiek augšupielāde...",
         "upload": "Augšupielādējiet iemiesojumu",
         "change": "Mainīt Iemiesojumu",
-        "removing": "Notiek noņemšana...",
-        "remove": "Noņemt",
-        "invalid_type": "Lūdzu, atlasiet attēla failu",
-        "too_large": "Attēlam ir jābūt mazākam par 10 MB",
         "uploaded": "Iemiesojums ir veiksmīgi augšupielādēts",
         "upload_failed": "Neizdevās augšupielādēt iemiesojumu",
         "removed": "Iemiesojums noņemts",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Laiks un reģions",
-      "subtitle": "Izvēlieties, kā šis serveris attēlo datumus un laikus",
       "theme": {
         "title": "Tēma",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Valoda",
-        "description": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai."
+        "title": "Valoda"
       },
       "timezone": {
         "title": "Laika josla",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Paziņojumi",
-      "subtitle": "Konfigurējiet paziņojumu saņemšanas veidu",
       "push": {
         "title": "Push paziņojumi",
         "not_supported": "Push paziņojumi šajā pārlūkprogrammā netiek atbalstīti.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konts",
-      "subtitle": "Pārvaldiet sava konta iestatījumus",
       "info_title": "Konta informācija",
       "username": "Lietotājvārds",
       "display_name": "Parādāmais nosaukums",
@@ -576,7 +563,6 @@
     },
     "bots": {
       "title": "Boti",
-      "subtitle": "Izveidojiet API kontus un precīzi kontrolējiet, ko tie var darīt",
       "singular": "bot",
       "list_title": "Bot konti",
       "deactivated": "Deaktivizēts",

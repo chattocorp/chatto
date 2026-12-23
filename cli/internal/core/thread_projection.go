@@ -801,11 +801,12 @@ func (p *ThreadProjection) anyRoomFollow(userID, roomID string, matches func(eve
 // user ID. A restore does not keep the follow order, so reads do not expose
 // it.
 func (p *ThreadProjection) ThreadFollowers(roomID, threadRootEventID string) []string {
-	return p.threadFollowersBefore(roomID, threadRootEventID, 0)
+	ids := p.threadFollowerIDs(roomID, threadRootEventID)
+	slices.Sort(ids)
+	return ids
 }
 
-// A zero boundary includes all current followers.
-func (p *ThreadProjection) threadFollowersBefore(roomID, threadRootEventID string, before uint64) []string {
+func (p *ThreadProjection) threadFollowerIDs(roomID, threadRootEventID string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	target, known := p.followTargetLocked(roomID, threadRootEventID)
@@ -815,12 +816,18 @@ func (p *ThreadProjection) threadFollowersBefore(roomID, threadRootEventID strin
 	}
 	userIDs := make([]string, 0, len(followers))
 	for _, user := range followers {
-		if before == 0 || p.followedByUser[user][target.room][target.root] < before {
-			userIDs = append(userIDs, p.principalIDs.Resolve(user))
-		}
+		userIDs = append(userIDs, p.principalIDs.Resolve(user))
 	}
-	slices.Sort(userIDs)
 	return userIDs
+}
+
+func (p *ThreadProjection) followsBefore(userID, roomID, rootID string, seq uint64) bool {
+	p.RLock()
+	defer p.RUnlock()
+	user, _ := p.principalIDs.Lookup(userID)
+	target, known := p.followTargetLocked(roomID, rootID)
+	since, follows := p.followedByUser[user][target.room][target.root]
+	return known && follows && since < seq
 }
 
 // FollowedThreadsForUser returns the threads that a user currently follows,

@@ -107,6 +107,14 @@
       "save_changes": "Änderungen speichern",
       "discard_changes": "Änderungen verwerfen",
       "unsaved_changes": "Du hast ungespeicherte Änderungen. Möchtest du diese Seite verlassen und sie verwerfen?"
+    },
+    "image_upload": {
+      "drop_title": "Bild ablegen",
+      "uploading": "Wird hochgeladen...",
+      "remove": "Entfernen",
+      "removing": "Wird entfernt...",
+      "invalid_type": "Bitte wähle eine Bilddatei aus",
+      "too_large": "Das Bild muss kleiner als 10 MB sein"
     }
   }
 }

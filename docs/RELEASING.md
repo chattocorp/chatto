@@ -164,11 +164,11 @@ content.
 The server (`ghcr.io/chattocorp/chatto`) and frontend
 (`ghcr.io/chattocorp/chatto-client`) use the same three release streams.
 
-| Tag      | What sets it                                                                                                                                              |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next`   | [Next image promotion](../.github/workflows/promote-next-images.yml) selects the highest published Chatto version, including prereleases.                 |
-| `latest` | Release publication sets it only for the highest final Chatto version. A patch for an older line leaves it unchanged.                                     |
-| `stable` | [Automatic promotion](../.github/workflows/promote-stable-images.yml) selects the highest patch of the highest release line that is at least 14 days old. |
+| Tag      | What sets it                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `next`   | [Next image promotion](../.github/workflows/promote-next-images.yml) selects the highest published Chatto version, including prereleases. |
+| `latest` | Release publication sets it only for the highest final Chatto version. A patch for an older line leaves it unchanged.                     |
+| `stable` | [Manual promotion](../.github/workflows/promote-stable-images.yml) selects a published final Chatto version.                              |
 
 The [stable documentation site](#documentation-channels) follows the highest
 final release independently of image promotion.
@@ -192,30 +192,20 @@ set `next` directly for prereleases.
 
 ### Stable image promotion
 
-**Promote Chatto stable images** checks for updates when GitHub publishes a
-final Chatto release and daily at 04:17 UTC. It also runs from `main` when CI
-finishes a maintenance branch push or a manual publication from `main`. This
-covers hotfixes from older branches that lack the promotion workflow. CI can
-fail after publication, so the check reads published releases even if CI fails.
-It never uses code or artifacts from the triggering run.
+Publishing a release leaves `stable` unchanged, including for patches.
+There is no minimum wait. Promote a release only when you want managed
+servers on `stable` to start the upgrade.
 
-If promotion fails, retry the workflow on `main` after you fix the cause.
-All runs use the same [selection rule](../tools/release/promote-stable-images.sh).
-
-1. Group published final Chatto releases (`vX.Y.Z`) by major and minor version
-   (`X.Y`). Exclude drafts and prereleases.
-2. Select the highest line whose first final release has been public for at
-   least 14 full days. Use GitHub's `published_at` time. If no line qualifies,
-   leave the images unchanged.
-3. Select the highest patch in that line, even if it was just published.
-
-For example, during the first 14 days after `0.7.0`, a new `0.6.10` hotfix
-can move `stable` from `0.6.9` to `0.6.10`. If `0.7.2` is the highest patch
-when the wait ends, the next check moves `stable` directly to `0.7.2`.
+1. Open [Promote Chatto stable images](https://github.com/chattocorp/chatto/actions/workflows/promote-stable-images.yml)
+   in GitHub Actions and select **Run workflow**.
+2. Select `main`. Enter the exact final version without the `v` prefix,
+   for example `0.6.2`. You can skip versions.
+3. Select **Run workflow** and check the run for that version. If it fails,
+   fix the cause and run it again with the same version.
 
 Before it writes any tags, the workflow checks that each platform of both
 images has the selected final version in its OCI version label. It checks
-the GitHub release again to exclude drafts and prereleases.
+the GitHub release to exclude drafts and prereleases.
 
 The workflow adds `stable-<version>` and moves `stable` on the published
 frontend and server images, in that order. The server's versioned promotion tag
@@ -223,15 +213,14 @@ tells Flux that both images are ready. Each tag uses the digest of its version
 tag. A retry preserves tags that already have that digest. The workflow stops
 if a versioned promotion tag has a different digest or `stable` already points
 to a later version. If you withdraw a release that `stable` already uses,
-checks can fail until an eligible version catches up. Publish a corrected
-patch on that line to move forward. The workflow never downgrades `stable`.
+publish a corrected higher version and promote it. The workflow never
+downgrades `stable`.
 
 #### Verify the managed stable stream
 
-Promotion and deployment are automatic. During a release or hotfix, do not
-move image tags by hand, edit the cluster version files, patch a ConfigMap,
-or force Flux to reconcile. A new final release can update `latest` while
-`stable` stays on the previous line.
+Deployment starts automatically after promotion. Do not move image tags
+by hand, edit the cluster version files, patch a ConfigMap, or force Flux
+to reconcile.
 
 1. Check the promotion run and the expected version above. In each image
    repository, compare the digests of `stable`, `stable-X.Y.Z`, and `X.Y.Z`.

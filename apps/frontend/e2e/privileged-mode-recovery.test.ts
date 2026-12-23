@@ -43,7 +43,6 @@ const test = base.extend<{ browserErrors: string[] }>({
 /** Click the actual shield and its confirmation; wait until the operation finishes. */
 async function activate(page: Page): Promise<void> {
   await page.getByTestId('privileged-mode-toggle').click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -106,7 +105,6 @@ test('Settings offers Shield Mode from the sidebar and Overview and opens the re
   await expect(dialog).not.toBeVisible();
   await expect(page).toHaveURL(new RegExp(routes.settingsOverview + '$'));
   await overview.getByRole('button', button).click();
-  await dialog.getByText('owner', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
   await expect(page).toHaveURL(/\/manage\/server\/general$/);
   await expect(sidebar.getByRole('link', { name: 'General', exact: true })).toHaveAttribute(
@@ -163,7 +161,6 @@ test('confirmation can be cancelled and pending activation prevents duplicate re
 
   try {
     await shield.click();
-    await dialog.getByText('owner', { exact: true }).click();
     const confirm = dialog.getByRole('button', { name: 'Enable privileged mode' });
     await confirm.click();
     await expect.poll(() => calls).toBe(1);
@@ -203,7 +200,6 @@ test('a replica without role selection cannot activate the owner role through th
   );
   await page.getByTestId('privileged-mode-toggle').click();
   const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
-  await dialog.getByText('owner', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
   await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
   await expect(dialog).toBeVisible();
@@ -231,7 +227,6 @@ for (const active of [true, false]) {
     await page.getByTestId('privileged-mode-toggle').click();
     const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
     if (active) {
-      await dialog.getByText('owner', { exact: true }).click();
       await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
     }
     await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();

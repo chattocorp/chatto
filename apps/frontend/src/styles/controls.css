@@ -526,7 +526,7 @@
   }
 }
 
-/* Option rows, shared by Checkbox and ChoiceRow. The components
+/* Option rows, shared by Checkbox and ChoiceGroup. The components
  * own the indicator shape and any error colours. */
 @utility option-row {
   @apply flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-start leading-5;

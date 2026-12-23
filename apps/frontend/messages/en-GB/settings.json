@@ -56,7 +56,7 @@
         "voice": "Set up your microphone, speakers, and call preferences.",
         "system": "Check server health, storage, and background tasks.",
         "event_log": "Explore server events and investigate changes.",
-        "jobs": "View background jobs and retry failed jobs."
+        "jobs": "View background jobs, and retry or delete failed jobs."
       },
       "title": "Overview",
       "shield_active": "Shield Mode active",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profile",
-      "subtitle": "Manage your profile information",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Drop image",
         "drop_subtitle": "Upload as your avatar",
         "description": "Upload an avatar. Images will be resized to 512x512 pixels.",
-        "uploading": "Uploading...",
         "upload": "Upload avatar",
         "change": "Change avatar",
-        "removing": "Removing...",
-        "remove": "Remove",
-        "invalid_type": "Please select an image file",
-        "too_large": "Image must be less than 10MB",
         "uploaded": "Avatar uploaded successfully",
         "upload_failed": "Failed to upload avatar",
         "removed": "Avatar removed",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Time & region",
-      "subtitle": "Choose how this server displays dates and times for you",
       "theme": {
         "title": "Theme",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Language",
-        "description": "Choose the language and regional wording for this browser."
+        "title": "Language"
       },
       "timezone": {
         "title": "Timezone",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Notifications",
-      "subtitle": "Configure how you receive notifications",
       "push": {
         "title": "Push Notifications",
         "not_supported": "Push notifications are not supported in this browser.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Account",
-      "subtitle": "Manage your account settings",
       "info_title": "Account Information",
       "username": "Username",
       "display_name": "Display Name",
@@ -576,7 +563,6 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Create API accounts and control exactly what they can do",
       "singular": "bot",
       "list_title": "Bot Accounts",
       "deactivated": "Deactivated",

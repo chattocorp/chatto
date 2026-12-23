@@ -297,35 +297,36 @@ func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64, firstRe
 	}
 }
 
-// followedThreadRecipientIDs returns the users for whom a thread reply is
-// followed-thread activity, sorted: the users whose follow began before the
-// reply, and for the first reply, the root author unless they unfollowed the
-// thread. A follow that the reply causes, such as the automatic follow of a
-// mentioned user or of the root author, begins after the reply. Thus facts
-// that the index applies after the reply do not add recipients.
-func (s *notificationDecisionSnapshot) followedThreadRecipientIDs(messageEventID string) []string {
-	b := s.badges
-	message, ok := b.eventIDs.Lookup(messageEventID)
-	if !ok {
-		return nil
+// A new follow cannot qualify for an earlier reply. Always include the root
+// author because the first reply has a separate opt-out rule.
+func (s *notificationDecisionSnapshot) threadCandidates(roomID, rootID string) []string {
+	ids := s.threads.threadFollowerIDs(roomID, rootID)
+	root, _ := s.badges.eventIDs.Lookup(rootID)
+	if post, ok := s.badges.timeline.notificationPost(root); ok {
+		ids = append(ids, post.authorID)
 	}
+	return ids
+}
+
+// followedThreadRecipient checks both the current follow and its start.
+// Even a follow caused by this reply starts too late.
+func (s *notificationDecisionSnapshot) followedThreadRecipient(userID, messageEventID string) bool {
+	b := s.badges
+	message, _ := b.eventIDs.Lookup(messageEventID)
 	record, exists := b.timeline.notificationPost(message)
 	if !exists || record.thread == 0 {
-		return nil
+		return false
 	}
-	roomID, rootID := record.roomID, b.eventIDs.Resolve(record.thread)
-	userIDs := s.threads.threadFollowersBefore(roomID, rootID, record.seq)
-	if root, exists := b.timeline.notificationPost(record.thread); exists && s.threads.FollowState(root.authorID, roomID, rootID) != ThreadFollowStateUnfollowed {
-		room, _ := b.ids.Lookup(record.roomID)
-		author, _ := b.ids.Lookup(root.authorID)
-		if sources := b.rooms[room]; sources != nil && slices.ContainsFunc(sources.targeted[author][record.thread], func(source badgeTargetedSource) bool {
-			return source.kind == badgeSourceFirstThreadReply && source.message == message
-		}) {
-			userIDs = append(userIDs, root.authorID)
-		}
+	rootID := b.eventIDs.Resolve(record.thread)
+	if s.threads.followsBefore(userID, record.roomID, rootID, record.seq) {
+		return true
 	}
-	slices.Sort(userIDs)
-	return slices.Compact(userIDs)
+	room, _ := b.ids.Lookup(record.roomID)
+	user, _ := b.ids.Lookup(userID)
+	sources := b.rooms[room]
+	return sources != nil && slices.ContainsFunc(sources.targeted[user][record.thread], func(source badgeTargetedSource) bool {
+		return source.kind == badgeSourceFirstThreadReply && source.message == message
+	}) && s.threads.FollowState(userID, record.roomID, rootID) != ThreadFollowStateUnfollowed
 }
 
 func (b *notificationBadgeSources) endMembership(userID, roomID string) {
@@ -601,14 +602,8 @@ func (s *notificationDecisionSnapshot) badgeMembershipStart(user, room badgeHand
 	return max(b.accountSince[user], b.universalSince[room])
 }
 
-// badgeAudience returns the users whose Badge attention a message could have
-// given, with the message's scope and handle: room members for a root
-// message; for a thread reply, the thread's followers and root author; and the
-// users addressed by a current targeted source of the message. A targeted source older than
-// notificationTTL at the snapshot time does not count: it cannot give
-// attention, and a snapshot restore drops it. Only users who can currently see
-// the room are returned, so the result never names a room to a user outside
-// it.
+// badgeAudience copies possible recipients of a retraction. Only the later
+// hasBadgeAttention comparison can authorize a hint for a candidate.
 func (s *notificationDecisionSnapshot) badgeAudience(messageEventID string) (roomID, threadRootEventID string, message eventHandle, userIDs []string) {
 	b := s.badges
 	message, ok := b.eventIDs.Lookup(messageEventID)
@@ -623,19 +618,10 @@ func (s *notificationDecisionSnapshot) badgeAudience(messageEventID string) (roo
 		return "", "", 0, nil
 	}
 	roomID, threadRootEventID = record.roomID, b.eventIDs.Resolve(record.thread)
-	users := make(map[string]struct{})
 	if record.thread == 0 {
-		for _, userID := range s.roomMemberIDs(roomID) {
-			users[userID] = struct{}{}
-		}
-	} else {
-		for _, userID := range s.threads.ThreadFollowers(roomID, threadRootEventID) {
-			users[userID] = struct{}{}
-		}
-		if root, exists := b.timeline.notificationPost(record.thread); exists && root.authorID != "" {
-			users[root.authorID] = struct{}{}
-		}
+		return roomID, threadRootEventID, message, s.roomCandidates(roomID)
 	}
+	userIDs = s.threadCandidates(roomID, threadRootEventID)
 	room, _ := b.ids.Lookup(record.roomID)
 	if sources := b.rooms[room]; sources != nil {
 		expired := expiredBefore(s.at.UnixNano())
@@ -643,23 +629,11 @@ func (s *notificationDecisionSnapshot) badgeAudience(messageEventID string) (roo
 			if slices.ContainsFunc(scopes[record.thread], func(source badgeTargetedSource) bool {
 				return source.message == message && source.createdAt > expired
 			}) {
-				users[b.ids.Resolve(user)] = struct{}{}
+				userIDs = append(userIDs, b.ids.Resolve(user))
 			}
 		}
 	}
-	visible := make([]string, 0, len(users))
-	for _, userID := range sortedMapKeys(users) {
-		if s.badgeRoomVisible(userID, roomID) {
-			visible = append(visible, userID)
-		}
-	}
-	return roomID, threadRootEventID, message, visible
-}
-
-// badgeRoomVisible reports whether the user can currently see messages in the
-// room, with broad or interaction-scoped read access.
-func (s *notificationDecisionSnapshot) badgeRoomVisible(userID, roomID string) bool {
-	return s.notificationVisibilityExists(userID, roomID) || s.notificationInteractionVisibilityExists(userID, roomID)
+	return roomID, threadRootEventID, message, userIDs
 }
 
 // badgeRoomsForUser lists the rooms where the user is an explicit member, plus

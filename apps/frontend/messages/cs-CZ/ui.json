@@ -107,6 +107,14 @@
       "save_changes": "Uložit změny",
       "discard_changes": "Zahodit změny",
       "unsaved_changes": "Máte neuložené změny. Chcete opustit tuto stránku a zahodit je?"
+    },
+    "image_upload": {
+      "drop_title": "Pusťte obrázek",
+      "uploading": "Nahrávání...",
+      "remove": "Odebrat",
+      "removing": "Odebírání...",
+      "invalid_type": "Vyberte soubor obrázku",
+      "too_large": "Obrázek musí být menší než 10 MB"
     }
   }
 }
