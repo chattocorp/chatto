@@ -105,7 +105,8 @@ export class AssetUpload extends Message<AssetUpload> {
   sha256 = "";
 
   /**
-   * Upload expiry. Clients should create a new upload after this time.
+   * Upload expiry. Each committed chunk extends it while the upload is open.
+   * Clients should create a new upload after this time.
    *
    * @generated from field: google.protobuf.Timestamp expires_at = 8;
    */

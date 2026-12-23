@@ -1185,7 +1185,7 @@ Current server-side state for one room-scoped attachment upload.
 | `size` | `int64` | Total declared file size in bytes. |
 | `max_chunk_size` | `int32` | Maximum accepted chunk size in bytes. |
 | `sha256` | `string` | SHA-256 digest of the complete file, lowercase hexadecimal. |
-| `expires_at` | `google.protobuf.Timestamp` | Upload expiry. Clients should create a new upload after this time. |
+| `expires_at` | `google.protobuf.Timestamp` | Upload expiry. Each committed chunk extends it while the upload is open. Clients should create a new upload after this time. |
 | `asset_id` | `string` | Asset ID after completion. |
 
 <a id="chatto-api-v1-Bot"></a>
