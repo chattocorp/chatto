@@ -1,7 +1,7 @@
 # FDR-031: Client–Server Compatibility Discovery
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-30
+**Last reviewed:** 2026-12-23
 
 ## Overview
 
@@ -25,7 +25,7 @@ Chatto's pre-1.0 API remains experimental.
   one server is registered. Retry, sign-in/out, and removal form the final group.
   The menu header shows the name and hostname; the version is on the information page.
 - Remote servers have two version thresholds. Full feature support requires
-  `0.6.0-beta.0`. The minimum connectable release is `0.5.0-beta.9`.
+  `0.7.0-beta.0`. The minimum connectable release is `0.5.0-beta.9`.
   Between these thresholds, the client attempts the normal UI and realtime
   connection. The server menu shows a short summary and a Server information
   action. The Compatibility section of that page lists known feature limitations,
@@ -40,8 +40,11 @@ Chatto's pre-1.0 API remains experimental.
   and a single setting; room field presence still controls the runtime fallback.
   Background jobs require `0.6.0-beta.0`, the first 0.6.0 prerelease. On older servers, server settings omit the
   Jobs page ([FDR-056](FDR-056-background-jobs.md)). Shield Mode role selection also requires
-  `0.6.0-beta.0`. Older servers activate all eligible privileges together ([FDR-046](FDR-046-privileged-mode.md)). Below the
-  connection threshold, it blocks chat routes and the realtime connection.
+  `0.6.0-beta.0`. Older servers activate all eligible privileges together ([FDR-046](FDR-046-privileged-mode.md)).
+  Personal status requires `0.7.0-beta.0` for the `emoji_ref` field. On older
+  remote servers, including 0.6.1, the app cannot display or save personal
+  statuses. It shows limited support and links to the report from the status editor.
+  Below the connection threshold, the app blocks chat routes and the realtime connection.
 - A connected server's version stays current without a reload. The client
   applies the server profile from each full realtime catch-up. A full
   catch-up occurs when the live connection reconnects, for example after a

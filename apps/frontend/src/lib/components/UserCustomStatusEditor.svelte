@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FeatureCompatibilityNotice from './chat/FeatureCompatibilityNotice.svelte';
+  import { serverIdToSegment } from '$lib/navigation';
   import ServerEmoji from './ServerEmoji.svelte';
   import { usePickerSource } from '$lib/emojiChoices';
   import { errorMessage } from '$lib/utils/errorMessage';
@@ -49,7 +51,8 @@
   const isCustom = $derived(selectedMode === 'custom');
   const scoped = usePickerSource();
   const activeId = $derived(isCustom ? selection.customEmojiId : undefined);
-  const catalogue = $derived(scoped(config.serverId)?.customEmojis);
+  const server = $derived(scoped(config.serverId));
+  const catalogue = $derived(server?.customEmojis);
   const selectedRow = $derived(activeId && catalogue?.byId.get(activeId));
   const unavailable = $derived(
     activeId &&
@@ -310,6 +313,13 @@ touch screens.
   onclose={() => onClose?.()}
 >
   <div class="flex flex-col gap-4" data-testid="custom-status-editor">
+    {#if server?.serverInfo.limitedFeatures.includes('customStatus')}
+      <FeatureCompatibilityNotice
+        features={['customStatus']}
+        onclick={onClose}
+        serverSegment={serverIdToSegment(config.serverId)}
+      />
+    {/if}
     <TextInput
       id={statusTextInputId}
       bind:value={statusText}

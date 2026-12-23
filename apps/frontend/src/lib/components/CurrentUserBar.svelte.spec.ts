@@ -646,7 +646,8 @@ describe('CurrentUserBar', () => {
     expect(server.currentUser.user?.customStatus).toEqual(status);
   });
 
-  it('loads the custom status editor only after opening its dialog', async () => {
+  it('loads the editor on demand and links to the status limitation on older servers', async () => {
+    Object.assign(server.scope.store.serverInfo, { limitedFeatures: ['customStatus'] });
     const { container } = render(CurrentUserBarTestHarness);
 
     await tick();
@@ -664,6 +665,9 @@ describe('CurrentUserBar', () => {
 
     await vi.waitFor(() => {
       expect(customStatusEditorModuleLoaded).toHaveBeenCalledOnce();
+      expect(
+        q(container, '[data-testid="feature-compatibility-notice"] a')?.getAttribute('href')
+      ).toBe('/chat/-/info#customStatus');
       expect(q(container, '[data-testid="custom-status-editor"]')).toBeTruthy();
     }, 10_000);
   });

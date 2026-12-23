@@ -52,7 +52,9 @@ export const SERVER_FEATURE_REQUIREMENTS = {
    */
   backgroundJobs: '0.6.0-beta.0',
   /** Select individual protected roles when activating Shield Mode. */
-  shieldRoleSelection: '0.6.0-beta.0'
+  shieldRoleSelection: '0.6.0-beta.0',
+  /** Personal status reads and writes require the EmojiRef contract. */
+  customStatus: '0.7.0-beta.0'
 } as const;
 
 /** A capability whose server requirement the client knows. */

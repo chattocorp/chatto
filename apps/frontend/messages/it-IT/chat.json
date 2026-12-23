@@ -106,6 +106,8 @@
       "upgrade": "Per il supporto completo, chiedi all’amministratore del server di aggiornare alla versione {version} o successiva.",
       "background_jobs_title": "Le attività in background non sono disponibili",
       "background_jobs_description": "Questo server non può mostrare né riprovare le attività in background nelle impostazioni del server.",
+      "custom_status_title": "Stato personale",
+      "custom_status_description": "Questa app non può mostrare o salvare gli stati personali su questo server.",
       "shield_role_selection_title": "Selezione dei ruoli in modalità privilegiata",
       "shield_role_selection_description": "Questo server attiva insieme tutti i privilegi disponibili."
     },

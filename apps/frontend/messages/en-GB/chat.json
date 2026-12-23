@@ -106,6 +106,8 @@
       "upgrade": "For full support, ask the server administrator to upgrade to {version} or newer.",
       "background_jobs_title": "Background jobs are unavailable",
       "background_jobs_description": "This server cannot show or retry background jobs in server settings.",
+      "custom_status_title": "Personal status",
+      "custom_status_description": "This app cannot display or save personal statuses on this server.",
       "shield_role_selection_title": "Shield Mode role selection",
       "shield_role_selection_description": "This server activates all eligible privileges together."
     },

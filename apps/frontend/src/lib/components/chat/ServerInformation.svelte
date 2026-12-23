@@ -64,6 +64,10 @@
       title: m('chat.compatibility.independent_slow_mode_title'),
       description: m('chat.compatibility.independent_slow_mode_description')
     },
+    customStatus: {
+      title: m('chat.compatibility.custom_status_title'),
+      description: m('chat.compatibility.custom_status_description')
+    },
     shieldRoleSelection: {
       title: m('chat.compatibility.shield_role_selection_title'),
       description: m('chat.compatibility.shield_role_selection_description')

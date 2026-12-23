@@ -106,6 +106,8 @@
       "upgrade": "Pour une prise en charge complète, demandez à l’administrateur du serveur de passer à la version {version} ou ultérieure.",
       "background_jobs_title": "Les tâches en arrière-plan sont indisponibles",
       "background_jobs_description": "Ce serveur ne peut pas afficher ni relancer les tâches en arrière-plan dans les paramètres du serveur.",
+      "custom_status_title": "Statut personnel",
+      "custom_status_description": "Sur ce serveur, cette application ne peut ni afficher ni enregistrer les statuts personnels.",
       "shield_role_selection_title": "Sélection des rôles en mode privilégié",
       "shield_role_selection_description": "Ce serveur active tous les privilèges disponibles ensemble."
     },

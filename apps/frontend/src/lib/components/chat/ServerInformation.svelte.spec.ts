@@ -74,8 +74,20 @@ describe('ServerInformation', () => {
     );
     expect(screen.container.textContent?.match(/ask the server administrator/g)).toHaveLength(1);
   });
+  it('explains the personal status limitation on a 0.6 server', async () => {
+    const screen = show('0.6.1');
+    await expect.element(screen.getByRole('heading', { name: 'Personal status' })).toBeVisible();
+    expect(screen.container.querySelector('#customStatus')?.textContent).toContain(
+      'Requires 0.7.0-beta.0 or newer'
+    );
+    await expect
+      .element(
+        screen.getByText('This app cannot display or save personal statuses on this server.')
+      )
+      .toBeVisible();
+  });
   it('shows a supported state without upgrade advice', async () => {
-    const screen = show('0.6.0');
+    const screen = show('0.7.0-beta.0');
     await expect.element(screen.getByText('No known compatibility issues')).toBeVisible();
     expect(screen.container.querySelector('#threadViews')).toBeNull();
   });
@@ -92,8 +104,8 @@ describe('ServerInformation', () => {
     const screen = render(ServerInformation, {
       name: 'Example',
       host: 'chat.example.test',
-      version: '0.6.0',
-      compatibility: evaluateServerCompatibility({ serverVersion: '0.6.0' }),
+      version: '0.7.0',
+      compatibility: evaluateServerCompatibility({ serverVersion: '0.7.0' }),
       features: [],
       frontendFeaturesError: 'Catalog unavailable',
       onRetryFrontendFeatures: retry
@@ -108,8 +120,8 @@ describe('ServerInformation', () => {
     const props = {
       name: 'Example community',
       host: 'chat.example.test',
-      version: '0.6.0',
-      compatibility: evaluateServerCompatibility({ serverVersion: '0.6.0' }),
+      version: '0.7.0',
+      compatibility: evaluateServerCompatibility({ serverVersion: '0.7.0' }),
       features: [],
       frontendVersion: '0.5.0',
       frontendFeatures: [
@@ -158,10 +170,10 @@ describe('ServerInformation', () => {
     };
     const screen = render(ServerInformation, props);
     await expect
-      .element(screen.getByRole('heading', { name: 'Affected features (5)' }))
+      .element(screen.getByRole('heading', { name: 'Affected features (6)' }))
       .toBeVisible();
     const report = screen.container.querySelector('[data-testid="feature-limitations"]');
-    expect(report?.querySelectorAll('section')).toHaveLength(5);
+    expect(report?.querySelectorAll('section')).toHaveLength(6);
     expect(report?.querySelector('#threadViews')).not.toBeNull();
     expect(report?.querySelector('#frontend-future')).not.toBeNull();
     for (const row of report?.querySelectorAll('section') ?? []) {

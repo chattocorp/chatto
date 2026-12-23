@@ -26,7 +26,7 @@
 </script>
 
 <Story name="Older server" args={example('0.5.0-beta.11')} />
-<Story name="Supported server" args={example('0.5.0-beta.18')} />
+<Story name="Supported server" args={example('0.7.0-beta.0')} />
 <Story
   name="Newer server features"
   args={{

@@ -105,6 +105,8 @@
       "upgrade": "如需完整支持，请要求服务器管理员升级到 {version} 或更新版本。",
       "background_jobs_title": "后台任务不可用",
       "background_jobs_description": "此服务器无法在服务器设置中显示或重试后台任务。",
+      "custom_status_title": "个人状态",
+      "custom_status_description": "此应用无法在此服务器上显示或保存个人状态。",
       "shield_role_selection_title": "特权模式角色选择",
       "shield_role_selection_description": "此服务器会同时启用所有可用权限。"
     },

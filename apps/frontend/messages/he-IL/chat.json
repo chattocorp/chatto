@@ -107,6 +107,8 @@
       "upgrade": "לתמיכה מלאה, בקש ממנהל השרת לשדרג לגרסה {version} או חדשה יותר.",
       "background_jobs_title": "משימות רקע אינן זמינות",
       "background_jobs_description": "שרת זה אינו יכול להציג משימות רקע או לנסות אותן שוב בהגדרות השרת.",
+      "custom_status_title": "סטטוס אישי",
+      "custom_status_description": "אין אפשרות להציג או לשמור סטטוסים אישיים בשרת הזה דרך היישום הזה.",
       "shield_role_selection_title": "בחירת תפקידים במצב הרשאות מוגברות",
       "shield_role_selection_description": "שרת זה מפעיל את כל ההרשאות הזמינות יחד."
     },

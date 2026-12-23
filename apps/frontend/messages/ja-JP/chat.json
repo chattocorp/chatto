@@ -106,6 +106,8 @@
       "upgrade": "完全なサポートを得るには、サーバー管理者に {version} 以降へのアップグレードを依頼してください。",
       "background_jobs_title": "バックグラウンドジョブは利用できません",
       "background_jobs_description": "このサーバーでは、サーバー設定でバックグラウンドジョブを表示または再試行できません。",
+      "custom_status_title": "個人ステータス",
+      "custom_status_description": "このサーバーでは、このアプリで個人ステータスを表示したり保存したりできません。",
       "shield_role_selection_title": "特権モードのロール選択",
       "shield_role_selection_description": "このサーバーでは利用可能なすべての権限が一度に有効になります。"
     },
