@@ -1,9 +1,11 @@
-import { OAuthPopupError } from '$lib/oauth/popupError';
+/** Browser OAuth response delivery and the lifetime of a single popup. */
+import { isExpectedOAuthIssuer } from './oauth.js';
 import {
   authorizationWindowFeatures,
   openAuthorizationWindow,
-  type AuthorizationWindow
-} from './authorizationWindow';
+  type AuthorizationWindow,
+  type AuthorizationWindowOptions
+} from './authorizationWindow.js';
 
 export const OAUTH_POPUP_RESPONSE_TYPE = 'chatto:oauth-popup-response';
 
@@ -11,6 +13,7 @@ const OAUTH_POPUP_CHANNEL_PREFIX = 'chatto:oauth-popup:';
 const POPUP_POLL_INTERVAL_MS = 250;
 const POPUP_TIMEOUT_MS = 5 * 60 * 1000;
 
+/** A callback envelope. Check the state and issuer before using the code. */
 export type OAuthPopupResponse = {
   type: typeof OAUTH_POPUP_RESPONSE_TYPE;
   state: string;
@@ -53,18 +56,58 @@ export function oauthPopupResponseFromURL(url: URL): OAuthPopupResponse | null {
   };
 }
 
-export { OAuthPopupError } from './popupError';
+/** Typed popup outcomes distinguish a deliberate close from a failed sign-in. */
+export class OAuthPopupError extends Error {
+  constructor(
+    message: string,
+    readonly reason: 'failed' | 'blocked' | 'cancelled' = 'failed'
+  ) {
+    super(message);
+    this.name = 'OAuthPopupError';
+  }
+}
 
+/** Post the result to the waiting client. Success means sent, not acknowledged. */
+export function deliverOAuthPopupResponse(response: OAuthPopupResponse): boolean {
+  if (typeof window === 'undefined') return false;
+  let delivered = false;
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel(oauthPopupChannelName(response.state));
+    channel.postMessage(response);
+    window.setTimeout(() => channel.close(), 100);
+    delivered = true;
+  }
+
+  if (window.opener && !window.opener.closed) {
+    window.opener.postMessage(response, window.location.origin);
+    delivered = true;
+  }
+
+  return delivered;
+}
+
+/** Validate the issuing server before exchanging the code of a state-matched response. */
+export function requireAuthorizationCode(
+  response: OAuthPopupResponse,
+  serverOrigin: string
+): string {
+  if (!isExpectedOAuthIssuer(response.iss, serverOrigin))
+    throw new OAuthPopupError('A different server sent the sign-in response.');
+  if (response.error) throw new OAuthPopupError(response.errorDescription || response.error);
+  if (!response.code) throw new OAuthPopupError('The server did not return an authorization code.');
+  return response.code;
+}
+
+/** One in-memory popup transaction, owned by its opening window. */
 export type OAuthPopup = {
   /**
-   * The callback response of this transaction. Rejects with `OAuthPopupError`
+   * State-matched response. Verify its issuer with requireAuthorizationCode. Rejects with `OAuthPopupError`
    * when the person closes the window (`cancelled`) or the attempt times out.
    */
   response: Promise<OAuthPopupResponse>;
   /** Send the window to the authorization URL. */
   navigate(url: string): Promise<void>;
-  /** Close the window. A pending `response` then rejects as `cancelled`. */
-  close(): void;
   /** Stop waiting and reject `response` as cancelled. */
   cancel(): void;
 };
@@ -76,11 +119,13 @@ export type OAuthPopup = {
  *
  * @throws OAuthPopupError with reason `blocked` when the browser blocks the window.
  */
-export function openOAuthPopup(state: string): OAuthPopup {
+export function openOAuthPopup(state: string, options: AuthorizationWindowOptions): OAuthPopup {
+  if (typeof window === 'undefined') throw new Error('A browser window is required.');
   const frameName = `chatto-oauth-${state.slice(0, 12)}`;
   const authorizationWindow = openAuthorizationWindow(
     frameName,
-    authorizationWindowFeatures(window)
+    authorizationWindowFeatures(window),
+    options
   );
   if (!authorizationWindow)
     throw new OAuthPopupError('The sign-in window could not be opened.', 'blocked');
@@ -93,26 +138,23 @@ export function openOAuthPopup(state: string): OAuthPopup {
   // page does not need a reference capable of navigating the main client.
   if (channel) authorizationWindow.detachOpener();
 
-  return waitForPopupResponse(authorizationWindow, state, channel, frameName);
+  return waitForPopupResponse(authorizationWindow, state, channel);
 }
 
 function waitForPopupResponse(
   authorizationWindow: AuthorizationWindow,
   state: string,
-  channel: BroadcastChannel | null,
-  frameName: string
+  channel: BroadcastChannel | null
 ): OAuthPopup {
   // An installed web app can launch an independent browser tab. Its window
   // handle can report closed even while the launch page is still visible.
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
+  let settled = false;
   let navigationStarted = false;
   let cancel = () => {};
   const response = new Promise<OAuthPopupResponse>((resolve, reject) => {
-    let settled = false;
-
     const cleanup = () => {
       window.removeEventListener('message', handleWindowMessage);
-      unsubscribeClosed?.();
       channel?.close();
       window.clearInterval(closePoll);
       window.clearTimeout(timeout);
@@ -153,12 +195,10 @@ function waitForPopupResponse(
 
     cancel = () => fail('The sign-in attempt was cancelled.', 'cancelled');
 
-    const unsubscribeClosed = window.chattoDesktop?.onAuthorizationWindowClosed?.((closedName) => {
-      if (closedName === frameName) cancel();
-    });
+    void authorizationWindow.nativeClosed?.then(cancel);
 
     let polling = false;
-    const closePoll = unsubscribeClosed
+    const closePoll = authorizationWindow.nativeClosed
       ? undefined
       : window.setInterval(async () => {
           if (polling || settled) return;
@@ -185,11 +225,13 @@ function waitForPopupResponse(
       POPUP_TIMEOUT_MS
     );
   });
+  // A close can precede the caller awaiting discovery or PKCE.
+  response.catch(() => {});
   return {
     response,
     cancel,
-    close: cancel,
     navigate(url) {
+      if (settled) return Promise.resolve();
       navigationStarted = true;
       return authorizationWindow.navigate(url);
     }

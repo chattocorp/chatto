@@ -1,9 +1,13 @@
 import { desktopBrowserAuthorization, DESKTOP_CALLBACK } from '$lib/desktop/browserAuthorization';
-import { OAuthPopupError } from '$lib/oauth/popupError';
+import { authorizationWindowOptions } from '$lib/oauth/authorizationWindow';
 import { goto, invalidateAll } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { getPublicServerInfo, type PublicServerInfo } from '@chatto/client/api/server';
-import { openOAuthPopup, type OAuthPopup, type OAuthPopupResponse } from '$lib/oauth/popup';
+import {
+  openOAuthPopup,
+  type OAuthPopup,
+  requireAuthorizationCode
+} from '@chatto/client/auth/oauthPopup';
 import { serverRegistry } from '$lib/client';
 import { findServerByUrl } from '$lib/serverCatalogue';
 import { getActiveServer } from '$lib/state/activeServer.svelte';
@@ -16,8 +20,7 @@ import { saveReturnUrl } from './returnNavigation';
 import { persistedBearerSession } from '@chatto/client/auth/bearerSession';
 import {
   exchangeAuthorizationCode,
-  isExpectedOAuthIssuer,
-  pkceCodeChallenge,
+  authorizationRequestUrl,
   randomOAuthValue
 } from '@chatto/client/auth/oauth';
 import {
@@ -53,103 +56,31 @@ async function runServerOAuthFlow(
 ): Promise<void> {
   const verifier = randomOAuthValue(64);
   const state = randomOAuthValue(32);
-  if (hasNativeAuthorization()) {
-    const info = await serverInfo;
-    if (!info.authorizeUrl) throw new Error('This server does not support OAuth sign-in.');
-    const challenge = await pkceCodeChallenge(verifier);
-    const params = new URLSearchParams({
-      response_type: 'code',
-      client_id: MOBILE_CLIENT_ID,
-      redirect_uri: MOBILE_CALLBACK,
-      code_challenge: challenge,
-      code_challenge_method: 'S256',
-      ...(providerId ? { provider_id: providerId } : {}),
-      ...(providerId && loginHint ? { login_hint: loginHint } : {}),
-      ...(screenHint ? { screen_hint: screenHint } : {}),
-      state
+  const native = hasNativeAuthorization();
+  const desktop = native ? undefined : desktopBrowserAuthorization(serverUrl, state);
+  const redirectUri = native
+    ? MOBILE_CALLBACK
+    : desktop
+      ? DESKTOP_CALLBACK
+      : `${window.location.origin}/servers/callback?mode=popup`;
+  const clientId = native
+    ? MOBILE_CLIENT_ID
+    : desktop
+      ? DESKTOP_CLIENT_ID
+      : oauthClientIdForLocation(window.location, serverUrl);
+  const requestUrl = (authorizeUrl: string) =>
+    authorizationRequestUrl({
+      origin: serverUrl,
+      authorizeUrl,
+      clientId,
+      redirectUri,
+      state,
+      verifier,
+      providerId,
+      loginHint,
+      screenHint
     });
-    const response = await authorizeNatively(`${serverUrl}${info.authorizeUrl}?${params}`, state);
-    requireResponseFromServer(response, serverUrl);
-    if (response.error || !response.code) {
-      throw new OAuthPopupError(
-        response.errorDescription || response.error || 'Missing authorization code.'
-      );
-    }
-    // The native session returns directly to this live operation. Its verifier
-    // stays in memory; an app termination cancels the attempt instead of replaying it.
-    const serverId = await completeServerOAuthFlow(
-      {
-        verifier,
-        clientId: MOBILE_CLIENT_ID,
-        remoteUrl: serverUrl,
-        serverName: info.name,
-        serverIconUrl: info.iconUrl ?? null
-      },
-      response.code,
-      MOBILE_CALLBACK
-    );
-    await openSignedInServer(serverId);
-    return;
-  }
-  const desktop = desktopBrowserAuthorization(serverUrl, state);
-  const redirectUri = desktop
-    ? DESKTOP_CALLBACK
-    : `${window.location.origin}/servers/callback?mode=popup`;
-  const clientId = desktop
-    ? DESKTOP_CLIENT_ID
-    : oauthClientIdForLocation(window.location, serverUrl);
-
-  // Open synchronously from the user's click before hashing the PKCE verifier;
-  // otherwise browsers may treat the secondary window as an unsolicited popup.
-  let popup: OAuthPopup;
-  try {
-    popup = desktop ?? openOAuthPopup(state);
-  } catch (error) {
-    // The blocked window replaces any later server-data error.
-    serverInfo.catch(() => {});
-    throw error;
-  }
-  // The window can close while server data still loads. Observe that early
-  // rejection here; the later await still receives it.
-  popup.response.catch(() => {});
-  abandonActiveFlows.set(serverUrl, popup.cancel);
-  popup.response.then(
-    () => abandonActiveFlows.delete(serverUrl),
-    () => abandonActiveFlows.delete(serverUrl)
-  );
-
-  try {
-    // A deliberate close must end the attempt even while discovery is pending.
-    // Both promises stay observed, including a late discovery failure.
-    const info = await Promise.race([serverInfo, popup.response.then(() => serverInfo)]);
-    if (!info.authorizeUrl) {
-      throw new Error('This server does not support OAuth sign-in.');
-    }
-    const challenge = await pkceCodeChallenge(verifier);
-    const params = new URLSearchParams({
-      response_type: 'code',
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      code_challenge: challenge,
-      code_challenge_method: 'S256',
-      ...(providerId ? { provider_id: providerId } : {}),
-      ...(providerId && loginHint ? { login_hint: loginHint } : {}),
-      ...(screenHint ? { screen_hint: screenHint } : {}),
-      state
-    });
-
-    await popup.navigate(`${serverUrl}${info.authorizeUrl}?${params}`);
-
-    const response = await popup.response;
-    requireResponseFromServer(response, serverUrl);
-    if (response.error) {
-      throw new OAuthPopupError(response.errorDescription || response.error);
-    }
-    if (!response.code) {
-      throw new OAuthPopupError('The server did not return an authorization code.');
-    }
-
-    // The verifier stays in memory. A page reload cancels the attempt.
+  const complete = async (info: Awaited<typeof serverInfo>, code: string) => {
     const serverId = await completeServerOAuthFlow(
       {
         verifier,
@@ -158,24 +89,45 @@ async function runServerOAuthFlow(
         serverName: info.name,
         serverIconUrl: info.iconUrl ?? null
       },
-      response.code,
+      code,
       redirectUri
     );
     await openSignedInServer(serverId);
-  } catch (err) {
-    popup.close();
-    throw err;
+  };
+  if (native) {
+    const info = await serverInfo;
+    if (!info.authorizeUrl) throw new Error('This server does not support OAuth sign-in.');
+    const response = await authorizeNatively(await requestUrl(info.authorizeUrl), state);
+    return complete(info, requireAuthorizationCode(response, serverUrl));
   }
-}
-
-/**
- * Stop the sign-in when a different server sent the authorization response.
- * The code then never reaches the token endpoint of `serverUrl`. See
- * `isExpectedOAuthIssuer`.
- */
-function requireResponseFromServer(response: OAuthPopupResponse, serverUrl: string): void {
-  if (!isExpectedOAuthIssuer(response.iss, serverUrl)) {
-    throw new OAuthPopupError('A different server sent the sign-in response.');
+  // Open synchronously from the user's click before hashing the PKCE verifier;
+  // otherwise browsers may treat the secondary window as an unsolicited popup.
+  let popup: OAuthPopup;
+  try {
+    popup = desktop ?? openOAuthPopup(state, authorizationWindowOptions());
+  } catch (error) {
+    // The blocked window replaces any later server-data error.
+    serverInfo.catch(() => {});
+    throw error;
+  }
+  abandonActiveFlows.set(serverUrl, popup.cancel);
+  const forget = () => {
+    if (abandonActiveFlows.get(serverUrl) === popup.cancel) abandonActiveFlows.delete(serverUrl);
+  };
+  popup.response.then(forget, forget);
+  try {
+    // A deliberate close must end the attempt even while discovery is pending.
+    // Both promises stay observed, including a late discovery failure.
+    const info = await Promise.race([serverInfo, popup.response.then(() => serverInfo)]);
+    if (!info.authorizeUrl) {
+      throw new Error('This server does not support OAuth sign-in.');
+    }
+    await popup.navigate(await requestUrl(info.authorizeUrl));
+    const code = requireAuthorizationCode(await popup.response, serverUrl);
+    await complete(info, code);
+  } catch (err) {
+    popup.cancel();
+    throw err;
   }
 }
 

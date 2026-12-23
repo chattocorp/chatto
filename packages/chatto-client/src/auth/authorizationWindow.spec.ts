@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authorizationLaunchTarget } from '$lib/test-utils/authorizationWindow';
+
 import {
   AUTHORIZATION_LAUNCH_TTL_MS,
   authorizationLaunchStorageKey,
-  openAuthorizationWindow,
+  openAuthorizationWindow as openWindow,
   readAuthorizationLaunchTarget
-} from './authorizationWindow';
+} from './authorizationWindow.js';
 
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+const options = { launchUrl: '/servers/authorize' };
+function openAuthorizationWindow(target: string, features: string) {
+  return openWindow(target, features, options);
+}
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -56,6 +59,26 @@ describe('authorization window', () => {
     );
   });
 
+  it('rejects a launch page on another origin before opening', () => {
+    const open = stubOpen(fakePopup());
+    expect(() =>
+      openWindow('app', 'popup', { launchUrl: 'https://other.example/launch' })
+    ).toThrow();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('keeps the host and scheme of a desktop launch page', () => {
+    const open = vi.fn(() => fakePopup());
+    vi.stubGlobal('window', { location: { origin: 'chatto://desktop' }, open });
+    openAuthorizationWindow('chatto-oauth', 'popup');
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/^chatto:\/\/desktop\/servers\/authorize#/),
+      'chatto-oauth',
+      'popup'
+    );
+    expect(() => openWindow('app', 'popup', { launchUrl: 'chatto://other/launch' })).toThrow();
+  });
+
   it('returns null when the browser blocks the window', () => {
     stubOpen(null);
     expect(openAuthorizationWindow('chatto-oauth', 'popup')).toBeNull();
@@ -65,15 +88,15 @@ describe('authorization window', () => {
     const popup = fakePopup();
     const open = stubOpen(popup);
     const authorizationWindow = openAuthorizationWindow('chatto-oauth', 'popup')!;
-
+    const launchId = new URL(String(open.mock.lastCall?.at(0))).hash.slice(1);
     await authorizationWindow.navigate('https://remote.example/oauth/authorize?state=abc');
-    expect(authorizationLaunchTarget(open)).toBe(
+    expect(readAuthorizationLaunchTarget(launchId)).toBe(
       'https://remote.example/oauth/authorize?state=abc'
     );
     expect(popup.location.replace).not.toHaveBeenCalled();
 
     await authorizationWindow.close();
-    expect(authorizationLaunchTarget(open)).toBeNull();
+    expect(readAuthorizationLaunchTarget(launchId)).toBeNull();
     expect(popup.close).toHaveBeenCalledOnce();
   });
 
@@ -81,18 +104,14 @@ describe('authorization window', () => {
     const popup = fakePopup();
     let onClosed: (frameName: string) => void = () => {};
     const unsubscribe = vi.fn();
-    vi.stubGlobal('window', {
-      location: { origin: 'https://app.example' },
-      open: vi.fn(() => popup),
-      chattoDesktop: {
-        onAuthorizationWindowClosed: (callback: (frameName: string) => void) => {
-          onClosed = callback;
-          return unsubscribe;
-        }
+    stubOpen(popup);
+    const authorizationWindow = openWindow('chatto-oauth', 'popup', {
+      ...options,
+      onWindowClosed(callback) {
+        onClosed = callback;
+        return unsubscribe;
       }
-    });
-    const authorizationWindow = openAuthorizationWindow('chatto-oauth', 'popup')!;
-
+    })!;
     // A provider page cut the link to the opener; the native window is still open.
     popup.closed = true;
     expect(await authorizationWindow.isClosed()).toBe(false);

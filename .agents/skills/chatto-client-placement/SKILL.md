@@ -37,11 +37,11 @@ Ask these questions in sequence. Stop at the first "yes".
 The frontend calls ConnectRPC services directly only for its own screens:
 
 - Admin tools, first-run setup, and Web Push (`$lib/api`).
-- Browser sign-in and account-linking flows, such as external identities
+- Origin cookie sign-in and account-linking flows, such as external identities
   (`$lib/api/externalIdentities.ts`). The sign-in flow uses page redirects
   and the origin's cookie session. Account linking starts a browser redirect.
-  Only the frontend's sign-in and account settings screens use these flows.
-  Bots do not use them, and a different frontend makes its own flows.
+  Keep OAuth request construction, popup handling and callback delivery in
+  the client. The frontend supplies routes, host adapters and user feedback.
 - The cross-tab session channel (`$lib/auth/sessionChannel.ts`).
 
 Do not add other requests there.

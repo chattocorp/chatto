@@ -345,12 +345,30 @@ validation, a required issuer check, and a bounded token exchange. Keep the
 flow and callback in memory. Never log their code or verifier. The host owns
 the loopback listener, cancellation, consent UI, and client metadata document.
 
-A host with a different callback, such as a web frontend, uses the same module
-directly: `randomOAuthValue` and `pkceCodeChallenge` for the PKCE values,
-`isExpectedOAuthIssuer` for the `iss` parameter of the response, and
-`exchangeAuthorizationCode` for the token exchange. Always check the issuer
-before the exchange. A client that signs in to more than one server otherwise
-lets a malicious server receive the code of a different server.
+### Browser OAuth popups
+
+A web app supplies its public client metadata, a same-origin launch page and
+a registered callback page. The client exposes the following low-level helpers.
+
+1. In the click handler, use `randomOAuthValue` from `@chatto/client/auth/oauth`
+   to create a verifier (64 bytes) and state (32 bytes). Keep both in memory.
+   Call `openOAuthPopup(state, { launchUrl })` from
+   `@chatto/client/auth/oauthPopup` before the first `await`.
+2. Build the URL with `authorizationRequestUrl` from the OAuth module. Pass
+   the server origin, its discovered authorization endpoint, your client ID,
+   redirect URI, verifier and state. Call `await popup.navigate(url)`.
+3. On the launch page, poll `readAuthorizationLaunchTarget(location.hash.slice(1))`
+   from `@chatto/client/auth/authorizationWindow` only while the page is visible.
+   Use `location.replace(target)` when the target is available. Bound the wait
+   and show an error for an expired or invalid record.
+4. On the callback page, parse the URL with `oauthPopupResponseFromURL` and
+   send the result with `deliverOAuthPopupResponse` from the popup module.
+   Allow time for delivery before closing the window.
+5. In the opening window, call `requireAuthorizationCode(await popup.response, origin)`
+   from the popup module. It checks the response issuer before you pass the
+   code to `exchangeAuthorizationCode`. Use the same origin, client ID,
+   redirect URI and verifier as in step 2. Call `popup.cancel()` if preparation
+   fails or the user cancels. Never log the callback or credentials.
 
 Pass returned credentials through `persistedBearerSession`, combine them with
 `emptyServerSession()`, and supply the session to `registry.addServer`.
