@@ -342,20 +342,35 @@
       font-size: var(--message-emoji-font);
     }
 
-    & [data-custom-emoji].emoji-resolved:not(a *) {
+    & [data-custom-emoji].emoji-resolved {
+      position: relative;
       display: inline-block;
-      cursor: text;
-
-      /* Start the selection on the inline text wrapper, even over the image. */
-      & img {
-        pointer-events: none;
-      }
-    }
-
-    & [data-custom-emoji] img {
       width: var(--message-emoji-size);
       height: var(--message-emoji-size);
+      overflow: hidden;
       vertical-align: calc(-0.2 * var(--message-emoji-size));
+      text-align: center;
+      line-height: var(--message-emoji-size);
+
+      /* Place the selection boundary at the centre of the glyph. */
+      & .emoji-shortcode {
+        font-size: 0;
+      }
+
+      & img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      &:not(a *) {
+        cursor: text;
+
+        & img {
+          pointer-events: none;
+        }
+      }
     }
   }
 

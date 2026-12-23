@@ -78,6 +78,7 @@ export function publicEmojiImages(
 /** Update only shortcode elements. Unchanged animated images keep playing. */
 export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publicProfile = false) {
   const cleanups: (() => void)[] = [];
+  const message = !!root.closest('.message-prose');
   for (const target of root.querySelectorAll<HTMLElement>('[data-custom-emoji]')) {
     const name = target.dataset.customEmoji!;
     const literal = `:${name}:`;
@@ -93,7 +94,9 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     image.className = 'inline-block size-[1.25em] align-[-0.25em] object-contain outline-none';
     // Let a pointer drag start a text selection, as it does on a Unicode emoji.
     image.draggable = false;
-    image.alt = literal;
+    // Selection.toString() ignores image alt text. Keep the original text
+    // selectable in messages and avoid a second copy from the image alt.
+    image.alt = message ? '' : literal;
     image.referrerPolicy = 'no-referrer';
     image.onerror = () => {
       if (image.parentNode === target) {
@@ -103,6 +106,12 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     };
     target.classList.add('emoji-resolved');
     target.replaceChildren(image);
+    if (message) {
+      const shortcode = document.createElement('span');
+      shortcode.className = 'emoji-shortcode';
+      shortcode.textContent = literal;
+      target.append(shortcode);
+    }
     if (publicProfile) {
       const dispose = loadPublicServerImage(url)(image);
       if (dispose) cleanups.push(dispose);

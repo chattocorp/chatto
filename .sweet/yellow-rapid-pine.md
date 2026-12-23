@@ -13,3 +13,5 @@ Use the plus button in the emoji picker or open Server Configuration → Custom 
 Custom emoji appear in reactions, notifications and personal status. If someone deletes your status emoji, your text and expiry stay in place. Select another emoji to save a change.
 
 Messages with one to nine emoji and no other text now show larger emoji. Unicode and custom emoji use the same size. Messages with text or ten or more emoji keep the inline size.
+
+Copying selected message text keeps custom emoji as shortcodes such as `:PartyCheck:`.

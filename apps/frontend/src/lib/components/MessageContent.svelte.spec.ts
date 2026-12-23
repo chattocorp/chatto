@@ -1132,7 +1132,8 @@ describe('custom emoji in message prose', () => {
       const strong = view.container.querySelector('strong');
       await view.rerender({ emojiSource: source('/assets/emoji/id/first') });
       await expect.poll(() => image()?.naturalWidth).toBe(1);
-      expect(image()?.alt).toBe(':mYcAt:');
+      expect(image()?.alt).toBe('');
+      expect(strong?.textContent).toBe(':mYcAt:');
       expect(image()?.dataset.request).toBe(window.location.origin + '/assets/emoji/id/first');
       expect(view.container.querySelector('code')?.textContent).toBe(':mycat:');
       expect(view.container.textContent).toContain(':absent: 👋');
@@ -1170,6 +1171,15 @@ describe('custom emoji in message prose', () => {
       await view.rerender({ body: 'Hi :MyCat:', emojiSource: source('/assets/emoji/id/next') });
       await expect.poll(() => custom()?.width).toBe(22);
       expectSelectable(custom()!);
+      const selection = window.getSelection()!;
+      try {
+        selection.selectAllChildren(custom()!.closest('p')!);
+        expect(selection.toString()).toBe('Hi :MyCat:');
+        selection.selectAllChildren(custom()!.parentElement!);
+        expect(selection.toString()).toBe(':MyCat:');
+      } finally {
+        selection.removeAllRanges();
+      }
       await view.rerender({ body: '[:MyCat:](https://example.com)' });
       await expect.poll(() => custom()?.closest('a')).toBeTruthy();
       expect(getComputedStyle(custom()!).cursor).not.toBe('text');
