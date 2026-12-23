@@ -26,12 +26,20 @@ message CustomEmoji {
   optional string creator_id = 3;
   // Original registration time.
   google.protobuf.Timestamp created_at = 4;
-  // A built-in name now takes precedence. Exclude from new selections and name matching. Existing status IDs still display the image.
-  bool conflicts_with_builtin = 5;
+  // Controls new selections and name matching. Existing status IDs still display.
+  CustomEmojiSelectionAvailability selection_availability = 5;
   // Check upload throttling separately.
   optional CustomEmojiReplaceImageAvailability replace_image_availability = 6;
   // Independent of the permission to register new names.
   optional CustomEmojiDeleteAvailability delete_availability = 7;
+}
+
+// Only ALLOWED permits selection. Management rights are independent.
+enum CustomEmojiSelectionAvailability {
+  CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED = 0;
+  CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED = 1;
+  // A built-in name or alias now takes precedence.
+  CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT = 2;
 }
 
 // Image replacement rights for this emoji. Upload limits apply separately.

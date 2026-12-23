@@ -9,11 +9,19 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
 	"github.com/stretchr/testify/require"
 	"testing"
 	"time"
 )
+
+func TestStatusEmojiRefFromStoredSelection(t *testing.T) {
+	require.Nil(t, coreCustomStatusToAPI(&evtv1.CustomUserStatus{}))
+	status := coreCustomStatusToAPI(&evtv1.CustomUserStatus{Emoji: "💬", CustomEmojiId: new("em"), Text: "Away"})
+	require.Equal(t, "em", status.GetEmojiRef().GetCustomEmojiId())
+	require.Empty(t, status.GetEmojiRef().GetUnicode())
+}
 
 func TestEmojiUploadError(t *testing.T) {
 	for delay, seconds := range map[time.Duration]string{0: "1", 1500 * time.Millisecond: "2"} {
@@ -43,6 +51,7 @@ func TestCustomEmojiService(t *testing.T) {
 	require.NoError(t, err)
 	row := res.Msg.Emoji
 	require.Equal(t, id, row.GetCreatorId())
+	require.Equal(t, apiv1.CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED, row.SelectionAvailability)
 	_, err = create("chattowave")
 	require.ErrorIs(t, err, core.ErrEmojiNameTaken)
 	_, err = create("OtherEmoji")
@@ -69,10 +78,13 @@ func TestCustomEmojiService(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, data)
 	require.Equal(t, "image/png", mime)
-	status, err := e.account.SetCustomStatus(ctx, connect.NewRequest(&apiv1.SetCustomStatusRequest{CustomEmojiId: &row.Id, Text: "Hello"}))
+	status, err := e.account.SetCustomStatus(ctx, connect.NewRequest(&apiv1.SetCustomStatusRequest{EmojiRef: &apiv1.EmojiRef{Value: &apiv1.EmojiRef_CustomEmojiId{CustomEmojiId: row.Id}}, Text: "Hello"}))
 	require.NoError(t, err)
-	require.Equal(t, "💬", status.Msg.Status.Emoji)
-	require.Equal(t, row.Id, status.Msg.Status.GetCustomEmojiId())
+	require.Equal(t, row.Id, status.Msg.Status.EmojiRef.GetCustomEmojiId())
+	owner, err := e.core.GetUser(ctx, id)
+	require.NoError(t, err)
+	require.Empty(t, owner.GetCustomStatus().GetEmoji())
+	require.Equal(t, row.Id, owner.GetCustomStatus().GetCustomEmojiId())
 	require.NoError(t, e.core.DenyUserPermission(ctx, core.SystemActorID, id, core.PermEmojiCreate))
 	_, err = create("AnotherEmoji")
 	require.ErrorIs(t, err, core.ErrPermissionDenied)

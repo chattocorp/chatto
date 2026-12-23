@@ -10,7 +10,7 @@
     setCustomStatus as setCustomStatusViaAPI,
     type CustomUserStatusAPIConfig
   } from '@chatto/client/api/userStatus';
-  import type { CustomUserStatus } from '@chatto/client/api/userSummary';
+  import type { CustomUserStatus, StatusEmoji } from '@chatto/client/api/userSummary';
   import {
     customStatusTemplateText,
     defaultTemplateExpiry,
@@ -45,10 +45,10 @@
   // svelte-ignore state_referenced_locally
   let selectedMode = $state<Mode>(initialMode(localStatus));
   // svelte-ignore state_referenced_locally
-  let selection = $state({ id: localStatus?.customEmojiId, emoji: localStatus?.emoji ?? '🌿' });
+  let selection = $state<StatusEmoji>(localStatus ?? { emoji: '🌿' });
   const isCustom = $derived(selectedMode === 'custom');
   const scoped = usePickerSource();
-  const activeId = $derived(isCustom ? selection.id : undefined);
+  const activeId = $derived(isCustom ? selection.customEmojiId : undefined);
   const catalogue = $derived(scoped(config.serverId)?.customEmojis);
   const selectedRow = $derived(activeId && catalogue?.byId.get(activeId));
   const unavailable = $derived(
@@ -88,7 +88,7 @@
   const draftIsEmpty = $derived(!statusText.trim());
   const isModified = $derived(
     activeId !== localStatus?.customEmojiId ||
-      activeEmoji !== (localStatus?.emoji ?? '') ||
+      activeEmoji !== localStatus?.emoji ||
       activeText !== (localStatus?.text ?? '') ||
       statusExpiresAt !== currentExpiresAt
   );
@@ -176,8 +176,7 @@
     const template = CUSTOM_STATUS_TEMPLATES.find((item) => item.id === mode);
     if (!template) return;
     selectedMode = mode;
-    selection.id = undefined;
-    selection.emoji = template.emoji;
+    selection = { emoji: template.emoji };
     statusText = template.label();
     error = '';
 
@@ -198,8 +197,7 @@
 
   function clearDraftStatus() {
     selectedMode = 'custom';
-    selection.id = undefined;
-    selection.emoji = '🌿';
+    selection = { emoji: '🌿' };
     statusText = '';
     expiryPreset = 'today';
     updateExpiryFromPreset();
@@ -213,20 +211,19 @@
 
   function handleEmojiSelect(emoji: string, id?: string) {
     markCustomDraft();
-    selection.id = id;
-    selection.emoji = emoji;
+    selection = id ? { customEmojiId: id } : { emoji };
     emojiPickerAnchor = null;
   }
 
   async function saveCustomStatus(event: Event) {
     event.preventDefault();
-    const emoji = activeEmoji.trim();
+    const emoji = activeEmoji?.trim() ?? '';
     const text = activeText.trim();
     if (!text && localStatus) {
       await clearCustomStatus();
       return;
     }
-    if (!emoji || unavailable) {
+    if ((!emoji && !activeId) || unavailable) {
       error = m('settings.profile.status.emoji_required');
       return;
     }
@@ -240,16 +237,14 @@
 
     try {
       const customStatus = await setCustomStatusViaAPI(config, {
-        ...(activeId ? { customEmojiId: activeId } : {}),
-        emoji,
+        ...(activeId ? { customEmojiId: activeId } : { emoji }),
         text,
         expiresAt: expiryInputToISO(statusExpiresAt)
       });
       onChange?.(customStatus);
       localStatus = customStatus;
       selectedMode = initialMode(customStatus);
-      selection.id = customStatus?.customEmojiId;
-      selection.emoji = customStatus?.emoji ?? selection.emoji;
+      selection = customStatus ?? selection;
       statusText = initialText(customStatus);
       statusExpiresAt = toDatetimeLocalValue(customStatus?.expiresAt);
       expiryPreset = initialExpiryPreset(customStatus);
@@ -270,8 +265,7 @@
       onChange?.(customStatus);
       localStatus = customStatus;
       selectedMode = 'custom';
-      selection.id = undefined;
-      selection.emoji = '🌿';
+      selection = { emoji: '🌿' };
       statusText = '';
       expiryPreset = 'today';
       statusExpiresAt = toLocalDatetime(endOfToday());

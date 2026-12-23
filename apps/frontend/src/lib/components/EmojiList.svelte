@@ -2,6 +2,7 @@
 <script lang="ts">
   import {
     CustomEmojiReplaceImageAvailability,
+    CustomEmojiSelectionAvailability,
     CustomEmojiDeleteAvailability,
     type CustomEmoji
   } from '@chatto/api-types/api/v1/custom_emojis_pb';
@@ -45,7 +46,7 @@
         <div class="grid min-w-0 flex-1 items-center gap-1 sm:grid-cols-2 sm:gap-4">
           <div class="min-w-0">
             <bdi class="block truncate font-medium" title={name}>:{name}:</bdi>
-            {#if row.conflictsWithBuiltin || isReservedEmojiName(name)}<div
+            {#if row.selectionAvailability === CustomEmojiSelectionAvailability.BUILTIN_CONFLICT || isReservedEmojiName(name)}<div
                 class="text-sm text-danger"
               >
                 {m('emoji.taken')}

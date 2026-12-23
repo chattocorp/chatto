@@ -8,6 +8,36 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { ImageUpload } from "./common_pb.js";
 
 /**
+ * Only ALLOWED permits selection. Management rights are independent.
+ *
+ * @generated from enum chatto.api.v1.CustomEmojiSelectionAvailability
+ */
+export enum CustomEmojiSelectionAvailability {
+  /**
+   * @generated from enum value: CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED = 1;
+   */
+  ALLOWED = 1,
+
+  /**
+   * A built-in name or alias now takes precedence.
+   *
+   * @generated from enum value: CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT = 2;
+   */
+  BUILTIN_CONFLICT = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(CustomEmojiSelectionAvailability)
+proto3.util.setEnumType(CustomEmojiSelectionAvailability, "chatto.api.v1.CustomEmojiSelectionAvailability", [
+  { no: 0, name: "CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED" },
+  { no: 1, name: "CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED" },
+  { no: 2, name: "CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT" },
+]);
+
+/**
  * Image replacement rights for this emoji. Upload limits apply separately.
  *
  * @generated from enum chatto.api.v1.CustomEmojiReplaceImageAvailability
@@ -167,11 +197,11 @@ export class CustomEmoji extends Message<CustomEmoji> {
   createdAt?: Timestamp;
 
   /**
-   * A built-in name now takes precedence. Exclude from new selections and name matching. Existing status IDs still display the image.
+   * Controls new selections and name matching. Existing status IDs still display.
    *
-   * @generated from field: bool conflicts_with_builtin = 5;
+   * @generated from field: chatto.api.v1.CustomEmojiSelectionAvailability selection_availability = 5;
    */
-  conflictsWithBuiltin = false;
+  selectionAvailability = CustomEmojiSelectionAvailability.UNSPECIFIED;
 
   /**
    * Check upload throttling separately.
@@ -199,7 +229,7 @@ export class CustomEmoji extends Message<CustomEmoji> {
     { no: 2, name: "display", kind: "message", T: CustomEmojiDisplay },
     { no: 3, name: "creator_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 4, name: "created_at", kind: "message", T: Timestamp },
-    { no: 5, name: "conflicts_with_builtin", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "selection_availability", kind: "enum", T: proto3.getEnumType(CustomEmojiSelectionAvailability) },
     { no: 6, name: "replace_image_availability", kind: "enum", T: proto3.getEnumType(CustomEmojiReplaceImageAvailability), opt: true },
     { no: 7, name: "delete_availability", kind: "enum", T: proto3.getEnumType(CustomEmojiDeleteAvailability), opt: true },
   ]);

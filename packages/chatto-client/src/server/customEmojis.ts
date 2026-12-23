@@ -1,4 +1,7 @@
-import { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
+import {
+  CustomEmoji,
+  CustomEmojiSelectionAvailability
+} from '@chatto/api-types/api/v1/custom_emojis_pb';
 import { Code, isConnectCode } from '../api/connect.js';
 import type { RealtimeResourceAPI } from '../api/realtimeResources.js';
 import { hasCustomEmojiSyntax, isReservedEmojiName } from '../messaging/emojiShortcodes.js';
@@ -192,7 +195,12 @@ export class CustomEmojiStore {
         rows.set(id, row);
       }
       const name = row.display?.name.toLowerCase();
-      if (name && !isReservedEmojiName(name) && !row.conflictsWithBuiltin) names.set(name, row);
+      if (
+        name &&
+        !isReservedEmojiName(name) &&
+        row.selectionAvailability === CustomEmojiSelectionAvailability.ALLOWED
+      )
+        names.set(name, row);
     }
     const changed = new Set<string>();
     for (const [name, row] of previous) if (names.get(name)?.id !== row.id) changed.add(name);

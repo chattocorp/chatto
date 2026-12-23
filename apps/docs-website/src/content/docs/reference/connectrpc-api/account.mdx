@@ -504,16 +504,14 @@ POST /api/connect/chatto.api.v1.MyAccountService/SetCustomStatus
 
 #### Input: SetCustomStatusRequest
 
-Request to replace the current user's complete custom status. Provide text and
-exactly one of emoji and custom_emoji_id. Omitted expires_at removes any previous expiry. Use
-DeleteCustomStatus to clear the status.
+Replace the complete status. Omit expires_at to remove expiry.
+Use DeleteCustomStatus to clear the status.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Unicode marker. Supply exactly one of emoji and custom_emoji_id. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional future time after which clients should stop showing the status. |
-| `custom_emoji_id` | `optional string` | For a custom selection send only an existing, non-conflicting ID and leave emoji empty. |
+| `emoji_ref` | [`EmojiRef`](/reference/connectrpc-api/types/#chatto-api-v1-EmojiRef) | Choose Unicode or an existing custom emoji available for selection. |
 
 
 <a id="chatto-api-v1-SetCustomStatusResponse"></a>

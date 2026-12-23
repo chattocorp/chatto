@@ -5,21 +5,20 @@ import { fakeServer } from '../testing/fakeServer.js';
 import { setCustomStatus } from './userStatus.js';
 import { createCustomEmojiAPI } from './customEmojis.js';
 
-it('sends one status selection and retains the stable ID beside the compatibility glyph', async () => {
+it('round trips a stable custom status ID without a Unicode marker', async () => {
   const config = fakeServer((router) =>
     router.service(MyAccountService, {
       setCustomStatus(request) {
-        expect(request.emoji).toBe('');
-        expect(request.customEmojiId).toBe('em');
-        return { status: { emoji: '💬', customEmojiId: 'em', text: request.text } };
+        expect(request.emojiRef?.value).toEqual({ case: 'customEmojiId', value: 'em' });
+        return { status: { emojiRef: request.emojiRef, text: request.text } };
       }
     })
   );
   const status = await setCustomStatus(
     { ...config, serverId: 'server' },
-    { emoji: ':MyCat:', customEmojiId: 'em', text: 'Hi' }
+    { customEmojiId: 'em', text: 'Hi' }
   );
-  expect(status).toMatchObject({ emoji: '💬', customEmojiId: 'em', text: 'Hi' });
+  expect(status).toEqual({ customEmojiId: 'em', text: 'Hi', expiresAt: null });
 });
 it('sends source bytes and crop and targets replacements and deletes by stable ID', async () => {
   const seen: string[] = [];

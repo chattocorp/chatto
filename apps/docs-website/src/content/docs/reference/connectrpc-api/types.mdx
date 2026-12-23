@@ -124,10 +124,20 @@ Custom status shown on a user profile, separate from presence.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Short emoji marker displayed with the status. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional time after which clients should stop showing the status. |
-| `custom_emoji_id` | `optional string` | When set, emoji is 💬 for older clients. A deleted ID hides only the image. |
+| `emoji_ref` | [`EmojiRef`](#chatto-api-v1-EmojiRef) | Keep the ID after deletion. Hide the missing image and retain the text. |
+
+<a id="chatto-api-v1-EmojiRef"></a>
+
+### EmojiRef
+
+A stable emoji selection. Reactions and Markdown use names instead.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `value.unicode` | `string` | One complete Unicode emoji. |
+| `value.custom_emoji_id` | `string` | Stable server emoji ID. Reusing the name does not change this selection. |
 
 <a id="chatto-api-v1-BotInfo"></a>
 
@@ -1269,7 +1279,7 @@ Server emoji visible to a signed-in caller. Actions are caller-specific hints.
 | `display` | [`CustomEmojiDisplay`](#chatto-api-v1-CustomEmojiDisplay) | Current name and image URLs. |
 | `creator_id` | `optional string` | Absent after deletion of the human or bot account. |
 | `created_at` | `google.protobuf.Timestamp` | Original registration time. |
-| `conflicts_with_builtin` | `bool` | A built-in name now takes precedence. Exclude from new selections and name matching. Existing status IDs still display the image. |
+| `selection_availability` | [`CustomEmojiSelectionAvailability`](#chatto-api-v1-CustomEmojiSelectionAvailability) | Controls new selections and name matching. Existing status IDs still display. |
 | `replace_image_availability` | optional [`CustomEmojiReplaceImageAvailability`](#chatto-api-v1-CustomEmojiReplaceImageAvailability) | Check upload throttling separately. |
 | `delete_availability` | optional [`CustomEmojiDeleteAvailability`](#chatto-api-v1-CustomEmojiDeleteAvailability) | Independent of the permission to register new names. |
 
@@ -2743,6 +2753,18 @@ Image replacement rights for this emoji. Upload limits apply separately.
 | `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_UNSPECIFIED` | `0` | No usable decision. |
 | `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_ALLOWED` | `1` | The caller owns or manages this emoji. |
 | `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_PERMISSION_DENIED` | `2` | The caller lacks management rights. |
+
+<a id="chatto-api-v1-CustomEmojiSelectionAvailability"></a>
+
+### CustomEmojiSelectionAvailability
+
+Only ALLOWED permits selection. Management rights are independent.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED` | `0` | No value description provided. |
+| `CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED` | `1` | No value description provided. |
+| `CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT` | `2` | A built-in name or alias now takes precedence. |
 
 <a id="chatto-api-v1-ThreadOrder"></a>
 

@@ -239,7 +239,7 @@ type CustomUserStatus struct {
 	Emoji     string                 `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
 	Text      string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	// Stable selection. Keep the ID after catalogue deletion and use 💬 in emoji.
+	// A custom selection sets this ID instead of emoji. Retain the ID after deletion.
 	CustomEmojiId *string `protobuf:"bytes,4,opt,name=custom_emoji_id,json=customEmojiId,proto3,oneof" json:"custom_emoji_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

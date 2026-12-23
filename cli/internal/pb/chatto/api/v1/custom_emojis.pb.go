@@ -23,6 +23,57 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Only ALLOWED permits selection. Management rights are independent.
+type CustomEmojiSelectionAvailability int32
+
+const (
+	CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED CustomEmojiSelectionAvailability = 0
+	CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED     CustomEmojiSelectionAvailability = 1
+	// A built-in name or alias now takes precedence.
+	CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT CustomEmojiSelectionAvailability = 2
+)
+
+// Enum value maps for CustomEmojiSelectionAvailability.
+var (
+	CustomEmojiSelectionAvailability_name = map[int32]string{
+		0: "CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED",
+		1: "CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED",
+		2: "CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT",
+	}
+	CustomEmojiSelectionAvailability_value = map[string]int32{
+		"CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED":      0,
+		"CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED":          1,
+		"CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT": 2,
+	}
+)
+
+func (x CustomEmojiSelectionAvailability) Enum() *CustomEmojiSelectionAvailability {
+	p := new(CustomEmojiSelectionAvailability)
+	*p = x
+	return p
+}
+
+func (x CustomEmojiSelectionAvailability) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CustomEmojiSelectionAvailability) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_api_v1_custom_emojis_proto_enumTypes[0].Descriptor()
+}
+
+func (CustomEmojiSelectionAvailability) Type() protoreflect.EnumType {
+	return &file_chatto_api_v1_custom_emojis_proto_enumTypes[0]
+}
+
+func (x CustomEmojiSelectionAvailability) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CustomEmojiSelectionAvailability.Descriptor instead.
+func (CustomEmojiSelectionAvailability) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_api_v1_custom_emojis_proto_rawDescGZIP(), []int{0}
+}
+
 // Image replacement rights for this emoji. Upload limits apply separately.
 type CustomEmojiReplaceImageAvailability int32
 
@@ -60,11 +111,11 @@ func (x CustomEmojiReplaceImageAvailability) String() string {
 }
 
 func (CustomEmojiReplaceImageAvailability) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_api_v1_custom_emojis_proto_enumTypes[0].Descriptor()
+	return file_chatto_api_v1_custom_emojis_proto_enumTypes[1].Descriptor()
 }
 
 func (CustomEmojiReplaceImageAvailability) Type() protoreflect.EnumType {
-	return &file_chatto_api_v1_custom_emojis_proto_enumTypes[0]
+	return &file_chatto_api_v1_custom_emojis_proto_enumTypes[1]
 }
 
 func (x CustomEmojiReplaceImageAvailability) Number() protoreflect.EnumNumber {
@@ -73,7 +124,7 @@ func (x CustomEmojiReplaceImageAvailability) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CustomEmojiReplaceImageAvailability.Descriptor instead.
 func (CustomEmojiReplaceImageAvailability) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_api_v1_custom_emojis_proto_rawDescGZIP(), []int{0}
+	return file_chatto_api_v1_custom_emojis_proto_rawDescGZIP(), []int{1}
 }
 
 // Deletion rights for this emoji. No upload limit applies.
@@ -113,11 +164,11 @@ func (x CustomEmojiDeleteAvailability) String() string {
 }
 
 func (CustomEmojiDeleteAvailability) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_api_v1_custom_emojis_proto_enumTypes[1].Descriptor()
+	return file_chatto_api_v1_custom_emojis_proto_enumTypes[2].Descriptor()
 }
 
 func (CustomEmojiDeleteAvailability) Type() protoreflect.EnumType {
-	return &file_chatto_api_v1_custom_emojis_proto_enumTypes[1]
+	return &file_chatto_api_v1_custom_emojis_proto_enumTypes[2]
 }
 
 func (x CustomEmojiDeleteAvailability) Number() protoreflect.EnumNumber {
@@ -126,7 +177,7 @@ func (x CustomEmojiDeleteAvailability) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CustomEmojiDeleteAvailability.Descriptor instead.
 func (CustomEmojiDeleteAvailability) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_api_v1_custom_emojis_proto_rawDescGZIP(), []int{1}
+	return file_chatto_api_v1_custom_emojis_proto_rawDescGZIP(), []int{2}
 }
 
 // Any field here can be returned before sign-in. URLs change on replacement. Never use a URL as the emoji ID.
@@ -204,8 +255,8 @@ type CustomEmoji struct {
 	CreatorId *string `protobuf:"bytes,3,opt,name=creator_id,json=creatorId,proto3,oneof" json:"creator_id,omitempty"`
 	// Original registration time.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// A built-in name now takes precedence. Exclude from new selections and name matching. Existing status IDs still display the image.
-	ConflictsWithBuiltin bool `protobuf:"varint,5,opt,name=conflicts_with_builtin,json=conflictsWithBuiltin,proto3" json:"conflicts_with_builtin,omitempty"`
+	// Controls new selections and name matching. Existing status IDs still display.
+	SelectionAvailability CustomEmojiSelectionAvailability `protobuf:"varint,5,opt,name=selection_availability,json=selectionAvailability,proto3,enum=chatto.api.v1.CustomEmojiSelectionAvailability" json:"selection_availability,omitempty"`
 	// Check upload throttling separately.
 	ReplaceImageAvailability *CustomEmojiReplaceImageAvailability `protobuf:"varint,6,opt,name=replace_image_availability,json=replaceImageAvailability,proto3,enum=chatto.api.v1.CustomEmojiReplaceImageAvailability,oneof" json:"replace_image_availability,omitempty"`
 	// Independent of the permission to register new names.
@@ -272,11 +323,11 @@ func (x *CustomEmoji) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CustomEmoji) GetConflictsWithBuiltin() bool {
+func (x *CustomEmoji) GetSelectionAvailability() CustomEmojiSelectionAvailability {
 	if x != nil {
-		return x.ConflictsWithBuiltin
+		return x.SelectionAvailability
 	}
-	return false
+	return CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED
 }
 
 func (x *CustomEmoji) GetReplaceImageAvailability() CustomEmojiReplaceImageAvailability {
@@ -993,15 +1044,15 @@ const file_chatto_api_v1_custom_emojis_proto_rawDesc = "" +
 	"\timage_url\x18\x02 \x01(\tR\bimageUrl\x12 \n" +
 	"\tstill_url\x18\x03 \x01(\tH\x00R\bstillUrl\x88\x01\x01B\f\n" +
 	"\n" +
-	"_still_url\"\x90\x04\n" +
+	"_still_url\"\xc2\x04\n" +
 	"\vCustomEmoji\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
 	"\adisplay\x18\x02 \x01(\v2!.chatto.api.v1.CustomEmojiDisplayR\adisplay\x12\"\n" +
 	"\n" +
 	"creator_id\x18\x03 \x01(\tH\x00R\tcreatorId\x88\x01\x01\x129\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x124\n" +
-	"\x16conflicts_with_builtin\x18\x05 \x01(\bR\x14conflictsWithBuiltin\x12u\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12f\n" +
+	"\x16selection_availability\x18\x05 \x01(\x0e2/.chatto.api.v1.CustomEmojiSelectionAvailabilityR\x15selectionAvailability\x12u\n" +
 	"\x1areplace_image_availability\x18\x06 \x01(\x0e22.chatto.api.v1.CustomEmojiReplaceImageAvailabilityH\x01R\x18replaceImageAvailability\x88\x01\x01\x12b\n" +
 	"\x13delete_availability\x18\a \x01(\x0e2,.chatto.api.v1.CustomEmojiDeleteAvailabilityH\x02R\x12deleteAvailability\x88\x01\x01B\r\n" +
 	"\v_creator_idB\x1d\n" +
@@ -1040,7 +1091,11 @@ const file_chatto_api_v1_custom_emojis_proto_rawDesc = "" +
 	"\x05emoji\x18\x01 \x01(\v2\x1a.chatto.api.v1.CustomEmojiR\x05emoji\"K\n" +
 	"\x18DeleteCustomEmojiRequest\x12/\n" +
 	"\x0fcustom_emoji_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\rcustomEmojiId\"\x1b\n" +
-	"\x19DeleteCustomEmojiResponse*\xd2\x01\n" +
+	"\x19DeleteCustomEmojiResponse*\xc2\x01\n" +
+	" CustomEmojiSelectionAvailability\x123\n" +
+	"/CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED\x10\x00\x12/\n" +
+	"+CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED\x10\x01\x128\n" +
+	"4CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT\x10\x02*\xd2\x01\n" +
 	"#CustomEmojiReplaceImageAvailability\x127\n" +
 	"3CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_UNSPECIFIED\x10\x00\x123\n" +
 	"/CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_ALLOWED\x10\x01\x12=\n" +
@@ -1070,61 +1125,63 @@ func file_chatto_api_v1_custom_emojis_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_custom_emojis_proto_rawDescData
 }
 
-var file_chatto_api_v1_custom_emojis_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_chatto_api_v1_custom_emojis_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_chatto_api_v1_custom_emojis_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_api_v1_custom_emojis_proto_goTypes = []any{
-	(CustomEmojiReplaceImageAvailability)(0), // 0: chatto.api.v1.CustomEmojiReplaceImageAvailability
-	(CustomEmojiDeleteAvailability)(0),       // 1: chatto.api.v1.CustomEmojiDeleteAvailability
-	(*CustomEmojiDisplay)(nil),               // 2: chatto.api.v1.CustomEmojiDisplay
-	(*CustomEmoji)(nil),                      // 3: chatto.api.v1.CustomEmoji
-	(*CustomEmojiCrop)(nil),                  // 4: chatto.api.v1.CustomEmojiCrop
-	(*CustomEmojiUpload)(nil),                // 5: chatto.api.v1.CustomEmojiUpload
-	(*ListCustomEmojisRequest)(nil),          // 6: chatto.api.v1.ListCustomEmojisRequest
-	(*ListCustomEmojisResponse)(nil),         // 7: chatto.api.v1.ListCustomEmojisResponse
-	(*GetCustomEmojiRequest)(nil),            // 8: chatto.api.v1.GetCustomEmojiRequest
-	(*GetCustomEmojiResponse)(nil),           // 9: chatto.api.v1.GetCustomEmojiResponse
-	(*BatchGetCustomEmojisRequest)(nil),      // 10: chatto.api.v1.BatchGetCustomEmojisRequest
-	(*BatchGetCustomEmojisResponse)(nil),     // 11: chatto.api.v1.BatchGetCustomEmojisResponse
-	(*CreateCustomEmojiRequest)(nil),         // 12: chatto.api.v1.CreateCustomEmojiRequest
-	(*CreateCustomEmojiResponse)(nil),        // 13: chatto.api.v1.CreateCustomEmojiResponse
-	(*ReplaceCustomEmojiImageRequest)(nil),   // 14: chatto.api.v1.ReplaceCustomEmojiImageRequest
-	(*ReplaceCustomEmojiImageResponse)(nil),  // 15: chatto.api.v1.ReplaceCustomEmojiImageResponse
-	(*DeleteCustomEmojiRequest)(nil),         // 16: chatto.api.v1.DeleteCustomEmojiRequest
-	(*DeleteCustomEmojiResponse)(nil),        // 17: chatto.api.v1.DeleteCustomEmojiResponse
-	(*timestamppb.Timestamp)(nil),            // 18: google.protobuf.Timestamp
-	(*ImageUpload)(nil),                      // 19: chatto.api.v1.ImageUpload
+	(CustomEmojiSelectionAvailability)(0),    // 0: chatto.api.v1.CustomEmojiSelectionAvailability
+	(CustomEmojiReplaceImageAvailability)(0), // 1: chatto.api.v1.CustomEmojiReplaceImageAvailability
+	(CustomEmojiDeleteAvailability)(0),       // 2: chatto.api.v1.CustomEmojiDeleteAvailability
+	(*CustomEmojiDisplay)(nil),               // 3: chatto.api.v1.CustomEmojiDisplay
+	(*CustomEmoji)(nil),                      // 4: chatto.api.v1.CustomEmoji
+	(*CustomEmojiCrop)(nil),                  // 5: chatto.api.v1.CustomEmojiCrop
+	(*CustomEmojiUpload)(nil),                // 6: chatto.api.v1.CustomEmojiUpload
+	(*ListCustomEmojisRequest)(nil),          // 7: chatto.api.v1.ListCustomEmojisRequest
+	(*ListCustomEmojisResponse)(nil),         // 8: chatto.api.v1.ListCustomEmojisResponse
+	(*GetCustomEmojiRequest)(nil),            // 9: chatto.api.v1.GetCustomEmojiRequest
+	(*GetCustomEmojiResponse)(nil),           // 10: chatto.api.v1.GetCustomEmojiResponse
+	(*BatchGetCustomEmojisRequest)(nil),      // 11: chatto.api.v1.BatchGetCustomEmojisRequest
+	(*BatchGetCustomEmojisResponse)(nil),     // 12: chatto.api.v1.BatchGetCustomEmojisResponse
+	(*CreateCustomEmojiRequest)(nil),         // 13: chatto.api.v1.CreateCustomEmojiRequest
+	(*CreateCustomEmojiResponse)(nil),        // 14: chatto.api.v1.CreateCustomEmojiResponse
+	(*ReplaceCustomEmojiImageRequest)(nil),   // 15: chatto.api.v1.ReplaceCustomEmojiImageRequest
+	(*ReplaceCustomEmojiImageResponse)(nil),  // 16: chatto.api.v1.ReplaceCustomEmojiImageResponse
+	(*DeleteCustomEmojiRequest)(nil),         // 17: chatto.api.v1.DeleteCustomEmojiRequest
+	(*DeleteCustomEmojiResponse)(nil),        // 18: chatto.api.v1.DeleteCustomEmojiResponse
+	(*timestamppb.Timestamp)(nil),            // 19: google.protobuf.Timestamp
+	(*ImageUpload)(nil),                      // 20: chatto.api.v1.ImageUpload
 }
 var file_chatto_api_v1_custom_emojis_proto_depIdxs = []int32{
-	2,  // 0: chatto.api.v1.CustomEmoji.display:type_name -> chatto.api.v1.CustomEmojiDisplay
-	18, // 1: chatto.api.v1.CustomEmoji.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: chatto.api.v1.CustomEmoji.replace_image_availability:type_name -> chatto.api.v1.CustomEmojiReplaceImageAvailability
-	1,  // 3: chatto.api.v1.CustomEmoji.delete_availability:type_name -> chatto.api.v1.CustomEmojiDeleteAvailability
-	19, // 4: chatto.api.v1.CustomEmojiUpload.source:type_name -> chatto.api.v1.ImageUpload
-	4,  // 5: chatto.api.v1.CustomEmojiUpload.crop:type_name -> chatto.api.v1.CustomEmojiCrop
-	3,  // 6: chatto.api.v1.ListCustomEmojisResponse.emojis:type_name -> chatto.api.v1.CustomEmoji
-	3,  // 7: chatto.api.v1.GetCustomEmojiResponse.emoji:type_name -> chatto.api.v1.CustomEmoji
-	3,  // 8: chatto.api.v1.BatchGetCustomEmojisResponse.emojis:type_name -> chatto.api.v1.CustomEmoji
-	5,  // 9: chatto.api.v1.CreateCustomEmojiRequest.image:type_name -> chatto.api.v1.CustomEmojiUpload
-	3,  // 10: chatto.api.v1.CreateCustomEmojiResponse.emoji:type_name -> chatto.api.v1.CustomEmoji
-	5,  // 11: chatto.api.v1.ReplaceCustomEmojiImageRequest.image:type_name -> chatto.api.v1.CustomEmojiUpload
-	3,  // 12: chatto.api.v1.ReplaceCustomEmojiImageResponse.emoji:type_name -> chatto.api.v1.CustomEmoji
-	6,  // 13: chatto.api.v1.CustomEmojiService.ListCustomEmojis:input_type -> chatto.api.v1.ListCustomEmojisRequest
-	8,  // 14: chatto.api.v1.CustomEmojiService.GetCustomEmoji:input_type -> chatto.api.v1.GetCustomEmojiRequest
-	10, // 15: chatto.api.v1.CustomEmojiService.BatchGetCustomEmojis:input_type -> chatto.api.v1.BatchGetCustomEmojisRequest
-	12, // 16: chatto.api.v1.CustomEmojiService.CreateCustomEmoji:input_type -> chatto.api.v1.CreateCustomEmojiRequest
-	14, // 17: chatto.api.v1.CustomEmojiService.ReplaceCustomEmojiImage:input_type -> chatto.api.v1.ReplaceCustomEmojiImageRequest
-	16, // 18: chatto.api.v1.CustomEmojiService.DeleteCustomEmoji:input_type -> chatto.api.v1.DeleteCustomEmojiRequest
-	7,  // 19: chatto.api.v1.CustomEmojiService.ListCustomEmojis:output_type -> chatto.api.v1.ListCustomEmojisResponse
-	9,  // 20: chatto.api.v1.CustomEmojiService.GetCustomEmoji:output_type -> chatto.api.v1.GetCustomEmojiResponse
-	11, // 21: chatto.api.v1.CustomEmojiService.BatchGetCustomEmojis:output_type -> chatto.api.v1.BatchGetCustomEmojisResponse
-	13, // 22: chatto.api.v1.CustomEmojiService.CreateCustomEmoji:output_type -> chatto.api.v1.CreateCustomEmojiResponse
-	15, // 23: chatto.api.v1.CustomEmojiService.ReplaceCustomEmojiImage:output_type -> chatto.api.v1.ReplaceCustomEmojiImageResponse
-	17, // 24: chatto.api.v1.CustomEmojiService.DeleteCustomEmoji:output_type -> chatto.api.v1.DeleteCustomEmojiResponse
-	19, // [19:25] is the sub-list for method output_type
-	13, // [13:19] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	3,  // 0: chatto.api.v1.CustomEmoji.display:type_name -> chatto.api.v1.CustomEmojiDisplay
+	19, // 1: chatto.api.v1.CustomEmoji.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: chatto.api.v1.CustomEmoji.selection_availability:type_name -> chatto.api.v1.CustomEmojiSelectionAvailability
+	1,  // 3: chatto.api.v1.CustomEmoji.replace_image_availability:type_name -> chatto.api.v1.CustomEmojiReplaceImageAvailability
+	2,  // 4: chatto.api.v1.CustomEmoji.delete_availability:type_name -> chatto.api.v1.CustomEmojiDeleteAvailability
+	20, // 5: chatto.api.v1.CustomEmojiUpload.source:type_name -> chatto.api.v1.ImageUpload
+	5,  // 6: chatto.api.v1.CustomEmojiUpload.crop:type_name -> chatto.api.v1.CustomEmojiCrop
+	4,  // 7: chatto.api.v1.ListCustomEmojisResponse.emojis:type_name -> chatto.api.v1.CustomEmoji
+	4,  // 8: chatto.api.v1.GetCustomEmojiResponse.emoji:type_name -> chatto.api.v1.CustomEmoji
+	4,  // 9: chatto.api.v1.BatchGetCustomEmojisResponse.emojis:type_name -> chatto.api.v1.CustomEmoji
+	6,  // 10: chatto.api.v1.CreateCustomEmojiRequest.image:type_name -> chatto.api.v1.CustomEmojiUpload
+	4,  // 11: chatto.api.v1.CreateCustomEmojiResponse.emoji:type_name -> chatto.api.v1.CustomEmoji
+	6,  // 12: chatto.api.v1.ReplaceCustomEmojiImageRequest.image:type_name -> chatto.api.v1.CustomEmojiUpload
+	4,  // 13: chatto.api.v1.ReplaceCustomEmojiImageResponse.emoji:type_name -> chatto.api.v1.CustomEmoji
+	7,  // 14: chatto.api.v1.CustomEmojiService.ListCustomEmojis:input_type -> chatto.api.v1.ListCustomEmojisRequest
+	9,  // 15: chatto.api.v1.CustomEmojiService.GetCustomEmoji:input_type -> chatto.api.v1.GetCustomEmojiRequest
+	11, // 16: chatto.api.v1.CustomEmojiService.BatchGetCustomEmojis:input_type -> chatto.api.v1.BatchGetCustomEmojisRequest
+	13, // 17: chatto.api.v1.CustomEmojiService.CreateCustomEmoji:input_type -> chatto.api.v1.CreateCustomEmojiRequest
+	15, // 18: chatto.api.v1.CustomEmojiService.ReplaceCustomEmojiImage:input_type -> chatto.api.v1.ReplaceCustomEmojiImageRequest
+	17, // 19: chatto.api.v1.CustomEmojiService.DeleteCustomEmoji:input_type -> chatto.api.v1.DeleteCustomEmojiRequest
+	8,  // 20: chatto.api.v1.CustomEmojiService.ListCustomEmojis:output_type -> chatto.api.v1.ListCustomEmojisResponse
+	10, // 21: chatto.api.v1.CustomEmojiService.GetCustomEmoji:output_type -> chatto.api.v1.GetCustomEmojiResponse
+	12, // 22: chatto.api.v1.CustomEmojiService.BatchGetCustomEmojis:output_type -> chatto.api.v1.BatchGetCustomEmojisResponse
+	14, // 23: chatto.api.v1.CustomEmojiService.CreateCustomEmoji:output_type -> chatto.api.v1.CreateCustomEmojiResponse
+	16, // 24: chatto.api.v1.CustomEmojiService.ReplaceCustomEmojiImage:output_type -> chatto.api.v1.ReplaceCustomEmojiImageResponse
+	18, // 25: chatto.api.v1.CustomEmojiService.DeleteCustomEmoji:output_type -> chatto.api.v1.DeleteCustomEmojiResponse
+	20, // [20:26] is the sub-list for method output_type
+	14, // [14:20] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_custom_emojis_proto_init() }
@@ -1140,7 +1197,7 @@ func file_chatto_api_v1_custom_emojis_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_custom_emojis_proto_rawDesc), len(file_chatto_api_v1_custom_emojis_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,

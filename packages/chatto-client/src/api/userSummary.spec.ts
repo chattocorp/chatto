@@ -48,13 +48,13 @@ describe('mapUserPresenceView', () => {
     const view = mapUserPresenceView({
       ...apiUser(),
       customStatus: {
-        emoji: 'coffee',
+        emojiRef: { value: { case: 'unicode', value: '☕' } },
         text: 'brewing',
         expiresAt: protoTimestamp(expiresAt)
       }
     } as APIUser);
     expect(view.customStatus).toEqual({
-      emoji: 'coffee',
+      emoji: '☕',
       text: 'brewing',
       expiresAt: '2026-04-29T12:00:00.000Z'
     });

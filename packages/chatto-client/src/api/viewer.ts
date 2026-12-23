@@ -13,7 +13,7 @@ import {
   type ViewerCapabilities as APIViewerCapabilities
 } from '@chatto/api-types/api/v1/viewer_pb';
 import { presenceStatusOrOffline } from './enumDefaults.js';
-import type { CustomUserStatus } from './userSummary.js';
+import { mapCustomStatus, type CustomUserStatus } from './userSummary.js';
 import { timeFormatOrAuto } from './timeFormat.js';
 import {
   usernameChangeAvailabilityFromAPI,
@@ -192,14 +192,7 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
       avatarUrl: user.avatarUrl ?? null,
       bio: user.bio ?? null,
       publicTimezone: user.timezone ?? null,
-      customStatus: user.customStatus
-        ? {
-            customEmojiId: user.customStatus.customEmojiId,
-            emoji: user.customStatus.emoji,
-            text: user.customStatus.text,
-            expiresAt: user.customStatus.expiresAt?.toDate().toISOString() ?? null
-          }
-        : null,
+      customStatus: mapCustomStatus(user.customStatus),
       presenceStatus: presenceStatusOrOffline(user.presenceStatus),
       supportsMessageReports: response.user.supportsMessageReports,
       deletionGraceDays: response.user.deletionGraceDays,

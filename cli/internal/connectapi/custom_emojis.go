@@ -63,7 +63,10 @@ func (a *API) profileEmojis(ctx context.Context, profile *apiv1.ServerPublicProf
 }
 
 func (s *customEmojiService) resource(ctx context.Context, row *projectionv1.CustomEmojiSnapshot, viewer string, manager bool) *apiv1.CustomEmoji {
-	out := &apiv1.CustomEmoji{Id: row.Id, Display: s.api.emojiDisplay(ctx, row), CreatedAt: row.CreatedAt, ConflictsWithBuiltin: core.ReservedEmojiName(row.Name)}
+	out := &apiv1.CustomEmoji{Id: row.Id, Display: s.api.emojiDisplay(ctx, row), CreatedAt: row.CreatedAt, SelectionAvailability: apiv1.CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED}
+	if core.ReservedEmojiName(row.Name) {
+		out.SelectionAvailability = apiv1.CustomEmojiSelectionAvailability_CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT
+	}
 	if row.CreatorId != "" {
 		out.CreatorId = new(row.CreatorId)
 	}

@@ -2,6 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import {
     CustomEmoji,
+    CustomEmojiSelectionAvailability,
     CustomEmojiDeleteAvailability,
     CustomEmojiReplaceImageAvailability
   } from '@chatto/api-types/api/v1/custom_emojis_pb';
@@ -25,7 +26,7 @@
       id: 'c',
       creatorId: 'c',
       display: { name: 'Heart' },
-      conflictsWithBuiltin: true,
+      selectionAvailability: CustomEmojiSelectionAvailability.BUILTIN_CONFLICT,
       deleteAvailability: CustomEmojiDeleteAvailability.ALLOWED
     })
   ];

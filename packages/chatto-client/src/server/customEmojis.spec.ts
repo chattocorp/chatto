@@ -3,6 +3,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { CustomEmojiService } from '@chatto/api-types/api/v1/custom_emojis_connect';
 import {
   CustomEmoji,
+  CustomEmojiSelectionAvailability,
   ListCustomEmojisResponse,
   BatchGetCustomEmojisResponse
 } from '@chatto/api-types/api/v1/custom_emojis_pb';
@@ -11,7 +12,12 @@ import { createRealtimeResourceAPI } from '../api/realtimeResources.js';
 import { CustomEmojiStore } from './customEmojis.js';
 
 function row(id: string, name = id) {
-  return new CustomEmoji({ id, display: { name, imageUrl: '/a' }, creatorId: 'user' });
+  return new CustomEmoji({
+    selectionAvailability: CustomEmojiSelectionAvailability.ALLOWED,
+    id,
+    display: { name, imageUrl: '/a' },
+    creatorId: 'user'
+  });
 }
 function setup() {
   const deleted = new Set<string>();
@@ -159,8 +165,12 @@ describe('CustomEmojiStore', () => {
     store.catchUp('first');
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     const conflict = row('x', 'FutureCat');
-    conflict.conflictsWithBuiltin = true;
-    readEmojiPage.mockResolvedValueOnce(new ListCustomEmojisResponse({ emojis: [conflict] }));
+    conflict.selectionAvailability = CustomEmojiSelectionAvailability.BUILTIN_CONFLICT;
+    const unknown = row('y', 'UnknownCat');
+    unknown.selectionAvailability = CustomEmojiSelectionAvailability.UNSPECIFIED;
+    readEmojiPage.mockResolvedValueOnce(
+      new ListCustomEmojisResponse({ emojis: [conflict, unknown] })
+    );
     store.permissionsChanged('rights');
     expect(store.resolve('mycat')?.creatorId).toBe('user');
     deleted.add('user');
@@ -171,6 +181,8 @@ describe('CustomEmojiStore', () => {
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     expect(store.byId.get('x')?.creatorId).toBeUndefined();
     expect(store.resolve('FutureCat')).toBeUndefined();
+    expect(store.resolve('UnknownCat')).toBeUndefined();
+    expect(store.byId.has('y')).toBe(true);
   });
   it('recovers after a failed batch and retries unsupported servers only after upgrade', async () => {
     const { store, readEmojiPage, readEmojis } = setup();

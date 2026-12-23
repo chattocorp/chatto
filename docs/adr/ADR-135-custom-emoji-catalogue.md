@@ -42,7 +42,7 @@ Keep both source strings unchanged. Use the existing client resolver with this s
 
 - In the stored EVT union, use tags 960–962 for `CustomEmojiCreatedEvent`, `CustomEmojiImageReplacedEvent` and `CustomEmojiDeletedEvent`. Use the creation actor as owner. Each fact carries the stable ID and immutable name for audit. Creation and replacement embed a processed `AssetRecord` and, for animation, a still. Omit the original filename.
 - Add `repeated chatto.api.v1.CustomEmojiDisplay custom_emojis = 4` to `chatto.discovery.v1.GetServerResponse`. Return one entry per used emoji across both texts, with registered name, image URL and optional still URL. Keep IDs, storage pointers, creator data, timestamps and management fields out of this type. Discovery provides no catalogue listing or arbitrary name lookup.
-- Authenticated `CustomEmojiService` offers List, Get, BatchGet, Create, ReplaceImage and Delete operations. The canonical resource adds ID, optional creator ID, creation time, built-in conflict and viewer-specific replacement and deletion availability. Commands recheck authority. Reuse `ImageUpload` with an optional square in oriented source pixels. Use stable IDs for mutations of existing entries.
+- Authenticated `CustomEmojiService` offers List, Get, BatchGet, Create, ReplaceImage and Delete operations. The canonical resource adds ID, optional creator ID, creation time, selection availability and viewer-specific replacement and deletion availability. Commands recheck authority. Reuse `ImageUpload` with an optional square in oriented source pixels. Use stable IDs for mutations of existing entries.
 - Realtime protocol 4 uses three independent public payloads (tags 77–79), each with only the affected ID. Older clients can skip these variants and retain their cursor. Do not send storage records, viewer-specific resources or the full catalogue in realtime frames.
 
 ### Client projection
@@ -53,9 +53,11 @@ Hydrate additions and replacements with BatchGet (up to 100 IDs) at the event's 
 
 Key custom status selections, recent emoji and recent quick reactions by server and stable ID. A replacement refreshes those images. A deletion invalidates the selections without clearing status text. Reusing the name cannot restore them.
 
-Add optional `custom_emoji_id` at tag 4 in `SetCustomStatusRequest` and both public and stored `CustomUserStatus`. Require text and exactly one of a Unicode emoji or a selectable ID. Send an empty legacy emoji with an ID so an older server rejects the write instead of saving a placeholder. Store and return 💬 in the legacy field for a custom selection. An older client can turn that marker into a literal emoji when it saves edits.
+Use a required `EmojiRef emoji_ref = 4` in both public status messages. Its required `value` oneof selects a Unicode emoji or a custom emoji ID. Reserve the former field number 1 and name `emoji`. This is an intentional pre-1.0 API break under ADR-045. Update clients and servers together for status reads and writes. Other features keep the existing connection floor.
 
-Keep returning the ID after catalogue deletion. Once the catalogue is loaded, hide the missing image and retain text and expiry. A built-in name conflict blocks new selections but leaves existing ID-based statuses unambiguous.
+Keep the persisted Unicode field at tag 1. Custom status events store only the stable ID at tag 4 for a custom selection. Map the ID first when reading a development event that contains both fields. No placeholder or migration is required.
+
+Only `ALLOWED` in `CustomEmoji.selection_availability` permits new selections and name matching. Keep returning the ID after catalogue deletion. Once the catalogue is loaded, hide the missing image and retain text and expiry. A built-in name conflict blocks new selections but leaves existing ID-based statuses unambiguous.
 
 Keep `ListFeatures` advisory. Gate the bundled client by the server release that introduces support and handle `UNIMPLEMENTED` with literal shortcodes and unavailable controls. Preserve the existing connection floor.
 

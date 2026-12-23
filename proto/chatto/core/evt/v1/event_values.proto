@@ -39,7 +39,7 @@ message CustomUserStatus {
   string emoji = 1;
   string text = 2;
   google.protobuf.Timestamp expires_at = 3;
-  // Stable selection. Keep the ID after catalogue deletion and use 💬 in emoji.
+  // A custom selection sets this ID instead of emoji. Retain the ID after deletion.
   optional string custom_emoji_id = 4;
 }
 

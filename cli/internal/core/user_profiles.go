@@ -647,21 +647,21 @@ func (c *ChattoCore) SetUserStatusSelection(ctx context.Context, userID, emoji, 
 		if row == nil || ReservedEmojiName(row.Name) {
 			return nil, ErrCustomStatusEmojiInvalid
 		}
-		emoji = "💬"
+	} else {
+		emoji = strings.TrimSpace(emoji)
+		if emoji == "" {
+			return nil, ErrCustomStatusEmojiRequired
+		}
+		if utf8.RuneCountInString(emoji) > MaxCustomStatusEmojiLength {
+			return nil, ErrCustomStatusEmojiTooLong
+		}
+		if !IsValidUnicodeEmoji(emoji) {
+			return nil, ErrCustomStatusEmojiInvalid
+		}
 	}
-	emoji = strings.TrimSpace(emoji)
 	text = strings.TrimSpace(text)
-	if emoji == "" {
-		return nil, ErrCustomStatusEmojiRequired
-	}
 	if text == "" {
 		return nil, ErrCustomStatusTextRequired
-	}
-	if utf8.RuneCountInString(emoji) > MaxCustomStatusEmojiLength {
-		return nil, ErrCustomStatusEmojiTooLong
-	}
-	if !IsValidUnicodeEmoji(emoji) {
-		return nil, ErrCustomStatusEmojiInvalid
 	}
 	if utf8.RuneCountInString(text) > MaxCustomStatusTextLength {
 		return nil, ErrCustomStatusTextTooLong

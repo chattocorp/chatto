@@ -18,7 +18,11 @@ describe('custom user status', () => {
     const { mocks, config } = statusAPI();
     const expiresAt = '2026-09-30T08:00:00.000Z';
     mocks.setCustomStatus.mockReturnValue({
-      status: { emoji: '🌴', text: 'Away', expiresAt: Timestamp.fromDate(new Date(expiresAt)) }
+      status: {
+        emojiRef: { value: { case: 'unicode', value: '🌴' } },
+        text: 'Away',
+        expiresAt: Timestamp.fromDate(new Date(expiresAt))
+      }
     });
     await expect(
       setCustomStatus(config, { emoji: '🌴', text: 'Away', expiresAt })
@@ -30,7 +34,9 @@ describe('custom user status', () => {
 
   it('sets a status without an expiry', async () => {
     const { mocks, config } = statusAPI();
-    mocks.setCustomStatus.mockReturnValue({ status: { emoji: '📚', text: 'Reading' } });
+    mocks.setCustomStatus.mockReturnValue({
+      status: { emojiRef: { value: { case: 'unicode', value: '📚' } }, text: 'Reading' }
+    });
     await expect(setCustomStatus(config, { emoji: '📚', text: 'Reading' })).resolves.toEqual({
       emoji: '📚',
       text: 'Reading',
