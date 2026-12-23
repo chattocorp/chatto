@@ -564,9 +564,13 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 		followerBytes += projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(threadFollowTarget{})) + projectionSliceEntryOverhead + int64(cap(followers))*4
 	}
 	var followedByUserBytes, followedRefs int64
-	for _, followed := range p.followedByUser {
-		followedRefs += int64(len(followed))
-		followedByUserBytes += projectionCompactMapEntryOverhead + 4 + projectionSliceEntryOverhead + int64(cap(followed))*int64(unsafe.Sizeof(threadFollowTarget{}))
+	const roomMapEntry = projectionCompactMapEntryOverhead + 4 + int64(unsafe.Sizeof(map[eventHandle]uint64(nil)))
+	for _, rooms := range p.followedByUser {
+		followedByUserBytes += roomMapEntry
+		for _, roots := range rooms {
+			followedRefs += int64(len(roots))
+			followedByUserBytes += roomMapEntry + int64(len(roots))*(projectionCompactMapEntryOverhead+4+8)
+		}
 	}
 	channelRoomBytes := estimateStringSetBytes(p.channelRooms)
 	idTableBytes := p.principalIDs.EstimatedBytes()

@@ -387,23 +387,11 @@ func TestBadgeUnretractedQueryCountsTheRetractedMessage(t *testing.T) {
 	}
 }
 
-// followState returns a user's latest explicit follow state for a thread.
-func (b *notificationBadgeSources) followState(userID, roomID, threadRootEventID string) ThreadFollowState {
-	user, userKnown := b.ids.Lookup(userID)
-	thread, threadKnown := b.threadKey(roomID, threadRootEventID)
-	if !userKnown || !threadKnown {
-		return ThreadFollowStateNone
-	}
-	return b.followStates[badgeFollowKey{user: user, badgeThreadKey: thread}].public()
-}
-
-// replyCount returns the number of posted replies of a thread root.
-func (b *notificationBadgeSources) replyCount(threadRootEventID string) uint64 {
-	thread, ok := b.eventIDs.Lookup(threadRootEventID)
-	if !ok {
-		return 0
-	}
-	return b.replyCounts[thread]
+func (p *ThreadProjection) postedReplyCount(rootID string) uint64 {
+	p.RLock()
+	defer p.RUnlock()
+	root, _ := p.eventIDs.Lookup(rootID)
+	return uint64(len(p.byThread[root]))
 }
 
 func threadFollowEvent(userID, rootID string, follow bool) *evtv1.Event {
@@ -422,9 +410,9 @@ func threadState(t *testing.T, p *decisionTestView, userID string) (ThreadFollow
 		replies   uint64
 	)
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		state = snapshot.badges.followState(userID, "R1", "ROOT")
-		followers = snapshot.threadFollowerIDs("R1", "ROOT")
-		replies = snapshot.badges.replyCount("ROOT")
+		state = snapshot.threads.FollowState(userID, "R1", "ROOT")
+		followers = snapshot.threads.ThreadFollowers("R1", "ROOT")
+		replies = snapshot.threads.postedReplyCount("ROOT")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -557,10 +545,8 @@ func TestBadgeAccountDeletionForgetsTheAccountsSources(t *testing.T) {
 				t.Fatal("snapshot keeps the deleted account")
 			}
 		}
-		for _, row := range encoded.GetFollows() {
-			if row.GetUserId() == "U1" {
-				t.Fatalf("snapshot keeps a follow of the deleted account: %s", row.GetThreadRootEventId())
-			}
+		if snapshot.activeUser("U1") {
+			t.Fatal("deleted follower is still active")
 		}
 		for _, row := range encoded.GetTargets() {
 			if row.GetUserId() == "U1" {
@@ -619,6 +605,98 @@ func TestBadgeAudienceIgnoresExpiredTargetedSources(t *testing.T) {
 		}
 		if got := audience(p, "NEW"); !slices.Equal(got, []string{"U1", "U2"}) {
 			t.Fatalf("%s badgeAudience(NEW) = %v, want [U1 U2]", name, got)
+		}
+	}
+}
+
+func TestBadgeFirstReplySurvivesHistoryChanges(t *testing.T) {
+	for _, imported := range []bool{false, true} {
+		f := newBadgeTestFixture(t)
+		f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+		f.post("ROOT", "U1", "")
+		f.apply(&evtv1.Event{Id: "created", Event: &evtv1.Event_ThreadCreated{ThreadCreated: &evtv1.ThreadCreatedEvent{RoomId: "R1", ThreadRootEventId: "ROOT"}}})
+		first := &evtv1.Event{Id: "first", ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "ROOT", HistoricalImport: imported}}}
+		f.apply(first)
+		if f.unread("U1", "ROOT") == imported {
+			t.Fatalf("wrong first reply attention for imported=%t", imported)
+		}
+		f.apply(first)
+		f.apply(&evtv1.Event{Id: "retract", Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "first"}}})
+		data, err := f.p.view.SnapshotComponents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.p = newDecisionTestView(nil)
+		if err := f.p.view.RestoreComponents(data); err != nil {
+			t.Fatal(err)
+		}
+		f.post("later", "U2", "ROOT")
+		if f.unread("U1", "ROOT") {
+			t.Fatalf("later reply counted as first for imported=%t", imported)
+		}
+	}
+}
+
+func TestBadgeReplayIgnoresDuplicateFollow(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+	f.post("ROOT", "U2", "")
+	follow := threadFollowSnapshotTestEvent("start", "R1", "ROOT", "U1", true)
+	f.apply(follow)
+	f.apply(threadFollowSnapshotTestEvent("stop", "R1", "ROOT", "U1", false))
+	f.apply(follow)
+	f.post("reply", "U2", "ROOT")
+	if f.unread("U1", "ROOT") || f.p.threads.FollowState("U1", "R1", "ROOT") != ThreadFollowStateUnfollowed {
+		t.Fatal("a repeated follow ID undid the unfollow during replay")
+	}
+}
+
+func TestBadgeFirstReplyAcrossComponentOrders(t *testing.T) {
+	for _, threadsFirst := range []bool{false, true} {
+		c := newSharedCompactProjections(3)
+		for i, id := range []string{"ROOT", "first", "second"} {
+			event := postedEvent(postedOpts{envelopeID: id, roomID: "R1", actorID: "U2", inThread: "ROOT"})
+			if i == 0 {
+				event = postedEvent(postedOpts{envelopeID: id, roomID: "R1", actorID: "U1"})
+			}
+			event.CreatedAt = timestamppb.Now()
+			apply := func(fn func(*evtv1.Event, uint64) error) {
+				t.Helper()
+				if err := fn(event, uint64(i+1)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if threadsFirst {
+				apply(c.threads.Apply)
+			}
+			apply(c.decisions.NotificationSourceProjection.Apply)
+			if !threadsFirst {
+				apply(c.threads.Apply)
+			}
+		}
+		s := notificationDecisionSnapshot{threads: c.threads, badges: c.decisions.badges}
+		if !slices.Equal(s.followedThreadRecipientIDs("first"), []string{"U1"}) || len(s.followedThreadRecipientIDs("second")) != 0 {
+			t.Fatalf("incorrect root author recipients with threadsFirst=%t", threadsFirst)
+		}
+	}
+}
+
+func TestBadgeFollowEndsWithAccountOrRoomAccess(t *testing.T) {
+	for _, event := range []*evtv1.Event{
+		{Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}}},
+		{Event: &evtv1.Event_RoomDeleted{RoomDeleted: &evtv1.RoomDeletedEvent{RoomId: "R1"}}},
+	} {
+		f := newBadgeTestFixture(t)
+		f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+		f.post("ROOT", "U2", "")
+		f.apply(threadFollowEvent("U1", "ROOT", true))
+		f.post("reply", "U2", "ROOT")
+		if !f.unread("U1", "ROOT") {
+			t.Fatal("missing attention before deletion")
+		}
+		f.apply(event)
+		if f.unread("U1", "ROOT") {
+			t.Fatalf("attention survived %T", event.GetEvent())
 		}
 	}
 }

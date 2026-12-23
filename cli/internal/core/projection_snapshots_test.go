@@ -332,7 +332,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Groups.seq = 42
 			p.Layout.groupIDs = []string{"G1"}
 		}},
-		{"notification_decisions", func() snapshotProjection { return newNotificationSourceProjection(nil) }, func(raw snapshotProjection) {
+		{"notification_decisions", func() snapshotProjection { return newNotificationSourceProjection(NewThreadProjection()) }, func(raw snapshotProjection) {
 			p := raw.(*NotificationSourceProjection)
 			event := &evtv1.Event{Id: "R1-created", Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: "R1", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, Universal: true}}}
 			if err := p.Apply(event, 41); err != nil {
@@ -528,5 +528,16 @@ func TestCallSnapshotRestoresNotificationEligibility(t *testing.T) {
 	participants := restored.Participants("room")
 	if len(participants) != 1 || participants[0].UserID != "host" {
 		t.Fatalf("restored participants = %v", participants)
+	}
+}
+
+func TestThreadRestoreRejectsInvalidFollowSequence(t *testing.T) {
+	for _, row := range []*projectionv1.ThreadFollowSnapshot{
+		{RoomId: "R", ThreadRootEventId: "T", UserId: "U", State: string(ThreadFollowStateFollowing)},
+		{RoomId: "R", ThreadRootEventId: "T", UserId: "U", State: string(ThreadFollowStateUnfollowed), Sequence: 1},
+	} {
+		data, err := proto.Marshal(&projectionv1.ThreadProjectionSnapshot{Follows: []*projectionv1.ThreadFollowSnapshot{row}})
+		require.NoError(t, err)
+		require.ErrorContains(t, NewThreadProjection().Restore(data), "invalid follow sequence")
 	}
 }

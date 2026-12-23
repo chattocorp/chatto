@@ -487,7 +487,7 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 		return []projectionBenchmarkTarget{newTarget(NewReactionProjection())}, nil
 	case "notification_decisions":
 		p := newDecisionTestView(nil)
-		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.NotificationSourceProjection)
+		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.threads, p.NotificationSourceProjection)
 		target.projection = p
 		return []projectionBenchmarkTarget{target}, nil
 	case "assets":
@@ -509,7 +509,7 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 		reactions := newReactionProjection(eventIDs)
 		contentKeys := NewContentKeyProjection()
 		rbac := NewRBACProjection()
-		sources := newNotificationSourceProjection(eventIDs)
+		sources := newNotificationSourceProjection(threads)
 		view := newServerContentView(
 			newServerContentComponent("room_directory", roomDirectory, roomDirectory),
 			newInfallibleServerContentComponent("server_config", serverConfig, serverConfig.Apply),

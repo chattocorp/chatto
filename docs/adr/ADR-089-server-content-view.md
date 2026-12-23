@@ -62,8 +62,9 @@ table defines state scope, not one required Go type per row.
 
 ### Notification decisions
 
-The internal notification source component keeps Badge sources, account and
-membership boundaries, thread followers and reply counts. It shares the EVT
+The internal notification source component keeps Badge sources and the start
+sequences of accounts and memberships. Threads owns the current followers, the start
+sequence of each follow and the order of posted replies. Both components share the EVT
 sequence and snapshot cohort of the room directory, group layout, RBAC and
 configuration. A separate projector could apply a departure before the room
 directory or restore a different membership generation.
@@ -73,9 +74,10 @@ Badge query reuses the caller's read context. The materializer waits for the
 source position before the read and writes occurrences after the read.
 The source index is internal. It adds no client-readable fields.
 
-The new component changes the cohort contract. A replica without a matching
-cohort rebuilds the view from EVT. It cannot combine a previous view snapshot
-with a standalone notification decision snapshot.
+Moving follow starts and reply order to Threads changes the snapshot contract
+of both components. A replica without a matching cohort rebuilds the view from
+EVT. It cannot combine a previous view snapshot with a standalone
+notification decision snapshot.
 
 ### Independent materializations
 

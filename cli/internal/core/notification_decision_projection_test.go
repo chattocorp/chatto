@@ -507,7 +507,7 @@ type decisionTestView struct {
 
 func newDecisionTestView(ids *eventIDTable) *decisionTestView {
 	p := &decisionTestView{
-		NotificationSourceProjection: newNotificationSourceProjection(ids),
+		NotificationSourceProjection: newNotificationSourceProjection(newThreadProjection(ids)),
 		rooms:                        NewRoomDirectoryProjection(),
 		groups:                       NewRoomGroupLayoutProjection(),
 		config:                       NewConfigProjection(),
@@ -518,7 +518,7 @@ func newDecisionTestView(ids *eventIDTable) *decisionTestView {
 		newInfallibleServerContentComponent("groups", p.groups, p.groups.Apply),
 		newInfallibleServerContentComponent("config", p.config, p.config.Apply),
 		newInfallibleServerContentComponent("rbac", p.rbac, p.rbac.Apply),
-		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply))
+		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply), newInfallibleServerContentComponent("threads", p.threads, p.threads.Apply))
 	return p
 }
 
@@ -532,7 +532,7 @@ func (p *decisionTestView) Apply(event *evtv1.Event, seq uint64) error {
 }
 
 func (p *decisionTestView) withCurrent(at time.Time, read func(*notificationDecisionSnapshot) error) error {
-	return read(&notificationDecisionSnapshot{rooms: p.rooms, groups: p.groups, config: p.config, rbac: p.rbac, badges: p.badges, at: at})
+	return read(&notificationDecisionSnapshot{rooms: p.rooms, groups: p.groups, config: p.config, rbac: p.rbac, threads: p.threads, badges: p.badges, at: at})
 }
 
 func TestUniversalNotificationMembersAfterAccountDeletion(t *testing.T) {

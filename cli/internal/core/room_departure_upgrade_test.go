@@ -113,7 +113,7 @@ func TestRoomDepartureUpgrade(t *testing.T) {
 func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 	directory := NewRoomDirectoryProjection()
 	timeline := NewRoomTimelineProjection()
-	notifications := newNotificationSourceProjection(nil)
+	notifications := newNotificationSourceProjection(NewThreadProjection())
 	records := make(map[string]*evtstream.SubjectEvent)
 	var seq uint64
 	var liveLeaves []string
@@ -186,7 +186,7 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, to.Restore(data))
 	}
-	d, tl, n := NewRoomDirectoryProjection(), NewRoomTimelineProjection(), newNotificationSourceProjection(nil)
+	d, tl, n := NewRoomDirectoryProjection(), NewRoomTimelineProjection(), newNotificationSourceProjection(NewThreadProjection())
 	restore(directory, d)
 	restore(timeline, tl)
 	restore(notifications, n)

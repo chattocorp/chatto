@@ -61,6 +61,7 @@ func (p *ThreadProjection) Snapshot() ([]byte, error) {
 			RoomId:            p.principalIDs.Resolve(key.room),
 			ThreadRootEventId: p.eventIDs.Resolve(key.root),
 			State:             string(state.public()),
+			Sequence:          p.followedByUser[key.user][key.room][key.root],
 		})
 	}
 	sort.Slice(snapshot.Follows, func(i, j int) bool {
@@ -286,7 +287,10 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 		if _, duplicate := p.followState[key]; duplicate {
 			return fmt.Errorf("Thread projection snapshot repeats follow state")
 		}
-		p.setThreadFollowStateLocked(follow.GetUserId(), follow.GetRoomId(), follow.GetThreadRootEventId(), state)
+		if (state == ThreadFollowStateFollowing) != (follow.GetSequence() != 0) {
+			return fmt.Errorf("Thread projection snapshot has invalid follow sequence")
+		}
+		p.setThreadFollowStateLocked(follow.GetUserId(), follow.GetRoomId(), follow.GetThreadRootEventId(), state, follow.GetSequence())
 	}
 
 	for _, row := range snapshot.GetInteractions() {
