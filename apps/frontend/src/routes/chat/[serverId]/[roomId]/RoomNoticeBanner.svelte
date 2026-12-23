@@ -113,7 +113,7 @@
   {/if}
 {/snippet}
 
-<!-- Keep one render path across permission changes so Shield Mode does not
+<!-- Keep one render path across permission changes so privileged mode does not
      remount the banner. The editor also outlives remote notice clears. -->
 <RoomNoticePanel {store} {serverId} {canManage} {mentions}>
   {#snippet trigger(open)}{@render banner(open)}{/snippet}

@@ -235,8 +235,8 @@ work; onclose runs after the closing animation, or immediately for the Cancel ac
 
   <FormDialog
     bind:visible={dangerVisible}
-    title="Delete Account"
-    submitLabel="Delete Account"
+    title="Delete account"
+    submitLabel="Delete account"
     submitTone="danger"
     disabled={dangerConfirm.trim() !== expectedConfirmation}
     error={dangerConfirm && dangerConfirm.trim() !== expectedConfirmation

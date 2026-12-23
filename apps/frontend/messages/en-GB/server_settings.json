@@ -13,7 +13,7 @@
     "no_banner": "No banner set",
     "name_label": "Name",
     "description_label": "Description",
-    "welcome_message_label": "Welcome Message",
+    "welcome_message_label": "Welcome message",
     "name_empty": "Name cannot be empty",
     "name_trim": "Name cannot have leading or trailing whitespace",
     "load_failed": "Failed to load instance",

@@ -32,7 +32,7 @@ test.describe('App and User Preferences', () => {
   test('opens the settings Overview from the Application Header', async ({ page }) => {
     await createAndLoginTestUser(page);
     await page.goto(routes.chat);
-    await page.getByRole('link', { name: 'App Preferences' }).click();
+    await page.getByRole('link', { name: 'App preferences' }).click();
     await page.waitForURL(routes.settingsOverview);
     await expect(page.getByTestId('server-sidebar')).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
@@ -239,7 +239,7 @@ test.describe('App and User Preferences', () => {
       );
       await connectRemoteInstance(page, { ...remoteServer, baseURL }, remoteUser.userId);
 
-      await page.getByRole('link', { name: 'App Preferences' }).click();
+      await page.getByRole('link', { name: 'App preferences' }).click();
       await page.waitForURL(/\/chat\/[^/]+\/settings\/overview$/);
       await page
         .getByRole('navigation', { name: 'App preferences', exact: true })

@@ -454,7 +454,7 @@ test.describe('Route accessibility', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await expect(page.getByRole('heading', { name: 'Server Directory' })).toBeVisible();
     await expectNoAccessibilityViolations(page, 'server directory');
     await page.goBack();

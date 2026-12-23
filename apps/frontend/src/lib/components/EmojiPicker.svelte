@@ -6,7 +6,7 @@ Pure content component — rendered inside a ContextMenu by the parent.
 Uses the same section styling as MessageActionMenu (rounded-md bg-background sections).
 
 **Props:**
-- `serverId` - The active server. Used to scope the per-server "Recently Used" list.
+- `serverId` - The active server. Used to scope the per-server "Recently used" list.
 - `onSelect` - Callback when an emoji is selected
 - `onClose` - Callback to dismiss the picker (Escape key)
 -->

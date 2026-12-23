@@ -67,7 +67,7 @@ When `clickable` is set, each row links to the member's Server Admin page.
     {loadMoreRoot}
   >
     {#snippet header()}
-      <th class="table-header-cell">{m('admin.users.login')}</th>
+      <th class="table-header-cell">{m('common.username')}</th>
       <th class="table-header-cell">{m('admin.users.display_name')}</th>
       <th class="table-header-cell">{m('admin.users.id')}</th>
     {/snippet}

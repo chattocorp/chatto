@@ -275,7 +275,7 @@ for (const answer of ['accept', 'decline'] as const) {
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
         await expect(dialog).not.toBeVisible();
 
-        // The sender's direct room grant applies without Shield Mode.
+        // The sender's direct room grant applies without privileged mode.
         await expect(senderPage.getByTestId('privileged-mode-toggle')).not.toBeVisible();
         await connectPost(senderPage, 'chatto.api.v1.RoomService/RemoveUser', {
           roomId,

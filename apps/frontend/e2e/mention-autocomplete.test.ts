@@ -82,7 +82,7 @@ test.describe('Mention autocomplete', () => {
     expect(createMessageRequests).toBe(0);
     await expect(postedMessage).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Send Anyway' }).click();
+    await page.getByRole('button', { name: 'Send anyway' }).click();
 
     await expect.poll(() => createMessageRequests).toBe(1);
     await expect(postedMessage).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });

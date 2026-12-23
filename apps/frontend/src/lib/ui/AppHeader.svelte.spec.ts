@@ -474,7 +474,7 @@ describe('AppHeader', () => {
         expect(preview.textContent).not.toContain('Second paragraph');
         expect(preview.scrollWidth).toBeGreaterThan(preview.clientWidth);
         expect(getComputedStyle(preview).textOverflow).toBe('ellipsis');
-        await getByRole('button', { name: 'Message of the Day' }).click({
+        await getByRole('button', { name: 'Message of the day' }).click({
           position: { x: 4, y: 4 }
         });
         expect(mocks.pushState).toHaveBeenCalledWith('', { modal: { type: 'motd', motd } });

@@ -219,7 +219,7 @@
           loadMoreRoot={scrollContainer}
         >
           {#snippet header()}
-            <th class="table-header-cell">{m('settings.bots.singular')}</th>
+            <th class="table-header-cell">{m('settings.bots.singular_label')}</th>
             <th class="table-header-cell">{m('settings.bots.username')}</th>
             <th class="table-header-cell">{m('settings.bots.owner')}</th>
           {/snippet}

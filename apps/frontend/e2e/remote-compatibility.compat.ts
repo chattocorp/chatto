@@ -67,7 +67,7 @@ test.describe('supported release baseline', () => {
 
       // Discover the released server and complete its real OAuth + PKCE flow.
       const remoteHost = new URL(remoteServer.baseURL).host;
-      await page.getByTitle('Add Server').click();
+      await page.getByTitle('Add server').click();
       await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
       await page.getByLabel('Server URL').fill(remoteHost);
       await page.getByRole('button', { name: 'Find server' }).click();
@@ -80,12 +80,12 @@ test.describe('supported release baseline', () => {
       await remoteLoginPage
         .locator('input[autocomplete="current-password"]')
         .fill(remoteUser.password);
-      await remoteLoginPage.getByRole('button', { name: /Sign In/i }).click();
+      await remoteLoginPage.getByRole('button', { name: /Sign in/i }).click();
       await expect(remoteLoginPage).toHaveURL(/127\.0\.0\.1.*\/oauth\/consent/, {
         timeout: TIMEOUTS.REALTIME_EVENT
       });
       const popupClosed = remoteLoginPage.waitForEvent('close');
-      await remoteLoginPage.getByRole('button', { name: 'Allow Access' }).click();
+      await remoteLoginPage.getByRole('button', { name: 'Allow access' }).click();
       await popupClosed;
       await expectSignedOutViewGone(page);
 

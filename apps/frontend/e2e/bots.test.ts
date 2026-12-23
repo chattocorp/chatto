@@ -52,7 +52,7 @@ function redactBotKeys(value: string): string {
 }
 
 async function captureShowOnceBotKey(page: Page): Promise<string> {
-  const dialog = page.getByRole('dialog', { name: 'Save This API Key' });
+  const dialog = page.getByRole('dialog', { name: 'Save this API key' });
   const keyElement = dialog.locator('code');
   await keyElement.waitFor({ state: 'visible' });
   const apiKey = await keyElement.evaluate((element) => {
@@ -74,7 +74,7 @@ async function captureShowOnceBotKey(page: Page): Promise<string> {
 }
 
 async function captureShowOnceWebhookURL(page: Page): Promise<string> {
-  const dialog = page.getByRole('dialog', { name: 'Save This Webhook URL' });
+  const dialog = page.getByRole('dialog', { name: 'Save this webhook URL' });
   const urlElement = dialog.locator('code');
   await urlElement.waitFor({ state: 'visible' });
   const webhookURL = await urlElement.evaluate((element) => {
@@ -297,9 +297,9 @@ test.describe('Bot account lifecycle', () => {
     const newOwner = await createHumanOwner(page, suffix);
 
     await page.getByRole('button', { name: 'Create bot', exact: true }).click();
-    const createDialog = page.getByRole('dialog', { name: 'Create Bot Account' });
+    const createDialog = page.getByRole('dialog', { name: 'Create bot account' });
     await createDialog.getByRole('textbox', { name: 'Username' }).fill(botLogin);
-    await createDialog.getByRole('textbox', { name: 'Display Name' }).fill(botDisplayName);
+    await createDialog.getByRole('textbox', { name: 'Display name' }).fill(botDisplayName);
     await expect(createDialog.getByRole('textbox', { name: 'Key name' })).toHaveCount(0);
     await createDialog.getByRole('button', { name: 'Create bot', exact: true }).click();
 
@@ -386,11 +386,11 @@ test.describe('Bot account lifecycle', () => {
     ).toBeVisible();
 
     await openBotSection(page, 'Integrations');
-    await page.getByRole('button', { name: 'Create Webhook', exact: true }).click();
-    const createWebhookDialog = page.getByRole('dialog', { name: 'Create Webhook' });
+    await page.getByRole('button', { name: 'Create webhook', exact: true }).last().click();
+    const createWebhookDialog = page.getByRole('dialog', { name: 'Create webhook' });
     await createWebhookDialog.getByRole('textbox', { name: 'Name' }).fill('Production');
     await createWebhookDialog.getByLabel('Destination room (optional)').selectOption(webhookRoomId);
-    await createWebhookDialog.getByRole('button', { name: 'Create Webhook', exact: true }).click();
+    await createWebhookDialog.getByRole('button', { name: 'Create webhook', exact: true }).click();
     const originalWebhookURL = await captureShowOnceWebhookURL(page);
     expect(new URL(originalWebhookURL).searchParams.get('room_id')).toBe(webhookRoomId);
     // Use the copied URL without adding a destination or a custom Grafana payload.
@@ -409,9 +409,9 @@ test.describe('Bot account lifecycle', () => {
     expect(grafanaResponse.status).toBe(200);
     expect(await grafanaResponse.text()).toBe('ok');
 
-    await page.getByRole('button', { name: 'Create Webhook', exact: true }).click();
+    await page.getByRole('button', { name: 'Create webhook', exact: true }).last().click();
     await createWebhookDialog.getByRole('textbox', { name: 'Name' }).fill('Backup');
-    await createWebhookDialog.getByRole('button', { name: 'Create Webhook', exact: true }).click();
+    await createWebhookDialog.getByRole('button', { name: 'Create webhook', exact: true }).click();
     const backupWebhookURL = await captureShowOnceWebhookURL(page);
     await expect(
       postIncomingWebhook(originalWebhookURL, webhookRoomId, 'First incoming webhook message')
@@ -431,9 +431,9 @@ test.describe('Bot account lifecycle', () => {
     await expect(
       webhookList.getByRole('button', { name: 'Rotate Webhook', exact: true })
     ).toHaveCount(0);
-    await page.getByRole('button', { name: 'Create Webhook', exact: true }).click();
+    await page.getByRole('button', { name: 'Create webhook', exact: true }).last().click();
     await createWebhookDialog.getByRole('textbox', { name: 'Name' }).fill('Replacement');
-    await createWebhookDialog.getByRole('button', { name: 'Create Webhook', exact: true }).click();
+    await createWebhookDialog.getByRole('button', { name: 'Create webhook', exact: true }).click();
     const replacementWebhookURL = await captureShowOnceWebhookURL(page);
     await expect(
       postIncomingWebhook(
@@ -446,9 +446,9 @@ test.describe('Bot account lifecycle', () => {
       postIncomingWebhook(backupWebhookURL, webhookRoomId, 'Independent backup webhook message')
     ).resolves.toEqual({ status: 200, body: 'ok' });
 
-    await productionWebhook.getByRole('button', { name: 'Revoke Webhook', exact: true }).click();
-    const revokeWebhookDialog = page.getByRole('dialog', { name: 'Revoke Webhook' });
-    await revokeWebhookDialog.getByRole('button', { name: 'Revoke Webhook', exact: true }).click();
+    await productionWebhook.getByRole('button', { name: 'Revoke webhook', exact: true }).click();
+    const revokeWebhookDialog = page.getByRole('dialog', { name: 'Revoke webhook' });
+    await revokeWebhookDialog.getByRole('button', { name: 'Revoke webhook', exact: true }).click();
     await expect(revokeWebhookDialog).toBeHidden();
     await expect(
       postIncomingWebhook(originalWebhookURL, webhookRoomId, 'Rejected revoked webhook message')
@@ -524,7 +524,7 @@ test.describe('Bot account lifecycle', () => {
     await expect(getRoomAsBot(serverURL, backupKey, roomId)).resolves.toEqual({ status: 200 });
 
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
-    const deleteDialog = page.getByRole('dialog', { name: 'Delete Bot' });
+    const deleteDialog = page.getByRole('dialog', { name: 'Delete bot' });
     await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.waitForURL(routes.serverAdminBots);
     await expect(page.getByText('Bot deleted', { exact: true })).toBeVisible();

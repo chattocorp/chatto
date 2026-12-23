@@ -50,12 +50,12 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     });
     await createAndLoginTestUser(page);
     await chatPage.goto();
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     await page.getByLabel('Server URL').fill(remoteHostPort(remoteServer));
     await page.getByRole('button', { name: 'Find server' }).click();
     const popupPromise = page.waitForEvent('popup');
-    await page.getByRole('button', { name: 'Create Account', exact: true }).click();
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
     const popup = await popupPromise;
     await expect(popup).toHaveURL(/\/register\?redirect=/);
     await expect(popup.getByTestId('sign-in-window-header')).toBeVisible();
@@ -84,9 +84,9 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     await expect(auth.completeRegistrationHeading).toBeVisible();
     await auth.fillRegistrationCompleteForm('desktop-new-user', 'password123', 'password123');
     await auth.createAccountButton.click();
-    await expect(popup.getByRole('button', { name: 'Allow Access' })).toBeVisible();
+    await expect(popup.getByRole('button', { name: 'Allow access' })).toBeVisible();
     const closed = popup.waitForEvent('close');
-    await popup.getByRole('button', { name: 'Allow Access' }).click();
+    await popup.getByRole('button', { name: 'Allow access' }).click();
     await closed;
     await expect(page.getByTestId('desktop-server-login')).toHaveCount(0);
     await expect(page).toHaveURL(/\/chat\/127\.0\.0\.1(\/|$)/);
@@ -115,7 +115,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     // The page generates the PKCE verifier/challenge
     // and opens the remote's /oauth/authorize in a popup.
     const hostPort = remoteHostPort(remoteServer);
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     await page.getByLabel('Server URL').fill(hostPort);
     await page.getByRole('button', { name: 'Find server' }).click();
@@ -136,7 +136,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     // 6. Submit the login form on the remote instance.
     // Backend detects pending OAuth flow and asks for consent before
     // generating the code.
-    await remoteAuthPage.getByRole('button', { name: /Sign In/i }).click();
+    await remoteAuthPage.getByRole('button', { name: /Sign in/i }).click();
     await expect(remoteAuthPage).toHaveURL(/127\.0\.0\.1.*\/oauth\/consent/, {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
@@ -156,11 +156,11 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     const retryPopupPromise = page.waitForEvent('popup');
     await logIn.click();
     remoteAuthPage = await retryPopupPromise;
-    await expect(remoteAuthPage.getByRole('button', { name: 'Allow Access' })).toBeVisible();
+    await expect(remoteAuthPage.getByRole('button', { name: 'Allow access' })).toBeVisible();
     await expect(remoteAuthPage.getByTestId('sign-in-window-header')).toBeVisible();
 
     const popupClosed = remoteAuthPage.waitForEvent('close');
-    await remoteAuthPage.getByRole('button', { name: 'Allow Access' }).click();
+    await remoteAuthPage.getByRole('button', { name: 'Allow access' }).click();
     await popupClosed;
     await expectSignedOutViewGone(page);
 
@@ -195,7 +195,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
       );
     });
     await page.goto('/chat/-');
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     await page.getByLabel('Server URL').fill(hostPort);
     await page.getByRole('button', { name: 'Find server' }).click();
@@ -205,7 +205,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     });
     await expect(secondRemoteAuthPage.getByText(/local address on this device/)).toBeVisible();
     const secondPopupClosed = secondRemoteAuthPage.waitForEvent('close');
-    await secondRemoteAuthPage.getByRole('button', { name: 'Allow Access' }).click();
+    await secondRemoteAuthPage.getByRole('button', { name: 'Allow access' }).click();
     await secondPopupClosed;
     await expectSignedOutViewGone(page);
     await expect(page).toHaveURL(/\/chat\/127\.0\.0\.1(\/|$)/, {
@@ -258,7 +258,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     await createUserOnRemote(baseURL, 'blockedremoteuser', 'password123');
     const hostPort = remoteHostPort(remoteServer);
 
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     await page.getByLabel('Server URL').fill(hostPort);
     await page.getByRole('button', { name: 'Find server' }).click();
@@ -268,12 +268,12 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
     });
     await remoteAuthPage.locator('input[autocomplete="username"]').fill('blockedremoteuser');
     await remoteAuthPage.locator('input[autocomplete="current-password"]').fill('password123');
-    await remoteAuthPage.getByRole('button', { name: 'Sign In' }).click();
+    await remoteAuthPage.getByRole('button', { name: 'Sign in' }).click();
     await expect(remoteAuthPage).toHaveURL(/\/oauth\/consent/, {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
     const popupClosed = remoteAuthPage.waitForEvent('close');
-    await remoteAuthPage.getByRole('button', { name: 'Allow Access' }).click();
+    await remoteAuthPage.getByRole('button', { name: 'Allow access' }).click();
     await popupClosed;
     await expectSignedOutViewGone(page);
     await expect(page).toHaveURL(/\/chat\/127\.0\.0\.1(\/|$)/, {
@@ -295,7 +295,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
       await adminPage.goto(`${baseURL}/login`);
       await adminPage.locator('input[autocomplete="username"]').fill('e2eadmin');
       await adminPage.locator('input[autocomplete="current-password"]').fill('adminpassword123');
-      await adminPage.getByRole('button', { name: 'Sign In' }).click();
+      await adminPage.getByRole('button', { name: 'Sign in' }).click();
       await expect(adminPage).toHaveURL(/\/chat(\/|$)/, {
         timeout: TIMEOUTS.REALTIME_EVENT
       });
@@ -361,7 +361,7 @@ test.describe('OAuth Authorization Code + PKCE Flow', () => {
       );
     });
     await page.goto('/chat/-');
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     await page.getByLabel('Server URL').fill(hostPort);
     await page.getByRole('button', { name: 'Find server' }).click();

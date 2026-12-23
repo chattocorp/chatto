@@ -15,7 +15,7 @@ import * as routes from './routes';
  *
  * When navigating directly to the room directory URL (e.g., by typing the URL
  * or refreshing the page), the page should load correctly and NOT show
- * "Access Denied". Previously there was a race condition where the page
+ * "Access denied". Previously there was a race condition where the page
  * would read permissions before the parent layout had finished loading.
  */
 test.describe('Browse Rooms direct navigation', () => {
@@ -32,9 +32,9 @@ test.describe('Browse Rooms direct navigation', () => {
     // This is the key test - direct navigation should work
     await page.goto(routes.serverRooms);
 
-    // Should show the Browse Rooms heading, NOT "Access Denied"
+    // Should show the Browse Rooms heading, NOT "Access denied"
     await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
-    await expect(page.getByText('Access Denied')).not.toBeVisible();
+    await expect(page.getByText('Access denied')).not.toBeVisible();
   });
 
   test('clicking Browse Rooms link also works (baseline)', async ({ page, chatPage }) => {
@@ -51,7 +51,7 @@ test.describe('Browse Rooms direct navigation', () => {
 
     // Should show the Browse Rooms heading
     await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
-    await expect(page.getByText('Access Denied')).not.toBeVisible();
+    await expect(page.getByText('Access denied')).not.toBeVisible();
   });
 
   test('refresh on Browse Rooms page does not show Access Denied', async ({ page, chatPage }) => {
@@ -70,7 +70,7 @@ test.describe('Browse Rooms direct navigation', () => {
 
     // Should still show the Browse Rooms heading after refresh
     await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
-    await expect(page.getByText('Access Denied')).not.toBeVisible();
+    await expect(page.getByText('Access denied')).not.toBeVisible();
   });
 });
 

@@ -123,7 +123,7 @@ system-browser authentication, and clean-machine media behavior are hardened.
   replace each other. Deployment tools select the intended release.
 - Tagged macOS apps, Windows NSIS installer copies, and Linux AppImages can download
   whole-app updates from GitHub. The frontend stays local and bundled. The
-  **App Preferences → Updates** shows the installed version, update status,
+  **App preferences → Updates** shows the installed version, update status,
   download progress, Stable or Beta, manual checks, and an automatic-check
   setting. The native Updates menu uses the same settings and updater.
   Prerelease builds default to Beta; stable builds default to Stable.

@@ -137,7 +137,7 @@ describe('message search page', () => {
   });
 
   it.each([
-    [MessageSearchState.UNAVAILABLE, 'Search is unavailable', 'Try Again'],
+    [MessageSearchState.UNAVAILABLE, 'Search is unavailable', 'Try again'],
     [MessageSearchState.DISABLED, 'Search is disabled', null],
     [MessageSearchState.STARTING, 'Search is getting ready', 'Check again'],
     [MessageSearchState.INDEXING, 'Search is getting ready', 'Check again']
@@ -448,7 +448,7 @@ describe('message search page', () => {
       '#חדר general'
     );
     expect(container.querySelector('a[href="/chat/origin/dm-1"]')?.textContent?.trim()).toBe(
-      'Direct Message'
+      'Direct message'
     );
     expect(
       container

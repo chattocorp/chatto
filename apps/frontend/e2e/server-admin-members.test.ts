@@ -124,7 +124,7 @@ test.describe('Server Admin Members', () => {
       await expect(page).toHaveURL(routes.serverAdminMember(admin.id!));
 
       // Should see member details page
-      await expect(page.getByRole('heading', { name: 'Member Details' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Member details' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
     });
@@ -163,7 +163,7 @@ test.describe('Server Admin Members', () => {
       await serverAdminPage.gotoMemberDetails(server.id, admin.id!);
 
       // The Member Details heading should be visible (page loaded)
-      await expect(page.getByRole('heading', { name: 'Member Details' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Member details' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
 
@@ -176,7 +176,7 @@ test.describe('Server Admin Members', () => {
       });
 
       // Should see User Details panel
-      await expect(page.locator('h2', { hasText: 'User Details' })).toBeVisible({
+      await expect(page.locator('h2', { hasText: 'User details' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
 
@@ -186,7 +186,7 @@ test.describe('Server Admin Members', () => {
       // The refreshed summary should show manage/server-relevant account facts.
       await expect(page.getByText('Space Roles')).not.toBeVisible();
       const summary = page.locator('.panel-shell').filter({
-        has: page.getByRole('heading', { name: 'User Details', exact: true })
+        has: page.getByRole('heading', { name: 'User details', exact: true })
       });
       // The account summary and permission matrix share these labels.
       await expect(summary.getByText('Roles', { exact: true })).toBeVisible();
@@ -246,7 +246,7 @@ test.describe('Server Admin Members', () => {
       await serverAdminPage.gotoMemberDetails(server.id, admin.id!);
 
       // Wait for page to load
-      await expect(page.getByRole('heading', { name: 'Member Details' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Member details' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
 
@@ -257,7 +257,7 @@ test.describe('Server Admin Members', () => {
 
       // Role assignments have their own section.
       await serverAdminPage.openMemberSection('Roles');
-      await expect(page.locator('h2', { hasText: 'Role Assignments' })).toBeVisible();
+      await expect(page.locator('h2', { hasText: 'Role assignments' })).toBeVisible();
 
       // The visible option label owns the hit area; the native checkbox remains
       // available to assistive technology and form-state assertions.
@@ -277,7 +277,7 @@ test.describe('Server Admin Members', () => {
       await serverAdminPage.gotoMemberDetails(server.id, admin.id!);
 
       // Wait for page to load
-      await expect(page.getByRole('heading', { name: 'Member Details' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Member details' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
 
@@ -319,10 +319,10 @@ test.describe('Server Admin Members', () => {
       const admin = await loginAsAdmin(page);
       await serverAdminPage.gotoMemberDetails('server', admin.id!);
 
-      await expect(page.getByRole('heading', { name: 'User Details' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'User details' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
-      await expect(page.getByText('Danger Zone')).toHaveCount(0, {
+      await expect(page.getByText('Danger zone')).toHaveCount(0, {
         timeout: TIMEOUTS.UI_STANDARD
       });
       await expect(page.getByRole('button', { name: 'Delete account', exact: true })).toHaveCount(

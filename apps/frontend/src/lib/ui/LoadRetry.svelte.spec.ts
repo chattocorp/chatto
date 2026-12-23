@@ -60,7 +60,7 @@ describe('LoadRetry', () => {
     expect(onretry).not.toHaveBeenCalled();
 
     vi.useRealTimers();
-    await page.getByRole('button', { name: 'Try Again' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     expect(onretry).toHaveBeenCalledOnce();
   });
 
@@ -70,7 +70,7 @@ describe('LoadRetry', () => {
 
     const alert = page.getByRole('alert');
     await expect.element(alert).toHaveTextContent('Network error');
-    await page.getByRole('button', { name: 'Try Again' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
 
     expect(onretry).toHaveBeenCalledOnce();
   });
@@ -88,7 +88,7 @@ describe('LoadRetry', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('Thread unavailable');
     const buttons = page.getByRole('button').elements();
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'Try Again',
+      'Try again',
       'Close thread'
     ]);
     await page.getByRole('button', { name: 'Close thread' }).click();

@@ -136,9 +136,9 @@ dialog and privileged mode. The installer is the person who just completed
 setup in that tab.
 
 The origin server's chat shell then shows a welcome dialog once. When it
-opens, the client activates privileged mode (Shield Mode) without the usual
+opens, the client activates privileged mode without the usual
 confirmation, because the owner has just created the server and must
-configure it. The dialog shows the Shield Mode notice after activation
+configure it. The dialog shows the privileged mode notice after activation
 succeeds, or the shield-button guidance if activation fails. It explains
 that owner permissions stay off during ordinary use and how to activate them
 again. Its links to General, Rooms, Registration, and Invites use the same
