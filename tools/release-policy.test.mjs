@@ -1404,3 +1404,18 @@ test('stable promotion rejects a tag that points to different content', (t) => {
       error.stderr.toString().includes('stable-0.10.0 already exists with a different digest')
   );
 });
+
+test('maintenance patches use a separate PR head for each release line', () => {
+  const prepare = workflow('bump-releases.yml');
+  assert.deepEqual(prepare.on.push.branches, ['main', 'release-[0-9]+.[0-9]+']);
+  const { bump, maintenance } = prepare.jobs;
+  assert.equal(bump.if, "github.ref == 'refs/heads/main'");
+  const patch = maintenance.steps.find((step) => step.id === 'patch');
+  assert.match(patch.run, /\.bump == "patch"/);
+  assert.match(patch.run, /sweet bump \.$/m);
+  const pr = maintenance.steps.find((step) =>
+    step.uses?.startsWith('peter-evans/create-pull-request@')
+  );
+  assert.equal(pr.with.base, '${{ github.ref_name }}');
+  assert.equal(pr.with.branch, 'sweet/maintenance-${{ github.ref_name }}');
+});
