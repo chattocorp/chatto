@@ -35,4 +35,22 @@ describe('App Preferences language page', () => {
       expect(localStorage.getItem('chatto:locale')).toBe('de-DE');
     });
   });
+
+  it('keeps the last choice when the user goes back before the catalog loads', async () => {
+    const { container } = render(LanguagePage);
+    await settle();
+    const rows = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    const current = rows.findIndex((row) => row.ariaChecked === 'true');
+    const applied: string[] = [];
+    const observer = new MutationObserver(() => applied.push(document.documentElement.lang));
+    observer.observe(document.documentElement, { attributeFilter: ['lang'] });
+
+    rows[current + 1].click();
+    rows[current].click();
+
+    await vi.waitFor(() => expect(applied.at(-1)).toBe('en-GB'));
+    observer.disconnect();
+    expect(localStorage.getItem(localeStorageKey)).toBe('en-GB');
+    expect(rows[current].ariaChecked).toBe('true');
+  });
 });

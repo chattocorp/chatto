@@ -84,28 +84,15 @@ func (p *NotificationProjection) callOccurrences(roomID, callID, recipientID str
 }
 
 func (m *NotificationMaterializer) materializeCall(ctx context.Context, source *evtv1.Event, roomID string, call CallSession) error {
-	var decisions []notificationRecipientDecision
-	candidates := make(map[string]bool)
-	err := m.withCurrent(ctx, time.Now(), func(s *notificationDecisionSnapshot) error {
-		kind, ok := s.roomKind(roomID)
-		if !ok {
-			return nil
-		}
-		signal := incomingCallSignal(roomID, call.CallID)
-		for _, id := range s.roomMemberIDs(roomID) {
-			mode := s.effectiveNotificationMode(id, roomID, kind, signal)
-			if id == source.GetActorId() || !notificationModeProducesOccurrence(mode) || !s.callAudienceMember(id, roomID, call.StartSequence) {
-				continue
-			}
-			candidates[id] = true
-			decisions = append(decisions, notificationRecipientDecision{recipientID: id, signal: signal, mode: mode})
-		}
-		return nil
-	})
-	if err != nil {
+	decisions, err := m.readAt(ctx, time.Now()).callDecisions(source.GetActorId(), roomID, call)
+	if err != nil || len(decisions) == 0 {
 		return err
 	}
-	if err := m.core.excludeAnsweredCallRecipients(ctx, roomID, call.CallID, candidates); err != nil {
+	candidates := make(map[string]bool, len(decisions))
+	for _, d := range decisions {
+		candidates[d.recipientID] = true
+	}
+	if err := m.core.excludeAnsweredCallRecipients(ctx, roomID, call.CallID, call.StartSequence, candidates); err != nil {
 		return err
 	}
 	decisions = slices.DeleteFunc(decisions, func(d notificationRecipientDecision) bool { return !candidates[d.recipientID] })
@@ -114,6 +101,41 @@ func (m *NotificationMaterializer) materializeCall(ctx context.Context, source *
 		inputs[i].SourceStreamSequence = call.StartSequence
 	}
 	return m.core.notificationOccurrences.CreateMany(ctx, inputs)
+}
+
+func (read notificationRead) callDecisions(actorID, roomID string, call CallSession) ([]notificationRecipientDecision, error) {
+	var ids []string
+	if err := read(func(s *notificationDecisionSnapshot) {
+		ids = s.roomCandidates(roomID)
+	}); err != nil {
+		return nil, err
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	signal := incomingCallSignal(roomID, call.CallID)
+	var decisions []notificationRecipientDecision
+	err := read.batches(len(ids), func(s *notificationDecisionSnapshot, start, end int) {
+		active, ok := s.calls.ActiveCall(roomID)
+		if !ok || active.CallID != call.CallID || active.StartSequence != call.StartSequence {
+			decisions = nil
+			return
+		}
+		kind, ok := s.roomKind(roomID)
+		if !ok {
+			return
+		}
+		for _, id := range ids[start:end] {
+			mode := s.effectiveNotificationMode(id, roomID, kind, signal)
+			if id == actorID || !notificationModeProducesOccurrence(mode) || !s.callAudienceMember(id, roomID, call.StartSequence) {
+				continue
+			}
+			decisions = append(decisions, notificationRecipientDecision{recipientID: id, signal: signal, mode: mode})
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	return decisions, nil
 }
 
 // callVisible rechecks call generation, membership and admission on reads and
@@ -135,9 +157,9 @@ func (m *NotificationOccurrenceModel) callVisible(ctx context.Context, recipient
 // excludeAnsweredCallRecipients checks the existing room join events once per
 // fanout. A single-recipient push can stop at that recipient's first join.
 // Only pending recipients are held in memory, for the duration of this read.
-func (c *ChattoCore) excludeAnsweredCallRecipients(ctx context.Context, roomID, callID string, candidates map[string]bool) error {
+func (c *ChattoCore) excludeAnsweredCallRecipients(ctx context.Context, roomID, callID string, startSequence uint64, candidates map[string]bool) error {
 	active, ok := c.callModel.activeCall(roomID)
-	if !ok || active.CallID != callID || active.StartSequence == 0 {
+	if !ok || active.CallID != callID || active.StartSequence == 0 || active.StartSequence != startSequence {
 		clear(candidates)
 		return nil
 	}

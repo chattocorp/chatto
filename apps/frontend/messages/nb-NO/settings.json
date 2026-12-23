@@ -56,7 +56,7 @@
         "voice": "Sett opp mikrofon, høyttalere og samtaleinnstillinger.",
         "system": "Kontroller serverstatus, lagring og bakgrunnsoppgaver.",
         "event_log": "Utforsk serverhendelser og undersøk endringer.",
-        "jobs": "Se bakgrunnsjobber og prøv mislykkede jobber på nytt."
+        "jobs": "Se bakgrunnsjobber, og prøv mislykkede jobber på nytt eller slett dem."
       },
       "title": "Oversikt",
       "shield_active": "Privilegert modus er aktiv",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Administrer profilinformasjonen din",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Slipp bildet",
         "drop_subtitle": "Last opp som din avatar",
         "description": "Last opp en avatar. Bildene vil bli endret til 512 x 512 piksler.",
-        "uploading": "Laster opp ...",
         "upload": "Last opp avatar",
         "change": "Endre avatar",
-        "removing": "Fjerner...",
-        "remove": "Fjern",
-        "invalid_type": "Velg en bildefil",
-        "too_large": "Bildet må være mindre enn 10 MB",
         "uploaded": "Avataren ble lastet opp",
         "upload_failed": "Kunne ikke laste opp avatar",
         "removed": "Avatar fjernet",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tid og region",
-      "subtitle": "Velg hvordan denne serveren viser datoer og klokkeslett for deg",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Språk",
-        "description": "Velg språk og regionale ordlyd for denne nettleseren."
+        "title": "Språk"
       },
       "timezone": {
         "title": "Tidssone",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Varsler",
-      "subtitle": "Konfigurer hvordan du mottar varsler",
       "push": {
         "title": "Push-varsler",
         "not_supported": "Push-varsler støttes ikke i denne nettleseren.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Administrer kontoinnstillingene dine",
       "info_title": "Kontoinformasjon",
       "username": "Brukernavn",
       "display_name": "Visningsnavn",
@@ -583,7 +570,6 @@
     },
     "bots": {
       "title": "Botter",
-      "subtitle": "Opprett API-kontoer og kontroller nøyaktig hva de kan gjøre",
       "singular": "bot",
       "list_title": "Botkontoer",
       "deactivated": "Deaktivert",

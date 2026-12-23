@@ -56,7 +56,7 @@
         "voice": "设置麦克风、扬声器和通话偏好。",
         "system": "检查服务器状态、存储空间和后台任务。",
         "event_log": "浏览服务器事件并调查更改。",
-        "jobs": "查看后台任务并重试失败的任务。"
+        "jobs": "查看后台任务，并重试或删除失败的任务。"
       },
       "title": "概览",
       "shield_active": "特权模式已启用",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "个人资料",
-      "subtitle": "管理个人资料信息",
       "avatar": {
         "title": "头像",
-        "drop_title": "拖放图片",
         "drop_subtitle": "上传为头像",
         "description": "上传头像。图片将调整为 512x512 像素。",
-        "uploading": "正在上传...",
         "upload": "上传头像",
         "change": "更换头像",
-        "removing": "正在移除...",
-        "remove": "移除",
-        "invalid_type": "请选择图片文件",
-        "too_large": "图片必须小于 10MB",
         "uploaded": "头像上传成功",
         "upload_failed": "头像上传失败",
         "removed": "头像已移除",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "时间和地区",
-      "subtitle": "选择此服务器为你显示日期和时间的方式",
       "theme": {
         "title": "主题",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "语言",
-        "description": "选择此浏览器使用的语言和地区用语。"
+        "title": "语言"
       },
       "timezone": {
         "title": "时区",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "设置通知接收方式",
       "push": {
         "title": "推送通知",
         "not_supported": "此浏览器不支持推送通知。",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "账号",
-      "subtitle": "管理账号设置",
       "info_title": "账号信息",
       "username": "用户名",
       "display_name": "显示名称",
@@ -583,7 +570,6 @@
     },
     "bots": {
       "title": "机器人",
-      "subtitle": "创建 API 帐户并准确控制他们可以执行的操作",
       "singular": "机器人",
       "list_title": "机器人帐户",
       "deactivated": "已停用",

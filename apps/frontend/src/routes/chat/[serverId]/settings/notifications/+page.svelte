@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { Panel, ChoiceRow, FormSection, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { Panel, ChoiceGroup, FormSection, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Button, RangeField } from '$lib/ui/form';
   import NotificationPolicySettings from '$lib/components/settings/NotificationPolicySettings.svelte';
@@ -76,8 +76,10 @@
     return `${amount}%`;
   }
 
-  function getSoundsForCategory(category: SoundCategory) {
-    return notificationSounds.filter((s) => s.category === category);
+  function soundOptions(category: SoundCategory) {
+    return notificationSounds
+      .filter((sound) => sound.category === category)
+      .map((sound) => ({ value: sound.id, label: soundNameLabel(sound.id) }));
   }
 
   function soundCategoryLabel(category: SoundCategory) {
@@ -157,12 +159,12 @@
   }
 </script>
 
-<PageTitle title={m('settings.notifications.title')} />
+<PageTitle title={m('settings.nav.notifications')} />
 
 <div class="pane-page">
   <PaneHeader
-    title={m('settings.notifications.title')}
-    subtitle={m('settings.notifications.subtitle')}
+    title={m('settings.nav.notifications')}
+    subtitle={m('settings.overview.descriptions.notifications')}
   />
 
   <PaneContent>
@@ -179,22 +181,14 @@
       <Panel title={m('settings.notifications.sound.title')} icon="iconify icon-[uil--volume]">
         <div class="flex max-w-lg flex-col gap-4">
           {#each soundCategories as category (category)}
-            {@const sounds = getSoundsForCategory(category)}
             <FormSection title={soundCategoryLabel(category)}>
-              <div
-                class="flex flex-col gap-1"
-                role="radiogroup"
-                aria-label={soundCategoryLabel(category)}
-              >
-                {#each sounds as sound (sound.id)}
-                  {@const isSelected = notificationPreferences.notificationSound === sound.id}
-                  <ChoiceRow
-                    label={soundNameLabel(sound.id)}
-                    selected={isSelected}
-                    onclick={() => selectSound(sound.id)}
-                  />
-                {/each}
-              </div>
+              <ChoiceGroup
+                label={soundCategoryLabel(category)}
+                options={soundOptions(category)}
+                value={notificationPreferences.notificationSound}
+                dense
+                onchange={selectSound}
+              />
             </FormSection>
           {/each}
         </div>

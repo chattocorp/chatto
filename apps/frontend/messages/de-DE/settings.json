@@ -56,7 +56,7 @@
         "voice": "Richte Mikrofon, Lautsprecher und Anrufeinstellungen ein.",
         "system": "Prüfe Serverzustand, Speicher und Hintergrundaufgaben.",
         "event_log": "Sieh dir Serverereignisse an und untersuche Änderungen.",
-        "jobs": "Sieh dir Hintergrundaufträge an und wiederhole fehlgeschlagene Aufträge."
+        "jobs": "Sieh dir Hintergrundaufträge an und wiederhole oder lösche fehlgeschlagene Aufträge."
       },
       "title": "Übersicht",
       "shield_active": "Privilegierter Modus aktiv",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Verwalte deine Profilinformationen",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Bild ablegen",
         "drop_subtitle": "Als Avatar hochladen",
         "description": "Lade einen Avatar hoch. Bilder werden auf 512x512 Pixel verkleinert.",
-        "uploading": "Wird hochgeladen...",
         "upload": "Avatar hochladen",
         "change": "Avatar ändern",
-        "removing": "Wird entfernt...",
-        "remove": "Entfernen",
-        "invalid_type": "Bitte wähle eine Bilddatei aus",
-        "too_large": "Das Bild muss kleiner als 10 MB sein",
         "uploaded": "Avatar erfolgreich hochgeladen",
         "upload_failed": "Avatar konnte nicht hochgeladen werden",
         "removed": "Avatar entfernt",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Zeit & Region",
-      "subtitle": "Lege fest, wie dieser Server Datum und Uhrzeit für dich anzeigt",
       "theme": {
         "title": "Design",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Sprache",
-        "description": "Wähle Sprache und regionale Formulierungen für diesen Browser."
+        "title": "Sprache"
       },
       "timezone": {
         "title": "Zeitzone",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Benachrichtigungen",
-      "subtitle": "Lege fest, wie du Benachrichtigungen erhältst",
       "push": {
         "title": "Push-Benachrichtigungen",
         "not_supported": "Push-Benachrichtigungen werden in diesem Browser nicht unterstützt.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Verwalte deine Kontoeinstellungen",
       "info_title": "Kontoinformationen",
       "username": "Benutzername",
       "display_name": "Anzeigename",
@@ -583,7 +570,6 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Erstelle API-Konten und lege genau fest, was sie tun dürfen",
       "singular": "Bot",
       "list_title": "Bot-Konten",
       "deactivated": "Deaktiviert",

@@ -1,20 +1,19 @@
 import type { CallbackRegistrationFailure } from '$lib/desktop/bridge';
 import { m } from '$lib/i18n/messages';
 
-/** Typed popup outcomes distinguish a deliberate close from a failed sign-in. */
-export class OAuthPopupError extends Error {
-  constructor(
-    message: string,
-    readonly reason: 'failed' | 'blocked' | 'cancelled' | CallbackRegistrationFailure = 'failed'
-  ) {
-    super(message);
-    this.name = 'OAuthPopupError';
+import { OAuthPopupError } from '@chatto/client/auth/oauthPopup';
+export { OAuthPopupError };
+
+/** Platform recovery instructions belong to this frontend. */
+export class DesktopCallbackError extends Error {
+  constructor(readonly reason: CallbackRegistrationFailure) {
+    super('Cannot register the Desktop sign-in callback.');
   }
 }
 
 /** Return safe UI feedback, or an empty string when the person closed the window. */
 export function popupErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof OAuthPopupError) {
+  if (error instanceof OAuthPopupError || error instanceof DesktopCallbackError) {
     if (error.reason === 'cancelled') return '';
     if (error.reason === 'install-in-applications')
       return m('auth.desktop.install_in_applications');

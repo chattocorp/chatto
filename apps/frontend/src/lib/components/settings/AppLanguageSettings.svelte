@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Panel, ChoiceRow, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { Panel, ChoiceGroup, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { localeDisplayName, selectableLocales } from '$lib/i18n/locales';
   import { getLocale, setLocale, type Locale } from '$lib/i18n/runtime';
@@ -13,7 +13,8 @@
   );
 
   function handleLocaleSelect(locale: Locale) {
-    if (locale === activeLocale) return;
+    // Changes apply in order. Do not skip the active locale: it can be the last
+    // choice while the catalog of another one still loads.
     void setLocale(locale);
   }
 </script>
@@ -23,23 +24,18 @@
 <div class="pane-page">
   <PaneHeader
     title={m('settings.preferences.language.title')}
-    subtitle={m('settings.preferences.language.description')}
+    subtitle={m('settings.overview.descriptions.language')}
   />
 
   <PaneContent>
     <Panel title={m('settings.preferences.language.title')} icon="iconify icon-[uil--language]">
-      <div
-        class="flex max-w-md flex-col gap-2"
-        role="radiogroup"
-        aria-label={m('settings.preferences.language.title')}
-      >
-        {#each languageOptions as option (option.value)}
-          <ChoiceRow
-            label={option.label}
-            selected={activeLocale === option.value}
-            onclick={() => handleLocaleSelect(option.value)}
-          />
-        {/each}
+      <div class="max-w-md">
+        <ChoiceGroup
+          label={m('settings.preferences.language.title')}
+          options={languageOptions}
+          value={activeLocale}
+          onchange={handleLocaleSelect}
+        />
       </div>
     </Panel>
   </PaneContent>

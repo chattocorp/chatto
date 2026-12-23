@@ -68,14 +68,14 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.page_title', {
-    title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('admin.jobs.title')
+  title={m('admin.common.server_admin_page_title', {
+    title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')
   })}
 />
 
 <div class="pane-page">
   <PaneHeader
-    title={jobQuery.data ? jobTypeLabel(jobQuery.data) : m('admin.jobs.title')}
+    title={jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')}
     subtitle={m('admin.jobs.detail_subtitle')}
     {backHref}
   />

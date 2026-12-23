@@ -9,7 +9,7 @@
   import { createMutation, queryClient } from '$lib/query/client';
   import { errorMessage, toastError } from '$lib/utils/errorMessage';
   import { m } from '$lib/i18n/messages';
-  import { Panel, Hint, LoadingDots, ChoiceRow } from '$lib/ui';
+  import { Panel, Hint, LoadingDots, ChoiceGroup } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
@@ -49,6 +49,18 @@
 
   // Empty until the first read completes. The draft then adopts the saved value.
   const draft = new DraftField<RegistrationAdmission | ''>(() => admission ?? '');
+  const admissionOptions = $derived([
+    {
+      value: 'open',
+      label: m('admin.registration.open'),
+      description: m('admin.registration.open_description')
+    },
+    {
+      value: 'invite_only',
+      label: m('admin.registration.invite_only'),
+      description: m('admin.registration.invite_only_description')
+    }
+  ] satisfies Array<{ value: RegistrationAdmission; label: string; description: string }>);
   let form = $state<SettingsForm>();
 
   async function save(): Promise<boolean> {
@@ -83,26 +95,13 @@
       onDiscard={() => draft.reset()}
     >
       {#snippet children(saving: boolean)}
-        <div
-          role="radiogroup"
-          aria-label={m('admin.registration.title')}
-          class="flex flex-col gap-2"
-        >
-          <ChoiceRow
-            label={m('admin.registration.open')}
-            description={m('admin.registration.open_description')}
-            selected={draft.value === 'open'}
-            disabled={saving}
-            onclick={() => (draft.value = 'open')}
-          />
-          <ChoiceRow
-            label={m('admin.registration.invite_only')}
-            description={m('admin.registration.invite_only_description')}
-            selected={draft.value === 'invite_only'}
-            disabled={saving}
-            onclick={() => (draft.value = 'invite_only')}
-          />
-        </div>
+        <ChoiceGroup
+          label={m('admin.registration.title')}
+          options={admissionOptions}
+          value={draft.value}
+          disabled={saving}
+          onchange={(value) => (draft.value = value)}
+        />
       {/snippet}
     </SettingsForm>
   {/if}

@@ -5,7 +5,7 @@
   const componentDescription = `
 Use Checkbox for independent boolean settings. Prefer immediate-save behavior for settings where
 one checkbox maps to one backend change, and keep supporting text inside the component instead of
-building custom option rows. Its selected row matches ChoiceRow, while the square check indicator
+building custom option rows. Its selected row matches ChoiceGroup, while the square check indicator
 distinguishes a boolean setting from a one-of-many choice. Rows have a border,
 an outlined empty indicator, and a filled checked indicator.
 `.trim();
@@ -75,7 +75,7 @@ an outlined empty indicator, and a filled checked indicator.
   parameters={{
     docs: {
       description: {
-        story: 'The complete checked row uses the same action treatment as a selected ChoiceRow.'
+        story: 'The complete checked row uses the same action treatment as a selected ChoiceGroup.'
       }
     }
   }}

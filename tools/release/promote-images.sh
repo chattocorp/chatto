@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared by the two promotion scripts after they select a published release.
+# Shared by the two promotion scripts after they select a version.
 # Validate both repositories before the first write. Only stable emits a
 # versioned promotion tag for Flux. Never derive the channel from event data.
 set -euo pipefail

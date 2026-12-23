@@ -56,6 +56,16 @@ client.
   third-party frontend can also keep sessions across page loads.
 - `serverDisplayName`, which knows the client's default server name.
 
+### Browser OAuth registrations
+
+A browser app can select one remote server with `createBrowserAuth`. The
+controller uses an existing registration ID if the host supplies one.
+Otherwise it derives a stable ID from the server origin and OAuth client ID.
+Sign-out clears the credentials, including the OAuth client ID. The stable
+registration ID lets the next visit reuse the signed-out registration.
+The registry starts only that registration and owns its session and store.
+The controller owns the popup attempt. The host owns routes and navigation.
+
 ### What moves to the frontend
 
 Phase 1 (implemented):

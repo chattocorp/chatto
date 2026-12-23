@@ -56,7 +56,7 @@
         "voice": "Skonfiguruj mikrofon, głośniki i ustawienia połączeń.",
         "system": "Sprawdź stan serwera, pamięć i zadania w tle.",
         "event_log": "Przeglądaj zdarzenia serwera i analizuj zmiany.",
-        "jobs": "Przeglądaj zadania w tle i ponawiaj nieudane zadania."
+        "jobs": "Przeglądaj zadania w tle oraz ponawiaj lub usuwaj nieudane zadania."
       },
       "title": "Przegląd",
       "shield_active": "Tryb uprzywilejowany aktywny",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Zarządzaj informacjami w swoim profilu",
       "avatar": {
         "title": "Awatar",
-        "drop_title": "Upuść obraz",
         "drop_subtitle": "Prześlij jako swój awatar",
         "description": "Prześlij awatar. Rozmiar obrazów zostanie zmniejszony do 512 x 512 pikseli.",
-        "uploading": "Przesyłanie...",
         "upload": "Prześlij awatar",
         "change": "Zmień awatar",
-        "removing": "Usuwanie...",
-        "remove": "Usuń",
-        "invalid_type": "Proszę wybrać plik obrazu",
-        "too_large": "Obraz musi mieć mniej niż 10 MB",
         "uploaded": "Awatar został pomyślnie przesłany",
         "upload_failed": "Nie udało się przesłać awatara",
         "removed": "Usunięto awatar",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Czas i region",
-      "subtitle": "Wybierz sposób wyświetlania dat i godzin przez ten serwer",
       "theme": {
         "title": "Temat",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Język",
-        "description": "Wybierz język i sformułowania regionalne dla tej przeglądarki."
+        "title": "Język"
       },
       "timezone": {
         "title": "Strefa czasowa",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Powiadomienia",
-      "subtitle": "Skonfiguruj sposób otrzymywania powiadomień",
       "push": {
         "title": "Powiadomienia push",
         "not_supported": "Powiadomienia push nie są obsługiwane w tej przeglądarce.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Zarządzaj ustawieniami swojego konta",
       "info_title": "Informacje o koncie",
       "username": "Nazwa użytkownika",
       "display_name": "Nazwa wyświetlana",
@@ -583,7 +570,6 @@
     },
     "bots": {
       "title": "Boty",
-      "subtitle": "Twórz konta API i dokładnie kontroluj ich możliwości",
       "singular": "bot",
       "list_title": "Konta botów",
       "deactivated": "Nieaktywny",

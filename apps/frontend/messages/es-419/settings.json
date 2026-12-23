@@ -56,7 +56,7 @@
         "voice": "Configura tu micrófono, altavoces y preferencias de llamadas.",
         "system": "Comprueba el estado del servidor, el almacenamiento y las tareas en segundo plano.",
         "event_log": "Explora los eventos del servidor e investiga los cambios.",
-        "jobs": "Consulta las tareas en segundo plano y reintenta las fallidas."
+        "jobs": "Consulta las tareas en segundo plano y reintenta o elimina las fallidas."
       },
       "title": "Resumen",
       "shield_active": "Modo privilegiado activo",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Perfil",
-      "subtitle": "Administra la información de tu perfil",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Soltar imagen",
         "drop_subtitle": "Subir como tu avatar",
         "description": "Sube un avatar. Las imágenes cambiarán de tamaño a 512x512 píxeles.",
-        "uploading": "Subiendo...",
         "upload": "Subir Avatar",
         "change": "Cambiar Avatar",
-        "removing": "Eliminando...",
-        "remove": "Eliminar",
-        "invalid_type": "Por favor seleccione un archivo de imagen",
-        "too_large": "La imagen debe tener menos de 10MB",
         "uploaded": "Avatar subido exitosamente",
         "upload_failed": "No se pudo cargar el avatar",
         "removed": "Avatar eliminado",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Hora y región",
-      "subtitle": "Elige cómo muestra este servidor las fechas y horas para ti",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Idioma",
-        "description": "Elija el idioma y la redacción regional para este navegador."
+        "title": "Idioma"
       },
       "timezone": {
         "title": "Zona horaria",
@@ -312,8 +303,6 @@
       }
     },
     "notifications": {
-      "title": "Notificaciones",
-      "subtitle": "Configura cómo recibes notificaciones",
       "push": {
         "title": "Notificaciones push",
         "not_supported": "Las notificaciones push no son compatibles con este navegador.",
@@ -456,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Cuenta",
-      "subtitle": "Administra la configuración de tu cuenta",
       "info_title": "Información de la cuenta",
       "username": "Nombre de usuario",
       "display_name": "Nombre para mostrar",
@@ -583,7 +570,6 @@
     },
     "bots": {
       "title": "bots",
-      "subtitle": "Crea cuentas API y controla exactamente lo que pueden hacer",
       "singular": "robot",
       "list_title": "Cuentas de bot",
       "deactivated": "Desactivado",

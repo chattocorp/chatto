@@ -107,6 +107,14 @@
       "save_changes": "Zapisz zmiany",
       "discard_changes": "Odrzuć zmiany",
       "unsaved_changes": "Masz niezapisane zmiany. Czy chcesz opuścić tę stronę i je odrzucić?"
+    },
+    "image_upload": {
+      "drop_title": "Upuść obraz",
+      "uploading": "Przesyłanie...",
+      "remove": "Usuń",
+      "removing": "Usuwanie...",
+      "invalid_type": "Proszę wybrać plik obrazu",
+      "too_large": "Obraz musi mieć mniej niż 10 MB"
     }
   }
 }

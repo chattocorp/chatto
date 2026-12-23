@@ -12,8 +12,6 @@
       "no_methods": "Aucune méthode d’inscription n’est activée. Les utilisateurs ne peuvent créer de compte dans aucun des deux modes."
     },
     "neighbors": {
-      "title": "Voisins",
-      "subtitle": "Publiez des serveurs Chatto amis dans votre annuaire public",
       "add_title": "Ajouter un voisin",
       "list_title": "Voisins",
       "origin": "Adresse du serveur",
@@ -32,7 +30,6 @@
       "deleted": "Voisin supprimé"
     },
     "common": {
-      "page_title": "{title} | Administrateur",
       "server_admin_page_title": "{title} | Administrateur du serveur",
       "loading": "Chargement...",
       "unknown": "Inconnu",
@@ -48,17 +45,12 @@
       "danger_zone": "Zone dangereuse"
     },
     "moderation": {
-      "title": "Modération",
-      "subtitle": "Examiner les suspensions actives des salons",
       "suspensions_title": "Suspensions de salon",
       "loading_suspensions": "Chargement des suspensions de salon...",
       "empty_suspensions": "Aucune suspension active de salon",
       "admin_unavailable": "Accès administrateur indisponible",
       "lift_failed": "Impossible de lever la suspension",
       "lift_success": "Suspension levée"
-    },
-    "general": {
-      "subtitle": "Identité du serveur, image de marque et messages"
     },
     "members": {
       "deactivate": "Désactiver le compte",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Le bot ne pourra plus utiliser ce serveur. Ses clés d’API et ses webhooks entrants cesseront de fonctionner immédiatement. Ses données et identifiants seront conservés. Vous pourrez réactiver le bot plus tard.",
       "bot_deactivated_description": "Ce bot est désactivé. Sa réactivation permettra à ses clés d’API et webhooks entrants existants de fonctionner à nouveau.",
       "deactivation_failed": "Impossible de modifier l’accès au compte.",
-      "title": "Membres",
-      "subtitle": "Afficher et gérer les membres du serveur et leurs rôles",
       "search": "Rechercher des membres",
       "loading": "Chargement des membres...",
       "loading_more": "Chargement de plus de membres...",
@@ -158,7 +148,6 @@
     },
     "permissions": {
       "title": "Autorisations",
-      "subtitle": "Gérer les valeurs par défaut des rôles à l'échelle du serveur",
       "create_role_title": "Créer un rôle",
       "create_role_subtitle": "Créer un nouveau rôle pour ce serveur",
       "create_role_action": "Créer un rôle",
@@ -188,8 +177,6 @@
       "delete_role_failed": "Échec de la suppression du rôle"
     },
     "rooms_admin": {
-      "title": "Chambres",
-      "subtitle": "Organiser, créer et supprimer des groupes de salles",
       "group_permissions_subtitle": "Octroi et refus d'autorisations de rôle par groupe",
       "room_permissions_subtitle": "Autorisations de remplacement par salle (superposées au groupe de la salle)",
       "back_to_rooms": "Retour aux chambres",
@@ -267,8 +254,6 @@
       }
     },
     "security": {
-      "title": "Sécurité",
-      "subtitle": "Restrictions d'inscription et protection du compte",
       "blocked_usernames": "Noms d'utilisateur bloqués",
       "blocked_usernames_description": "Un par ligne. Les utilisateurs ne peuvent pas s'inscrire avec ces noms.",
       "settings_saved": "Paramètres enregistrés",
@@ -286,8 +271,6 @@
       }
     },
     "system": {
-      "title": "Système",
-      "subtitle": "Courtier, stockage JetStream, consommateurs et intégrité de la projection",
       "tabs": {
         "label": "Sections du système",
         "overview": "Vue d’ensemble",
@@ -503,8 +486,6 @@
       "livekit_unavailable": "Les détails de LiveKit ne sont pas disponibles."
     },
     "event_log": {
-      "title": "Journal des événements",
-      "subtitle": "Parcourez le flux de sourcing d'événements durables (EVT). Lecture seule : utile pour le débogage et comme point de départ pour le journal d'audit.",
       "filters": "Filtres",
       "seq": "Séquence",
       "time": "Heure",
@@ -512,7 +493,6 @@
       "aggregate": "Agrégat",
       "actor": "Acteur",
       "event_title": "Événement {sequence}",
-      "event_page_title": "Événement {sequence} | Administrateur",
       "event_subtitle": "Entrée unique d'EVT",
       "loading_event": "Chargement de l'événement...",
       "metadata": "Métadonnées",
@@ -574,8 +554,6 @@
       }
     },
     "jobs": {
-      "title": "Tâches",
-      "subtitle": "Consultez les tâches en arrière-plan, et relancez ou supprimez celles qui ont échoué.",
       "load_failed": "Impossible de charger les tâches.",
       "retry_failed": "Impossible de relancer cette tâche.",
       "delete_failed": "Impossible de supprimer cette tâche.",

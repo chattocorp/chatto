@@ -1,10 +1,11 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   OAUTH_POPUP_RESPONSE_TYPE,
   isOAuthPopupResponse,
   oauthPopupChannelName,
   oauthPopupResponseFromURL
-} from './popup';
+} from './oauthPopup.js';
 
 describe('OAuth popup response', () => {
   it('uses a transaction-specific channel name', () => {
