@@ -107,11 +107,12 @@ describe('RoomUnreadStore', () => {
     expect(store.roomIsUnread('room-1')).toBe(true);
   });
 
-  it.each(['remove', 'reset'])('ignores an old read after %s', (action) => {
+  it.each(['remove', 'reset', 'projected read'])('ignores an old read after %s', (action) => {
     const projection = new ServerProjectionStore();
     const store = new RoomUnreadStore(() => projection);
     const read = store.beginOptimisticRead('room-1');
     if (action === 'remove') store.removeRoomProjection('room-1');
+    else if (action === 'projected read') store.acknowledgeRoomProjection('room-1', false);
     else store.clear();
     projection.rooms.set(
       'room-1',
