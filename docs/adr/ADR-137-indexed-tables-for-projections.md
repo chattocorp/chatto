@@ -34,6 +34,8 @@ removes related rows together. Follow these rules:
   Snapshots contain rows. The restore inserts them and thus builds the indexes.
 - Use `EstimatedBytes` for the memory estimate of the projection. The table
   knows its own layout. A test compares the estimate with the real heap.
+  For ordinary maps, slices, and single values, use the `memsize` package. Do
+  not use a fixed size for each entry.
 
 Do not use a table for the row storage of Room Timeline. Its layout uses dense
 event handles and has special memory limits. Do not add a query language,

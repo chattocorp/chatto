@@ -326,9 +326,9 @@ func (p *NotificationProjection) adminProjectionEstimate() (int64, int64, []Proj
 	p.RLock()
 	defer p.RUnlock()
 	occurrenceBytes := p.rows.estimatedBytes()
-	var tombstoneBytes int64
-	for id, tombstone := range p.tombstones {
-		tombstoneBytes += projectionMapEntryOverhead + int64(len(id)+len(tombstone.recipientID)) + 24
+	tombstoneBytes := stringMapBytes(p.tombstones)
+	for _, tombstone := range p.tombstones {
+		tombstoneBytes += int64(len(tombstone.recipientID))
 	}
 	return int64(p.rows.byID.Len() + len(p.tombstones)), occurrenceBytes + tombstoneBytes, []ProjectionAdminMetric{
 		{Name: "visible_notifications", Value: int64(p.rows.byID.Len()), Bytes: occurrenceBytes},

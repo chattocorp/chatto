@@ -7,6 +7,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 	"github.com/chattocorp/chatto/pkg/events/table"
 	"google.golang.org/protobuf/proto"
 )
@@ -469,21 +470,25 @@ func (p *AssetProjection) roomIDOfAssetCreatedLocked(event *evtv1.AssetCreatedEv
 func (p *AssetProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bytes int64
-	for id, created := range p.assetCreations {
-		bytes += projectionMapEntryOverhead + int64(len(id))
-		if asset := created.GetAsset(); asset != nil {
-			bytes += int64(len(asset.GetId())+len(asset.GetFilename())+len(asset.GetContentType())) + 64
-		}
+	bytes := stringMapBytes(p.assetCreations) + stringMapBytes(p.assetChildren)
+	for _, created := range p.assetCreations {
+		bytes += protoBytes(created)
 	}
 	var derivatives int64
 	for _, children := range p.assetChildren {
 		derivatives += int64(len(children))
-		bytes += projectionMapEntryOverhead + int64(len(children))*16
+		// The strings are the keys of assetCreations.
+		bytes += memsize.Slice(children)
 	}
-	manifestBytes := int64(len(p.videoManifests)) * (projectionMapEntryOverhead + 128)
+	manifestBytes := stringMapBytes(p.videoManifests)
+	for _, manifest := range p.videoManifests {
+		manifestBytes += memsize.Value(manifest) + protoBytes(manifest.Started) + protoBytes(manifest.Succeeded) + protoBytes(manifest.Failed)
+	}
 	bytes += manifestBytes
-	deletedBytes := int64(len(p.deletedAssets)) * (projectionMapEntryOverhead + 32)
+	deletedBytes := stringMapBytes(p.deletedAssets)
+	for _, roomID := range p.deletedAssets {
+		deletedBytes += int64(len(roomID))
+	}
 	bytes += deletedBytes
 	owners := &p.messageOwners
 	messageOwnerBytes := owners.rows.EstimatedBytes() + owners.rooms.EstimatedBytes() + owners.authors.EstimatedBytes()
@@ -491,10 +496,10 @@ func (p *AssetProjection) adminProjectionEstimate() (int64, int64, []ProjectionA
 		messageOwnerBytes += int64(len(owner.assetID) + len(owner.messageEventID))
 	}
 	bytes += messageOwnerBytes
-	publicPreviewBytes := estimateStringSetBytes(p.publicLinkPreviewAssets)
+	publicPreviewBytes := stringMapBytes(p.publicLinkPreviewAssets)
 	bytes += publicPreviewBytes
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	retainedEventIDsBytes := estimateStringSetBytes(retainedEventIDs)
+	retainedEventIDsBytes := stringMapBytes(retainedEventIDs)
 	bytes += retainedEventIDsBytes
 	return int64(len(p.assetCreations) + len(p.videoManifests) + len(p.deletedAssets)), bytes, []ProjectionAdminMetric{
 		{Name: "assets", Value: int64(len(p.assetCreations)), Bytes: bytes - manifestBytes - deletedBytes - messageOwnerBytes - publicPreviewBytes - retainedEventIDsBytes},

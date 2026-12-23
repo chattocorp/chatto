@@ -9,6 +9,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // userDirectoryChangePosition is a position in the order of user directory
@@ -410,14 +411,13 @@ func (p *UserDirectoryChangeProjection) changes(query userDirectoryChangeQuery) 
 func (p *UserDirectoryChangeProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bytes int64
-	for userID := range p.users {
-		bytes += projectionMapEntryOverhead + int64(len(userID)) + 16
+	bytes := stringMapBytes(p.users) + memsize.Slice(p.log) + stringMapBytes(p.roleUsers) + stringMapBytes(p.sharesTimezone) +
+		stringMapBytes(p.replayGuard.retainedEventIDs())
+	for _, state := range p.users {
+		bytes += memsize.Value(state)
 	}
-	bytes += int64(cap(p.log)) * projectionSliceEntryOverhead
-	for roleName, users := range p.roleUsers {
-		bytes += projectionMapEntryOverhead + int64(len(roleName)) + int64(len(users))*projectionMapEntryOverhead
+	for _, users := range p.roleUsers {
+		bytes += stringMapBytes(users)
 	}
-	bytes += int64(len(p.sharesTimezone)) * projectionMapEntryOverhead
 	return int64(len(p.users)), bytes, nil
 }

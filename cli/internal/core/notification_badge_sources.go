@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"slices"
 	"time"
-	"unsafe"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // badgeCause is one notification cause that can resolve to Badge.
@@ -654,28 +654,16 @@ func (s *notificationDecisionSnapshot) badgeRoomsForUser(userID string) []string
 // estimatedBytes approximates the retained size of the index. A shared event
 // ID table is counted by the ServerContentView estimate instead.
 func (b *notificationBadgeSources) estimatedBytes() int64 {
-	// entry is the cost of one map entry with a key and value of these sizes.
-	entry := func(key, value uintptr) int64 { return projectionCompactMapEntryOverhead + int64(key+value) }
-	const (
-		handle   = unsafe.Sizeof(badgeHandle(0))
-		sequence = unsafe.Sizeof(uint64(0))
-		list     = unsafe.Sizeof([]badgeHandle(nil))
-		table    = unsafe.Sizeof(map[badgeHandle]uint64(nil))
-	)
-	bytes := b.ids.EstimatedBytes()
-	const sourceSize = int(unsafe.Sizeof(badgeMessageSource{}))
-	bytes += int64(len(b.memberSince)) * entry(unsafe.Sizeof(badgeMembershipKey{}), sequence)
-	bytes += int64(len(b.accountSince)+len(b.universalSince)) * entry(handle, sequence)
+	bytes := b.ids.EstimatedBytes() + memsize.Map(b.rooms) + memsize.Map(b.memberSince) + memsize.Map(b.accountSince) + memsize.Map(b.universalSince)
 	for _, sources := range b.rooms {
-		bytes += entry(handle, unsafe.Sizeof(sources)) + int64(unsafe.Sizeof(*sources))
-		bytes += int64(cap(sources.roots) * sourceSize)
+		bytes += memsize.Value(sources) + memsize.Slice(sources.roots) + memsize.Map(sources.replies) + memsize.Map(sources.targeted)
 		for _, replies := range sources.replies {
-			bytes += entry(handle, list) + int64(cap(replies)*sourceSize)
+			bytes += memsize.Slice(replies)
 		}
 		for _, scopes := range sources.targeted {
-			bytes += entry(handle, table) + projectionMapEntryOverhead
+			bytes += memsize.Map(scopes)
 			for _, targeted := range scopes {
-				bytes += entry(handle, list) + int64(cap(targeted)*int(unsafe.Sizeof(badgeTargetedSource{})))
+				bytes += memsize.Slice(targeted)
 			}
 		}
 	}

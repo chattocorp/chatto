@@ -319,8 +319,7 @@ func (s *notificationRows) estimatedBytes() int64 {
 	for row := range s.byID.All() {
 		bytes += int64(len(row.id) + len(row.source) + len(row.emoji))
 		if row.full != nil {
-			// A decoded message needs about three times its encoded size.
-			bytes += 3 * int64(proto.Size(row.full))
+			bytes += protoBytes(row.full)
 		}
 	}
 	return bytes

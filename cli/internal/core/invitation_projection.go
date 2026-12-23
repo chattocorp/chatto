@@ -7,6 +7,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // InvitationState is the durable, administrator-visible state derived for one invitation.
@@ -125,9 +126,11 @@ func cloneInvitationState(state *InvitationState) InvitationState {
 func (p *InvitationProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var estimatedBytes int64
+	// The keys are the IDs of the invitations.
+	estimatedBytes := stringMapBytes(p.invitations)
 	for _, state := range p.invitations {
-		estimatedBytes += int64(len(state.ID) + len(state.CreatedBy) + len(state.Note) + 32)
+		estimatedBytes += memsize.Value(state) + memsize.Value(state.ExpiresAt) + memsize.Value(state.RevokedAt)
+		estimatedBytes += int64(len(state.CreatedBy) + len(state.Note))
 	}
 	return int64(len(p.invitations)), estimatedBytes, nil
 }

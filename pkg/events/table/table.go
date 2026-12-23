@@ -8,7 +8,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/chattocorp/chatto/pkg/events/internal/memsize"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // Table holds one row for each primary key. It does no locking: the owner
@@ -124,7 +124,7 @@ func (t *Table[K, R]) All() iter.Seq[R] {
 // indexes. It excludes data that rows and keys point to, such as the text of
 // strings. It reads each index key, so do not call it on a hot path.
 func (t *Table[K, R]) EstimatedBytes() int64 {
-	bytes := t.rows.estimatedBytes() + memsize.Map[K, uint32](t.peak)
+	bytes := t.rows.estimatedBytes() + memsize.MapWithPeak[K, uint32](t.peak)
 	for _, index := range t.indexes {
 		bytes += index.estimatedBytes()
 	}
@@ -235,7 +235,7 @@ func (x *Index[I, R]) link(slot uint32, key I) {
 }
 
 func (x *Index[I, R]) estimatedBytes() int64 {
-	bytes := x.positions.estimatedBytes() + memsize.Map[I, []uint32](x.peak)
+	bytes := x.positions.estimatedBytes() + memsize.MapWithPeak[I, []uint32](x.peak)
 	for _, slots := range x.slots {
 		bytes += memsize.Slice(slots)
 	}
