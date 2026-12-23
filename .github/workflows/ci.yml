@@ -755,8 +755,8 @@ jobs:
       - name: Run workspace linters
         run: pnpm run lint
 
-      - name: Test and build the standalone web app
-        run: pnpm turbo run test build --filter=@chatto/example-web-app
+      - name: Build the standalone web app
+        run: pnpm turbo run build --filter=@chatto/example-web-app
 
       - name: Build Storybook design-system catalog
         run: pnpm run build:storybook

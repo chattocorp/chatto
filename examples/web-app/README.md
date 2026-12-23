@@ -23,7 +23,8 @@ mise x -- pnpm --filter @chatto/example-web-app dev
 
 Open the exact address Vite prints. The default is `http://127.0.0.1:4173`
 outside Geordi. The app uses the workspace Chatto URL from mise. To use
-another server, set `CHATTO_URL` before starting Vite.
+another server, set `CHATTO_URL` before starting Vite. For a Geordi Chatto
+task, use its exact `http://localhost:<port>` address as `CHATTO_URL`.
 
 Choose **Sign in**, a provider such as Authling if configured, or **Create
 account** if the server allows direct registration. Chatto can still show
@@ -58,6 +59,13 @@ secrets in them.
 
 ```sh
 APP_ORIGIN=https://rooms.example.org CHATTO_URL=https://chat.example.org mise x -- pnpm --filter @chatto/example-web-app build
+```
+
+For a tunnel, use its public HTTPS origin as `APP_ORIGIN` for both build
+and preview. Forward the tunnel to the local address Vite prints.
+
+```sh
+APP_ORIGIN=https://rooms.example.org CHATTO_URL=https://chat.example.org mise x -- pnpm --filter @chatto/example-web-app preview
 ```
 
 Serve `examples/web-app/dist/` at the root of the configured app origin.

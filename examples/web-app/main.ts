@@ -56,9 +56,13 @@ function start() {
     }
   };
 
-  void auth
-    .discover()
-    .then((info) => {
+  const retry = button('retry');
+  async function loadOptions() {
+    retry.hidden = true;
+    try {
+      const info = await auth.discover();
+      const providers = document.querySelector('#providers')!;
+      providers.replaceChildren();
       name.textContent = info.name;
       button('signup').hidden = !info.directRegistrationEnabled;
       document.querySelector<HTMLElement>('#invite')!.hidden =
@@ -67,13 +71,14 @@ function start() {
         const action = document.createElement('button');
         action.textContent = 'Continue with ' + provider.label;
         action.onclick = () => enter(false, provider.id);
-        document.querySelector('#providers')!.append(action);
+        providers.append(action);
       }
-    })
-    .catch(() => {
-      if (auth.status === 'signed-out' && !auth.signingIn)
-        message.textContent = 'Could not load sign-in options. Sign in to retry.';
-    });
+    } catch {
+      retry.hidden = false;
+    }
+  }
+  retry.onclick = loadOptions;
+  void loadOptions();
 
   auth.subscribe((state) => {
     const restoring = state.status === 'restoring';
