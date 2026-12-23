@@ -62,3 +62,28 @@ func TestRoomBanProjectionTimedSuspensionExpires(t *testing.T) {
 	require.True(t, p.IsActive("room", "user", now))
 	require.False(t, p.IsActive("room", "user", now.Add(time.Hour)))
 }
+
+func TestRoomBanProjectionReplacementAndRemoval(t *testing.T) {
+	p := NewRoomBanProjection()
+	now := fixedTime(0)
+	ban := func(id, room, user string, expires *timestamppb.Timestamp) {
+		t.Helper()
+		require.NoError(t, p.Apply(&evtv1.Event{Id: id, Event: &evtv1.Event_RoomMemberBanned{RoomMemberBanned: &evtv1.RoomMemberBannedEvent{
+			RoomId: room, UserId: user, Reason: "test", ExpiresAt: expires,
+		}}}, 1))
+	}
+	ban("first", "a", "u", nil)
+	ban("other", "b", "u", nil)
+	ban("replacement", "a", "u", timestamppb.New(now))
+	require.False(t, p.IsActive("a", "u", now))
+	require.Equal(t, []RoomBan{}, p.ActiveRoomBans("a", now))
+	ban("second", "a", "v", nil)
+	ban("third", "a", "w", nil)
+	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_RoomDeleted{RoomDeleted: &evtv1.RoomDeletedEvent{RoomId: "a"}}}, 2))
+	other, ok := p.ActiveBan("b", "u", now)
+	require.True(t, ok)
+	require.Equal(t, "other", other.EventID)
+	require.Equal(t, []RoomBan{other}, p.ActiveBans(now))
+	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_RoomMemberUnbanned{RoomMemberUnbanned: &evtv1.RoomMemberUnbannedEvent{RoomId: "b", UserId: "u"}}}, 3))
+	require.Equal(t, []RoomBan{}, p.ActiveBans(now))
+}
