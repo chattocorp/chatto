@@ -29,7 +29,7 @@ class FakeOperator:
             if self.supports_deleted:
                 raise APIError("invalid_argument", invalid_deleted_content=True)
             raise APIError("not_found")
-        if method == "ImportMessage" and request.get("idempotencyKey") == "invalid":
+        if method == "ImportMessage" and request.get("idempotencyKey") == "00000000-0000-0000-0000-000000000000":
             if self.supports_idempotency:
                 raise APIError("invalid_argument", invalid_idempotency_key=True)
             raise APIError("not_found")
@@ -496,12 +496,12 @@ class NamingTests(unittest.TestCase):
 
 class OperatorTransportTests(unittest.TestCase):
     def test_reuses_connection_without_retrying_uncertain_write(self):
-        with patch("slack_apply.http.client.HTTPConnection") as factory, patch("slack_apply.socket.socket"):
+        with patch("slack_apply.http.client.HTTPConnection") as factory, patch.dict("os.environ", CHATTO_SERVER_URL="http://127.0.0.1", CHATTO_API_KEY="test"):
             connection = factory.return_value
             response = MagicMock(status=200, will_close=False)
             response.read.return_value = b'{}'
             connection.getresponse.return_value = response
-            api = Operator("/synthetic/socket")
+            api = Operator()
             api.call("Room", "ListRooms", {})
             api.call("Room", "ListRooms", {})
             self.assertEqual(factory.call_count, 1)
@@ -541,3 +541,49 @@ class JournalMigrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublicDestinationTests(unittest.TestCase):
+    def test_journal_upgrade_preserves_pending_message_and_upload(self):
+        for original in (Journal, SQLiteJournal):
+            with tempfile.TemporaryDirectory() as root:
+                directory = Path(root)
+                old = {"socket": "/old", "source": "synthetic"}
+                new = {"server": "https://example.com", "source": "synthetic"}
+                with self.assertRaises(ApplyError):
+                    SQLiteJournal(directory, new, old)
+                journal = original(directory, old)
+                journal.data.update(pending={"method": "ImportMessage", "request": {"idempotencyKey": "same"}},
+                                    uploads={"file": {"phase": "completing", "upload_id": "same"}})
+                journal.persist()
+                journal.close()
+                with self.assertRaises(ApplyError):
+                    SQLiteJournal(directory, new, dict(old, socket="/wrong"))
+                SQLiteJournal(directory, new, old).close()
+                migrated = SQLiteJournal(directory, new)
+                self.assertEqual(migrated.data["uploads"], journal.data["uploads"])
+                self.assertEqual(migrated.data["pending"], journal.data["pending"])
+                migrated.close()
+                with self.assertRaises(ApplyError):
+                    SQLiteJournal(directory, dict(new, server="https://other.example.com"), old)
+
+    def test_rejects_unsafe_urls(self):
+        for origin in ("http://example.com", "https://name:secret@example.com", "https://example.com/path",
+                       "https://example.com?", "https://example.com#fragment", "http://localhost"):
+            with patch.dict("os.environ", CHATTO_SERVER_URL=origin, CHATTO_API_KEY="test"):
+                with self.assertRaises(ApplyError):
+                    Operator()
+
+    def test_pending_translation(self):
+        with patch.dict("os.environ", CHATTO_SERVER_URL="HTTPS://EXAMPLE.COM:443/", CHATTO_API_KEY="test"):
+            api = Operator()
+        self.assertEqual(api.origin, "https://example.com")
+        pending = {"roomId": "r", "authorId": "u", "body": "sample", "createThread": True, "idempotencyKey": "retry"}
+        with patch.object(api, "post") as post:
+            api.call("Message", "ImportMessage", pending)
+            post.assert_called_once_with("admin.v1.AdminImportService", "ImportMessage",
+                                         {"roomId": "r", "message": {"authorId": "u", "body": "sample"},
+                                          "createThread": {}, "idempotencyKey": "retry"})
+            self.assertTrue(pending["createThread"])
+            post.return_value = {"asset": {"id": "a"}}
+            self.assertEqual(api.call("Asset", "CompleteUpload", {"uploadId": "x"}), {"assetId": "a"})

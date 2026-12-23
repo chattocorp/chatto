@@ -18,17 +18,17 @@ import (
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/core"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	developmentv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/development/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/development/v1/developmentv1connect"
 	"github.com/spf13/cobra"
 )
 
-func init() { operatorCmd.AddCommand(operatorSeedCmd()) }
+func init() { addAPICommand(operatorSeedCmd()) }
 
-// operatorSeedCmd uses the running development server's local operator socket.
+// operatorSeedCmd uses the running development server's public API.
 // It never opens a second NATS writer or retries a partially committed run.
 func operatorSeedCmd() *cobra.Command {
-	var request operatorv1.SeedDataRequest
+	var request developmentv1.SeedDataRequest
 	var timeout time.Duration
 	var avatarDir string
 	var pravatar bool
@@ -70,7 +70,7 @@ func operatorSeedCmd() *cobra.Command {
 				return err
 			}
 			defer httpClient.CloseIdleConnections()
-			client := operatorv1connect.NewOperatorSeedServiceClient(httpClient, baseURL)
+			client := developmentv1connect.NewDevelopmentSeedServiceClient(httpClient, baseURL)
 			result, err := client.SeedData(ctx, connect.NewRequest(&request))
 			if err != nil {
 				return seedCommandError(err)
@@ -199,11 +199,11 @@ func readSeedAvatarImages(directory string) ([][]byte, error) {
 	return images, nil
 }
 
-// A missing or refused Unix-socket dial cannot have sent the seed request.
+// A missing or refused TCP dial cannot have sent the seed request.
 // Errors after connection remain ambiguous: earlier operations may have committed.
 func seedCommandError(err error) error {
 	var dial *net.OpError
-	if errors.As(err, &dial) && dial.Op == "dial" && dial.Net == "unix" &&
+	if errors.As(err, &dial) && dial.Op == "dial" && strings.HasPrefix(dial.Net, "tcp") &&
 		(errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED)) {
 		return fmt.Errorf("cannot connect to the development server; start or restart mise dev, then run mise seed again (no data was created): %w", err)
 	}

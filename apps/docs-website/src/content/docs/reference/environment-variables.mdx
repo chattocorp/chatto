@@ -236,12 +236,16 @@ See [Enabling Search](/guides/operations/search/) for a complete setup guide, an
 
 ## Operator API
 
+The [CLI](/guides/operations/operator-cli/) reads `CHATTO_SERVER_URL` and
+`CHATTO_API_KEY` from its environment. Keep the bearer key out of the server
+environment. The socket settings below apply only to legacy clients.
+
 <EnvVar name="CHATTO_OPERATOR_API_ENABLED" toml="operator_api.enabled" default="false">
-  Enable the local root-equivalent Operator API Unix socket for `chatto operator ...` commands. The public web listener never serves this API.
+  Enable the local root-equivalent Operator API Unix socket for legacy clients. The public web listener never serves this API.
 </EnvVar>
 
 <EnvVar name="CHATTO_OPERATOR_API_SOCKET_PATH" toml="operator_api.socket_path" default="/tmp/chatto/operator.sock">
-  Unix socket path for local operator commands. The socket mode is fixed at `0600`; Docker users should normally run `chatto operator ...` inside the running container with `docker exec`.
+  Unix socket path for older CLI versions. The socket mode is fixed at `0600`; Docker users should normally run `chatto operator ...` inside the running container with `docker exec`.
 </EnvVar>
 
 ## Core
@@ -262,7 +266,7 @@ See [Enabling Search](/guides/operations/search/) for a complete setup guide, an
 
 <EnvVar name="CHATTO_CORE_SKIP_SETUP_WIZARD" toml="core.skip_setup_wizard" default="false">
   Disable the first-run web setup wizard. Use this for installations where you
-  create accounts through the local operator API. The flag does not change or
+  create accounts with a system key. The flag does not change or
   reset durable initialization state. Use the same value on all replicas.
   Existing servers skip the wizard automatically.
 </EnvVar>

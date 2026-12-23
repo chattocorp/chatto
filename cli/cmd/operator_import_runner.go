@@ -15,8 +15,9 @@ import (
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/interchange"
-	op "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 )
 
 type cliArchiveImport struct {
@@ -24,28 +25,30 @@ type cliArchiveImport struct {
 	naming                          importNaming
 	progress                        *importProgress
 	http                            *http.Client
-	userAPI                         operatorv1connect.OperatorUserServiceClient
-	roomAPI                         operatorv1connect.OperatorRoomServiceClient
-	messageAPI                      operatorv1connect.OperatorMessageServiceClient
-	assetAPI                        operatorv1connect.OperatorAssetServiceClient
+	userAPI                         adminv1connect.AdminUserServiceClient
+	roomAPI                         adminv1connect.AdminRoomServiceClient
+	importAPI                       adminv1connect.AdminImportServiceClient
+	assetAPI                        apiv1connect.AssetUploadServiceClient
 	users, rooms, messages, authors map[string]string
 	assets                          map[string]interchange.Asset
 	userMatches                     []importUserMatch
-	legacyMessageBatches            bool
-	botOwnerID                      string
+
+	botOwnerID string
 }
 
 // importRef keeps arbitrary source identifiers private and unambiguous in keys.
 func importRef(id string) string { sum := sha256.Sum256([]byte(id)); return hex.EncodeToString(sum[:]) }
 
-func newCLIArchiveImport(a *interchange.Archive, naming importNaming, path string) (*cliArchiveImport, error) {
-	config, err := resolveOperatorAPIClientConfig()
+func newCLIArchiveImport(a *interchange.Archive, naming importNaming, path, legacySocket string) (*cliArchiveImport, error) {
+	origin, _, err := apiDestination()
 	if err != nil {
 		return nil, err
 	}
 	options, _ := json.Marshal(naming)
-	sum := sha256.Sum256([]byte(a.Digest() + "\x00" + config.socketPath + "\x00" + string(options)))
-	p, err := openImportProgress(path, hex.EncodeToString(sum[:]))
+	binding := func(destination string) string {
+		return importRef(a.Digest() + "\x00" + destination + "\x00" + string(options))
+	}
+	p, err := destinationProgress(path, legacySocket, binding("connect-v1\x00"+origin), binding)
 	if err != nil {
 		return nil, err
 	}
@@ -55,10 +58,10 @@ func newCLIArchiveImport(a *interchange.Archive, naming importNaming, path strin
 		return nil, err
 	}
 	m := &cliArchiveImport{archive: a, naming: naming, progress: p, http: h, users: map[string]string{}, rooms: map[string]string{}, messages: map[string]string{}, authors: map[string]string{}, assets: map[string]interchange.Asset{}}
-	m.userAPI = operatorv1connect.NewOperatorUserServiceClient(h, base)
-	m.roomAPI = operatorv1connect.NewOperatorRoomServiceClient(h, base)
-	m.messageAPI = operatorv1connect.NewOperatorMessageServiceClient(h, base)
-	m.assetAPI = operatorv1connect.NewOperatorAssetServiceClient(h, base)
+	m.userAPI = adminv1connect.NewAdminUserServiceClient(h, base)
+	m.roomAPI = adminv1connect.NewAdminRoomServiceClient(h, base)
+	m.importAPI = adminv1connect.NewAdminImportServiceClient(h, base)
+	m.assetAPI = apiv1connect.NewAssetUploadServiceClient(h, base)
 	for _, a := range a.Assets {
 		m.assets[a.ID] = a
 	}
@@ -119,27 +122,15 @@ func (m *cliArchiveImport) run(ctx context.Context, validateOnly, acceptOmission
 				if len(match.emails) > 0 {
 					email = match.emails[0]
 				}
-				var err error
-				if u.Kind == "human" && u.Status == "active" {
-					res, createErr := m.userAPI.CreateUser(ctx, operatorRequest(&op.CreateUserRequest{Login: m.importUsername(u), DisplayName: u.DisplayName, VerifiedEmail: email, OperationKey: m.progress.operation(key)}))
-					err = createErr
-					if err == nil {
-						id = res.Msg.GetMember().GetUser().GetId()
-					}
-				} else {
-					owner := ""
-					if u.Kind == "bot" {
-						owner = m.botOwnerID
-					}
-					res, createErr := m.userAPI.ImportUser(ctx, operatorRequest(&op.ImportUserRequest{Login: m.importUsername(u), DisplayName: u.DisplayName, VerifiedEmail: email, OperationKey: m.progress.operation(key), BotOwnerUserId: owner, Deactivated: u.Status == "deactivated"}))
-					err = createErr
-					if err == nil {
-						id = res.Msg.GetMember().GetUser().GetId()
-					}
+				owner := ""
+				if u.Kind == "bot" {
+					owner = m.botOwnerID
 				}
+				res, err := m.importAPI.ImportUser(ctx, operatorRequest(&adminv1.ImportUserRequest{Login: m.importUsername(u), DisplayName: u.DisplayName, VerifiedEmail: email, OperationKey: m.progress.operation(key), BotOwnerUserId: owner, Deactivated: u.Status == "deactivated"}))
 				if err != nil {
 					return fmt.Errorf("import user record %d: %w", i+1, err)
 				}
+				id = res.Msg.GetMember().GetUser().GetId()
 			}
 			if err := m.progress.put(key, id); err != nil {
 				return err
@@ -148,7 +139,7 @@ func (m *cliArchiveImport) run(ctx context.Context, validateOnly, acceptOmission
 		m.users[u.ID] = id
 		if match.leader == i {
 			for _, email := range match.emails {
-				if _, err := m.userAPI.AddVerifiedEmail(ctx, operatorRequest(&op.AddVerifiedEmailRequest{UserId: id, Email: email})); err != nil {
+				if _, err := m.userAPI.AddVerifiedEmail(ctx, operatorRequest(&adminv1.AddVerifiedEmailRequest{UserId: id, Email: email})); err != nil {
 					return err
 				}
 			}
@@ -164,7 +155,7 @@ func (m *cliArchiveImport) run(ctx context.Context, validateOnly, acceptOmission
 			if err := m.progress.put("pending/"+key, "true"); err != nil {
 				return err
 			}
-			res, err := m.roomAPI.CreateRoom(ctx, operatorRequest(&op.CreateRoomRequest{Name: m.channel(r.Name), Description: r.Topic, OperationKey: m.progress.operation(key)}))
+			res, err := m.importAPI.ImportRoom(ctx, operatorRequest(&adminv1.ImportRoomRequest{Name: m.channel(r.Name), Description: r.Topic, OperationKey: m.progress.operation(key)}))
 			if err != nil {
 				return fmt.Errorf("import channel record %d: %w", i+1, err)
 			}
@@ -181,13 +172,10 @@ func (m *cliArchiveImport) run(ctx context.Context, validateOnly, acceptOmission
 	return m.progress.put("complete", "true")
 }
 
-// destinationLoginLimit reads the policy from the same socket used for account creation.
+// destinationLoginLimit reads the policy from the same server used for account creation.
 func (m *cliArchiveImport) destinationLoginLimit(ctx context.Context) (int, error) {
-	response, err := m.userAPI.GetLoginPolicy(ctx, operatorRequest(&op.GetLoginPolicyRequest{}))
-	if connect.CodeOf(err) == connect.CodeUnimplemented {
-		// Servers released before GetLoginPolicy enforced a fixed 32-character limit.
-		return 32, nil
-	}
+	response, err := m.userAPI.GetLoginPolicy(ctx, operatorRequest(&adminv1.GetLoginPolicyRequest{}))
+
 	if err != nil {
 		return 0, fmt.Errorf("read destination login policy: %w", err)
 	}
@@ -235,7 +223,7 @@ func (m *cliArchiveImport) preflight(ctx context.Context) error {
 		userNames[lower] = true
 		// A pending keyed creation can already exist after a lost response.
 		// Reissuing it below distinguishes our creation from a name collision.
-		_, err := m.userAPI.GetUser(ctx, operatorRequest(&op.GetUserRequest{Login: name}))
+		_, err := m.userAPI.GetMember(ctx, operatorRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_Login{Login: name}}))
 		if err != nil && connect.CodeOf(err) != connect.CodeNotFound {
 			return err
 		}
@@ -265,7 +253,7 @@ func (m *cliArchiveImport) preflight(ctx context.Context) error {
 			return errors.New("import: duplicate destination channel")
 		}
 		roomNames[lower] = true
-		res, err := m.roomAPI.ListRooms(ctx, operatorRequest(&op.ListRoomsRequest{Name: name}))
+		res, err := m.roomAPI.ListRooms(ctx, operatorRequest(&adminv1.ListRoomsRequest{Name: name}))
 		if err != nil {
 			return err
 		}

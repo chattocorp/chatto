@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"connectrpc.com/connect"
 	"github.com/spf13/cobra"
 )
 
@@ -22,6 +23,9 @@ var rootCmd = &cobra.Command{
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if connect.CodeOf(err) == connect.CodeUnauthenticated {
+			fmt.Fprintln(os.Stderr, "Check CHATTO_API_KEY, allowed client addresses, HTTPS and proxy settings, and server version.")
+		}
 		os.Exit(1)
 	}
 }

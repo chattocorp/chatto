@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	admin "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
@@ -199,7 +200,7 @@ func TestSystemKeyProcedures(t *testing.T) {
 			}
 		}
 	}
-	require.ElementsMatch(t, []string{
+	expected := []string{
 		"/chatto.admin.v1.AdminUserService/ListMembers",
 		"/chatto.admin.v1.AdminImportService/ImportUser",
 		"/chatto.admin.v1.AdminImportService/ImportUserAvatar",
@@ -237,7 +238,11 @@ func TestSystemKeyProcedures(t *testing.T) {
 		"/chatto.admin.v1.AdminRoomLayoutService/GetRoom",
 		"/chatto.api.v1.MessageService/GetMessage",
 		"/chatto.api.v1.MessageService/BatchGetMessages",
-	}, allowed)
+	}
+	if connectapi.DevelopmentSeedProcedure != "" {
+		expected = append(expected, "/chatto.development.v1.DevelopmentSeedService/SeedData")
+	}
+	require.ElementsMatch(t, expected, allowed)
 }
 
 func TestSystemKeyNoCookieFallback(t *testing.T) {

@@ -2,10 +2,11 @@ package cmd
 
 import (
 	"fmt"
-	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestImportProgressGroupedCheckpoints(t *testing.T) {
@@ -44,4 +45,40 @@ func TestImportProgressCrashRecoveryAndLock(t *testing.T) {
 	require.NoError(t, os.Chmod(path, 0644))
 	_, err = openImportProgress(path, "binding-a")
 	require.ErrorContains(t, err, "private regular")
+}
+
+func TestImportLegacyDestination(t *testing.T) {
+	path := t.TempDir() + "/progress"
+	old := func(socket string) string { return importRef("archive" + socket) }
+	resume := func(socket, origin string) (*importProgress, error) {
+		return destinationProgress(path, socket, origin, old)
+	}
+	if _, err := resume("socket", "new"); err == nil {
+		t.Fatal("created missing journal")
+	}
+	p, err := openImportProgress(path, old("socket"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := p.operation("message")
+	if err = p.put("session", "pending"); err != nil {
+		t.Fatal(err)
+	}
+	p.file.Close()
+	if _, err = resume("wrong", "new"); err == nil {
+		t.Fatal("accepted wrong socket")
+	}
+	for range 2 {
+		p, err = resume("socket", "new")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.operation("message") != key || p.values["session"] != "pending" {
+			t.Fatal("lost progress")
+		}
+		p.file.Close()
+	}
+	if _, err = resume("socket", "other"); err == nil {
+		t.Fatal("accepted wrong destination")
+	}
 }

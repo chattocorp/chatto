@@ -21,13 +21,12 @@ subset and implementation limits.
 
 ## Behavior
 
-- `chatto operator import PATH` reads a local directory and calls individual
-  resource APIs through the configured operator socket. It creates new channels.
+- `chatto import PATH` reads a local directory and calls individual
+  resource APIs through public ConnectRPC with a system key. It creates new channels.
   Repeating the same immutable import with its local journal resumes it.
-- `--validate-only` checks the archive and destination over the local operator
-  socket without server writes. Before creating any records, the importer checks new usernames, including prefixes and suffixes, against the destination login length limit. Invalid references,
+- `--validate-only` checks the archive and destination through the public API without server writes. Before creating any records, the importer checks new usernames, including prefixes and suffixes, against the destination login length limit. Invalid references,
   invalid history, missing files, and file integrity failures stop validation.
-- `chatto operator export PATH` will produce a readable archive at a consistent
+- `chatto export PATH` will produce a readable archive at a consistent
   source cut and refuse an existing output destination.
 - Channel and username prefixes and suffixes are optional. Empty defaults
   preserve source names. Naming options are bound to durable import progress;
@@ -94,7 +93,7 @@ of room histories and access policies can expose private history.
 
 ## Gates
 
-The commands use root-equivalent local operator access. They do not grant
+The commands use a system key with an allowed client address. They do not grant
 ordinary users server-wide export privileges. Source structure, references,
 file hashes, supported record types, and email conflicts are checked before
 writes. Server policy and media validation still apply to each API call and can

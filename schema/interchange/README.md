@@ -2,8 +2,8 @@
 
 **Status: draft v1.** This directory defines a portable JSON format for channel
 history. It is not a raw EVT dump or a server backup. Use
-`chatto operator import PATH --validate-only` to check the archive and destination
-through the operator socket. Omit the flag to import. Export is not implemented
+`chatto import PATH --validate-only` to check the archive and destination
+through the public API. Set `CHATTO_SERVER_URL` and supply a system key in `CHATTO_API_KEY`. Omit the flag to import. Export is not implemented
 yet. The [Slack converter](../../tools/slack/slack-export.md) produces this format;
 the legacy direct Slack importer remains available for existing runs.
 
@@ -64,7 +64,7 @@ Archives without that field retain their existing behavior.
 Keep imported channels unused until completion. The CLI stores a private local
 journal in the user cache directory; `--progress PATH` selects another file.
 Keep that journal and the unchanged archive for resume. It binds source bytes,
-naming options, and the operator socket path. Server operation receipts prevent
+naming options, and the normalized server URL. To resume a legacy journal, verify the destination and add `--resume-operator-socket PATH` with the old socket path. Server operation receipts prevent
 duplicates after lost responses. Completed imports can be repeated with the
 same journal without writes. Old server-side archive progress cannot be resumed
 by the new CLI. Do not point an existing journal at a replacement server.

@@ -1,18 +1,14 @@
 # FDR-028: Operator API & CLI
 
 **Status:** Active
-**Last reviewed:** 2026-10-26
+**Last reviewed:** 2026-12-23
 
 ## Overview
 
-**Planned replacement (FDR-071).** Keep the socket during migration.
-Then remove the listener, operator package, `operator_api` configuration,
-`--operator-socket` and `CHATTO_OPERATOR_API_SOCKET_PATH`. Replace
-`chatto operator …` with `chatto …`. Set `CHATTO_SERVER_URL` and supply
-`CHATTO_API_KEY` through the process environment. Personal and bot keys use
-their own permissions. Use a configured system key for full authority.
-Preserve command output and confirmation prompts. The socket behavior below
-applies until cutover.
+The CLI uses public ConnectRPC per [ADR-135](../adr/ADR-135-public-api-principals.md).
+Set `CHATTO_SERVER_URL` and supply `CHATTO_API_KEY` through the environment.
+Commands preserve their output and prompts. Older clients can still use the
+optional socket. Decisions 2 and 3 describe that legacy transport only.
 
 The Operator API gives server operators local, root-equivalent user administration, channel room management, attachment upload, and historical message import outside the in-app RBAC model. It exists for bootstrap, recovery, and scripted operations where no suitable user session exists yet or where an action should be attributed to Chatto's system actor rather than a human account.
 
@@ -42,23 +38,26 @@ The Operator API gives server operators local, root-equivalent user administrati
 - These commands can recover an account after an issuer change while password
   login remains disabled. The operator links the verified current identity,
   checks SSO login, and then removes the old link. Account history is retained.
-- The CLI groups these commands under `chatto operator user ...`, for example `chatto operator user create`, `chatto operator user get --email`, and `chatto operator user clear-username-cooldown`.
-- `chatto operator room list` shows active and archived channel rooms without a user session or room membership. Operators can filter by the exact stored name. Each result includes the room ID, name, description, group ID, and archived state.
+- The CLI groups account commands under `chatto user ...`, for example `chatto user create`, `chatto user get --email`, and `chatto user clear-username-cooldown`.
+- `chatto room list` shows active and archived channel rooms without a user session or room membership. Operators can filter by the exact stored name. Each result includes the room ID, name, description, group ID, and archived state.
 - Room pages use stable room ID order and include a total count and next-page status. Pages are live reads; room changes between requests can move results between offsets. A repeated read is safe.
-- `chatto operator room create` creates a channel as the system actor with normal name and description checks. An omitted group selects the current default group.
-- `chatto operator room member add` adds an existing user as an explicit member of a channel room. An existing membership succeeds without another join fact. Missing resources, DM rooms, archived rooms, universal rooms, and active suspensions prevent the add.
-- `chatto operator asset upload` reads a local file, uploads it in bounded chunks, and returns a room-scoped asset ID owned by the mapped author. It uses normal attachment size, processing, storage, and pending-asset cleanup. The upload fact records the system actor. The CLI does not fetch source URLs.
-- `chatto operator message import` creates one encrypted historical message in an active channel. The event records the system actor and the mapped author separately. It preserves source creation and optional edit times, a same-room reply reference, attachment IDs, and an exported preview. It does not fetch preview URLs or infer thread membership from a reply.
+- `chatto room create` creates a channel as the system actor with normal name and description checks. An omitted group selects the current default group.
+- `chatto room member add` adds an existing user as an explicit member of a channel room. An existing membership succeeds without another join fact. Missing resources, DM rooms, archived rooms, universal rooms, and active suspensions prevent the add.
+- `chatto asset upload` reads a local file, uploads it in bounded chunks, and returns a room-scoped asset ID owned by the mapped author. It uses normal attachment size, processing, storage, and pending-asset cleanup. The upload fact records the system actor. The CLI does not fetch source URLs.
+- `chatto message import` creates one encrypted historical message in an active channel. The event records the system actor and the mapped author separately. It preserves source creation and optional edit times, a same-room reply reference, attachment IDs, and an exported preview. It does not fetch preview URLs or infer thread membership from a reply.
 - `--create-thread` establishes an empty thread on the imported root. `--thread-id` takes the root message ID, places a reply in its thread, and establishes the thread if necessary. These options are mutually exclusive. A root must be a message in the same room, not a reply or channel echo. Imports preserve source placement independently of the room's interactive threading mode. They do not create channel echoes.
 - `--deleted` imports a native tombstone atomically, without a stored body. Body, attachments, preview, and edit time must be absent. Source creation time and author are retained; the retraction records import time, not an unknown source deletion time. The retraction uses ordinary live delivery and reconnect replay. Historical replies may target deleted roots. Retries use the same bounded identity reservation, and deleted state is part of the request fingerprint. No temporary visible placeholder or later cleanup is required.
-- `chatto operator message import-reaction` records an existing user as the reactor on a channel message or thread reply, including a deleted message. Reactions remain visible on native tombstones. Channel echoes resolve to their original reply. Repeating the same user/message/emoji succeeds without another reaction fact, including concurrent requests. The import bypasses membership and interactive reaction-count limits, but requires an active channel, existing user, valid message, and supported emoji. It does not notify users or send live reaction frames. The event time is the import time; the command does not invent a source reaction time.
+- `chatto message import-reaction` records an existing user as the reactor on a channel message or thread reply, including a deleted message. Reactions remain visible on native tombstones. Channel echoes resolve to their original reply. Repeating the same user/message/emoji succeeds without another reaction fact, including concurrent requests. The import bypasses membership and interactive reaction-count limits, but requires an active channel, existing user, valid message, and supported emoji. It does not notify users or send live reaction frames. The event time is the import time; the command does not invent a source reaction time.
 - `import-reaction` also accepts individual room join and leave event IDs. The same retry and historical suppression rules apply. These reactions are stored for import fidelity; the public timeline API and bundled frontend do not expose them. CHIEF does not yet support these targets.
 - Historical message facts do not create notifications, unread activity, thread follows, webhook deliveries, or live message-post frames. Projections retain this rule during replay. With `--idempotency-key UUID`, exact retries return the same message ID within a fixed 30-minute window. Changed arguments conflict; retries do not extend the window. Without a key, each success creates a new message. Import scripts own source mappings and must stop uncertain retries before expiry.
-- CLI clients read the socket path from `--operator-socket`, `CHATTO_OPERATOR_API_SOCKET_PATH`, or `operator_api.socket_path` in `chatto.toml`.
+- Use an HTTPS origin or an HTTP loopback IP. The client refuses redirects and does not discover a socket or read server configuration.
+- Use `--resume-operator-socket PATH` only to identify an existing import journal. Verify the destination before switching. The new binding excludes credentials so operators can rotate keys.
 - Password-setting commands prompt on interactive terminals when a password flag is not supplied. Non-interactive use must pass the password explicitly with `--password-stdin`, `--password-file`, or `--password`.
 - User deletion is irreversible and requires `--yes` in non-interactive use.
-- Development and test builds provide `chatto operator seed` to add reproducible
-  synthetic users, channels, messages, and thread replies. Counts and a random
+- Development and test builds provide `chatto seed` to add reproducible
+  synthetic users, channels, messages, and thread replies. The development
+  service requires a system key. The development task creates a private key
+  in the data root for direct loopback requests unless keys are configured. Counts and a random
   seed select the dataset. Room membership varies. Joins and some leaves occur
   between messages; authors are current members. Each room keeps at least one
   member. The manifest lists final generated members. Activity is ordered
@@ -120,7 +119,7 @@ The Operator API gives server operators local, root-equivalent user administrati
 ### 5. Docker-first default path
 
 **Decision:** The default socket path is `/tmp/chatto/operator.sock`, not `/run` or `/var/run`.
-**Why:** Many self-hosters run Chatto in Docker, where `/tmp` is writable without extra packaging setup and `docker exec chatto chatto operator ...` works without mounting host runtime directories.
+**Why:** Many self-hosters run Chatto in Docker, where `/tmp` is writable without extra packaging setup and `docker exec chatto chatto ...` works without mounting host runtime directories.
 **Tradeoff:** System packages should override the path to `/run/chatto/operator.sock` when that is more idiomatic for their service manager.
 
 ### 6. Development data uses ordinary domain operations
@@ -185,16 +184,9 @@ issuer migration still needs explicit subject mappings and a separate design.
 
 Operator API access is not gated by Chatto RBAC permissions. It is gated by local operating-system access to the configured Unix socket. Treat socket access as root-equivalent Chatto authority.
 
-For Docker, the preferred workflow is to run operator commands inside the running container:
-
-```sh
-docker exec -it -u chatto chatto /chatto operator user list
-docker exec -it -u chatto chatto /chatto operator user list --search alice
-docker exec -it -u chatto chatto /chatto operator user list --search alice@example.com
-docker exec -it -u chatto chatto /chatto operator user set-password USER_ID
-```
-
-Sharing the socket with another container or host path is advanced usage and should only be done for trusted operator tooling.
+The current CLI uses the authority of the supplied key. System keys follow
+[FDR-071](FDR-071-system-api-keys.md). Account keys retain account permissions.
+In Docker, pass both CLI variables only to the client process.
 
 ## Related
 

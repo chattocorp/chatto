@@ -15,7 +15,7 @@ backups, and know which tool repairs an account or a deployment.
 | Admin UI | Members, roles, permissions, room layout, branding, event log, and system diagnostics. |
 | Metrics listener | Prometheus metrics for one server process. |
 | Exporter | Prometheus metrics for the full deployment, from NATS and asset storage. |
-| Operator CLI | Local recovery and bootstrap over a Unix socket. |
+| Operator CLI | Recovery and bootstrap through the public API. |
 | Backups | Disaster recovery, migration tests, and upgrade safety. |
 
 ### Room data
@@ -385,29 +385,10 @@ separate provider processes, and index recovery.
 
 ## Recovery And Bootstrap
 
-Enable the operator API only when you need local recovery or trusted
-automation:
-
-```toml
-[operator_api]
-enabled = true
-socket_path = "/tmp/chatto/operator.sock"
-```
-
-Run `chatto operator` as the same OS user as the Chatto process. In a
-container, use `docker compose exec` as the `chatto` user. Use it to:
-
-- list users when no admin session is available
-- set a password for a user
-- create a bootstrap user
-- add a verified email address
-- assign or revoke a role
-- delete an account
-
-<Aside type="danger">
-  Operator socket access is root access to Chatto. Do not mount the socket
-  into untrusted containers or expose it over TCP.
-</Aside>
+Configure a [system key](/guides/operations/security/#system-api-keys).
+Set `CHATTO_SERVER_URL` and supply `CHATTO_API_KEY` to the CLI. Use
+`chatto user list` to find the account and `chatto user set-password USER_ID`
+to recover access. Remove temporary keys after recovery and restart the server.
 
 See [Operator CLI](/guides/operations/operator-cli/) for all commands.
 

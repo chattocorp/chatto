@@ -11,7 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
-import socket
+import ipaddress
 import sqlite3
 import tempfile
 import time
@@ -35,32 +35,93 @@ class OversizedBodyError(ApplyError):
 
 class APIError(ApplyError):
     def __init__(self, code, invalid_idempotency_key=False, invalid_deleted_content=False):
-        super().__init__("Operator request failed (" + code + ").")
+        super().__init__("Connect request failed (" + code + ").")
         self.code = code
         self.invalid_idempotency_key = invalid_idempotency_key
         self.invalid_deleted_content = invalid_deleted_content
 
 
 class Operator:
-    """JSON Connect transport restricted to a local Unix socket."""
+    """Translate persisted Slack journal operations at the public API boundary."""
 
-    def __init__(self, path):
-        self.path = str(Path(path).absolute())
+    def __init__(self):
+        raw = os.getenv("CHATTO_SERVER_URL", "")
+        self.key = os.getenv("CHATTO_API_KEY", "")
+        if not re.fullmatch(r"[!-~]+", self.key):
+            raise ApplyError("Set CHATTO_API_KEY to a system key.")
+        try:
+            url = urlsplit(raw)
+            if (not re.fullmatch(r"[!-~]+", raw) or url.scheme not in {"https", "http"}
+                    or not url.hostname or url.username is not None or url.path not in {"", "/"}
+                    or any(c in raw for c in "?#%\\") or url.netloc.endswith(":") or url.port == 0):
+                raise ValueError
+            self.host = url.hostname
+            self.secure = url.scheme == "https"
+            if not self.secure and not ipaddress.ip_address(self.host).is_loopback:
+                raise ValueError
+            default = 443 if self.secure else 80
+            self.port = url.port or default
+            host = f"[{ipaddress.IPv6Address(self.host)}]" if ":" in self.host else self.host
+            authority = f"[{self.host}]" if ":" in self.host else self.host
+            if url.netloc.lower() not in {authority, f"{authority}:{self.port}"}:
+                raise ValueError
+            self.origin = f"{url.scheme}://{host}" + (f":{self.port}" if self.port != default else "")
+        except ValueError:
+            raise ApplyError("Set CHATTO_SERVER_URL to an HTTPS origin or an HTTP loopback IP origin.") from None
         self.connection = None
 
     def call(self, service, method, body):
+        # Keep pending requests byte-for-byte unchanged for crash recovery.
+        request = dict(body)
+        if service == "User":
+            target = "admin.v1.AdminUserService"
+            if method == "ListUsers":
+                page = self.post(target, "ListMembers", request)
+                ids = page.get("userIds", [])
+                members = self.post(target, "BatchGetMembers", {"userIds": ids}) if ids else {}
+                by_id = {m["user"]["id"]: m for m in members.get("members", [])}
+                if set(ids) != set(by_id):
+                    raise ApplyError("Incomplete destination member list.")
+                return {"users": [by_id[i] for i in ids], "page": page.get("page", {})}
+        elif service == "Room":
+            target = "admin.v1.AdminRoomService" if method == "ListRooms" else "api.v1.RoomService"
+        elif service == "Message":
+            target = "admin.v1.AdminImportService"
+            if method == "ImportMessage":
+                message = {k: request.pop(k) for k in ("authorId", "body", "createdAt", "editedAt", "deleted") if k in request}
+                preview = {k: request.pop(old) for old, k in (("previewUrl", "url"), ("previewTitle", "title"),
+                           ("previewDescription", "description"), ("previewType", "embedType")) if old in request}
+                if preview:
+                    message["preview"] = preview
+                request["message"] = message
+                if request.pop("createThread", False):
+                    request["createThread"] = {}
+        elif service == "Asset":
+            target = "api.v1.AssetUploadService"
+            if method == "CreateUpload" and "authorId" in request:
+                request["importContext"] = {"authorId": request.pop("authorId"), "historical": request.pop("historical", False)}
+        else:
+            raise ApplyError("Unknown journal service.")
+        response = self.post(target, method, request)
+        if method == "CompleteUpload":
+            return {"assetId": response["asset"]["id"]}
+        return response
+
+    def post(self, service, method, body):
         try:
             if self.connection is None:
-                self.connection = http.client.HTTPConnection("localhost", timeout=30)
-                self.connection.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                self.connection.sock.settimeout(30)
-                self.connection.sock.connect(self.path)
+                transport = http.client.HTTPSConnection if self.secure else http.client.HTTPConnection
+                self.connection = transport(self.host, self.port, timeout=30)
             connection = self.connection
-            connection.request("POST", "/api/connect/chatto.operator.v1.Operator" + service + "Service/" + method,
+            connection.request("POST", "/api/connect/chatto." + service + "/" + method,
                                json.dumps(body).encode(),
-                               {"Content-Type": "application/json", "Connect-Protocol-Version": "1"})
+                               {"Content-Type": "application/json", "Connect-Protocol-Version": "1",
+                                "Authorization": "Bearer " + self.key})
             response = connection.getresponse()
-            value = json.loads(response.read())
+            raw = response.read()
+            if response.status == 401:
+                raise ApplyError("Check the system key, allowed addresses, HTTPS and server version.")
+            value = json.loads(raw)
             if response.will_close:
                 self.close()
             if response.status != 200:
@@ -106,7 +167,7 @@ def fingerprint(value):
 class Journal:
     """Serialize runs and retain responses under stable source operation keys."""
 
-    def __init__(self, directory, binding):
+    def __init__(self, directory, binding, legacy=None):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if directory.is_symlink() or directory.stat().st_mode & 0o077:
             raise ApplyError("Journal directory must be private (0700).")
@@ -118,11 +179,15 @@ class Journal:
             self.lock.close()
             raise ApplyError("Another apply process holds this journal.") from None
         self.path = directory / "journal.json"
+        if legacy is not None and not self.path.exists():
+            self.lock.close()
+            raise ApplyError("Resume requires an existing journal.")
         self.data = json.loads(self.path.read_text()) if self.path.exists() else {
             "version": 2, "binding": binding, "done": {}, "pending": None}
-        if self.data.get("version") != 2 or self.data["binding"] != binding:
+        if self.data.get("version") != 2 or self.data["binding"] not in (binding, legacy) or not self.data["binding"]:
             self.close()
             raise ApplyError("Progress belongs to another archive, destination, or importer version.")
+        self.data["binding"] = binding
         save(self.path, self.data)
 
     def close(self):
@@ -213,8 +278,8 @@ class SQLiteJournal(Journal):
     mode retains crash durability without serializing all earlier results.
     """
 
-    def __init__(self, directory, binding):
-        super().__init__(directory, binding)
+    def __init__(self, directory, binding, legacy=None):
+        super().__init__(directory, binding, legacy)
         self.path = directory / "journal.sqlite"
         if self.path.is_symlink():
             self.close()
@@ -231,7 +296,7 @@ class SQLiteJournal(Journal):
         if row:
             self.data = json.loads(row[0])
             self.data["done"] = dict((key, json.loads(value)) for key, value in self.db.execute("SELECT key,value FROM done ORDER BY rowid"))
-            if self.data["binding"] != binding:
+            if self.data["binding"] not in (binding, legacy) or not self.data["binding"]:
                 self.close()
                 raise ApplyError("Progress belongs to another archive, destination, or importer version.")
         else:
@@ -239,6 +304,7 @@ class SQLiteJournal(Journal):
                 self.db.executemany("INSERT INTO done VALUES (?,?)", ((key, json.dumps(value)) for key, value in self.data["done"].items()))
                 metadata = {key: value for key, value in self.data.items() if key != "done"}
                 self.db.execute("INSERT INTO state VALUES ('metadata',?)", (json.dumps(metadata),))
+        self.data["binding"] = binding
         self.saved_count = len(self.data["done"])
         self.persist()
 
@@ -580,7 +646,7 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
     # validation response before any write or uncertain-message replay.
     try:
         api.call("Message", "ImportMessage", {"roomId": "slack-import-probe", "authorId": "slack-import-probe",
-                 "createdAt": "2025-01-01T00:00:00Z", "body": "probe", "idempotencyKey": "invalid"})
+                 "createdAt": "2025-01-01T00:00:00Z", "body": "probe", "idempotencyKey": str(uuid.UUID(int=0))})
     except APIError as error:
         if error.code != "invalid_argument" or not error.invalid_idempotency_key:
             raise ApplyError("Server must support idempotent historical imports before importing or resuming.") from None
@@ -720,8 +786,7 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
             room_requests[key] = {"name": name, "description": description}
     # Invalid probe cannot write, even on servers that ignore the new fields.
     try:
-        api.call("Message", "ImportMessage", {"roomId": "", "authorId": "", "createThread": True,
-                                              "threadRootEventId": "probe"})
+        api.call("Message", "ImportMessage", {"roomId": "", "authorId": "", "createThread": True})
     except APIError as error:
         if error.code != "invalid_argument":
             raise ApplyError("Message import API is unavailable.") from None
@@ -752,7 +817,7 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
             api.call("Asset", "CreateUpload", {})
         except APIError as error:
             if error.code != "invalid_argument":
-                raise ApplyError("Operator asset upload API is unavailable.") from None
+                raise ApplyError("Asset upload API is unavailable.") from None
         else:
             raise ApplyError("Unexpected asset upload capability response.")
     for key, request in user_requests.items():

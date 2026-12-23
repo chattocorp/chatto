@@ -9,7 +9,7 @@ Operators can opt into full server access through ConnectRPC for provisioning,
 recovery and targeted reads. This works before the first account exists.
 The [supported methods](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
 cover provisioning, recovery, room and member administration, message lookup,
-mapped uploads and historical imports. The CLI still uses the Operator API.
+mapped uploads and historical imports. The CLI uses these methods on the public listener.
 
 ## Behavior
 
@@ -57,7 +57,7 @@ mapped uploads and historical imports. The CLI still uses the Operator API.
 
 **Decision:** Only server configuration controls system keys. No settings page or public API can retrieve or change them.
 **Why:** Operators must recover a server even when nobody can sign in.
-**Tradeoff:** Access requires a working HTTP listener and a secret. Shell access alone no longer authenticates a CLI call after socket removal.
+**Tradeoff:** Access requires a working HTTP listener and a secret. Shell access alone no longer authenticates a CLI call with the current CLI.
 
 ### 2. Require a network restriction for every key
 

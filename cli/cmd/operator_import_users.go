@@ -9,8 +9,8 @@ import (
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/interchange"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	op "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 )
 
 type importUserMatch struct {
@@ -23,39 +23,39 @@ type importUserMatch struct {
 // selected ID before account creation keeps retries independent of later role
 // or username changes. Multiple owners require an explicit choice.
 func (m *cliArchiveImport) resolveBotOwner(ctx context.Context) error {
-	lookup := &op.GetUserRequest{}
+	lookup := &adminv1.GetMemberRequest{}
 	if id := m.progress.values["bot-owner"]; id != "" {
-		lookup.UserId = id
+		lookup.Target = &adminv1.GetMemberRequest_UserId{UserId: id}
 	} else if m.naming.BotOwner != "" {
-		lookup.Login = m.naming.BotOwner
+		lookup.Target = &adminv1.GetMemberRequest_Login{Login: m.naming.BotOwner}
 	} else {
 		for offset := int32(0); ; {
-			res, err := m.userAPI.ListUsers(ctx, operatorRequest(&op.ListUsersRequest{Page: &apiv1.PageRequest{Limit: 100, Offset: offset}}))
+			res, err := listCLIUsers(ctx, m.userAPI, "", &apiv1.PageRequest{Limit: 100, Offset: offset})
 			if err != nil {
 				return fmt.Errorf("resolve server owner: %w", err)
 			}
-			for _, member := range res.Msg.GetUsers() {
+			for _, member := range res.Members {
 				u := member.GetUser()
 				if slices.Contains(member.GetRoles(), core.RoleOwner) && u.GetId() != "" && !u.GetDeleted() && !u.GetDeactivated() && u.GetBot() == nil {
-					if lookup.UserId != "" && lookup.UserId != u.GetId() {
+					if lookup.GetUserId() != "" && lookup.GetUserId() != u.GetId() {
 						return fmt.Errorf("multiple active server owners; select one with --bot-owner")
 					}
-					lookup.UserId = u.GetId()
+					lookup.Target = &adminv1.GetMemberRequest_UserId{UserId: u.GetId()}
 				}
 			}
-			if !res.Msg.GetPage().GetHasMore() {
+			if !res.Page.GetHasMore() {
 				break
 			}
-			if len(res.Msg.GetUsers()) == 0 {
+			if len(res.Members) == 0 {
 				return fmt.Errorf("server returned an empty owner lookup page with more results")
 			}
-			offset += int32(len(res.Msg.GetUsers()))
+			offset += int32(len(res.Members))
 		}
-		if lookup.UserId == "" {
+		if lookup.GetUserId() == "" {
 			return fmt.Errorf("no active server owner; configure one or select an active human with --bot-owner")
 		}
 	}
-	res, err := m.userAPI.GetUser(ctx, operatorRequest(lookup))
+	res, err := m.userAPI.GetMember(ctx, operatorRequest(lookup))
 	if err != nil {
 		return fmt.Errorf("resolve bot owner: %w", err)
 	}
@@ -110,7 +110,7 @@ func (m *cliArchiveImport) matchUsers(ctx context.Context) error {
 			} else {
 				seen[key] = i
 			}
-			response, err := m.userAPI.GetUser(ctx, operatorRequest(&op.GetUserRequest{Email: email}))
+			response, err := m.userAPI.GetMember(ctx, operatorRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_VerifiedEmail{VerifiedEmail: email}}))
 			if err != nil && connect.CodeOf(err) != connect.CodeNotFound {
 				return err
 			}

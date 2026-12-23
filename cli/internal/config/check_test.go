@@ -161,7 +161,7 @@ func TestEmailOTPDefaultAndOverrides(t *testing.T) {
 }
 
 func TestCheckEnvNamesCoverage(t *testing.T) {
-	names := []string{"PATH=ignored", "CHATTO_AUTH_PROVIDERS_0_TOKEN_ENDPOINT_AUTH_METHOD=none", "CHATTO_AUTH_PROVIDERS_0_SCOPES=openid", "CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION=false", "CHATTO_BOOTSTRAP_USERS_0_SERVER_ROLE=admin", "CHATTO_BOOTSTRAP_BOTS_0_OUTBOUND_WEBHOOK_URL=https://example.com", "CHATTO_BOOTSTRAP_SERVER_NAME=example"}
+	names := []string{"CHATTO_SERVER_URL=https://example.com", "CHATTO_API_KEY=private", "PATH=ignored", "CHATTO_AUTH_PROVIDERS_0_TOKEN_ENDPOINT_AUTH_METHOD=none", "CHATTO_AUTH_PROVIDERS_0_SCOPES=openid", "CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION=false", "CHATTO_BOOTSTRAP_USERS_0_SERVER_ROLE=admin", "CHATTO_BOOTSTRAP_BOTS_0_OUTBOUND_WEBHOOK_URL=https://example.com", "CHATTO_BOOTSTRAP_SERVER_NAME=example"}
 	if got := checkEnvNames(names); len(got) != 0 {
 		t.Fatal(got)
 	}

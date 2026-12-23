@@ -1,8 +1,7 @@
 # Operator API migration inventory
 
 Baseline `63fab2268a`. [ADR-135](../adr/ADR-135-public-api-principals.md) defines the target.
-The public contracts now cover all production rows. CLI migration, consumer
-checks and socket removal remain separate. The table classifies each change
+The public contracts now cover all production rows. The CLI and consumers now use public ConnectRPC. Socket removal remains separate. The table classifies each change
 against the baseline. The [system key guide](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
 lists the enabled procedures.
 The [source contracts](../../proto/chatto/operator/v1/), [handlers](../../cli/internal/connectapi/)
@@ -26,8 +25,7 @@ redacted moderation audit view. Keep the action and payload redaction rules.
 [Source](../../proto/chatto/operator/v1/users.proto) ·
 [AdminUserService](../../proto/chatto/admin/v1/members.proto) ·
 [UserService](../../proto/chatto/api/v1/user_service.proto).
-Targets without a service name use AdminUserService. CLI paths omit the current
-`chatto operator` prefix. Keep the same arguments under `chatto`.
+Targets without a service name use AdminUserService. CLI paths omit the `chatto` prefix.
 
 | RPC                        | CLI caller                   | Target and parity check                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,16 +92,16 @@ commands have different delivery and attribution rules.
 
 ## Other declarations (2)
 
-| Service                                                               | RPC           | Disposition                                                                                                                                                                                                           |
-| --------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OperatorSeedService](../../proto/chatto/operator/v1/seed.proto)      | SeedData      | Move seed to a development-only service. Require system authentication for CLI access. Preserve deterministic fixtures, avatar and notification options, manifest and test harness. Assert absence in release builds. |
-| [OperatorImportService](../../proto/chatto/operator/v1/imports.proto) | ImportArchive | Retire the deprecated declaration. No handler exists. Keep archive reading, validation, omission consent and recovery in the CLI.                                                                                     |
+| Service                                                               | RPC           | Disposition                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OperatorSeedService](../../proto/chatto/operator/v1/seed.proto)      | SeedData      | Use `chatto.development.v1.DevelopmentSeedService`. Require system authentication for CLI access. Preserve deterministic fixtures, avatar and notification options, manifest and test harness. Assert absence in release builds. |
+| [OperatorImportService](../../proto/chatto/operator/v1/imports.proto) | ImportArchive | Retire the deprecated declaration. No handler exists. Keep archive reading, validation, omission consent and recovery in the CLI.                                                                                                |
 
 ## Consumer checklist
 
-- Replace socket discovery in `cli/cmd/operator.go`, the sample `cli/chatto.toml`
-  and `mise.toml`. Move the generated clients and remove socket startup checks.
-- Migrate `tools/slack/slack-import.py`, interchange instructions,
+- Replaced socket discovery in `cli/cmd/operator.go`, the sample `cli/chatto.toml`
+  and `mise.toml`. The CLI uses public clients and environment credentials.
+- Migrated `tools/slack/slack-import.py`, interchange instructions,
   `examples/dockercompose` and operator, security, API and environment guides.
 - Exercise `tools/dev-seed-smoke.mjs` and both `server.ts` and
   `productionServer.ts` under `apps/frontend/e2e/fixtures` without a socket.

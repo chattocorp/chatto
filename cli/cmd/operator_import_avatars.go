@@ -8,7 +8,7 @@ import (
 	"io"
 
 	"github.com/chattocorp/chatto/cli/internal/core"
-	op "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 )
 
 // importAvatars fills empty destination avatars. Shared email identities use
@@ -36,7 +36,7 @@ func (m *cliArchiveImport) importAvatars(ctx context.Context) error {
 		if int64(len(data)) != asset.Storage.Size || hex.EncodeToString(sum[:]) != asset.Storage.SHA256 {
 			return fmt.Errorf("user avatar bytes changed after validation")
 		}
-		_, err = m.userAPI.ImportUserAvatar(ctx, operatorRequest(&op.ImportUserAvatarRequest{UserId: m.users[u.ID], OperationKey: m.progress.operation(key), Image: data}))
+		_, err = m.importAPI.ImportUserAvatar(ctx, operatorRequest(&adminv1.ImportUserAvatarRequest{UserId: m.users[u.ID], OperationKey: m.progress.operation(key), Image: data}))
 		if err != nil {
 			return fmt.Errorf("import avatar for user record %d: %w", i+1, err)
 		}

@@ -109,7 +109,15 @@ func TestAdminParityImportReceipts(t *testing.T) {
 					require.Equal(t, before, seq, "replay appended facts")
 				}
 			}
-			_, err := imports.ImportUser(ctx, systemRequest(secret, &admin.ImportUserRequest{OperationKey: userKey, Login: "changed"}))
+			// Slack recovery can replay a socket write through the public endpoint
+			// inside the short idempotency window, without a permanent receipt.
+			retry := uuid.NewString()
+			original, err := posts.ImportMessage(ctx, connect.NewRequest(&op.ImportMessageRequest{RoomId: expected[1], AuthorId: expected[0], CreatedAt: at, Body: "recover", IdempotencyKey: retry}))
+			require.NoError(t, err)
+			recovered, err := imports.ImportMessage(ctx, systemRequest(secret, &admin.ImportMessageRequest{RoomId: expected[1], Message: &admin.HistoricalMessage{AuthorId: expected[0], CreatedAt: at, Body: "recover"}, Retry: &admin.ImportMessageRequest_IdempotencyKey{IdempotencyKey: retry}}))
+			require.NoError(t, err)
+			require.Equal(t, original.Msg.MessageId, recovered.Msg.MessageId)
+			_, err = imports.ImportUser(ctx, systemRequest(secret, &admin.ImportUserRequest{OperationKey: userKey, Login: "changed"}))
 			require.Error(t, err)
 		})
 	}

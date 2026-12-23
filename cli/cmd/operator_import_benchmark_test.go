@@ -43,8 +43,8 @@ func BenchmarkOperatorImportJournal(b *testing.B) {
 	}
 }
 
-// BenchmarkOperatorImport measures a complete, fresh import over the Unix
-// socket, including validation and durable progress writes. Use -benchtime=1x:
+// BenchmarkOperatorImport measures a complete, fresh import over loopback
+// HTTP, including validation and durable progress writes. Use -benchtime=1x:
 // each sample must start with an empty destination, not a completed journal.
 func BenchmarkOperatorImport(b *testing.B) {
 	// The command package runs these benchmarks serially. Suppress informational
@@ -75,7 +75,7 @@ func BenchmarkOperatorImport(b *testing.B) {
 			})
 			b.StartTimer()
 			started := time.Now()
-			output := env.run(b, "operator", "import", path, "--accept-omissions", "--json", "--progress", progress)
+			output := env.run(b, "import", path, "--accept-omissions", "--json", "--progress", progress)
 			elapsed := time.Since(started)
 			b.StopTimer()
 			var result importResult

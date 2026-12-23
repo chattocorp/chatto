@@ -178,8 +178,9 @@ as history omissions. Unknown human users and missing thread roots stop conversi
 ## Import the result
 
 ```sh
-chatto operator import /path/to/new-chatto-archive --validate-only
-chatto operator import /path/to/new-chatto-archive --accept-omissions
+# Set CHATTO_SERVER_URL and supply a system key in CHATTO_API_KEY.
+chatto import /path/to/new-chatto-archive --validate-only
+chatto import /path/to/new-chatto-archive --accept-omissions
 ```
 
 The converter can represent more data than the initial native importer accepts.
@@ -191,10 +192,10 @@ unsupported. The CLI streams events and files to
 individual Operator APIs. There is no total archive size or record-count limit;
 one JSON record is limited to 1 MiB. Shared files are supported. See the
 [current import limits](../../schema/interchange/README.md) before loading it.
-Channel and username decorations belong to `chatto operator import`.
+Channel and username decorations belong to `chatto import`.
 
 The legacy [direct Slack importer](slack-import.md) remains available for
-existing runs and journals. Its operator calls and resume policy are unchanged.
+existing runs and journals. See the [journal migration instructions](slack-import.md).
 There is no conversion of its journal into native import progress.
 
 Run `mise test-slack` and `mise test-interchange` for synthetic tests. Never add

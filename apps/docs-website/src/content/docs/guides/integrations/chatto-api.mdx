@@ -7,7 +7,7 @@ import { Aside } from "@astrojs/starlight/components";
 
 Chatto exposes typed protobuf APIs for clients, bots, tools, and operator
 automation. Use the public ConnectRPC API for normal integrations, realtime
-for live updates, and the operator socket only for trusted local recovery. The
+for live updates, and system keys for trusted recovery. The
 [ConnectRPC API reference](/reference/connectrpc-api/) lists all services and
 methods.
 
@@ -25,7 +25,7 @@ methods.
 | Admin ConnectRPC API  | `/api/connect/chatto.admin.v1.*`   | Permission-gated administrative tools.                  |
 | Realtime WebSocket    | `/api/realtime`                    | Snapshots, public events, and short-gap resume.         |
 | MCP                   | `/mcp`, when enabled               | Agent tool discovery and user-scoped operations.        |
-| Operator API          | Unix socket                        | Root-equivalent local automation and recovery.          |
+| Operator API          | Unix socket                        | Legacy clients only.          |
 
 Do not expose the Operator API over a network.
 
@@ -77,7 +77,7 @@ If your proxy logs request paths, its access log includes the community hostname
 | Personal automation | Personal API key from the account settings on the issuing server. |
 | Bot integration              | Bot API key. See [Bots & Webhooks](/guides/integrations/bot-accounts/). |
 | Agent host                   | See [Model Context Protocol](/guides/integrations/mcp/).            |
-| Local recovery automation    | Operator socket, not user authentication.                           |
+| Local recovery automation    | System key with an allowed client address.                           |
 
 Access tokens, refresh credentials, and API keys are opaque. They are not
 JWTs.

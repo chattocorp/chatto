@@ -14,9 +14,6 @@ import (
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
-
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -26,6 +23,8 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1/authv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 )
 
 func TestAPIHandlers(t *testing.T) {
@@ -82,6 +81,9 @@ func TestAPIHandlers(t *testing.T) {
 		"/" + apiv1connect.UserServiceName + "/",
 		"/" + apiv1connect.ViewerServiceName + "/",
 		"/" + apiv1connect.VoiceCallServiceName + "/",
+	}
+	if DevelopmentSeedProcedure != "" {
+		want = append(want, "/chatto.development.v1.DevelopmentSeedService/")
 	}
 	sort.Strings(want)
 	if strings.Join(paths, ",") != strings.Join(want, ",") {
@@ -159,6 +161,9 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 		"/" + apiv1connect.UserServiceName + "/":                     AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.ViewerServiceName + "/":                   AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.VoiceCallServiceName + "/":                AuthPolicyAuthenticatedUser,
+	}
+	if DevelopmentSeedProcedure != "" {
+		want["/chatto.development.v1.DevelopmentSeedService/"] = AuthPolicyAuthenticatedUser
 	}
 	if len(got) != len(want) {
 		t.Fatalf("auth policy count = %d, want %d (%v)", len(got), len(want), got)

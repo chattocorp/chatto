@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/core"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	"github.com/spf13/cobra"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -18,7 +18,7 @@ import (
 var operatorMessageCmd = &cobra.Command{Use: "message", Short: "Manage historical messages"}
 
 func init() {
-	operatorCmd.AddCommand(operatorMessageCmd)
+	addAPICommand(operatorMessageCmd)
 	operatorMessageCmd.AddCommand(operatorMessageImportCmd())
 	operatorMessageCmd.AddCommand(operatorReactionImportCmd())
 }
@@ -83,22 +83,31 @@ func operatorMessageImportCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("--created-at: %w", err)
 			}
-			request := &operatorv1.ImportMessageRequest{
-				RoomId: roomID, AuthorId: authorID, CreatedAt: timestamppb.New(created),
-				InReplyTo: inReplyTo, AttachmentAssetIds: assetIDs, Body: body,
-				ThreadRootEventId: threadRootID, CreateThread: createThread,
-				IdempotencyKey: idempotencyKey,
-				Deleted:        deleted,
-				PreviewUrl:     previewURL, PreviewTitle: previewTitle, PreviewDescription: previewDescription, PreviewType: previewType,
+			message := &adminv1.HistoricalMessage{AuthorId: authorID, CreatedAt: timestamppb.New(created), Body: body, Deleted: deleted}
+			if previewURL != "" || previewTitle != "" || previewDescription != "" || previewType != "" {
+				message.Preview = &adminv1.HistoricalLinkPreview{Url: previewURL, Title: previewTitle, Description: previewDescription, EmbedType: previewType}
+			}
+			request := &adminv1.ImportMessageRequest{RoomId: roomID, Message: message, InReplyTo: inReplyTo, AttachmentAssetIds: assetIDs}
+			if threadRootID != "" && createThread {
+				return errors.New("choose either --thread-id or --create-thread")
+			}
+			if threadRootID != "" {
+				request.Thread = &adminv1.ImportMessageRequest_ThreadRootEventId{ThreadRootEventId: threadRootID}
+			}
+			if createThread {
+				request.Thread = &adminv1.ImportMessageRequest_CreateThread{CreateThread: &adminv1.HistoricalThreadCreation{}}
+			}
+			if idempotencyKey != "" {
+				request.Retry = &adminv1.ImportMessageRequest_IdempotencyKey{IdempotencyKey: idempotencyKey}
 			}
 			if editedAt != "" {
 				edited, err := time.Parse(time.RFC3339Nano, editedAt)
 				if err != nil {
 					return fmt.Errorf("--edited-at: %w", err)
 				}
-				request.EditedAt = timestamppb.New(edited)
+				message.EditedAt = timestamppb.New(edited)
 			}
-			client, err := newOperatorMessageClient()
+			client, err := apiClient(adminv1connect.NewAdminImportServiceClient)
 			if err != nil {
 				return err
 			}
@@ -139,11 +148,11 @@ func operatorReactionImportCmd() *cobra.Command {
 			if strings.TrimSpace(roomID) == "" || strings.TrimSpace(messageID) == "" || strings.TrimSpace(userID) == "" || strings.TrimSpace(emoji) == "" {
 				return errors.New("--room-id, --message-event-id, --user-id, and --emoji are required")
 			}
-			client, err := newOperatorMessageClient()
+			client, err := apiClient(adminv1connect.NewAdminImportServiceClient)
 			if err != nil {
 				return err
 			}
-			response, err := client.ImportReaction(cmd.Context(), operatorRequest(&operatorv1.ImportReactionRequest{
+			response, err := client.ImportReaction(cmd.Context(), operatorRequest(&adminv1.ImportReactionRequest{
 				RoomId: roomID, MessageEventId: messageID, UserId: userID, Emoji: emoji,
 			}))
 			if err != nil {
@@ -157,12 +166,4 @@ func operatorReactionImportCmd() *cobra.Command {
 	cmd.Flags().StringVar(&userID, "user-id", "", "mapped Chatto reactor ID")
 	cmd.Flags().StringVar(&emoji, "emoji", "", "reaction name without colons")
 	return cmd
-}
-
-func newOperatorMessageClient() (operatorv1connect.OperatorMessageServiceClient, error) {
-	httpClient, baseURL, err := newOperatorHTTPClient()
-	if err != nil {
-		return nil, err
-	}
-	return operatorv1connect.NewOperatorMessageServiceClient(httpClient, baseURL), nil
 }

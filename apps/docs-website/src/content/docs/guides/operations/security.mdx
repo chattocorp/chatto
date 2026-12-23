@@ -259,8 +259,8 @@ Treat each key as a root credential.
   the URL, title, description and site name.
 
 Other methods and transports reject system keys. A system key requires a
-working HTTP listener. The existing `chatto operator` commands still use the
-Unix socket. Keep it enabled if those commands are in use.
+working HTTP listener. The CLI uses `CHATTO_SERVER_URL` and `CHATTO_API_KEY`.
+Only older clients need the optional Unix socket.
 
 Creating the first account ends the setup offer. If a create response is lost,
 look up the login before retrying. Do not retry an uncertain account deletion
@@ -315,7 +315,7 @@ web port. File system permissions control access to it.
 <LinkCard
   title="Operator CLI"
   href="/guides/operations/operator-cli/"
-  description="Enable the operator API and manage accounts and rooms from the command line."
+  description="Use the public API to manage accounts and rooms from the command line."
 />
 
 ## Secrets and keys

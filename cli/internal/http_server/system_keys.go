@@ -55,7 +55,7 @@ func allowsSystemKey(procedure string) bool {
 		apiv1connect.MessageServiceBatchGetMessagesProcedure:
 		return true
 	}
-	return false
+	return connectapi.DevelopmentSeedProcedure != "" && procedure == connectapi.DevelopmentSeedProcedure
 }
 
 // A reserved bearer may never fall back to another credential or enter a

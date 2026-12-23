@@ -23,7 +23,7 @@ The public listener mounts every handler that `connectapi.API.Handlers()` in
 `Handlers()` gives the list of services and the policy of each. This file does
 not copy it. The methods of the `chatto.admin.v1` services check
 administrative permissions. The reflection services publish the descriptors of
-the services in `publicReflectionServiceNames`
+the services mounted by `Handlers()`
 ([`reflection.go`](../../cli/internal/connectapi/reflection.go)).
 
 System API keys use the same listener. The [system key policy](../../cli/internal/http_server/system_keys.go)
@@ -32,6 +32,8 @@ dispatch. [FDR-071](../fdr/FDR-071-system-api-keys.md) lists the supported opera
 Anonymous services and reflection reject these credentials. The public
 administration and import services share the account, upload and historical
 write models with the socket. They do not mount operator descriptors.
+The CLI uses this listener. Only builds with `bootstrap` or `test_endpoints`
+mount `chatto.development.v1.DevelopmentSeedService` for system keys.
 
 ## Operator services
 

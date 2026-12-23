@@ -231,6 +231,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: threadPath, Handler: threadHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: voicePath, Handler: voiceHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 	}
+	handlers = append(handlers, a.developmentHandlers()...)
 	return append(handlers, reflectionHandlers(options, serviceNames(handlers))...)
 }
 
