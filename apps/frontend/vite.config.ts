@@ -176,6 +176,11 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
     import('@storybook/addon-vitest/vitest-plugin')
   ]);
 
+  // A real audio device can take seconds to open or close under load, so tests
+  // that wait for an AudioContext time out. Simulated output runs at a steady
+  // rate and makes no sound.
+  const launchOptions = { args: ['--disable-audio-output'] };
+
   return {
     expect: { requireAssertions: true },
     projects: [
@@ -185,7 +190,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
           name: 'client',
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: playwright({ launchOptions }),
             headless: !process.env.SHOW_BROWSER,
             instances: [{ browser: 'chromium' }]
           },
@@ -228,7 +233,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
           browser: {
             enabled: true,
             // Avoid measuring text contrast during motion-aware entrance transitions.
-            provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
+            provider: playwright({ launchOptions, contextOptions: { reducedMotion: 'reduce' } }),
             headless: !process.env.SHOW_BROWSER,
             instances: [{ browser: 'chromium' }]
           }
