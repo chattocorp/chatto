@@ -220,7 +220,7 @@ rows without handles, for example for archived rooms.
 | ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                    | Rebuilding `btn-*` recipes in feature code                   |
 | Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`      | Raw controls unless the interaction is genuinely specialized |
-| Short, visible settings choice list         | `ChoiceRow` inside a `radiogroup`                                               | Repeating indicator and selected-state markup                |
+| Short, visible settings choice list         | `ChoiceGroup`                                                                   | Repeating radiogroup, indicator and selected-state markup    |
 | Compact choice from a long or variable list | `Select`                                                                        | Expanding every device or option into a separate row         |
 | Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
 | Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
@@ -278,7 +278,7 @@ change before it becomes the committed selection. The callback owns error
 feedback; the control blocks further changes while pending and restores the
 caller's value after completion or failure.
 
-`Checkbox` and `ChoiceRow` use the same option-row shape and selected fill.
+`Checkbox` and `ChoiceGroup` use the same option-row shape and selected fill.
 Use the square check indicator for an independent boolean setting. Use the
 circular radio indicator for one choice in a group. Rows have a thin
 border. Empty indicators show an outline; selected indicators have a solid fill. Row and indicator colour transitions
