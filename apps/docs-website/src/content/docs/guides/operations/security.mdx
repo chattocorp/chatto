@@ -240,7 +240,8 @@ Treat each key as a root credential.
 - `chatto.admin.v1.AdminRoleService` supports `ListRoles`.
 - `chatto.admin.v1.AdminRoomLayoutService` supports `GetRoom`.
 - `chatto.api.v1.MessageService` supports `GetMessage` and `BatchGetMessages`.
-  Responses omit viewer state, link previews and asset tickets.
+  Responses omit viewer state and asset tickets. Link previews contain only
+  the URL, title, description and site name.
 
 Other methods and transports reject system keys. Keep the Operator API for
 operations such as imports. A system key requires a working HTTP listener.

@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -14,7 +15,10 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	api "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 )
 
 func TestSystemKeyAddress(t *testing.T) {
@@ -174,4 +178,72 @@ func TestSystemKeyRejectedOutsidePolicy(t *testing.T) {
 	req.Header().Add("Authorization", "Bearer "+secret)
 	_, err = members.ListMembers(t.Context(), req)
 	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+}
+
+func TestSystemKeyProcedures(t *testing.T) {
+	s, _ := setupConnectTestServer(t, config.AuthConfig{})
+	var allowed []string
+	for _, h := range s.connectAPI.Handlers() {
+		name := strings.Trim(h.ServicePath, "/")
+		if !strings.HasPrefix(name, "chatto.") {
+			require.False(t, allowsSystemKey(h.ServicePath+"ServerReflectionInfo"))
+			continue
+		}
+		desc, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(name))
+		require.NoError(t, err)
+		methods := desc.(protoreflect.ServiceDescriptor).Methods()
+		for i := range methods.Len() {
+			procedure := h.ServicePath + string(methods.Get(i).Name())
+			if allowsSystemKey(procedure) {
+				allowed = append(allowed, procedure)
+			}
+		}
+	}
+	require.ElementsMatch(t, []string{
+		"/chatto.admin.v1.AdminUserService/ListMembers",
+		"/chatto.admin.v1.AdminUserService/GetMember",
+		"/chatto.admin.v1.AdminUserService/BatchGetMembers",
+		"/chatto.admin.v1.AdminUserService/GetUserRoleAssignments",
+		"/chatto.admin.v1.AdminUserService/AssignRole",
+		"/chatto.admin.v1.AdminUserService/RevokeRole",
+		"/chatto.admin.v1.AdminUserService/ChangeUserPassword",
+		"/chatto.admin.v1.AdminUserService/ClearUsernameCooldown",
+		"/chatto.admin.v1.AdminRoleService/ListRoles",
+		"/chatto.admin.v1.AdminRoomLayoutService/GetRoom",
+		"/chatto.api.v1.MessageService/GetMessage",
+		"/chatto.api.v1.MessageService/BatchGetMessages",
+	}, allowed)
+}
+
+func TestSystemKeyNoCookieFallback(t *testing.T) {
+	s := setupOAuthServer(t)
+	cookies, _ := loginOAuthTestUser(t, s, "system-cookie")
+	require.NoError(t, s.setupConnectAPI())
+	ts := httptest.NewServer(s.router)
+	defer ts.Close()
+	client := apiv1connect.NewViewerServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
+	req := connect.NewRequest(&api.GetViewerRequest{})
+	for _, cookie := range cookies {
+		req.Header().Add("Cookie", cookie.Name+"="+cookie.Value)
+	}
+	_, err := client.GetViewer(t.Context(), req)
+	require.NoError(t, err)
+	wrong, _ := config.GenerateSystemKey()
+	req.Header().Set("Authorization", "Bearer "+wrong)
+	_, err = client.GetViewer(t.Context(), req)
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+}
+
+func TestSystemKeyNonConnect(t *testing.T) {
+	router := gin.New()
+	router.Use(restrictSystemBearer)
+	router.Any("/*path", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	secret, _ := config.GenerateSystemKey()
+	for _, path := range []string{"/realtime", "/mcp", "/assets/example", "/auth/logout"} {
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r.Header.Set("Authorization", "Bearer "+secret)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	}
 }

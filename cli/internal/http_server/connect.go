@@ -100,7 +100,6 @@ func (s *HTTPServer) mountConnectHandler(router gin.IRouter, servicePath string,
 			req.Header.Del("Cookie")
 			c.Header("Cache-Control", "no-store")
 			handler.ServeHTTP(c.Writer, req)
-			s.logger.Info("System API request", "system_key", name, "procedure", procedure, "status", c.Writer.Status())
 			return
 		}
 		req := s.injectUserIntoContext(c)

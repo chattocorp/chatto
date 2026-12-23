@@ -364,9 +364,7 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 		message.ContentVersion = body.ContentVersion
 		message.Body = &body.Body
 		message.Attachments = h.attachments(payload.GetRoomId(), body.MessageEventID, body.Attachments, body.AttachmentDescriptions)
-		if !h.withoutViewer {
-			message.LinkPreview = h.linkPreview(body.LinkPreview)
-		}
+		message.LinkPreview = h.linkPreview(body.LinkPreview)
 		if body.UpdatedAt != nil {
 			message.UpdatedAt = timestamppb.New(*body.UpdatedAt)
 		}
@@ -453,6 +451,10 @@ func (h *timelineHydrator) attachments(roomID, messageEventID string, attachment
 }
 
 func (h *timelineHydrator) linkPreview(preview *evtv1.LinkPreview) *apiv1.LinkPreview {
+	if h.withoutViewer && preview != nil {
+		// Media, embeds and nested social posts can carry asset URLs.
+		return &apiv1.LinkPreview{Url: preview.GetUrl(), Title: optionalString(preview.GetTitle()), Description: optionalString(preview.GetDescription()), SiteName: optionalString(preview.GetSiteName())}
+	}
 	return apiLinkPreview(h.ctx, h.api, preview)
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
+	"github.com/gin-gonic/gin"
 )
 
 // System is opt-in per procedure, including within administrative services.
@@ -98,4 +99,12 @@ func systemClientAddress(r *http.Request, keys config.SystemKeys) (netip.Addr, b
 		}
 	}
 	return client, client.IsValid()
+}
+
+func restrictSystemBearer(c *gin.Context) {
+	if hasSystemBearer(c.Request) && !strings.HasPrefix(c.Request.URL.Path, connectAPIPrefix+"/") {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	c.Next()
 }

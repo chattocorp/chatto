@@ -286,13 +286,7 @@ func (s *HTTPServer) setupRoutes() error {
 
 	// Cross-origin API access is open to bearer-token clients. Cookie
 	// authentication remains same-origin only.
-	s.router.Use(func(c *gin.Context) {
-		if hasSystemBearer(c.Request) && !strings.HasPrefix(c.Request.URL.Path, connectAPIPrefix+"/") {
-			c.AbortWithStatus(http.StatusUnauthorized)
-			return
-		}
-		c.Next()
-	})
+	s.router.Use(restrictSystemBearer)
 	s.router.Use(s.corsMiddleware())
 	s.router.Use(s.csrfMiddleware())
 
