@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Chargement des utilisateurs...",
-      "login": "Connexion",
       "display_name": "Nom d'affichage",
       "email": "E-mail",
       "id": "ID"

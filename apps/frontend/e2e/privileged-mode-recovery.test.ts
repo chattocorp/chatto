@@ -88,7 +88,7 @@ async function expectRestrictedAccessDenied(page: Page, roomId: string): Promise
   }
 }
 
-test('Settings offers Shield Mode from the sidebar and Overview and opens the requested page', async ({
+test('Settings offers privileged mode from the sidebar and Overview and opens the requested page', async ({
   page
 }) => {
   await page.goto(routes.root);
@@ -123,13 +123,13 @@ test('Settings offers Shield Mode from the sidebar and Overview and opens the re
   ).toHaveCount(0);
   await page.goto(routes.settingsOverview);
   const card = overview.getByRole('link', button);
-  await expect(card).toHaveAccessibleDescription(/Shield Mode active/);
+  await expect(card).toHaveAccessibleDescription(/Privileged mode active/);
   await expect(
     overview.getByText('General', { exact: true }).locator('.iconify.text-warning')
   ).toHaveCSS('color', activeColor);
   await expect(
     overview.getByRole('link', { name: 'Bots', exact: true })
-  ).not.toHaveAccessibleDescription(/Shield Mode active/);
+  ).not.toHaveAccessibleDescription(/Privileged mode active/);
   await deactivate(page);
   await expect(overview.getByRole('button', button)).toBeVisible();
 });

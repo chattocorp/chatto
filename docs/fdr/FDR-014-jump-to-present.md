@@ -5,7 +5,7 @@
 
 ## Overview
 
-When a user is reading older messages in a room — either because they scrolled up or because they navigated to a historical message — a "Jump to Present" button appears, letting them return to the latest messages with one click. The button also surfaces context: it shows the date of the first visible message, and switches its label to "New messages" when new ones arrive while the user is scrolled away.
+When a user is reading older messages in a room — either because they scrolled up or because they navigated to a historical message — a "Jump to present" button appears, letting them return to the latest messages with one click. The button also surfaces context: it shows the date of the first visible message, and switches its label to "New messages" when new ones arrive while the user is scrolled away.
 
 ## Behavior
 
@@ -14,7 +14,7 @@ When a user is reading older messages in a room — either because they scrolled
   2. **Jumped mode** — the user clicked a reply-attribution link, a search result, or a notification, and the room loaded a window of messages around that historical target.
 - In either case, clicking the button cancels any pending scroll to an older message and returns the user to the latest messages.
 - The button shows the date of the first visible message ("Yesterday | Jump to Present", "March 12 | Jump to Present").
-- When new messages arrive while the user is scrolled up, the button label switches from "Jump to Present" to "New messages".
+- When new messages arrive while the user is scrolled up, the button label switches from "Jump to present" to "New messages".
 - The button auto-dismisses when the user is back near the bottom (within ~50px). In jumped mode, it also dismisses if the user has scrolled all the way to the bottom and all newer messages have loaded.
 - The button fades in and out smoothly to avoid flicker.
 - When the user opens a room or a thread with unread messages, the timeline shows the "New messages" separator at the top of the viewport. The button then shows, because the user is not at the latest messages. If all unread messages fit in the viewport, the timeline stays at the latest message. If the user opens the room or thread at a specific message, for example from a link, a search result, or a notification, the timeline shows that message instead.
@@ -31,15 +31,15 @@ When a user is reading older messages in a room — either because they scrolled
 
 ### 2. Date display alongside the action
 
-**Decision:** The button shows the date of the first visible message inline with the "Jump to Present" label.
+**Decision:** The button shows the date of the first visible message inline with the "Jump to present" label.
 **Why:** When users are scrolled deep in history, the date is the most useful piece of context — "where am I in time, and how far is it to the present?". Adding it to the button keeps that context one glance away.
 **Tradeoff:** The button is wider than a pure-action button would be. Worth it; the date is a low-clutter element with high informational value.
 
 ### 3. "New messages" label when scrolled-away gets new traffic
 
-**Decision:** When new messages arrive while the user is scrolled up, the button's label switches from "Jump to Present" to "New messages".
+**Decision:** When new messages arrive while the user is scrolled up, the button's label switches from "Jump to present" to "New messages".
 **Why:** It's a stronger affordance than the badge-and-counter pattern: the same button the user was going to click anyway now carries an urgency signal. Reduces UI surface.
-**Tradeoff:** Users who don't realize "New messages" is the same button as "Jump to Present" might be briefly confused. The button position and date display stay constant, which mitigates this.
+**Tradeoff:** Users who don't realize "New messages" is the same button as "Jump to present" might be briefly confused. The button position and date display stay constant, which mitigates this.
 
 ### 4. Reload only when the latest window is unavailable
 

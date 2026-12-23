@@ -509,7 +509,6 @@
     },
     "users": {
       "loading": "ユーザーを読み込み中...",
-      "login": "ログイン",
       "display_name": "表示名",
       "email": "メール",
       "id": "ID"

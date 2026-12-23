@@ -430,14 +430,14 @@ describe('CurrentUserBar', () => {
     const dot = (label: string) =>
       q(screen.container, `[data-testid="current-user-presence-menu"] [aria-label="${label}"]`);
 
-    expect(dot('Do Not Disturb')).toBeTruthy();
+    expect(dot('Do not disturb')).toBeTruthy();
 
     presence.set('user-1', PresenceStatus.AWAY);
     await expect.poll(() => dot('Away')).toBeTruthy();
-    expect(dot('Do Not Disturb')).toBeFalsy();
+    expect(dot('Do not disturb')).toBeFalsy();
 
     presence.clear();
-    await expect.poll(() => dot('Do Not Disturb')).toBeTruthy();
+    await expect.poll(() => dot('Do not disturb')).toBeTruthy();
     expect(dot('Away')).toBeFalsy();
   });
 
@@ -481,7 +481,7 @@ describe('CurrentUserBar', () => {
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => {
-      expect(container.textContent).toContain('Do Not Disturb');
+      expect(container.textContent).toContain('Do not disturb');
       expect(container.textContent).toContain('Look offline');
       expect(container.textContent).toContain('Set custom status');
       expect(q(container, '[data-testid="custom-status-editor"]')).toBeFalsy();
@@ -524,7 +524,7 @@ describe('CurrentUserBar', () => {
     (q(container, '[role="menuitemradio"][aria-checked="false"]') as HTMLButtonElement).click();
 
     await vi.waitFor(() => {
-      expect(container.textContent).not.toContain('Do Not Disturb');
+      expect(container.textContent).not.toContain('Do not disturb');
     });
     expect(presencePreference.status).toBe(PresenceStatus.AWAY);
     expect(presencePreferences.get(remote).status).toBe(PresenceStatus.OFFLINE);

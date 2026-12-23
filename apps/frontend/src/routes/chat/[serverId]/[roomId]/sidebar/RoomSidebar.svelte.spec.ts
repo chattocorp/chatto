@@ -630,7 +630,7 @@ describe('RoomSidebar', () => {
     await expect
       .element(rendered.getByText('Search is unavailable', { exact: true }))
       .toBeVisible();
-    await userEvent.click(rendered.getByRole('button', { name: 'Try Again' }));
+    await userEvent.click(rendered.getByRole('button', { name: 'Try again' }));
     await expect.element(rendered.getByRole('searchbox')).toBeVisible();
     await expect.element(rendered.getByRole('searchbox')).not.toHaveFocus();
     expect(getStatus).toHaveBeenCalledTimes(2);

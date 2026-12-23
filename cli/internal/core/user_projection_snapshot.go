@@ -77,9 +77,10 @@ func (p *UserProjection) Snapshot() ([]byte, error) {
 	for _, digest := range sortedMapKeys(p.loginIndex) {
 		snapshot.LoginIndex = append(snapshot.LoginIndex, &projectionv1.StringStringSnapshot{Key: digest, Value: p.loginIndex[digest]})
 	}
-	for _, digest := range sortedMapKeys(p.emailIndex) {
-		snapshot.EmailIndex = append(snapshot.EmailIndex, &projectionv1.StringStringSnapshot{Key: digest, Value: p.emailIndex[digest]})
+	for claim := range p.emailClaims.All() {
+		snapshot.EmailIndex = append(snapshot.EmailIndex, &projectionv1.StringStringSnapshot{Key: claim.digest, Value: claim.userID})
 	}
+	sort.Slice(snapshot.EmailIndex, func(i, j int) bool { return snapshot.EmailIndex[i].Key < snapshot.EmailIndex[j].Key })
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -220,11 +221,8 @@ func (p *UserProjection) Restore(data []byte) error {
 			return fmt.Errorf("user profile snapshot has primary verified email without an address for %q", userID)
 		}
 		restored.users[userID] = u
-		if u.user != nil && u.user.GetIsBot() && u.user.GetBotOwnerUserId() != "" && active {
-			if restored.ownerBots[u.user.GetBotOwnerUserId()] == nil {
-				restored.ownerBots[u.user.GetBotOwnerUserId()] = make(map[string]struct{})
-			}
-			restored.ownerBots[u.user.GetBotOwnerUserId()][userID] = struct{}{}
+		if active {
+			restored.botOwners.set(u.user)
 		}
 		if entry.GetAvatar() != nil {
 			restored.replaceAvatarLocked(u, proto.Clone(entry.GetAvatar()).(*evtv1.AssetRecord))
@@ -237,7 +235,7 @@ func (p *UserProjection) Restore(data []byte) error {
 	if err != nil {
 		return fmt.Errorf("user profile snapshot login index: %w", err)
 	}
-	restored.emailIndex, err = restoreUserProfileIndex(snapshot.GetEmailIndex(), restored.users, func(u *projectedUser, digest string) bool {
+	emailIndex, err := restoreUserProfileIndex(snapshot.GetEmailIndex(), restored.users, func(u *projectedUser, digest string) bool {
 		_, ok := u.verifiedEmail[digest]
 		return ok
 	})
@@ -245,8 +243,13 @@ func (p *UserProjection) Restore(data []byte) error {
 		return fmt.Errorf("user profile snapshot email index: %w", err)
 	}
 
+	for digest, userID := range emailIndex {
+		restored.emailClaims.Put(emailClaim{digest, userID})
+	}
+
 	p.Lock()
-	p.users, p.loginIndex, p.emailIndex, p.avatarIndex, p.ownerBots = restored.users, restored.loginIndex, restored.emailIndex, restored.avatarIndex, restored.ownerBots
+	p.users, p.loginIndex, p.avatarIndex = restored.users, restored.loginIndex, restored.avatarIndex
+	p.emailClaims, p.botOwners = restored.emailClaims, restored.botOwners
 	p.replayGuard, p.dekEvents = restored.replayGuard, restored.dekEvents
 	p.Unlock()
 	return nil

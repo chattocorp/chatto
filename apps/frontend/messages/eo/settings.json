@@ -564,6 +564,7 @@
     "bots": {
       "title": "Botoj",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot-Kontoj",
       "deactivated": "Malaktivigita",
       "deactivated_notice": "Ĉi tiu roboto estas malaktivigita. La servilo rifuzas ĝiajn API-ŝlosilojn kaj envenantajn retkroĉilojn ĝis administranto reaktivigos ĝin.",

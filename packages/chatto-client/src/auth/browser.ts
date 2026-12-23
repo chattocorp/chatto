@@ -14,6 +14,7 @@ import { persistedBearerSession } from './bearerSession.js';
 import { ServerLogoutRejectedError, signOutServer } from './signOut.js';
 
 export { OAuthPopupError };
+export type { OAuthErrorCode } from './oauthPopup.js';
 export { completeBrowserAuthCallback } from './browserCallback.js';
 
 /** One app's OAuth configuration. URLs are absolute, except for same-origin page paths. */
@@ -176,7 +177,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
     const server = current();
     if (!server.serverInfo.discovery) await server.serverInfo.init();
     if (server !== current() || !server.serverInfo.discovery)
-      throw new Error('Chatto discovery failed.');
+      throw new Error('Chatto discovery failed.', { cause: server.serverInfo.error });
     return server.serverInfo.discovery;
   }
 
@@ -219,7 +220,13 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
     try {
       const prepare = async () => {
         // A cached endpoint may be offline. Fail while the popup can still be closed.
-        const { authorizeUrl } = await getPublicServerInfo(origin, { signal });
+        const { authorizeUrl } = await getPublicServerInfo(origin, { signal }).catch(() => {
+          throw new OAuthPopupError(
+            'Chatto discovery failed. Check serverUrl and connectivity.',
+            'failed',
+            'discovery-failed'
+          );
+        });
         signal.throwIfAborted();
         const url = await authorizationRequestUrl({
           origin,
@@ -231,6 +238,12 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
           screenHint,
           providerId: options.providerId,
           loginHint: options.loginHint
+        }).catch(() => {
+          throw new OAuthPopupError(
+            'Could not prepare sign-in. Check the authorization endpoint and browser support for PKCE.',
+            'failed',
+            'request-failed'
+          );
         });
         signal.throwIfAborted();
         await popup.navigate(url);
@@ -281,6 +294,12 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
         verifier,
         code,
         signal
+      }).catch(() => {
+        throw new OAuthPopupError(
+          'Could not exchange the authorization code. Start a new sign-in.',
+          'failed',
+          'exchange-failed'
+        );
       });
       const session = {
         ...persistedBearerSession(credentials),

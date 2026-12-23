@@ -73,7 +73,7 @@ test.describe('Server Directory (sidebar entry point)', () => {
     await icons(page).nth(1).focus();
     await icons(page).nth(1).press('Shift+F10');
     await page.getByRole('menuitem', { name: 'Remove server' }).click();
-    await page.getByRole('button', { name: 'Remove Server' }).click();
+    await page.getByRole('button', { name: 'Remove server' }).click();
     await expect.poll(() => hrefs(page)).toEqual(['/chat/-', '/chat/order-b.localhost']);
     await page.goto('/readyz');
     await page.evaluate(() => {
@@ -101,7 +101,7 @@ test.describe('Server Directory (sidebar entry point)', () => {
     await chatPage.goto();
     const chatURL = page.url();
 
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await expect(page).toHaveURL(/\/chat\/servers$/);
     await expect(page.getByRole('heading', { name: 'Server Directory' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Connect by address' })).toBeVisible();
@@ -480,7 +480,7 @@ test.describe('Leave Server', () => {
 
     const remoteHostnameEsc = remoteHostname.replace(/\./g, '\\.');
     await page.waitForURL(routes.login);
-    await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await page.locator(`[data-testid="server-icon"][href*="${remoteHostname}"]`).first().click();
     await page.waitForURL(new RegExp(`/chat/${remoteHostnameEsc}(/|$)`), {
       timeout: TIMEOUTS.COMPLEX_OPERATION
@@ -517,7 +517,7 @@ test.describe('Leave Server', () => {
     await remoteSidebarIcon.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Remove server' }).click();
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: TIMEOUTS.UI_FAST });
-    await page.getByRole('button', { name: 'Remove Server' }).click();
+    await page.getByRole('button', { name: 'Remove server' }).click();
 
     await expect(page).toHaveURL(/\/chat\/-/);
     await expect(

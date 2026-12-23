@@ -1,7 +1,7 @@
 {
   "rbac": {
     "delete_role": {
-      "title": "Delete Role",
+      "title": "Delete role",
       "prompt": "Are you sure you want to delete the role {role}? This will:",
       "remove_from_users": "Remove the role from all users who have it",
       "delete_grants": "Delete all permission grants for this role",
@@ -18,12 +18,12 @@
       "name_too_long": "Name must be 32 characters or less",
       "name_invalid": "Name must use lowercase letters, numbers, and dashes; start with a letter",
       "name_locked": "Role names cannot be changed after creation.",
-      "display_name": "Display Name",
+      "display_name": "Display name",
       "display_name_placeholder": "e.g., Moderator",
       "display_name_too_long": "Display name must be 64 characters or less",
       "description": "Description",
       "description_placeholder": "Optional description for this role",
-      "require_shield": "Require Shield Mode",
+      "require_shield": "Require privileged mode",
       "pingable": "Allow people to ping this role",
       "pingable_description": "Pingable roles appear in @ autocomplete and notify assigned room members."
     },
@@ -64,7 +64,7 @@
       },
       "categories": {
         "space": {
-          "title": "Server Permissions"
+          "title": "Server permissions"
         }
       },
       "cell": {

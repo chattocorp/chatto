@@ -4982,7 +4982,7 @@ describe('MessageComposer', () => {
         .toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
 
-      await userEvent.click(getByRole('button', { name: 'Send Anyway' }));
+      await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       expect(mutationMock.mock.calls[0][1].input).toMatchObject({
@@ -5095,7 +5095,7 @@ describe('MessageComposer', () => {
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
       await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
-      await userEvent.click(getByRole('button', { name: 'Send Anyway' }));
+      await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       await expect.element(editor).toHaveTextContent('@all will retry');

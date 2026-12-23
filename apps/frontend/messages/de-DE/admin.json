@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Benutzer werden geladen...",
-      "login": "Login",
       "display_name": "Anzeigename",
       "email": "E-Mail",
       "id": "ID"

@@ -564,6 +564,7 @@
     "bots": {
       "title": "Bots",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Botkonton",
       "deactivated": "Inaktiverad",
       "deactivated_notice": "Den här boten är inaktiverad. Servern avvisar dess API-nycklar och inkommande webhooks tills en administratör återaktiverar den.",

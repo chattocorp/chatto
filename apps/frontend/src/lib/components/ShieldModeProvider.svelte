@@ -1,4 +1,4 @@
-<!-- @component Owns the Shield Mode dialog and deadline for one server session. -->
+<!-- @component Owns the privileged mode dialog and deadline for one server session. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';

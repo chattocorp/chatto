@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "A carregar utilizadores...",
-      "login": "Iniciar sessão",
       "display_name": "Nome de visualização",
       "email": "E-mail",
       "id": "ID"

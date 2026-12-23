@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Kullanıcılar yükleniyor...",
-      "login": "Giriş yap",
       "display_name": "Görünen Ad",
       "email": "E-posta",
       "id": "kimlik"

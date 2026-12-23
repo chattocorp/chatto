@@ -52,7 +52,7 @@ describe('Bot administration page', () => {
     expect(container.textContent).toContain(
       'You can manage existing bots, but you do not have permission to create one.'
     );
-    expect(container.textContent).toContain('Bot Accounts');
+    expect(container.textContent).toContain('Bot accounts');
   });
 
   it('offers creation when the viewer has bot.create', () => {

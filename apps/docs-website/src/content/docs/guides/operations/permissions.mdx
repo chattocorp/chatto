@@ -24,7 +24,7 @@ setting is **Allow**, **Deny**, or **Inherit**.
 - **`everyone` is the baseline.** An allow on a user or a named role overrides
   an `everyone` deny only at the same scope or a more specific scope.
 - **No setting means no access.**
-- **Owners have every permission when they select `owner` in Shield Mode.** Without the mode, an
+- **Owners have every permission when they select `owner` in privileged mode.** Without the mode, an
   owner has only the permissions of their roles and grants. You cannot lock
   out an owner, because an owner can always enable privileged mode. A user is
   an owner when they have the `owner` role or a verified email address in
@@ -56,7 +56,7 @@ roles does not change which setting wins.
 | `everyone` | Baseline member access. |
 | `moderator` | Message moderation and room-member removal. |
 | `admin` | Server, account, room, role, and bot administration. |
-| `owner` | Full authority while selected in Shield Mode. |
+| `owner` | Full authority while selected in privileged mode. |
 
 Moderators and admins also have the baseline member permissions of `everyone`.
 Inspect the server's saved grants before you delegate access. Existing servers
@@ -64,13 +64,13 @@ keep their settings when defaults change.
 
 ## Privileged mode
 
-If you have `role.manage`, use **Require Shield Mode** in the role settings to protect its grants. The `admin` and `moderator` roles start protected. Custom roles start unprotected. Chatto always protects `owner` and always applies the `everyone` baseline. For example, members can use `room.create` granted to `everyone` during normal use.
+If you have `role.manage`, use **Require privileged mode** in the role settings to protect its grants. The `admin` and `moderator` roles start protected. Custom roles start unprotected. Chatto always protects `owner` and always applies the `everyone` baseline. For example, members can use `room.create` granted to `everyone` during normal use.
 
 To use a protected role, select the shield in your user area, choose the roles you need, and confirm. The selection applies to this server session for 15 minutes. Select the shield again to end the session's activation early. The event log records activation and deactivation.
 
-A protected role's denies still apply when its grants are inactive. Direct user grants apply even with Shield Mode off. To require activation for a management permission, grant it through a protected role and remove the direct grant. Select `owner` to use the owner override. A user who selects only `moderator` keeps their ordinary room access unless that role grants additional access. Notifications use ordinary room access.
+A protected role's denies still apply when its grants are inactive. Direct user grants apply even with privileged mode off. To require activation for a management permission, grant it through a protected role and remove the direct grant. Select `owner` to use the owner override. A user who selects only `moderator` keeps their ordinary room access unless that role grants additional access. Notifications use ordinary room access.
 
-The bot owner’s assigned permissions set the ceiling for each bot grant at the same scope. A bot manager can grant permissions from the owner’s protected roles even while Shield Mode is off.
+The bot owner’s assigned permissions set the ceiling for each bot grant at the same scope. A bot manager can grant permissions from the owner’s protected roles even while privileged mode is off.
 
 ## Permission reference
 
@@ -176,9 +176,9 @@ with a reason or suspend them, because Chatto does not grant
 - To create a universal room, a person needs `room.create` in the room group
   and `server.manage`.
 
-## Threading Mode
+## Threading mode
 
-A room's Threading Mode controls whether threads are required, encouraged,
+A room's threading mode controls whether threads are required, encouraged,
 optional, or disabled. It applies to new posts and does not remove existing
 threads. It does not replace message permissions. Check both room policy and
 permissions when an integration cannot post.
@@ -280,7 +280,7 @@ Make these changes on an upgraded server:
   a more specific scope now overrides them.
 
 <Aside type="caution">
-  Review your custom roles after upgrading. Turn on **Require Shield Mode** for roles whose grants should require explicit activation. Update every replica before relying on role protection.
+  Review your custom roles after upgrading. Turn on **Require privileged mode** for roles whose grants should require explicit activation. Update every replica before relying on role protection.
 </Aside>
 
 See the [0.5.0 release notes](/releases/0-5-0/) for all upgrade steps.

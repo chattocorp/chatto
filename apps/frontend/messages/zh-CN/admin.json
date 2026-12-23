@@ -509,7 +509,6 @@
     },
     "users": {
       "loading": "正在加载用户...",
-      "login": "登录名",
       "display_name": "显示名称",
       "email": "邮箱",
       "id": "ID"

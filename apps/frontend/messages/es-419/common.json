@@ -80,7 +80,7 @@
     "rooms": "Habitaciones",
     "copy_to_clipboard": "Copiar al portapapeles",
     "copied_to_clipboard": "Copiado al portapapeles",
-    "user_search_placeholder": "Buscar por inicio de sesión o nombre para mostrar...",
+    "user_search_placeholder": "Buscar por nombre de usuario o nombre para mostrar...",
     "no_users": "No se encontraron usuarios",
     "user_id": "ID de usuario",
     "reason": "Motivo",

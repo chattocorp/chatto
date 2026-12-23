@@ -87,7 +87,7 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-22",
+    "reviewed": "2026-12-23",
     "records": {
       "ADR-031": "64b326ae1029",
       "ADR-040": "e98fdd8c1617",
@@ -99,14 +99,14 @@
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
       "ADR-134": "5789a2815602",
-      "FDR-001": "b089a3b15c03",
-      "FDR-019": "053efbd62692",
+      "FDR-001": "c4146b5c63c4",
+      "FDR-019": "03c1e5dc22a6",
       "FDR-039": "e008a3eb1ab3",
       "FDR-051": "cf3cb5c3e800"
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-22",
+    "reviewed": "2026-12-23",
     "records": {
       "ADR-007": "d0cad7592613",
       "ADR-050": "cbbc7dbd1d41",
@@ -114,7 +114,7 @@
       "FDR-004": "b1538a4b23cf",
       "FDR-018": "dbb688b4403a",
       "FDR-066": "66e6d2ae6401",
-      "FDR-068": "6a0cc8332300",
+      "FDR-068": "a72ebf0c32d0",
       "FDR-069": "129cc9a86862"
     }
   },
@@ -188,7 +188,7 @@
       "ADR-045": "11eb3833f5c8",
       "ADR-084": "a76b923e17eb",
       "ADR-093": "4cb29864a9a1",
-      "FDR-031": "df6d7c8c1154"
+      "FDR-031": "40f1621fe88f"
     }
   }
 }

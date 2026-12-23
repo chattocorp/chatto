@@ -564,6 +564,7 @@
     "bots": {
       "title": "Boti",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot konti",
       "deactivated": "Deaktivizēts",
       "deactivated_notice": "Šis bots ir deaktivizēts. Serveris noraida tā API atslēgas un ienākošos tīmekļa āķus, līdz administrators to atkārtoti aktivizē.",

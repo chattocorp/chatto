@@ -564,6 +564,7 @@
     "bots": {
       "title": "Bot",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Λογαριασμοί bot",
       "deactivated": "Απενεργοποιημένο",
       "deactivated_notice": "Αυτό το bot είναι απενεργοποιημένο. Ο διακομιστής απορρίπτει τα κλειδιά API και τα εισερχόμενα webhooks του μέχρι να το ενεργοποιήσει ξανά ένας διαχειριστής.",

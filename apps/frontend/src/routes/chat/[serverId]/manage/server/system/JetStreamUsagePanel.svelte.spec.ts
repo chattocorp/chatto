@@ -81,7 +81,7 @@ describe('JetStreamUsagePanel', () => {
     const meters = container.querySelectorAll('[role="meter"]');
 
     expect(meters).toHaveLength(1);
-    expect(meters[0].getAttribute('aria-label')).toBe('File Storage');
+    expect(meters[0].getAttribute('aria-label')).toBe('File storage');
     expect(meters[0].getAttribute('aria-valuenow')).toBe('1000');
     expect(container.textContent).toContain('no limit');
   });

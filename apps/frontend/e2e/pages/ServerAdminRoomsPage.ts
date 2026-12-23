@@ -138,7 +138,7 @@ export class ServerAdminRoomsPage {
     await this.newGroupButton.click();
     await expect(this.dialog).toBeVisible();
     await this.dialog.getByLabel('Group name').fill(name);
-    await this.dialog.getByRole('button', { name: 'Create Group' }).click();
+    await this.dialog.getByRole('button', { name: 'Create group' }).click();
   }
 
   /** Rename a group on its General tab, then return to the rooms overview. */

@@ -115,7 +115,7 @@ describe('NativeScreenShareDialog', () => {
       }
     });
 
-    await userEvent.click(getByRole('button', { name: 'Try Again' }));
+    await userEvent.click(getByRole('button', { name: 'Try again' }));
 
     expect(onretry).toHaveBeenCalledOnce();
   });

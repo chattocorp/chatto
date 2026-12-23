@@ -74,7 +74,7 @@
       "show_all_rooms": "Show all rooms"
     },
     "server_nav": {
-      "back_to_server": "Back to Server"
+      "back_to_server": "Back to server"
     },
     "user_menu": {
       "edit_profile": "Edit profile",
@@ -108,13 +108,13 @@
       "background_jobs_description": "This server cannot show or retry background jobs in server settings.",
       "custom_status_title": "Personal status",
       "custom_status_description": "This app cannot display or save personal statuses on this server.",
-      "shield_role_selection_title": "Shield Mode role selection",
+      "shield_role_selection_title": "Privileged mode role selection",
       "shield_role_selection_description": "This server activates all eligible privileges together."
     },
     "server_gutter": {
       "move_up": "Move up",
       "move_down": "Move down",
-      "add_server": "Add Server",
+      "add_server": "Add server",
       "log_in": "Log in to server",
       "sign_out": "Sign out of server",
       "version": "Version {version}",
@@ -149,7 +149,7 @@
       "server_version": "Server version",
       "required_version": "Required version",
       "required_version_value": "{version} or newer",
-      "check_again": "Check Again"
+      "check_again": "Check again"
     },
     "threads": {
       "sort_label": "Sort threads",
@@ -224,9 +224,9 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "security": "Security",
-      "event_log": "Event Log",
+      "event_log": "Event log",
       "system": "System",
-      "back_to_server": "Return to Server",
+      "back_to_server": "Return to server",
       "invites": "Invites",
       "registration": "Registration",
       "jobs": "Jobs"
@@ -234,9 +234,9 @@
     "owner_welcome": {
       "title": "Your server is ready",
       "intro": "You are the owner of this server. To protect your account, your owner permissions stay off during ordinary use.",
-      "shield_active": "Shield Mode is on for the next 15 minutes, so you can set up your server now. To turn it on again later, use the shield button beside your name.",
-      "shield_inactive": "To set up your server, activate Shield Mode with the shield button beside your name. It stays on for 15 minutes.",
-      "shield_failed": "Shield Mode could not be activated.",
+      "shield_active": "Privileged mode is on for the next 15 minutes, so you can set up your server now. To turn it on again later, use the shield button beside your name.",
+      "shield_inactive": "To set up your server, activate privileged mode with the shield button beside your name. It stays on for 15 minutes.",
+      "shield_failed": "Privileged mode could not be activated.",
       "next_steps": "Next steps",
       "continue_setup": "Continue setup"
     }

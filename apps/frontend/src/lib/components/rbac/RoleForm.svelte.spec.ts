@@ -69,9 +69,9 @@ describe('RoleForm', () => {
     });
 
     it('renders submit button with custom label', async () => {
-      const { container } = renderRoleForm({ submitLabel: 'Create Role' });
+      const { container } = renderRoleForm({ submitLabel: 'Create role' });
       const button = q(container, 'button[type="submit"]');
-      await expect.element(button).toHaveTextContent('Create Role');
+      await expect.element(button).toHaveTextContent('Create role');
       await expect.element(button).toHaveClass('btn-action');
     });
 

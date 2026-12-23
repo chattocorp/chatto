@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Ŝarĝante uzantojn...",
-      "login": "Ensalutu",
       "display_name": "Afiŝnomo",
       "email": "Retpoŝto",
       "id": "ID"

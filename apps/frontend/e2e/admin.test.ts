@@ -503,7 +503,7 @@ test.describe('User Permission Management', () => {
     await adminPage.expectUserManagementVisible();
     // The login should appear in the user profile section
     const userDetailsPanel = page.locator('.panel-shell').filter({
-      has: page.getByRole('heading', { name: 'User Details' })
+      has: page.getByRole('heading', { name: 'User details' })
     });
     await expect(userDetailsPanel.getByText(`@${adminUser.login}`, { exact: true })).toBeVisible();
   });
@@ -521,7 +521,7 @@ test.describe('User Permission Management', () => {
       async ({ page: regularPage, user: regularUser, adminPage: regularAdminPage }) => {
         // Regular user should NOT have admin access initially
         await regularAdminPage.gotoUsers();
-        await expect(regularPage.getByText('Access Denied', { exact: true })).toBeVisible();
+        await expect(regularPage.getByText('Access denied', { exact: true })).toBeVisible();
 
         // Create a role with an admin-view capability and assign it to the user.
         const roleName = generateRoleName('grant');
@@ -550,7 +550,7 @@ test.describe('Role Assignment', () => {
     // Open the membership section of the everyone role.
     await adminPage.gotoRole('everyone');
     await page
-      .getByRole('navigation', { name: 'Role Details' })
+      .getByRole('navigation', { name: 'Role details' })
       .getByRole('link', { name: 'Members', exact: true })
       .click();
 
@@ -640,8 +640,8 @@ test.describe('Instance Settings', () => {
     await expect(page.getByTestId('motd-content').locator('strong')).toHaveText('Chatto');
 
     // The full message opens without changing routes and closes through history.
-    const trigger = page.getByRole('button', { name: 'Message of the Day' });
-    const dialog = page.getByRole('dialog', { name: 'Message of the Day' });
+    const trigger = page.getByRole('button', { name: 'Message of the day' });
+    const dialog = page.getByRole('dialog', { name: 'Message of the day' });
     await trigger.click();
     await expect(dialog.locator('strong')).toHaveText('Chatto');
     await dialog.locator('footer').getByRole('button', { name: 'Close', exact: true }).click();
@@ -852,7 +852,7 @@ test.describe('Identity Editing', () => {
 
       await expect(page).toHaveURL(routes.serverAdminMembers);
       await adminPage.expectUsersPageVisible();
-      await expect(page.getByRole('heading', { name: 'Access Denied' })).not.toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Access denied' })).not.toBeVisible();
     });
   });
 
@@ -910,7 +910,7 @@ test.describe('Identity Editing', () => {
         await adminPage.openMemberSection('Profile');
         const userDetailsPanel = page
           .locator('section, div')
-          .filter({ hasText: 'User Details' })
+          .filter({ hasText: 'User details' })
           .first();
         await expect(userDetailsPanel.getByText(adminChosenLogin).first()).toBeVisible();
         await expect(userDetailsPanel.getByText(adminChosenDisplay).first()).toBeVisible();

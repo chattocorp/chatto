@@ -206,7 +206,7 @@ describe('server admin system diagnostics', () => {
     expect(container.textContent).toContain('80% of the nearest limit used');
     expect(container.textContent).toMatch(/Users\s*4/);
     expect(container.textContent).toContain('1 direct message');
-    expect(container.querySelector('[role="meter"][aria-label="File Storage"]')).not.toBeNull();
+    expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
   });
 
   it('marks critical checks with an accessible status', async () => {
@@ -242,7 +242,7 @@ describe('server admin system diagnostics', () => {
     expect(overview.container.textContent).toContain(
       'No problems found. Some checks have no data.'
     );
-    expect(overview.container.textContent).not.toContain('Stored Data');
+    expect(overview.container.textContent).not.toContain('Stored data');
     overview.unmount();
 
     const streams = renderSection('streams');
@@ -254,7 +254,7 @@ describe('server admin system diagnostics', () => {
 
     const projections = renderSection('projections');
     await settle();
-    expect(projections.container.textContent).toContain('Projection Summary');
+    expect(projections.container.textContent).toContain('Projection summary');
   });
 
   it('shows one tab per section and marks the current one', async () => {
@@ -271,7 +271,7 @@ describe('server admin system diagnostics', () => {
     await expect
       .element(nav.getByRole('link', { name: 'Workers', exact: true }))
       .toHaveAttribute('aria-current', 'page');
-    expect(screen.container.textContent).toContain('Background Workers');
+    expect(screen.container.textContent).toContain('Background workers');
   });
 
   it('hides the LiveKit tab when the server does not report LiveKit status', async () => {

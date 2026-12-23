@@ -167,7 +167,10 @@ describe('browser OAuth controller', () => {
       expect(auth.user).toBeNull();
       await expect(auth.signOut()).rejects.toThrow('different OAuth client');
       mocks.discover.mockRejectedValueOnce(new Error('offline'));
-      await expect(auth.signIn()).rejects.toThrow('offline');
+      await expect(auth.signIn()).rejects.toMatchObject({
+        reason: 'failed',
+        code: 'discovery-failed'
+      });
       expect(client.registry.getServer('saved')?.token).toBe('previous');
       await auth.signIn();
       await auth.ready();
@@ -179,8 +182,48 @@ describe('browser OAuth controller', () => {
     auth = createBrowserAuth(client, config);
     await auth.discover();
     mocks.discover.mockRejectedValueOnce(new Error('offline'));
-    await expect(auth.signIn()).rejects.toThrow('offline');
+    await expect(auth.signIn()).rejects.toMatchObject({
+      reason: 'failed',
+      code: 'discovery-failed'
+    });
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes request preparation and exchange failures without exposing response text', async () => {
+    auth = createBrowserAuth(client, config);
+    await auth.discover();
+    mocks.discover.mockResolvedValueOnce({
+      ...profile,
+      authorizeUrl: 'https://other.example/authorize'
+    });
+    await expect(auth.signUp()).rejects.toMatchObject({ code: 'request-failed' });
+    expect(navigate).not.toHaveBeenCalled();
+    request.mockResolvedValueOnce(new Response('private response', { status: 400 }));
+    await expect(auth.signIn()).rejects.toMatchObject({
+      reason: 'failed',
+      code: 'exchange-failed'
+    });
+    expect(auth.error?.message).not.toContain('private response');
+    expect(auth.error?.cause).toBeUndefined();
+  });
+
+  it('keeps untrusted callback text out of the stored error', async () => {
+    auth = createBrowserAuth(client, config);
+    mocks.open.mockImplementationOnce((state: string) => ({
+      response: Promise.resolve({
+        state,
+        type: OAUTH_POPUP_RESPONSE_TYPE,
+        iss: config.serverUrl,
+        error: 'access_denied',
+        errorDescription: 'private description'
+      }),
+      navigate: vi.fn(),
+      cancel: vi.fn()
+    }));
+    await expect(auth.signIn()).rejects.toMatchObject({ reason: 'failed', code: 'access-denied' });
+    expect(auth.error?.message).not.toContain('private description');
+    expect(auth.error?.cause).toBeUndefined();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('supports opt-in HTTP and desktop window events on a custom scheme', async () => {

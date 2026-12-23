@@ -108,7 +108,7 @@ describe('origin sign-in page', () => {
         getByText('The sign-in provider could not complete authentication. Please try again.')
       )
       .toBeVisible();
-    await expect.element(getByLabelText('Username or Email')).not.toBeInTheDocument();
+    await expect.element(getByLabelText('Username or email')).not.toBeInTheDocument();
     await expect.element(getByLabelText('Password')).not.toBeInTheDocument();
     await expect.element(getByRole('link', { name: 'Forgot password?' })).not.toBeInTheDocument();
     await expect
@@ -269,7 +269,7 @@ describe('origin sign-in page', () => {
     await expect
       .element(getByRole('link', { name: 'Password', exact: true }))
       .toHaveAttribute('href', '/login/password?redirect=%2Fchat%2Fabc');
-    await expect.element(getByLabelText('Username or Email')).not.toBeInTheDocument();
+    await expect.element(getByLabelText('Username or email')).not.toBeInTheDocument();
     await expect.element(getByRole('link', { name: 'Forgot password?' })).not.toBeInTheDocument();
     await expect
       .element(getByRole('link', { name: 'Create an account with email', exact: true }))

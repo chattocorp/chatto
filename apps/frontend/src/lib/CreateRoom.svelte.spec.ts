@@ -551,7 +551,7 @@ describe('CreateConversation', () => {
     expect(container.textContent).not.toContain('Unavailable');
     await expect.element(getByRole('button', { name: 'Open conversation' })).toBeEnabled();
     expect(mocks.onroomcreated).not.toHaveBeenCalled();
-    await getByRole('button', { name: 'Try Again' }).click();
+    await getByRole('button', { name: 'Try again' }).click();
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
     expect(mocks.createRoom).toHaveBeenCalledOnce();
     expect(mocks.joinRoom).not.toHaveBeenCalled();
@@ -581,10 +581,10 @@ describe('CreateConversation', () => {
     await getByText(/Could not add bob/).click();
     await getByText(/Could not add steffi/).click();
     await expect.element(steffi).not.toBeChecked();
-    await expect.element(getByRole('button', { name: 'Try Again' })).toBeDisabled();
+    await expect.element(getByRole('button', { name: 'Try again' })).toBeDisabled();
     await expect.element(getByRole('button', { name: 'Open conversation' })).toBeEnabled();
     await getByText(/Could not add bob/).click();
-    await getByRole('button', { name: 'Try Again' }).click();
+    await getByRole('button', { name: 'Try again' }).click();
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
     expect(mocks.createRoom).toHaveBeenCalledOnce();
     expect(mocks.addMember.mock.calls).toEqual([

@@ -79,7 +79,7 @@ authorizations and makes the client's tokens invalid.
 
 ## Authorization
 
-Every API request goes through the permission system. Grants from a protected role become effective when the user selects that role in Shield Mode. The activation lasts 15 minutes. Bot API keys do not use privileged mode.
+Every API request goes through the permission system. Grants from a protected role become effective when the user selects that role in privileged mode. The activation lasts 15 minutes. Bot API keys do not use privileged mode.
 
 The first owner comes from `owners.emails`. Chatto matches only verified email
 addresses, so a user cannot claim ownership with an address that they do not
@@ -129,7 +129,7 @@ Encryption does not protect them from:
 
 ### Account deletion
 
-A member deletes their account in **Account Settings**. This needs
+A member deletes their account in **Account settings**. This needs
 `user.delete-self`. An administrator with `admin.view-users` and
 `user.delete-any` deletes other members on the member page in **Server
 Administration**. The administrator confirms the login of the account but does not

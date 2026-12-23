@@ -115,6 +115,10 @@ concurrent ID tables and compact string arenas for projection storage.
 Applications own their lifetime and sharing. The projector does not require
 interning, and handles never enter snapshot or event formats.
 
+The optional [`table`](table/README.md) subpackage stores projection rows by
+primary key and keeps their secondary indexes correct. Use it when a projection
+finds the same rows by more than one key.
+
 Projection implementations must be non-nil pointers. The pointer is an
 ownership invariant: the projector and the application's read side must share
 one mutable state object.

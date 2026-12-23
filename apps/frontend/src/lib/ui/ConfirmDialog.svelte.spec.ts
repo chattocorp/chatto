@@ -27,8 +27,8 @@ describe('ConfirmDialog', () => {
     const { getByRole } = render(ConfirmDialog, {
       props: {
         visible: true,
-        title: 'Delete Role',
-        actionLabel: 'Delete Role',
+        title: 'Delete role',
+        actionLabel: 'Delete role',
         actionLoadingLabel: 'Deleting Role…',
         loading: true,
         children: testSnippet('<p>This action cannot be undone.</p>'),
