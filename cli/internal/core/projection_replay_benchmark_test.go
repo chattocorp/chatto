@@ -208,6 +208,31 @@ func BenchmarkProjectionRetainedHeap(b *testing.B) {
 	}
 }
 
+// TestProjectionEstimatesMatchHeap fails if an estimate omits state that uses
+// much memory.
+func TestProjectionEstimatesMatchHeap(t *testing.T) {
+	heap := func() int64 {
+		var stats runtime.MemStats
+		runtime.GC()
+		runtime.GC()
+		runtime.ReadMemStats(&stats)
+		return int64(stats.HeapAlloc)
+	}
+	// The sample is large, so that garbage from earlier tests does not matter.
+	fixture := newProjectionBenchmarkFixture(t, 60_000)
+	before := heap()
+	targets, err := replayProjectionBenchmarkFixture(fixture, "infallible_content_view")
+	if err != nil {
+		t.Fatal(err)
+	}
+	used, estimate := heap()-before, targets[0].estimate()
+	if estimate < used*8/10 || estimate > used*12/10 {
+		t.Errorf("estimate = %d bytes, heap = %d bytes, want a difference of at most 20%%", estimate, used)
+	}
+	runtime.KeepAlive(targets)
+	runtime.KeepAlive(fixture)
+}
+
 func TestProjectionBenchmarkFixture(t *testing.T) {
 	first := newProjectionBenchmarkFixture(t, 1_000)
 	second := newProjectionBenchmarkFixture(t, 1_000)
@@ -486,8 +511,9 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 	case "reactions":
 		return []projectionBenchmarkTarget{newTarget(NewReactionProjection())}, nil
 	case "notification_decisions":
-		p := newDecisionTestView(nil)
-		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.badges.timeline, p.threads, p.NotificationSourceProjection)
+		eventIDs := newEventIDTable()
+		p := newDecisionTestView(eventIDs)
+		target := newContentViewBenchmarkTarget(p.view, eventIDs, p.rooms, p.groups, p.rbac, p.config, p.badges.timeline, p.threads, p.NotificationSourceProjection)
 		target.projection = p
 		return []projectionBenchmarkTarget{target}, nil
 	case "assets":

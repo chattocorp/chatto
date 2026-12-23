@@ -61,6 +61,14 @@ func (d userDEKs) snapshot() []*evtv1.UserDEKGeneratedEvent {
 	return slices.SortedFunc(d.All(), compareUserDEKs)
 }
 
+func (d userDEKs) estimatedBytes() int64 {
+	bytes := d.EstimatedBytes()
+	for key := range d.All() {
+		bytes += protoBytes(key)
+	}
+	return bytes
+}
+
 // compareUserDEKs is the order of keys in snapshots.
 func compareUserDEKs(a, b *evtv1.UserDEKGeneratedEvent) int {
 	return cmp.Or(

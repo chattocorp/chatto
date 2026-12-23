@@ -3,7 +3,7 @@ package table
 import (
 	"unsafe"
 
-	"github.com/chattocorp/chatto/pkg/events/internal/memsize"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 const pageSize = 256

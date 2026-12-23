@@ -9,6 +9,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // OAuthClientState is the durable administrator-visible state of one public
@@ -174,13 +175,11 @@ func cloneOAuthClientState(state *OAuthClientState) OAuthClientState {
 func (p *OAuthClientProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var estimatedBytes int64
+	// The keys are the IDs of the clients.
+	estimatedBytes := stringMapBytes(p.clients)
 	for _, state := range p.clients {
-		estimatedBytes += int64(len(state.ClientID) + len(state.ClientName) + len(state.ClientOrigin) + 64)
-		for _, origin := range state.RedirectOrigins {
-			estimatedBytes += int64(len(origin))
-		}
-		estimatedBytes += int64(len(state.authorizedUsers) * 32)
+		estimatedBytes += memsize.Value(state) + int64(len(state.ClientName)+len(state.ClientOrigin))
+		estimatedBytes += stringSliceBytes(state.RedirectOrigins) + stringMapBytes(state.authorizedUsers)
 	}
 	return int64(len(p.clients)), estimatedBytes, nil
 }

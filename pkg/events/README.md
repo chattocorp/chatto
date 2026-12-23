@@ -119,6 +119,10 @@ The optional [`table`](table/README.md) subpackage stores projection rows by
 primary key and keeps their secondary indexes correct. Use it when a projection
 finds the same rows by more than one key.
 
+The optional `memsize` subpackage estimates the heap memory of values, slices,
+and maps. Use it to report the size of a projection in diagnostics. Its tests
+compare the estimates with the real heap.
+
 Projection implementations must be non-nil pointers. The pointer is an
 ownership invariant: the projector and the application's read side must share
 one mutable state object.

@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/chattocorp/chatto/pkg/events/internal/memsize"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // heapBytes returns the heap memory that the result of build retains.
@@ -48,6 +48,38 @@ func TestAllocMatchesHeap(t *testing.T) {
 	}
 }
 
+// Most maps of a projection are small, so check them in large numbers.
+func TestSmallMapAndValueMatchHeap(t *testing.T) {
+	const count = 20_000
+	for _, entries := range []int{0, 1, 8, 20} {
+		var maps []map[key]uint32
+		heap := heapBytes(func() []map[key]uint32 {
+			maps = make([]map[key]uint32, count)
+			for i := range maps {
+				maps[i] = map[key]uint32{}
+				for n := range entries {
+					maps[i][key{a: uint32(n)}] = 1
+				}
+			}
+			return maps
+		})
+		expectNear(t, "Map", memsize.Slice(maps)+count*memsize.Map(maps[0]), heap, 0.1)
+	}
+
+	var values []*[100]byte
+	heap := heapBytes(func() []*[100]byte {
+		values = make([]*[100]byte, count)
+		for i := range values {
+			values[i] = new([100]byte)
+		}
+		return values
+	})
+	expectNear(t, "Value", memsize.Slice(values)+count*memsize.Value(values[0]), heap, 0.03)
+	if memsize.Value[int](nil) != 0 {
+		t.Error("a nil pointer must have no size")
+	}
+}
+
 type key struct{ a, b, c uint32 }
 
 func TestMapMatchesHeap(t *testing.T) {
@@ -60,7 +92,7 @@ func TestMapMatchesHeap(t *testing.T) {
 			}
 			return m
 		})
-		expectNear(t, "Map[key, uint32]", memsize.Map[key, uint32](count), small, 0.1)
+		expectNear(t, "MapWithPeak[key, uint32]", memsize.MapWithPeak[key, uint32](count), small, 0.1)
 
 		large := heapBytes(func() map[uint64][]uint32 {
 			m := map[uint64][]uint32{}
@@ -72,9 +104,12 @@ func TestMapMatchesHeap(t *testing.T) {
 			}
 			return m
 		})
-		expectNear(t, "Map[uint64, []uint32]", memsize.Map[uint64, []uint32](count), large, 0.1)
+		expectNear(t, "MapWithPeak[uint64, []uint32]", memsize.MapWithPeak[uint64, []uint32](count), large, 0.1)
 	}
-	if memsize.Map[int, int](0) != 0 {
-		t.Error("an unused map must have no size")
+	if memsize.Map[int, int](nil) != 0 {
+		t.Error("a nil map must have no size")
+	}
+	if got, want := memsize.Map(map[int]int{1: 1, 2: 2}), memsize.MapWithPeak[int, int](2); got != want {
+		t.Errorf("Map = %d bytes, want %d", got, want)
 	}
 }

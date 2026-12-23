@@ -1,6 +1,10 @@
-// Package memsize estimates how much heap memory slices and maps retain. Go has
-// no API for this. The tests compare the estimates with the real heap, so they
-// fail if a Go release changes the layout of maps too much.
+// Package memsize estimates how much heap memory values, slices and maps
+// retain. Go has no API for this. The tests compare the estimates with the real
+// heap, so they fail if a Go release changes the layout of maps too much.
+//
+// Each function counts one allocation or one map. Add the data that elements,
+// keys and values point to, such as the text of strings. Use the estimates for
+// diagnostics only.
 package memsize
 
 import (
@@ -55,10 +59,28 @@ func Slice[T any](s []T) int64 {
 	return Alloc(cap(s) * int(unsafe.Sizeof(element)))
 }
 
-// Map estimates the size of a map[K]V that held at most peak entries. A Go map
-// does not shrink, so its current length is not sufficient. The estimate
-// excludes data that the keys and values point to.
-func Map[K comparable, V any](peak int) int64 {
+// Value returns the size of the value that p points to, or zero for nil. It
+// excludes data that the value points to.
+func Value[T any](p *T) int64 {
+	if p == nil {
+		return 0
+	}
+	return Alloc(int(unsafe.Sizeof(*p)))
+}
+
+// Map estimates the size of m from its current length. The estimate excludes
+// data that the keys and values point to. A Go map does not shrink. If m lost
+// many entries, the estimate is too low; then use MapWithPeak. An empty map
+// that is not nil also has a size.
+func Map[K comparable, V any](m map[K]V) int64 {
+	if m != nil && len(m) == 0 {
+		return mapHeader
+	}
+	return MapWithPeak[K, V](len(m))
+}
+
+// MapWithPeak estimates the size of a map[K]V that held at most peak entries.
+func MapWithPeak[K comparable, V any](peak int) int64 {
 	if peak == 0 {
 		return 0
 	}

@@ -240,10 +240,11 @@ func (p *MentionablesProjection) Availability(handle string, allowedOwner *menti
 func (p *MentionablesProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	bytes := p.claims.EstimatedBytes()
+	keyBytes := p.deks.estimatedBytes()
+	bytes := p.claims.EstimatedBytes() + keyBytes
 	var userLogins int64
 	for claim := range p.claims.All() {
-		bytes += int64(len(claim.handle) + len(claim.owner.id))
+		bytes += int64(len(claim.handle)+len(claim.owner.id)) + protoBytes(claim.login)
 		if claim.owner.kind == mentionableOwnerUser {
 			userLogins++
 		}
@@ -253,6 +254,7 @@ func (p *MentionablesProjection) adminProjectionEstimate() (int64, int64, []Proj
 		{Name: "handles", Value: handles, Bytes: 0},
 		{Name: "owners", Value: int64(p.claims.Len()), Bytes: 0},
 		{Name: "user_logins", Value: userLogins, Bytes: 0},
+		{Name: "encryption_keys", Value: int64(p.deks.Len()), Bytes: keyBytes},
 	}
 }
 

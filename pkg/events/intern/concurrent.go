@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/chattocorp/chatto/pkg/events/internal/memsize"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // ConcurrentTable interns opaque IDs as dense, one-based uint32 handles.
@@ -182,8 +182,8 @@ func (t *ConcurrentTable[Kind]) EstimatedBytes() int64 {
 	for i := range t.shards {
 		shard := &t.shards[i]
 		shard.mu.RLock()
-		bytes += memsize.Map[uint64, uint32](len(shard.byHash))
-		bytes += memsize.Map[string, uint32](len(shard.collisions))
+		bytes += memsize.Map(shard.byHash)
+		bytes += memsize.Map(shard.collisions)
 		for id := range shard.collisions {
 			bytes += memsize.Alloc(len(id))
 		}
