@@ -78,10 +78,9 @@ func (p *AssetProjection) Restore(data []byte) error {
 		if assetID == "" {
 			return fmt.Errorf("asset snapshot has creation without asset ID")
 		}
-		if _, duplicate := creations[assetID]; duplicate {
+		if !insertUnique(creations, assetID, proto.Clone(creation).(*evtv1.AssetCreatedEvent)) {
 			return fmt.Errorf("asset snapshot repeats asset %q", assetID)
 		}
-		creations[assetID] = proto.Clone(creation).(*evtv1.AssetCreatedEvent)
 	}
 	children := make(map[string][]string, len(snapshot.GetChildren()))
 	for _, row := range snapshot.GetChildren() {
@@ -92,14 +91,9 @@ func (p *AssetProjection) Restore(data []byte) error {
 			return fmt.Errorf("asset snapshot repeats parent %q", row.GetParentAssetId())
 		}
 		seen := make(map[string]struct{}, len(row.GetChildAssetIds()))
-		for _, childID := range row.GetChildAssetIds() {
-			if childID == "" {
-				return fmt.Errorf("asset snapshot has empty child ID")
-			}
-			if _, duplicate := seen[childID]; duplicate {
-				return fmt.Errorf("asset snapshot repeats child %q", childID)
-			}
-			seen[childID] = struct{}{}
+		if err := insertUniqueIDs(seen, row.GetChildAssetIds(),
+			"asset snapshot has empty child ID", "asset snapshot repeats child"); err != nil {
+			return err
 		}
 		children[row.GetParentAssetId()] = slices.Clone(row.GetChildAssetIds())
 	}
@@ -149,14 +143,9 @@ func (p *AssetProjection) Restore(data []byte) error {
 		}
 	}
 	publicLinkPreviewAssets := make(map[string]struct{}, len(snapshot.GetPublicLinkPreviewAssetIds()))
-	for _, assetID := range snapshot.GetPublicLinkPreviewAssetIds() {
-		if assetID == "" {
-			return fmt.Errorf("asset snapshot has empty public link preview asset ID")
-		}
-		if _, duplicate := publicLinkPreviewAssets[assetID]; duplicate {
-			return fmt.Errorf("asset snapshot repeats public link preview asset %q", assetID)
-		}
-		publicLinkPreviewAssets[assetID] = struct{}{}
+	if err := insertUniqueIDs(publicLinkPreviewAssets, snapshot.GetPublicLinkPreviewAssetIds(),
+		"asset snapshot has empty public link preview asset ID", "asset snapshot repeats public link preview asset"); err != nil {
+		return err
 	}
 	p.Lock()
 	p.assetCreations, p.assetChildren = creations, children

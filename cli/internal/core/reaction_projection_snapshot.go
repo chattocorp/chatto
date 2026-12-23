@@ -83,10 +83,9 @@ func (p *ReactionProjection) Restore(data []byte) error {
 				return fmt.Errorf("reaction snapshot has empty emoji")
 			}
 			emoji := restored.ids.Intern(group.GetEmoji())
-			if _, duplicate := seenEmojis[emoji]; duplicate {
+			if !insertUnique(seenEmojis, emoji, struct{}{}) {
 				return fmt.Errorf("reaction snapshot repeats emoji")
 			}
-			seenEmojis[emoji] = struct{}{}
 			for _, user := range group.GetUsers() {
 				if user.GetUserId() == "" {
 					return fmt.Errorf("reaction snapshot has empty user ID")
@@ -114,10 +113,9 @@ func (p *ReactionProjection) Restore(data []byte) error {
 			if row.GetKey() == "" || row.GetValue() == "" {
 				return fmt.Errorf("reaction snapshot has invalid string mapping")
 			}
-			if _, duplicate := seen[row.GetKey()]; duplicate {
+			if !insertUnique(seen, row.GetKey(), struct{}{}) {
 				return fmt.Errorf("reaction snapshot repeats string mapping")
 			}
-			seen[row.GetKey()] = struct{}{}
 		}
 		return nil
 	}

@@ -499,6 +499,138 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	}
 }
 
+func TestSnapshotInsertUniqueKeepsFirstValue(t *testing.T) {
+	seq := make(map[string]uint64)
+	require.True(t, insertUnique(seq, "room", uint64(0)))
+	require.False(t, insertUnique(seq, "room", uint64(1)))
+	require.Equal(t, uint64(0), seq["room"])
+}
+
+func TestProjectionRestoreRejectsEmptyAndRepeatedKeys(t *testing.T) {
+	assets := NewAssetProjection()
+	assets.publicLinkPreviewAssets["old"] = struct{}{}
+	calls := NewCallStateProjection()
+	calls.roomSeq["old"] = 1
+	config := NewConfigProjection()
+	config.server.serverName = "old"
+	rbac := NewRBACProjection()
+	rbac.roles["old"] = &readmodel.Role{Name: "old"}
+	reactions := NewReactionProjection()
+	reactions.replayGuard.highestSeq = 1
+	layout := NewRoomGroupLayoutProjection()
+	layout.Layout.groupIDs = []string{"old"}
+	timeline := NewRoomTimelineProjection()
+	timeline.replayGuard.highestSeq = 1
+	threads := NewThreadProjection()
+	threads.channelRooms["old"] = struct{}{}
+
+	// Each snapshot contains a valid key followed by an empty or repeated key.
+	for _, tc := range []struct {
+		name            string
+		target          snapshotProjection
+		snapshot        func(string) proto.Message
+		empty, repeated string
+	}{
+		{"replay guard", assets, func(id string) proto.Message {
+			return &projectionv1.AssetProjectionSnapshot{ReplayGuard: &projectionv1.ProjectionReplayGuardSnapshot{CompatibilityMode: true, EventIds: []string{"x", id}}}
+		}, "asset snapshot replay guard: snapshot replay guard has an empty event ID", `asset snapshot replay guard: snapshot replay guard repeats event ID "x"`},
+		{"asset", assets, func(id string) proto.Message {
+			return &projectionv1.AssetProjectionSnapshot{Creations: []*evtv1.AssetCreatedEvent{
+				{Asset: &evtv1.AssetRecord{Id: "x"}}, {Asset: &evtv1.AssetRecord{Id: id}},
+			}}
+		}, "asset snapshot has creation without asset ID", `asset snapshot repeats asset "x"`},
+		{"child", assets, func(id string) proto.Message {
+			return &projectionv1.AssetProjectionSnapshot{Children: []*projectionv1.AssetChildrenSnapshot{{ParentAssetId: "P", ChildAssetIds: []string{"x", id}}}}
+		}, "asset snapshot has empty child ID", `asset snapshot repeats child "x"`},
+		{"public link preview", assets, func(id string) proto.Message {
+			return &projectionv1.AssetProjectionSnapshot{PublicLinkPreviewAssetIds: []string{"x", id}}
+		}, "asset snapshot has empty public link preview asset ID", `asset snapshot repeats public link preview asset "x"`},
+		{"call room", calls, func(id string) proto.Message {
+			return &projectionv1.CallStateProjectionSnapshot{Rooms: []*projectionv1.CallRoomStateSnapshot{{RoomId: "x"}, {RoomId: id}}}
+		}, "call state snapshot has empty room ID", `call state snapshot repeats room "x"`},
+		{"group preferences", config, func(id string) proto.Message {
+			return &projectionv1.ConfigProjectionSnapshot{Users: []*projectionv1.UserConfigSnapshot{{
+				UserId: "U", RoomGroupNotificationModes: []*projectionv1.RoomGroupNotificationModesSnapshot{{RoomGroupId: "x"}, {RoomGroupId: id}},
+			}}}
+		}, "config snapshot has empty notification preference room group ID", "config snapshot repeats room group notification preferences"},
+		{"room preferences", config, func(id string) proto.Message {
+			return &projectionv1.ConfigProjectionSnapshot{Users: []*projectionv1.UserConfigSnapshot{{
+				UserId: "U", RoomNotificationModes: []*projectionv1.RoomNotificationModesSnapshot{{RoomId: "x"}, {RoomId: id}},
+			}}}
+		}, "config snapshot has empty notification preference room ID", "config snapshot repeats room notification preferences"},
+		{"role", rbac, func(id string) proto.Message {
+			return &projectionv1.RBACProjectionSnapshot{Roles: []*projectionv1.RoleSnapshot{{Name: "x"}, {Name: id}}}
+		}, "RBAC snapshot has empty role name", `RBAC snapshot repeats role "x"`},
+		{"decision", rbac, func(id string) proto.Message {
+			decision := func(room string) *projectionv1.RBACDecisionSnapshot {
+				return &projectionv1.RBACDecisionSnapshot{Scope: string(ScopeRoom), ScopeId: room, SubjectKind: rbacUserSubject, Subject: "U", Permission: "message.post", Decision: string(DecisionAllow)}
+			}
+			return &projectionv1.RBACProjectionSnapshot{Decisions: []*projectionv1.RBACDecisionSnapshot{decision("x"), decision(id)}}
+		}, "RBAC snapshot has empty scoped object ID", "RBAC snapshot repeats decision"},
+		{"emoji", reactions, func(id string) proto.Message {
+			return &projectionv1.ReactionProjectionSnapshot{Messages: []*projectionv1.MessageReactionsSnapshot{{
+				MessageEventId: "M", Emojis: []*projectionv1.EmojiReactionsSnapshot{{Emoji: "x"}, {Emoji: id}},
+			}}}
+		}, "reaction snapshot has empty emoji", "reaction snapshot repeats emoji"},
+		{"echo mapping", reactions, func(id string) proto.Message {
+			return &projectionv1.ReactionProjectionSnapshot{EchoOriginals: []*projectionv1.StringStringSnapshot{{Key: "x", Value: "M"}, {Key: id, Value: "M"}}}
+		}, "reaction snapshot has invalid string mapping", "reaction snapshot repeats string mapping"},
+		{"sidebar link", layout, func(id string) proto.Message {
+			group := &projectionv1.RoomGroupSnapshot{Id: "G", SidebarLinks: []*projectionv1.SidebarLinkSnapshot{{Id: "x"}, {Id: id}}}
+			return &projectionv1.RoomGroupLayoutProjectionSnapshot{Groups: []*projectionv1.RoomGroupStateSnapshot{{Group: group}}}
+		}, `room group layout snapshot has empty link ID in group "G"`, `room group layout snapshot repeats link "x"`},
+		{"layout group", layout, func(id string) proto.Message {
+			return &projectionv1.RoomGroupLayoutProjectionSnapshot{GroupIds: []string{"x", id}}
+		}, "room group layout snapshot has empty layout group ID", `room group layout snapshot repeats layout group "x"`},
+		{"retraction", timeline, func(id string) proto.Message {
+			return &projectionv1.RoomTimelineProjectionSnapshot{RetractedEventIds: []string{"x", id}}
+		}, "room timeline retracted IDs: empty set value", `room timeline retracted IDs: repeated set value "x"`},
+		{"hidden echo", timeline, func(id string) proto.Message {
+			return &projectionv1.RoomTimelineProjectionSnapshot{HiddenEchoEventIds: []string{"x", id}}
+		}, "room timeline hidden echoes: empty set value", `room timeline hidden echoes: repeated set value "x"`},
+		{"timeline shredded user", timeline, func(id string) proto.Message {
+			return &projectionv1.RoomTimelineProjectionSnapshot{ShreddedUserIds: []string{"x", id}}
+		}, "room timeline shredded users: empty set value", `room timeline shredded users: repeated set value "x"`},
+		{"channel", threads, func(id string) proto.Message {
+			return &projectionv1.ThreadProjectionSnapshot{ChannelRoomIds: []string{"x", id}}
+		}, "Thread projection snapshot has empty channel room id", `Thread projection snapshot repeats channel room "x"`},
+		{"DM member", threads, func(id string) proto.Message {
+			return &projectionv1.ThreadProjectionSnapshot{DirectMessageRooms: []*projectionv1.RoomMembershipSnapshot{{RoomId: "R", UserIds: []string{"x", id}}}}
+		}, "Thread projection snapshot has empty DM member id", "Thread projection snapshot repeats DM member"},
+		{"thread entry", threads, func(id string) proto.Message {
+			return &projectionv1.ThreadProjectionSnapshot{Threads: []*projectionv1.ThreadSnapshot{{
+				RootEventId: "T", Entries: []*projectionv1.ThreadTimelineEntrySnapshot{{EventId: "x", StreamSequence: 1}, {EventId: id, StreamSequence: 2}},
+			}}}
+		}, `Thread projection snapshot has invalid entry in thread "T"`, `Thread projection snapshot repeats timeline entry "x"`},
+		{"thread shredded user", threads, func(id string) proto.Message {
+			return &projectionv1.ThreadProjectionSnapshot{ShreddedUserIds: []string{"x", id}}
+		}, "Thread projection snapshot has empty shredded user id", `Thread projection snapshot repeats shredded user "x"`},
+		{"interaction", threads, func(id string) proto.Message {
+			return &projectionv1.ThreadProjectionSnapshot{
+				ChannelRoomIds: []string{"R"},
+				Messages:       []*projectionv1.ThreadMessageSnapshot{{RoomId: "R", EventId: "T", ThreadRootEventId: "T"}},
+				Interactions:   []*projectionv1.ThreadInteractionSnapshot{{RoomId: "R", ThreadRootEventId: "T", UserId: "x"}, {RoomId: "R", ThreadRootEventId: "T", UserId: id}},
+			}
+		}, "Thread projection snapshot has incomplete interaction identity", "Thread projection snapshot repeats interaction"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before, err := tc.target.Snapshot()
+			require.NoError(t, err)
+			check := func(id, want string) {
+				t.Helper()
+				data, err := proto.Marshal(tc.snapshot(id))
+				require.NoError(t, err)
+				require.EqualError(t, tc.target.Restore(data), want)
+				after, err := tc.target.Snapshot()
+				require.NoError(t, err)
+				require.Equal(t, before, after)
+			}
+			check("", tc.empty)
+			check("x", tc.repeated)
+		})
+	}
+}
+
 func TestCallSnapshotRestoresNotificationEligibility(t *testing.T) {
 	p := NewCallStateProjection()
 	for i, event := range []*evtv1.Event{

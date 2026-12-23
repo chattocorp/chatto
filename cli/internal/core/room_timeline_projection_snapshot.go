@@ -238,16 +238,7 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 	}
 	fillSet := func(values []string) (map[string]struct{}, error) {
 		set := make(map[string]struct{}, len(values))
-		for _, value := range values {
-			if value == "" {
-				return nil, fmt.Errorf("empty set value")
-			}
-			if _, duplicate := set[value]; duplicate {
-				return nil, fmt.Errorf("repeated set value %q", value)
-			}
-			set[value] = struct{}{}
-		}
-		return set, nil
+		return set, insertUniqueIDs(set, values, "empty set value", "repeated set value")
 	}
 	restored.retractedFlags, err = fillSet(snapshot.GetRetractedEventIds())
 	if err != nil {
