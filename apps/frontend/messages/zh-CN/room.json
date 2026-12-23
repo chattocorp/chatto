@@ -121,7 +121,6 @@
       "joined_group_many": "已加入 {group} 中的 {count} 个聊天室",
       "left": "已退出 #{room}",
       "left_generic": "已退出聊天室",
-      "leave_confirm": "确定要退出 #{room} 吗？",
       "invited": "已获邀请",
       "filter_label": "显示聊天室",
       "filter_all": "全部",

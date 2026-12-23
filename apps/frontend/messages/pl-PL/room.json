@@ -123,7 +123,6 @@
       "joined_group_many": "Dołączono do pokoi {count} w {group}",
       "left": "Opuszczono pokój #{room}",
       "left_generic": "Opuścił pokój",
-      "leave_confirm": "Czy na pewno chcesz opuścić #{room}?",
       "invited": "Zaproszono",
       "filter_label": "Pokaż pokoje",
       "filter_all": "Wszystkie",

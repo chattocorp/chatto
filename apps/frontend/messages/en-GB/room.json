@@ -121,7 +121,6 @@
       "joined_group_many": "Joined {count} rooms in {group}",
       "left": "Left #{room}",
       "left_generic": "Left room",
-      "leave_confirm": "Are you sure you want to leave #{room}?",
       "invited": "Invited",
       "filter_label": "Show rooms",
       "filter_all": "All",

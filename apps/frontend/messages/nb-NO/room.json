@@ -121,7 +121,6 @@
       "joined_group_many": "Ble med {count} rom i {group}",
       "left": "Du forlot #{room}",
       "left_generic": "Du forlot rommet",
-      "leave_confirm": "Er du sikker på at du vil forlate #{room}?",
       "invited": "Invitert",
       "filter_label": "Vis rom",
       "filter_all": "Alle",
