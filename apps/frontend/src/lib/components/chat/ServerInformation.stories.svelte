@@ -38,6 +38,12 @@
         name: 'Scheduled messages',
         description: 'Choose when a message is sent. This is an example of a future feature.',
         introducedVersion: '0.6.0'
+      },
+      {
+        id: 'example-room-topics',
+        name: 'Room topics',
+        description: 'Show the current subject of a room below its name.',
+        introducedVersion: '0.6.0'
       }
     ]
   }}
