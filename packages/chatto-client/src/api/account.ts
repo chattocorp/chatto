@@ -1,3 +1,5 @@
+import { Timestamp } from '@bufbuild/protobuf';
+import { CredentialLastUsedState } from '@chatto/api-types/api/v1/bots_pb';
 import { updateMask } from './updateMask.js';
 import { createChattoClient, type ConnectAPIConfig } from './connect.js';
 import { MyAccountService } from '@chatto/api-types/api/v1/account_connect';
@@ -35,6 +37,42 @@ export function createAccountAPI(config: ConnectAPIConfig) {
   const client = createChattoClient(MyAccountService, config);
 
   return {
+    /** Owner-only metadata. Never put the creation secret in a query cache. */
+    async listPersonalApiKeys(expectedUserId: string) {
+      const result = await client.listPersonalApiKeys({ expectedUserId });
+      return {
+        roles: result.availableProtectedRoleNames,
+        keys: result.keys.map((key) => ({
+          id: key.id,
+          name: key.name,
+          roles: key.protectedRoleNames,
+          createdAt: key.createdAt?.toDate(),
+          expiresAt: key.expiresAt?.toDate(),
+          lastUsedAt: key.lastUsedAt?.toDate(),
+          noUseRecorded: key.lastUsedState === CredentialLastUsedState.NO_USE_RECORDED
+        }))
+      };
+    },
+    /** Returns the secret only once. Never retry a failed creation automatically. */
+    async createPersonalApiKey(
+      expectedUserId: string,
+      input: {
+        name: string;
+        expiresAt?: Date;
+        protectedRoleNames: string[];
+        currentPassword?: string;
+      }
+    ) {
+      const response = await client.createPersonalApiKey({
+        ...input,
+        expectedUserId,
+        expiresAt: input.expiresAt ? Timestamp.fromDate(input.expiresAt) : undefined
+      });
+      return response.apiKey;
+    },
+    async revokePersonalApiKey(expectedUserId: string, keyId: string): Promise<void> {
+      await client.revokePersonalApiKey({ expectedUserId, keyId });
+    },
     async changePassword(input: ChangePasswordInput): Promise<void> {
       await client.changePassword({
         password: input.password,

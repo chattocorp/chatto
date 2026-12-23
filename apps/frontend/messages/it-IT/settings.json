@@ -572,6 +572,13 @@
         "confirm_label": "Digita DELETE per confermare",
         "confirm_placeholder": "DELETE",
         "deleting": "Eliminazione..."
+      },
+      "keys": {
+        "description": "Le chiavi agiscono a tuo nome. I ruoli selezionati richiedono una scadenza. Il proprietario ha accesso completo.",
+        "sign_out": "Verranno revocate anche tutte le tue chiavi API personali.",
+        "sign_in": "Accedi di nuovo a questo server per creare una chiave.",
+        "expires": "Scade",
+        "roles": "Ruoli"
       }
     },
     "bots": {

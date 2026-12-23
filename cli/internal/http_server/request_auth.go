@@ -124,6 +124,16 @@ func parseBrowserOrigin(raw string) (*url.URL, bool) {
 }
 
 func (s *HTTPServer) bearerPresentedCredential(ctx context.Context, token string) (presentedRuntimeCredential, bool, error) {
+	if strings.HasPrefix(token, core.PersonalKeyPrefix) {
+		user, credential, err := s.core.ValidatePersonalKey(ctx, token)
+		if errors.Is(err, core.ErrAuthTokenNotFound) {
+			return presentedRuntimeCredential{}, false, nil
+		}
+		if err != nil {
+			return presentedRuntimeCredential{}, false, err
+		}
+		return presentedRuntimeCredential{user: user, auth: credential}, true, nil
+	}
 	if strings.HasPrefix(token, "cht_BK_") {
 		user, verifier, err := s.core.ValidateBotAPIKeyCredential(ctx, token)
 		if err != nil {
@@ -159,7 +169,7 @@ func (s *HTTPServer) bearerPresentedCredential(ctx context.Context, token string
 	return presentedRuntimeCredential{
 		user: user,
 		auth: authctx.RuntimeCredential{
-			Kind:                    authctx.RuntimeCredentialKindBearerToken,
+			Kind: authctx.RuntimeCredentialKindBearerToken, AuthGeneration: credential.AuthGeneration,
 			UserID:                  credential.UserID,
 			Handle:                  token,
 			OAuthClientID:           oauthClientIDForRuntimeCredential(credential),

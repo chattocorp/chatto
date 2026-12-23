@@ -2200,8 +2200,10 @@ type RBACAssignmentSnapshot struct {
 	RoleNames []string               `protobuf:"bytes,2,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
 	// Assignments that an external login provider owns, by role name.
 	ProviderAssignments []*RBACProviderAssignmentSnapshot `protobuf:"bytes,3,rep,name=provider_assignments,json=providerAssignments,proto3" json:"provider_assignments,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Role name to the event ID of its uninterrupted assignment.
+	AssignmentEventIds map[string]string `protobuf:"bytes,4,rep,name=assignment_event_ids,json=assignmentEventIds,proto3" json:"assignment_event_ids,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *RBACAssignmentSnapshot) Reset() {
@@ -2251,6 +2253,13 @@ func (x *RBACAssignmentSnapshot) GetRoleNames() []string {
 func (x *RBACAssignmentSnapshot) GetProviderAssignments() []*RBACProviderAssignmentSnapshot {
 	if x != nil {
 		return x.ProviderAssignments
+	}
+	return nil
+}
+
+func (x *RBACAssignmentSnapshot) GetAssignmentEventIds() map[string]string {
+	if x != nil {
+		return x.AssignmentEventIds
 	}
 	return nil
 }
@@ -5447,12 +5456,16 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\x05roles\x18\x01 \x03(\v2'.chatto.core.projection.v1.RoleSnapshotR\x05roles\x12S\n" +
 	"\vassignments\x18\x02 \x03(\v21.chatto.core.projection.v1.RBACAssignmentSnapshotR\vassignments\x12M\n" +
 	"\tdecisions\x18\x03 \x03(\v2/.chatto.core.projection.v1.RBACDecisionSnapshotR\tdecisions\x12[\n" +
-	"\freplay_guard\x18\x04 \x01(\v28.chatto.core.projection.v1.ProjectionReplayGuardSnapshotR\vreplayGuard\"\xbe\x01\n" +
+	"\freplay_guard\x18\x04 \x01(\v28.chatto.core.projection.v1.ProjectionReplayGuardSnapshotR\vreplayGuard\"\x82\x03\n" +
 	"\x16RBACAssignmentSnapshot\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
 	"role_names\x18\x02 \x03(\tR\troleNames\x12l\n" +
-	"\x14provider_assignments\x18\x03 \x03(\v29.chatto.core.projection.v1.RBACProviderAssignmentSnapshotR\x13providerAssignments\"U\n" +
+	"\x14provider_assignments\x18\x03 \x03(\v29.chatto.core.projection.v1.RBACProviderAssignmentSnapshotR\x13providerAssignments\x12{\n" +
+	"\x14assignment_event_ids\x18\x04 \x03(\v2I.chatto.core.projection.v1.RBACAssignmentSnapshot.AssignmentEventIdsEntryR\x12assignmentEventIds\x1aE\n" +
+	"\x17AssignmentEventIdsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"U\n" +
 	"\x1eRBACProviderAssignmentSnapshot\x12\x1b\n" +
 	"\trole_name\x18\x01 \x01(\tR\broleName\x12\x16\n" +
 	"\x06issuer\x18\x02 \x01(\tR\x06issuer\"\xef\x01\n" +
@@ -5739,7 +5752,7 @@ func file_chatto_core_projection_v1_projection_snapshots_proto_rawDescGZIP() []b
 }
 
 var file_chatto_core_projection_v1_projection_snapshots_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_projection_v1_projection_snapshots_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
+var file_chatto_core_projection_v1_projection_snapshots_proto_msgTypes = make([]protoimpl.MessageInfo, 72)
 var file_chatto_core_projection_v1_projection_snapshots_proto_goTypes = []any{
 	(RoomInvitationSnapshotStatus)(0),              // 0: chatto.core.projection.v1.RoomInvitationSnapshotStatus
 	(*ProjectionSnapshotGeneration)(nil),           // 1: chatto.core.projection.v1.ProjectionSnapshotGeneration
@@ -5813,32 +5826,33 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_goTypes = []any{
 	(*RoomInvitationProjectionSnapshot)(nil),       // 69: chatto.core.projection.v1.RoomInvitationProjectionSnapshot
 	(*RoomInvitationSnapshot)(nil),                 // 70: chatto.core.projection.v1.RoomInvitationSnapshot
 	nil,                                            // 71: chatto.core.projection.v1.RoomMembershipSnapshot.HistoryCutoffSeqEntry
-	(*timestamppb.Timestamp)(nil),                  // 72: google.protobuf.Timestamp
-	(v1.CallParticipantEventSource)(0),             // 73: chatto.core.evt.v1.CallParticipantEventSource
-	(*v1.UserDEKGeneratedEvent)(nil),               // 74: chatto.core.evt.v1.UserDEKGeneratedEvent
-	(v1.RbacPermissionSubjectKind)(0),              // 75: chatto.core.evt.v1.RbacPermissionSubjectKind
-	(*v1.AssetRecord)(nil),                         // 76: chatto.core.evt.v1.AssetRecord
-	(v1.RegistrationAdmission)(0),                  // 77: chatto.core.evt.v1.RegistrationAdmission
-	(v1.TimeFormat)(0),                             // 78: chatto.core.evt.v1.TimeFormat
-	(*v1.NotificationDeliveryModes)(nil),           // 79: chatto.core.evt.v1.NotificationDeliveryModes
-	(*v11.NotificationOccurrence)(nil),             // 80: chatto.core.notification.v1.NotificationOccurrence
-	(*v1.AssetCreatedEvent)(nil),                   // 81: chatto.core.evt.v1.AssetCreatedEvent
-	(*v1.AssetProcessingStartedEvent)(nil),         // 82: chatto.core.evt.v1.AssetProcessingStartedEvent
-	(*v1.AssetProcessingSucceededEvent)(nil),       // 83: chatto.core.evt.v1.AssetProcessingSucceededEvent
-	(*v1.AssetProcessingFailedEvent)(nil),          // 84: chatto.core.evt.v1.AssetProcessingFailedEvent
-	(*v1.Event)(nil),                               // 85: chatto.core.evt.v1.Event
-	(*v1.ServerUserPreferences)(nil),               // 86: chatto.core.evt.v1.ServerUserPreferences
-	(*v1.EncryptedUserString)(nil),                 // 87: chatto.core.evt.v1.EncryptedUserString
-	(v1.RoomKind)(0),                               // 88: chatto.core.evt.v1.RoomKind
-	(v1.RoomThreadingMode)(0),                      // 89: chatto.core.evt.v1.RoomThreadingMode
-	(v1.RoomFormat)(0),                             // 90: chatto.core.evt.v1.RoomFormat
-	(*v1.CustomUserStatus)(nil),                    // 91: chatto.core.evt.v1.CustomUserStatus
-	(*v1.SidebarGroupEntry)(nil),                   // 92: chatto.core.evt.v1.SidebarGroupEntry
+	nil,                                            // 72: chatto.core.projection.v1.RBACAssignmentSnapshot.AssignmentEventIdsEntry
+	(*timestamppb.Timestamp)(nil),                  // 73: google.protobuf.Timestamp
+	(v1.CallParticipantEventSource)(0),             // 74: chatto.core.evt.v1.CallParticipantEventSource
+	(*v1.UserDEKGeneratedEvent)(nil),               // 75: chatto.core.evt.v1.UserDEKGeneratedEvent
+	(v1.RbacPermissionSubjectKind)(0),              // 76: chatto.core.evt.v1.RbacPermissionSubjectKind
+	(*v1.AssetRecord)(nil),                         // 77: chatto.core.evt.v1.AssetRecord
+	(v1.RegistrationAdmission)(0),                  // 78: chatto.core.evt.v1.RegistrationAdmission
+	(v1.TimeFormat)(0),                             // 79: chatto.core.evt.v1.TimeFormat
+	(*v1.NotificationDeliveryModes)(nil),           // 80: chatto.core.evt.v1.NotificationDeliveryModes
+	(*v11.NotificationOccurrence)(nil),             // 81: chatto.core.notification.v1.NotificationOccurrence
+	(*v1.AssetCreatedEvent)(nil),                   // 82: chatto.core.evt.v1.AssetCreatedEvent
+	(*v1.AssetProcessingStartedEvent)(nil),         // 83: chatto.core.evt.v1.AssetProcessingStartedEvent
+	(*v1.AssetProcessingSucceededEvent)(nil),       // 84: chatto.core.evt.v1.AssetProcessingSucceededEvent
+	(*v1.AssetProcessingFailedEvent)(nil),          // 85: chatto.core.evt.v1.AssetProcessingFailedEvent
+	(*v1.Event)(nil),                               // 86: chatto.core.evt.v1.Event
+	(*v1.ServerUserPreferences)(nil),               // 87: chatto.core.evt.v1.ServerUserPreferences
+	(*v1.EncryptedUserString)(nil),                 // 88: chatto.core.evt.v1.EncryptedUserString
+	(v1.RoomKind)(0),                               // 89: chatto.core.evt.v1.RoomKind
+	(v1.RoomThreadingMode)(0),                      // 90: chatto.core.evt.v1.RoomThreadingMode
+	(v1.RoomFormat)(0),                             // 91: chatto.core.evt.v1.RoomFormat
+	(*v1.CustomUserStatus)(nil),                    // 92: chatto.core.evt.v1.CustomUserStatus
+	(*v1.SidebarGroupEntry)(nil),                   // 93: chatto.core.evt.v1.SidebarGroupEntry
 }
 var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
-	72,  // 0: chatto.core.projection.v1.ProjectionSnapshotGeneration.created_at:type_name -> google.protobuf.Timestamp
-	72,  // 1: chatto.core.projection.v1.ProjectionSnapshotPointer.current_created_at:type_name -> google.protobuf.Timestamp
-	72,  // 2: chatto.core.projection.v1.ProjectionSnapshotPointer.previous_created_at:type_name -> google.protobuf.Timestamp
+	73,  // 0: chatto.core.projection.v1.ProjectionSnapshotGeneration.created_at:type_name -> google.protobuf.Timestamp
+	73,  // 1: chatto.core.projection.v1.ProjectionSnapshotPointer.current_created_at:type_name -> google.protobuf.Timestamp
+	73,  // 2: chatto.core.projection.v1.ProjectionSnapshotPointer.previous_created_at:type_name -> google.protobuf.Timestamp
 	4,   // 3: chatto.core.projection.v1.ProjectionSnapshotCohortManifest.components:type_name -> chatto.core.projection.v1.ProjectionSnapshotCohortComponent
 	5,   // 4: chatto.core.projection.v1.ProjectionSnapshotCohortComponent.parts:type_name -> chatto.core.projection.v1.ProjectionSnapshotCohortPart
 	7,   // 5: chatto.core.projection.v1.ThreadProjectionSnapshot.threads:type_name -> chatto.core.projection.v1.ThreadSnapshot
@@ -5849,13 +5863,13 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
 	12,  // 10: chatto.core.projection.v1.ThreadProjectionSnapshot.interactions:type_name -> chatto.core.projection.v1.ThreadInteractionSnapshot
 	15,  // 11: chatto.core.projection.v1.ThreadProjectionSnapshot.direct_message_rooms:type_name -> chatto.core.projection.v1.RoomMembershipSnapshot
 	8,   // 12: chatto.core.projection.v1.ThreadSnapshot.entries:type_name -> chatto.core.projection.v1.ThreadTimelineEntrySnapshot
-	72,  // 13: chatto.core.projection.v1.ThreadReplySnapshot.created_at:type_name -> google.protobuf.Timestamp
+	73,  // 13: chatto.core.projection.v1.ThreadReplySnapshot.created_at:type_name -> google.protobuf.Timestamp
 	63,  // 14: chatto.core.projection.v1.RoomDirectoryProjectionSnapshot.rooms:type_name -> chatto.core.projection.v1.RoomSnapshot
 	15,  // 15: chatto.core.projection.v1.RoomDirectoryProjectionSnapshot.memberships:type_name -> chatto.core.projection.v1.RoomMembershipSnapshot
 	16,  // 16: chatto.core.projection.v1.RoomDirectoryProjectionSnapshot.bans:type_name -> chatto.core.projection.v1.RoomBanSnapshot
 	71,  // 17: chatto.core.projection.v1.RoomMembershipSnapshot.history_cutoff_seq:type_name -> chatto.core.projection.v1.RoomMembershipSnapshot.HistoryCutoffSeqEntry
-	72,  // 18: chatto.core.projection.v1.RoomBanSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	72,  // 19: chatto.core.projection.v1.RoomBanSnapshot.expires_at:type_name -> google.protobuf.Timestamp
+	73,  // 18: chatto.core.projection.v1.RoomBanSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	73,  // 19: chatto.core.projection.v1.RoomBanSnapshot.expires_at:type_name -> google.protobuf.Timestamp
 	18,  // 20: chatto.core.projection.v1.RoomGroupLayoutProjectionSnapshot.groups:type_name -> chatto.core.projection.v1.RoomGroupStateSnapshot
 	67,  // 21: chatto.core.projection.v1.RoomGroupStateSnapshot.group:type_name -> chatto.core.projection.v1.RoomGroupSnapshot
 	20,  // 22: chatto.core.projection.v1.NotificationDecisionProjectionSnapshot.badge_sources:type_name -> chatto.core.projection.v1.NotificationBadgeSourcesSnapshot
@@ -5868,94 +5882,95 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
 	26,  // 29: chatto.core.projection.v1.CallStateProjectionSnapshot.rooms:type_name -> chatto.core.projection.v1.CallRoomStateSnapshot
 	27,  // 30: chatto.core.projection.v1.CallRoomStateSnapshot.call:type_name -> chatto.core.projection.v1.CallSessionSnapshot
 	28,  // 31: chatto.core.projection.v1.CallRoomStateSnapshot.participants:type_name -> chatto.core.projection.v1.CallParticipantSnapshot
-	73,  // 32: chatto.core.projection.v1.CallSessionSnapshot.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
-	73,  // 33: chatto.core.projection.v1.CallParticipantSnapshot.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
-	74,  // 34: chatto.core.projection.v1.ContentKeyProjectionSnapshot.keys:type_name -> chatto.core.evt.v1.UserDEKGeneratedEvent
+	74,  // 32: chatto.core.projection.v1.CallSessionSnapshot.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
+	74,  // 33: chatto.core.projection.v1.CallParticipantSnapshot.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
+	75,  // 34: chatto.core.projection.v1.ContentKeyProjectionSnapshot.keys:type_name -> chatto.core.evt.v1.UserDEKGeneratedEvent
 	13,  // 35: chatto.core.projection.v1.ContentKeyProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
 	66,  // 36: chatto.core.projection.v1.RBACProjectionSnapshot.roles:type_name -> chatto.core.projection.v1.RoleSnapshot
 	31,  // 37: chatto.core.projection.v1.RBACProjectionSnapshot.assignments:type_name -> chatto.core.projection.v1.RBACAssignmentSnapshot
 	33,  // 38: chatto.core.projection.v1.RBACProjectionSnapshot.decisions:type_name -> chatto.core.projection.v1.RBACDecisionSnapshot
 	13,  // 39: chatto.core.projection.v1.RBACProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
 	32,  // 40: chatto.core.projection.v1.RBACAssignmentSnapshot.provider_assignments:type_name -> chatto.core.projection.v1.RBACProviderAssignmentSnapshot
-	75,  // 41: chatto.core.projection.v1.RBACDecisionSnapshot.subject_kind:type_name -> chatto.core.evt.v1.RbacPermissionSubjectKind
-	76,  // 42: chatto.core.projection.v1.ConfigProjectionSnapshot.logo:type_name -> chatto.core.evt.v1.AssetRecord
-	76,  // 43: chatto.core.projection.v1.ConfigProjectionSnapshot.banner:type_name -> chatto.core.evt.v1.AssetRecord
-	36,  // 44: chatto.core.projection.v1.ConfigProjectionSnapshot.users:type_name -> chatto.core.projection.v1.UserConfigSnapshot
-	35,  // 45: chatto.core.projection.v1.ConfigProjectionSnapshot.neighbors:type_name -> chatto.core.projection.v1.ServerNeighborSnapshot
-	77,  // 46: chatto.core.projection.v1.ConfigProjectionSnapshot.registration_admission:type_name -> chatto.core.evt.v1.RegistrationAdmission
-	78,  // 47: chatto.core.projection.v1.UserConfigSnapshot.time_format:type_name -> chatto.core.evt.v1.TimeFormat
-	79,  // 48: chatto.core.projection.v1.UserConfigSnapshot.server_notification_modes:type_name -> chatto.core.evt.v1.NotificationDeliveryModes
-	37,  // 49: chatto.core.projection.v1.UserConfigSnapshot.room_notification_modes:type_name -> chatto.core.projection.v1.RoomNotificationModesSnapshot
-	38,  // 50: chatto.core.projection.v1.UserConfigSnapshot.room_group_notification_modes:type_name -> chatto.core.projection.v1.RoomGroupNotificationModesSnapshot
-	79,  // 51: chatto.core.projection.v1.RoomNotificationModesSnapshot.modes:type_name -> chatto.core.evt.v1.NotificationDeliveryModes
-	79,  // 52: chatto.core.projection.v1.RoomGroupNotificationModesSnapshot.modes:type_name -> chatto.core.evt.v1.NotificationDeliveryModes
-	80,  // 53: chatto.core.projection.v1.NotificationProjectionSnapshot.notifications:type_name -> chatto.core.notification.v1.NotificationOccurrence
-	40,  // 54: chatto.core.projection.v1.NotificationProjectionSnapshot.tombstones:type_name -> chatto.core.projection.v1.NotificationProjectionTombstone
-	72,  // 55: chatto.core.projection.v1.NotificationProjectionTombstone.expires_at:type_name -> google.protobuf.Timestamp
-	81,  // 56: chatto.core.projection.v1.AssetProjectionSnapshot.creations:type_name -> chatto.core.evt.v1.AssetCreatedEvent
-	42,  // 57: chatto.core.projection.v1.AssetProjectionSnapshot.children:type_name -> chatto.core.projection.v1.AssetChildrenSnapshot
-	43,  // 58: chatto.core.projection.v1.AssetProjectionSnapshot.manifests:type_name -> chatto.core.projection.v1.AssetManifestSnapshot
-	44,  // 59: chatto.core.projection.v1.AssetProjectionSnapshot.deleted_assets:type_name -> chatto.core.projection.v1.DeletedAssetSnapshot
-	13,  // 60: chatto.core.projection.v1.AssetProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
-	62,  // 61: chatto.core.projection.v1.AssetProjectionSnapshot.message_owners:type_name -> chatto.core.projection.v1.AssetMessageOwnerSnapshot
-	82,  // 62: chatto.core.projection.v1.AssetManifestSnapshot.started:type_name -> chatto.core.evt.v1.AssetProcessingStartedEvent
-	83,  // 63: chatto.core.projection.v1.AssetManifestSnapshot.succeeded:type_name -> chatto.core.evt.v1.AssetProcessingSucceededEvent
-	84,  // 64: chatto.core.projection.v1.AssetManifestSnapshot.failed:type_name -> chatto.core.evt.v1.AssetProcessingFailedEvent
-	46,  // 65: chatto.core.projection.v1.ReactionProjectionSnapshot.messages:type_name -> chatto.core.projection.v1.MessageReactionsSnapshot
-	49,  // 66: chatto.core.projection.v1.ReactionProjectionSnapshot.room_sequences:type_name -> chatto.core.projection.v1.StringUint64Snapshot
-	50,  // 67: chatto.core.projection.v1.ReactionProjectionSnapshot.message_rooms:type_name -> chatto.core.projection.v1.StringStringSnapshot
-	50,  // 68: chatto.core.projection.v1.ReactionProjectionSnapshot.echo_originals:type_name -> chatto.core.projection.v1.StringStringSnapshot
-	50,  // 69: chatto.core.projection.v1.ReactionProjectionSnapshot.asset_rooms:type_name -> chatto.core.projection.v1.StringStringSnapshot
-	13,  // 70: chatto.core.projection.v1.ReactionProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
-	47,  // 71: chatto.core.projection.v1.MessageReactionsSnapshot.emojis:type_name -> chatto.core.projection.v1.EmojiReactionsSnapshot
-	48,  // 72: chatto.core.projection.v1.EmojiReactionsSnapshot.users:type_name -> chatto.core.projection.v1.UserReactionSnapshot
-	85,  // 73: chatto.core.projection.v1.MentionablesProjectionSnapshot.user_login_sources:type_name -> chatto.core.evt.v1.Event
-	74,  // 74: chatto.core.projection.v1.MentionablesProjectionSnapshot.keys:type_name -> chatto.core.evt.v1.UserDEKGeneratedEvent
-	53,  // 75: chatto.core.projection.v1.UserProfileProjectionSnapshot.users:type_name -> chatto.core.projection.v1.ProjectedUserProfileSnapshot
-	74,  // 76: chatto.core.projection.v1.UserProfileProjectionSnapshot.keys:type_name -> chatto.core.evt.v1.UserDEKGeneratedEvent
-	13,  // 77: chatto.core.projection.v1.UserProfileProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
-	50,  // 78: chatto.core.projection.v1.UserProfileProjectionSnapshot.login_index:type_name -> chatto.core.projection.v1.StringStringSnapshot
-	50,  // 79: chatto.core.projection.v1.UserProfileProjectionSnapshot.email_index:type_name -> chatto.core.projection.v1.StringStringSnapshot
-	65,  // 80: chatto.core.projection.v1.ProjectedUserProfileSnapshot.user:type_name -> chatto.core.projection.v1.UserSnapshot
-	54,  // 81: chatto.core.projection.v1.ProjectedUserProfileSnapshot.login:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
-	54,  // 82: chatto.core.projection.v1.ProjectedUserProfileSnapshot.display_name:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
-	76,  // 83: chatto.core.projection.v1.ProjectedUserProfileSnapshot.avatar:type_name -> chatto.core.evt.v1.AssetRecord
-	55,  // 84: chatto.core.projection.v1.ProjectedUserProfileSnapshot.verified_emails:type_name -> chatto.core.projection.v1.ProjectedVerifiedEmailSnapshot
-	86,  // 85: chatto.core.projection.v1.ProjectedUserProfileSnapshot.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
-	72,  // 86: chatto.core.projection.v1.ProjectedUserProfileSnapshot.login_changed_at:type_name -> google.protobuf.Timestamp
-	54,  // 87: chatto.core.projection.v1.ProjectedUserProfileSnapshot.bio:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
-	87,  // 88: chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot.encrypted:type_name -> chatto.core.evt.v1.EncryptedUserString
-	54,  // 89: chatto.core.projection.v1.ProjectedVerifiedEmailSnapshot.value:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
-	72,  // 90: chatto.core.projection.v1.ProjectedVerifiedEmailSnapshot.verified_at:type_name -> google.protobuf.Timestamp
-	59,  // 91: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.entries:type_name -> chatto.core.projection.v1.TimelineEntrySnapshot
-	60,  // 92: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.bodies:type_name -> chatto.core.projection.v1.TimelineBodySnapshot
-	61,  // 93: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.tombstoned_at:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
-	61,  // 94: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.shredded_at:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
-	13,  // 95: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
-	57,  // 96: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.pinned_messages:type_name -> chatto.core.projection.v1.PinnedMessageSnapshot
-	58,  // 97: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.latest_room_pins:type_name -> chatto.core.projection.v1.LatestRoomPinSnapshot
-	61,  // 98: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.retained_bodies:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
-	72,  // 99: chatto.core.projection.v1.TimelineEntrySnapshot.created_at:type_name -> google.protobuf.Timestamp
-	72,  // 100: chatto.core.projection.v1.StringTimestampSnapshot.value:type_name -> google.protobuf.Timestamp
-	88,  // 101: chatto.core.projection.v1.RoomSnapshot.kind:type_name -> chatto.core.evt.v1.RoomKind
-	89,  // 102: chatto.core.projection.v1.RoomSnapshot.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
-	72,  // 103: chatto.core.projection.v1.RoomSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	64,  // 104: chatto.core.projection.v1.RoomSnapshot.notice:type_name -> chatto.core.projection.v1.RoomNoticeSnapshot
-	90,  // 105: chatto.core.projection.v1.RoomSnapshot.format:type_name -> chatto.core.evt.v1.RoomFormat
-	72,  // 106: chatto.core.projection.v1.RoomNoticeSnapshot.published_at:type_name -> google.protobuf.Timestamp
-	72,  // 107: chatto.core.projection.v1.UserSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	91,  // 108: chatto.core.projection.v1.UserSnapshot.custom_status:type_name -> chatto.core.evt.v1.CustomUserStatus
-	92,  // 109: chatto.core.projection.v1.RoomGroupSnapshot.entries:type_name -> chatto.core.evt.v1.SidebarGroupEntry
-	68,  // 110: chatto.core.projection.v1.RoomGroupSnapshot.sidebar_links:type_name -> chatto.core.projection.v1.SidebarLinkSnapshot
-	70,  // 111: chatto.core.projection.v1.RoomInvitationProjectionSnapshot.invitations:type_name -> chatto.core.projection.v1.RoomInvitationSnapshot
-	72,  // 112: chatto.core.projection.v1.RoomInvitationSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	72,  // 113: chatto.core.projection.v1.RoomInvitationSnapshot.expires_at:type_name -> google.protobuf.Timestamp
-	0,   // 114: chatto.core.projection.v1.RoomInvitationSnapshot.status:type_name -> chatto.core.projection.v1.RoomInvitationSnapshotStatus
-	115, // [115:115] is the sub-list for method output_type
-	115, // [115:115] is the sub-list for method input_type
-	115, // [115:115] is the sub-list for extension type_name
-	115, // [115:115] is the sub-list for extension extendee
-	0,   // [0:115] is the sub-list for field type_name
+	72,  // 41: chatto.core.projection.v1.RBACAssignmentSnapshot.assignment_event_ids:type_name -> chatto.core.projection.v1.RBACAssignmentSnapshot.AssignmentEventIdsEntry
+	76,  // 42: chatto.core.projection.v1.RBACDecisionSnapshot.subject_kind:type_name -> chatto.core.evt.v1.RbacPermissionSubjectKind
+	77,  // 43: chatto.core.projection.v1.ConfigProjectionSnapshot.logo:type_name -> chatto.core.evt.v1.AssetRecord
+	77,  // 44: chatto.core.projection.v1.ConfigProjectionSnapshot.banner:type_name -> chatto.core.evt.v1.AssetRecord
+	36,  // 45: chatto.core.projection.v1.ConfigProjectionSnapshot.users:type_name -> chatto.core.projection.v1.UserConfigSnapshot
+	35,  // 46: chatto.core.projection.v1.ConfigProjectionSnapshot.neighbors:type_name -> chatto.core.projection.v1.ServerNeighborSnapshot
+	78,  // 47: chatto.core.projection.v1.ConfigProjectionSnapshot.registration_admission:type_name -> chatto.core.evt.v1.RegistrationAdmission
+	79,  // 48: chatto.core.projection.v1.UserConfigSnapshot.time_format:type_name -> chatto.core.evt.v1.TimeFormat
+	80,  // 49: chatto.core.projection.v1.UserConfigSnapshot.server_notification_modes:type_name -> chatto.core.evt.v1.NotificationDeliveryModes
+	37,  // 50: chatto.core.projection.v1.UserConfigSnapshot.room_notification_modes:type_name -> chatto.core.projection.v1.RoomNotificationModesSnapshot
+	38,  // 51: chatto.core.projection.v1.UserConfigSnapshot.room_group_notification_modes:type_name -> chatto.core.projection.v1.RoomGroupNotificationModesSnapshot
+	80,  // 52: chatto.core.projection.v1.RoomNotificationModesSnapshot.modes:type_name -> chatto.core.evt.v1.NotificationDeliveryModes
+	80,  // 53: chatto.core.projection.v1.RoomGroupNotificationModesSnapshot.modes:type_name -> chatto.core.evt.v1.NotificationDeliveryModes
+	81,  // 54: chatto.core.projection.v1.NotificationProjectionSnapshot.notifications:type_name -> chatto.core.notification.v1.NotificationOccurrence
+	40,  // 55: chatto.core.projection.v1.NotificationProjectionSnapshot.tombstones:type_name -> chatto.core.projection.v1.NotificationProjectionTombstone
+	73,  // 56: chatto.core.projection.v1.NotificationProjectionTombstone.expires_at:type_name -> google.protobuf.Timestamp
+	82,  // 57: chatto.core.projection.v1.AssetProjectionSnapshot.creations:type_name -> chatto.core.evt.v1.AssetCreatedEvent
+	42,  // 58: chatto.core.projection.v1.AssetProjectionSnapshot.children:type_name -> chatto.core.projection.v1.AssetChildrenSnapshot
+	43,  // 59: chatto.core.projection.v1.AssetProjectionSnapshot.manifests:type_name -> chatto.core.projection.v1.AssetManifestSnapshot
+	44,  // 60: chatto.core.projection.v1.AssetProjectionSnapshot.deleted_assets:type_name -> chatto.core.projection.v1.DeletedAssetSnapshot
+	13,  // 61: chatto.core.projection.v1.AssetProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
+	62,  // 62: chatto.core.projection.v1.AssetProjectionSnapshot.message_owners:type_name -> chatto.core.projection.v1.AssetMessageOwnerSnapshot
+	83,  // 63: chatto.core.projection.v1.AssetManifestSnapshot.started:type_name -> chatto.core.evt.v1.AssetProcessingStartedEvent
+	84,  // 64: chatto.core.projection.v1.AssetManifestSnapshot.succeeded:type_name -> chatto.core.evt.v1.AssetProcessingSucceededEvent
+	85,  // 65: chatto.core.projection.v1.AssetManifestSnapshot.failed:type_name -> chatto.core.evt.v1.AssetProcessingFailedEvent
+	46,  // 66: chatto.core.projection.v1.ReactionProjectionSnapshot.messages:type_name -> chatto.core.projection.v1.MessageReactionsSnapshot
+	49,  // 67: chatto.core.projection.v1.ReactionProjectionSnapshot.room_sequences:type_name -> chatto.core.projection.v1.StringUint64Snapshot
+	50,  // 68: chatto.core.projection.v1.ReactionProjectionSnapshot.message_rooms:type_name -> chatto.core.projection.v1.StringStringSnapshot
+	50,  // 69: chatto.core.projection.v1.ReactionProjectionSnapshot.echo_originals:type_name -> chatto.core.projection.v1.StringStringSnapshot
+	50,  // 70: chatto.core.projection.v1.ReactionProjectionSnapshot.asset_rooms:type_name -> chatto.core.projection.v1.StringStringSnapshot
+	13,  // 71: chatto.core.projection.v1.ReactionProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
+	47,  // 72: chatto.core.projection.v1.MessageReactionsSnapshot.emojis:type_name -> chatto.core.projection.v1.EmojiReactionsSnapshot
+	48,  // 73: chatto.core.projection.v1.EmojiReactionsSnapshot.users:type_name -> chatto.core.projection.v1.UserReactionSnapshot
+	86,  // 74: chatto.core.projection.v1.MentionablesProjectionSnapshot.user_login_sources:type_name -> chatto.core.evt.v1.Event
+	75,  // 75: chatto.core.projection.v1.MentionablesProjectionSnapshot.keys:type_name -> chatto.core.evt.v1.UserDEKGeneratedEvent
+	53,  // 76: chatto.core.projection.v1.UserProfileProjectionSnapshot.users:type_name -> chatto.core.projection.v1.ProjectedUserProfileSnapshot
+	75,  // 77: chatto.core.projection.v1.UserProfileProjectionSnapshot.keys:type_name -> chatto.core.evt.v1.UserDEKGeneratedEvent
+	13,  // 78: chatto.core.projection.v1.UserProfileProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
+	50,  // 79: chatto.core.projection.v1.UserProfileProjectionSnapshot.login_index:type_name -> chatto.core.projection.v1.StringStringSnapshot
+	50,  // 80: chatto.core.projection.v1.UserProfileProjectionSnapshot.email_index:type_name -> chatto.core.projection.v1.StringStringSnapshot
+	65,  // 81: chatto.core.projection.v1.ProjectedUserProfileSnapshot.user:type_name -> chatto.core.projection.v1.UserSnapshot
+	54,  // 82: chatto.core.projection.v1.ProjectedUserProfileSnapshot.login:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
+	54,  // 83: chatto.core.projection.v1.ProjectedUserProfileSnapshot.display_name:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
+	77,  // 84: chatto.core.projection.v1.ProjectedUserProfileSnapshot.avatar:type_name -> chatto.core.evt.v1.AssetRecord
+	55,  // 85: chatto.core.projection.v1.ProjectedUserProfileSnapshot.verified_emails:type_name -> chatto.core.projection.v1.ProjectedVerifiedEmailSnapshot
+	87,  // 86: chatto.core.projection.v1.ProjectedUserProfileSnapshot.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
+	73,  // 87: chatto.core.projection.v1.ProjectedUserProfileSnapshot.login_changed_at:type_name -> google.protobuf.Timestamp
+	54,  // 88: chatto.core.projection.v1.ProjectedUserProfileSnapshot.bio:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
+	88,  // 89: chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot.encrypted:type_name -> chatto.core.evt.v1.EncryptedUserString
+	54,  // 90: chatto.core.projection.v1.ProjectedVerifiedEmailSnapshot.value:type_name -> chatto.core.projection.v1.ProjectedEncryptedUserStringSnapshot
+	73,  // 91: chatto.core.projection.v1.ProjectedVerifiedEmailSnapshot.verified_at:type_name -> google.protobuf.Timestamp
+	59,  // 92: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.entries:type_name -> chatto.core.projection.v1.TimelineEntrySnapshot
+	60,  // 93: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.bodies:type_name -> chatto.core.projection.v1.TimelineBodySnapshot
+	61,  // 94: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.tombstoned_at:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
+	61,  // 95: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.shredded_at:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
+	13,  // 96: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.replay_guard:type_name -> chatto.core.projection.v1.ProjectionReplayGuardSnapshot
+	57,  // 97: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.pinned_messages:type_name -> chatto.core.projection.v1.PinnedMessageSnapshot
+	58,  // 98: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.latest_room_pins:type_name -> chatto.core.projection.v1.LatestRoomPinSnapshot
+	61,  // 99: chatto.core.projection.v1.RoomTimelineProjectionSnapshot.retained_bodies:type_name -> chatto.core.projection.v1.StringTimestampSnapshot
+	73,  // 100: chatto.core.projection.v1.TimelineEntrySnapshot.created_at:type_name -> google.protobuf.Timestamp
+	73,  // 101: chatto.core.projection.v1.StringTimestampSnapshot.value:type_name -> google.protobuf.Timestamp
+	89,  // 102: chatto.core.projection.v1.RoomSnapshot.kind:type_name -> chatto.core.evt.v1.RoomKind
+	90,  // 103: chatto.core.projection.v1.RoomSnapshot.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
+	73,  // 104: chatto.core.projection.v1.RoomSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	64,  // 105: chatto.core.projection.v1.RoomSnapshot.notice:type_name -> chatto.core.projection.v1.RoomNoticeSnapshot
+	91,  // 106: chatto.core.projection.v1.RoomSnapshot.format:type_name -> chatto.core.evt.v1.RoomFormat
+	73,  // 107: chatto.core.projection.v1.RoomNoticeSnapshot.published_at:type_name -> google.protobuf.Timestamp
+	73,  // 108: chatto.core.projection.v1.UserSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	92,  // 109: chatto.core.projection.v1.UserSnapshot.custom_status:type_name -> chatto.core.evt.v1.CustomUserStatus
+	93,  // 110: chatto.core.projection.v1.RoomGroupSnapshot.entries:type_name -> chatto.core.evt.v1.SidebarGroupEntry
+	68,  // 111: chatto.core.projection.v1.RoomGroupSnapshot.sidebar_links:type_name -> chatto.core.projection.v1.SidebarLinkSnapshot
+	70,  // 112: chatto.core.projection.v1.RoomInvitationProjectionSnapshot.invitations:type_name -> chatto.core.projection.v1.RoomInvitationSnapshot
+	73,  // 113: chatto.core.projection.v1.RoomInvitationSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	73,  // 114: chatto.core.projection.v1.RoomInvitationSnapshot.expires_at:type_name -> google.protobuf.Timestamp
+	0,   // 115: chatto.core.projection.v1.RoomInvitationSnapshot.status:type_name -> chatto.core.projection.v1.RoomInvitationSnapshotStatus
+	116, // [116:116] is the sub-list for method output_type
+	116, // [116:116] is the sub-list for method input_type
+	116, // [116:116] is the sub-list for extension type_name
+	116, // [116:116] is the sub-list for extension extendee
+	0,   // [0:116] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_projection_v1_projection_snapshots_proto_init() }
@@ -5972,7 +5987,7 @@ func file_chatto_core_projection_v1_projection_snapshots_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc), len(file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   71,
+			NumMessages:   72,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

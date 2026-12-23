@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// MyAccountServiceListPersonalApiKeysProcedure is the fully-qualified name of the
+	// MyAccountService's ListPersonalApiKeys RPC.
+	MyAccountServiceListPersonalApiKeysProcedure = "/chatto.api.v1.MyAccountService/ListPersonalApiKeys"
+	// MyAccountServiceCreatePersonalApiKeyProcedure is the fully-qualified name of the
+	// MyAccountService's CreatePersonalApiKey RPC.
+	MyAccountServiceCreatePersonalApiKeyProcedure = "/chatto.api.v1.MyAccountService/CreatePersonalApiKey"
+	// MyAccountServiceRevokePersonalApiKeyProcedure is the fully-qualified name of the
+	// MyAccountService's RevokePersonalApiKey RPC.
+	MyAccountServiceRevokePersonalApiKeyProcedure = "/chatto.api.v1.MyAccountService/RevokePersonalApiKey"
 	// MyAccountServiceChangePasswordProcedure is the fully-qualified name of the MyAccountService's
 	// ChangePassword RPC.
 	MyAccountServiceChangePasswordProcedure = "/chatto.api.v1.MyAccountService/ChangePassword"
@@ -91,6 +100,12 @@ const (
 
 // MyAccountServiceClient is a client for the chatto.api.v1.MyAccountService service.
 type MyAccountServiceClient interface {
+	// Lists active keys for a human session. API keys cannot manage keys.
+	ListPersonalApiKeys(context.Context, *connect.Request[v1.ListPersonalApiKeysRequest]) (*connect.Response[v1.ListPersonalApiKeysResponse], error)
+	// Creates a personal key. Requires a fresh first-party session.
+	CreatePersonalApiKey(context.Context, *connect.Request[v1.CreatePersonalApiKeyRequest]) (*connect.Response[v1.CreatePersonalApiKeyResponse], error)
+	// Revokes a personal key. Unknown or inactive IDs also succeed.
+	RevokePersonalApiKey(context.Context, *connect.Request[v1.RevokePersonalApiKeyRequest]) (*connect.Response[v1.RevokePersonalApiKeyResponse], error)
 	// Updates or adds the authenticated user's password.
 	ChangePassword(context.Context, *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error)
 	// Lists the authenticated user's verified email addresses and primary choice.
@@ -169,6 +184,24 @@ func NewMyAccountServiceClient(httpClient connect.HTTPClient, baseURL string, op
 	baseURL = strings.TrimRight(baseURL, "/")
 	myAccountServiceMethods := v1.File_chatto_api_v1_account_proto.Services().ByName("MyAccountService").Methods()
 	return &myAccountServiceClient{
+		listPersonalApiKeys: connect.NewClient[v1.ListPersonalApiKeysRequest, v1.ListPersonalApiKeysResponse](
+			httpClient,
+			baseURL+MyAccountServiceListPersonalApiKeysProcedure,
+			connect.WithSchema(myAccountServiceMethods.ByName("ListPersonalApiKeys")),
+			connect.WithClientOptions(opts...),
+		),
+		createPersonalApiKey: connect.NewClient[v1.CreatePersonalApiKeyRequest, v1.CreatePersonalApiKeyResponse](
+			httpClient,
+			baseURL+MyAccountServiceCreatePersonalApiKeyProcedure,
+			connect.WithSchema(myAccountServiceMethods.ByName("CreatePersonalApiKey")),
+			connect.WithClientOptions(opts...),
+		),
+		revokePersonalApiKey: connect.NewClient[v1.RevokePersonalApiKeyRequest, v1.RevokePersonalApiKeyResponse](
+			httpClient,
+			baseURL+MyAccountServiceRevokePersonalApiKeyProcedure,
+			connect.WithSchema(myAccountServiceMethods.ByName("RevokePersonalApiKey")),
+			connect.WithClientOptions(opts...),
+		),
 		changePassword: connect.NewClient[v1.ChangePasswordRequest, v1.ChangePasswordResponse](
 			httpClient,
 			baseURL+MyAccountServiceChangePasswordProcedure,
@@ -284,6 +317,9 @@ func NewMyAccountServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // myAccountServiceClient implements MyAccountServiceClient.
 type myAccountServiceClient struct {
+	listPersonalApiKeys        *connect.Client[v1.ListPersonalApiKeysRequest, v1.ListPersonalApiKeysResponse]
+	createPersonalApiKey       *connect.Client[v1.CreatePersonalApiKeyRequest, v1.CreatePersonalApiKeyResponse]
+	revokePersonalApiKey       *connect.Client[v1.RevokePersonalApiKeyRequest, v1.RevokePersonalApiKeyResponse]
 	changePassword             *connect.Client[v1.ChangePasswordRequest, v1.ChangePasswordResponse]
 	listVerifiedEmails         *connect.Client[v1.ListVerifiedEmailsRequest, v1.ListVerifiedEmailsResponse]
 	requestEmailVerification   *connect.Client[v1.RequestEmailVerificationRequest, v1.RequestEmailVerificationResponse]
@@ -302,6 +338,21 @@ type myAccountServiceClient struct {
 	deleteCustomStatus         *connect.Client[v1.DeleteCustomStatusRequest, v1.DeleteCustomStatusResponse]
 	requestAccountDeletion     *connect.Client[v1.RequestAccountDeletionRequest, v1.RequestAccountDeletionResponse]
 	deleteMyAccount            *connect.Client[v1.DeleteMyAccountRequest, v1.DeleteMyAccountResponse]
+}
+
+// ListPersonalApiKeys calls chatto.api.v1.MyAccountService.ListPersonalApiKeys.
+func (c *myAccountServiceClient) ListPersonalApiKeys(ctx context.Context, req *connect.Request[v1.ListPersonalApiKeysRequest]) (*connect.Response[v1.ListPersonalApiKeysResponse], error) {
+	return c.listPersonalApiKeys.CallUnary(ctx, req)
+}
+
+// CreatePersonalApiKey calls chatto.api.v1.MyAccountService.CreatePersonalApiKey.
+func (c *myAccountServiceClient) CreatePersonalApiKey(ctx context.Context, req *connect.Request[v1.CreatePersonalApiKeyRequest]) (*connect.Response[v1.CreatePersonalApiKeyResponse], error) {
+	return c.createPersonalApiKey.CallUnary(ctx, req)
+}
+
+// RevokePersonalApiKey calls chatto.api.v1.MyAccountService.RevokePersonalApiKey.
+func (c *myAccountServiceClient) RevokePersonalApiKey(ctx context.Context, req *connect.Request[v1.RevokePersonalApiKeyRequest]) (*connect.Response[v1.RevokePersonalApiKeyResponse], error) {
+	return c.revokePersonalApiKey.CallUnary(ctx, req)
 }
 
 // ChangePassword calls chatto.api.v1.MyAccountService.ChangePassword.
@@ -396,6 +447,12 @@ func (c *myAccountServiceClient) DeleteMyAccount(ctx context.Context, req *conne
 
 // MyAccountServiceHandler is an implementation of the chatto.api.v1.MyAccountService service.
 type MyAccountServiceHandler interface {
+	// Lists active keys for a human session. API keys cannot manage keys.
+	ListPersonalApiKeys(context.Context, *connect.Request[v1.ListPersonalApiKeysRequest]) (*connect.Response[v1.ListPersonalApiKeysResponse], error)
+	// Creates a personal key. Requires a fresh first-party session.
+	CreatePersonalApiKey(context.Context, *connect.Request[v1.CreatePersonalApiKeyRequest]) (*connect.Response[v1.CreatePersonalApiKeyResponse], error)
+	// Revokes a personal key. Unknown or inactive IDs also succeed.
+	RevokePersonalApiKey(context.Context, *connect.Request[v1.RevokePersonalApiKeyRequest]) (*connect.Response[v1.RevokePersonalApiKeyResponse], error)
 	// Updates or adds the authenticated user's password.
 	ChangePassword(context.Context, *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error)
 	// Lists the authenticated user's verified email addresses and primary choice.
@@ -470,6 +527,24 @@ type MyAccountServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewMyAccountServiceHandler(svc MyAccountServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	myAccountServiceMethods := v1.File_chatto_api_v1_account_proto.Services().ByName("MyAccountService").Methods()
+	myAccountServiceListPersonalApiKeysHandler := connect.NewUnaryHandler(
+		MyAccountServiceListPersonalApiKeysProcedure,
+		svc.ListPersonalApiKeys,
+		connect.WithSchema(myAccountServiceMethods.ByName("ListPersonalApiKeys")),
+		connect.WithHandlerOptions(opts...),
+	)
+	myAccountServiceCreatePersonalApiKeyHandler := connect.NewUnaryHandler(
+		MyAccountServiceCreatePersonalApiKeyProcedure,
+		svc.CreatePersonalApiKey,
+		connect.WithSchema(myAccountServiceMethods.ByName("CreatePersonalApiKey")),
+		connect.WithHandlerOptions(opts...),
+	)
+	myAccountServiceRevokePersonalApiKeyHandler := connect.NewUnaryHandler(
+		MyAccountServiceRevokePersonalApiKeyProcedure,
+		svc.RevokePersonalApiKey,
+		connect.WithSchema(myAccountServiceMethods.ByName("RevokePersonalApiKey")),
+		connect.WithHandlerOptions(opts...),
+	)
 	myAccountServiceChangePasswordHandler := connect.NewUnaryHandler(
 		MyAccountServiceChangePasswordProcedure,
 		svc.ChangePassword,
@@ -582,6 +657,12 @@ func NewMyAccountServiceHandler(svc MyAccountServiceHandler, opts ...connect.Han
 	)
 	return "/chatto.api.v1.MyAccountService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case MyAccountServiceListPersonalApiKeysProcedure:
+			myAccountServiceListPersonalApiKeysHandler.ServeHTTP(w, r)
+		case MyAccountServiceCreatePersonalApiKeyProcedure:
+			myAccountServiceCreatePersonalApiKeyHandler.ServeHTTP(w, r)
+		case MyAccountServiceRevokePersonalApiKeyProcedure:
+			myAccountServiceRevokePersonalApiKeyHandler.ServeHTTP(w, r)
 		case MyAccountServiceChangePasswordProcedure:
 			myAccountServiceChangePasswordHandler.ServeHTTP(w, r)
 		case MyAccountServiceListVerifiedEmailsProcedure:
@@ -626,6 +707,18 @@ func NewMyAccountServiceHandler(svc MyAccountServiceHandler, opts ...connect.Han
 
 // UnimplementedMyAccountServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedMyAccountServiceHandler struct{}
+
+func (UnimplementedMyAccountServiceHandler) ListPersonalApiKeys(context.Context, *connect.Request[v1.ListPersonalApiKeysRequest]) (*connect.Response[v1.ListPersonalApiKeysResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MyAccountService.ListPersonalApiKeys is not implemented"))
+}
+
+func (UnimplementedMyAccountServiceHandler) CreatePersonalApiKey(context.Context, *connect.Request[v1.CreatePersonalApiKeyRequest]) (*connect.Response[v1.CreatePersonalApiKeyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MyAccountService.CreatePersonalApiKey is not implemented"))
+}
+
+func (UnimplementedMyAccountServiceHandler) RevokePersonalApiKey(context.Context, *connect.Request[v1.RevokePersonalApiKeyRequest]) (*connect.Response[v1.RevokePersonalApiKeyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MyAccountService.RevokePersonalApiKey is not implemented"))
+}
 
 func (UnimplementedMyAccountServiceHandler) ChangePassword(context.Context, *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MyAccountService.ChangePassword is not implemented"))

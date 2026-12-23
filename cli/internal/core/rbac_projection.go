@@ -19,14 +19,16 @@ import (
 type RBACProjection struct {
 	events.MemoryProjection
 	roles map[string]*readmodel.Role
-	// assignments maps userID -> roleName -> owner. The owner is the identity
+	// assignments maps userID -> roleName -> grant identity and owner. The owner is the identity
 	// issuer of the auth provider whose group_roles mapping created the
 	// assignment, or empty for an admin or configuration assignment. Only the
 	// owning provider revokes an assignment (FDR-050).
-	assignments map[string]map[string]string
+	assignments map[string]map[string]roleAssignment
 	decisions   map[rbacDecisionKey]DecisionKind
 	replayGuard projectionReplayGuard
 }
+
+type roleAssignment struct{ issuer, eventID string }
 
 type rbacDecisionKey struct {
 	scope       PermissionScope
@@ -49,7 +51,7 @@ type ScopedRolePermissionDecision struct {
 func NewRBACProjection() *RBACProjection {
 	return &RBACProjection{
 		roles:       make(map[string]*readmodel.Role),
-		assignments: make(map[string]map[string]string),
+		assignments: make(map[string]map[string]roleAssignment),
 		decisions:   make(map[rbacDecisionKey]DecisionKind),
 		replayGuard: newProjectionReplayGuard(),
 	}
@@ -90,7 +92,7 @@ func (p *RBACProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_RbacRolesReordered:
 		p.applyRolesReordered(e.RbacRolesReordered.GetRoleNames())
 	case *evtv1.Event_RbacRoleAssigned:
-		p.applyRoleAssigned(e.RbacRoleAssigned.GetUserId(), e.RbacRoleAssigned.GetRoleName(), e.RbacRoleAssigned.GetReason().GetProviderGroups().GetIssuer())
+		p.applyRoleAssigned(event.GetId(), e.RbacRoleAssigned.GetUserId(), e.RbacRoleAssigned.GetRoleName(), e.RbacRoleAssigned.GetReason().GetProviderGroups().GetIssuer())
 	case *evtv1.Event_RbacRoleRevoked:
 		p.applyRoleRevoked(e.RbacRoleRevoked.GetUserId(), e.RbacRoleRevoked.GetRoleName())
 	case *evtv1.Event_RbacPermissionGranted:
@@ -232,17 +234,17 @@ func (p *RBACProjection) applyRoleDeleted(roleName string) {
 
 // applyRoleAssigned records an assignment and its owner. A repeated
 // assignment keeps the owner of the assignment that already exists.
-func (p *RBACProjection) applyRoleAssigned(userID, roleName, ownerIssuer string) {
+func (p *RBACProjection) applyRoleAssigned(eventID, userID, roleName, ownerIssuer string) {
 	if userID == "" || roleName == "" {
 		return
 	}
 	if p.assignments[userID] == nil {
-		p.assignments[userID] = make(map[string]string)
+		p.assignments[userID] = make(map[string]roleAssignment)
 	}
 	if _, assigned := p.assignments[userID][roleName]; assigned {
 		return
 	}
-	p.assignments[userID][roleName] = ownerIssuer
+	p.assignments[userID][roleName] = roleAssignment{ownerIssuer, eventID}
 }
 
 func (p *RBACProjection) applyRoleRevoked(userID, roleName string) {
@@ -474,7 +476,7 @@ func (p *RBACProjection) ProviderAssignments(userID, issuer string) []string {
 	defer p.RUnlock()
 	var roleNames []string
 	for roleName, owner := range p.assignments[userID] {
-		if owner == issuer {
+		if owner.issuer == issuer {
 			roleNames = append(roleNames, roleName)
 		}
 	}
@@ -489,8 +491,8 @@ func (p *RBACProjection) ProviderAssignments(userID, issuer string) []string {
 func (p *RBACProjection) AssignmentOwner(userID, roleName string) (ownerIssuer string, assigned bool) {
 	p.RLock()
 	defer p.RUnlock()
-	ownerIssuer, assigned = p.assignments[userID][roleName]
-	return ownerIssuer, assigned
+	assignment, assigned := p.assignments[userID][roleName]
+	return assignment.issuer, assigned
 }
 
 func (p *RBACProjection) GetRoleUsers(roleName string) []string {

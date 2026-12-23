@@ -6,6 +6,7 @@ import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "buf/validate/validate.proto";
 import "chatto/api/v1/external_identities.proto";
+import "chatto/api/v1/personal_api_keys.proto";
 import "chatto/api/v1/presence.proto";
 import "chatto/api/v1/user_status.proto";
 import "chatto/api/v1/users.proto";
@@ -150,6 +151,12 @@ message DeleteMyAccountResponse {
 // external identity, and account lifecycle commands for the authenticated
 // user. Public profile and avatar changes use UserService.
 service MyAccountService {
+  // Lists active keys for a human session. API keys cannot manage keys.
+  rpc ListPersonalApiKeys(ListPersonalApiKeysRequest) returns (ListPersonalApiKeysResponse);
+  // Creates a personal key. Requires a fresh first-party session.
+  rpc CreatePersonalApiKey(CreatePersonalApiKeyRequest) returns (CreatePersonalApiKeyResponse);
+  // Revokes a personal key. Unknown or inactive IDs also succeed.
+  rpc RevokePersonalApiKey(RevokePersonalApiKeyRequest) returns (RevokePersonalApiKeyResponse);
   // Updates or adds the authenticated user's password.
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
   // Lists the authenticated user's verified email addresses and primary choice.

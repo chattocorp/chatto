@@ -24,9 +24,11 @@ func (p *RBACProjection) Snapshot() ([]byte, error) {
 		snapshot.Roles = append(snapshot.Roles, snapshotRole(p.roles[roleName]))
 	}
 	for _, userID := range sortedMapKeys(p.assignments) {
-		row := &projectionv1.RBACAssignmentSnapshot{UserId: userID, RoleNames: sortedMapKeys(p.assignments[userID])}
+		row := &projectionv1.RBACAssignmentSnapshot{AssignmentEventIds: map[string]string{}, UserId: userID, RoleNames: sortedMapKeys(p.assignments[userID])}
 		for _, roleName := range row.RoleNames {
-			if issuer := p.assignments[userID][roleName]; issuer != "" {
+			assignment := p.assignments[userID][roleName]
+			row.AssignmentEventIds[roleName] = assignment.eventID
+			if issuer := assignment.issuer; issuer != "" {
 				row.ProviderAssignments = append(row.ProviderAssignments, &projectionv1.RBACProviderAssignmentSnapshot{RoleName: roleName, Issuer: issuer})
 			}
 		}
@@ -79,7 +81,7 @@ func (p *RBACProjection) Restore(data []byte) error {
 		}
 		roles[role.GetName()] = restoreRole(role)
 	}
-	assignments := make(map[string]map[string]string, len(snapshot.GetAssignments()))
+	assignments := make(map[string]map[string]roleAssignment, len(snapshot.GetAssignments()))
 	for _, assignment := range snapshot.GetAssignments() {
 		if assignment.GetUserId() == "" {
 			return fmt.Errorf("RBAC snapshot has empty assignment user ID")
@@ -87,7 +89,7 @@ func (p *RBACProjection) Restore(data []byte) error {
 		if _, duplicate := assignments[assignment.GetUserId()]; duplicate {
 			return fmt.Errorf("RBAC snapshot repeats assignments for user %q", assignment.GetUserId())
 		}
-		set := make(map[string]string, len(assignment.GetRoleNames()))
+		set := make(map[string]roleAssignment, len(assignment.GetRoleNames()))
 		for _, roleName := range assignment.GetRoleNames() {
 			if roleName == "" {
 				return fmt.Errorf("RBAC snapshot has empty assigned role")
@@ -95,14 +97,15 @@ func (p *RBACProjection) Restore(data []byte) error {
 			if _, duplicate := set[roleName]; duplicate {
 				return fmt.Errorf("RBAC snapshot repeats assigned role %q", roleName)
 			}
-			set[roleName] = ""
+			set[roleName] = roleAssignment{eventID: assignment.GetAssignmentEventIds()[roleName]}
 		}
 		for _, owned := range assignment.GetProviderAssignments() {
 			owner, assigned := set[owned.GetRoleName()]
-			if !assigned || owned.GetIssuer() == "" || owner != "" {
+			if !assigned || owned.GetIssuer() == "" || owner.issuer != "" {
 				return fmt.Errorf("RBAC snapshot has invalid provider assignment for role %q", owned.GetRoleName())
 			}
-			set[owned.GetRoleName()] = owned.GetIssuer()
+			owner.issuer = owned.GetIssuer()
+			set[owned.GetRoleName()] = owner
 		}
 		assignments[assignment.GetUserId()] = set
 	}

@@ -320,7 +320,7 @@ func TestUserProjectionRestoreRejectsInconsistentProfileState(t *testing.T) {
 func TestUserAuthProjectionSubjectsStayFocused(t *testing.T) {
 	p := newUserAuthProjection()
 	require.NotContains(t, p.Subjects(), evtstream.UserSubjectFilter())
-	require.Len(t, p.Subjects(), 20)
+	require.Len(t, p.Subjects(), 22)
 }
 
 func TestUserAuthProjectionReplaysBotIncomingWebhookLifecycle(t *testing.T) {

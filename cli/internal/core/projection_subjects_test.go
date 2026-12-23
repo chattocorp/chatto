@@ -142,6 +142,8 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 				evtstream.UserEventTypeFilter(evtstream.EventUserKeyShredded),
 				evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyCreated),
 				evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyRotated),
+				evtstream.UserEventTypeFilter(evtstream.EventPersonalAPIKeyCreated),
+				evtstream.UserEventTypeFilter(evtstream.EventPersonalAPIKeyRevoked),
 				evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyAdded),
 				evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyRevoked),
 				evtstream.UserEventTypeFilter(evtstream.EventBotOwnerReassigned),

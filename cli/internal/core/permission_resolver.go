@@ -198,6 +198,9 @@ func privilegedModeAllows(ctx context.Context, userID string, now time.Time) boo
 		return true
 	}
 	credential, _ := authctx.CredentialForContext(ctx)
+	if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
+		return len(credential.PrivilegedRoles) > 0 && now.Before(credential.ExpiresAt)
+	}
 	return now.Before(credential.PrivilegedModeExpiresAt)
 }
 

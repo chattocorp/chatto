@@ -572,6 +572,13 @@
         "confirm_label": "Kinnitamiseks tippige DELETE",
         "confirm_placeholder": "DELETE",
         "deleting": "Kustutamine..."
+      },
+      "keys": {
+        "description": "Võtmed tegutsevad teie nimel. Valitud rollid vajavad aegumisaega. Omanikul on täielik juurdepääs.",
+        "sign_out": "See tühistab ka kõik teie isiklikud API-võtmed.",
+        "sign_in": "Võtme loomiseks logige sellesse serverisse uuesti sisse.",
+        "expires": "Aegub",
+        "roles": "Rollid"
       }
     },
     "bots": {

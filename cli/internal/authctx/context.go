@@ -45,9 +45,10 @@ const (
 type RuntimeCredentialKind string
 
 const (
-	RuntimeCredentialKindBearerToken   RuntimeCredentialKind = "bearer_token"
-	RuntimeCredentialKindCookieSession RuntimeCredentialKind = "cookie_session"
-	RuntimeCredentialKindBotAPIKey     RuntimeCredentialKind = "bot_api_key"
+	RuntimeCredentialKindBearerToken    RuntimeCredentialKind = "bearer_token"
+	RuntimeCredentialKindCookieSession  RuntimeCredentialKind = "cookie_session"
+	RuntimeCredentialKindPersonalAPIKey RuntimeCredentialKind = "personal_api_key"
+	RuntimeCredentialKindBotAPIKey      RuntimeCredentialKind = "bot_api_key"
 )
 
 // RuntimeCredential identifies the concrete runtime credential that
@@ -60,6 +61,8 @@ const (
 // for a bot key; it lets those transports observe durable key rotation without
 // retaining the raw key.
 type RuntimeCredential struct {
+	// AuthGeneration binds credential issuance to the original sign-in.
+	AuthGeneration    uint64
 	Kind              RuntimeCredentialKind
 	UserID            string
 	Handle            string
@@ -89,7 +92,7 @@ func (a *authentication) principal() (Principal, PrincipalState) {
 	}
 	var kind PrincipalKind
 	switch {
-	case c.Kind.IsSession():
+	case c.Kind.IsSession() || c.Kind == RuntimeCredentialKindPersonalAPIKey:
 		kind = PrincipalHuman
 	case c.Kind == RuntimeCredentialKindBotAPIKey:
 		kind = PrincipalBot

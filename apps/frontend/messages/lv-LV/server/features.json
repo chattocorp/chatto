@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Uzaicinājumi uz telpu",
       "description": "Skatiet neatbildētos uzaicinājumus un telpas vēsturē uzziniet, kurš kuru uzaicināja."
+    },
+    "personalApiKeys": {
+      "name": "API atslēgas",
+      "description": "Atslēgas darbojas jūsu vārdā. Atlasītajām lomām vajadzīgs derīguma termiņš. Īpašniekam ir pilna piekļuve."
     }
   }
 }

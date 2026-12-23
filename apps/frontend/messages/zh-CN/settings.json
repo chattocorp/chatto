@@ -572,6 +572,13 @@
         "confirm_label": "输入 DELETE 进行确认",
         "confirm_placeholder": "DELETE",
         "deleting": "正在删除..."
+      },
+      "keys": {
+        "description": "密钥以你的身份操作。选择角色后必须设置到期时间。所有者拥有全部权限。",
+        "sign_out": "此操作也会撤销你的所有个人 API 密钥。",
+        "sign_in": "请重新登录此服务器以创建密钥。",
+        "expires": "到期时间",
+        "roles": "角色"
       }
     },
     "bots": {

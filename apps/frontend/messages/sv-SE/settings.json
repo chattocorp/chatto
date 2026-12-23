@@ -572,6 +572,13 @@
         "confirm_label": "Skriv DELETE för att bekräfta",
         "confirm_placeholder": "DELETE",
         "deleting": "Tar bort..."
+      },
+      "keys": {
+        "description": "Nycklar agerar i ditt namn. Valda roller kräver ett utgångsdatum. Ägarrollen ger full åtkomst.",
+        "sign_out": "Detta återkallar också alla dina personliga API-nycklar.",
+        "sign_in": "Logga in på servern igen för att skapa en nyckel.",
+        "expires": "Upphör att gälla",
+        "roles": "Roller"
       }
     },
     "bots": {

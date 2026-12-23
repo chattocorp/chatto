@@ -1,6 +1,6 @@
 # FDR-070: Personal API Keys
 
-**Status:** Planned
+**Status:** Active
 **Last reviewed:** 2026-12-23
 
 ## Overview
@@ -11,7 +11,7 @@ password or keeping an interactive session open.
 ## Behavior
 
 - In account settings, open **API Keys** to create, list or revoke named
-  keys. Show creation time, last use or never used, expiry and selected
+  keys. Each account can have up to 20 active keys. Show creation time, last use or never used, expiry and selected
   protected roles. Show the secret once. Replace a lost key.
 - Use the key as a bearer credential for ConnectRPC and realtime. Actions
   appear under the person's identity. Permission changes apply to the key.
@@ -20,13 +20,15 @@ password or keeping an interactive session open.
   Explain that owner selection gives owner authority. The selection applies
   until expiry or revocation while the roles remain assigned, independently
   of the 15-minute Shield Mode session. A newly assigned unrelated role
-  cannot join that selection.
+  cannot join that selection. Removing and reassigning a selected role
+  does not restore that selection. Create a new key to use it again.
 - Revocation blocks new use immediately and closes affected live connections.
   Expiry and account deletion end access. Password changes, resets,
   deactivation and signing out of all sessions invalidate existing keys
   permanently. Warn about key revocation before signing out everywhere.
   Reactivation requires new keys. Revoking one key leaves other valid keys
-  alone. Disconnecting an external identity preserves existing keys.
+  alone. Adding the first password or disconnecting an external identity
+  preserves existing keys.
 
 ## Design Decisions
 
@@ -44,7 +46,10 @@ password or keeping an interactive session open.
 
 ## Gates
 
-Only human accounts can issue personal keys. System-only operations remain unavailable even with owner selected.
+Clients discover support through `personalApiKeys`. Only a signed-in human
+can list or revoke their keys. Create keys directly on the issuing server.
+A key cannot change passwords, verify email, link sign-in methods or delete
+the current account. Calls do not retain protected role selections. System-only operations remain unavailable even with owner selected.
 
 ## Related
 

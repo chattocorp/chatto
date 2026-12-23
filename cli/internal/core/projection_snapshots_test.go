@@ -421,7 +421,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 		{"rbac", func() snapshotProjection { return NewRBACProjection() }, func(raw snapshotProjection) {
 			p := raw.(*RBACProjection)
 			p.roles["member"] = &readmodel.Role{Name: "member", DisplayName: "Member"}
-			p.assignments["U1"] = map[string]string{"member": "", "moderator": "company"}
+			p.assignments["U1"] = map[string]roleAssignment{"member": {eventID: "grant1"}, "moderator": {issuer: "company", eventID: "grant2"}}
 			p.decisions[rbacDecisionKey{scope: ScopeServer, subjectKind: evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, subject: "member", permission: PermMessagePost}] = DecisionAllow
 			p.decisions[rbacDecisionKey{scope: ScopeDM, subjectKind: evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, subject: "member", permission: PermMessageRead}] = DecisionDeny
 			p.replayGuard.highestSeq = 41

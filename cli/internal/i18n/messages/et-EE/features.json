@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
+    },
+    "personalApiKeys": {
+      "name": "API-võtmed",
+      "description": "Võtmed tegutsevad teie nimel. Valitud rollid vajavad aegumisaega. Omanikul on täielik juurdepääs."
     }
   }
 }

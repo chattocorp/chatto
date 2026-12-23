@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Convites para a sala",
       "description": "Consulte os convites pendentes e veja quem convidou quem no histórico da sala."
+    },
+    "personalApiKeys": {
+      "name": "Chaves API",
+      "description": "As chaves atuam em seu nome. As funções selecionadas exigem uma data de validade. O proprietário tem acesso total."
     }
   }
 }

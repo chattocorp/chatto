@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Invitations au salon",
       "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."
+    },
+    "personalApiKeys": {
+      "name": "Clés API",
+      "description": "Les clés agissent en votre nom. Les rôles choisis exigent une date d’expiration. Le rôle de propriétaire donne un accès complet."
     }
   }
 }

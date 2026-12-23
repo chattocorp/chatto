@@ -10,6 +10,7 @@ vi.mock('$lib/client', async () => ({
   serverRegistry: {
     tryGetStore: (id: string) => ({
       serverInfo: {
+        supportsPersonalApiKeys: true,
         get supportsAllSessionsSignOut() {
           return supported.has(id);
         }
@@ -49,6 +50,9 @@ describe('server sign-out scope', () => {
           'This device and all other devices and apps will be signed out of this server.'
         )
       )
+      .toBeVisible();
+    await expect
+      .element(view.getByText('This also revokes all your personal API keys.'))
       .toBeVisible();
     expect(mocks.signOut).not.toHaveBeenCalled();
     await view.getByRole('button', { name: 'Sign out of server', exact: true }).click();

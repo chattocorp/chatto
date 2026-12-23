@@ -22,6 +22,105 @@ Self-service account, display preference, presence, custom-status,
 external identity, and account lifecycle commands for the authenticated
 user. Public profile and avatar changes use UserService.
 
+<a id="chatto-api-v1-MyAccountService-ListPersonalApiKeys"></a>
+
+### ListPersonalApiKeys
+
+Lists active keys for a human session. API keys cannot manage keys.
+
+```http
+POST /api/connect/chatto.api.v1.MyAccountService/ListPersonalApiKeys
+```
+
+<a id="chatto-api-v1-ListPersonalApiKeysRequest"></a>
+
+#### Input: ListPersonalApiKeysRequest
+
+Requests the signed-in person's active keys.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject a stale tab if the signed-in account has changed. |
+
+
+<a id="chatto-api-v1-ListPersonalApiKeysResponse"></a>
+
+#### Result: ListPersonalApiKeysResponse
+
+All active keys, oldest first. Each account can have up to 20.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `keys` | repeated [`PersonalApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-PersonalApiKey) | Omit expired, invalidated and revoked keys. |
+| `available_protected_role_names` | `repeated string` | Assigned protected roles available for explicit selection at issuance. |
+
+
+<a id="chatto-api-v1-MyAccountService-CreatePersonalApiKey"></a>
+
+### CreatePersonalApiKey
+
+Creates a personal key. Requires a fresh first-party session.
+
+```http
+POST /api/connect/chatto.api.v1.MyAccountService/CreatePersonalApiKey
+```
+
+<a id="chatto-api-v1-CreatePersonalApiKeyRequest"></a>
+
+#### Input: CreatePersonalApiKeyRequest
+
+Issue a key after fresh first-party authentication.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject a stale tab if the signed-in account has changed. |
+| `name` | `string` | Nonblank private label. |
+| `expires_at` | `google.protobuf.Timestamp` | Future deadline. Required when selecting protected roles. |
+| `protected_role_names` | `repeated string` | Distinct assigned protected roles the user explicitly confirmed. |
+| `current_password` | `string` | Optional current password for servers that allow password reauthentication. |
+
+
+<a id="chatto-api-v1-CreatePersonalApiKeyResponse"></a>
+
+#### Result: CreatePersonalApiKeyResponse
+
+Store the returned secret securely. Retrying creates another key.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | [`PersonalApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-PersonalApiKey) | Safe metadata for the new key. |
+| `api_key` | `string` | Show-once bearer credential. |
+
+
+<a id="chatto-api-v1-MyAccountService-RevokePersonalApiKey"></a>
+
+### RevokePersonalApiKey
+
+Revokes a personal key. Unknown or inactive IDs also succeed.
+
+```http
+POST /api/connect/chatto.api.v1.MyAccountService/RevokePersonalApiKey
+```
+
+<a id="chatto-api-v1-RevokePersonalApiKeyRequest"></a>
+
+#### Input: RevokePersonalApiKeyRequest
+
+Permanently revoke one of the signed-in person's keys.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject a stale tab if the signed-in account has changed. |
+| `key_id` | `string` | ID from ListPersonalApiKeys. |
+
+
+<a id="chatto-api-v1-RevokePersonalApiKeyResponse"></a>
+
+#### Result: RevokePersonalApiKeyResponse
+
+The key is no longer active.
+
+
 <a id="chatto-api-v1-MyAccountService-ChangePassword"></a>
 
 ### ChangePassword

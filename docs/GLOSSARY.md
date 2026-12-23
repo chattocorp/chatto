@@ -100,7 +100,7 @@ User-facing concepts. If a user might say the word, it goes here.
 
 **Bot account** — Passwordless user identity for an integration, explicitly owned by a human and marked as a bot. It receives only directly configured permissions, capped by the owner's current authority. See [FDR-038](fdr/FDR-038-bot-accounts.md).
 
-**Personal API key** — Planned bearer credential for one human account with optional protected role selection. See [FDR-070](fdr/FDR-070-personal-api-keys.md).
+**Personal API key** — A bearer credential for one human account with optional protected role selection. See [FDR-070](fdr/FDR-070-personal-api-keys.md).
 
 **System API key** — Planned configuration-only bearer credential for the system actor. It requires an allowed source address and bypasses authorization. See [FDR-071](fdr/FDR-071-system-api-keys.md).
 

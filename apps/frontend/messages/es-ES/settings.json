@@ -572,6 +572,13 @@
         "confirm_label": "Escribe DELETE para confirmar",
         "confirm_placeholder": "DELETE",
         "deleting": "Eliminando..."
+      },
+      "keys": {
+        "description": "Las claves actúan en tu nombre. Los roles elegidos requieren una fecha de vencimiento. El propietario tiene acceso total.",
+        "sign_out": "También se revocarán todas tus claves API personales.",
+        "sign_in": "Vuelve a iniciar sesión en este servidor para crear una clave.",
+        "expires": "Vence",
+        "roles": "Funciones"
       }
     },
     "bots": {

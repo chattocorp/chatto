@@ -572,6 +572,13 @@
         "confirm_label": "Tapez DELETE pour confirmer",
         "confirm_placeholder": "DELETE",
         "deleting": "Suppression..."
+      },
+      "keys": {
+        "description": "Les clés agissent en votre nom. Les rôles choisis exigent une date d’expiration. Le rôle de propriétaire donne un accès complet.",
+        "sign_out": "Toutes vos clés API personnelles seront également révoquées.",
+        "sign_in": "Reconnectez-vous à ce serveur pour créer une clé.",
+        "expires": "Expire",
+        "roles": "Rôles"
       }
     },
     "bots": {

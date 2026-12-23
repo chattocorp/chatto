@@ -1828,3 +1828,35 @@ func TestRealtimePrincipalRevalidation(t *testing.T) {
 	_, err = s.revalidateRealtimeCredential(authctx.WithCredential(t.Context(), c))
 	require.ErrorIs(t, err, core.ErrNotAuthenticated)
 }
+
+func TestRealtimePersonalKeyRevocation(t *testing.T) {
+	for _, reason := range []string{"revocation", "expiry", "sign out everywhere"} {
+		t.Run(reason, func(t *testing.T) {
+			env := setupWebSocketTestServer(t)
+			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "personal-rt", "Realtime", "password123")
+			require.NoError(t, err)
+			generation, err := env.core.CurrentAuthGeneration(env.ctx, user.Id)
+			require.NoError(t, err)
+			session := authctx.WithCredential(env.ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: user.Id, Handle: "session", AuthGeneration: generation})
+			var expiry time.Time
+			if reason == "expiry" {
+				expiry = time.Now().Add(2 * time.Second)
+			}
+			k, secret, err := env.core.CreatePersonalKey(session, user.Id, "Realtime", expiry, nil)
+			require.NoError(t, err)
+			conn := env.dialRealtime(t)
+			subscribeRealtime(t, conn, secret, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
+			readRealtimeCaughtUp(t, conn)
+			switch reason {
+			case "revocation":
+				require.NoError(t, env.core.RevokePersonalKey(env.ctx, user.Id, k.ID))
+			case "sign out everywhere":
+				require.NoError(t, env.core.RevokeUserSessions(env.ctx, user.Id))
+			}
+			frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+			require.True(t, ok)
+			require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_AUTHENTICATION_REQUIRED, frame.GetClose().GetCode())
+			require.False(t, frame.GetClose().GetReconnect())
+		})
+	}
+}

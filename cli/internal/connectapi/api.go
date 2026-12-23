@@ -218,7 +218,7 @@ func (a *API) publicHandlerOptions(readMaxBytes int) []connect.HandlerOption {
 	if a.core == nil {
 		return options
 	}
-	return append(options, connect.WithInterceptors(a.realtimeConsistencyInterceptor()))
+	return append(options, connect.WithInterceptors(connect.UnaryInterceptorFunc(personalKeyInterceptor), a.realtimeConsistencyInterceptor()))
 }
 
 // OperatorHandlers returns the local, root-equivalent operator API surface.

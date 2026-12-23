@@ -3,8 +3,9 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangePasswordRequest, ChangePasswordResponse, ConfirmEmailVerificationRequest, ConfirmEmailVerificationResponse, DeleteMyAccountRequest, DeleteMyAccountResponse, GetSettingsRequest, GetSettingsResponse, ListVerifiedEmailsRequest, ListVerifiedEmailsResponse, RequestAccountDeletionRequest, RequestAccountDeletionResponse, RequestEmailVerificationRequest, RequestEmailVerificationResponse, SetPrimaryEmailRequest, SetPrimaryEmailResponse, UpdateSettingsRequest, UpdateSettingsResponse } from "./account_pb.js";
+import { CreatePersonalApiKeyRequest, CreatePersonalApiKeyResponse, ListPersonalApiKeysRequest, ListPersonalApiKeysResponse, RevokePersonalApiKeyRequest, RevokePersonalApiKeyResponse } from "./personal_api_keys_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
+import { ChangePasswordRequest, ChangePasswordResponse, ConfirmEmailVerificationRequest, ConfirmEmailVerificationResponse, DeleteMyAccountRequest, DeleteMyAccountResponse, GetSettingsRequest, GetSettingsResponse, ListVerifiedEmailsRequest, ListVerifiedEmailsResponse, RequestAccountDeletionRequest, RequestAccountDeletionResponse, RequestEmailVerificationRequest, RequestEmailVerificationResponse, SetPrimaryEmailRequest, SetPrimaryEmailResponse, UpdateSettingsRequest, UpdateSettingsResponse } from "./account_pb.js";
 import { DisconnectExternalIdentityRequest, DisconnectExternalIdentityResponse, ListExternalIdentitiesRequest, ListExternalIdentitiesResponse, StartExternalIdentityLinkRequest, StartExternalIdentityLinkResponse } from "./external_identities_pb.js";
 import { GetPresencePreferenceRequest, GetPresencePreferenceResponse, RefreshPresenceRequest, RefreshPresenceResponse, SetPresencePreferenceRequest, SetPresencePreferenceResponse, SetPresenceRequest, SetPresenceResponse } from "./presence_pb.js";
 import { DeleteCustomStatusRequest, DeleteCustomStatusResponse, SetCustomStatusRequest, SetCustomStatusResponse } from "./user_status_pb.js";
@@ -19,6 +20,39 @@ import { DeleteCustomStatusRequest, DeleteCustomStatusResponse, SetCustomStatusR
 export const MyAccountService = {
   typeName: "chatto.api.v1.MyAccountService",
   methods: {
+    /**
+     * Lists active keys for a human session. API keys cannot manage keys.
+     *
+     * @generated from rpc chatto.api.v1.MyAccountService.ListPersonalApiKeys
+     */
+    listPersonalApiKeys: {
+      name: "ListPersonalApiKeys",
+      I: ListPersonalApiKeysRequest,
+      O: ListPersonalApiKeysResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Creates a personal key. Requires a fresh first-party session.
+     *
+     * @generated from rpc chatto.api.v1.MyAccountService.CreatePersonalApiKey
+     */
+    createPersonalApiKey: {
+      name: "CreatePersonalApiKey",
+      I: CreatePersonalApiKeyRequest,
+      O: CreatePersonalApiKeyResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Revokes a personal key. Unknown or inactive IDs also succeed.
+     *
+     * @generated from rpc chatto.api.v1.MyAccountService.RevokePersonalApiKey
+     */
+    revokePersonalApiKey: {
+      name: "RevokePersonalApiKey",
+      I: RevokePersonalApiKeyRequest,
+      O: RevokePersonalApiKeyResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Updates or adds the authenticated user's password.
      *

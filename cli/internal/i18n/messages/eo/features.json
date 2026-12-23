@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Invitoj al ĉambro",
       "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
+    },
+    "personalApiKeys": {
+      "name": "API-ŝlosiloj",
+      "description": "Ŝlosiloj agas je via nomo. Elektitaj roloj postulas limdaton. La posedanto havas plenan aliron."
     }
   }
 }

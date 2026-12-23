@@ -272,6 +272,8 @@ message RBACAssignmentSnapshot {
   repeated string role_names = 2;
   // Assignments that an external login provider owns, by role name.
   repeated RBACProviderAssignmentSnapshot provider_assignments = 3;
+  // Role name to the event ID of its uninterrupted assignment.
+  map<string, string> assignment_event_ids = 4;
 }
 
 message RBACProviderAssignmentSnapshot {

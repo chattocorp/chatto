@@ -572,6 +572,13 @@
         "confirm_label": "「DELETE」と入力して確認します",
         "confirm_placeholder": "DELETE",
         "deleting": "削除中..."
+      },
+      "keys": {
+        "description": "キーはあなたの権限で動作します。ロールを選ぶと有効期限が必要です。所有者にはすべての権限があります。",
+        "sign_out": "個人用 API キーもすべて無効になります。",
+        "sign_in": "キーを作成するにはこのサーバーに再度サインインしてください。",
+        "expires": "有効期限が切れます",
+        "roles": "役割"
       }
     },
     "bots": {

@@ -145,7 +145,9 @@ tag also mount `/auth/test/*` and `/webhooks/test/*`.
 - Programmatic authentication routes never create, read, or clear browser
   authentication cookies. `POST /oauth/token` also accepts form encoding.
 - The realtime WebSocket accepts a bearer access token in `RealtimeSubscribe`
-  or a same-origin cookie session (FDR-023).
+  or a same-origin cookie session (FDR-023). ConnectRPC and realtime also
+  accept personal API keys (FDR-070) and bot API keys (FDR-038). Only human
+  sessions manage personal keys. Issuance requires fresh first-party authentication.
 - An incoming webhook credential can only post messages through the normal
   message operation. It cannot authenticate ConnectRPC or realtime requests,
   and the webhook route does not accept a bot API key.

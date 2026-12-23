@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."
+    },
+    "personalApiKeys": {
+      "name": "API-sleutels",
+      "description": "Sleutels handelen namens jou. Gekozen rollen vereisen een vervaldatum. De eigenaar heeft volledige toegang."
     }
   }
 }

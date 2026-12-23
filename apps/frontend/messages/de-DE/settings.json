@@ -572,6 +572,13 @@
         "confirm_label": "Gib DELETE ein, um zu bestätigen",
         "confirm_placeholder": "DELETE",
         "deleting": "Wird gelöscht..."
+      },
+      "keys": {
+        "description": "Schlüssel handeln in deinem Namen. Ausgewählte Rollen erfordern ein Ablaufdatum. Die Eigentümerrolle gewährt Vollzugriff.",
+        "sign_out": "Das widerruft auch alle deine persönlichen API-Schlüssel.",
+        "sign_in": "Melde dich zum Erstellen eines Schlüssels erneut auf diesem Server an.",
+        "expires": "Läuft ab",
+        "roles": "Rollen"
       }
     },
     "bots": {

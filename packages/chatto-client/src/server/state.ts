@@ -66,6 +66,10 @@ export class ServerInfoState {
   get supportsRoomFormats(): boolean {
     return this.error === null && this.#features.get().has('roomFormats');
   }
+  /** Only show key management on servers advertising the account RPCs. */
+  get supportsPersonalApiKeys(): boolean {
+    return this.#features.get().has('personalApiKeys');
+  }
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
     return this.#features.get().has('allSessionsSignOut');

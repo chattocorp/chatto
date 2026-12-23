@@ -30,6 +30,7 @@ export * from '@chatto/api-types/api/v1/notifications_pb';
 export * from '@chatto/api-types/api/v1/pagination_pb';
 export * from '@chatto/api-types/api/v1/permissions_connect';
 export * from '@chatto/api-types/api/v1/permissions_pb';
+export * from '@chatto/api-types/api/v1/personal_api_keys_pb';
 export * from '@chatto/api-types/api/v1/presence_pb';
 export * from '@chatto/api-types/api/v1/push_notifications_connect';
 export * from '@chatto/api-types/api/v1/push_notifications_pb';

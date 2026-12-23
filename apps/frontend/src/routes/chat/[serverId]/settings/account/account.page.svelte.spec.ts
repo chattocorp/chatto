@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const api = {
+  listPersonalApiKeys: vi.fn().mockResolvedValue({ keys: [], roles: ['owner'] }),
   list: mocks.listExternalIdentities,
   listVerifiedEmails: mocks.listVerifiedEmails,
   requestEmailVerification: mocks.requestEmailVerification,
@@ -84,6 +85,15 @@ describe('Account settings page', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('requires an expiry when issuing a key with protected roles', async () => {
+    Object.assign(server.scope.store.serverInfo, { supportsPersonalApiKeys: true });
+    const page = render(AccountPage);
+    await page.getByRole('button', { name: 'Create API key' }).click();
+    await page.getByLabelText('Key name').fill('Automation');
+    await page.getByText('owner', { exact: true }).click();
+    await expect.element(page.getByLabelText('Expires')).toHaveAttribute('required');
   });
 
   it('shows the current user ID in account information', async () => {

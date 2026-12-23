@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Raumeinladungen",
       "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
+    },
+    "personalApiKeys": {
+      "name": "API-Schlüssel",
+      "description": "Schlüssel handeln in deinem Namen. Ausgewählte Rollen erfordern ein Ablaufdatum. Die Eigentümerrolle gewährt Vollzugriff."
     }
   }
 }

@@ -74,12 +74,31 @@ If your proxy logs request paths, its access log includes the community hostname
 | Same-origin browser app      | HttpOnly cookie session. No bearer credentials.                     |
 | Cross-origin Chatto frontend | OAuth authorization code with PKCE, then a renewable bearer session. |
 | User-authorized client       | OAuth authorization code with PKCE, then a renewable bearer session. |
+| Personal automation | Personal API key from the account settings on the issuing server. |
 | Bot integration              | Bot API key. See [Bots & Webhooks](/guides/integrations/bot-accounts/). |
 | Agent host                   | See [Model Context Protocol](/guides/integrations/mcp/).            |
 | Local recovery automation    | Operator socket, not user authentication.                           |
 
-Access tokens, refresh credentials, and bot API keys are opaque. They are not
+Access tokens, refresh credentials, and API keys are opaque. They are not
 JWTs.
+
+## Personal automation
+
+Check for `personalApiKeys` in `ListFeatures`. Manage up to 20 keys through
+[MyAccountService](/reference/connectrpc-api/account/). Send the current
+account ID with every management request. Creation requires fresh first-party
+authentication. Store the returned secret immediately. A retry creates a
+different key.
+
+Use the key as a bearer token for ConnectRPC or in the realtime subscription.
+The key acts as its owner. Only explicitly selected protected roles apply.
+These require an expiry. A removed assignment stays unavailable to that key
+even if the role is assigned again. A personal key cannot create credentials,
+manage sign-in methods or activate Shield Mode.
+
+Revoking a key closes its connections. Changing or resetting the password,
+deactivating the account or signing out everywhere revokes all personal keys.
+Use OAuth when a third party requests delegated access.
 
 ## Authorize a Human User
 

@@ -572,6 +572,13 @@
         "confirm_label": "Potvrďte zadáním DELETE",
         "confirm_placeholder": "DELETE",
         "deleting": "Mazání..."
+      },
+      "keys": {
+        "description": "Klíče jednají vaším jménem. Vybrané role vyžadují datum konce platnosti. Vlastník má plný přístup.",
+        "sign_out": "Tím také zrušíte všechny své osobní klíče API.",
+        "sign_in": "Pro vytvoření klíče se znovu přihlaste k tomuto serveru.",
+        "expires": "Platnost vyprší",
+        "roles": "Role"
       }
     },
     "bots": {

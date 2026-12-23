@@ -572,6 +572,13 @@
         "confirm_label": "Type DELETE to confirm",
         "confirm_placeholder": "DELETE",
         "deleting": "Deleting..."
+      },
+      "keys": {
+        "description": "Keys act as you. Selected roles require an expiry. Owner gives full access.",
+        "sign_out": "This also revokes all your personal API keys.",
+        "sign_in": "Sign in again on this server to create a key.",
+        "expires": "Expires",
+        "roles": "Roles"
       }
     },
     "bots": {

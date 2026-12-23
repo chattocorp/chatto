@@ -1978,6 +1978,210 @@ func (x *UserSessionsRevokedEvent) GetUserId() string {
 	return ""
 }
 
+// Private account credential. The envelope supplies issuance time and the
+// event ID that binds the encrypted label to the user's PII key.
+type PersonalApiKeyCreatedEvent struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	KeyId  string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// Domain-separated HMAC. Never store the bearer secret.
+	Verifier      []byte               `protobuf:"bytes,3,opt,name=verifier,proto3" json:"verifier,omitempty"`
+	EncryptedName *EncryptedUserString `protobuf:"bytes,4,opt,name=encrypted_name,json=encryptedName,proto3" json:"encrypted_name,omitempty"`
+	// Absent only for ordinary keys without a deadline.
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// The key is invalid after any generation change.
+	AuthGeneration uint64 `protobuf:"varint,6,opt,name=auth_generation,json=authGeneration,proto3" json:"auth_generation,omitempty"`
+	// Each selection belongs to a specific assignment, even after role reuse.
+	ProtectedRoles []*PersonalApiKeyRole `protobuf:"bytes,7,rep,name=protected_roles,json=protectedRoles,proto3" json:"protected_roles,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *PersonalApiKeyCreatedEvent) Reset() {
+	*x = PersonalApiKeyCreatedEvent{}
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PersonalApiKeyCreatedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PersonalApiKeyCreatedEvent) ProtoMessage() {}
+
+func (x *PersonalApiKeyCreatedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PersonalApiKeyCreatedEvent.ProtoReflect.Descriptor instead.
+func (*PersonalApiKeyCreatedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetVerifier() []byte {
+	if x != nil {
+		return x.Verifier
+	}
+	return nil
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetEncryptedName() *EncryptedUserString {
+	if x != nil {
+		return x.EncryptedName
+	}
+	return nil
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetAuthGeneration() uint64 {
+	if x != nil {
+		return x.AuthGeneration
+	}
+	return 0
+}
+
+func (x *PersonalApiKeyCreatedEvent) GetProtectedRoles() []*PersonalApiKeyRole {
+	if x != nil {
+		return x.ProtectedRoles
+	}
+	return nil
+}
+
+type PersonalApiKeyRole struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	RoleName string                 `protobuf:"bytes,1,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
+	// ID of the assignment fact. A later grant never inherits this selection.
+	AssignmentEventId string `protobuf:"bytes,2,opt,name=assignment_event_id,json=assignmentEventId,proto3" json:"assignment_event_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *PersonalApiKeyRole) Reset() {
+	*x = PersonalApiKeyRole{}
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PersonalApiKeyRole) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PersonalApiKeyRole) ProtoMessage() {}
+
+func (x *PersonalApiKeyRole) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PersonalApiKeyRole.ProtoReflect.Descriptor instead.
+func (*PersonalApiKeyRole) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *PersonalApiKeyRole) GetRoleName() string {
+	if x != nil {
+		return x.RoleName
+	}
+	return ""
+}
+
+func (x *PersonalApiKeyRole) GetAssignmentEventId() string {
+	if x != nil {
+		return x.AssignmentEventId
+	}
+	return ""
+}
+
+// Removes one key permanently. Key IDs are never reused.
+type PersonalApiKeyRevokedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PersonalApiKeyRevokedEvent) Reset() {
+	*x = PersonalApiKeyRevokedEvent{}
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PersonalApiKeyRevokedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PersonalApiKeyRevokedEvent) ProtoMessage() {}
+
+func (x *PersonalApiKeyRevokedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PersonalApiKeyRevokedEvent.ProtoReflect.Descriptor instead.
+func (*PersonalApiKeyRevokedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *PersonalApiKeyRevokedEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PersonalApiKeyRevokedEvent) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
 var File_chatto_core_evt_v1_user_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
@@ -2108,7 +2312,22 @@ const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	"\x12wrapping_algorithm\x18\x06 \x01(\tR\x11wrappingAlgorithm\x12+\n" +
 	"\x11wrapping_metadata\x18\a \x01(\fR\x10wrappingMetadata\"3\n" +
 	"\x18UserSessionsRevokedEvent\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId*t\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xed\x02\n" +
+	"\x1aPersonalApiKeyCreatedEvent\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x1a\n" +
+	"\bverifier\x18\x03 \x01(\fR\bverifier\x12N\n" +
+	"\x0eencrypted_name\x18\x04 \x01(\v2'.chatto.core.evt.v1.EncryptedUserStringR\rencryptedName\x129\n" +
+	"\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12'\n" +
+	"\x0fauth_generation\x18\x06 \x01(\x04R\x0eauthGeneration\x12O\n" +
+	"\x0fprotected_roles\x18\a \x03(\v2&.chatto.core.evt.v1.PersonalApiKeyRoleR\x0eprotectedRoles\"a\n" +
+	"\x12PersonalApiKeyRole\x12\x1b\n" +
+	"\trole_name\x18\x01 \x01(\tR\broleName\x12.\n" +
+	"\x13assignment_event_id\x18\x02 \x01(\tR\x11assignmentEventId\"L\n" +
+	"\x1aPersonalApiKeyRevokedEvent\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId*t\n" +
 	"\x0eUserDEKPurpose\x12 \n" +
 	"\x1cUSER_DEK_PURPOSE_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dUSER_DEK_PURPOSE_MESSAGE_BODY\x10\x01\x12\x1d\n" +
@@ -2128,7 +2347,7 @@ func file_chatto_core_evt_v1_user_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_user_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_evt_v1_user_events_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_chatto_core_evt_v1_user_events_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(UserDEKPurpose)(0),                         // 0: chatto.core.evt.v1.UserDEKPurpose
 	(*EncryptedUserString)(nil),                 // 1: chatto.core.evt.v1.EncryptedUserString
@@ -2163,10 +2382,13 @@ var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(*UserKeyShreddingRequestedEvent)(nil),      // 30: chatto.core.evt.v1.UserKeyShreddingRequestedEvent
 	(*UserDEKGeneratedEvent)(nil),               // 31: chatto.core.evt.v1.UserDEKGeneratedEvent
 	(*UserSessionsRevokedEvent)(nil),            // 32: chatto.core.evt.v1.UserSessionsRevokedEvent
-	(*DeprecatedAsset)(nil),                     // 33: chatto.core.evt.v1.DeprecatedAsset
-	(*ServerUserPreferences)(nil),               // 34: chatto.core.evt.v1.ServerUserPreferences
-	(*CustomUserStatus)(nil),                    // 35: chatto.core.evt.v1.CustomUserStatus
-	(*timestamppb.Timestamp)(nil),               // 36: google.protobuf.Timestamp
+	(*PersonalApiKeyCreatedEvent)(nil),          // 33: chatto.core.evt.v1.PersonalApiKeyCreatedEvent
+	(*PersonalApiKeyRole)(nil),                  // 34: chatto.core.evt.v1.PersonalApiKeyRole
+	(*PersonalApiKeyRevokedEvent)(nil),          // 35: chatto.core.evt.v1.PersonalApiKeyRevokedEvent
+	(*DeprecatedAsset)(nil),                     // 36: chatto.core.evt.v1.DeprecatedAsset
+	(*ServerUserPreferences)(nil),               // 37: chatto.core.evt.v1.ServerUserPreferences
+	(*CustomUserStatus)(nil),                    // 38: chatto.core.evt.v1.CustomUserStatus
+	(*timestamppb.Timestamp)(nil),               // 39: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 0: chatto.core.evt.v1.UserAccountCreatedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
@@ -2174,17 +2396,20 @@ var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 2: chatto.core.evt.v1.UserLoginChangedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
 	1,  // 3: chatto.core.evt.v1.UserDisplayNameChangedEvent.encrypted_display_name:type_name -> chatto.core.evt.v1.EncryptedUserString
 	1,  // 4: chatto.core.evt.v1.UserBioChangedEvent.encrypted_bio:type_name -> chatto.core.evt.v1.EncryptedUserString
-	33, // 5: chatto.core.evt.v1.UserAvatarSetEvent.avatar:type_name -> chatto.core.evt.v1.DeprecatedAsset
+	36, // 5: chatto.core.evt.v1.UserAvatarSetEvent.avatar:type_name -> chatto.core.evt.v1.DeprecatedAsset
 	1,  // 6: chatto.core.evt.v1.UserVerifiedEmailAddedEvent.encrypted_email:type_name -> chatto.core.evt.v1.EncryptedUserString
-	34, // 7: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
-	35, // 8: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
-	36, // 9: chatto.core.evt.v1.UserKeyShreddingRequestedEvent.erase_at:type_name -> google.protobuf.Timestamp
+	37, // 7: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
+	38, // 8: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
+	39, // 9: chatto.core.evt.v1.UserKeyShreddingRequestedEvent.erase_at:type_name -> google.protobuf.Timestamp
 	0,  // 10: chatto.core.evt.v1.UserDEKGeneratedEvent.purpose:type_name -> chatto.core.evt.v1.UserDEKPurpose
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	1,  // 11: chatto.core.evt.v1.PersonalApiKeyCreatedEvent.encrypted_name:type_name -> chatto.core.evt.v1.EncryptedUserString
+	39, // 12: chatto.core.evt.v1.PersonalApiKeyCreatedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	34, // 13: chatto.core.evt.v1.PersonalApiKeyCreatedEvent.protected_roles:type_name -> chatto.core.evt.v1.PersonalApiKeyRole
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_user_events_proto_init() }
@@ -2200,7 +2425,7 @@ func file_chatto_core_evt_v1_user_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_user_events_proto_rawDesc), len(file_chatto_core_evt_v1_user_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   32,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

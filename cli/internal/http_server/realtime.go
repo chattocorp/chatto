@@ -181,6 +181,10 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 			select {
 			case <-credentialDeadlineReached:
 				terminate := terminateRealtimeForBearerExpiry
+				// A personal key cannot renew after its absolute deadline.
+				if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
+					terminate = terminateRealtimeForCredentialRevocation
+				}
 				closeCode := websocket.ClosePolicyViolation
 				closeReason := "authentication required"
 				if credential.Kind == authctx.RuntimeCredentialKindCookieSession {
@@ -234,7 +238,16 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 		}()
 	}
 
-	if credentialOK && (credential.Kind == authctx.RuntimeCredentialKindCookieSession || credential.Kind == authctx.RuntimeCredentialKindBearerToken) {
+	if credentialOK && (credential.Kind.IsSession() || credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey) {
+		var keyRevoked <-chan struct{}
+		if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
+			var active bool
+			keyRevoked, active = s.core.PersonalKeyAccess(credential)
+			if !active {
+				terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
+				return
+			}
+		}
 		credentialCheckDone := make(chan struct{})
 		accountAccessInvalidated, stopAccountAccessWatch, err := s.watchRealtimeAccountAccess(ctx, credential.UserID)
 		if err != nil {
@@ -256,6 +269,9 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 			defer ticker.Stop()
 			for {
 				select {
+				case <-keyRevoked:
+					terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
+					return
 				case <-accountAccessInvalidated:
 					terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
 					return
@@ -537,6 +553,12 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 				}
 				continue
 			}
+			if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
+				if _, active := s.core.PersonalKeyAccess(credential); !active {
+					terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
+					return
+				}
+			}
 			if privilegedModeDeadlineTimer != nil && !time.Now().Before(credential.PrivilegedModeExpiresAt) {
 				// Fan-out evaluated this session with privileged mode active. Never
 				// write such an event after the deadline; the deadline watcher sends
@@ -601,7 +623,7 @@ func realtimeCredentialDeadline(credential authctx.RuntimeCredential, cookieTTL 
 		return time.Time{}, false
 	}
 	switch credential.Kind {
-	case authctx.RuntimeCredentialKindBearerToken:
+	case authctx.RuntimeCredentialKindBearerToken, authctx.RuntimeCredentialKindPersonalAPIKey:
 		return credential.ExpiresAt, true
 	case authctx.RuntimeCredentialKindCookieSession:
 		if cookieTTL <= 0 {
@@ -848,6 +870,8 @@ func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, er
 			return false, core.ErrNotAuthenticated
 		}
 		return changed(validated.PrivilegedModeExpiresAt, validated.PrivilegedRoles), nil
+	case authctx.RuntimeCredentialKindPersonalAPIKey:
+		return false, s.core.RevalidatePersonalKey(ctx, credential)
 	case authctx.RuntimeCredentialKindBotAPIKey:
 		// WatchBotAPIKeyInvalidated handles bot key revocation.
 		return false, nil

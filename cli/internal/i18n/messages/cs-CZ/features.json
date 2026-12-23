@@ -59,6 +59,10 @@
     "pendingInvitees": {
       "name": "Pozvánky do místnosti",
       "description": "Zobrazte nevyřízené pozvánky a v historii místnosti zjistěte, kdo koho pozval."
+    },
+    "personalApiKeys": {
+      "name": "Klíče API",
+      "description": "Klíče jednají vaším jménem. Vybrané role vyžadují datum konce platnosti. Vlastník má plný přístup."
     }
   }
 }
