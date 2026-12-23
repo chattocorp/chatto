@@ -569,10 +569,9 @@ whole feature, such as the notification list or My Threads, renders the list
 directly in `PaneContent` without a `Panel`. Put its controls in a toolbar
 above the list or in `PaneHeader` actions.
 
-Panel subtitles follow the title on the same line by default. They use muted
-text and align with the title's baseline. When the available width is too
-small, the subtitle wraps below the title. This depends on the panel's actual
-width, not a viewport breakpoint, and applies to both text and rich subtitles.
+Panel subtitles always go below the title, at every panel width. They use muted
+text. This keeps the headers of stacked panels consistent and applies to both
+text and rich subtitles.
 
 By default, `Panel` reserves 18rem for the title before header actions wrap.
 Use `compactActions` for a short title and small actions. The title then uses

@@ -24,7 +24,7 @@ their frames.
     title?: string;
     /** Optional rich title content, with title kept as a plain-text fallback. */
     titleContent?: Snippet;
-    /** Follows the title and wraps below it when the available width is too small. */
+    /** Muted text below the title. */
     subtitle?: string | Snippet;
     icon?: string;
     count?: number;
@@ -50,10 +50,7 @@ their frames.
       ]}
     >
       <div
-        class={[
-          'flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1',
-          compactActions ? 'flex-auto' : 'flex-[1_1_18rem]'
-        ]}
+        class={['flex min-w-0 flex-col gap-1', compactActions ? 'flex-auto' : 'flex-[1_1_18rem]']}
       >
         <h2 class="flex items-center gap-2 text-base font-semibold text-text-top">
           {#if icon}
