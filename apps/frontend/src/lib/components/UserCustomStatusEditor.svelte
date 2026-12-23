@@ -305,6 +305,7 @@ touch screens.
 <FormDialog
   bind:visible
   title={m('settings.profile.status.dialog_title')}
+  size="sm"
   submitLabel={m('settings.profile.status.save_button')}
   loading={isSaving}
   disabled={!canSave || isClearing}
