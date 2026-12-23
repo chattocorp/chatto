@@ -14,10 +14,11 @@ const fastPartMs = 15_000;
 const firstPartTimeoutMs = 60_000;
 const firstPartRetries = 1;
 const partTimeoutMs = 5 * 60_000;
+const partUrlTimeoutMs = 60_000;
 
 /** The client cannot send files to the storage provider. Chunks can still work. */
 export class DirectUploadUnavailableError extends Error {
-  constructor(cause: unknown) {
+  constructor(cause?: unknown) {
     super('direct upload is not available', { cause });
     this.name = 'DirectUploadUnavailableError';
   }
@@ -41,12 +42,46 @@ export type SendFilePartsOptions = {
 };
 
 /**
- * Sends all parts of a file directly to the storage provider. The first part is
- * alone, because it shows whether the provider is reachable. Throws
- * `DirectUploadUnavailableError` if the provider does not accept that part.
+ * State of direct uploads that all files of one connection share. Files that
+ * upload together thus have at most four parts in transfer, not four each. The
+ * limit starts at one, so the first part shows alone whether the storage
+ * provider is reachable and how fast the connection is.
+ */
+export class DirectUploadRoute {
+  /** False after the provider did not accept the first part of a file. */
+  available = true;
+  #limit = 1;
+  #active = 0;
+  #waiting: (() => void)[] = [];
+
+  /** Runs one part transfer when a slot is free and adjusts the limit to its duration. */
+  async run(transfer: () => Promise<void>): Promise<void> {
+    while (this.#active >= this.#limit) {
+      await new Promise<void>((resolve) => this.#waiting.push(resolve));
+    }
+    this.#active++;
+    try {
+      const started = performance.now();
+      await transfer();
+      const fast = performance.now() - started < fastPartMs;
+      this.#limit = fast
+        ? Math.min(maxParallelParts, this.#limit * 2)
+        : Math.max(1, this.#limit >> 1);
+    } finally {
+      this.#active--;
+      // Each waiting transfer checks the limit again.
+      for (const resolve of this.#waiting.splice(0)) resolve();
+    }
+  }
+}
+
+/**
+ * Sends all parts of a file directly to the storage provider. Throws
+ * `DirectUploadUnavailableError` if the provider does not accept the first part.
  */
 export async function sendFileParts(
   client: Client<typeof AssetUploadService>,
+  route: DirectUploadRoute,
   uploadId: string,
   direct: DirectAssetUpload,
   { file, onProgress }: SendFilePartsOptions
@@ -57,62 +92,66 @@ export async function sendFileParts(
   }
   const stop = new AbortController();
   let committed = 0;
-  let parallel = 1;
   onProgress?.(0, file.size);
 
-  async function sendPart(partNumber: number, retries: number, timeoutMs: number) {
+  /** Each attempt gets a new URL, because the previous one can be expired. */
+  async function transferPart(partNumber: number, body: Blob, timeoutMs: number) {
+    stop.signal.throwIfAborted();
+    const { partUrls } = await retryUploadRequest(() =>
+      client.createUploadPartUrls(
+        { uploadId, partNumbers: [partNumber] },
+        { signal: stop.signal, timeoutMs: partUrlTimeoutMs }
+      )
+    );
+    const url = partUrls[0]?.url;
+    if (!url) throw new Error('upload did not return a part URL');
+    await putPart(url, body, timeoutMs, stop.signal);
+  }
+
+  async function sendPart(partNumber: number) {
+    const first = partNumber === 1;
+    const retries = first ? firstPartRetries : maxUploadRetries;
     const start = (partNumber - 1) * partSize;
     // A slice has no media type, so the request has no Content-Type header.
     const body = file.slice(start, start + partSize);
     for (let attempt = 0; ; attempt++) {
-      stop.signal.throwIfAborted();
-      // Each attempt gets a new URL, because the previous one can be expired.
-      const { partUrls } = await retryUploadRequest(() =>
-        client.createUploadPartUrls(
-          { uploadId, partNumbers: [partNumber] },
-          { signal: stop.signal }
-        )
-      );
-      const url = partUrls[0]?.url;
-      if (!url) throw new Error('upload did not return a part URL');
-      const started = performance.now();
       try {
-        await putPart(url, body, timeoutMs, stop.signal);
+        await route.run(async () => {
+          if (first && !route.available) throw new DirectUploadUnavailableError();
+          try {
+            await transferPart(partNumber, body, first ? firstPartTimeoutMs : partTimeoutMs);
+          } catch (err) {
+            // The first part has a short limit. Do not wait for that time twice.
+            if (first && err instanceof PartUploadError && (err.timedOut || attempt >= retries)) {
+              // Set this before another file gets the slot.
+              route.available = false;
+              throw new DirectUploadUnavailableError(err);
+            }
+            throw err;
+          }
+        });
+        break;
       } catch (err) {
-        if (stop.signal.aborted || attempt >= retries) throw err;
-        // The first part has a short limit. Do not wait for that time twice.
-        if (partNumber === 1 && err instanceof PartUploadError && err.timedOut) throw err;
+        if (stop.signal.aborted || !(err instanceof PartUploadError) || attempt >= retries) {
+          throw err;
+        }
         await uploadRetryDelay(attempt);
-        continue;
       }
-      const fast = performance.now() - started < fastPartMs;
-      parallel = fast ? Math.min(maxParallelParts, parallel * 2) : Math.max(1, parallel >> 1);
-      committed += body.size;
-      onProgress?.(committed, file.size);
-      return;
     }
+    committed += body.size;
+    onProgress?.(committed, file.size);
   }
 
+  await sendPart(1);
+  let next = 2;
+  const workers = Array.from({ length: maxParallelParts }, async () => {
+    while (next <= direct.partCount && !stop.signal.aborted) await sendPart(next++);
+  });
   try {
-    await sendPart(1, firstPartRetries, firstPartTimeoutMs);
-  } catch (err) {
-    throw err instanceof PartUploadError ? new DirectUploadUnavailableError(err) : err;
-  }
-
-  const active = new Set<Promise<void>>();
-  try {
-    for (let next = 2; next <= direct.partCount || active.size > 0;) {
-      while (next <= direct.partCount && active.size < parallel) {
-        const part: Promise<void> = sendPart(next++, maxUploadRetries, partTimeoutMs).finally(() =>
-          active.delete(part)
-        );
-        active.add(part);
-      }
-      await Promise.race(active);
-    }
+    await Promise.all(workers);
   } catch (err) {
     stop.abort();
-    await Promise.allSettled(active);
+    await Promise.allSettled(workers);
     throw err;
   }
 }

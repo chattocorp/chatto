@@ -29,6 +29,7 @@ const (
 	// completion and the last signed URL.
 	directUploadCheckDelay      = directUploadSessionTTL + time.Hour
 	directUploadStartTimeout    = 10 * time.Second
+	directUploadAbortTimeout    = 5 * time.Second
 	directUploadCompleteTimeout = 2 * time.Minute
 	directUploadURLTTL          = 15 * time.Minute
 	// directUploadPartSize is the part size of files that fit into s3MaxParts
@@ -70,7 +71,8 @@ func (m *AssetUploadModel) canUploadDirectly(session *AssetUploadSession) bool {
 }
 
 // startDirectUpload changes a new session to the direct route. If S3 does not
-// start the upload or does not list its parts, the session stays chunked.
+// permit an operation that completion or the later check needs, the session
+// stays chunked. Otherwise the check would fail a day later.
 func (m *AssetUploadModel) startDirectUpload(ctx context.Context, session *AssetUploadSession, now time.Time) error {
 	client := m.core.s3Client
 	assetID := NewAssetID()
@@ -91,8 +93,13 @@ func (m *AssetUploadModel) startDirectUpload(ctx context.Context, session *Asset
 	defer cancel()
 	ref, err := client.createMultipartUpload(startCtx, bucket, key, session.ContentType)
 	if err == nil {
-		if _, err = client.listParts(startCtx, ref); err != nil {
-			_ = client.abortMultipartUpload(context.WithoutCancel(ctx), ref)
+		if _, err = client.listParts(startCtx, ref); err == nil {
+			_, err = client.multipartUploadsForKey(startCtx, bucket, key)
+		}
+		if err != nil {
+			abortCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), directUploadAbortTimeout)
+			_ = client.abortMultipartUpload(abortCtx, ref)
+			cancel()
 		}
 	}
 	if err != nil {
@@ -175,9 +182,9 @@ func (m *AssetUploadModel) completeDirectUpload(ctx context.Context, session *As
 	}
 	direct := session.Direct
 	objectKey := S3KeyAttachment(direct.AssetID)
-	if client.physicalKey(objectKey) != direct.S3.Key {
-		// Asset records hold keys without the prefix, so an asset at the former
-		// prefix would not be readable.
+	if client.Bucket() != direct.S3.Bucket || client.physicalKey(objectKey) != direct.S3.Key {
+		// Chatto reads assets only from the configured bucket and prefix, so an
+		// asset at the former location would not be readable.
 		return nil, nil, invalidArgument("storage configuration changed during the upload")
 	}
 	if err := client.finishMultipartUpload(ctx, direct.S3, session.Size); err != nil {

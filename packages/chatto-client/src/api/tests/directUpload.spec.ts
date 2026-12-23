@@ -144,6 +144,72 @@ describe('direct uploads', () => {
     expect(mocks.uploadChunk).toHaveBeenCalled();
   });
 
+  it('limits parts over all files that upload together', async () => {
+    let active = 0;
+    const seen: number[] = [];
+    put.mockImplementation(async () => {
+      seen.push(++active);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      active--;
+      return ok();
+    });
+    const uploads = api();
+    await settle(
+      Promise.all([1, 2, 3].map(() => uploads.uploadAttachment({ roomId: 'R1', file })))
+    );
+    expect(put).toHaveBeenCalledTimes(24);
+    expect(seen.slice(0, 2)).toEqual([1, 1]);
+    expect(Math.max(...seen)).toBe(4);
+  });
+
+  it('does not count the wait for a slot as a slow first part', async () => {
+    // Each part takes 40 seconds, so the third first part starts after 80 seconds.
+    put.mockImplementation(async (_url, init) => {
+      await new Promise((resolve, reject) => {
+        setTimeout(resolve, 40_000);
+        init.signal!.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+      return ok();
+    });
+    const uploads = api();
+    await settle(
+      Promise.all([1, 2, 3].map(() => uploads.uploadAttachment({ roomId: 'R1', file })))
+    );
+    expect(put).toHaveBeenCalledTimes(24);
+    expect(mocks.uploadChunk).not.toHaveBeenCalled();
+  });
+
+  it('does not try the provider again for files that wait after it was unreachable', async () => {
+    put.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init.signal!.addEventListener('abort', () => reject(new Error('aborted')))
+        )
+    );
+    const uploads = api();
+    await settle(
+      Promise.all([1, 2, 3].map(() => uploads.uploadAttachment({ roomId: 'R1', file })))
+    );
+    expect(put).toHaveBeenCalledOnce();
+    expect(mocks.completeUpload.mock.calls.map(([request]) => request.uploadId)).toEqual([
+      'chunked',
+      'chunked',
+      'chunked'
+    ]);
+  });
+
+  it('gets a part URL again when the first request does not answer', async () => {
+    mocks.createUploadPartUrls.mockImplementationOnce(async (_request, context) => {
+      await new Promise<void>((resolve) =>
+        context.signal.addEventListener('abort', () => resolve(), { once: true })
+      );
+      throw new ConnectError('request ended', Code.Canceled);
+    });
+    await settle(api().uploadAttachment({ roomId: 'R1', file }));
+    expect(storedContent()).toBe(content);
+    expect(mocks.uploadChunk).not.toHaveBeenCalled();
+  });
+
   it('requests a new URL for a later part that fails', async () => {
     let failed = false;
     put.mockImplementation(async (url, init) => {

@@ -167,6 +167,7 @@ func TestDirectUploadRouteSelection(t *testing.T) {
 		"no HTTPS":      func(*AssetUploadCreateInput) { e.core.s3Client.https = false },
 		"start denied":  func(*AssetUploadCreateInput) { e.deny(http.MethodPost, "uploads") },
 		"listing fails": func(*AssetUploadCreateInput) { e.deny(http.MethodGet, "uploadId") },
+		"check denied":  func(*AssetUploadCreateInput) { e.deny(http.MethodGet, "uploads") },
 	}
 	for name, change := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -330,6 +331,23 @@ func TestDirectUploadCompletionCanRepeat(t *testing.T) {
 		require.Equal(t, upload.Direct.AssetID, completed.AssetID)
 		require.EqualValues(t, 1, e.assetFacts(upload))
 	})
+}
+
+func TestDirectUploadRejectsChangedStorage(t *testing.T) {
+	e := newDirectUploadEnv(t)
+	upload := e.create()
+	e.send(upload, 1, 2, 3)
+	client := e.core.s3Client
+	client.bucket = "another-bucket"
+	_, err := e.complete(e.ctx, upload)
+	require.ErrorIs(t, err, ErrInvalidArgument)
+	client.bucket = "test-bucket"
+	client.pathPrefix = "moved"
+	_, err = e.complete(e.ctx, upload)
+	require.ErrorIs(t, err, ErrInvalidArgument)
+	client.pathPrefix = "tenant/chatto"
+	_, err = e.complete(e.ctx, upload)
+	require.NoError(t, err)
 }
 
 func TestDirectUploadCheckRemovesAbandonedData(t *testing.T) {

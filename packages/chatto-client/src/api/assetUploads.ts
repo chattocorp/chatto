@@ -2,7 +2,7 @@ import { sha256 } from 'js-sha256';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { AssetUploadService } from '@chatto/api-types/api/v1/asset_uploads_connect';
 import { createChattoClient, skipNetworkRetry, type ConnectAPIConfig } from './connect.js';
-import { DirectUploadUnavailableError, sendFileParts } from './directUpload.js';
+import { DirectUploadRoute, DirectUploadUnavailableError, sendFileParts } from './directUpload.js';
 import {
   isTransientUploadError,
   maxUploadRetries,
@@ -30,6 +30,8 @@ const initialChunkSize = 256 * 1024;
 const minimumChunkSize = 64 * 1024;
 const targetChunkDurationMs = 15_000;
 const chunkTimeoutMs = 60_000;
+/** The fallback to chunks waits for a cancellation, so the limit is short. */
+const cancelTimeoutMs = 5_000;
 
 /**
  * Uploads attachments on the route that the server selects: in parts directly
@@ -39,7 +41,7 @@ const chunkTimeoutMs = 60_000;
  */
 export function createAssetUploadAPI(config: ConnectAPIConfig) {
   const client = createChattoClient(AssetUploadService, config);
-  let directUnavailable = false;
+  const direct = new DirectUploadRoute();
 
   async function createUpload(options: UploadAttachmentOptions, fullHash: string) {
     const created = await client.createUpload({
@@ -48,7 +50,7 @@ export function createAssetUploadAPI(config: ConnectAPIConfig) {
       contentType: options.file.type || 'application/octet-stream',
       size: BigInt(options.file.size),
       sha256: fullHash,
-      allowDirectUpload: !directUnavailable
+      allowDirectUpload: direct.available
     });
     const upload = created.upload;
     if (!upload?.uploadId) {
@@ -75,7 +77,7 @@ export function createAssetUploadAPI(config: ConnectAPIConfig) {
 
   /** Release server storage early. The server also removes expired uploads. */
   async function cancelUpload(uploadId: string) {
-    await client.cancelUpload({ uploadId }).catch(() => undefined);
+    await client.cancelUpload({ uploadId }, { timeoutMs: cancelTimeoutMs }).catch(() => undefined);
   }
 
   return {
@@ -84,12 +86,11 @@ export function createAssetUploadAPI(config: ConnectAPIConfig) {
       let upload = await createUpload(options, fullHash);
       if (upload.direct) {
         try {
-          await sendFileParts(client, upload.uploadId, upload.direct, options);
+          await sendFileParts(client, direct, upload.uploadId, upload.direct, options);
           return await completeUpload(upload.uploadId);
         } catch (err) {
           await cancelUpload(upload.uploadId);
           if (!(err instanceof DirectUploadUnavailableError)) throw err;
-          directUnavailable = true;
           upload = await createUpload(options, fullHash);
         }
       }
