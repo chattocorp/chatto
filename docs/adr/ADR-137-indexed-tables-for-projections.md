@@ -31,6 +31,8 @@ removes related rows together. Follow these rules:
 - Use interned IDs in rows and keys when many rows repeat them.
 - Keep the projection lock, event rules, and snapshot codec in the projection.
   Snapshots contain rows. The restore inserts them and thus builds the indexes.
+- Use `EstimatedBytes` for the memory estimate of the projection. The table
+  knows its own layout. A test compares the estimate with the real heap.
 
 Do not use a table for the row storage of Room Timeline. Its layout uses dense
 event handles and has special memory limits. Do not add a query language,

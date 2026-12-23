@@ -7,6 +7,8 @@ import (
 	"maps"
 	"math"
 	"slices"
+
+	"github.com/chattocorp/chatto/pkg/events/internal/memsize"
 )
 
 // Table holds one row for each primary key. It does no locking: the owner
@@ -22,6 +24,7 @@ type Table[K comparable, R any] struct {
 	rows    pages[R]
 	slots   map[K]uint32
 	indexes []rowIndex[R]
+	peak    int // Largest number of rows so far.
 }
 
 // rowIndex follows the slots of a table. A table with n rows uses slots 0 to
@@ -33,6 +36,7 @@ type rowIndex[R any] interface {
 	change(slot uint32, old, next *R)
 	// remove drops row from slot. The row at the last slot then takes its place.
 	remove(slot uint32, row, last *R)
+	estimatedBytes() int64
 }
 
 // New returns an empty table. key must depend only on the row.
@@ -53,6 +57,7 @@ func (t *Table[K, R]) Insert(row R) bool {
 	slot := uint32(t.rows.length)
 	t.slots[key] = slot
 	t.rows.push(row)
+	t.peak = max(t.peak, t.rows.length)
 	for _, index := range t.indexes {
 		index.insert(t.rows.at(slot))
 	}
@@ -113,6 +118,17 @@ func (t *Table[K, R]) All() iter.Seq[R] {
 	}
 }
 
+// EstimatedBytes approximates the heap memory of the rows, the key map and all
+// indexes. It excludes data that rows and keys point to, such as the text of
+// strings. It reads each index key, so do not call it on a hot path.
+func (t *Table[K, R]) EstimatedBytes() int64 {
+	bytes := t.rows.estimatedBytes() + memsize.Map[K, uint32](t.peak)
+	for _, index := range t.indexes {
+		bytes += index.estimatedBytes()
+	}
+	return bytes
+}
+
 // Index finds the rows that share a secondary key.
 type Index[I comparable, R any] struct {
 	key   func(R) (I, bool)
@@ -121,6 +137,7 @@ type Index[I comparable, R any] struct {
 	// positions holds, for each slot, its place in the list in slots. Removal
 	// then does not search the list. It has no meaning for unindexed rows.
 	positions pages[uint32]
+	peak      int // Largest number of distinct keys so far.
 }
 
 // NewIndex adds an index to an empty table. key must depend only on the row.
@@ -203,6 +220,15 @@ func (x *Index[I, R]) remove(slot uint32, row, last *R) {
 func (x *Index[I, R]) link(slot uint32, key I) {
 	*x.positions.at(slot) = uint32(len(x.slots[key]))
 	x.slots[key] = append(x.slots[key], slot)
+	x.peak = max(x.peak, len(x.slots))
+}
+
+func (x *Index[I, R]) estimatedBytes() int64 {
+	bytes := x.positions.estimatedBytes() + memsize.Map[I, []uint32](x.peak)
+	for _, slots := range x.slots {
+		bytes += memsize.Slice(slots)
+	}
+	return bytes
 }
 
 func (x *Index[I, R]) unlink(slot uint32, key I) {

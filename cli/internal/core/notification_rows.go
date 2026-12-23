@@ -4,7 +4,6 @@ import (
 	"iter"
 	"math"
 	"time"
-	"unsafe"
 
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 
@@ -313,20 +312,16 @@ func saturatedUnixNano(value time.Time) int64 {
 // estimatedBytes approximates the retained size of the rows, their indexes,
 // and the ID table. It excludes a shared event ID table.
 func (s *notificationRows) estimatedBytes() int64 {
-	// One row, its entry in the ID map, and a list entry and a position in
-	// each index.
-	const rowBytes = int64(unsafe.Sizeof(notificationRow{})) + projectionMapEntryOverhead + 5*4
-	bytes := s.ids.EstimatedBytes()
+	bytes := s.byID.EstimatedBytes() + s.ids.EstimatedBytes()
 	if !s.sharedEventIDs {
 		bytes += s.eventIDs.EstimatedBytes()
 	}
 	for row := range s.byID.All() {
-		bytes += rowBytes + int64(len(row.id)+len(row.source)+len(row.emoji))
+		bytes += int64(len(row.id) + len(row.source) + len(row.emoji))
 		if row.full != nil {
 			// A decoded message needs about three times its encoded size.
 			bytes += 3 * int64(proto.Size(row.full))
 		}
 	}
-	bytes += int64(s.byUser.Len()+s.byScope.Len()+s.byCall.Len()) * (projectionCompactMapEntryOverhead + projectionSliceEntryOverhead)
 	return bytes
 }

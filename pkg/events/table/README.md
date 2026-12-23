@@ -42,6 +42,12 @@ Rows are in blocks of 256 without gaps. The key map and the indexes refer to a
 row by a four-byte slot number. The table releases blocks when rows go away.
 The Go maps for keys do not shrink.
 
+`EstimatedBytes` approximates the heap memory of the rows and indexes for
+diagnostics. It is usually within a few percent, and within about 15 percent
+when a key map is close to its next growth. It excludes data that rows and keys
+point to, such as the text of strings. It reads each index key, so do not call
+it on a hot path.
+
 Use [interned IDs](../intern/README.md) in rows and keys when many rows repeat
 the same IDs. String keys can use three times as much memory.
 
