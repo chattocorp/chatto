@@ -244,7 +244,7 @@ func (p *UserProjection) Restore(data []byte) error {
 	}
 
 	for digest, userID := range emailIndex {
-		restored.emailClaims.Put(emailClaim{digest, userID})
+		restored.emailClaims.Put(digestClaim{digest, userID})
 	}
 
 	p.Lock()
