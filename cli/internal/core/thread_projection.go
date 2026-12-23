@@ -9,6 +9,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // threadEntry is one reply in a thread timeline and its retained state. event
@@ -137,6 +138,13 @@ type threadFollowKey struct {
 	threadFollowTarget
 }
 
+// threadFollow keeps the latest choice, including an explicit unfollow.
+type threadFollow struct {
+	threadFollowKey
+	state compactThreadFollowState
+	since uint64 // First sequence of the current follow, zero after an unfollow.
+}
+
 type compactThreadFollowState uint8
 
 const (
@@ -241,12 +249,10 @@ type threadProjectionState struct {
 	// interactions maps each relationship to its room handle.
 	interactions    map[threadInteractionKey]principalHandle
 	summaryByThread map[eventHandle]*threadSummary
-	// followState holds the latest explicit follow state of each user and
-	// thread. Reads sort current followers and followed threads by ID.
-	followState map[threadFollowKey]compactThreadFollowState
-	followers   map[threadFollowTarget][]principalHandle
-	// followedByUser indexes the start sequence of each current follow by user, room and root.
-	followedByUser map[principalHandle]map[principalHandle]map[eventHandle]uint64
+	// Only current follows appear in the secondary indexes.
+	follows        *table.Table[threadFollowKey, threadFollow]
+	followers      *table.Index[threadFollowTarget, threadFollow]
+	followedByUser *table.Index[principalHandle, threadFollow]
 	replayGuard    projectionReplayGuard
 	shreddedUsers  map[string]struct{}
 }
@@ -262,6 +268,7 @@ func newThreadProjection(eventIDs *eventIDTable) *ThreadProjection {
 }
 
 func newThreadProjectionState() threadProjectionState {
+	follows := table.New(func(f threadFollow) threadFollowKey { return f.threadFollowKey })
 	return threadProjectionState{
 		byThread:        make(map[eventHandle][]threadEntry),
 		replyRoots:      make(map[eventHandle]eventHandle),
@@ -269,11 +276,15 @@ func newThreadProjectionState() threadProjectionState {
 		dmRooms:         make(map[string]map[string]struct{}),
 		interactions:    make(map[threadInteractionKey]principalHandle),
 		summaryByThread: make(map[eventHandle]*threadSummary),
-		followState:     make(map[threadFollowKey]compactThreadFollowState),
-		followers:       make(map[threadFollowTarget][]principalHandle),
-		followedByUser:  make(map[principalHandle]map[principalHandle]map[eventHandle]uint64),
-		replayGuard:     newProjectionReplayGuard(),
-		shreddedUsers:   make(map[string]struct{}),
+		follows:         follows,
+		followers: table.NewIndex(follows, func(f threadFollow) (threadFollowTarget, bool) {
+			return f.threadFollowTarget, f.state == compactThreadFollowFollowing
+		}),
+		followedByUser: table.NewIndex(follows, func(f threadFollow) (principalHandle, bool) {
+			return f.user, f.state == compactThreadFollowFollowing
+		}),
+		replayGuard:   newProjectionReplayGuard(),
+		shreddedUsers: make(map[string]struct{}),
 	}
 }
 
@@ -625,42 +636,15 @@ func (p *ThreadProjection) setThreadFollowStateLocked(userID, roomID, threadRoot
 	target := threadFollowTarget{room: p.principalIDs.Intern(roomID), root: p.eventIDs.Intern(threadRootEventID)}
 	user := p.principalIDs.Intern(userID)
 	key := threadFollowKey{user: user, threadFollowTarget: target}
-	previous := p.followState[key]
+	previous, _ := p.follows.Get(key)
 	compactState := compactFollowState(state)
-	if previous == compactState {
-		return
+	if previous.state == compactState {
+		return // A repeated follow keeps its original start sequence.
 	}
-
-	if previous == compactThreadFollowFollowing {
-		if followers := slices.DeleteFunc(p.followers[target], func(follower principalHandle) bool { return follower == user }); len(followers) == 0 {
-			delete(p.followers, target)
-		} else {
-			p.followers[target] = followers
-		}
-		rooms := p.followedByUser[user]
-		delete(rooms[target.room], target.root)
-		if len(rooms[target.room]) == 0 {
-			delete(rooms, target.room)
-		}
-		if len(rooms) == 0 {
-			delete(p.followedByUser, user)
-		}
+	if compactState != compactThreadFollowFollowing {
+		seq = 0
 	}
-
-	p.followState[key] = compactState
-
-	if state == ThreadFollowStateFollowing {
-		p.followers[target] = append(p.followers[target], user)
-		rooms := p.followedByUser[user]
-		if rooms == nil {
-			rooms = make(map[principalHandle]map[eventHandle]uint64)
-			p.followedByUser[user] = rooms
-		}
-		if rooms[target.room] == nil {
-			rooms[target.room] = make(map[eventHandle]uint64)
-		}
-		rooms[target.room][target.root] = seq
-	}
+	p.follows.Put(threadFollow{threadFollowKey: key, state: compactState, since: seq})
 }
 
 // followTargetLocked returns the handles of a thread without interning its IDs.
@@ -764,12 +748,15 @@ func (p *ThreadProjection) ThreadMetadata(rootEventID, rootAuthorID string) *Thr
 func (p *ThreadProjection) FollowState(userID, roomID, threadRootEventID string) ThreadFollowState {
 	p.RLock()
 	defer p.RUnlock()
-	user, userKnown := p.principalIDs.Lookup(userID)
-	target, targetKnown := p.followTargetLocked(roomID, threadRootEventID)
-	if !userKnown || !targetKnown {
-		return ThreadFollowStateNone
-	}
-	return p.followState[threadFollowKey{user: user, threadFollowTarget: target}].public()
+	return p.followLocked(userID, roomID, threadRootEventID).state.public()
+}
+
+// followLocked looks up a choice without interning IDs. Zero handles match no row.
+func (p *ThreadProjection) followLocked(userID, roomID, rootID string) threadFollow {
+	user, _ := p.principalIDs.Lookup(userID)
+	target, _ := p.followTargetLocked(roomID, rootID)
+	follow, _ := p.follows.Get(threadFollowKey{user: user, threadFollowTarget: target})
+	return follow
 }
 
 // firstPostedReply works on either side of the Threads commit for this
@@ -788,9 +775,12 @@ func (p *ThreadProjection) anyRoomFollow(userID, roomID string, matches func(eve
 	p.RLock()
 	defer p.RUnlock()
 	user, _ := p.principalIDs.Lookup(userID)
-	room, _ := p.principalIDs.Lookup(roomID)
-	for root, since := range p.followedByUser[user][room] {
-		if matches(root, since) {
+	room, known := p.principalIDs.Lookup(roomID)
+	if !known {
+		return false
+	}
+	for f := range p.followedByUser.Find(user) {
+		if f.room == room && matches(f.root, f.since) {
 			return true
 		}
 	}
@@ -810,13 +800,13 @@ func (p *ThreadProjection) threadFollowerIDs(roomID, threadRootEventID string) [
 	p.RLock()
 	defer p.RUnlock()
 	target, known := p.followTargetLocked(roomID, threadRootEventID)
-	followers := p.followers[target]
-	if !known || len(followers) == 0 {
+	count := p.followers.Count(target)
+	if !known || count == 0 {
 		return nil
 	}
-	userIDs := make([]string, 0, len(followers))
-	for _, user := range followers {
-		userIDs = append(userIDs, p.principalIDs.Resolve(user))
+	userIDs := make([]string, 0, count)
+	for f := range p.followers.Find(target) {
+		userIDs = append(userIDs, p.principalIDs.Resolve(f.user))
 	}
 	return userIDs
 }
@@ -824,10 +814,8 @@ func (p *ThreadProjection) threadFollowerIDs(roomID, threadRootEventID string) [
 func (p *ThreadProjection) followsBefore(userID, roomID, rootID string, seq uint64) bool {
 	p.RLock()
 	defer p.RUnlock()
-	user, _ := p.principalIDs.Lookup(userID)
-	target, known := p.followTargetLocked(roomID, rootID)
-	since, follows := p.followedByUser[user][target.room][target.root]
-	return known && follows && since < seq
+	follow := p.followLocked(userID, roomID, rootID)
+	return follow.state == compactThreadFollowFollowing && follow.since < seq
 }
 
 // FollowedThreadsForUser returns the threads that a user currently follows,
@@ -836,15 +824,13 @@ func (p *ThreadProjection) FollowedThreadsForUser(userID string) []threadFollowR
 	p.RLock()
 	defer p.RUnlock()
 	user, known := p.principalIDs.Lookup(userID)
-	followed := p.followedByUser[user]
-	if !known || len(followed) == 0 {
+	count := p.followedByUser.Count(user)
+	if !known || count == 0 {
 		return nil
 	}
-	var refs []threadFollowRef
-	for room, roots := range followed {
-		for root := range roots {
-			refs = append(refs, threadFollowRef{roomID: p.principalIDs.Resolve(room), threadRootEventID: p.eventIDs.Resolve(root)})
-		}
+	refs := make([]threadFollowRef, 0, count)
+	for f := range p.followedByUser.Find(user) {
+		refs = append(refs, threadFollowRef{roomID: p.principalIDs.Resolve(f.room), threadRootEventID: p.eventIDs.Resolve(f.root)})
 	}
 	slices.SortFunc(refs, func(a, b threadFollowRef) int {
 		return cmp.Or(cmp.Compare(a.roomID, b.roomID), cmp.Compare(a.threadRootEventID, b.threadRootEventID))

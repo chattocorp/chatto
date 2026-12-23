@@ -80,6 +80,11 @@ records, with 7,651 current memberships and 47,826 current notifications.
   synthetic histories cover these: 40 random room histories and 30 random
   notification histories gave the same snapshot bytes and read results.
 
+With 10,989 active follows on the production copy, the Threads projection
+retained 9.94 MB with indexes by thread and by user, down from 10.04 MB with
+separate maps. In a stress test with 200 users and 5,000 active follows each,
+the table needed about 16% more memory than the maps (80 MB versus 69 MB).
+
 ## Alternatives
 
 - **Keep separate maps.** This needs less code at first, but each projection
