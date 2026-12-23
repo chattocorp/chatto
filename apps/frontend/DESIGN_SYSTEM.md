@@ -279,6 +279,7 @@ feedback; the control blocks further changes while pending and restores the
 caller's value after completion or failure.
 
 `Checkbox` and `ChoiceGroup` use the same option-row shape and selected fill.
+A `ChoiceGroup` is one Tab stop, and its arrow keys select an option.
 Use the square check indicator for an independent boolean setting. Use the
 circular radio indicator for one choice in a group. Rows have a thin
 border. Empty indicators show an outline; selected indicators have a solid fill. Row and indicator colour transitions

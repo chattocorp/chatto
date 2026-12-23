@@ -1,0 +1,135 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f5ef;
+  color: #162f2b;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+header,
+footer,
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+[hidden] {
+  display: none;
+}
+header {
+  padding: 1.25rem 5%;
+  border-bottom: 1px solid #d5ded5;
+  background: #fff;
+}
+header strong {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.15rem;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  background: #c9f49c;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  font-size: 1.4rem;
+}
+main {
+  width: min(34rem, 92%);
+  margin: clamp(2rem, 10vh, 7rem) auto;
+  background: white;
+  border: 1px solid #d5ded5;
+  border-radius: 1.25rem;
+  padding: clamp(1.3rem, 5vw, 3rem);
+  box-shadow: 0 12px 40px #17372b09;
+  overflow-wrap: anywhere;
+}
+.label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #217558;
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  margin: 0.5rem 0 1rem;
+}
+p,
+small,
+#host {
+  color: #52665e;
+}
+small,
+#host,
+#count {
+  font-size: 0.875rem;
+}
+button,
+input {
+  font: inherit;
+  border: 1px solid #c6d3cb;
+  border-radius: 0.65rem;
+  padding: 0.75rem 1rem;
+  width: 100%;
+  margin-top: 0.65rem;
+}
+button {
+  color: white;
+  background: #126048;
+  cursor: pointer;
+  font-weight: 600;
+  border-color: transparent;
+}
+.secondary {
+  background: #edf4ed;
+  color: #174e3c;
+}
+button:hover {
+  background: #183f35;
+  color: white;
+}
+:focus-visible {
+  outline: 3px solid #388465;
+  outline-offset: 3px;
+}
+#message {
+  color: #993422;
+}
+p:empty {
+  display: none;
+}
+#welcome small {
+  display: block;
+  text-align: center;
+  margin-top: 1.25rem;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li,
+footer {
+  border-top: 1px solid #dee5dd;
+  padding: 0.9rem 0;
+}
+li strong:before {
+  content: '# ';
+  color: #228063;
+}
+footer {
+  padding-bottom: 0;
+}
+footer button {
+  width: auto;
+  margin: 0;
+}

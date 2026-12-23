@@ -13,7 +13,8 @@
   );
 
   function handleLocaleSelect(locale: Locale) {
-    if (locale === activeLocale) return;
+    // Changes apply in order. Do not skip the active locale: it can be the last
+    // choice while the catalog of another one still loads.
     void setLocale(locale);
   }
 </script>
