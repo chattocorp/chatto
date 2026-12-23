@@ -37,8 +37,6 @@ type RoomInvitationProjection struct {
 	invitations roomInvitations
 }
 
-type roomUserKey struct{ roomID, userID string }
-
 type roomInvitations struct {
 	*table.Table[string, RoomInvitationState]
 	byRoom *table.Index[string, RoomInvitationState]

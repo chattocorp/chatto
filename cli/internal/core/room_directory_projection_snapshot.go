@@ -60,9 +60,8 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 		slices.Sort(membership.UserIds)
 		snapshot.Memberships = append(snapshot.Memberships, membership)
 	}
-	for _, roomID := range sortedMapKeys(p.Bans.byRoom) {
-		for _, userID := range sortedMapKeys(p.Bans.byRoom[roomID]) {
-			ban := p.Bans.byRoom[roomID][userID]
+	for _, roomID := range slices.Sorted(p.Bans.rows.byRoom.Keys()) {
+		for _, ban := range p.Bans.rows.snapshotRows(roomID) {
 			row := &projectionv1.RoomBanSnapshot{
 				EventId: ban.EventID, RoomId: ban.RoomID, UserId: ban.UserID,
 				ModeratorId: ban.ModeratorID, Reason: ban.Reason,
@@ -130,7 +129,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			}
 		}
 	}
-	bans := make(map[string]map[string]RoomBan)
+	bans := newRoomUserTable[RoomBan]()
 	for _, row := range snapshot.GetBans() {
 		if row.GetRoomId() == "" || row.GetUserId() == "" || row.GetReason() == "" {
 			return fmt.Errorf("room directory snapshot has invalid ban")
@@ -147,20 +146,19 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			}
 			expiresAt = &value
 		}
-		if bans[row.GetRoomId()] == nil {
-			bans[row.GetRoomId()] = make(map[string]RoomBan)
-		}
-		if _, duplicate := bans[row.GetRoomId()][row.GetUserId()]; duplicate {
+		if !bans.Insert(RoomBan{
+			EventID: row.GetEventId(), RoomID: row.GetRoomId(), UserID: row.GetUserId(),
+			ModeratorID: row.GetModeratorId(), Reason: row.GetReason(), CreatedAt: createdAt, ExpiresAt: expiresAt,
+		}) {
 			return fmt.Errorf("room directory snapshot repeats ban for room %q user %q", row.GetRoomId(), row.GetUserId())
 		}
-		bans[row.GetRoomId()][row.GetUserId()] = RoomBan{EventID: row.GetEventId(), RoomID: row.GetRoomId(), UserID: row.GetUserId(), ModeratorID: row.GetModeratorId(), Reason: row.GetReason(), CreatedAt: createdAt, ExpiresAt: expiresAt}
 	}
 	p.Catalog.Lock()
 	p.Membership.Lock()
 	p.Bans.Lock()
 	p.Catalog.rooms, p.Catalog.seq = rooms, snapshot.GetCatalogSequence()
 	p.Membership.members = members
-	p.Bans.byRoom = bans
+	p.Bans.rows = bans
 	p.Bans.Unlock()
 	p.Membership.Unlock()
 	p.Catalog.Unlock()

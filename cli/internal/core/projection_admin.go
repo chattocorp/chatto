@@ -218,17 +218,14 @@ func (p *RoomDirectoryProjection) adminProjectionEstimate() (int64, int64, []Pro
 func (p *RoomBanProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bans, bytes int64
-	for roomID, users := range p.byRoom {
-		bytes += projectionMapEntryOverhead + int64(len(roomID))
-		for userID, ban := range users {
-			bans++
-			bytes += projectionMapEntryOverhead + int64(len(userID)+len(ban.EventID)+len(ban.ModeratorID)+len(ban.Reason)) + 32
-		}
+	bans := int64(p.rows.Len())
+	bytes := p.rows.EstimatedBytes()
+	for ban := range p.rows.All() {
+		bytes += int64(len(ban.RoomID) + len(ban.UserID) + len(ban.EventID) + len(ban.ModeratorID) + len(ban.Reason))
 	}
 	return bans, bytes, []ProjectionAdminMetric{
 		{Name: "active_bans", Value: bans, Bytes: bytes},
-		{Name: "rooms_with_bans", Value: int64(len(p.byRoom)), Bytes: 0},
+		{Name: "rooms_with_bans", Value: int64(p.rows.byRoom.Len()), Bytes: 0},
 	}
 }
 

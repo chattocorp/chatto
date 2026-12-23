@@ -15,11 +15,11 @@ func (*CallStateProjection) SnapshotContractID() string { return callStateSnapsh
 func (p *CallStateProjection) Snapshot() ([]byte, error) {
 	p.RLock()
 	defer p.RUnlock()
-	roomSet := make(map[string]struct{}, len(p.roomSeq)+len(p.rooms)+len(p.activeCalls))
+	roomSet := make(map[string]struct{}, len(p.roomSeq)+p.participants.byRoom.Len()+len(p.activeCalls))
 	for roomID := range p.roomSeq {
 		roomSet[roomID] = struct{}{}
 	}
-	for roomID := range p.rooms {
+	for roomID := range p.participants.byRoom.Keys() {
 		roomSet[roomID] = struct{}{}
 	}
 	for roomID := range p.activeCalls {
@@ -31,8 +31,7 @@ func (p *CallStateProjection) Snapshot() ([]byte, error) {
 		if call, ok := p.activeCalls[roomID]; ok {
 			row.Call = &projectionv1.CallSessionSnapshot{StartSequence: call.StartSequence, CallId: call.CallID, E2EeKeyRef: call.E2EEKeyRef, StartedAt: call.StartedAt, Source: call.Source}
 		}
-		for _, userID := range sortedMapKeys(p.rooms[roomID]) {
-			participant := p.rooms[roomID][userID]
+		for _, participant := range p.participants.snapshotRows(roomID) {
 			row.Participants = append(row.Participants, &projectionv1.CallParticipantSnapshot{UserId: participant.UserID, CallId: participant.CallID, JoinedAt: participant.JoinedAt, Source: participant.Source})
 		}
 		snapshot.Rooms = append(snapshot.Rooms, row)
@@ -47,7 +46,7 @@ func (p *CallStateProjection) Restore(data []byte) error {
 			return fmt.Errorf("unmarshal call state snapshot: %w", err)
 		}
 	}
-	rooms := make(map[string]map[string]CallParticipant)
+	participants := newRoomUserTable[callParticipantRow]()
 	calls := make(map[string]CallSession)
 	sequences := make(map[string]uint64)
 	for _, row := range snapshot.GetRooms() {
@@ -62,22 +61,20 @@ func (p *CallStateProjection) Restore(data []byte) error {
 		if call := row.GetCall(); call != nil {
 			calls[roomID] = CallSession{StartSequence: call.GetStartSequence(), CallID: call.GetCallId(), E2EEKeyRef: call.GetE2EeKeyRef(), StartedAt: call.GetStartedAt(), Source: call.GetSource()}
 		}
-		participants := make(map[string]CallParticipant)
 		for _, participant := range row.GetParticipants() {
 			if participant.GetUserId() == "" {
 				return fmt.Errorf("call state snapshot has empty participant in room %q", roomID)
 			}
-			if _, duplicate := participants[participant.GetUserId()]; duplicate {
+			if !participants.Insert(callParticipantRow{roomID, CallParticipant{
+				UserID: participant.GetUserId(), CallID: participant.GetCallId(),
+				JoinedAt: participant.GetJoinedAt(), Source: participant.GetSource(),
+			}}) {
 				return fmt.Errorf("call state snapshot repeats participant %q", participant.GetUserId())
 			}
-			participants[participant.GetUserId()] = CallParticipant{UserID: participant.GetUserId(), CallID: participant.GetCallId(), JoinedAt: participant.GetJoinedAt(), Source: participant.GetSource()}
-		}
-		if len(participants) > 0 {
-			rooms[roomID] = participants
 		}
 	}
 	p.Lock()
-	p.rooms, p.activeCalls, p.roomSeq = rooms, calls, sequences
+	p.participants, p.activeCalls, p.roomSeq = participants, calls, sequences
 	p.Unlock()
 	return nil
 }

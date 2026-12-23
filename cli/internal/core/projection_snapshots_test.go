@@ -307,7 +307,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Membership.addLocked("R1", "U1", 0)
 			p.Membership.addLocked("R2", "U2", 40)
 			expires := now.Add(time.Hour)
-			p.Bans.byRoom["R1"] = map[string]RoomBan{"U2": {EventID: "B1", RoomID: "R1", UserID: "U2", ModeratorID: "U1", Reason: "spam", CreatedAt: now, ExpiresAt: &expires}}
+			p.Bans.rows.Put(RoomBan{EventID: "B1", RoomID: "R1", UserID: "U2", ModeratorID: "U1", Reason: "spam", CreatedAt: now, ExpiresAt: &expires})
 		}},
 		{"server_config", func() snapshotProjection { return NewConfigProjection() }, func(raw snapshotProjection) {
 			p := raw.(*ConfigProjection)
@@ -389,7 +389,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p := raw.(*CallStateProjection)
 			p.roomSeq["R1"] = 41
 			p.activeCalls["R1"] = CallSession{CallID: "C1", E2EEKeyRef: "K1", StartedAt: now.Unix(), Source: evtv1.CallParticipantEventSource_CALL_PARTICIPANT_EVENT_SOURCE_USER}
-			p.rooms["R1"] = map[string]CallParticipant{"U1": {UserID: "U1", CallID: "C1", JoinedAt: now.Unix()}}
+			p.participants.Put(callParticipantRow{"R1", CallParticipant{UserID: "U1", CallID: "C1", JoinedAt: now.Unix()}})
 		}},
 		{"assets", func() snapshotProjection { return NewAssetProjection() }, func(raw snapshotProjection) {
 			p := raw.(*AssetProjection)
@@ -554,4 +554,38 @@ func TestBadgeSourceSnapshotValidation(t *testing.T) {
 		_, err := restoreNotificationBadgeSources(snapshot, NewRoomTimelineProjection())
 		require.Error(t, err)
 	}
+}
+
+func TestCallSnapshotCountsParticipantsWithoutSession(t *testing.T) {
+	p := NewCallStateProjection()
+	joined := callParticipantJoinedTimelineEvent("join", "a", "u", "", 1)
+	joined.GetVoiceCallParticipantJoined().Source = evtv1.CallParticipantEventSource_CALL_PARTICIPANT_EVENT_SOURCE_LIVEKIT
+	repeat := callParticipantJoinedTimelineEvent("repeat", "a", "u", "", 2)
+	repeat.CreatedAt = nil
+	for i, event := range []*evtv1.Event{
+		joined, repeat,
+		callParticipantJoinedTimelineEvent("other", "b", "u", "", 3),
+		callParticipantJoinedTimelineEvent("second", "a", "v", "", 4),
+	} {
+		require.NoError(t, p.Apply(event, uint64(i+1)))
+	}
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewCallStateProjection()
+	require.NoError(t, restored.Restore(data))
+	room, total := restored.admissionSnapshot("a")
+	require.Equal(t, 3, total)
+	require.Equal(t, CallSession{}, room.Call)
+	require.Len(t, room.Participants, 2)
+	require.Equal(t, CallParticipant{UserID: "u", JoinedAt: fixedTime(1).Unix(), Source: joined.GetVoiceCallParticipantJoined().GetSource()}, room.Participants[0])
+
+	require.NoError(t, restored.Apply(callStartedTimelineEvent("start", "a", "u", "call", 5), 5))
+	require.Nil(t, restored.Participants("a"))
+	require.Equal(t, []string{"b"}, restored.ActiveRoomIDs())
+	require.NoError(t, restored.Apply(callParticipantJoinedTimelineEvent("join-again", "a", "u", "call", 6), 6))
+	require.NoError(t, restored.Apply(callParticipantLeftTimelineEvent("left", "a", "u", "call", 7), 7))
+	room, total = restored.admissionSnapshot("a")
+	require.Equal(t, 1, total)
+	require.Nil(t, room.Participants)
+	require.Equal(t, "call", room.Call.CallID)
 }
