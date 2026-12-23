@@ -132,6 +132,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             'guides/integrations/chatto-api',
+            'guides/integrations/web-app',
             'guides/integrations/bot-accounts',
             'guides/integrations/realtime-protocol',
             'guides/integrations/mcp',

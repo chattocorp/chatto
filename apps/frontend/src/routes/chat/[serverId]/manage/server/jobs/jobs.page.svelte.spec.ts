@@ -167,7 +167,7 @@ describe('job queue list', () => {
       job('failed', { status: JobStatus.QUEUED, retry: JobRetryAvailability.NOT_FAILED })
     );
     const screen = render(JobsPage);
-    const retries = screen.getByRole('button', { name: 'Try Again' });
+    const retries = screen.getByRole('button', { name: 'Try again' });
     await expect.element(retries.nth(0)).toBeEnabled();
     await expect.element(retries.nth(1)).toBeDisabled();
     await retries.nth(0).click();

@@ -58,13 +58,13 @@
       options={[
         {
           value: 'open',
-          label: 'Open Registration',
+          label: 'Open registration',
           description:
             'Anyone can create an account using the signup methods configured on this server.'
         },
         {
           value: 'invite_only',
-          label: 'Invite Code Required',
+          label: 'Invite code required',
           description:
             'New accounts need a single-use invitation code. Existing users can still sign in.'
         }

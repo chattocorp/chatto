@@ -74,15 +74,15 @@ test('first-run lookup remembers sources and modal lookup opens sign-in', async 
 test('a server-hosted frontend retains its origin and local sign-in entry', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByLabel('Username or Email')).toBeVisible();
-  await page.getByRole('link', { name: 'Add Server', exact: true }).click();
+  await expect(page.getByLabel('Username or email')).toBeVisible();
+  await page.getByRole('link', { name: 'Add server', exact: true }).click();
   await expect(page).toHaveURL(/\/chat\/servers$/);
   await expect(page.getByTestId('server-directory-grid')).toBeVisible();
   const saved = page.getByTestId('saved-server-entry');
   await expect(saved).toHaveCount(1);
   await saved.getByRole('link', { name: 'Open', exact: true }).click();
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.getByLabel('Username or Email')).toBeVisible();
+  await expect(page.getByLabel('Username or email')).toBeVisible();
 });
 
 test('a static frontend starts at the directory without registering its host', async ({ page }) => {

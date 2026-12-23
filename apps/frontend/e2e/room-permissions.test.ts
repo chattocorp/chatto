@@ -1088,7 +1088,7 @@ test.describe('Permission-only Resolution', () => {
 
       await page.goto(routes.room(roomId));
       await expect(page.getByText('You do not have permission to join this room.')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Return to Server' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Return to server' })).toBeVisible();
       await expect(page.locator('dialog[open]')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Join room' })).toHaveCount(0);
       await expect(page.getByTestId('room-join-preview')).toHaveCount(0);

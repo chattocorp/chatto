@@ -142,7 +142,7 @@
         >
           {#snippet header()}
             <th class="table-header-cell">{m('admin.common.user')}</th>
-            <th class="table-header-cell">{m('admin.users.login')}</th>
+            <th class="table-header-cell">{m('common.username')}</th>
             <th class="table-header-cell">{m('admin.users.email')}</th>
             <th class="table-header-cell">{m('admin.common.joined')}</th>
             <th class="table-header-cell">{m('admin.common.roles')}</th>

@@ -1133,7 +1133,7 @@ test.describe('Room Layout', () => {
       await withServerUser(browser!, serverURL, async ({ page: page2 }) => {
         // Navigate to Rooms directly — User B should be denied.
         await page2.goto(routes.serverAdminRooms);
-        await expect(page2.getByText('Access Denied', { exact: true })).toBeVisible();
+        await expect(page2.getByText('Access denied', { exact: true })).toBeVisible();
 
         // User B shouldn't see the Rooms nav item (requires room.manage)
         const serverAdminPage2 = new ServerAdminPage(page2);

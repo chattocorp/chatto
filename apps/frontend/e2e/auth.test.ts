@@ -158,7 +158,7 @@ test.describe('Authentication', () => {
 
     // Should redirect to the login page
     await page.waitForURL('/login');
-    await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   });
 
   test('authenticated users are redirected away from /login', async ({ page }) => {
@@ -167,7 +167,7 @@ test.describe('Authentication', () => {
     await page.goto('/login');
 
     await page.waitForURL((url) => url.pathname.startsWith('/chat'));
-    await expect(page.getByRole('heading', { name: 'Sign In' })).not.toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).not.toBeVisible();
   });
 
   test('same-origin cookie session works when the stored bearer token is absent', async ({
@@ -206,12 +206,12 @@ test.describe('Authentication', () => {
 
     await page.reload();
     await page.waitForURL((url) => url.pathname.startsWith('/chat'));
-    await expect(page.getByRole('heading', { name: 'Sign In' })).not.toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).not.toBeVisible();
     await authPage.expectLoggedIn();
 
     await authPage.logoutViaUI();
     await page.waitForURL(routes.login);
-    await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   });
 
   test('authenticated users are redirected away from /register', async ({ page }) => {
@@ -220,7 +220,7 @@ test.describe('Authentication', () => {
     await page.goto('/register');
 
     await page.waitForURL((url) => url.pathname.startsWith('/chat'));
-    await expect(page.getByRole('heading', { name: 'Create Account' })).not.toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Create account' })).not.toBeVisible();
   });
 
   test('authenticated OAuth login redirects continue to backend target', async ({ page }) => {

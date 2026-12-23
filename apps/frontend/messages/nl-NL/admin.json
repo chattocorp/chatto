@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Gebruikers laden...",
-      "login": "Inloggen",
       "display_name": "Weergavenaam",
       "email": "E-mail",
       "id": "Identiteitskaart"

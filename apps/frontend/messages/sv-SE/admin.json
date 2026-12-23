@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Laddar användare...",
-      "login": "Logga in",
       "display_name": "Visningsnamn",
       "email": "E-post",
       "id": "ID"

@@ -99,7 +99,10 @@ handling because its dismissal contract varies between tooltips and menus.
   }
 
   function applyPosition(popover = node) {
-    if (!popover) return;
+    if (!popover || (!anchor && !position)) return;
+    // The space to the right of `left` limits the automatic width. Measure from
+    // the viewport edge, so the size does not depend on the previous position.
+    popover.style.left = '0px';
     // Placement uses layout size, independent of the surface's entrance scale.
     const height = popover.offsetHeight;
     const width = popover.offsetWidth;

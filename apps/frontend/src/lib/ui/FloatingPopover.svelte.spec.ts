@@ -47,3 +47,45 @@ it('keeps the full menu inside the viewport while its entrance is scaled', async
     window.innerHeight - 8
   );
 });
+
+const longText = 'A long explanation that wraps onto several lines. '.repeat(6);
+
+it('uses its full width near the inline end of the viewport, also after its content grows', async () => {
+  const { container } = render(FloatingPopover, {
+    props: {
+      anchor: { left: window.innerWidth - 60, top: 40, bottom: 72 },
+      class: 'menu max-w-xs',
+      children: testSnippet('<div data-content>Short</div>')
+    }
+  });
+  await tick();
+  const popover = container.querySelector<HTMLElement>('[popover]')!;
+  const lefts: string[] = [];
+  const recorder = new MutationObserver(() => lefts.push(popover.style.left));
+  recorder.observe(popover, { attributeFilter: ['style'] });
+
+  container.querySelector('[data-content]')!.textContent = longText;
+  for (let frame = 0; frame < 6; frame += 1) await new Promise(requestAnimationFrame);
+  recorder.disconnect();
+
+  expect(popover.offsetWidth).toBe(320);
+  expect(popover.style.left).toBe(`${window.innerWidth - 8 - 320}px`);
+  // The first resize moves the popover. It must not creep there in small steps.
+  expect(new Set(lefts).size).toBe(1);
+});
+
+it('keeps a stable position when its content is wider than the viewport', async () => {
+  const { container } = render(FloatingPopover, {
+    position: { x: 0, y: 0 },
+    class: 'menu',
+    children: testSnippet(`<div>${longText}</div>`)
+  });
+  await tick();
+  const popover = container.querySelector<HTMLElement>('[popover]')!;
+  const lefts = new Set<string>();
+  for (let frame = 0; frame < 6; frame += 1) {
+    await new Promise(requestAnimationFrame);
+    lefts.add(popover.style.left);
+  }
+  expect([...lefts]).toEqual(['8px']);
+});

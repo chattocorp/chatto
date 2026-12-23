@@ -159,7 +159,7 @@ test.describe('jump to message', () => {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
 
-    // The "Jump to Present" button should appear
+    // The "Jump to present" button should appear
     await expect(page.getByTestId('jump-to-present')).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
@@ -214,7 +214,7 @@ test.describe('jump to message', () => {
       )
       .toBeLessThan(10);
 
-    // The "Jump to Present" button should disappear
+    // The "Jump to present" button should disappear
     await expect(page.getByTestId('jump-to-present')).not.toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
@@ -335,7 +335,7 @@ test.describe('jump to message', () => {
       timeout: TIMEOUTS.UI_STANDARD
     });
 
-    // "Jump to Present" should be gone
+    // "Jump to present" should be gone
     await expect(page.getByTestId('jump-to-present')).not.toBeVisible();
 
     // Return to the seeded room.
@@ -346,7 +346,7 @@ test.describe('jump to message', () => {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
 
-    // "Jump to Present" should still not be visible
+    // "Jump to present" should still not be visible
     await expect(page.getByTestId('jump-to-present')).not.toBeVisible();
   });
 

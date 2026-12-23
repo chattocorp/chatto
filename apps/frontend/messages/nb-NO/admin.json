@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Laster brukere...",
-      "login": "Logg på",
       "display_name": "Visningsnavn",
       "email": "E-post",
       "id": "ID"

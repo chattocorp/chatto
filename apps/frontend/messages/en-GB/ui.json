@@ -18,10 +18,10 @@
       "sidebar_reauth": "{server} needs sign-in"
     },
     "access_denied": {
-      "title": "Access Denied",
+      "title": "Access denied",
       "message": "You do not have permission to access this page.",
-      "back": "Return to Chat",
-      "back_to_server": "Return to Server"
+      "back": "Return to chat",
+      "back_to_server": "Return to server"
     },
     "dialog": {
       "submit_loading": "{label}..."
@@ -50,7 +50,7 @@
       "actions": "Pane actions"
     },
     "sidebar_nav": {
-      "back_to_chat": "Back to Chat"
+      "back_to_chat": "Back to chat"
     },
     "resize_handle": {
       "resize": "Resize",

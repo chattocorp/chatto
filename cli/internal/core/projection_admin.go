@@ -662,19 +662,20 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 	for login, userID := range p.loginIndex {
 		loginBytes += int64(len(login) + len(userID))
 	}
-	emailBytes := int64(len(p.emailIndex)) * projectionMapEntryOverhead
-	for hash, userID := range p.emailIndex {
-		emailBytes += int64(len(hash) + len(userID))
+	emailBytes := p.emailClaims.EstimatedBytes()
+	for claim := range p.emailClaims.All() {
+		emailBytes += int64(len(claim.digest) + len(claim.userID))
 	}
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
-	bytes += loginBytes + emailBytes + seenBytes
+	// Bot ownership uses the ID strings already counted in the profiles.
+	bytes += loginBytes + emailBytes + seenBytes + p.botOwners.EstimatedBytes()
 	return users, bytes, []ProjectionAdminMetric{
 		{Name: "users", Value: users, Bytes: 0},
 		{Name: "deleted_users", Value: deleted, Bytes: 0},
 		{Name: "verified_emails", Value: verifiedEmails, Bytes: 0},
 		{Name: "login_index", Value: int64(len(p.loginIndex)), Bytes: loginBytes},
-		{Name: "email_index", Value: int64(len(p.emailIndex)), Bytes: emailBytes},
+		{Name: "email_index", Value: int64(p.emailClaims.Len()), Bytes: emailBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}

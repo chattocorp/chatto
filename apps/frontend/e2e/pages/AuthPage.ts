@@ -43,12 +43,12 @@ export class AuthPage {
 
   /** Confirm Password input on registration complete page */
   get completeConfirmPasswordInput(): Locator {
-    return this.page.getByLabel('Confirm Password');
+    return this.page.getByLabel('Confirm password');
   }
 
   /** Create Account button on registration complete page */
   get createAccountButton(): Locator {
-    return this.page.getByRole('button', { name: 'Create Account' });
+    return this.page.getByRole('button', { name: 'Create account' });
   }
 
   /** First verification-code input on the registration page */
@@ -63,26 +63,26 @@ export class AuthPage {
 
   /** Complete Registration heading */
   get completeRegistrationHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Complete Registration' });
+    return this.page.getByRole('heading', { name: 'Complete registration' });
   }
 
   // --- Locators: Login Form ---
 
   /** Username or Email input on login page */
   get identifierInput(): Locator {
-    return this.page.getByLabel('Username or Email');
+    return this.page.getByLabel('Username or email');
   }
 
   /** Sign In button on login page */
   get signInButton(): Locator {
-    return this.page.getByRole('button', { name: 'Sign In' });
+    return this.page.getByRole('button', { name: 'Sign in' });
   }
 
   // --- Locators: Navigation Links ---
 
   /** Link to sign in from password recovery */
   get signInLink(): Locator {
-    return this.page.getByRole('link', { name: 'Sign In', exact: true });
+    return this.page.getByRole('link', { name: 'Sign in', exact: true });
   }
 
   /** Link to registration page from login */
@@ -104,34 +104,34 @@ export class AuthPage {
 
   /** Send Reset Link button on forgot password page */
   get sendResetLinkButton(): Locator {
-    return this.page.getByRole('button', { name: 'Send Reset Link' });
+    return this.page.getByRole('button', { name: 'Send reset link' });
   }
 
   /** Forgot password page heading */
   get forgotPasswordHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Forgot Password' });
+    return this.page.getByRole('heading', { name: 'Forgot password' });
   }
 
   // --- Locators: Reset Password Form ---
 
   /** New password input on reset password page */
   get newPasswordInput(): Locator {
-    return this.page.getByLabel('New Password');
+    return this.page.getByLabel('New password');
   }
 
   /** Confirm password input on reset password page */
   get confirmPasswordInput(): Locator {
-    return this.page.getByLabel('Confirm Password');
+    return this.page.getByLabel('Confirm password');
   }
 
   /** Reset Password button on reset password page */
   get resetPasswordButton(): Locator {
-    return this.page.getByRole('button', { name: 'Reset Password' });
+    return this.page.getByRole('button', { name: 'Reset password' });
   }
 
   /** Reset password page heading */
   get resetPasswordHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Set New Password' });
+    return this.page.getByRole('heading', { name: 'Set new password' });
   }
 
   /** Password reset success banner on login page */

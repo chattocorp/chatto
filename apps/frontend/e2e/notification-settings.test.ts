@@ -18,7 +18,7 @@ test.describe('Notification Settings', () => {
 
     await page.waitForURL(routes.settingsNotifications);
     await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
-    await expect(page.getByText('Notification Sound')).toBeVisible();
+    await expect(page.getByText('Notification sound')).toBeVisible();
 
     const pushSettings = page.getByTestId('push-notification-settings');
     await expect(

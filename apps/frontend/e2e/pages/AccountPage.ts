@@ -20,7 +20,7 @@ export class AccountPage {
 
   // --- Locators: Account Info ---
 
-  /** The Account header (h1, exact match to avoid "Account Information") */
+  /** The Account header (h1, exact match to avoid "Account information") */
   get accountHeader(): Locator {
     return this.page.getByRole('heading', { name: 'Account', exact: true }).first();
   }

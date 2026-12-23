@@ -454,7 +454,7 @@
     >
       {#snippet header()}
         <th class="table-header-cell">{m('admin.common.user')}</th>
-        <th class="table-header-cell">{m('admin.users.login')}</th>
+        <th class="table-header-cell">{m('common.username')}</th>
         {#if canEditMembership}
           <th class="table-header-cell text-end">
             <span class="sr-only">{m('admin.rooms_admin.remove_member')}</span>

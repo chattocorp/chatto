@@ -47,7 +47,7 @@
   <div class="max-w-md">
     <Combobox
       id="timezone"
-      label="Timezone"
+      label="Time zone"
       description="Used for message timestamps and scheduled notifications."
       bind:value
       bind:text

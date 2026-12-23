@@ -821,12 +821,12 @@ describe('RoomList', () => {
     )!;
     room.lastMessageAt = new Date(Date.now() - 8 * 86400000).toISOString();
     const { container } = render(RoomList);
-    await browserPage.getByRole('button', { name: 'Direct Messages', exact: true }).click();
+    await browserPage.getByRole('button', { name: 'Direct messages', exact: true }).click();
     await vi.waitFor(() =>
       expect(container.querySelector('[data-testid="older-conversations"]')).toBeNull()
     );
     // Restore the reactive persisted preference as well as browser storage.
-    await browserPage.getByRole('button', { name: 'Direct Messages', exact: true }).click();
+    await browserPage.getByRole('button', { name: 'Direct messages', exact: true }).click();
   });
 
   it('ages DMs while mounted and clears its interval when removed', async () => {
@@ -945,7 +945,7 @@ describe('RoomList', () => {
 
     const section = await vi.waitFor(() => {
       const found = [...container.querySelectorAll('[data-testid="pane-section"]')].find((item) =>
-        item.textContent?.includes('Direct Messages')
+        item.textContent?.includes('Direct messages')
       );
       expect(found).toBeDefined();
       return found!;
@@ -1009,7 +1009,7 @@ describe('RoomList', () => {
     const groupHeader = groupHeaders[0];
 
     expect(groupHeaders).toHaveLength(1);
-    await expect.element(groupHeader).toHaveTextContent('Direct Messages');
+    await expect.element(groupHeader).toHaveTextContent('Direct messages');
     await expect.element(groupHeader).toHaveAttribute('aria-expanded', 'true');
     expect(groupHeader?.parentElement?.parentElement?.classList.contains('mt-4')).toBe(false);
 

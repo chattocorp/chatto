@@ -533,7 +533,6 @@
     },
     "users": {
       "loading": "Notiek lietotāju ielāde...",
-      "login": "Pieteikties",
       "display_name": "Parādāmais nosaukums",
       "email": "E-pasts",
       "id": "ID"

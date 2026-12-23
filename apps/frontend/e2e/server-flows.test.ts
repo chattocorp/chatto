@@ -234,7 +234,7 @@ test.describe('Server Directory', () => {
   test('shows URL input for connecting to remote servers', async ({ page, chatPage }) => {
     await createAndLoginTestUser(page);
     await chatPage.goto();
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
 
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     // The address form lives in the lookup modal.
@@ -245,7 +245,7 @@ test.describe('Server Directory', () => {
   test('shows error for invalid server URL', async ({ page, chatPage }) => {
     await createAndLoginTestUser(page);
     await chatPage.goto();
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
 
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     // Enter an unreachable URL
@@ -282,7 +282,7 @@ test.describe('Add Server - Remote Auth Flow', () => {
    * from its sign-in view.
    */
   async function driveAddServerToOAuth(page: Page, hostname: string): Promise<Page> {
-    await page.getByRole('link', { name: 'Add Server', exact: true }).click();
+    await page.getByRole('link', { name: 'Add server', exact: true }).click();
     await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
     await page.getByLabel('Server URL').fill(hostname);
     await page.getByRole('button', { name: 'Find server' }).click();
@@ -328,12 +328,12 @@ test.describe('Add Server - Remote Auth Flow', () => {
     // Fill in credentials on the remote's login page
     await remoteLoginPage.locator('input[autocomplete="username"]').fill('remoteuser');
     await remoteLoginPage.locator('input[autocomplete="current-password"]').fill('password123');
-    await remoteLoginPage.getByRole('button', { name: 'Sign In' }).click();
+    await remoteLoginPage.getByRole('button', { name: 'Sign in' }).click();
     await expect(remoteLoginPage).toHaveURL(/\/oauth\/consent/, {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
     const popupClosed = remoteLoginPage.waitForEvent('close');
-    await remoteLoginPage.getByRole('button', { name: 'Allow Access' }).click();
+    await remoteLoginPage.getByRole('button', { name: 'Allow access' }).click();
     await popupClosed;
     await expectSignedOutViewGone(page);
 
@@ -371,12 +371,12 @@ test.describe('Add Server - Remote Auth Flow', () => {
 
     await remoteLoginPage.locator('input[autocomplete="username"]').fill('remoteonlyuser');
     await remoteLoginPage.locator('input[autocomplete="current-password"]').fill('password123');
-    await remoteLoginPage.getByRole('button', { name: 'Sign In' }).click();
+    await remoteLoginPage.getByRole('button', { name: 'Sign in' }).click();
     await expect(remoteLoginPage).toHaveURL(/\/oauth\/consent/, {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
     const popupClosed = remoteLoginPage.waitForEvent('close');
-    await remoteLoginPage.getByRole('button', { name: 'Allow Access' }).click();
+    await remoteLoginPage.getByRole('button', { name: 'Allow access' }).click();
     await popupClosed;
     await expectSignedOutViewGone(page);
 
@@ -423,7 +423,7 @@ test.describe('Add Server - Remote Auth Flow', () => {
 
     await remoteLoginPage.locator('input[autocomplete="username"]').fill('wronguser');
     await remoteLoginPage.locator('input[autocomplete="current-password"]').fill('wrongpassword');
-    await remoteLoginPage.getByRole('button', { name: 'Sign In' }).click();
+    await remoteLoginPage.getByRole('button', { name: 'Sign in' }).click();
 
     // Should show an auth error on the remote's login page
     await expect(remoteLoginPage.getByText(/failed|invalid|not found/i)).toBeVisible({

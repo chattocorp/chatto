@@ -68,6 +68,8 @@
   play={async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: general.label });
     await expect(link).toHaveAttribute('href', general.href);
-    await expect(link).toHaveAccessibleDescription('Shield Mode active Manage server settings.');
+    await expect(link).toHaveAccessibleDescription(
+      'Privileged mode active Manage server settings.'
+    );
   }}
 />

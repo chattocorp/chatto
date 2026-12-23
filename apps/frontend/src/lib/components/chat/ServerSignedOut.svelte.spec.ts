@@ -68,7 +68,7 @@ describe('ServerSignedOut', () => {
         store: { realtimeSync: { hasDisplayableView: false } }
       });
       render(ServerSignedOut, { props: { registration } });
-      const signup = page.getByRole('button', { name: 'Create Account', exact: true });
+      const signup = page.getByRole('button', { name: 'Create account', exact: true });
       if (!desktop || !enabled) {
         await expect.element(signup).not.toBeInTheDocument();
         return;
@@ -147,9 +147,9 @@ describe('ServerSignedOut', () => {
       store: { realtimeSync: { hasDisplayableView: false } }
     });
     render(ServerSignedOut, { props: { registration } });
-    await page.getByLabelText('Username or Email').fill('alice');
+    await page.getByLabelText('Username or email').fill('alice');
     await page.getByLabelText('Password', { exact: true }).fill('example-password');
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     expect(mocks.passwordLogin).toHaveBeenCalledWith(
       registration,
       'alice',

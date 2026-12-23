@@ -84,11 +84,21 @@ describe('ZoomableImage', () => {
     const increase = view.query.getByRole('button', { name: 'Zoom in' });
     const decrease = view.query.getByRole('button', { name: 'Zoom out' });
     await expect.element(decrease).toBeEnabled();
-    for (let step = 0; step < 12; step += 1) await increase.click();
+    // A real click takes a round trip to Playwright. Sixty of them can use up the
+    // test timeout under load, so the steps between the checks use DOM clicks.
+    const stepIn = (steps: number) => {
+      const button = increase.element() as HTMLButtonElement;
+      for (let step = 0; step < steps; step += 1) button.click();
+    };
+    await increase.click();
+    await expect.element(view.query.getByText('125%')).toBeVisible();
+    stepIn(11);
     await expect.element(view.query.getByText('400%')).toBeVisible();
     expect(fades.every((fade) => !fade.classList.contains('opacity-0'))).toBe(true);
     await expect.element(increase).toBeEnabled();
-    for (let step = 0; step < 48; step += 1) await increase.click();
+    stepIn(47);
+    await expect.element(view.query.getByText('1575%')).toBeVisible();
+    await increase.click();
     await expect.element(view.query.getByText('1600%')).toBeVisible();
     await expect.element(increase).toBeDisabled();
     await decrease.click();

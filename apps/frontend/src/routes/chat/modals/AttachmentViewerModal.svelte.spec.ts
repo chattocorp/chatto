@@ -320,7 +320,7 @@ describe('Native PDF previews', () => {
     const view = mount(pdfModal(true));
     await expect.element(view.getByRole('alert')).toHaveTextContent('Could not load preview');
     expect(view.container.querySelector('iframe')).toBeNull();
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.element(view.getByTitle('Preview of report.pdf')).toBeVisible();
   });
 
@@ -565,7 +565,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
     expect(fetchDocument).toHaveBeenCalledTimes(2);
     expect(mocks.refreshUrls).toHaveBeenCalledTimes(1);
     fetchDocument.mockResolvedValue(new Response('# Recovered'));
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect
       .element(
         format === 'Markdown'
@@ -723,7 +723,7 @@ describe('shared attachment previews', () => {
     await expect.element(view.getByRole('alert')).toBeVisible();
     expect(increase.element()).toBe(button);
     await expect.element(increase).toBeDisabled();
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.element(view.getByAltText('second.gif')).toBeVisible();
     expect(increase.element()).toBe(button);
     await increase.click();
@@ -822,9 +822,9 @@ describe('shared attachment previews', () => {
     await expect.element(view.getByRole('alert')).toBeVisible();
     expect(mocks.refreshUrls).toHaveBeenCalledTimes(2);
     await expect
-      .element(view.getByRole('button', { name: 'Try Again', exact: true }))
+      .element(view.getByRole('button', { name: 'Try again', exact: true }))
       .toBeVisible();
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.poll(() => mocks.refreshUrls.mock.calls.length).toBe(3);
   });
 

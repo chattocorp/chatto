@@ -77,7 +77,7 @@ describe('App Preferences appearance page', () => {
     expect(container.textContent).toContain(
       'Choices for this app that apply across all your registered servers'
     );
-    expect(container.textContent).not.toContain('Timezone');
+    expect(container.textContent).not.toContain('Time zone');
     expect(container.textContent).toContain('Thread pane');
   });
 
@@ -172,7 +172,9 @@ describe('App Preferences appearance page', () => {
     await settle();
     const tones = screen.getByRole('group', { name: 'Background colour' });
     expect(screen.container.querySelectorAll('[data-tone-theme]')).toHaveLength(1);
-    expect(tones.element().getAttribute('data-tone-theme')).toBe('light');
+    expect(tones.element().closest('[data-tone-theme]')?.getAttribute('data-tone-theme')).toBe(
+      'light'
+    );
     await expect.element(tones.getByRole('radio', { name: 'Grey', exact: true })).toBeChecked();
     await userEvent.click(
       tones.getByRole('radio', { name: 'Forest', exact: true }).element().nextElementSibling!
@@ -182,7 +184,9 @@ describe('App Preferences appearance page', () => {
     userPreferences.displayTheme = 'dark';
     await settle();
     const darkTones = screen.getByRole('group', { name: 'Background colour' });
-    expect(darkTones.element().getAttribute('data-tone-theme')).toBe('dark');
+    expect(darkTones.element().closest('[data-tone-theme]')?.getAttribute('data-tone-theme')).toBe(
+      'dark'
+    );
     await expect
       .element(darkTones.getByRole('radio', { name: 'Neutral', exact: true }))
       .toBeChecked();

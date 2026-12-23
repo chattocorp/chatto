@@ -243,8 +243,8 @@ describe('server member detail queries', () => {
     expect(rendered.container.textContent).toContain('bot');
     expect(rendered.container.textContent).not.toContain('Email not verified');
     expect(rendered.container.textContent).not.toContain('Deletion allowed');
-    expect(rendered.container.textContent).not.toContain('Set Password');
-    expect(rendered.container.textContent).not.toContain('Role Assignments');
+    expect(rendered.container.textContent).not.toContain('Set password');
+    expect(rendered.container.textContent).not.toContain('Role assignments');
   });
 
   it('reuses cached member details when revisiting a user in the same session', async () => {
@@ -301,7 +301,7 @@ describe('server member detail queries', () => {
     server.permissions.canAdminManageAccounts = false;
     const rendered = renderSection('account');
     await settle();
-    expect(rendered.container.textContent).toContain('Danger Zone');
+    expect(rendered.container.textContent).toContain('Danger zone');
     expect(rendered.container.textContent).toContain('Delete account');
     expect(rendered.container.textContent).not.toContain('Identity Settings');
 
@@ -309,7 +309,7 @@ describe('server member detail queries', () => {
     routeUserId = 'helper_bot';
     flushSync();
     await settle();
-    expect(rendered.container.textContent).not.toContain('Danger Zone');
+    expect(rendered.container.textContent).not.toContain('Danger zone');
   });
 
   it('updates identity and related cached member details', async () => {
@@ -430,7 +430,7 @@ describe('server member detail queries', () => {
       rendered.container.querySelector('#admin-member-password-confirm') as HTMLInputElement,
       'new-password'
     );
-    buttonByText(rendered.container, 'Set Password').click();
+    buttonByText(rendered.container, 'Set password').click();
     await settle();
 
     expect(api.changeUserPassword).toHaveBeenCalledWith('alice', 'new-password');
@@ -534,22 +534,22 @@ describe('server member detail queries', () => {
     );
     const rendered = renderSection('account');
     await settle();
-    await rendered.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await rendered.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     expect(api.setUserDeactivated).not.toHaveBeenCalled();
     const dialog = rendered.getByRole('dialog');
     await expect.element(dialog).toHaveTextContent('Their data will remain intact.');
-    await dialog.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     await settle();
     expect(api.setUserDeactivated).toHaveBeenCalledWith('alice', true);
     await expect
-      .element(rendered.getByRole('button', { name: 'Reactivate Account', exact: true }))
+      .element(rendered.getByRole('button', { name: 'Reactivate account', exact: true }))
       .toBeVisible();
   });
 
   it('hides deactivation when the server does not authorize it', async () => {
     const rendered = renderSection('account');
     await settle();
-    expect(rendered.container.textContent).not.toContain('Deactivate Account');
+    expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('offers every section to an account manager and marks the current one', async () => {
@@ -604,6 +604,6 @@ describe('server member detail queries', () => {
     expect(rendered.container.textContent).toContain(
       'You do not have permission to access this page.'
     );
-    expect(rendered.container.textContent).not.toContain('Role Assignments');
+    expect(rendered.container.textContent).not.toContain('Role assignments');
   });
 });

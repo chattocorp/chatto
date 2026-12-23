@@ -347,6 +347,8 @@ the loopback listener, cancellation, consent UI, and client metadata document.
 
 ### Sign in from a web app
 
+Follow the [web app quickstart](https://dev-docs.chatto.run/guides/integrations/web-app/) or see [Room Finder](https://github.com/chattocorp/chatto/blob/main/examples/web-app/README.md) for a complete TypeScript app with a live room directory.
+
 Use `createBrowserAuth` for a **remote** Chatto server. Serve an OAuth client
 metadata document at the HTTPS `clientId` URL. List the exact callback URL in
 `redirect_uris`. Chatto fetches the metadata from your host. The user's browser
@@ -394,14 +396,25 @@ async function enter(signup: boolean) {
     const server = await (signup ? auth.signUp() : auth.signIn());
     await server.ready();
   } catch (error) {
-    if (error instanceof OAuthPopupError && error.reason === 'cancelled') return;
-    document.querySelector('#status')!.textContent = 'Could not sign in.';
+    let message = 'Could not sign in.';
+    if (error instanceof OAuthPopupError) {
+      if (error.reason === 'cancelled') return;
+      if (error.reason === 'blocked') message = 'Allow popups and try again.';
+      if (error.code === 'access-denied') message = 'Access was denied.';
+    }
+    document.querySelector('#status')!.textContent = message;
   }
 }
 
 document.querySelector('#login')!.addEventListener('click', () => void enter(false));
 document.querySelector('#signup')!.addEventListener('click', () => void enter(true));
 ```
+
+For `reason === 'failed'`, use the optional `OAuthPopupError.code` to choose
+a message. Keep a fallback for new or absent codes. Callback error text is
+untrusted and omitted from the exception. If Chatto cannot verify your
+metadata or callback URL, it can only show the error in the popup. The
+opener may report a timeout or cancellation.
 
 - Creation starts discovery and restores only this registration. A saved session
   needs the same server origin and client ID. With an explicit `serverId`,

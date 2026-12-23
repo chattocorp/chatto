@@ -80,7 +80,7 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
 - Calls use the system output when the browser cannot select a media-element
   output device. If the browser blocks playback, **Enable call audio** resumes it.
 
-- **Voice Boosting** is off by default. It enables microphone enhancement
+- **Voice boosting** is off by default. It enables microphone enhancement
   independently of the noise gate. Both choices are saved per browser and server.
   Previous default-on Boost values do not enable the explicit opt-in. Device,
   volume, gate, and join-muted choices are retained. A saved gate threshold
@@ -113,7 +113,7 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   background. Call cues use local audio files, without a separate AudioContext.
   iOS background behavior still needs tests on physical devices.
 
-- **App Preferences → Voice & video** stores microphone, speaker, camera, and
+- **App preferences → Voice & video** stores microphone, speaker, camera, and
   join-muted choices in this browser for the selected server. Successful device
   changes during a call update those choices. Missing devices use a system
   default without erasing the saved choice. The next call can use a device

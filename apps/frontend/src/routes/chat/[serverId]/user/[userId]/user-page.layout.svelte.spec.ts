@@ -69,7 +69,7 @@ describe('user page', () => {
       })
     );
     const view = render(Destination, { data: data(null) });
-    const retry = view.getByRole('button', { name: 'Try Again' });
+    const retry = view.getByRole('button', { name: 'Try again' });
     await retry.click();
     expect(mocks.invalidate).toHaveBeenCalledExactlyOnceWith('chatto:conversation');
     await view.rerender({ data: data('dm-room') });
