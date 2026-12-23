@@ -54,7 +54,7 @@
       return;
     }
     if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
-      error = m('server_settings.invalid_image');
+      error = m('ui.image_upload.invalid_type');
       return;
     }
     const current = generation;
@@ -78,7 +78,7 @@
         name = suggested;
       }
     } catch {
-      if (generation === current) error = m('server_settings.invalid_image');
+      if (generation === current) error = m('ui.image_upload.invalid_type');
     } finally {
       if (photo?.url !== url) URL.revokeObjectURL(url);
     }

@@ -30,6 +30,16 @@ function image() {
   );
   return new File([bytes], 'Heart.gif', { type: 'image/gif' });
 }
+
+it('shows the shared image error when a selected PNG cannot be decoded', async () => {
+  createTestServerScope({});
+  render(EmojiUploadDialog, { onclose: vi.fn() });
+  const file = new File(['invalid'], 'broken.png', { type: 'image/png' });
+  await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, file);
+  await expect.element(page.getByText('Please select an image file')).toBeVisible();
+  await expect.element(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+});
+
 it('keeps the original GIF through name corrections, cropping and a rate limit', async () => {
   const create = vi
     .fn()
