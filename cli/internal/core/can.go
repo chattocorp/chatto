@@ -429,6 +429,9 @@ func (a *AuthorizationModel) roomMessageReadAccess(ctx context.Context, userID s
 
 // requireRoomHistorySharing lets a member share only history they can read in full.
 func (a *AuthorizationModel) requireRoomHistorySharing(ctx context.Context, userID, roomID string) error {
+	if systemAuthority(ctx, userID) {
+		return nil
+	}
 	if !a.rooms.hasExplicitRoomMembership(roomID, userID) || a.rooms.roomHistoryCutoff(roomID, userID) != 0 {
 		return ErrPermissionDenied
 	}

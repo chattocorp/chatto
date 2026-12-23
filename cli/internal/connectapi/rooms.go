@@ -25,7 +25,7 @@ const (
 )
 
 func (s *roomService) CreateRoom(ctx context.Context, req *connect.Request[apiv1.CreateRoomRequest]) (*connect.Response[apiv1.CreateRoomResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +35,7 @@ func (s *roomService) CreateRoom(ctx context.Context, req *connect.Request[apiv1
 		return nil, err
 	}
 	room, err := s.api.core.RoomCommands().CreateRoom(ctx, core.RoomCreateInput{
-		ActorID:       caller.UserID,
+		ActorID:       targetActorID(caller),
 		GroupID:       req.Msg.GroupId,
 		Name:          req.Msg.Name,
 		Description:   req.Msg.Description,
@@ -183,12 +183,12 @@ func (s *roomService) LeaveRoom(ctx context.Context, req *connect.Request[apiv1.
 }
 
 func (s *roomService) AddMember(ctx context.Context, req *connect.Request[apiv1.AddMemberRequest]) (*connect.Response[apiv1.AddMemberResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	membership, err := s.api.core.RoomCommands().AddMember(ctx, core.RoomUserInput{
-		ActorID:        caller.UserID,
+		ActorID:        targetActorID(caller),
 		RoomID:         req.Msg.RoomId,
 		UserID:         req.Msg.UserId,
 		IncludeHistory: req.Msg.GetIncludeHistory(),

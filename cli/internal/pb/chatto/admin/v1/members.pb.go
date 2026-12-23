@@ -277,6 +277,7 @@ type GetMemberRequest struct {
 	//
 	//	*GetMemberRequest_UserId
 	//	*GetMemberRequest_Login
+	//	*GetMemberRequest_VerifiedEmail
 	Target        isGetMemberRequest_Target `protobuf_oneof:"target"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -337,6 +338,15 @@ func (x *GetMemberRequest) GetLogin() string {
 	return ""
 }
 
+func (x *GetMemberRequest) GetVerifiedEmail() string {
+	if x != nil {
+		if x, ok := x.Target.(*GetMemberRequest_VerifiedEmail); ok {
+			return x.VerifiedEmail
+		}
+	}
+	return ""
+}
+
 type isGetMemberRequest_Target interface {
 	isGetMemberRequest_Target()
 }
@@ -351,9 +361,16 @@ type GetMemberRequest_Login struct {
 	Login string `protobuf:"bytes,2,opt,name=login,proto3,oneof"`
 }
 
+type GetMemberRequest_VerifiedEmail struct {
+	// Exact verified email. Only system keys may use this selector.
+	VerifiedEmail string `protobuf:"bytes,3,opt,name=verified_email,json=verifiedEmail,proto3,oneof"`
+}
+
 func (*GetMemberRequest_UserId) isGetMemberRequest_Target() {}
 
 func (*GetMemberRequest_Login) isGetMemberRequest_Target() {}
+
+func (*GetMemberRequest_VerifiedEmail) isGetMemberRequest_Target() {}
 
 // Server-admin member detail payload.
 type GetMemberResponse struct {
@@ -1317,6 +1334,318 @@ func (x *SetUserDeactivatedResponse) GetMember() *AdminMember {
 	return nil
 }
 
+// Request to create a user with a system key.
+type CreateUserRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required login for the new user. See chatto.api.v1.UpdateUserProfileRequest for the format.
+	Login string `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
+	// Optional display name. Defaults to the first 32 characters of the login.
+	DisplayName string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// Optional password. When present, it must satisfy server password policy.
+	Password *string `protobuf:"bytes,3,opt,name=password,proto3,oneof" json:"password,omitempty"`
+	// Optional email to add as already verified.
+	VerifiedEmail string `protobuf:"bytes,4,opt,name=verified_email,json=verifiedEmail,proto3" json:"verified_email,omitempty"`
+	// Optional explicit roles to assign after creation.
+	RoleNames     []string `protobuf:"bytes,5,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserRequest) Reset() {
+	*x = CreateUserRequest{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserRequest) ProtoMessage() {}
+
+func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
+func (*CreateUserRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *CreateUserRequest) GetLogin() string {
+	if x != nil {
+		return x.Login
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetPassword() string {
+	if x != nil && x.Password != nil {
+		return *x.Password
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetVerifiedEmail() string {
+	if x != nil {
+		return x.VerifiedEmail
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetRoleNames() []string {
+	if x != nil {
+		return x.RoleNames
+	}
+	return nil
+}
+
+// Result of creating a user.
+type CreateUserResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Created member row.
+	Member        *AdminMember `protobuf:"bytes,1,opt,name=member,proto3" json:"member,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserResponse) Reset() {
+	*x = CreateUserResponse{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserResponse) ProtoMessage() {}
+
+func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
+func (*CreateUserResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *CreateUserResponse) GetMember() *AdminMember {
+	if x != nil {
+		return x.Member
+	}
+	return nil
+}
+
+// Request to add a verified email address to a user.
+type AddVerifiedEmailRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target user ID.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Email address to mark as verified.
+	Email         string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddVerifiedEmailRequest) Reset() {
+	*x = AddVerifiedEmailRequest{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddVerifiedEmailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddVerifiedEmailRequest) ProtoMessage() {}
+
+func (x *AddVerifiedEmailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddVerifiedEmailRequest.ProtoReflect.Descriptor instead.
+func (*AddVerifiedEmailRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *AddVerifiedEmailRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *AddVerifiedEmailRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+// Result of adding a verified email address.
+type AddVerifiedEmailResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Updated member row.
+	Member        *AdminMember `protobuf:"bytes,1,opt,name=member,proto3" json:"member,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddVerifiedEmailResponse) Reset() {
+	*x = AddVerifiedEmailResponse{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddVerifiedEmailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddVerifiedEmailResponse) ProtoMessage() {}
+
+func (x *AddVerifiedEmailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddVerifiedEmailResponse.ProtoReflect.Descriptor instead.
+func (*AddVerifiedEmailResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *AddVerifiedEmailResponse) GetMember() *AdminMember {
+	if x != nil {
+		return x.Member
+	}
+	return nil
+}
+
+// Request the destination rules for assigning account logins.
+type GetLoginPolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLoginPolicyRequest) Reset() {
+	*x = GetLoginPolicyRequest{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLoginPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLoginPolicyRequest) ProtoMessage() {}
+
+func (x *GetLoginPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLoginPolicyRequest.ProtoReflect.Descriptor instead.
+func (*GetLoginPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{26}
+}
+
+// Current login policy for new and renamed accounts.
+type GetLoginPolicyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Maximum length in ASCII characters, including any prefix or suffix.
+	MaxLoginLength uint32 `protobuf:"varint,1,opt,name=max_login_length,json=maxLoginLength,proto3" json:"max_login_length,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetLoginPolicyResponse) Reset() {
+	*x = GetLoginPolicyResponse{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLoginPolicyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLoginPolicyResponse) ProtoMessage() {}
+
+func (x *GetLoginPolicyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLoginPolicyResponse.ProtoReflect.Descriptor instead.
+func (*GetLoginPolicyResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *GetLoginPolicyResponse) GetMaxLoginLength() uint32 {
+	if x != nil {
+		return x.MaxLoginLength
+	}
+	return 0
+}
+
 var File_chatto_admin_v1_members_proto protoreflect.FileDescriptor
 
 const file_chatto_admin_v1_members_proto_rawDesc = "" +
@@ -1343,10 +1672,12 @@ const file_chatto_admin_v1_members_proto_rawDesc = "" +
 	"\x04page\x18\x04 \x01(\v2\x1a.chatto.api.v1.PageRequestR\x04pageJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05limitR\x06offset\"\x8a\x01\n" +
 	"\x13ListMembersResponse\x12+\n" +
 	"\x04page\x18\x05 \x01(\v2\x17.chatto.api.v1.PageInfoR\x04page\x12\x19\n" +
-	"\buser_ids\x18\x06 \x03(\tR\auserIdsJ\x04\b\x01\x10\x05R\amembersR\x05rolesR\vtotal_countR\bhas_more\"a\n" +
+	"\buser_ids\x18\x06 \x03(\tR\auserIdsJ\x04\b\x01\x10\x05R\amembersR\x05rolesR\vtotal_countR\bhas_more\"\x96\x01\n" +
 	"\x10GetMemberRequest\x12\"\n" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x06userId\x12\x1f\n" +
-	"\x05login\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x05loginB\b\n" +
+	"\x05login\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x05login\x123\n" +
+	"\x0everified_email\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc0\x02H\x00R\rverifiedEmailB\b\n" +
 	"\x06target\"\x97\x04\n" +
 	"\x11GetMemberResponse\x124\n" +
 	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member\x120\n" +
@@ -1400,8 +1731,34 @@ const file_chatto_admin_v1_members_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12 \n" +
 	"\vdeactivated\x18\x02 \x01(\bR\vdeactivated\"R\n" +
 	"\x1aSetUserDeactivatedResponse\x124\n" +
-	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member2\xfc\a\n" +
-	"\x10AdminUserService\x12X\n" +
+	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member\"\xf5\x01\n" +
+	"\x11CreateUserRequest\x12 \n" +
+	"\x05login\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xfe\x01R\x05login\x12*\n" +
+	"\fdisplay_name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x18PR\vdisplayName\x12+\n" +
+	"\bpassword\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\b\x18\x80\x01H\x00R\bpassword\x88\x01\x01\x12/\n" +
+	"\x0everified_email\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xc0\x02R\rverifiedEmail\x12'\n" +
+	"\n" +
+	"role_names\x18\x05 \x03(\tB\b\xbaH\x05\x92\x01\x02\x10\x14R\troleNamesB\v\n" +
+	"\t_password\"J\n" +
+	"\x12CreateUserResponse\x124\n" +
+	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member\"]\n" +
+	"\x17AddVerifiedEmailRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12 \n" +
+	"\x05email\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc0\x02R\x05email\"P\n" +
+	"\x18AddVerifiedEmailResponse\x124\n" +
+	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member\"\x17\n" +
+	"\x15GetLoginPolicyRequest\"B\n" +
+	"\x16GetLoginPolicyResponse\x12(\n" +
+	"\x10max_login_length\x18\x01 \x01(\rR\x0emaxLoginLength2\x9f\n" +
+	"\n" +
+	"\x10AdminUserService\x12U\n" +
+	"\n" +
+	"CreateUser\x12\".chatto.admin.v1.CreateUserRequest\x1a#.chatto.admin.v1.CreateUserResponse\x12g\n" +
+	"\x10AddVerifiedEmail\x12(.chatto.admin.v1.AddVerifiedEmailRequest\x1a).chatto.admin.v1.AddVerifiedEmailResponse\x12a\n" +
+	"\x0eGetLoginPolicy\x12&.chatto.admin.v1.GetLoginPolicyRequest\x1a'.chatto.admin.v1.GetLoginPolicyResponse\x12X\n" +
 	"\vListMembers\x12#.chatto.admin.v1.ListMembersRequest\x1a$.chatto.admin.v1.ListMembersResponse\x12R\n" +
 	"\tGetMember\x12!.chatto.admin.v1.GetMemberRequest\x1a\".chatto.admin.v1.GetMemberResponse\x12d\n" +
 	"\x0fBatchGetMembers\x12'.chatto.admin.v1.BatchGetMembersRequest\x1a(.chatto.admin.v1.BatchGetMembersResponse\x12y\n" +
@@ -1429,7 +1786,7 @@ func file_chatto_admin_v1_members_proto_rawDescGZIP() []byte {
 	return file_chatto_admin_v1_members_proto_rawDescData
 }
 
-var file_chatto_admin_v1_members_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_chatto_admin_v1_members_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_chatto_admin_v1_members_proto_goTypes = []any{
 	(*AdminMember)(nil),                    // 0: chatto.admin.v1.AdminMember
 	(*ListMembersRequest)(nil),             // 1: chatto.admin.v1.ListMembersRequest
@@ -1453,53 +1810,67 @@ var file_chatto_admin_v1_members_proto_goTypes = []any{
 	(*DeleteUserResponse)(nil),             // 19: chatto.admin.v1.DeleteUserResponse
 	(*SetUserDeactivatedRequest)(nil),      // 20: chatto.admin.v1.SetUserDeactivatedRequest
 	(*SetUserDeactivatedResponse)(nil),     // 21: chatto.admin.v1.SetUserDeactivatedResponse
-	(*timestamppb.Timestamp)(nil),          // 22: google.protobuf.Timestamp
-	(*v1.User)(nil),                        // 23: chatto.api.v1.User
-	(*v1.PageRequest)(nil),                 // 24: chatto.api.v1.PageRequest
-	(*v1.PageInfo)(nil),                    // 25: chatto.api.v1.PageInfo
-	(*AdminRole)(nil),                      // 26: chatto.admin.v1.AdminRole
-	(*v1.Role)(nil),                        // 27: chatto.api.v1.Role
+	(*CreateUserRequest)(nil),              // 22: chatto.admin.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),             // 23: chatto.admin.v1.CreateUserResponse
+	(*AddVerifiedEmailRequest)(nil),        // 24: chatto.admin.v1.AddVerifiedEmailRequest
+	(*AddVerifiedEmailResponse)(nil),       // 25: chatto.admin.v1.AddVerifiedEmailResponse
+	(*GetLoginPolicyRequest)(nil),          // 26: chatto.admin.v1.GetLoginPolicyRequest
+	(*GetLoginPolicyResponse)(nil),         // 27: chatto.admin.v1.GetLoginPolicyResponse
+	(*timestamppb.Timestamp)(nil),          // 28: google.protobuf.Timestamp
+	(*v1.User)(nil),                        // 29: chatto.api.v1.User
+	(*v1.PageRequest)(nil),                 // 30: chatto.api.v1.PageRequest
+	(*v1.PageInfo)(nil),                    // 31: chatto.api.v1.PageInfo
+	(*AdminRole)(nil),                      // 32: chatto.admin.v1.AdminRole
+	(*v1.Role)(nil),                        // 33: chatto.api.v1.Role
 }
 var file_chatto_admin_v1_members_proto_depIdxs = []int32{
-	22, // 0: chatto.admin.v1.AdminMember.created_at:type_name -> google.protobuf.Timestamp
-	22, // 1: chatto.admin.v1.AdminMember.last_login_change:type_name -> google.protobuf.Timestamp
-	23, // 2: chatto.admin.v1.AdminMember.user:type_name -> chatto.api.v1.User
-	24, // 3: chatto.admin.v1.ListMembersRequest.page:type_name -> chatto.api.v1.PageRequest
-	25, // 4: chatto.admin.v1.ListMembersResponse.page:type_name -> chatto.api.v1.PageInfo
+	28, // 0: chatto.admin.v1.AdminMember.created_at:type_name -> google.protobuf.Timestamp
+	28, // 1: chatto.admin.v1.AdminMember.last_login_change:type_name -> google.protobuf.Timestamp
+	29, // 2: chatto.admin.v1.AdminMember.user:type_name -> chatto.api.v1.User
+	30, // 3: chatto.admin.v1.ListMembersRequest.page:type_name -> chatto.api.v1.PageRequest
+	31, // 4: chatto.admin.v1.ListMembersResponse.page:type_name -> chatto.api.v1.PageInfo
 	0,  // 5: chatto.admin.v1.GetMemberResponse.member:type_name -> chatto.admin.v1.AdminMember
-	26, // 6: chatto.admin.v1.GetMemberResponse.roles:type_name -> chatto.admin.v1.AdminRole
+	32, // 6: chatto.admin.v1.GetMemberResponse.roles:type_name -> chatto.admin.v1.AdminRole
 	0,  // 7: chatto.admin.v1.BatchGetMembersResponse.members:type_name -> chatto.admin.v1.AdminMember
-	27, // 8: chatto.admin.v1.BatchGetMembersResponse.roles:type_name -> chatto.api.v1.Role
+	33, // 8: chatto.admin.v1.BatchGetMembersResponse.roles:type_name -> chatto.api.v1.Role
 	7,  // 9: chatto.admin.v1.GetUserRoleAssignmentsResponse.assignments:type_name -> chatto.admin.v1.UserRoleAssignments
 	0,  // 10: chatto.admin.v1.AssignRoleResponse.member:type_name -> chatto.admin.v1.AdminMember
 	0,  // 11: chatto.admin.v1.RevokeRoleResponse.member:type_name -> chatto.admin.v1.AdminMember
 	0,  // 12: chatto.admin.v1.ChangeUserPasswordResponse.member:type_name -> chatto.admin.v1.AdminMember
 	0,  // 13: chatto.admin.v1.SetUserDeactivatedResponse.member:type_name -> chatto.admin.v1.AdminMember
-	1,  // 14: chatto.admin.v1.AdminUserService.ListMembers:input_type -> chatto.admin.v1.ListMembersRequest
-	3,  // 15: chatto.admin.v1.AdminUserService.GetMember:input_type -> chatto.admin.v1.GetMemberRequest
-	5,  // 16: chatto.admin.v1.AdminUserService.BatchGetMembers:input_type -> chatto.admin.v1.BatchGetMembersRequest
-	8,  // 17: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:input_type -> chatto.admin.v1.GetUserRoleAssignmentsRequest
-	10, // 18: chatto.admin.v1.AdminUserService.AssignRole:input_type -> chatto.admin.v1.AssignRoleRequest
-	12, // 19: chatto.admin.v1.AdminUserService.RevokeRole:input_type -> chatto.admin.v1.RevokeRoleRequest
-	14, // 20: chatto.admin.v1.AdminUserService.ChangeUserPassword:input_type -> chatto.admin.v1.ChangeUserPasswordRequest
-	16, // 21: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:input_type -> chatto.admin.v1.ClearUsernameCooldownRequest
-	18, // 22: chatto.admin.v1.AdminUserService.DeleteUser:input_type -> chatto.admin.v1.DeleteUserRequest
-	20, // 23: chatto.admin.v1.AdminUserService.SetUserDeactivated:input_type -> chatto.admin.v1.SetUserDeactivatedRequest
-	2,  // 24: chatto.admin.v1.AdminUserService.ListMembers:output_type -> chatto.admin.v1.ListMembersResponse
-	4,  // 25: chatto.admin.v1.AdminUserService.GetMember:output_type -> chatto.admin.v1.GetMemberResponse
-	6,  // 26: chatto.admin.v1.AdminUserService.BatchGetMembers:output_type -> chatto.admin.v1.BatchGetMembersResponse
-	9,  // 27: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:output_type -> chatto.admin.v1.GetUserRoleAssignmentsResponse
-	11, // 28: chatto.admin.v1.AdminUserService.AssignRole:output_type -> chatto.admin.v1.AssignRoleResponse
-	13, // 29: chatto.admin.v1.AdminUserService.RevokeRole:output_type -> chatto.admin.v1.RevokeRoleResponse
-	15, // 30: chatto.admin.v1.AdminUserService.ChangeUserPassword:output_type -> chatto.admin.v1.ChangeUserPasswordResponse
-	17, // 31: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:output_type -> chatto.admin.v1.ClearUsernameCooldownResponse
-	19, // 32: chatto.admin.v1.AdminUserService.DeleteUser:output_type -> chatto.admin.v1.DeleteUserResponse
-	21, // 33: chatto.admin.v1.AdminUserService.SetUserDeactivated:output_type -> chatto.admin.v1.SetUserDeactivatedResponse
-	24, // [24:34] is the sub-list for method output_type
-	14, // [14:24] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	0,  // 14: chatto.admin.v1.CreateUserResponse.member:type_name -> chatto.admin.v1.AdminMember
+	0,  // 15: chatto.admin.v1.AddVerifiedEmailResponse.member:type_name -> chatto.admin.v1.AdminMember
+	22, // 16: chatto.admin.v1.AdminUserService.CreateUser:input_type -> chatto.admin.v1.CreateUserRequest
+	24, // 17: chatto.admin.v1.AdminUserService.AddVerifiedEmail:input_type -> chatto.admin.v1.AddVerifiedEmailRequest
+	26, // 18: chatto.admin.v1.AdminUserService.GetLoginPolicy:input_type -> chatto.admin.v1.GetLoginPolicyRequest
+	1,  // 19: chatto.admin.v1.AdminUserService.ListMembers:input_type -> chatto.admin.v1.ListMembersRequest
+	3,  // 20: chatto.admin.v1.AdminUserService.GetMember:input_type -> chatto.admin.v1.GetMemberRequest
+	5,  // 21: chatto.admin.v1.AdminUserService.BatchGetMembers:input_type -> chatto.admin.v1.BatchGetMembersRequest
+	8,  // 22: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:input_type -> chatto.admin.v1.GetUserRoleAssignmentsRequest
+	10, // 23: chatto.admin.v1.AdminUserService.AssignRole:input_type -> chatto.admin.v1.AssignRoleRequest
+	12, // 24: chatto.admin.v1.AdminUserService.RevokeRole:input_type -> chatto.admin.v1.RevokeRoleRequest
+	14, // 25: chatto.admin.v1.AdminUserService.ChangeUserPassword:input_type -> chatto.admin.v1.ChangeUserPasswordRequest
+	16, // 26: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:input_type -> chatto.admin.v1.ClearUsernameCooldownRequest
+	18, // 27: chatto.admin.v1.AdminUserService.DeleteUser:input_type -> chatto.admin.v1.DeleteUserRequest
+	20, // 28: chatto.admin.v1.AdminUserService.SetUserDeactivated:input_type -> chatto.admin.v1.SetUserDeactivatedRequest
+	23, // 29: chatto.admin.v1.AdminUserService.CreateUser:output_type -> chatto.admin.v1.CreateUserResponse
+	25, // 30: chatto.admin.v1.AdminUserService.AddVerifiedEmail:output_type -> chatto.admin.v1.AddVerifiedEmailResponse
+	27, // 31: chatto.admin.v1.AdminUserService.GetLoginPolicy:output_type -> chatto.admin.v1.GetLoginPolicyResponse
+	2,  // 32: chatto.admin.v1.AdminUserService.ListMembers:output_type -> chatto.admin.v1.ListMembersResponse
+	4,  // 33: chatto.admin.v1.AdminUserService.GetMember:output_type -> chatto.admin.v1.GetMemberResponse
+	6,  // 34: chatto.admin.v1.AdminUserService.BatchGetMembers:output_type -> chatto.admin.v1.BatchGetMembersResponse
+	9,  // 35: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:output_type -> chatto.admin.v1.GetUserRoleAssignmentsResponse
+	11, // 36: chatto.admin.v1.AdminUserService.AssignRole:output_type -> chatto.admin.v1.AssignRoleResponse
+	13, // 37: chatto.admin.v1.AdminUserService.RevokeRole:output_type -> chatto.admin.v1.RevokeRoleResponse
+	15, // 38: chatto.admin.v1.AdminUserService.ChangeUserPassword:output_type -> chatto.admin.v1.ChangeUserPasswordResponse
+	17, // 39: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:output_type -> chatto.admin.v1.ClearUsernameCooldownResponse
+	19, // 40: chatto.admin.v1.AdminUserService.DeleteUser:output_type -> chatto.admin.v1.DeleteUserResponse
+	21, // 41: chatto.admin.v1.AdminUserService.SetUserDeactivated:output_type -> chatto.admin.v1.SetUserDeactivatedResponse
+	29, // [29:42] is the sub-list for method output_type
+	16, // [16:29] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_chatto_admin_v1_members_proto_init() }
@@ -1512,14 +1883,16 @@ func file_chatto_admin_v1_members_proto_init() {
 	file_chatto_admin_v1_members_proto_msgTypes[3].OneofWrappers = []any{
 		(*GetMemberRequest_UserId)(nil),
 		(*GetMemberRequest_Login)(nil),
+		(*GetMemberRequest_VerifiedEmail)(nil),
 	}
+	file_chatto_admin_v1_members_proto_msgTypes[22].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_admin_v1_members_proto_rawDesc), len(file_chatto_admin_v1_members_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -91,6 +91,8 @@ export const RoomService = {
      * Invitations also require membership. A human who can start DMs can
      * create a private conversation without a group or creator grants.
      * Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
+     * System keys can create public channels without joining. An omitted group
+     * selects the first group. Private rooms require an account creator.
      *
      * @generated from rpc chatto.api.v1.RoomService.CreateRoom
      */
@@ -243,6 +245,7 @@ export const RoomService = {
      * override the acting human needs effective room.join. The bot's own
      * room.join is required only when the bot joins itself through JoinRoom.
      * Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
+     * A system key may share history without belonging to the room.
      *
      * @generated from rpc chatto.api.v1.RoomService.AddMember
      */

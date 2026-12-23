@@ -2029,6 +2029,22 @@ Filter for owner/auditor event-log inspection.
 | `created_at_from` | `google.protobuf.Timestamp` | Inclusive lower creation timestamp bound. |
 | `created_at_to` | `google.protobuf.Timestamp` | Inclusive upper creation timestamp bound. |
 
+<a id="chatto-admin-v1-UserExternalIdentity"></a>
+
+### UserExternalIdentity
+
+Root-only external identity detail. Unlike public account responses, this
+record exposes the issuer and raw subject for explicit operator recovery.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `provider_id` | `string` | Event-time provider ID. The provider can since have changed or been removed. |
+| `provider_type` | `string` | Event-time provider type. |
+| `issuer` | `string` | Exact OIDC issuer URL or OAuth-only provider namespace. |
+| `subject` | `string` | Exact provider subject. Empty for historical hash-only links. |
+| `subject_hash` | `string` | Stable identity hash used to select a link for removal. |
+| `login_available` | `bool` | True when a currently configured provider accepts this identity namespace. This does not test provider reachability or the provider account's status. |
+
 <a id="chatto-admin-v1-InvitationCode"></a>
 
 ### InvitationCode

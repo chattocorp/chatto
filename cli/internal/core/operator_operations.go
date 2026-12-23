@@ -99,7 +99,7 @@ func (c *ChattoCore) CreateHistoricalOperatorUser(ctx context.Context, key, logi
 		display = LoginDisplayName(login)
 	}
 	user, err := c.createUserWithOptions(ctx, SystemActorID, login, display, "", userCreationOptions{
-		importEmails: nonemptyOperatorEmail(email), importReceipt: o.receipt, importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
+		trustedEmails: nonemptyOperatorEmail(email), importReceipt: o.receipt, importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
 	})
 	if err != nil {
 		if loadErr := o.load(ctx); loadErr != nil {
@@ -167,7 +167,7 @@ func (c *ChattoCore) ImportHistoricalUser(ctx context.Context, key string, input
 	user, err := c.createUserWithOptions(ctx, SystemActorID, input.Login, display, "", userCreationOptions{
 		isBot: input.BotOwnerID != "", botOwnerID: input.BotOwnerID, credentialFreeBot: true,
 		initialDeactivated: input.Deactivated, authorize: authorize,
-		importEmails: nonemptyOperatorEmail(input.Email), importReceipt: o.receipt,
+		trustedEmails: nonemptyOperatorEmail(input.Email), importReceipt: o.receipt,
 		importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
 	})
 	if err != nil {

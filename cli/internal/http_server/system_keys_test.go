@@ -126,7 +126,7 @@ func TestSystemKeyConnect(t *testing.T) {
 	require.NoError(t, err)
 	_, err = s.core.ValidateCookieCredential(ctx, session)
 	require.Error(t, err)
-	_, err = members.DeleteUser(ctx, systemRequest(secret, &admin.DeleteUserRequest{UserId: u.Id}))
+	_, err = members.SetUserDeactivated(ctx, systemRequest(secret, &admin.SetUserDeactivatedRequest{UserId: u.Id}))
 	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 	audit := authctx.WithSystem(ctx, "audit")
 	_, err = s.core.ListEventLog(ctx, core.SystemActorID, core.EventLogQuery{})
@@ -201,6 +201,17 @@ func TestSystemKeyProcedures(t *testing.T) {
 	}
 	require.ElementsMatch(t, []string{
 		"/chatto.admin.v1.AdminUserService/ListMembers",
+		"/chatto.admin.v1.AdminUserService/CreateUser",
+		"/chatto.admin.v1.AdminUserService/AddVerifiedEmail",
+		"/chatto.admin.v1.AdminUserService/GetLoginPolicy",
+		"/chatto.admin.v1.AdminUserService/DeleteUser",
+		"/chatto.admin.v1.AdminExternalIdentityService/LinkUserExternalIdentity",
+		"/chatto.admin.v1.AdminExternalIdentityService/UnlinkUserExternalIdentity",
+		"/chatto.admin.v1.AdminExternalIdentityService/ListUserExternalIdentities",
+		"/chatto.admin.v1.AdminRoomService/ListRooms",
+		"/chatto.api.v1.RoomService/CreateRoom",
+		"/chatto.api.v1.RoomService/AddMember",
+		"/chatto.api.v1.UserService/UpdateUserProfile",
 		"/chatto.admin.v1.AdminUserService/GetMember",
 		"/chatto.admin.v1.AdminUserService/BatchGetMembers",
 		"/chatto.admin.v1.AdminUserService/GetUserRoleAssignments",

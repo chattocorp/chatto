@@ -756,7 +756,8 @@ type CreateRoomRequest struct {
 	// Optional room description.
 	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	// Room group that should contain the new channel. Required for a public
-	// room. Leave it empty with `private` set to create a conversation.
+	// room unless a system key selects the default group by omission.
+	// Account callers can omit it with `private` set to create a conversation.
 	GroupId string `protobuf:"bytes,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// Whether the new channel should grant effective membership to eligible
 	// server members. Requires a public room and server.manage.
@@ -1647,7 +1648,7 @@ type AddMemberRequest struct {
 	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// In a private room, share conversations from before the member joins.
 	// By default, the member can read only conversations started after joining.
-	// Requires the caller to be a member who can read the full history.
+	// Requires a system key or a member who can read the full history.
 	// Has no effect in other rooms.
 	IncludeHistory bool `protobuf:"varint,3,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
 	unknownFields  protoimpl.UnknownFields

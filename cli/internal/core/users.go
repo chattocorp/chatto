@@ -59,9 +59,9 @@ type userCreationOptions struct {
 	// after an ambiguous acknowledgement so a resumed import can hydrate it.
 	importReceipt func(string) evtstream.BatchEntry
 	importContext *evtv1.ImportContext
-	// importEmails are operator-trusted email claims, committed with the new
-	// account and its receipt. They use the normal encrypted email ownership index.
-	importEmails []string
+	// trustedEmails are operator-trusted email claims, committed with the new
+	// account, including before setup. They use the normal encrypted email ownership index.
+	trustedEmails []string
 }
 
 func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, login, displayName, password string, options userCreationOptions) (*readmodel.User, error) {
@@ -81,7 +81,7 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 		return nil, err
 	}
 	if isBot {
-		if strings.TrimSpace(options.botOwnerID) == "" || password != "" || options.verifiedEmail != "" || len(options.importEmails) != 0 || options.external != nil || options.invitationID != "" {
+		if strings.TrimSpace(options.botOwnerID) == "" || password != "" || options.verifiedEmail != "" || len(options.trustedEmails) != 0 || options.external != nil || options.invitationID != "" {
 			return nil, ErrInvalidArgument
 		}
 	}
@@ -271,7 +271,7 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 		}
 	}
 
-	creationEmails := options.importEmails
+	creationEmails := options.trustedEmails
 	if options.verifiedEmail != "" {
 		creationEmails = []string{options.verifiedEmail}
 	}

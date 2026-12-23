@@ -76,6 +76,11 @@ message GetMemberRequest {
     string user_id = 1 [(buf.validate.field).string.min_len = 1];
     // Target login identifier.
     string login = 2 [(buf.validate.field).string.min_len = 1];
+    // Exact verified email. Only system keys may use this selector.
+    string verified_email = 3 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 320
+    }];
   }
 }
 
@@ -245,13 +250,77 @@ message SetUserDeactivatedResponse {
   AdminMember member = 1;
 }
 
+// Request to create a user with a system key.
+message CreateUserRequest {
+  // Required login for the new user. See chatto.api.v1.UpdateUserProfileRequest for the format.
+  string login = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 254
+  }];
+  // Optional display name. Defaults to the first 32 characters of the login.
+  string display_name = 2 [(buf.validate.field).string.max_len = 80];
+  // Optional password. When present, it must satisfy server password policy.
+  optional string password = 3 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 128
+  }];
+  // Optional email to add as already verified.
+  string verified_email = 4 [(buf.validate.field).string.max_len = 320];
+  // Optional explicit roles to assign after creation.
+  repeated string role_names = 5 [(buf.validate.field).repeated.max_items = 20];
+}
+
+// Result of creating a user.
+message CreateUserResponse {
+  // Created member row.
+  AdminMember member = 1;
+}
+
+// Request to add a verified email address to a user.
+message AddVerifiedEmailRequest {
+  // Target user ID.
+  string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Email address to mark as verified.
+  string email = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 320
+  }];
+}
+
+// Result of adding a verified email address.
+message AddVerifiedEmailResponse {
+  // Updated member row.
+  AdminMember member = 1;
+}
+
+// Request the destination rules for assigning account logins.
+message GetLoginPolicyRequest {}
+
+// Current login policy for new and renamed accounts.
+message GetLoginPolicyResponse {
+  // Maximum length in ASCII characters, including any prefix or suffix.
+  uint32 max_login_length = 1;
+}
+
 // Server-admin user management commands and member-detail reads.
 service AdminUserService {
+  // Requires a system key. Create a human account. The first account ends
+  // the setup offer. A configured owner email grants the owner role.
+  // After an uncertain response, look up the login before retrying.
+  // A taken login or email returns ALREADY_EXISTS. An unknown role returns NOT_FOUND.
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  // Requires a system key. Verify an address without a challenge. A configured
+  // owner address grants the owner role. Repeating the same claim succeeds.
+  // An address claimed by another account returns ALREADY_EXISTS.
+  rpc AddVerifiedEmail(AddVerifiedEmailRequest) returns (AddVerifiedEmailResponse);
+  // Requires a system key. Read the current login length limit.
+  rpc GetLoginPolicy(GetLoginPolicyRequest) returns (GetLoginPolicyResponse);
   // Lists server members for the admin members screen. Requires
   // admin.view-users.
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
   // Gets one server member plus role/permission metadata for admin details.
   // Requires admin.view-users. Returns NOT_FOUND when the user does not exist.
+  // Only system keys may select a member by verified email.
   rpc GetMember(GetMemberRequest) returns (GetMemberResponse);
   // Gets server member rows for multiple users. Requires admin.view-users.
   rpc BatchGetMembers(BatchGetMembersRequest) returns (BatchGetMembersResponse);
@@ -275,6 +344,7 @@ service AdminUserService {
   rpc ClearUsernameCooldown(ClearUsernameCooldownRequest) returns (ClearUsernameCooldownResponse);
   // Deletes a user account as an admin action. Requires user.delete-any for
   // other users or user.delete-self for the caller.
+  // System keys may delete a human account. Do not retry an uncertain deletion.
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
   // Deactivates or reactivates a human or bot account. Requires
   // user.manage-accounts. The caller cannot target their own account or an

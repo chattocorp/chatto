@@ -46,3 +46,15 @@ func targetActorID(caller Caller) string {
 	}
 	return caller.UserID
 }
+
+// requireSystem gates sensitive selectors and commands independently of roles.
+func requireSystem(ctx context.Context) error {
+	caller, err := requirePrincipal(ctx)
+	if err != nil {
+		return err
+	}
+	if caller.Kind != authctx.PrincipalSystem {
+		return core.ErrPermissionDenied
+	}
+	return nil
+}

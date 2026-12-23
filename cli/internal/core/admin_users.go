@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
@@ -118,21 +119,12 @@ func (c *ChattoCore) AdminGetUser(ctx context.Context, userID string) (*AdminUse
 	}, nil
 }
 
-// AdminCreateUserAs creates a user with an explicit actor and applies optional
-// email and role state with compensation if a post-create step fails.
+// AdminCreateUserAs commits the account and trusted email together. Role
+// assignments follow. A failed response read must never undo completed writes.
 func (c *ChattoCore) AdminCreateUserAs(ctx context.Context, actorID string, req AdminCreateUserRequest) (*AdminUserView, error) {
 	displayName := strings.TrimSpace(req.DisplayName)
 	if displayName == "" {
 		displayName = LoginDisplayName(req.Login)
-	}
-	if email := strings.TrimSpace(req.VerifiedEmail); email != "" {
-		claimed, err := c.IsEmailClaimed(ctx, email)
-		if err != nil {
-			return nil, err
-		}
-		if claimed {
-			return nil, ErrEmailAlreadyVerified
-		}
 	}
 	for _, roleName := range req.RoleNames {
 		if roleName == RoleEveryone {
@@ -143,29 +135,22 @@ func (c *ChattoCore) AdminCreateUserAs(ctx context.Context, actorID string, req 
 		}
 	}
 
-	user, err := c.CreateUser(ctx, actorID, req.Login, displayName, req.Password)
+	user, err := c.createUserWithOptions(ctx, actorID, req.Login, displayName, req.Password, userCreationOptions{
+		trustedEmails: nonemptyOperatorEmail(strings.ToLower(strings.TrimSpace(req.VerifiedEmail))),
+	})
 	if err != nil {
 		return nil, err
 	}
-	if email := strings.TrimSpace(req.VerifiedEmail); email != "" {
-		if err := c.AddVerifiedEmailDirectAs(ctx, actorID, user.GetId(), email); err != nil {
-			c.rollbackUserCreation(ctx, user)
-			return nil, fmt.Errorf("failed to add verified email for new user: %w", err)
-		}
-	}
 	for _, roleName := range req.RoleNames {
 		if err := c.AssignServerRoleToExistingUser(ctx, actorID, user.GetId(), roleName); err != nil {
-			c.rollbackUserCreation(ctx, user)
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			c.rollbackUserCreation(cleanup, user)
 			return nil, fmt.Errorf("failed to assign role to new user: %w", err)
 		}
 	}
 
-	adminUser, err := c.AdminGetUser(ctx, user.GetId())
-	if err != nil {
-		c.rollbackUserCreation(ctx, user)
-		return nil, err
-	}
-	return adminUser, nil
+	return c.AdminGetUser(ctx, user.GetId())
 }
 
 // AdminUpdateOperatorUser updates operator-managed profile fields and returns

@@ -17,6 +17,17 @@ import (
 func allowsSystemKey(procedure string) bool {
 	switch procedure {
 	case adminv1connect.AdminUserServiceListMembersProcedure,
+		adminv1connect.AdminUserServiceCreateUserProcedure,
+		adminv1connect.AdminUserServiceAddVerifiedEmailProcedure,
+		adminv1connect.AdminUserServiceGetLoginPolicyProcedure,
+		adminv1connect.AdminUserServiceDeleteUserProcedure,
+		adminv1connect.AdminExternalIdentityServiceLinkUserExternalIdentityProcedure,
+		adminv1connect.AdminExternalIdentityServiceUnlinkUserExternalIdentityProcedure,
+		adminv1connect.AdminExternalIdentityServiceListUserExternalIdentitiesProcedure,
+		adminv1connect.AdminRoomServiceListRoomsProcedure,
+		apiv1connect.RoomServiceCreateRoomProcedure,
+		apiv1connect.RoomServiceAddMemberProcedure,
+		apiv1connect.UserServiceUpdateUserProfileProcedure,
 		adminv1connect.AdminUserServiceGetMemberProcedure,
 		adminv1connect.AdminUserServiceBatchGetMembersProcedure,
 		adminv1connect.AdminUserServiceGetUserRoleAssignmentsProcedure,

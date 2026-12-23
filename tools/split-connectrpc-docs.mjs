@@ -229,6 +229,18 @@ const categories = [
         description: 'Role catalog and role definition administration RPCs.'
       },
       {
+        name: 'AdminExternalIdentityService',
+        slug: 'admin-external-identities',
+        title: 'Admin External Identities',
+        description: 'List, link and unlink external identities during account recovery.'
+      },
+      {
+        name: 'AdminRoomService',
+        slug: 'admin-rooms',
+        title: 'Admin Rooms',
+        description: 'Find channels independently of membership and archive status.'
+      },
+      {
         name: 'AdminRoomLayoutService',
         slug: 'admin-room-layout',
         title: 'Admin Room Layout',

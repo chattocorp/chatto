@@ -141,7 +141,8 @@ message CreateRoomRequest {
   // Optional room description.
   string description = 2 [(buf.validate.field).string.max_len = 500];
   // Room group that should contain the new channel. Required for a public
-  // room. Leave it empty with `private` set to create a conversation.
+  // room unless a system key selects the default group by omission.
+  // Account callers can omit it with `private` set to create a conversation.
   string group_id = 3;
   // Whether the new channel should grant effective membership to eligible
   // server members. Requires a public room and server.manage.
@@ -301,7 +302,7 @@ message AddMemberRequest {
   string user_id = 2 [(buf.validate.field).string.min_len = 1];
   // In a private room, share conversations from before the member joins.
   // By default, the member can read only conversations started after joining.
-  // Requires the caller to be a member who can read the full history.
+  // Requires a system key or a member who can read the full history.
   // Has no effect in other rooms.
   bool include_history = 3;
 }
@@ -530,6 +531,8 @@ service RoomService {
   // Invitations also require membership. A human who can start DMs can
   // create a private conversation without a group or creator grants.
   // Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
+  // System keys can create public channels without joining. An omitted group
+  // selects the first group. Private rooms require an account creator.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Updates the selected fields together. The caller needs room.manage
   // on the room. Turning Universal on or off also requires server.manage.
@@ -583,6 +586,7 @@ service RoomService {
   // override the acting human needs effective room.join. The bot's own
   // room.join is required only when the bot joins itself through JoinRoom.
   // Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
+  // A system key may share history without belonging to the room.
   rpc AddMember(AddMemberRequest) returns (AddMemberResponse);
   // Removes an explicit channel-room member without a suspension. A human
   // member of an active conversation can remove any other member.

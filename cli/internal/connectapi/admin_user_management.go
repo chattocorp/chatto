@@ -67,8 +67,21 @@ func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect
 			return nil, err
 		}
 		userID = user.GetId()
+	case *adminv1.GetMemberRequest_VerifiedEmail:
+		if err := requireSystem(ctx); err != nil {
+			return nil, err
+		}
+		email := strings.TrimSpace(target.VerifiedEmail)
+		if email == "" {
+			return nil, invalidArgument("verified_email is required")
+		}
+		user, err := s.api.core.GetUserByVerifiedEmail(ctx, email)
+		if err != nil {
+			return nil, err
+		}
+		userID = user.GetId()
 	default:
-		return nil, invalidArgument("provide exactly one of user_id or login")
+		return nil, invalidArgument("provide exactly one member selector")
 	}
 	details, err := s.api.core.GetAdminMemberDetails(ctx, targetActorID(caller), userID)
 	if err != nil {
@@ -235,24 +248,24 @@ func (s *adminUserManagementService) SetUserDeactivated(ctx context.Context, req
 }
 
 func (s *adminUserManagementService) DeleteUser(ctx context.Context, req *connect.Request[adminv1.DeleteUserRequest]) (*connect.Response[adminv1.DeleteUserResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if req.Msg.GetUserId() == "" {
 		return nil, invalidArgument("user_id is required")
 	}
-	if cred, ok := authctx.CredentialForContext(ctx); ok && cred.Kind == authctx.RuntimeCredentialKindPersonalAPIKey && req.Msg.GetUserId() == caller.UserID {
+	if cred, ok := authctx.CredentialForContext(ctx); ok && cred.Kind == authctx.RuntimeCredentialKindPersonalAPIKey && req.Msg.GetUserId() == targetActorID(caller) {
 		return nil, sessionRequired()
 	}
-	canDelete, err := s.api.core.CanDeleteUser(ctx, caller.UserID, req.Msg.GetUserId())
+	canDelete, err := s.api.core.CanDeleteUser(ctx, targetActorID(caller), req.Msg.GetUserId())
 	if err != nil {
 		return nil, err
 	}
 	if !canDelete {
 		return nil, core.ErrPermissionDenied
 	}
-	if err := s.api.core.AdminDeleteUserAs(ctx, caller.UserID, req.Msg.GetUserId()); err != nil {
+	if err := s.api.core.AdminDeleteUserAs(ctx, targetActorID(caller), req.Msg.GetUserId()); err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(&adminv1.DeleteUserResponse{}), nil
@@ -373,4 +386,47 @@ func corePermissionsToStrings(perms []core.Permission) []string {
 		out = append(out, string(perm))
 	}
 	return out
+}
+
+func (s *adminUserManagementService) CreateUser(ctx context.Context, req *connect.Request[adminv1.CreateUserRequest]) (*connect.Response[adminv1.CreateUserResponse], error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+	created, err := s.api.core.AdminCreateUserAs(ctx, core.SystemActorID, core.AdminCreateUserRequest{
+		Login:         req.Msg.GetLogin(),
+		DisplayName:   req.Msg.GetDisplayName(),
+		Password:      req.Msg.GetPassword(),
+		VerifiedEmail: req.Msg.GetVerifiedEmail(),
+		RoleNames:     req.Msg.GetRoleNames(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	member, err := s.adminMemberAfterMutationForUser(ctx, core.SystemActorID, created.User)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.CreateUserResponse{Member: member}), nil
+}
+
+func (s *adminUserManagementService) AddVerifiedEmail(ctx context.Context, req *connect.Request[adminv1.AddVerifiedEmailRequest]) (*connect.Response[adminv1.AddVerifiedEmailResponse], error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+	updated, err := s.api.core.AdminAddUserVerifiedEmailAs(ctx, core.SystemActorID, req.Msg.GetUserId(), req.Msg.GetEmail())
+	if err != nil {
+		return nil, err
+	}
+	member, err := s.adminMemberAfterMutationForUser(ctx, core.SystemActorID, updated.User)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.AddVerifiedEmailResponse{Member: member}), nil
+}
+
+func (s *adminUserManagementService) GetLoginPolicy(ctx context.Context, _ *connect.Request[adminv1.GetLoginPolicyRequest]) (*connect.Response[adminv1.GetLoginPolicyResponse], error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.GetLoginPolicyResponse{MaxLoginLength: uint32(s.api.core.LoginLengthLimit())}), nil
 }

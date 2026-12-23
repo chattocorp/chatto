@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package chatto.admin.v1;
+
+import "chatto/api/v1/pagination.proto";
+import "chatto/api/v1/rooms.proto";
+
+// Request a page of channel rooms without a membership filter.
+message ListRoomsRequest {
+  // Exact stored channel name. Empty lists all channel names.
+  string name = 1;
+  // Offset page. The default limit is 20 and the maximum is 100.
+  chatto.api.v1.PageRequest page = 2;
+}
+
+// Channel rooms and page metadata for the selected filter.
+message ListRoomsResponse {
+  // Active and archived channel rooms, ordered by stable room ID.
+  repeated chatto.api.v1.Room rooms = 1;
+  // Count and next-page status after the name filter.
+  chatto.api.v1.PageInfo page = 2;
+}
+
+// Channel administration independent of the caller's memberships.
+service AdminRoomService {
+  // Requires a system key. Includes archived channels, private rooms and
+  // conversations. Excludes direct messages. Names match exactly.
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
+}
