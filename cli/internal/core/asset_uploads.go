@@ -50,7 +50,7 @@ type AssetUploadCreateInput struct {
 	ActorID string
 	// Operator is set only by the socket or an authenticated system key.
 	Operator bool
-	// Historical permits archived channels only on the private operator path.
+	// Historical permits archived channels only for a mapped system upload.
 	Historical  bool
 	RoomID      string
 	Filename    string

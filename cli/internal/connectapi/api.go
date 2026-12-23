@@ -146,8 +146,8 @@ func (a *API) Handlers() []Handler {
 	adminImportPath, standardImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, options...)
 	avatarOptions := a.publicHandlerOptions(core.MaxHistoricalAvatarBytes*4/3 + MaxRequestMessageBytes)
 	_, avatarImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, avatarOptions...)
-	// Only the avatar method may buffer a large image. Apply the same process
-	// and principal limits as for upload chunks before reading request bodies.
+	// Only the avatar method may buffer a large image. Use a separate pool
+	// with the same limits so imports cannot consume the upload chunk slots.
 	avatarImportHandler = newUploadChunkLimiter(avatarImportHandler, avatarOptions...)
 	adminImportHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == adminv1connect.AdminImportServiceImportUserAvatarProcedure {

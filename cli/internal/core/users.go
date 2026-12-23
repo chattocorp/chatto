@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -313,17 +312,12 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 
 	if options.setup != nil {
 		entries = append(entries, setupCompletionEntries(userID, options.setup)...)
-		// An ambiguous publish acknowledgement can still mean the batch committed.
-		// Retain these keys once setup attempts a publish; deleting them could
-		// destroy the only owner's credentials and profile after successful setup.
-		cleanupEncryptionKey = false
 	}
 	if options.importReceipt != nil {
 		for _, entry := range entries {
 			entry.Event.ImportContext = options.importContext
 		}
 		entries = append(entries, options.importReceipt(userID))
-		cleanupEncryptionKey = false
 	}
 	check := func() error {
 		if options.setup != nil {
@@ -373,7 +367,7 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 		}
 		return nil
 	}
-	_, err = c.appendUserBatchWithMentionableCompose(ctx, userID, maxUserMutationRetries, func() ([]evtstream.BatchEntry, error) {
+	result, err := c.appendUserBatchWithMentionableCompose(ctx, userID, maxUserMutationRetries, func() ([]evtstream.BatchEntry, error) {
 		if err := check(); err != nil {
 			return nil, err
 		}
@@ -400,14 +394,12 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 		}
 		return entries, nil
 	})
+	// The caller can disconnect after the account commits. Shredding its
+	// keys then would permanently destroy the encrypted identity.
+	cleanupEncryptionKey = !result.mayHaveCommitted
 	if err != nil {
-		if options.setup != nil && errors.Is(err, ErrSetupUnavailable) {
-			// A rejected OCC recheck is a definite non-commit for this user.
-			cleanupEncryptionKey = true
-		}
 		return nil, err
 	}
-	cleanupEncryptionKey = false
 	if options.botAPIKeyOut != nil {
 		*options.botAPIKeyOut = botAPIKey
 	}

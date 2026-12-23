@@ -236,7 +236,6 @@ message ImportMessageChangeRequest {
     // Add or remove one user's reaction.
     HistoricalReactionChange reaction = 12;
     // Declare an empty thread without following it.
-    // Declare this root as an empty thread.
     HistoricalThreadCreation create_thread = 13;
   }
 }

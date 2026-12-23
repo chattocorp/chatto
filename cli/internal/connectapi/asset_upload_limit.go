@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// maxConcurrentUploadChunks limits the UploadChunk requests that one
-	// process reads at the same time. Connect reads a complete request into
+	// maxConcurrentUploadChunks limits each process to four concurrent
+	// chunks and four imported avatars in separate pools. Connect reads a complete request into
 	// memory before the handler runs, and storage makes more copies. Thus, one
 	// request can use several times core.DefaultAssetUploadChunkSize. Memory is
 	// per process, so the limit is per process too. The trusted local operator

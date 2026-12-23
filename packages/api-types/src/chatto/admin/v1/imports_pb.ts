@@ -1168,7 +1168,6 @@ export class ImportMessageChangeRequest extends Message<ImportMessageChangeReque
   } | {
     /**
      * Declare an empty thread without following it.
-     * Declare this root as an empty thread.
      *
      * @generated from field: chatto.admin.v1.HistoricalThreadCreation create_thread = 13;
      */

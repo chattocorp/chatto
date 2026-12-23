@@ -198,12 +198,10 @@ func (s *adminImportService) ImportMessageChange(ctx context.Context, req *conne
 	case *adminv1.ImportMessageChangeRequest_Edit:
 		in.Kind, in.Body, in.AssetIDs = "edit", v.Edit.GetBody(), v.Edit.GetAttachmentAssetIds()
 	case *adminv1.ImportMessageChangeRequest_Deleted:
-
 		in.Kind = "deleted"
 	case *adminv1.ImportMessageChangeRequest_Reaction:
 		in.Kind, in.UserID, in.Emoji, in.Present = "reaction", v.Reaction.GetUserId(), v.Reaction.GetEmoji(), v.Reaction.GetPresent()
 	case *adminv1.ImportMessageChangeRequest_CreateThread:
-
 		in.Kind = "thread"
 	default:
 		return nil, invalidArgument("message change is required")

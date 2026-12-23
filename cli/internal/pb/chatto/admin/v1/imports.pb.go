@@ -1496,7 +1496,6 @@ type ImportMessageChangeRequest_Reaction struct {
 
 type ImportMessageChangeRequest_CreateThread struct {
 	// Declare an empty thread without following it.
-	// Declare this root as an empty thread.
 	CreateThread *HistoricalThreadCreation `protobuf:"bytes,13,opt,name=create_thread,json=createThread,proto3,oneof"`
 }
 
