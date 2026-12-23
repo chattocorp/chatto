@@ -687,24 +687,52 @@ func TestUserProjection_PublicAvatarIndexTracksLifecycle(t *testing.T) {
 	require.False(t, p.IsPublicAvatarAsset("legacy-avatar-key"))
 }
 
-func TestUserProjectionRepeatedBotCreationKeepsEarlierClaims(t *testing.T) {
-	p, key := newEncryptedUserProjection(t, "bot")
-	for i, owner := range []string{"U1", "U2"} {
-		id := fmt.Sprintf("E%d", i+1)
-		created := accountCreated(t, key, id, "bot", "bot"+id, "Bot")
-		created.GetUserAccountCreated().IsBot = true
-		created.GetUserAccountCreated().BotOwnerUserId = owner
-		require.NoError(t, p.Apply(userEvent(id, time.Now(), created), uint64(i+2)))
-	}
-	require.True(t, p.LoginExists("botE1"))
-	require.True(t, p.LoginExists("botE2"))
-	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U1"))
-	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U2"))
+func TestUserProjectionBotOwnerFollowsCurrentProfile(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		isBot bool
+		owner string
+		shred bool
+	}{
+		{"replace owner then delete", true, "U2", false},
+		{"replace owner then shred", true, "U2", true},
+		{"clear owner", true, "", false},
+		{"replace bot with human", false, "U2", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, key := newEncryptedUserProjection(t, "bot")
+			create := func(seq uint64, isBot bool, owner string) {
+				t.Helper()
+				id := fmt.Sprintf("E%d", seq)
+				created := accountCreated(t, key, id, "bot", "helper", "Helper")
+				created.GetUserAccountCreated().IsBot = isBot
+				created.GetUserAccountCreated().BotOwnerUserId = owner
+				require.NoError(t, p.Apply(userEvent(id, time.Now(), created), seq))
+			}
+			create(2, true, "U1")
+			require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U1"))
+			create(3, tc.isBot, tc.owner)
+			require.Empty(t, p.BotIDsOwnedBy("U1"))
+			if !tc.isBot || tc.owner == "" {
+				require.Empty(t, p.BotIDsOwnedBy("U2"))
+				return
+			}
+			require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U2"))
 
-	require.NoError(t, p.Apply(&evtv1.Event{Id: "E3", Event: &evtv1.Event_BotOwnerReassigned{
-		BotOwnerReassigned: &evtv1.BotOwnerReassignedEvent{UserId: "bot", OwnerUserId: "U3"},
-	}}, 4))
-	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U1"))
-	require.Empty(t, p.BotIDsOwnedBy("U2"))
-	require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U3"))
+			require.NoError(t, p.Apply(&evtv1.Event{Id: "E4", Event: &evtv1.Event_BotOwnerReassigned{
+				BotOwnerReassigned: &evtv1.BotOwnerReassignedEvent{UserId: "bot", OwnerUserId: "U3"},
+			}}, 4))
+			require.Empty(t, p.BotIDsOwnedBy("U2"))
+			require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U3"))
+
+			event := &evtv1.Event{Id: "E5", Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "bot"}}}
+			if tc.shred {
+				event.Event = &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: "bot"}}
+			}
+			require.NoError(t, p.Apply(event, 5))
+			require.Empty(t, p.BotIDsOwnedBy("U3"))
+			// The read also filters inactive accounts. Check that the row is gone.
+			require.Zero(t, p.botOwners.Len())
+		})
+	}
 }

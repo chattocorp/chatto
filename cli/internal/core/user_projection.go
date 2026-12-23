@@ -65,24 +65,31 @@ func (claims emailClaims) removeUser(userID string) {
 	}
 }
 
-// Creation adds a pair. Only an explicit reassignment or removal drops
-// the current pair, even if a history repeats account creation.
 type botOwner struct {
 	botID   string
 	ownerID string
 }
 
 type botOwners struct {
-	*table.Table[botOwner, botOwner]
+	*table.Table[string, botOwner]
 	byOwner *table.Index[string, botOwner]
 }
 
 func newBotOwners() botOwners {
-	rows := table.New(func(b botOwner) botOwner { return b })
+	rows := table.New(func(b botOwner) string { return b.botID })
 	return botOwners{
 		Table:   rows,
 		byOwner: table.NewIndex(rows, func(b botOwner) (string, bool) { return b.ownerID, true }),
 	}
+}
+
+// set keeps live ownership equal to the current profile, as restore does.
+func (owners botOwners) set(user *readmodel.User) {
+	if !user.GetIsBot() || user.GetBotOwnerUserId() == "" {
+		owners.Delete(user.GetId())
+		return
+	}
+	owners.Put(botOwner{user.GetId(), user.GetBotOwnerUserId()})
 }
 
 type projectedUser struct {
@@ -377,16 +384,13 @@ func (p *UserProjection) applyAccountCreated(eventID string, e *evtv1.UserAccoun
 func (p *UserProjection) applyAccountCreatedWithLogin(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
 	loginHash := userPIILookupHash(login)
 	u := p.ensureUserLocked(e.GetUserId())
-	isBot := e.GetIsBot()
 	u.user = &readmodel.User{
 		Id:             e.GetUserId(),
 		CreatedAt:      envelopeCreatedAt,
-		IsBot:          isBot,
+		IsBot:          e.GetIsBot(),
 		BotOwnerUserId: e.GetBotOwnerUserId(),
 	}
-	if isBot && e.GetBotOwnerUserId() != "" {
-		p.botOwners.Put(botOwner{e.GetUserId(), e.GetBotOwnerUserId()})
-	}
+	p.botOwners.set(u.user)
 	u.login = newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", e.GetEncryptedLogin())
 	u.loginHash = loginHash
 	u.displayName = newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", e.GetEncryptedDisplayName())
@@ -403,9 +407,8 @@ func (p *UserProjection) applyBotOwnerReassigned(e *evtv1.BotOwnerReassignedEven
 	if u == nil || u.deleted || u.shredded || u.user == nil || !u.user.GetIsBot() {
 		return
 	}
-	p.removeBotOwnerIndexLocked(e.GetUserId(), u)
 	u.user.BotOwnerUserId = e.GetOwnerUserId()
-	p.botOwners.Put(botOwner{e.GetUserId(), e.GetOwnerUserId()})
+	p.botOwners.set(u.user)
 }
 
 func (p *UserProjection) applyLoginChanged(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
@@ -661,7 +664,7 @@ func (p *UserProjection) removeBotOwnerIndexLocked(userID string, u *projectedUs
 	if u == nil || u.user == nil || !u.user.GetIsBot() {
 		return
 	}
-	p.botOwners.Delete(botOwner{userID, u.user.GetBotOwnerUserId()})
+	p.botOwners.Delete(userID)
 }
 
 // BotIDsOwnedBy returns active bot IDs owned by one human user.
@@ -669,9 +672,9 @@ func (p *UserProjection) BotIDsOwnedBy(ownerUserID string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	ids := make([]string, 0, p.botOwners.byOwner.Count(ownerUserID))
-	for pair := range p.botOwners.byOwner.Find(ownerUserID) {
-		if p.activeLocked(pair.botID) {
-			ids = append(ids, pair.botID)
+	for bot := range p.botOwners.byOwner.Find(ownerUserID) {
+		if p.activeLocked(bot.botID) {
+			ids = append(ids, bot.botID)
 		}
 	}
 	sort.Strings(ids)

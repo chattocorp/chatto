@@ -221,8 +221,8 @@ func (p *UserProjection) Restore(data []byte) error {
 			return fmt.Errorf("user profile snapshot has primary verified email without an address for %q", userID)
 		}
 		restored.users[userID] = u
-		if u.user != nil && u.user.GetIsBot() && u.user.GetBotOwnerUserId() != "" && active {
-			restored.botOwners.Put(botOwner{userID, u.user.GetBotOwnerUserId()})
+		if active {
+			restored.botOwners.set(u.user)
 		}
 		if entry.GetAvatar() != nil {
 			restored.replaceAvatarLocked(u, proto.Clone(entry.GetAvatar()).(*evtv1.AssetRecord))
