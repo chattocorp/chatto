@@ -71,12 +71,8 @@ const { mocks } = vi.hoisted(() => {
         },
         roomUnread: {
           hasAnyUnread: true,
-          captureSnapshotRevision: vi.fn().mockReturnValue(0),
           clear: vi.fn(),
-          initRooms: vi.fn(),
-          updateRooms: vi.fn(),
           resolveUnknownUnread: vi.fn(),
-          setServerHasUnread: vi.fn(),
           setRoomUnread: vi.fn(),
           getFirstUnreadRoomId: vi.fn().mockReturnValue(null)
         },
@@ -351,12 +347,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.notifications.markRead.mockClear();
     mocks.notificationPath.mockReturnValue('/chat/remote.example.com/room-1');
     mocks.store.roomUnread.clear.mockClear();
-    mocks.store.roomUnread.captureSnapshotRevision.mockClear();
-    mocks.store.roomUnread.captureSnapshotRevision.mockReturnValue(0);
-    mocks.store.roomUnread.initRooms.mockClear();
-    mocks.store.roomUnread.updateRooms.mockClear();
     mocks.store.roomUnread.resolveUnknownUnread.mockClear();
-    mocks.store.roomUnread.setServerHasUnread.mockClear();
     mocks.store.roomUnread.setRoomUnread.mockClear();
     mocks.store.serverIndicator.mockReturnValue(null);
     mocks.store.projection.viewer = {};
