@@ -988,6 +988,22 @@ func TestConnectAPIAuthenticatesBeforeValidation(t *testing.T) {
 }
 
 func TestAuthenticateConnectRequest(t *testing.T) {
+
+	t.Run("rejects inconsistent authentication", func(t *testing.T) {
+		user := &readmodel.User{Id: "human"}
+		for _, c := range []authctx.RuntimeCredential{
+			{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: user.Id},
+			{Kind: "unknown", UserID: user.Id, Handle: "other"},
+			{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "other", Handle: "cookie"},
+			{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: user.Id, Handle: user.Id},
+		} {
+			_, err := authenticateConnectRequest(authctx.WithAuthenticatedUser(t.Context(), user, c), nil)
+			if connect.CodeOf(err) != connect.CodeUnauthenticated {
+				t.Fatal("expected unauthenticated")
+			}
+		}
+	})
+
 	t.Run("reports credential validation failures as unavailable", func(t *testing.T) {
 		ctx := context.WithValue(context.Background(), authenticationValidationErrorKey{}, errors.New("storage unavailable"))
 		_, err := authenticateConnectRequest(ctx, nil)
@@ -1004,11 +1020,11 @@ func TestAuthenticateConnectRequest(t *testing.T) {
 	})
 
 	t.Run("returns narrow Connect caller", func(t *testing.T) {
-		info, err := authenticateConnectRequest(authctx.WithUser(context.Background(), &readmodel.User{
+		info, err := authenticateConnectRequest(authctx.WithAuthenticatedUser(context.Background(), &readmodel.User{
 			Id:          "user-123",
 			Login:       "should-not-leak",
 			DisplayName: "Should Not Leak",
-		}), nil)
+		}, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "user-123", Handle: "test-session"}), nil)
 		if err != nil {
 			t.Fatalf("authenticateConnectRequest: %v", err)
 		}
@@ -1016,7 +1032,7 @@ func TestAuthenticateConnectRequest(t *testing.T) {
 		if !ok {
 			t.Fatalf("auth info type = %T, want connectapi.Caller", info)
 		}
-		if caller != (connectapi.Caller{UserID: "user-123"}) {
+		if caller != (connectapi.Caller{Kind: authctx.PrincipalHuman, UserID: "user-123"}) {
 			t.Fatalf("caller = %+v, want user id only", caller)
 		}
 	})

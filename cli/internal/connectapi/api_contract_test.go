@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
@@ -209,6 +210,19 @@ func TestPublicReflectionResolver(t *testing.T) {
 }
 
 func TestRequireCaller(t *testing.T) {
+
+	t.Run("rejects a system or inconsistent principal", func(t *testing.T) {
+		ctx := authctx.WithCredential(t.Context(), authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: "human", Handle: "session"})
+		for _, caller := range []Caller{
+			{Kind: authctx.PrincipalSystem, UserID: "human"},
+			{Kind: authctx.PrincipalHuman, UserID: "other"},
+			{Kind: authctx.PrincipalBot, UserID: "human"},
+		} {
+			_, err := requireCaller(authn.SetInfo(ctx, caller))
+			requireConnectCode(t, err, connect.CodeUnauthenticated)
+		}
+	})
+
 	t.Run("rejects missing authn info", func(t *testing.T) {
 		_, err := requireCaller(context.Background())
 		requireConnectCode(t, err, connect.CodeUnauthenticated)
@@ -225,7 +239,7 @@ func TestRequireCaller(t *testing.T) {
 	})
 
 	t.Run("returns typed caller", func(t *testing.T) {
-		caller, err := requireCaller(authn.SetInfo(context.Background(), Caller{UserID: "user-123"}))
+		caller, err := requireCaller(authn.SetInfo(context.Background(), Caller{Kind: authctx.PrincipalHuman, UserID: "user-123"}))
 		if err != nil {
 			t.Fatalf("requireCaller: %v", err)
 		}

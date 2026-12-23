@@ -134,11 +134,11 @@ func authenticateConnectRequest(ctx context.Context, _ *http.Request) (any, erro
 	if err := authenticationValidationError(ctx); err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("authentication service temporarily unavailable"))
 	}
-	user := authctx.ForContext(ctx)
-	if user == nil {
+	principal, state := authctx.PrincipalForContext(ctx)
+	if state != authctx.PrincipalValid || !principal.IsAccount() || authctx.ForContext(ctx) == nil {
 		return nil, authn.Errorf("authentication required")
 	}
-	return connectapi.Caller{UserID: user.Id}, nil
+	return principal, nil
 }
 
 // requestBaseURL returns the public origin for absolute URLs in a response to

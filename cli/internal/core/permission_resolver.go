@@ -138,6 +138,9 @@ func (r *PermissionResolver) resolveWithGroup(ctx context.Context, userID string
 // resolveWithGroupDetail is resolveWithGroup. It also reports whether a Deny
 // comes only from grants that need privileged mode, not from a deny decision.
 func (r *PermissionResolver) resolveWithGroupDetail(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, bool, error) {
+	if _, state := authctx.PrincipalForContext(ctx); state == authctx.PrincipalInvalid {
+		return DecisionDeny, false, ErrNotAuthenticated
+	}
 	// A bot subject has no human session to arm, including during inspection.
 	if isBot, ownerUserID, exists := r.users.isBotAndOwner(userID); exists && isBot {
 		decision, err := r.resolveBotWithGroup(ctx, userID, ownerUserID, kind, roomID, explicitGroupID, perm)
@@ -178,19 +181,23 @@ func withRoleEntitlement(ctx context.Context, userID string) context.Context {
 // different user as inactive. A human request uses its credential's
 // activation deadline; bot API keys do not use privileged mode.
 func privilegedModeAllows(ctx context.Context, userID string, now time.Time) bool {
+	principal, state := authctx.PrincipalForContext(ctx)
+	if state == authctx.PrincipalInvalid {
+		return false
+	}
 	if evaluation, ok := ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation); ok {
 		return evaluation.active && evaluation.userID == userID
 	}
-	credential, authenticated := authctx.CredentialForContext(ctx)
-	if !authenticated {
+	if state == authctx.PrincipalAbsent {
 		return true
 	}
-	if credential.UserID != userID {
+	if principal.UserID != userID {
 		return false
 	}
-	if credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
+	if principal.Kind == authctx.PrincipalBot {
 		return true
 	}
+	credential, _ := authctx.CredentialForContext(ctx)
 	return now.Before(credential.PrivilegedModeExpiresAt)
 }
 
@@ -211,6 +218,9 @@ func privilegedRoleAllows(ctx context.Context, userID, role string) bool {
 // human-session privileged-mode gate. Use it only for permission discovery,
 // delegation ceilings, and other checks that must describe assigned authority.
 func (r *PermissionResolver) resolveEntitlementWithGroup(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, error) {
+	if _, state := authctx.PrincipalForContext(ctx); state == authctx.PrincipalInvalid {
+		return DecisionDeny, ErrNotAuthenticated
+	}
 	isBot, ownerUserID, accountExists := r.users.isBotAndOwner(userID)
 	if accountExists && isBot {
 		return r.resolveBotWithGroup(ctx, userID, ownerUserID, kind, roomID, explicitGroupID, perm)
