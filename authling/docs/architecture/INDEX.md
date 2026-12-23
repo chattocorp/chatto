@@ -318,7 +318,8 @@ reconciler automatically requests rotation when the active key reaches its
 configured age, creates event-owned key material,
 activates it after ten minutes of JWKS publication, and retires the predecessor
 after a 15-minute overlap. Every transition uses issuer-subject OCC and waits
-for its projected position. Restart resumes incomplete creation or destruction
+for its projected position. A failed pass is logged and tried again after one
+minute; it does not stop the process. Restart resumes incomplete creation or destruction
 outcomes. Every later startup requires the configured public URL and all
 published signing-key identities to match their protected key records. Issuer
 or key drift prevents readiness.

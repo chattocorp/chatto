@@ -194,7 +194,7 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 	if err != nil {
 		return closeOnError(fmt.Errorf("construct issuer projector: %w", err))
 	}
-	issuerService := issuer.NewService(publisher, issuerHandle, vault, cfg.HTTP.PublicURLOrDefault(), cfg.OIDC.SigningKeyRotationInterval(), issuerOptions...)
+	issuerService := issuer.NewService(publisher, issuerHandle, vault, cfg.HTTP.PublicURLOrDefault(), cfg.OIDC.SigningKeyRotationInterval(), logger, issuerOptions...)
 	authorizationProjection := authorizations.NewProjection()
 	authorizationHandle, err := events.NewDecodedProjectionHandle(js, stream, authorizationProjection, evtstream.Decode, projectorOptions)
 	if err != nil {
