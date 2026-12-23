@@ -1,3 +1,5 @@
+import { emojiAssetUrls } from '../util/assetUrls.js';
+import { hasCustomEmojiSyntax, isReservedEmojiName } from '../messaging/emojiShortcodes.js';
 import { createPublicChattoClient } from './connect.js';
 import { ServerDiscoveryService } from '@chatto/api-types/chatto/discovery/v1/server_connect';
 import { AccountCreationPolicy } from '@chatto/api-types/api/v1/server_pb';
@@ -20,7 +22,11 @@ export type PublicAuthProvider = {
   autoProvision: boolean | null;
 };
 
+export type PublicEmojiDisplay = { name: string; imageUrl: string; stillUrl?: string };
+
 export type PublicServerInfo = {
+  /** Only the emoji referenced by this response's description and welcome message. */
+  customEmojis?: readonly PublicEmojiDisplay[];
   /** Absent on older servers, where setup is unavailable. */
   setupRequired?: boolean;
   name: string;
@@ -53,6 +59,11 @@ export async function getPublicServerInfo(
 
   return {
     setupRequired: response.setupRequired,
+    customEmojis: response.customEmojis.flatMap(({ name, imageUrl, stillUrl }) => {
+      if (!hasCustomEmojiSyntax(name) || isReservedEmojiName(name)) return [];
+      const images = emojiAssetUrls({ imageUrl, stillUrl }, baseUrl);
+      return images ? [{ name, ...images }] : [];
+    }),
     name: profile.name,
     version: profile.version,
     authorizeUrl: response.login?.authorizeUrl ?? '',

@@ -142,6 +142,7 @@
     (href) => composer.linkPreviews.fetchingURLs.has(href)
   );
   const composer = new MessageComposerState({
+    emojiSource: stores,
     draftReplies: serverUi(stores).draftReplies,
     getRoomId: () => roomId,
     getThreadRootEventId: () => inThread,

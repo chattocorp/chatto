@@ -29,6 +29,8 @@
       "user_invite": "自分の招待コードを作成・管理します。",
       "user_manage_accounts": "ユーザーの作成、アカウント ID の編集、パスワードのリセット、確認済みメールの添付、ログインのクールダウンのクリア",
       "user_manage_permissions": "ユーザーごとの権限オーバーライドを直接編集する",
+      "emoji_create": "カスタム絵文字をアップロード",
+      "emoji_manage": "すべてのカスタム絵文字を管理",
       "bot_create": "ボットアカウントを作成する",
       "bot_manage": "すべてのボットアカウントを表示して管理",
       "call_start": "通話を開始する（call.join も必要）",

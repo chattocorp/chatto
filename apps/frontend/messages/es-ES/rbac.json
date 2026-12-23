@@ -100,6 +100,7 @@
     },
     "permission_categories": {
       "admin": "Administración",
+      "emoji": "Emojis personalizados",
       "bot": "Bots",
       "message": "Mensajes",
       "role": "Roles",
@@ -138,6 +139,8 @@
       "user_invite": "Crear y gestionar tus propios códigos de invitación.",
       "user_manage_accounts": "Permite a una cuenta crear cuentas, cambiar la identidad de una cuenta, restablecer contraseñas, adjuntar direcciones de correo electrónico verificadas y borrar los tiempos de espera de inicio de sesión de otros miembros. También permite añadir una cuenta a una sala o quitarla con la fila Se unió.",
       "user_manage_permissions": "Permite a una cuenta cambiar directamente los ajustes de permisos de un miembro o bot, al margen de los roles. También es necesario para ver los permisos efectivos de una persona.",
+      "emoji_create": "Subir emojis personalizados",
+      "emoji_manage": "Reemplaza o elimina los emojis de cualquier miembro.",
       "bot_create": "Las personas crean bots de su propiedad. Los bots crean bots para su propietario humano. Los nuevos bots empiezan sin permisos concedidos.",
       "bot_manage": "Gestionar todos los bots, sus claves y sus propietarios. Esto incluye emitir claves para bots con más permisos que la cuenta que hace la solicitud. Concede este permiso solo si quieres delegar esa autoridad.",
       "call_start": "Permite a una cuenta iniciar una llamada en una sala o un mensaje directo. También necesita call.join para participar en la llamada.",

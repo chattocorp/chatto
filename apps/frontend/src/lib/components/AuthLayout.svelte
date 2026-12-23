@@ -28,7 +28,10 @@
     compact?: boolean;
     showBranding?: boolean;
     /** Public branding of a remote server; defaults to the origin auth context. */
-    serverInfo?: Pick<PublicServerInfo, 'name' | 'iconUrl' | 'bannerUrl' | 'welcomeMessage'> | null;
+    serverInfo?: Pick<
+      PublicServerInfo,
+      'name' | 'iconUrl' | 'bannerUrl' | 'welcomeMessage' | 'customEmojis'
+    > | null;
   } = $props();
 
   const serverInfo = $derived(
@@ -54,7 +57,13 @@
   {#if showBranding && hasBranding && !compact}
     <div class="hidden flex-1 overflow-y-auto border-e border-border bg-surface/30 p-8 md:block">
       <div data-page-reveal>
-        <ServerBranding name={serverName} {iconUrl} {bannerUrl} {welcomeMessage} />
+        <ServerBranding
+          name={serverName}
+          {iconUrl}
+          {bannerUrl}
+          {welcomeMessage}
+          welcomeEmojis={serverInfo?.customEmojis}
+        />
       </div>
     </div>
   {/if}
@@ -69,7 +78,14 @@
         {#if showBranding && compact}
           {#if hasBranding}
             <div data-page-reveal class="mb-5">
-              <ServerBranding name={serverName} {iconUrl} {bannerUrl} {welcomeMessage} compact />
+              <ServerBranding
+                name={serverName}
+                {iconUrl}
+                {bannerUrl}
+                {welcomeMessage}
+                welcomeEmojis={serverInfo?.customEmojis}
+                compact
+              />
             </div>
           {/if}
         {:else if showBranding && !hasBranding}
@@ -78,7 +94,13 @@
           </div>
         {:else if showBranding}
           <div data-page-reveal class="mb-8 md:hidden">
-            <ServerBranding name={serverName} {iconUrl} {bannerUrl} {welcomeMessage} />
+            <ServerBranding
+              name={serverName}
+              {iconUrl}
+              {bannerUrl}
+              {welcomeMessage}
+              welcomeEmojis={serverInfo?.customEmojis}
+            />
           </div>
         {/if}
 

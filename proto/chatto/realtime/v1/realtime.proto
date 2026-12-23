@@ -179,6 +179,9 @@ message RealtimeEvent {
     RoomMembershipEventsVisibilityChangedEvent room_membership_events_visibility_changed = 74;
     RoomFormatChangedEvent room_format_changed = 75;
     PendingInviteesChangedEvent pending_invitees_changed = 76;
+    CustomEmojiCreatedEvent custom_emoji_created = 77;
+    CustomEmojiImageReplacedEvent custom_emoji_image_replaced = 78;
+    CustomEmojiDeletedEvent custom_emoji_deleted = 79;
   }
 }
 

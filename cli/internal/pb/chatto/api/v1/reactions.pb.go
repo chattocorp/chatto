@@ -32,8 +32,9 @@ const (
 // Names contain 1–128 ASCII letters, digits, underscores, plus signs, or hyphens,
 // without surrounding colons. Known emoji also accept valid Slack-style skin-tone
 // suffixes, such as thumbsup::skin-tone-4. The full name must fit in 128 characters.
-// Names are case-sensitive, must be in the bundled emoji catalogue, and are
-// stored unchanged. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
+// Built-ins are case-sensitive. Active (existing, non-conflicting) custom names match without regard to
+// ASCII case. The result uses the registered spelling. Each actor counts once
+// per group, including for the 20-reaction limit. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
 // not accepted; clients must send a supported shortcode name.
 type AddReactionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -159,6 +160,7 @@ func (x *AddReactionResponse) GetReaction() *MessageReaction {
 // When `message_event_id` names a channel echo of a thread reply, the server
 // treats it as an alias for the original thread reply and removes the reaction
 // from that original event.
+// For non-conflicting registered names remove all case variants for the caller. Otherwise match exactly.
 type RemoveReactionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. Room containing the message event.
@@ -280,7 +282,7 @@ func (x *RemoveReactionResponse) GetReaction() *MessageReaction {
 }
 
 // Request all users with one emoji reaction on a message. Echo IDs resolve to
-// the original message. Users are ordered by user ID ascending.
+// the original message. Group non-conflicting registered names across ASCII case variants. Return distinct user IDs in ascending order.
 type ListReactionUsersRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room containing the message.

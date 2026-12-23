@@ -91,9 +91,18 @@ describe('public server discovery', () => {
           version: '9.8.7',
           logoUrl: 'https://cdn/logo.webp',
           bannerUrl: 'https://cdn/banner.webp',
-          welcomeMessage: 'welcome',
+          welcomeMessage: 'welcome :MyCat:',
           description: 'description'
         },
+        customEmojis: [
+          {
+            name: 'MyCat',
+            imageUrl: 'http://internal/assets/emoji/a/v1',
+            stillUrl: '/assets/emoji/a/still'
+          },
+          { name: 'HEART', imageUrl: '/assets/emoji/b/v1' },
+          { name: 'Other', imageUrl: 'https://example.org/other' }
+        ],
         login: {
           directRegistrationEnabled: true,
           directLoginEnabled: false,
@@ -131,7 +140,14 @@ describe('public server discovery', () => {
       directRegistrationEnabled: true,
       directLoginEnabled: false,
       accountCreationPolicy: 'open',
-      welcomeMessage: 'welcome',
+      welcomeMessage: 'welcome :MyCat:',
+      customEmojis: [
+        {
+          name: 'MyCat',
+          imageUrl: 'https://chat.example.test/assets/emoji/a/v1',
+          stillUrl: 'https://chat.example.test/assets/emoji/a/still'
+        }
+      ],
       description: 'description',
       iconUrl: 'https://cdn/logo.webp',
       bannerUrl: 'https://cdn/banner.webp',
@@ -151,7 +167,7 @@ describe('public server discovery', () => {
   it('omits browser credentials, referrers, and redirects from public discovery', async () => {
     respondWith(new GetServerResponse({ profile: { name: 'Chatto', version: '0.5.0' } }));
 
-    await getPublicServerInfo('https://chat.example.test');
+    expect((await getPublicServerInfo('https://chat.example.test')).customEmojis).toEqual([]);
 
     expect(sentRequest().init).toMatchObject({
       credentials: 'omit',

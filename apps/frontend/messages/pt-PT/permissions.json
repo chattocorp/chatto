@@ -29,6 +29,8 @@
       "user_invite": "Crie e gira os seus próprios códigos de convite.",
       "user_manage_accounts": "Crie utilizadores, edite a identidade da conta, reponha palavras-passe, anexe e-mails verificados e limpe os tempos de espera de login",
       "user_manage_permissions": "Editar substituições de permissões diretas por utilizador",
+      "emoji_create": "Carregar emojis personalizados",
+      "emoji_manage": "Gerir todos os emojis personalizados",
       "bot_create": "Criar contas de bot",
       "bot_manage": "Ver e gerir todas as contas de bot",
       "call_start": "Iniciar uma chamada (também requer call.join)",

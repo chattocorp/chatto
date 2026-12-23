@@ -26,7 +26,7 @@
 </script>
 
 <Story name="Older server" args={example('0.5.0-beta.11')} />
-<Story name="Supported server" args={example('0.5.0-beta.18')} />
+<Story name="Supported server" args={example('0.7.0-beta.0')} />
 <Story
   name="Newer server features"
   args={{
@@ -63,9 +63,11 @@
     ...example('0.5.0-beta.16'),
     iconUrl: exampleIcon,
     bannerUrl: exampleBanner,
-    description: 'A place to share projects and meet other makers.',
+    descriptionEmojis: [{ name: 'ChattoMark', imageUrl: exampleIcon }],
+    welcomeEmojis: [{ name: 'ChattoMark', imageUrl: exampleIcon }],
+    description: ':chattomark: A place to share projects and meet other makers.',
     welcomeMessage:
-      'Welcome to **Example community**!\n\nIntroduce yourself and share what you are working on.'
+      'Welcome to **Example community**! :ChattoMark:\n\nIntroduce yourself and share what you are working on.'
   }}
 />
 <Story name="Unknown version" args={example('custom-build')} />

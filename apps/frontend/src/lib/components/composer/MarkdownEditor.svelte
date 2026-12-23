@@ -269,8 +269,14 @@ the same API as the visual editor while keeping the stored Markdown visible.
         if (!insertNewlineContinueMarkup(editorView)) insertNewlineAndIndent(editorView);
         editorView.focus();
       },
-      getTextBeforeCursor: () =>
-        destroyed ? '' : editorView.state.doc.sliceString(0, editorView.state.selection.main.head),
+      getTextBeforeCursor: (edge) => {
+        if (destroyed) return '';
+        const selection = editorView.state.selection.main;
+        return editorView.state.doc.sliceString(
+          0,
+          edge === 'selectionStart' ? selection.from : selection.head
+        );
+      },
       isInCodeBlock: () => !destroyed && getSourceFormattingState(editorView.state).codeBlock,
       replaceTextBeforeCursor: (charCount, replacement) => {
         if (destroyed) return;

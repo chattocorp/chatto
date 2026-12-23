@@ -34,6 +34,14 @@ var messageParser = parser.NewParser(
 // contiguous text run outside code, blockquotes, and links. Formatting
 // delimiters end a run. Adjacent plain text nodes stay in the same run.
 func WalkPlainText(source []byte, visit func(start, stop int)) {
+	walkText(source, visit, false)
+}
+
+// WalkEmojiText includes quotes and explicit link labels, but excludes code and destinations.
+func WalkEmojiText(source []byte, visit func(start, stop int)) {
+	walkText(source, visit, true)
+}
+func walkText(source []byte, visit func(start, stop int), emoji bool) {
 	runStart, runStop := -1, -1
 	flush := func() {
 		if runStart >= 0 {
@@ -54,8 +62,13 @@ func WalkPlainText(source []byte, visit func(start, stop int)) {
 			}
 			return ast.WalkContinue, nil
 		// The frontend treats image syntax as "!" followed by a link.
-		case ast.KindCodeBlock, ast.KindFencedCodeBlock, ast.KindBlockquote, ast.KindCodeSpan,
-			ast.KindLink, ast.KindAutoLink, ast.KindImage:
+		case ast.KindBlockquote, ast.KindLink, ast.KindImage:
+			if emoji {
+				flush()
+				return ast.WalkContinue, nil
+			}
+			fallthrough
+		case ast.KindCodeBlock, ast.KindFencedCodeBlock, ast.KindCodeSpan, ast.KindAutoLink:
 			flush()
 			return ast.WalkSkipChildren, nil
 		default:

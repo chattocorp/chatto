@@ -2,6 +2,7 @@ package connectapi
 
 import (
 	"context"
+	"encoding/base64"
 	"math"
 	"net/http"
 	"sync"
@@ -10,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"connectrpc.com/validate"
 	"github.com/bluesky-social/indigo/atproto/identity"
+	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/email"
@@ -130,6 +132,9 @@ func (a *API) Handlers() []Handler {
 
 	accountPath, accountHandler := apiv1connect.NewMyAccountServiceHandler(&accountService{api: a}, uploadOptions...)
 	effectivePermissionPath, effectivePermissionHandler := apiv1connect.NewPermissionServiceHandler(&effectivePermissionService{api: a}, options...)
+	// Connect JSON encodes bytes as base64. Assets enforces the decoded limit.
+	emojiReadLimit := uploadRequestMaxBytes(int64(base64.StdEncoding.EncodedLen(assets.MaxEmojiUploadBytes)))
+	emojiPath, emojiHandler := apiv1connect.NewCustomEmojiServiceHandler(&customEmojiService{api: a}, a.publicHandlerOptions(emojiReadLimit)...)
 	botPath, botHandler := apiv1connect.NewBotServiceHandler(&botService{api: a}, options...)
 	assetPath, assetHandler := apiv1connect.NewAssetServiceHandler(&assetService{api: a}, options...)
 	assetUploadPath, assetUploadHandler := apiv1connect.NewAssetUploadServiceHandler(&assetUploadService{api: a}, assetUploadOptions...)
@@ -178,6 +183,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: roomInvitationPath, Handler: roomInvitationHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: setupPath, Handler: setupHandler, AuthPolicy: AuthPolicyPublic},
 		{ServicePath: accountPath, Handler: accountHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: emojiPath, Handler: emojiHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: botPath, Handler: botHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: effectivePermissionPath, Handler: effectivePermissionHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: assetPath, Handler: assetHandler, AuthPolicy: AuthPolicyAuthenticatedUser},

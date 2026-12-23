@@ -32,6 +32,10 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.neighborhood_refresh');
     case 'message_body_erasure':
       return m('admin.jobs.message_body_erasure');
+    case 'emoji_cleanup':
+      return m('admin.jobs.emoji_cleanup');
+    case 'emoji_upload_check':
+      return m('admin.jobs.emoji_upload_check');
     case 'branding_cleanup':
       return m('admin.jobs.branding_cleanup');
     case 'asset_cleanup':

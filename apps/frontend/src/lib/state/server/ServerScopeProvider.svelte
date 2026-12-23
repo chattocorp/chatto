@@ -17,6 +17,10 @@
     children: Snippet;
   } = $props();
 
+  import { provideEmojiUpload } from '$lib/components/emojiUpload';
+  import EmojiUploadDialog from '$lib/components/EmojiUploadDialog.svelte';
+  let uploading = $state(false);
+  provideEmojiUpload(() => (uploading = true));
   let current = true;
   onDestroy(() => {
     current = false;
@@ -34,3 +38,4 @@
 </script>
 
 {@render children()}
+{#if uploading}<EmojiUploadDialog onclose={() => (uploading = false)} />{/if}

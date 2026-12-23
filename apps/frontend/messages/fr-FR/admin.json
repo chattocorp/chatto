@@ -563,6 +563,8 @@
       "link_preview_media": "Conversion des GIF d’aperçu de lien",
       "neighborhood_refresh": "Actualisation du voisinage",
       "message_body_erasure": "Effacement du contenu des messages",
+      "emoji_cleanup": "Nettoyage des émojis",
+      "emoji_upload_check": "Vérification des émojis importés",
       "branding_cleanup": "Nettoyage des logos et des bannières du serveur",
       "asset_cleanup": "Nettoyage des fichiers",
       "call_key_cleanup": "Suppression des clés d’appel",

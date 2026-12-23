@@ -2893,3 +2893,39 @@ func TestAsset_ServerVideoStreamsCompletelyAfterBoundedWait(t *testing.T) {
 		t.Fatalf("response = %d %q, want the complete video with 200", resp.StatusCode, body)
 	}
 }
+
+func TestCustomEmojiPublicImage(t *testing.T) {
+	env := setupAssetTestServer(t)
+	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "emojiuser", "Emoji User", "password123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.core.GrantUserPermission(env.ctx, core.SystemActorID, user.Id, core.PermEmojiCreate); err != nil {
+		t.Fatal(err)
+	}
+	row, err := env.core.UploadCustomEmoji(env.ctx, user.Id, "", "CatFaceA", core.EmojiSource{Data: createAssetTestPNG(t, 12, 12)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	verify := func(path string, want int) {
+		t.Helper()
+		res, err := env.server.Client().Get(env.server.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != want {
+			t.Fatalf("status = %d, want %d", res.StatusCode, want)
+		}
+		if want == 200 && res.Header.Get("Content-Type") != "image/png" {
+			t.Fatal("expected PNG")
+		}
+	}
+	path := "/assets/emoji/" + row.Id + "/" + row.Images.Image.Id
+	verify(path, 200)
+	verify("/assets/server/emoji/"+row.Images.Image.Id, 404)
+	if err := env.core.DeleteCustomEmoji(env.ctx, user.Id, row.Id); err != nil {
+		t.Fatal(err)
+	}
+	verify(path, 404)
+}

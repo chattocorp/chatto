@@ -44,6 +44,20 @@
       return () => permissions.canManageNeighbors;
     }
 
+    if (pathname.startsWith(serverBase + '/emoji')) {
+      return () => {
+        const catalogue = serverScope.store.customEmojis;
+        // The retry action must remain reachable until ownership is known.
+        return (
+          catalogue.status !== 'unsupported' &&
+          (permissions.canCreateEmojis ||
+            permissions.canManageEmojis ||
+            catalogue.status !== 'complete' ||
+            catalogue.hasCreator(serverScope.store.viewerId))
+        );
+      };
+    }
+
     // Bot owners retain management of existing bots after losing bot.create.
     // The bot APIs enforce ownership and bot.manage for each returned resource
     // and mutation, so reaching this page does not grant additional authority.

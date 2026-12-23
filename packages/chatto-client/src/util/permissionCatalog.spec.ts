@@ -19,6 +19,8 @@ describe('PERMISSION_DEFINITIONS', () => {
       'call.screenshare',
       'call.start',
       'call.voice',
+      'emoji.create',
+      'emoji.manage',
       'message.attach',
       'message.echo',
       'message.manage',

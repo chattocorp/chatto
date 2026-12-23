@@ -100,6 +100,7 @@
     },
     "permission_categories": {
       "admin": "Administration",
+      "emoji": "Custom emoji",
       "bot": "Bots",
       "message": "Messages",
       "role": "Roles",
@@ -138,6 +139,8 @@
       "user_invite": "Create and manage your own invitation codes.",
       "user_manage_accounts": "Allows an account to create accounts, change account identity, reset passwords, attach verified email addresses, and clear login cooldowns for other members. It also allows adding an account to a room or removing it with the Joined row.",
       "user_manage_permissions": "Allows an account to change the permission settings of one member or bot directly, outside of roles. It is also necessary to see the effective permissions of a person.",
+      "emoji_create": "Upload custom emoji",
+      "emoji_manage": "Replace or delete any custom emoji.",
       "bot_create": "Humans create bots that they own. Bots create bots for their human owner. New bots start without permission grants.",
       "bot_manage": "Manage all bots, including their keys and owners. This includes issuing keys for bots with greater permissions than the caller. Grant this only when you intend to delegate that authority.",
       "call_start": "Allows an account to start a call in a room or DM. It also needs call.join to take part in the call.",

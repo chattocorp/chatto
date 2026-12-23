@@ -32,6 +32,7 @@ const { mocks } = vi.hoisted(() => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'origin',
     store: {

@@ -9,6 +9,18 @@
     "tone_dark": "Escuro",
     "search_placeholder": "Pesquisar emojis...",
     "no_results": "Nenhum emoji encontrado",
-    "recently_used": "Usados recentemente"
+    "custom": "Emojis personalizados",
+    "recently_used": "Usados recentemente",
+    "add": "Adicionar emoji",
+    "manage": "Gerenciar emojis do servidor",
+    "replace": "Substituir imagem",
+    "name": "Nome",
+    "taken": "Nome em uso",
+    "choose": "Escolha, solte ou cole uma imagem",
+    "crop": "Recortar",
+    "zoom": "Zoom",
+    "sample": "Olá!",
+    "remove": "Excluir :{name}:?",
+    "wait": "Tente novamente em {seconds} s"
   }
 }

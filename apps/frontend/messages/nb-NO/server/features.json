@@ -52,6 +52,10 @@
       "name": "Rapporter",
       "description": "Rapporter meldinger til moderatorene på serveren."
     },
+    "customEmoji": {
+      "name": "Egne emojier",
+      "description": "Last opp egne emojier"
+    },
     "roomGroupLayout": {
       "name": "Oppsett av romgruppe",
       "description": "Ordne alle rom og lenker i en gruppe du administrerer."

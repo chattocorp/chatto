@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"image"
@@ -15,6 +16,7 @@ import (
 	"io"
 
 	"github.com/HugoSmits86/nativewebp"
+	"github.com/disintegration/gift"
 	"github.com/disintegration/imageorient"
 	xdraw "golang.org/x/image/draw"
 )
@@ -39,7 +41,7 @@ const (
 	// by image decoders before images are resized for display.
 	MaxDecodedImageDimension = 16_384
 	MaxDecodedImagePixels    = 40_000_000
-	// Animated images retain full-canvas frame snapshots during conversion.
+	// Bound the full canvas work across all animation frames.
 	MaxAnimatedImageFrames           = 256
 	MaxAnimatedImageCumulativePixels = 100_000_000
 )
@@ -75,6 +77,11 @@ func validateDecodedImageSize(data []byte) error {
 	_, err := InspectImage(bytes.NewReader(data))
 	return err
 }
+
+var (
+	errImageDimensions = errors.New("image exceeds supported dimensions")
+	errAnimationLimit  = errors.New("animated image exceeds supported frame limits")
+)
 
 // ImageInfo describes an image from its headers, without its pixel data.
 type ImageInfo struct {
@@ -121,11 +128,11 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	if config.Width <= 0 || config.Height <= 0 || config.Width > MaxDecodedImageDimension || config.Height > MaxDecodedImageDimension {
-		return ImageInfo{}, fmt.Errorf("image dimensions %dx%d exceed the supported limit", config.Width, config.Height)
+		return ImageInfo{}, fmt.Errorf("%w: %dx%d", errImageDimensions, config.Width, config.Height)
 	}
 	pixels := int64(config.Width) * int64(config.Height)
 	if pixels > MaxDecodedImagePixels {
-		return ImageInfo{}, fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
+		return ImageInfo{}, fmt.Errorf("%w: %d pixels, maximum %d", errImageDimensions, pixels, MaxDecodedImagePixels)
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
 	if format == "png" {
@@ -237,7 +244,7 @@ func inspectGIFFrames(input io.Reader, enforceAnimationLimits bool) (int, error)
 			frames++
 			cumulativePixels += framePixels
 			if enforceAnimationLimits && (frames > MaxAnimatedImageFrames || cumulativePixels > MaxAnimatedImageCumulativePixels) {
-				return 0, fmt.Errorf("animated image exceeds supported frame limits")
+				return 0, errAnimationLimit
 			}
 			if err := skipGIFColorTable(r, descriptor[8]); err != nil {
 				return 0, io.ErrUnexpectedEOF
@@ -310,6 +317,8 @@ const (
 
 // TransformResult is shared by concurrent requests. Callers must not modify Data.
 type TransformResult struct {
+	// StillPNG is the first displayed frame of an animated custom emoji.
+	StillPNG    []byte
 	Data        []byte
 	ContentType string
 	// Original means Data aliases the source. Apply the original file's response
@@ -319,7 +328,10 @@ type TransformResult struct {
 
 // TransformOptions controls image derivative encoding.
 type TransformOptions struct {
-	// JPEGQuality is used for opaque static images. It must be between 1 and 100.
+	// Emoji selects the server emoji upload limits and PNG/GIF encoding.
+	// Use FitContain with a square target up to MaxEmojiDim.
+	Emoji *EmojiOptions
+	// JPEGQuality is used for opaque static images outside the emoji profile. It must be between 1 and 100.
 	JPEGQuality int
 	// PreserveAPNG lets attachment previews return the original animation.
 	PreserveAPNG bool
@@ -489,10 +501,12 @@ func hasTransparency(img image.Image) bool {
 
 // ImageTransform binds the validated headers to the source used for decoding.
 type ImageTransform struct {
-	data         []byte
-	info         ImageInfo
-	quality      int
-	originalType string
+	emoji            *EmojiOptions
+	emojiOrientation gift.Filter
+	data             []byte
+	info             ImageInfo
+	quality          int
+	originalType     string
 }
 
 // PrepareTransform checks image limits before the caller reserves decoder
@@ -500,6 +514,9 @@ type ImageTransform struct {
 func PrepareTransform(data []byte, options *TransformOptions) (*ImageTransform, error) {
 	if options == nil {
 		options = &TransformOptions{JPEGQuality: DefaultTransformJPEGQuality}
+	}
+	if options.Emoji != nil {
+		return prepareEmoji(data, *options.Emoji)
 	}
 	if options.JPEGQuality < 1 || options.JPEGQuality > 100 {
 		return nil, fmt.Errorf("invalid JPEG quality: %d", options.JPEGQuality)
@@ -528,9 +545,16 @@ func (src *ImageTransform) PixelWeight() int64 {
 	return min(int64(src.info.Width)*int64(src.info.Height)*int64(frames), MaxDecodedImagePixels)
 }
 
-// Transform returns the original animation when requested, lossless WebP
+// Transform encodes custom emoji as PNG or animated GIF. For other images
+// it returns the original animation when requested, lossless WebP
 // for animated GIFs and transparent images, or JPEG for opaque stills.
 func (src *ImageTransform) Transform(width, height int, fit FitMode) (*TransformResult, error) {
+	if src.emoji != nil {
+		if fit != FitContain || width != height || width < 1 || width > MaxEmojiDim {
+			return nil, fmt.Errorf("invalid emoji output dimensions or fit")
+		}
+		return src.renderEmoji(width)
+	}
 	if src.originalType != "" {
 		return &TransformResult{Data: src.data, ContentType: src.originalType, Original: true}, nil
 	}
@@ -639,22 +663,17 @@ func transformAnimatedGIF(data []byte, width, height int, fit FitMode) (*Transfo
 		return nil, fmt.Errorf("invalid fit mode: %s", fit)
 	}
 
-	// Composite GIF frames onto a running canvas, handling disposal methods
-	composited := compositeGIFFrames(g)
-
-	// Resize each composited frame and build WebP animation
-	needsResize := newWidth != canvasWidth || newHeight != canvasHeight
-	webpFrames := make([]image.Image, len(composited))
-
-	for i, frame := range composited {
-		if needsResize {
-			resized := image.NewNRGBA(image.Rect(0, 0, newWidth, newHeight))
-			xdraw.CatmullRom.Scale(resized, resized.Bounds(), frame, frame.Bounds(), xdraw.Over, nil)
-			webpFrames[i] = resized
+	// Scale each frame before the compositor reuses its canvas.
+	webpFrames := make([]image.Image, len(g.Image))
+	walkGIFFrames(g, func(i int, canvas *image.NRGBA) {
+		dst := image.NewNRGBA(image.Rect(0, 0, newWidth, newHeight))
+		if dst.Bounds() == canvas.Bounds() {
+			copy(dst.Pix, canvas.Pix)
 		} else {
-			webpFrames[i] = frame
+			xdraw.CatmullRom.Scale(dst, dst.Bounds(), canvas, canvas.Bounds(), xdraw.Src, nil)
 		}
-	}
+		webpFrames[i] = dst
+	})
 
 	// Convert GIF timing and loop semantics to WebP
 	durations := make([]uint, len(g.Image))
@@ -687,10 +706,9 @@ func transformAnimatedGIF(data []byte, width, height int, fit FitMode) (*Transfo
 	}, nil
 }
 
-// compositeGIFFrames composites GIF frames onto a running canvas, correctly
-// handling disposal methods and sub-rectangle frames. Returns full-canvas
-// NRGBA snapshots for each frame, ready for resizing and WebP encoding.
-func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
+// walkGIFFrames calls visit after drawing each frame and before its disposal.
+// The canvas is borrowed. The visitor must not modify or retain it.
+func walkGIFFrames(g *gif.GIF, visit func(int, *image.NRGBA)) {
 	canvasWidth := g.Config.Width
 	canvasHeight := g.Config.Height
 	if canvasWidth == 0 || canvasHeight == 0 {
@@ -700,7 +718,6 @@ func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
 
 	canvas := image.NewNRGBA(image.Rect(0, 0, canvasWidth, canvasHeight))
 	var previous *image.NRGBA
-	result := make([]*image.NRGBA, len(g.Image))
 
 	for i, frame := range g.Image {
 		disposal := byte(0)
@@ -710,16 +727,16 @@ func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
 
 		// For DisposalPrevious, snapshot canvas BEFORE drawing this frame
 		if disposal == gif.DisposalPrevious {
-			previous = image.NewNRGBA(canvas.Bounds())
+			if previous == nil {
+				previous = image.NewNRGBA(canvas.Bounds())
+			}
 			copy(previous.Pix, canvas.Pix)
 		}
 
 		// Draw frame onto canvas (Over respects GIF transparent index)
 		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
 
-		// Snapshot the composited canvas for this frame
-		result[i] = image.NewNRGBA(canvas.Bounds())
-		copy(result[i].Pix, canvas.Pix)
+		visit(i, canvas)
 
 		// Apply disposal for the next frame
 		switch disposal {
@@ -728,14 +745,10 @@ func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
 			draw.Draw(canvas, frame.Bounds(), image.Transparent, image.Point{}, draw.Src)
 		case gif.DisposalPrevious:
 			// Restore canvas from snapshot taken before this frame
-			if previous != nil {
-				copy(canvas.Pix, previous.Pix)
-			}
+			copy(canvas.Pix, previous.Pix)
 			// DisposalNone (0x01) and unspecified (0x00): leave canvas as-is
 		}
 	}
-
-	return result
 }
 
 // convertGIFLoopCount converts a GIF loop count to a WebP loop count.

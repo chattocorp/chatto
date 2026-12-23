@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package chatto.discovery.v1;
 
+import "chatto/api/v1/custom_emojis.proto";
 import "chatto/api/v1/server.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -17,6 +18,10 @@ message GetServerResponse {
   chatto.api.v1.ServerLogin login = 2;
   // Whether first-run setup is available before normal registration.
   bool setup_required = 3;
+  // Active custom emoji used in this profile's description or welcome message.
+  // Each appears once across both fields, regardless of shortcode case.
+  // Treat missing entries as literal text. The profile source stays unchanged.
+  repeated chatto.api.v1.CustomEmojiDisplay custom_emojis = 4;
 }
 
 // Optional filters for the public feature catalog.

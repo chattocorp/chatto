@@ -133,6 +133,27 @@ describe('renderMarkdown', () => {
     });
   });
   describe('emoji shortcodes', () => {
+    it('marks custom candidates only in eligible prose in both rendering modes', async () => {
+      const body =
+        '**:My_Cat:**:wave: `:My_Cat:` x:My_Cat: :My_Cat::skin-tone-2: [:Cat-2:](https://example.com/:Cat-2:)';
+      const options = { customEmojis: true };
+      for (const html of [
+        renderInlineMarkdown(body, options),
+        await renderMarkdown(body, options)
+      ]) {
+        expect(html.match(/data-custom-emoji=/g)).toHaveLength(2);
+        expect(html).toContain(
+          '<strong><span data-custom-emoji="My_Cat">:My_Cat:</span></strong>👋'
+        );
+        expect(html).toContain('<code>:My_Cat:</code>');
+        expect(html).toContain('href="https://example.com/:Cat-2:"');
+        expect(html).toContain('<span data-custom-emoji="Cat-2">:Cat-2:</span>');
+      }
+      expect(await renderMarkdown('```\n:My_Cat:\n```', options)).not.toContain(
+        'data-custom-emoji='
+      );
+    });
+
     it('renders skin-tone compounds only in prose and retains invalid combinations', async () => {
       const source =
         ':thumbsup::skin-tone-4: :woman_health_worker::skin-tone-5: :heart::skin-tone-4: `:wave::skin-tone-2:`';

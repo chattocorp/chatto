@@ -200,7 +200,7 @@ describe('EmojiPicker', () => {
     });
   });
 
-  describe('Recently Used section', () => {
+  describe('Recently used section', () => {
     it('is not rendered when there are no recents', () => {
       const { container } = renderPicker();
       expect(container.textContent).not.toContain('Recently used');
@@ -292,3 +292,58 @@ it.each([false, true])('sizes emoji targets by touch capability, with touch=%s',
     expect(picker.getBoundingClientRect().width).toBeLessThanOrEqual(width);
   }
 });
+
+it('mixes recent choices by ID, follows replacements and never transfers recency on name reuse', async () => {
+  const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+  const { getRecentEmojis } = await import('$lib/state/recentEmojis.svelte');
+  const { recentChoices } = await import('$lib/emojiChoices');
+  const catalogue = (id: string, version: string) => {
+    const row = new CustomEmoji({
+      id,
+      display: { name: 'MyKitty', imageUrl: '/assets/emoji/' + id + '/' + version }
+    });
+    return {
+      connection: { connectBaseUrl: location.origin + '/api/connect' },
+      customEmojis: { byId: new Map([[id, row]]), byName: new Map([['mykitty', row]]) }
+    };
+  };
+  const onSelect = vi.fn();
+  const serverId = TEST_SERVER_ID;
+  const recent = getRecentEmojis(serverId);
+  recent.record('🚀');
+  const view = render(EmojiPicker, {
+    serverId,
+    source: catalogue('a', '1'),
+    onSelect,
+    onClose: () => {}
+  });
+  const recentIndex = view.container.textContent!.indexOf('Recently used');
+  expect(recentIndex).toBeGreaterThanOrEqual(0);
+  expect(view.container.textContent!.indexOf('Custom emoji')).toBeGreaterThan(recentIndex);
+  const button = () => view.container.querySelector<HTMLButtonElement>('button[title="MyKitty"]')!;
+  button().click();
+  expect(onSelect).toHaveBeenCalledWith(':MyKitty:', 'a');
+  expect(recent.recent).toEqual(['custom:a', '🚀']);
+  await view.rerender({ source: catalogue('a', '2'), mode: 'reaction' });
+  expect(view.container.querySelector<HTMLButtonElement>('.grid button')?.title).toBe('MyKitty');
+  button().click();
+  expect(onSelect).toHaveBeenLastCalledWith('MyKitty', 'a');
+  recent.recordReaction('MyKitty', 'a');
+  expect(
+    recentChoices(recent.quickReactions, catalogue('a', '2')).at(-1)?.custom?.imageUrl
+  ).toContain('/a/2');
+  await view.rerender({ source: catalogue('b', '3') });
+  expect(view.container.querySelector('.grid')?.textContent?.trim()).toBe('🚀');
+  expect(
+    recentChoices(recent.quickReactions, catalogue('b', '3')).some((entry) => entry.custom)
+  ).toBe(false);
+  await view.rerender({ mode: 'unicode' });
+  expect(button()).toBeNull();
+});
+
+// Keep the asset version observable without contacting a server.
+vi.mock('@chatto/client/util/assetUrls', async (original) => ({
+  ...(await original<typeof import('@chatto/client/util/assetUrls')>()),
+  emojiAssetUrl: (path: string) =>
+    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + path
+}));

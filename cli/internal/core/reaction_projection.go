@@ -293,3 +293,19 @@ func (p *ReactionProjection) reactionSummariesLocked(reactions []reactionProject
 	}
 	return result
 }
+
+func (p *ReactionProjection) actorKeys(messageID, actor string) []string {
+	p.RLock()
+	defer p.RUnlock()
+	user, ok := p.ids.Lookup(actor)
+	if !ok {
+		return nil
+	}
+	var keys []string
+	for _, r := range p.reactionsForMessageLocked(messageID) {
+		if r.user == user {
+			keys = append(keys, p.ids.Resolve(r.emoji))
+		}
+	}
+	return keys
+}

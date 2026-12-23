@@ -1075,6 +1075,11 @@ func TestInspectPNGAnimationHeader(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if tc.frames > 0 {
+				if _, err := PrepareTransform(data, &TransformOptions{Emoji: &EmojiOptions{}}); err == nil {
+					t.Fatal("accepted APNG for emoji")
+				}
+			}
 			if src.info.Frames != tc.frames {
 				t.Fatalf("frames = %d, want %d", src.info.Frames, tc.frames)
 			}
@@ -1270,6 +1275,15 @@ var testPalette = []color.Color{
 	color.NRGBA{0, 255, 0, 255},   // 2: green
 	color.NRGBA{0, 0, 255, 255},   // 3: blue
 	color.NRGBA{255, 255, 0, 255}, // 4: yellow
+}
+
+func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
+	frames := make([]*image.NRGBA, len(g.Image))
+	walkGIFFrames(g, func(i int, canvas *image.NRGBA) {
+		frames[i] = image.NewNRGBA(canvas.Bounds())
+		copy(frames[i].Pix, canvas.Pix)
+	})
+	return frames
 }
 
 func TestCompositeGIFFrames_FullCanvas(t *testing.T) {

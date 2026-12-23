@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { EmojiRef } from "./emoji_pb.js";
 
 /**
  * Custom status shown on a user profile, separate from presence.
@@ -12,13 +13,6 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
  * @generated from message chatto.api.v1.CustomUserStatus
  */
 export class CustomUserStatus extends Message<CustomUserStatus> {
-  /**
-   * Short emoji marker displayed with the status.
-   *
-   * @generated from field: string emoji = 1;
-   */
-  emoji = "";
-
   /**
    * User-written status text.
    *
@@ -33,6 +27,13 @@ export class CustomUserStatus extends Message<CustomUserStatus> {
    */
   expiresAt?: Timestamp;
 
+  /**
+   * Keep the ID after deletion. Hide the missing image and retain the text.
+   *
+   * @generated from field: chatto.api.v1.EmojiRef emoji_ref = 4;
+   */
+  emojiRef?: EmojiRef;
+
   constructor(data?: PartialMessage<CustomUserStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -41,9 +42,9 @@ export class CustomUserStatus extends Message<CustomUserStatus> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chatto.api.v1.CustomUserStatus";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "emoji", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "expires_at", kind: "message", T: Timestamp },
+    { no: 4, name: "emoji_ref", kind: "message", T: EmojiRef },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomUserStatus {
@@ -64,20 +65,12 @@ export class CustomUserStatus extends Message<CustomUserStatus> {
 }
 
 /**
- * Request to replace the current user's complete custom status. Emoji and text
- * are required. Omitted expires_at removes any previous expiry. Use
- * DeleteCustomStatus to clear the status.
+ * Replace the complete status. Omit expires_at to remove expiry.
+ * Use DeleteCustomStatus to clear the status.
  *
  * @generated from message chatto.api.v1.SetCustomStatusRequest
  */
 export class SetCustomStatusRequest extends Message<SetCustomStatusRequest> {
-  /**
-   * Short emoji marker displayed with the status.
-   *
-   * @generated from field: string emoji = 1;
-   */
-  emoji = "";
-
   /**
    * User-written status text.
    *
@@ -92,6 +85,13 @@ export class SetCustomStatusRequest extends Message<SetCustomStatusRequest> {
    */
   expiresAt?: Timestamp;
 
+  /**
+   * Choose Unicode or an existing custom emoji available for selection.
+   *
+   * @generated from field: chatto.api.v1.EmojiRef emoji_ref = 4;
+   */
+  emojiRef?: EmojiRef;
+
   constructor(data?: PartialMessage<SetCustomStatusRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -100,9 +100,9 @@ export class SetCustomStatusRequest extends Message<SetCustomStatusRequest> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chatto.api.v1.SetCustomStatusRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "emoji", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "expires_at", kind: "message", T: Timestamp },
+    { no: 4, name: "emoji_ref", kind: "message", T: EmojiRef },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetCustomStatusRequest {

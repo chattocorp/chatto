@@ -32,7 +32,22 @@ type serverProfileOptions struct {
 }
 
 func (s *serverDiscoveryService) GetServer(ctx context.Context, _ *connect.Request[discoveryv1.GetServerRequest]) (*connect.Response[discoveryv1.GetServerResponse], error) {
-	profile, err := s.api.serverProfile(ctx, serverProfileOptions{tolerateErrors: true})
+	var profile *apiv1.ServerPublicProfile
+	var emojis []*apiv1.CustomEmojiDisplay
+	read := func(ctx context.Context, _ uint64) error {
+		var err error
+		profile, err = s.api.serverProfile(ctx, serverProfileOptions{tolerateErrors: true})
+		if err == nil && s.api.core != nil {
+			emojis = s.api.profileEmojis(ctx, profile)
+		}
+		return err
+	}
+	var err error
+	if s.api.core == nil {
+		err = read(ctx, 0)
+	} else {
+		err = s.api.core.ReadServerContentView(ctx, read)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -51,6 +66,7 @@ func (s *serverDiscoveryService) GetServer(ctx context.Context, _ *connect.Reque
 	}
 	directLoginEnabled := s.api.config.Auth.DirectLoginOrDefault()
 	response := &discoveryv1.GetServerResponse{
+		CustomEmojis:  emojis,
 		Profile:       profile,
 		SetupRequired: setupRequired,
 		Login: &apiv1.ServerLogin{

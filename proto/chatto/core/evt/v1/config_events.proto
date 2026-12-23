@@ -14,6 +14,7 @@ option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/ev
 // Top-level Event oneof tags owned by this file:
 //   - 500: reserved tombstone for the abandoned server_config_changed snapshot
 //   - 501-525: durable server/user configuration events on evt.config.*
+//   - See emoji_events.proto for tags 960-962 on evt.config.server.*.
 //
 // Keep these tags coordinated with event.proto. Message-internal field numbers
 // are local to each message and do not consume top-level Event tag space.

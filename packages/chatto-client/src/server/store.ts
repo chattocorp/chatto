@@ -81,6 +81,7 @@ import {
   PrivilegedModeState,
   PrivilegedPermissionPreview_Basis
 } from '@chatto/api-types/api/v1/viewer_pb';
+import { CustomEmojiStore } from './customEmojis.js';
 import { MentionRolesStore } from './mentionRoles.js';
 import { TimelineEventKind } from '../timeline/timelineEvents.js';
 
@@ -131,6 +132,7 @@ export class ServerStateStore {
   readonly notifications: NotificationStore;
   /** The rooms and room groups of the projection. */
   readonly roomList: RoomListView;
+  readonly customEmojis: CustomEmojiStore;
   readonly mentionRoles: MentionRolesStore;
   readonly projection: ServerProjectionStore;
   /** Readiness and opaque resume position for this retained projection. */
@@ -184,7 +186,10 @@ export class ServerStateStore {
   /** Stable canonical reducer installed before a projection transport starts. */
   readonly realtimeProjectionHandler: ProjectionHandler = (update) => {
     if (update.reset) this.#latestEventCursor = undefined;
-    if (update.event && update.cursor) this.#latestEventCursor = update.cursor;
+    if (update.event && update.cursor) {
+      this.#latestEventCursor = update.cursor;
+      this.customEmojis.observeCursor(update.cursor);
+    }
     const applied = this.ingestProjectionEvent(update);
     const event = update.event;
     if (event?.event.case === 'presenceChanged' && event.actorId) {
@@ -501,6 +506,11 @@ export class ServerStateStore {
     );
     this.notifications = new NotificationStore(notificationAPI);
     this.roomList = new RoomListView(this.projection, this.realtimeSync);
+    this.customEmojis = new CustomEmojiStore(
+      this.#realtimeResources,
+      (id) => this.#deletedRealtimeUserIds.has(id),
+      (names, cursor) => this.#timelines.refreshEmojiReactions(names, cursor)
+    );
     this.mentionRoles = new MentionRolesStore(roleAPI, () => this.isAuthenticated);
     this.#rooms = new RoomStores({
       serverId: this.serverId,
@@ -670,6 +680,7 @@ export class ServerStateStore {
     if (this.#privacyCleanupFailed) throw new Error('Private data cleanup did not complete');
     if (authorizationRefreshGeneration !== undefined && !this.#realtimeSnapshotPending) {
       await this.completePrivilegedModeRefresh(cursor, authorizationRefreshGeneration);
+      this.customEmojis.catchUp(cursor, this.projection.server?.version, true, inactivePoll);
       return;
     }
     const generation = this.#realtimeProjectionGeneration;
@@ -762,6 +773,12 @@ export class ServerStateStore {
     }
     await this.waitForRealtimeReconciliation(transportGeneration);
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
+    this.customEmojis.catchUp(
+      cursor,
+      this.projection.server?.version,
+      this.realtimeSync.authorizationRefreshRequired,
+      inactivePoll
+    );
     // A resumed stream may have no events. Reconcile retained lists at its boundary too.
     for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
@@ -928,6 +945,7 @@ export class ServerStateStore {
   /** Apply the deletion of an account, from a realtime event or a directory sync. */
   private removeDeletedUser(userId: string): void {
     this.#deletedRealtimeUserIds.add(userId);
+    this.customEmojis.removeCreator(userId);
     this.#pendingUserRefreshIds.delete(userId);
     this.projection.removeUser(userId);
     this.scrubRemovedUser(userId);
@@ -1090,9 +1108,7 @@ export class ServerStateStore {
       }
       for (const [userId, member] of requested) {
         if (returnedUserIds.has(userId) || this.projection.users.get(userId) !== member) continue;
-        this.#deletedRealtimeUserIds.add(userId);
-        this.projection.removeUser(userId);
-        this.scrubRemovedUser(userId);
+        this.removeDeletedUser(userId);
       }
     });
   }
@@ -1512,6 +1528,7 @@ export class ServerStateStore {
         this.projection.users.get(this.realtimeViewerId() ?? '')?.roles
       )
     ) {
+      this.customEmojis.permissionsChanged(update.cursor ?? undefined);
       this.refreshViewerPermissions(update);
       return true;
     }
@@ -1520,6 +1537,7 @@ export class ServerStateStore {
     const sourceEvent = update.event;
 
     if (update.reset) {
+      this.customEmojis.reset(update.retainView && !update.privacyReset);
       for (const store of this.#rooms.all('pendingInvitees')) store.reset(update.privacyReset);
       this.#timelines.reset();
       this.#permissionCheckGeneration++;
@@ -2109,6 +2127,17 @@ export class ServerStateStore {
       case 'rolePermissionsChanged':
         this.invalidateUniversalMembership();
         return;
+      case 'customEmojiCreated':
+      case 'customEmojiImageReplaced':
+      case 'customEmojiDeleted': {
+        const read = this.customEmojis.change(
+          payload.value.customEmojiId,
+          this.#currentEventMinimumCursor,
+          payload.case === 'customEmojiDeleted' ? payload.value.name : undefined
+        );
+        if (read) this.trackProjectionReconciliation(read, this.#realtimeProjectionGeneration);
+        return;
+      }
       case 'userAccountDeleted':
         this.removeDeletedUser(payload.value.userId);
         return;
@@ -2456,6 +2485,7 @@ export class ServerStateStore {
     this.#disposed = true;
     clearTimeout(this.#invitationExpiryTimer);
     this.#realtime.getBus(this.serverId)?.clearReducer(this.realtimeProjectionHandler);
+    this.customEmojis.reset();
     this.currentUser.reset();
     this.#timelines.reset();
     this.forgetUserDirectory();

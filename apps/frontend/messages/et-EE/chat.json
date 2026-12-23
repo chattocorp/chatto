@@ -106,6 +106,8 @@
       "upgrade": "Täieliku toe saamiseks paluge serveri administraatoril uuendada versioonile {version} või uuemale.",
       "background_jobs_title": "Taustatööd pole saadaval",
       "background_jobs_description": "See server ei saa serveri seadetes taustatöid kuvada ega uuesti proovida.",
+      "custom_status_title": "Isiklik olek",
+      "custom_status_description": "See rakendus ei saa selles serveris isiklikke olekuid kuvada ega salvestada.",
       "shield_role_selection_title": "Rollide valik kõrgendatud õigustega režiimis",
       "shield_role_selection_description": "See server aktiveerib kõik saadaolevad õigused korraga."
     },

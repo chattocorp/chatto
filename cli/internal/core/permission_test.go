@@ -413,6 +413,8 @@ func TestPermissionConsistency(t *testing.T) {
 			PermUserDeleteSelf,
 			PermUserManageAccounts,
 			PermUserManagePermissions,
+			PermEmojiCreate,
+			PermEmojiManage,
 			PermBotCreate,
 			PermBotManage,
 		}

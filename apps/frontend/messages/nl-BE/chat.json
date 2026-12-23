@@ -106,6 +106,8 @@
       "upgrade": "Vraag de serverbeheerder om te upgraden naar {version} of nieuwer voor volledige ondersteuning.",
       "background_jobs_title": "Achtergrondtaken zijn niet beschikbaar",
       "background_jobs_description": "Deze server kan achtergrondtaken niet tonen of opnieuw proberen in de serverinstellingen.",
+      "custom_status_title": "Persoonlijke status",
+      "custom_status_description": "Deze app kan op deze server geen persoonlijke statussen weergeven of opslaan.",
       "shield_role_selection_title": "Rolselectie in de bevoorrechte modus",
       "shield_role_selection_description": "Deze server activeert alle beschikbare rechten tegelijk."
     },

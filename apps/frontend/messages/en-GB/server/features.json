@@ -52,6 +52,10 @@
       "name": "Reports",
       "description": "Report messages to the server moderators for review."
     },
+    "customEmoji": {
+      "name": "Custom emoji",
+      "description": "Upload custom emoji"
+    },
     "roomGroupLayout": {
       "name": "Room group layout",
       "description": "Arrange all rooms and links in a group you manage."

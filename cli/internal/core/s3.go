@@ -192,9 +192,12 @@ func (s *S3Client) PutObjectFromBytes(ctx context.Context, key string, data []by
 // GetObject retrieves an object from S3.
 // The returned reader must be closed by the caller.
 func (s *S3Client) GetObject(ctx context.Context, key string) (io.ReadCloser, *S3ObjectInfo, error) {
+	return s.getObjectFromBucket(ctx, s.bucket, key)
+}
+func (s *S3Client) getObjectFromBucket(ctx context.Context, bucket, key string) (io.ReadCloser, *S3ObjectInfo, error) {
 	physicalKey := s.physicalKey(key)
 	obj, err := s.client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: aws.String(s.bucket),
+		Bucket: aws.String(bucket),
 		Key:    aws.String(physicalKey),
 	})
 	if err != nil {

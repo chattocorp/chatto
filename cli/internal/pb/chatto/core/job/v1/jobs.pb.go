@@ -7,6 +7,7 @@
 package jobv1
 
 import (
+	v1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -218,11 +219,64 @@ func (x *LinkPreviewMediaJob) GetAssetId() string {
 	return ""
 }
 
+// Delayed comparison with the committed catalogue. Contains no image data.
+type EmojiUploadCheck struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EmojiId       string                 `protobuf:"bytes,1,opt,name=emoji_id,json=emojiId,proto3" json:"emoji_id,omitempty"`
+	Images        *v1.CustomEmojiImages  `protobuf:"bytes,2,opt,name=images,proto3" json:"images,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmojiUploadCheck) Reset() {
+	*x = EmojiUploadCheck{}
+	mi := &file_chatto_core_job_v1_jobs_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmojiUploadCheck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmojiUploadCheck) ProtoMessage() {}
+
+func (x *EmojiUploadCheck) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_job_v1_jobs_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmojiUploadCheck.ProtoReflect.Descriptor instead.
+func (*EmojiUploadCheck) Descriptor() ([]byte, []int) {
+	return file_chatto_core_job_v1_jobs_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *EmojiUploadCheck) GetEmojiId() string {
+	if x != nil {
+		return x.EmojiId
+	}
+	return ""
+}
+
+func (x *EmojiUploadCheck) GetImages() *v1.CustomEmojiImages {
+	if x != nil {
+		return x.Images
+	}
+	return nil
+}
+
 var File_chatto_core_job_v1_jobs_proto protoreflect.FileDescriptor
 
 const file_chatto_core_job_v1_jobs_proto_rawDesc = "" +
 	"\n" +
-	"\x1dchatto/core/job/v1/jobs.proto\x12\x12chatto.core.job.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9c\x02\n" +
+	"\x1dchatto/core/job/v1/jobs.proto\x12\x12chatto.core.job.v1\x1a%chatto/core/evt/v1/emoji_events.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9c\x02\n" +
 	"\n" +
 	"WebhookJob\x12\x1e\n" +
 	"\vbot_user_id\x18\x01 \x01(\tR\tbotUserId\x12\x1d\n" +
@@ -238,7 +292,10 @@ const file_chatto_core_job_v1_jobs_proto_rawDesc = "" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12(\n" +
 	"\x10message_event_id\x18\x02 \x01(\tR\x0emessageEventId\"0\n" +
 	"\x13LinkPreviewMediaJob\x12\x19\n" +
-	"\basset_id\x18\x01 \x01(\tR\aassetIdB\xd5\x01\n" +
+	"\basset_id\x18\x01 \x01(\tR\aassetId\"l\n" +
+	"\x10EmojiUploadCheck\x12\x19\n" +
+	"\bemoji_id\x18\x01 \x01(\tR\aemojiId\x12=\n" +
+	"\x06images\x18\x02 \x01(\v2%.chatto.core.evt.v1.CustomEmojiImagesR\x06imagesB\xd5\x01\n" +
 	"\x16com.chatto.core.job.v1B\tJobsProtoP\x01ZEgithub.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1;jobv1\xa2\x02\x03CCJ\xaa\x02\x12Chatto.Core.Job.V1\xca\x02\x12Chatto\\Core\\Job\\V1\xe2\x02\x1eChatto\\Core\\Job\\V1\\GPBMetadata\xea\x02\x15Chatto::Core::Job::V1b\x06proto3"
 
 var (
@@ -253,20 +310,23 @@ func file_chatto_core_job_v1_jobs_proto_rawDescGZIP() []byte {
 	return file_chatto_core_job_v1_jobs_proto_rawDescData
 }
 
-var file_chatto_core_job_v1_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_chatto_core_job_v1_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_chatto_core_job_v1_jobs_proto_goTypes = []any{
 	(*WebhookJob)(nil),            // 0: chatto.core.job.v1.WebhookJob
 	(*MediaJob)(nil),              // 1: chatto.core.job.v1.MediaJob
 	(*LinkPreviewMediaJob)(nil),   // 2: chatto.core.job.v1.LinkPreviewMediaJob
-	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(*EmojiUploadCheck)(nil),      // 3: chatto.core.job.v1.EmojiUploadCheck
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(*v1.CustomEmojiImages)(nil),  // 5: chatto.core.evt.v1.CustomEmojiImages
 }
 var file_chatto_core_job_v1_jobs_proto_depIdxs = []int32{
-	3, // 0: chatto.core.job.v1.WebhookJob.occurred_at:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: chatto.core.job.v1.WebhookJob.occurred_at:type_name -> google.protobuf.Timestamp
+	5, // 1: chatto.core.job.v1.EmojiUploadCheck.images:type_name -> chatto.core.evt.v1.CustomEmojiImages
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_job_v1_jobs_proto_init() }
@@ -280,7 +340,7 @@ func file_chatto_core_job_v1_jobs_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_job_v1_jobs_proto_rawDesc), len(file_chatto_core_job_v1_jobs_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

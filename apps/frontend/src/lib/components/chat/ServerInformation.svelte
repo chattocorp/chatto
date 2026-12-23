@@ -11,6 +11,7 @@
   import { CompactActionButton, Hint, LoadingDots, PaneContent, PaneHeader, Panel } from '$lib/ui';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import ServerBranding from '$lib/components/ServerBranding.svelte';
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
   import type { PublicServerFeature } from '@chatto/client/api/server';
   import { Button } from '$lib/ui/form';
 
@@ -20,6 +21,8 @@
     bannerUrl = null,
     description = null,
     welcomeMessage = null,
+    welcomeEmojis,
+    descriptionEmojis,
     host,
     version,
     compatibility,
@@ -36,6 +39,8 @@
     bannerUrl?: string | null;
     description?: string | null;
     welcomeMessage?: string | null;
+    welcomeEmojis?: ProfileEmojis;
+    descriptionEmojis?: ProfileEmojis;
     /** Configured hostname, including a non-default port. Never a full request URL. */
     host: string;
     version: string;
@@ -58,6 +63,10 @@
     independentSlowMode: {
       title: m('chat.compatibility.independent_slow_mode_title'),
       description: m('chat.compatibility.independent_slow_mode_description')
+    },
+    customStatus: {
+      title: m('chat.compatibility.custom_status_title'),
+      description: m('chat.compatibility.custom_status_description')
     },
     shieldRoleSelection: {
       title: m('chat.compatibility.shield_role_selection_title'),
@@ -111,6 +120,8 @@
           {bannerUrl}
           {description}
           {welcomeMessage}
+          {welcomeEmojis}
+          {descriptionEmojis}
           headingLevel={2}
         />
         <div class="flex min-w-0 flex-col gap-6">

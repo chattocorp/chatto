@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -21,7 +23,7 @@ type ReactionSummary struct {
 // Results are ordered by the time each emoji was first added (earliest first).
 func (c *ChattoCore) GetReactions(ctx context.Context, messageEventID string) ([]ReactionSummary, error) {
 	messageEventID, _ = c.canonicalReactionMessageEventID("", messageEventID)
-	return c.roomModel.reactionsForMessage(messageEventID), nil
+	return c.groupReactions(c.roomModel.reactionsForMessage(messageEventID)), nil
 }
 
 // GetReactionsBatch returns reactions for multiple messages in a single pass.
@@ -40,6 +42,7 @@ func (c *ChattoCore) GetReactionsBatch(ctx context.Context, eventIDs []string) (
 	canonicalReactions := c.roomModel.reactionsBatch(canonicalEventIDs)
 	result := make(map[string][]ReactionSummary, len(canonicalReactions))
 	for canonicalID, summaries := range canonicalReactions {
+		summaries = c.groupReactions(summaries)
 		for _, requestedID := range requestedByCanonical[canonicalID] {
 			result[requestedID] = summaries
 		}
@@ -167,22 +170,14 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 		return false, err
 	}
 	emojiName := input.Emoji
-	// New names must be valid. Removal only targets the actor's exact stored
-	// identity, checked inside the authorized OCC decision below.
-	if add {
-		if _, err := resolveEmojiInput(emojiName); err != nil {
-			return false, err
-		}
-	}
-
-	var event *evtv1.Event
-	if add {
-		event = newReactionAddedEvent(input.ActorID, input.RoomID, input.MessageEventID, emojiName)
-	} else {
-		event = newReactionRemovedEvent(input.ActorID, input.RoomID, input.MessageEventID, emojiName)
-	}
 	agg := evtstream.RoomAggregate(input.RoomID)
-	publishSubject := agg.SubjectFor(event)
+	publishSubject := agg.Subject(evtstream.EventReactionRemoved)
+	if add {
+		publishSubject = agg.Subject(evtstream.EventReactionAdded)
+	}
+	// Keep the identity and timestamp of each fact stable across retries.
+	var addition *evtv1.Event
+	removals := map[string]*evtv1.Event{}
 	committedKind := KindChannel
 	committedMessageEventID := input.MessageEventID
 	result, err := s.executeMutation(ctx, events.AtSubject(agg.AllEventsFilter()), func(ctx context.Context, _ events.MutationAttempt) ([]evtstream.MutationEntry, error) {
@@ -204,27 +199,47 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 		if err != nil {
 			return nil, err
 		}
-		if reaction := event.GetReactionAdded(); reaction != nil {
-			reaction.MessageEventId = messageEventID
-		} else {
-			event.GetReactionRemoved().MessageEventId = messageEventID
+		if _, _, _, err := s.core.configModel.prepareSubject(ctx, ConfigSubjectServer); err != nil {
+			return nil, err
 		}
-
-		snapshot := s.core.roomModel.reactionMutationSnapshot(messageEventID, emojiName, input.ActorID)
+		emojiName = input.Emoji
+		if row := s.core.ResolveCustomEmoji(input.Emoji); row != nil {
+			emojiName = row.Name
+		} else if add {
+			if _, err := resolveEmojiInput(input.Emoji); err != nil {
+				return nil, err
+			}
+		}
+		groups := map[string]bool{}
+		var entries []evtstream.MutationEntry
+		for _, key := range s.core.roomModel.reactions.Projection().actorKeys(messageEventID, input.ActorID) {
+			group := s.core.ReactionGroup(key)
+			groups[group] = true
+			if !add && group == emojiName {
+				if removals[key] == nil {
+					removals[key] = newReactionRemovedEvent(input.ActorID, input.RoomID, messageEventID, key)
+				}
+				entries = append(entries, evtstream.MutationEntry{Subject: publishSubject, Event: removals[key]})
+			}
+		}
 		if add {
-			if snapshot.Exists {
+			if groups[emojiName] {
 				return nil, nil
 			}
-			if snapshot.UserReactionCount >= MaxReactionsPerUserPerMessage {
+			if len(groups) >= MaxReactionsPerUserPerMessage {
 				return nil, ErrReactionLimitExceeded
 			}
-		} else if !snapshot.Exists {
+			if addition == nil {
+				addition = newReactionAddedEvent(input.ActorID, input.RoomID, messageEventID, emojiName)
+			}
+			addition.GetReactionAdded().Emoji = emojiName
+			addition.GetReactionAdded().MessageEventId = messageEventID
+			entries = append(entries, evtstream.MutationEntry{Subject: publishSubject, Event: addition})
+		} else if len(entries) == 0 {
 			return nil, nil
 		}
-
 		committedKind = kind
 		committedMessageEventID = messageEventID
-		entries := []evtstream.MutationEntry{{Subject: publishSubject, Event: event}}
 		target, err := s.core.GetRoomEventByEventID(ctx, kind, input.RoomID, messageEventID)
 		if err != nil {
 			return nil, fmt.Errorf("resolve reaction notification target: %w", err)
@@ -237,6 +252,9 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 		return entries, nil
 	})
 	if err != nil {
+		if errors.Is(err, ErrInvalidArgument) {
+			return false, err
+		}
 		verb := "remove"
 		if add {
 			verb = "add"
@@ -249,7 +267,7 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 	if len(result.Sequences) == 0 {
 		return false, fmt.Errorf("reaction mutation committed without a sequence")
 	}
-	if err := s.core.roomModel.waitForReactions(ctx, events.SubjectPosition(publishSubject, result.Sequences[0])); err != nil {
+	if err := s.core.roomModel.waitForReactions(ctx, events.SubjectPosition(publishSubject, result.Sequences[len(result.Sequences)-1])); err != nil {
 		return false, fmt.Errorf("wait for reactions projection: %w", err)
 	}
 	action := "removed"
@@ -310,4 +328,58 @@ func (s *ReactionModel) prepareAuthorizedReactionAttempt(ctx context.Context, in
 		return KindChannel, fmt.Errorf("wait for actor authorization projection: %w", err)
 	}
 	return s.authorizeReaction(ctx, input)
+}
+
+// ReactionGroup preserves exact keys for unknown and built-in names.
+func (c *ChattoCore) ReactionGroup(key string) string {
+	if c == nil || c.configModel == nil {
+		return key
+	}
+	p := c.configModel.config.Projection()
+	p.RLock()
+	defer p.RUnlock()
+	return p.server.emojis.reactionGroup(key)
+}
+
+// The caller holds the projection read lock for the entire lookup or batch.
+func (m *emojiCatalogue) reactionGroup(key string) string {
+	if row := m.resolve(key); row != nil {
+		return row.Name
+	}
+	return key
+}
+
+func (c *ChattoCore) groupReactions(raw []ReactionSummary) []ReactionSummary {
+	if len(raw) == 0 || c.configModel == nil {
+		return raw
+	}
+	p := c.configModel.config.Projection()
+	p.RLock()
+	defer p.RUnlock()
+	if len(p.server.emojis.ids) == 0 {
+		return raw
+	}
+	var out []ReactionSummary
+	positions := map[string]int{}
+	seen := map[string]map[string]bool{}
+	for _, r := range raw {
+		name := p.server.emojis.reactionGroup(r.Emoji)
+		i, ok := positions[name]
+		if !ok {
+			i = len(out)
+			positions[name] = i
+			out = append(out, ReactionSummary{Emoji: name})
+			seen[name] = map[string]bool{}
+		}
+		for _, actor := range r.UserIDs {
+			if !seen[name][actor] {
+				out[i].UserIDs = append(out[i].UserIDs, actor)
+				seen[name][actor] = true
+			}
+		}
+	}
+	for _, group := range out {
+		slices.Sort(group.UserIDs)
+	}
+	return out
 }
