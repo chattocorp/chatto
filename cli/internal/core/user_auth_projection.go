@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/subtle"
 	"sort"
-	"sync"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -21,17 +20,11 @@ import (
 // projection value.
 type UserAuthProjection struct {
 	events.MemoryProjection
-	users                   map[string]*projectedUserAuth
-	identityClaims          digestClaims
-	replayGuard             projectionReplayGuard
-	nextBotAPIKeyWatcherID  uint64
-	botAPIKeyWatchersByUser map[string]map[uint64]botAPIKeyWatcher
-	accountAccessWatchers   map[string]map[chan struct{}]struct{}
-}
-
-type botAPIKeyWatcher struct {
-	verifier    []byte
-	invalidated chan struct{}
+	users             map[string]*projectedUserAuth
+	identityClaims    digestClaims
+	replayGuard       projectionReplayGuard
+	botAPIKeyWatchers accessWatchers
+	accountWatchers   accessWatchers
 }
 
 type projectedUserAuth struct {
@@ -63,10 +56,11 @@ type projectedBotIncomingWebhook struct {
 
 func newUserAuthProjection() *UserAuthProjection {
 	return &UserAuthProjection{
-		users:                   make(map[string]*projectedUserAuth),
-		identityClaims:          newDigestClaims(),
-		replayGuard:             newProjectionReplayGuard(),
-		botAPIKeyWatchersByUser: make(map[string]map[uint64]botAPIKeyWatcher),
+		users:             make(map[string]*projectedUserAuth),
+		identityClaims:    newDigestClaims(),
+		replayGuard:       newProjectionReplayGuard(),
+		botAPIKeyWatchers: newAccessWatchers(),
+		accountWatchers:   newAccessWatchers(),
 	}
 }
 
@@ -159,17 +153,14 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 			u.deactivated = value.GetDeactivated()
 			// Both transitions invalidate proofs issued before the transition.
 			u.authGeneration = seq
-			for watcher := range p.accountAccessWatchers[value.GetUserId()] {
-				close(watcher)
-			}
-			delete(p.accountAccessWatchers, value.GetUserId())
+			p.accountWatchers.end(value.GetUserId())
 			if value.GetDeactivated() {
-				p.closeBotAPIKeyWatchersLocked(value.GetUserId())
+				p.botAPIKeyWatchers.end(value.GetUserId())
 				// Resolve current ownership at the transition. A bot can have
 				// changed owners since its realtime connection opened.
 				for botID, bot := range p.users {
 					if bot.isBot && bot.botOwnerUserID == value.GetUserId() {
-						p.closeBotAPIKeyWatchersLocked(botID)
+						p.botAPIKeyWatchers.end(botID)
 					}
 				}
 			}
@@ -324,7 +315,7 @@ func (p *UserAuthProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEven
 	u.botAPIKeys = make(map[string]projectedBotAPIKey)
 	u.botAPIKeyCreatedAt = time.Time{}
 	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
-	p.closeBotAPIKeyWatchersLocked(e.GetUserId())
+	p.botAPIKeyWatchers.end(e.GetUserId())
 	p.identityClaims.byUser.DeleteAll(e.GetUserId())
 }
 
@@ -341,7 +332,7 @@ func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
 	u.botAPIKeys = make(map[string]projectedBotAPIKey)
 	u.botAPIKeyCreatedAt = time.Time{}
 	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
-	p.closeBotAPIKeyWatchersLocked(userID)
+	p.botAPIKeyWatchers.end(userID)
 	p.identityClaims.byUser.DeleteAll(userID)
 }
 
@@ -374,16 +365,7 @@ func (p *UserAuthProjection) applyBotAPIKeyRotated(e *evtv1.BotApiKeyRotatedEven
 		return
 	}
 	nextVerifier := e.GetVerifier()
-	for watcherID, watcher := range p.botAPIKeyWatchersByUser[e.GetUserId()] {
-		if bytes.Equal(watcher.verifier, nextVerifier) {
-			continue
-		}
-		close(watcher.invalidated)
-		delete(p.botAPIKeyWatchersByUser[e.GetUserId()], watcherID)
-	}
-	if len(p.botAPIKeyWatchersByUser[e.GetUserId()]) == 0 {
-		delete(p.botAPIKeyWatchersByUser, e.GetUserId())
-	}
+	p.botAPIKeyWatchers.endMatching(e.GetUserId(), func(verifier string) bool { return verifier != string(nextVerifier) })
 	u.botAPIKeys = map[string]projectedBotAPIKey{
 		normalizedBotAPIKeyID(e.GetKeyId()): {
 			name: normalizedBotAPIKeyName(e.GetName()), verifier: append([]byte(nil), nextVerifier...),
@@ -426,16 +408,7 @@ func (p *UserAuthProjection) revokeBotAPIKeyLocked(userID string, u *projectedUs
 		return
 	}
 	delete(u.botAPIKeys, keyID)
-	for watcherID, watcher := range p.botAPIKeyWatchersByUser[userID] {
-		if !bytes.Equal(watcher.verifier, credential.verifier) {
-			continue
-		}
-		close(watcher.invalidated)
-		delete(p.botAPIKeyWatchersByUser[userID], watcherID)
-	}
-	if len(p.botAPIKeyWatchersByUser[userID]) == 0 {
-		delete(p.botAPIKeyWatchersByUser, userID)
-	}
+	p.botAPIKeyWatchers.endMatching(userID, func(verifier string) bool { return verifier == string(credential.verifier) })
 }
 
 func (p *UserAuthProjection) applyBotIncomingWebhookCreated(e *evtv1.BotIncomingWebhookCreatedEvent, createdAt *timestamppb.Timestamp) {
@@ -608,8 +581,8 @@ func (p *UserAuthProjection) BotIncomingWebhookCredentials(userID string) []BotI
 // check share the projection lock, so a concurrent revocation cannot leave a
 // stale realtime connection unwatched.
 func (p *UserAuthProjection) watchBotAPIKeyInvalidated(userID string, verifier []byte) (<-chan struct{}, func()) {
-	invalidated := make(chan struct{})
 	p.Lock()
+	defer p.Unlock()
 	active := false
 	if _, ok := p.botAPIKeyAccessLocked(userID); ok {
 		for _, credential := range p.users[userID].botAPIKeys {
@@ -619,37 +592,7 @@ func (p *UserAuthProjection) watchBotAPIKeyInvalidated(userID string, verifier [
 			}
 		}
 	}
-	if !active {
-		close(invalidated)
-		p.Unlock()
-		return invalidated, func() {}
-	}
-	p.nextBotAPIKeyWatcherID++
-	watcherID := p.nextBotAPIKeyWatcherID
-	watchers := p.botAPIKeyWatchersByUser[userID]
-	if watchers == nil {
-		watchers = make(map[uint64]botAPIKeyWatcher)
-		p.botAPIKeyWatchersByUser[userID] = watchers
-	}
-	watchers[watcherID] = botAPIKeyWatcher{
-		verifier:    append([]byte(nil), verifier...),
-		invalidated: invalidated,
-	}
-	p.Unlock()
-
-	var cancelOnce sync.Once
-	return invalidated, func() {
-		cancelOnce.Do(func() {
-			p.Lock()
-			if watchers := p.botAPIKeyWatchersByUser[userID]; watchers != nil {
-				delete(watchers, watcherID)
-				if len(watchers) == 0 {
-					delete(p.botAPIKeyWatchersByUser, userID)
-				}
-			}
-			p.Unlock()
-		})
-	}
+	return p.botAPIKeyWatchers.watch(p, active, userID, string(verifier))
 }
 
 // BotAPIKeyAccess returns the owner of a bot and reports whether the bot and
@@ -669,13 +612,6 @@ func (p *UserAuthProjection) botAPIKeyAccessLocked(botID string) (string, bool) 
 	}
 	owner := p.users[u.botOwnerUserID]
 	return u.botOwnerUserID, owner != nil && !owner.deactivated
-}
-
-func (p *UserAuthProjection) closeBotAPIKeyWatchersLocked(userID string) {
-	for _, watcher := range p.botAPIKeyWatchersByUser[userID] {
-		close(watcher.invalidated)
-	}
-	delete(p.botAPIKeyWatchersByUser, userID)
 }
 
 func (p *UserAuthProjection) ExternalIdentityOwnerID(issuer, subject string) (string, bool) {

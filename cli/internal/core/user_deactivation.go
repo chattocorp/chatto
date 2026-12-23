@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -84,31 +83,9 @@ func (c *ChattoCore) setUserDeactivated(ctx context.Context, actorID, userID str
 // The caller must cancel the watch when its connection closes.
 func (c *ChattoCore) WatchAccountAccessInvalidated(userID string) (<-chan struct{}, func()) {
 	p := c.userModel.auth.Projection()
-	invalidated := make(chan struct{})
 	p.Lock()
+	defer p.Unlock()
 	u := p.users[userID]
-	if u == nil || u.deleted || u.deactivated {
-		close(invalidated)
-		p.Unlock()
-		return invalidated, func() {}
-	}
-	if p.accountAccessWatchers == nil {
-		p.accountAccessWatchers = make(map[string]map[chan struct{}]struct{})
-	}
-	if p.accountAccessWatchers[userID] == nil {
-		p.accountAccessWatchers[userID] = make(map[chan struct{}]struct{})
-	}
-	p.accountAccessWatchers[userID][invalidated] = struct{}{}
-	p.Unlock()
-	var once sync.Once
-	return invalidated, func() {
-		once.Do(func() {
-			p.Lock()
-			defer p.Unlock()
-			delete(p.accountAccessWatchers[userID], invalidated)
-			if len(p.accountAccessWatchers[userID]) == 0 {
-				delete(p.accountAccessWatchers, userID)
-			}
-		})
-	}
+	active := u != nil && !u.deleted && !u.deactivated
+	return p.accountWatchers.watch(p, active, userID, "")
 }
