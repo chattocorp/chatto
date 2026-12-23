@@ -526,7 +526,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Inbjudningskoder låter andra gå med på den här servern.",
       "created_by": "Skapad av",
       "note_label": "Anteckning (valfritt)",
       "note_placeholder": "Till Alex från designteamet",

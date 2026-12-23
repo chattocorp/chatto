@@ -550,7 +550,6 @@
       "id": "Identyfikator"
     },
     "invitations": {
-      "management_help": "Kody zaproszeń pozwalają innym osobom dołączyć do tego serwera.",
       "created_by": "Utworzony przez",
       "note_label": "Notatka (opcjonalna)",
       "note_placeholder": "Dla Aleksa z zespołu projektowego",

@@ -601,6 +601,8 @@ state ownership, not the visual treatment of their forms.
   hints that apply to it. Put the discard or cancel button before it.
 - Use `FormSection` only to subdivide a single panel whose controls submit or
   operate as one group. It is not a substitute for the page-level panel frame.
+- Give each settings page a `PaneHeader` subtitle. Use the description of its
+  Overview card, and write it without a full stop.
 - Stack independent settings panels with the standard `gap-6`, and never nest
   one `Panel` inside another.
 - Use `SettingsColumns` from `$lib/components/settings` for a page with two or

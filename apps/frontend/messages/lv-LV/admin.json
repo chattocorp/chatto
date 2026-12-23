@@ -538,7 +538,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Ielūgumu kodi ļauj citiem cilvēkiem pievienoties šim serverim.",
       "created_by": "Izveidoja",
       "note_label": "Piezīme (neobligāta)",
       "note_placeholder": "Aleksam no dizaina komandas",
