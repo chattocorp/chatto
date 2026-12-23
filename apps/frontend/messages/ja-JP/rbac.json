@@ -10,8 +10,6 @@
       "action": "ロールの削除"
     },
     "role_form": {
-      "save": "保存",
-      "saving": "保存中...",
       "name": "名前",
       "name_placeholder": "例: モデレーター",
       "name_description": "小文字のみ。作成後に変更することはできません。",

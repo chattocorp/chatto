@@ -10,8 +10,6 @@
       "action": "Rolü Sil"
     },
     "role_form": {
-      "save": "Kaydet",
-      "saving": "Kaydediliyor...",
       "name": "İsim",
       "name_placeholder": "örneğin moderatör",
       "name_description": "Yalnızca küçük harfler. Oluşturulduktan sonra değiştirilemez.",

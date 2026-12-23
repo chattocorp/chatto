@@ -10,8 +10,6 @@
       "action": "Smazat roli"
     },
     "role_form": {
-      "save": "Uložit",
-      "saving": "Ukládání...",
       "name": "Jméno",
       "name_placeholder": "např. moderátor",
       "name_description": "Pouze malá písmena. Po vytvoření nelze změnit.",

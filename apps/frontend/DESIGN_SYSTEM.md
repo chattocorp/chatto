@@ -597,6 +597,8 @@ state ownership, not the visual treatment of their forms.
 - Let the panel span the content column. Apply `max-w-*` to the fields or form
   inside it when a shorter line length improves usability, not to the panel
   shell itself.
+- Put the submit button of a panel form at the end edge, below all fields and
+  hints that apply to it. Put the discard or cancel button before it.
 - Use `FormSection` only to subdivide a single panel whose controls submit or
   operate as one group. It is not a substitute for the page-level panel frame.
 - Stack independent settings panels with the standard `gap-6`, and never nest

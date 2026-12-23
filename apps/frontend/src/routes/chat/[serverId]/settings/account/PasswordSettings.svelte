@@ -135,7 +135,7 @@
     {#if passwordError}
       <FormError error={passwordError} />
     {/if}
-    <div>
+    <div class="flex justify-end">
       <Button
         type="submit"
         loading={passwordSubmitting}

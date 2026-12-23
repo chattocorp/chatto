@@ -10,8 +10,6 @@
       "action": "Slett rolle"
     },
     "role_form": {
-      "save": "Lagre",
-      "saving": "Lagrer...",
       "name": "Navn",
       "name_placeholder": "f.eks. moderator",
       "name_description": "Bare små bokstaver. Kan ikke endres etter opprettelse.",

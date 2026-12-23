@@ -10,8 +10,6 @@
       "action": "Ta bort roll"
     },
     "role_form": {
-      "save": "Spara",
-      "saving": "Sparar...",
       "name": "Namn",
       "name_placeholder": "t.ex. moderator",
       "name_description": "Endast små bokstäver. Kan inte ändras efter skapande.",
