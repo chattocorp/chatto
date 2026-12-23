@@ -13,7 +13,7 @@ export type DirectoryVisit = {
   roomId?: string;
 };
 
-/** Only the random key goes in the router snapshot. Search text stays in memory. */
+/** Only the random key goes in browser history. Search text stays in memory. */
 export class DirectoryVisits {
   #entries = new Map<string, DirectoryVisit>();
   save(visit: DirectoryVisit, id: string = crypto.randomUUID()) {
