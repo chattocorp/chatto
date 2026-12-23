@@ -19,10 +19,11 @@ import (
 // checkpoints are synced before dependent requests. Results protected by durable
 // server receipts can share a sync. The process lock permits crash-tail repair.
 type importProgress struct {
-	file      *os.File
-	values    map[string]string
-	namespace uuid.UUID
-	unsynced  int
+	file           *os.File
+	values         map[string]string
+	namespace      uuid.UUID
+	unsynced       int
+	pendingBinding string // Only commit after an authenticated destination check.
 }
 
 // Bound recovery work after a lost checkpoint without a sync per history RPC.
@@ -70,7 +71,7 @@ func destinationProgress(path, socket, binding string, legacy func(string) strin
 				return nil, err
 			}
 			if _, err = os.Lstat(file); err == nil {
-				return nil, errors.New("import: existing socket journal found, use --resume-operator-socket with the previous socket path")
+				return nil, errors.New("import: existing socket journal found. For the same server use --resume-operator-socket with the previous path. For a new import use --progress with a new file")
 			} else if !os.IsNotExist(err) {
 				return nil, err
 			}
@@ -146,12 +147,10 @@ func readProgress(path, binding, oldBinding string) (*importProgress, error) {
 			return nil, errors.New("import: resume requires an existing bound journal with a valid namespace")
 		}
 		if p.values["binding"] == oldBinding {
-			if err = p.put("binding", binding); err != nil {
-				return nil, err
-			}
+			p.pendingBinding = binding
 		}
 	}
-	if old := p.values["binding"]; old != "" && old != binding {
+	if old := p.values["binding"]; old != "" && old != binding && old != oldBinding {
 		return nil, errors.New("import: progress belongs to another archive, destination, or naming options")
 	}
 	if p.values["binding"] == "" {

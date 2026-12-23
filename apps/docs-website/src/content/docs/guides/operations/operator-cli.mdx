@@ -72,7 +72,7 @@ To resume a socket-era import, verify that the URL points to the same server.
 Add `--resume-operator-socket PATH` with the exact previous socket path and
 keep the same `--progress` option, if any. This option locates the journal
 without connecting to a socket. It retains operation keys and binds progress to
-the new URL. Repeat the option when the journal uses the old default location.
+the new URL after an authenticated check. Validation alone leaves the binding unchanged. For a separate import to another server, choose a new file with `--progress PATH`. Repeat the option when the journal uses the old default location.
 The old CLI can no longer resume it. A custom socket path may be impossible to
 detect. Omitting the option can start a second import.
 

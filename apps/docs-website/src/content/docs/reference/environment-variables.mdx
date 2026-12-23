@@ -245,7 +245,7 @@ environment. The socket settings below apply only to legacy clients.
 </EnvVar>
 
 <EnvVar name="CHATTO_OPERATOR_API_SOCKET_PATH" toml="operator_api.socket_path" default="/tmp/chatto/operator.sock">
-  Unix socket path for older CLI versions. The socket mode is fixed at `0600`; Docker users should normally run `chatto operator ...` inside the running container with `docker exec`.
+  Unix socket path for older CLI versions. The socket mode is fixed at `0600`. The current [Docker CLI](/guides/deployment/docker-compose/#container-and-operator-details) uses the public listener.
 </EnvVar>
 
 ## Core

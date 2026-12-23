@@ -187,7 +187,6 @@ class Journal:
         if self.data.get("version") != 2 or self.data["binding"] not in (binding, legacy) or not self.data["binding"]:
             self.close()
             raise ApplyError("Progress belongs to another archive, destination, or importer version.")
-        self.data["binding"] = binding
         save(self.path, self.data)
 
     def close(self):
@@ -280,6 +279,7 @@ class SQLiteJournal(Journal):
 
     def __init__(self, directory, binding, legacy=None):
         super().__init__(directory, binding, legacy)
+        self.json_path = self.path
         self.path = directory / "journal.sqlite"
         if self.path.is_symlink():
             self.close()
@@ -304,8 +304,22 @@ class SQLiteJournal(Journal):
                 self.db.executemany("INSERT INTO done VALUES (?,?)", ((key, json.dumps(value)) for key, value in self.data["done"].items()))
                 metadata = {key: value for key, value in self.data.items() if key != "done"}
                 self.db.execute("INSERT INTO state VALUES ('metadata',?)", (json.dumps(metadata),))
-        self.data["binding"] = binding
         self.saved_count = len(self.data["done"])
+        self.persist()
+
+    def bind_destination(self, api, binding):
+        """Check system access under the journal lock before retiring a socket binding."""
+        if self.data["binding"] == binding:
+            return
+        policy = api.call("User", "GetLoginPolicy", {})
+        if not policy.get("maxLoginLength"):
+            raise ApplyError("Missing destination login policy.")
+        # Update the JSON migration source first. A crash between writes can
+        # resume with the same legacy option and the same confirmed URL.
+        source = json.loads(self.json_path.read_text())
+        source["binding"] = binding
+        save(self.json_path, source)
+        self.data["binding"] = binding
         self.persist()
 
     def persist(self):

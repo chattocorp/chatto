@@ -559,7 +559,20 @@ class PublicDestinationTests(unittest.TestCase):
                 journal.close()
                 with self.assertRaises(ApplyError):
                     SQLiteJournal(directory, new, dict(old, socket="/wrong"))
-                SQLiteJournal(directory, new, old).close()
+                for failure in (OSError("unreachable"), APIError("unauthenticated")):
+                    attempted = SQLiteJournal(directory, new, old)
+                    api = MagicMock()
+                    api.call.side_effect = failure
+                    with self.assertRaises(type(failure)):
+                        attempted.bind_destination(api, new)
+                    attempted.close()
+                    SQLiteJournal(directory, old).close()
+                attempted = SQLiteJournal(directory, new, old)
+                api = MagicMock()
+                api.call.return_value = {"maxLoginLength": 64}
+                attempted.bind_destination(api, new)
+                api.call.assert_called_once_with("User", "GetLoginPolicy", {})
+                attempted.close()
                 migrated = SQLiteJournal(directory, new)
                 self.assertEqual(migrated.data["uploads"], journal.data["uploads"])
                 self.assertEqual(migrated.data["pending"], journal.data["pending"])

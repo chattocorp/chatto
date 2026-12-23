@@ -393,6 +393,7 @@ def main():
             del legacy["server"]
         journal = SQLiteJournal(progress_directory(args.archive), binding, legacy)
         try:
+            journal.bind_destination(api, binding)
             if args.reconcile:
                 journal.reconcile(json.loads(args.reconcile.read_text()))
                 print("Reconciliation recorded. Repeat the import command to resume.")

@@ -88,17 +88,30 @@ func sortedImportKeys[V any](values map[string]V) []string {
 // order. Non-replayable mappings are synced before dependent calls. History
 // results use grouped checkpoints and stable keys backed by server receipts.
 func (m *cliArchiveImport) run(ctx context.Context, validateOnly, acceptOmissions bool) error {
-	if m.progress.values["complete"] == "true" {
+	complete := m.progress.values["complete"] == "true"
+	if !complete {
+		if err := m.preflight(ctx); err != nil {
+			return err
+		}
+		if !validateOnly && len(m.archive.Manifest.Omissions) > 0 && !acceptOmissions {
+			return errors.New("archive declares omissions; pass --accept-omissions")
+		}
+	}
+	// Completed or fully mapped journals can skip every preflight read.
+	// Authenticate before making a socket-era journal exclusive to this URL.
+	if binding := m.progress.pendingBinding; binding != "" {
+		if _, err := m.destinationLoginLimit(ctx); err != nil {
+			return err
+		}
+		if !validateOnly {
+			if err := m.progress.put("binding", binding); err != nil {
+				return err
+			}
+			m.progress.pendingBinding = ""
+		}
+	}
+	if validateOnly || complete {
 		return nil
-	}
-	if err := m.preflight(ctx); err != nil {
-		return err
-	}
-	if validateOnly {
-		return nil
-	}
-	if len(m.archive.Manifest.Omissions) > 0 && !acceptOmissions {
-		return errors.New("archive declares omissions; pass --accept-omissions")
 	}
 	if m.botOwnerID != "" {
 		if err := m.progress.put("bot-owner", m.botOwnerID); err != nil {
