@@ -60,7 +60,7 @@
       },
       "title": "Overview",
       "shield_active": "Privileged mode active",
-      "shield_notice": "To use your additional permissions on this server, activate privileged mode with the shield button beside your name."
+      "shield_notice": "To use your additional permissions on this server, activate privileged mode with the padlock button beside your name."
     },
     "nav": {
       "title": "Settings",

@@ -79,15 +79,15 @@ describe('OwnerWelcomeDialog', () => {
     await expect
       .element(view.getByRole('dialog', { name: 'Your server is ready' }))
       .toBeInTheDocument();
-    await expect.element(view.getByText(/shield button/)).not.toBeInTheDocument();
+    await expect.element(view.getByText(/padlock button/)).not.toBeInTheDocument();
   });
 
-  it('tells the owner to use the shield button when activation fails', async () => {
+  it('tells the owner to use the padlock button when activation fails', async () => {
     mocks.setPrivilegedMode.mockRejectedValue(new Error('unavailable'));
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
     await expect
-      .element(view.getByText(/To set up your server, activate privileged mode/))
+      .element(view.getByText(/activate privileged mode with the padlock button/))
       .toBeInTheDocument();
   });
 

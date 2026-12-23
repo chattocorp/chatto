@@ -234,8 +234,8 @@
     "owner_welcome": {
       "title": "Your server is ready",
       "intro": "You are the owner of this server. To protect your account, your owner permissions stay off during ordinary use.",
-      "shield_active": "Privileged mode is on for the next 15 minutes, so you can set up your server now. To turn it on again later, use the shield button beside your name.",
-      "shield_inactive": "To set up your server, activate privileged mode with the shield button beside your name. It stays on for 15 minutes.",
+      "shield_active": "Privileged mode is on for the next 15 minutes, so you can set up your server now. To turn it on again later, use the padlock button beside your name.",
+      "shield_inactive": "To set up your server, activate privileged mode with the padlock button beside your name. It stays on for 15 minutes.",
       "shield_failed": "Privileged mode could not be activated.",
       "next_steps": "Next steps",
       "continue_setup": "Continue setup"

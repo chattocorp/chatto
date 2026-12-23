@@ -121,8 +121,9 @@ as the three-dot button. A persistent mode toggle, such as privileged mode, uses
 `user-card-toggle` instead: a 36 px square with a large, muted icon and no fill
 at rest. Add `user-card-toggle-active` while the mode is on. It gives the toggle
 a warning-tinted fill and a warning icon, so the elevated mode stays
-visible at a glance. Change the icon with the state, for example from a shield
-to a shield with a check mark.
+visible at a glance. Change the icon with the state, for example from a closed
+to an open padlock. `privilegedModeIcon` supplies both icons for privileged mode.
+Use shields for roles, permissions and moderation, not for this mode.
 The identity row cannot shrink below the shared control height. For the current-user card, omit
 the identity button and supply the presence button in `avatar`. Callers own
 profile menus, presence lookup, permissions, audio-level sources, and media

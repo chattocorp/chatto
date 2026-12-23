@@ -60,7 +60,7 @@
       },
       "title": "Pārskats",
       "shield_active": "Privileģētais režīms ir aktīvs",
-      "shield_notice": "Lai izmantotu papildu atļaujas šajā serverī, aktivizējiet privileģēto režīmu ar vairoga pogu blakus savam vārdam."
+      "shield_notice": "Lai izmantotu papildu atļaujas šajā serverī, aktivizējiet privileģēto režīmu ar slēdzenes pogu blakus savam vārdam."
     },
     "nav": {
       "title": "Iestatījumi",
