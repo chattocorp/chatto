@@ -10,7 +10,7 @@ vi.mock('$lib/client', async () => ({
   serverRegistry: {
     tryGetStore: (id: string) => ({
       serverInfo: {
-        supportsPersonalApiKeys: true,
+        supportsApiKeys: true,
         get supportsAllSessionsSignOut() {
           return supported.has(id);
         }

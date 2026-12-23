@@ -60,9 +60,9 @@
       "name": "Raumeinladungen",
       "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API-Schlüssel",
-      "description": "Schlüssel handeln in deinem Namen. Ausgewählte Rollen erfordern ein Ablaufdatum. Die Eigentümerrolle gewährt Vollzugriff."
+      "description": "Verwalte persönliche API-Schlüssel und API-Schlüssel für Bots."
     }
   }
 }

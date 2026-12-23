@@ -62,7 +62,7 @@
               )
             })}
         />
-        {#if serverScope.store.serverInfo.supportsPersonalApiKeys && serverScope.store.accountId}
+        {#if serverScope.store.serverInfo.supportsApiKeys && serverScope.store.accountId}
           {#key serverScope.store.accountId}
             <PersonalKeys userId={serverScope.store.accountId} />
           {/key}

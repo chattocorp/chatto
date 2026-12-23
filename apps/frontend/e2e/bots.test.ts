@@ -505,7 +505,7 @@ test.describe('Bot account lifecycle', () => {
       callAsBot(serverURL, backupKey, 'chatto.api.v1.UserService/UpdateUserProfile', profileUpdate)
     ).resolves.toEqual({ status: 200 });
     await expect(
-      callAsBot(serverURL, backupKey, 'chatto.api.v1.BotService/CreateBotApiKey', {
+      callAsBot(serverURL, backupKey, 'chatto.api.v1.ApiKeyService/CreateApiKey', {
         botUserId: botId,
         name: 'Created by bot'
       })

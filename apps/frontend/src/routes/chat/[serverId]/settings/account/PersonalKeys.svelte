@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createAccountAPI } from '@chatto/client/api/account';
+  import { createApiKeyAPI } from '@chatto/client/api/api-keys';
   import { Code, ConnectError } from '@connectrpc/connect';
   import ShowOnceCredentialDialog from '$lib/components/bots/ShowOnceCredentialDialog.svelte';
   import { m } from '$lib/i18n/messages';
@@ -14,12 +14,12 @@
 
   let { userId }: { userId: string } = $props();
   const scope = useServerScope();
-  const api = () => scope.connection.getAPI(createAccountAPI);
+  const api = () => scope.connection.getAPI(createApiKeyAPI);
   const query = createQuery(() => {
     const id = userId;
     return {
       queryKey: settingsQueryKeys.personalApiKeys(scope, id),
-      queryFn: () => api().listPersonalApiKeys(id),
+      queryFn: () => api().listApiKeys({ expectedUserId: id }),
       refetchOnMount: 'always' as const,
       gcTime: 0
     };
@@ -54,7 +54,8 @@
     busy = true;
     failure = '';
     try {
-      const value = await api().createPersonalApiKey(userId, {
+      const value = await api().createApiKey({
+        expectedUserId: userId,
         name: name.trim(),
         expiresAt: expiry ? new Date(expiry) : undefined,
         protectedRoleNames: [...selected],
@@ -81,7 +82,7 @@
     busy = true;
     failure = '';
     try {
-      await api().revokePersonalApiKey(userId, revoke.id);
+      await api().revokeApiKey({ expectedUserId: userId }, revoke.id);
       if (!scope.isCurrent() || scope.store.accountId !== userId) return;
       close();
       void query.refetch();

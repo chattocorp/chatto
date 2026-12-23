@@ -1023,102 +1023,6 @@ Linked provider identity metadata for the authenticated user's settings UI.
 | `disconnect_eligibility` | [`DisconnectEligibility`](#chatto-api-v1-DisconnectEligibility) | Disconnect eligibility evaluated by ListExternalIdentities. |
 | `account_label` | `string` | Human-readable name of the linked account at the provider, for example an AT Protocol handle without @. Empty when the server cannot resolve one, including for provider types that do not supply a public account name. |
 
-<a id="chatto-api-v1-Bot"></a>
-
-### Bot
-
-A managed bot account. Raw API keys are returned only when Chatto issues
-them.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `user` | [`User`](#chatto-api-v1-User) | Canonical public bot identity. |
-| `owner_user_id` | `string` | Stable human owner user ID. |
-| `created_at` | `google.protobuf.Timestamp` | Account creation time. |
-| `api_key_created_at` | `google.protobuf.Timestamp` | Legacy time for the initial API key. Use api_keys for active credentials. |
-| `incoming_webhooks` | repeated [`BotIncomingWebhook`](#chatto-api-v1-BotIncomingWebhook) | Active incoming webhook credentials, ordered by creation time. |
-| `api_keys` | repeated [`BotApiKey`](#chatto-api-v1-BotApiKey) | Active API keys, ordered by creation time. |
-| `last_login_change` | `google.protobuf.Timestamp` | Time of the last username change that started the 30-day username cooldown. Absent when no cooldown was started. The bot, its owner, and bot managers cannot change the username again until the cooldown ends. A caller with user.manage-accounts can change it at any time. |
-
-<a id="chatto-api-v1-BotApiKey"></a>
-
-### BotApiKey
-
-Safe metadata for one active bot API key. The raw key is returned only when
-Chatto creates it.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable API-key credential ID. |
-| `name` | `string` | Manager-defined name. |
-| `created_at` | `google.protobuf.Timestamp` | Time the API key was created. |
-| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of best-effort last-use telemetry. |
-| `last_used_at` | `optional google.protobuf.Timestamp` | Most recent recorded successful authentication time. |
-
-<a id="chatto-api-v1-BotIncomingWebhook"></a>
-
-### BotIncomingWebhook
-
-Safe metadata for one active bot incoming webhook. The webhook URL is
-returned only when the credential is created.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable webhook credential ID. |
-| `name` | `string` | Manager-defined name for the credential. |
-| `created_at` | `google.protobuf.Timestamp` | Time the incoming webhook credential was created. |
-| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of best-effort last-use telemetry. |
-| `last_used_at` | `optional google.protobuf.Timestamp` | Most recent recorded successful authentication time. |
-
-<a id="chatto-api-v1-BotOutboundWebhook"></a>
-
-### BotOutboundWebhook
-
-Endpoint settings visible only to the bot owner or a caller with bot.manage.
-Authorization and signing credentials are write-only. The saved URL is visible.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable ID of this endpoint. |
-| `enabled` | `bool` | Whether this configuration accepts new messages. |
-| `has_authorization` | `bool` | Whether an Authorization header is configured. |
-| `latest_failure` | [`BotWebhookFailure`](#chatto-api-v1-BotWebhookFailure) | Latest retained failure for this endpoint. Absent when no failure is retained. Later successes do not clear it. Absence does not prove successful delivery. |
-| `url` | `string` | Saved destination. May contain tool credentials; visible only to bot managers. |
-| `name` | `string` | Human-readable name assigned at creation. |
-| `created_at` | `google.protobuf.Timestamp` | Time this endpoint was created. |
-
-<a id="chatto-api-v1-BotWebhookFailure"></a>
-
-### BotWebhookFailure
-
-Safe summary of one recorded outbound webhook failure.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable delivery identifier shared by all retry attempts. |
-| `reason` | `string` | Safe failure category. Never contains response bodies or credentials. |
-| `attempts` | `uint32` | Delivery attempts, up to the attempt limit. An attempt can fail before HTTP starts, so this is not an exact HTTP request count. |
-| `http_status` | `uint32` | Zero if no HTTP response was received. |
-| `completed_at` | `google.protobuf.Timestamp` | Time the retained failure was recorded. |
-| `source_event_id` | `string` | Source message ID associated with this delivery. |
-
-<a id="chatto-api-v1-PersonalApiKey"></a>
-
-### PersonalApiKey
-
-One active personal bearer key for ConnectRPC and realtime.
-The secret cannot be retrieved after creation.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable identifier for revocation. |
-| `name` | `string` | Private label chosen by the account holder. |
-| `created_at` | `google.protobuf.Timestamp` | Server time of issuance. |
-| `expires_at` | `google.protobuf.Timestamp` | Absolute expiry. Absent for a key without a deadline. |
-| `protected_role_names` | `repeated string` | Protected roles still selected for this key, in name order. |
-| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of the approximate last use. |
-| `last_used_at` | `google.protobuf.Timestamp` | Present only when last_used_state is RECORDED. |
-
 <a id="chatto-api-v1-AccountActions"></a>
 
 ### AccountActions
@@ -1255,6 +1159,46 @@ One email address that the authenticated user has proved they control.
 | `verified_at` | `google.protobuf.Timestamp` | Time at which the address was verified. |
 | `primary` | `bool` | Whether account-directed email is sent to this address. |
 
+<a id="chatto-api-v1-ApiKey"></a>
+
+### ApiKey
+
+Safe metadata for one active API key. The raw key is returned only when
+Chatto creates it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable API-key credential ID. |
+| `name` | `string` | Label chosen by the owner or bot manager. |
+| `created_at` | `google.protobuf.Timestamp` | Time the API key was created. |
+| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of best-effort last-use telemetry. |
+| `last_used_at` | `optional google.protobuf.Timestamp` | Most recent recorded successful authentication time. |
+| `expires_at` | `google.protobuf.Timestamp` | Personal key deadline. Absent for bots and keys without a deadline. |
+| `protected_role_names` | `repeated string` | Selected protected roles that still apply. Empty for bots. |
+
+<a id="chatto-api-v1-PersonalApiKeyOptions"></a>
+
+### PersonalApiKeyOptions
+
+Creation options exclusive to the signed-in person's own keys.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject the request if the signed-in account has changed. |
+| `expires_at` | `google.protobuf.Timestamp` | Future deadline. Required when selecting protected roles. |
+| `protected_role_names` | `repeated string` | Distinct assigned protected roles the user explicitly confirmed. |
+| `current_password` | `string` | Optional current password for servers that allow password reauthentication. |
+
+<a id="chatto-api-v1-PersonalApiKeyOwner"></a>
+
+### PersonalApiKeyOwner
+
+A personal key always belongs to the authenticated user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject the request if the signed-in account has changed. |
+
 <a id="chatto-api-v1-AssetUpload"></a>
 
 ### AssetUpload
@@ -1272,6 +1216,70 @@ Current server-side state for one room-scoped attachment upload.
 | `sha256` | `string` | SHA-256 digest of the complete file, lowercase hexadecimal. |
 | `expires_at` | `google.protobuf.Timestamp` | Upload expiry. Clients should create a new upload after this time. |
 | `asset_id` | `string` | Asset ID after completion. |
+
+<a id="chatto-api-v1-Bot"></a>
+
+### Bot
+
+A managed bot account. Raw API keys are returned only when Chatto issues
+them.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user` | [`User`](#chatto-api-v1-User) | Canonical public bot identity. |
+| `owner_user_id` | `string` | Stable human owner user ID. |
+| `created_at` | `google.protobuf.Timestamp` | Account creation time. |
+| `api_key_created_at` | `google.protobuf.Timestamp` | Legacy time for the initial API key. Use api_keys for active credentials. |
+| `incoming_webhooks` | repeated [`BotIncomingWebhook`](#chatto-api-v1-BotIncomingWebhook) | Active incoming webhook credentials, ordered by creation time. |
+| `api_keys` | repeated [`ApiKey`](#chatto-api-v1-ApiKey) | Active API keys, ordered by creation time. |
+| `last_login_change` | `google.protobuf.Timestamp` | Time of the last username change that started the 30-day username cooldown. Absent when no cooldown was started. The bot, its owner, and bot managers cannot change the username again until the cooldown ends. A caller with user.manage-accounts can change it at any time. |
+
+<a id="chatto-api-v1-BotIncomingWebhook"></a>
+
+### BotIncomingWebhook
+
+Safe metadata for one active bot incoming webhook. The webhook URL is
+returned only when the credential is created.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable webhook credential ID. |
+| `name` | `string` | Manager-defined name for the credential. |
+| `created_at` | `google.protobuf.Timestamp` | Time the incoming webhook credential was created. |
+| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of best-effort last-use telemetry. |
+| `last_used_at` | `optional google.protobuf.Timestamp` | Most recent recorded successful authentication time. |
+
+<a id="chatto-api-v1-BotOutboundWebhook"></a>
+
+### BotOutboundWebhook
+
+Endpoint settings visible only to the bot owner or a caller with bot.manage.
+Authorization and signing credentials are write-only. The saved URL is visible.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable ID of this endpoint. |
+| `enabled` | `bool` | Whether this configuration accepts new messages. |
+| `has_authorization` | `bool` | Whether an Authorization header is configured. |
+| `latest_failure` | [`BotWebhookFailure`](#chatto-api-v1-BotWebhookFailure) | Latest retained failure for this endpoint. Absent when no failure is retained. Later successes do not clear it. Absence does not prove successful delivery. |
+| `url` | `string` | Saved destination. May contain tool credentials; visible only to bot managers. |
+| `name` | `string` | Human-readable name assigned at creation. |
+| `created_at` | `google.protobuf.Timestamp` | Time this endpoint was created. |
+
+<a id="chatto-api-v1-BotWebhookFailure"></a>
+
+### BotWebhookFailure
+
+Safe summary of one recorded outbound webhook failure.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable delivery identifier shared by all retry attempts. |
+| `reason` | `string` | Safe failure category. Never contains response bodies or credentials. |
+| `attempts` | `uint32` | Delivery attempts, up to the attempt limit. An attempt can fail before HTTP starts, so this is not an exact HTTP request count. |
+| `http_status` | `uint32` | Zero if no HTTP response was received. |
+| `completed_at` | `google.protobuf.Timestamp` | Time the retained failure was recorded. |
+| `source_event_id` | `string` | Source message ID associated with this delivery. |
 
 <a id="chatto-api-v1-FollowedThread"></a>
 
@@ -2579,19 +2587,6 @@ This does not replace fresh authentication or the mutation's eligibility check.
 | `DISCONNECT_ELIGIBILITY_LAST_ENABLED_SIGN_IN_METHOD` | `2` | Disconnecting would leave no enabled sign-in method. |
 | `DISCONNECT_ELIGIBILITY_DISABLED_BY_OPERATOR` | `3` | The operator disabled user-initiated unlinking for this provider. |
 
-<a id="chatto-api-v1-CredentialLastUsedState"></a>
-
-### CredentialLastUsedState
-
-Availability of best-effort credential last-use telemetry.
-
-| Name | Number | Description |
-| --- | --- | --- |
-| `CREDENTIAL_LAST_USED_STATE_UNSPECIFIED` | `0` | The server did not return a last-use state. |
-| `CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED` | `1` | The server has no recorded use for the credential. |
-| `CREDENTIAL_LAST_USED_STATE_RECORDED` | `2` | last_used_at contains the most recent recorded authentication time. |
-| `CREDENTIAL_LAST_USED_STATE_UNAVAILABLE` | `3` | Last-use telemetry is temporarily unavailable. |
-
 <a id="chatto-api-v1-AccountDeletionAvailability"></a>
 
 ### AccountDeletionAvailability
@@ -2669,6 +2664,19 @@ User preference for rendering times in clients.
 | `TIME_FORMAT_AUTO` | `1` | Let the client choose based on locale and browser settings. |
 | `TIME_FORMAT_12_HOUR` | `2` | Render times using a 12-hour clock. |
 | `TIME_FORMAT_24_HOUR` | `3` | Render times using a 24-hour clock. |
+
+<a id="chatto-api-v1-CredentialLastUsedState"></a>
+
+### CredentialLastUsedState
+
+Availability of best-effort credential last-use telemetry.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CREDENTIAL_LAST_USED_STATE_UNSPECIFIED` | `0` | The server did not return a last-use state. |
+| `CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED` | `1` | The server has no recorded use for the credential. |
+| `CREDENTIAL_LAST_USED_STATE_RECORDED` | `2` | last_used_at contains the most recent recorded authentication time. |
+| `CREDENTIAL_LAST_USED_STATE_UNAVAILABLE` | `3` | Last-use telemetry is temporarily unavailable. |
 
 <a id="chatto-api-v1-AssetUploadStatus"></a>
 

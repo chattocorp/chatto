@@ -60,9 +60,9 @@
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API-võtmed",
-      "description": "Võtmed tegutsevad teie nimel. Valitud rollid vajavad aegumisaega. Omanikul on täielik juurdepääs."
+      "description": "Halda isiklikke ja robotite API-võtmeid."
     }
   }
 }

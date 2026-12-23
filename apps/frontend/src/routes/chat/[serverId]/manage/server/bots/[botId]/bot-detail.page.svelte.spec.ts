@@ -71,8 +71,8 @@ const api = {
   listOutboundWebhooks: vi.fn(),
   batchGetUsers: vi.fn(),
   listUsers: vi.fn(),
-  createBotAPIKey: vi.fn(),
-  revokeBotAPIKey: vi.fn(),
+  createApiKey: vi.fn(),
+  revokeApiKey: vi.fn(),
   reassignBotOwner: vi.fn(),
   createBotIncomingWebhook: vi.fn(),
   revokeBotIncomingWebhook: vi.fn(),
@@ -151,6 +151,7 @@ describe('Bot detail page', () => {
         }
       }
     });
+    Object.assign(server.scope.store.serverInfo, { supportsApiKeys: true });
     mocks.bot.lastLoginChange = null;
     api.updateUserProfile.mockImplementation(
       (userId: string, input: { login?: string; displayName?: string; bio?: string }) =>
@@ -170,23 +171,8 @@ describe('Bot detail page', () => {
     api.reassignBotOwner.mockImplementation((botId: string, ownerUserId: string) =>
       Promise.resolve({ ...mocks.bot, id: botId, ownerUserId })
     );
-    api.createBotAPIKey.mockResolvedValue({
-      bot: {
-        ...mocks.bot,
-        apiKeys: [
-          ...mocks.bot.apiKeys,
-          {
-            id: 'K-production',
-            name: 'Production',
-            createdAt: new Date(),
-            lastUsedState: 'no_use_recorded' as const,
-            lastUsedAt: null
-          }
-        ]
-      },
-      apiKey: 'created-secret'
-    });
-    api.revokeBotAPIKey.mockResolvedValue({ ...mocks.bot, apiKeys: [] });
+    api.createApiKey.mockResolvedValue('created-secret');
+    api.revokeApiKey.mockResolvedValue(undefined);
     api.createBotIncomingWebhook.mockResolvedValue({
       bot: {
         ...mocks.bot,
@@ -636,7 +622,10 @@ describe('Bot detail page', () => {
     );
     createButtons.at(-1)?.click();
     await vi.waitFor(() =>
-      expect(api.createBotAPIKey).toHaveBeenCalledWith('bot-user-id', 'Production')
+      expect(api.createApiKey).toHaveBeenCalledWith({
+        botUserId: 'bot-user-id',
+        name: 'Production'
+      })
     );
     await vi.waitFor(() => expect(container.textContent).toContain('created-secret'));
 
@@ -647,8 +636,17 @@ describe('Bot detail page', () => {
     );
     revokeButtons.at(-1)?.click();
     await vi.waitFor(() =>
-      expect(api.revokeBotAPIKey).toHaveBeenCalledWith('bot-user-id', 'legacy')
+      expect(api.revokeApiKey).toHaveBeenCalledWith({ botUserId: 'bot-user-id' }, 'legacy')
     );
+  });
+
+  it('shows keys without mutation controls on older servers', async () => {
+    Object.assign(server.scope.store.serverInfo, { supportsApiKeys: false });
+    const { container } = renderSection('integrations');
+    await settle();
+    const keys = container.querySelector('[data-testid="bot-api-keys"]');
+    expect(keys?.textContent).toContain(mocks.bot.apiKeys[0].name);
+    expect(keys?.querySelector('button')).toBeNull();
   });
 
   it('closes a pending credential revocation when the route reuses the page for another bot', async () => {
@@ -673,7 +671,7 @@ describe('Bot detail page', () => {
     await settle();
 
     expect(container.querySelector('dialog[open]')).toBeNull();
-    expect(api.revokeBotAPIKey).not.toHaveBeenCalled();
+    expect(api.revokeApiKey).not.toHaveBeenCalled();
   });
 
   it('keeps hydrated webhook telemetry while it refetches after credential issuance', async () => {

@@ -7,6 +7,7 @@ keys. Only the owner and bot managers can open it.
 <script lang="ts">
   import { toastError } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
+  import { createApiKeyAPI } from '@chatto/client/api/api-keys';
   import { createBotAPI, type Bot } from '@chatto/client/api/bots';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import BotCredentialSection, {
@@ -47,11 +48,13 @@ keys. Only the owner and bot managers can open it.
     if (!bot) return null;
     const mutationTarget = detail.botId;
     try {
-      const created = await botAPI().createBotAPIKey(bot.id, name);
+      const created = await serverScope.connection
+        .getAPI(createApiKeyAPI)
+        .createApiKey({ botUserId: bot.id, name });
       if (!detail.isCurrentTarget(mutationTarget)) return null;
       detail.refreshBot();
       toast.success(m('settings.bots.key_created_toast'));
-      return created.apiKey;
+      return created;
     } catch (error) {
       if (detail.isCurrentTarget(mutationTarget)) {
         toastError(error, m('settings.bots.key_create_failed'));
@@ -64,9 +67,11 @@ keys. Only the owner and bot managers can open it.
     if (!bot) return false;
     const mutationTarget = detail.botId;
     try {
-      const updated = await botAPI().revokeBotAPIKey(bot.id, keyId);
+      await serverScope.connection
+        .getAPI(createApiKeyAPI)
+        .revokeApiKey({ botUserId: bot.id }, keyId);
       if (!detail.isCurrentTarget(mutationTarget)) return false;
-      detail.cacheBot(updated);
+      detail.refreshBot();
       toast.success(m('settings.bots.key_revoked'));
       return true;
     } catch (error) {
@@ -202,6 +207,9 @@ keys. Only the owner and bot managers can open it.
     <BotCredentialSection
       idPrefix="bot-api-key"
       testId="bot-api-keys"
+      readOnlyMessage={serverScope.store.serverInfo.supportsApiKeys
+        ? undefined
+        : m('chat.compatibility.upgrade', { version: '0.7.0-beta.0' })}
       items={apiKeyItems}
       createIcon="iconify icon-[uil--key-skeleton]"
       labels={{

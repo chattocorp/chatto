@@ -60,9 +60,9 @@
       "name": "Rominvitasjoner",
       "description": "Se ventende invitasjoner og hvem som inviterte hvem i romhistorikken."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API-nøkler",
-      "description": "Nøkler handler på dine vegne. Valgte roller krever en utløpsdato. Eierrollen gir full tilgang."
+      "description": "Administrer personlige API-nøkler og API-nøkler for roboter."
     }
   }
 }

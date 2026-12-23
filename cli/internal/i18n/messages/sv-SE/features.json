@@ -60,9 +60,9 @@
       "name": "Rumsinbjudningar",
       "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API-nycklar",
-      "description": "Nycklar agerar i ditt namn. Valda roller kräver ett utgångsdatum. Ägarrollen ger full åtkomst."
+      "description": "Hantera personliga API-nycklar och API-nycklar för botar."
     }
   }
 }

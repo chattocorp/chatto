@@ -98,31 +98,6 @@ describe('createAccountAPI', () => {
     expect(receivedRequest(mocks.deleteMyAccount)).toMatchObject({ confirmationToken: 'AD-token' });
   });
 
-  it('binds personal key operations to the expected account', async () => {
-    const api = accountAPI();
-    const expiresAt = new Date('2031-02-01T10:00:00Z');
-    mocks.createPersonalApiKey.mockReturnValue({ apiKey: 'show-once' });
-    mocks.listPersonalApiKeys.mockReturnValue({
-      keys: [{ id: 'K1', name: 'CI', expiresAt: Timestamp.fromDate(expiresAt) }]
-    });
-    mocks.revokePersonalApiKey.mockReturnValue({});
-    await expect(
-      api.createPersonalApiKey('U1', { name: 'CI', expiresAt, protectedRoleNames: ['owner'] })
-    ).resolves.toBe('show-once');
-    expect(receivedRequest(mocks.createPersonalApiKey)).toMatchObject({
-      expectedUserId: 'U1',
-      protectedRoleNames: ['owner']
-    });
-    const result = await api.listPersonalApiKeys('U1');
-    expect(result.keys[0]).toMatchObject({ id: 'K1', name: 'CI', expiresAt });
-    expect(receivedRequest(mocks.listPersonalApiKeys)).toMatchObject({ expectedUserId: 'U1' });
-    await api.revokePersonalApiKey('U1', 'K1');
-    expect(receivedRequest(mocks.revokePersonalApiKey)).toMatchObject({
-      expectedUserId: 'U1',
-      keyId: 'K1'
-    });
-  });
-
   it('manages verified email addresses', async () => {
     const verifiedEmails = [
       { email: 'a@example.test', primary: true, verifiedAt: Timestamp.fromDate(new Date(0)) },

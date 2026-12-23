@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BatchGetBotsRequest, BatchGetBotsResponse, CreateBotApiKeyRequest, CreateBotApiKeyResponse, CreateBotIncomingWebhookRequest, CreateBotIncomingWebhookResponse, CreateBotOutboundWebhookRequest, CreateBotOutboundWebhookResponse, CreateBotRequest, CreateBotResponse, DeleteBotRequest, DeleteBotResponse, GetBotOutboundWebhookRequest, GetBotOutboundWebhookResponse, GetBotRequest, GetBotResponse, ListBotOutboundWebhooksRequest, ListBotOutboundWebhooksResponse, ListBotsRequest, ListBotsResponse, ListBotWebhookFailuresRequest, ListBotWebhookFailuresResponse, ReassignBotOwnerRequest, ReassignBotOwnerResponse, RevokeBotApiKeyRequest, RevokeBotApiKeyResponse, RevokeBotIncomingWebhookRequest, RevokeBotIncomingWebhookResponse, RevokeBotOutboundWebhookRequest, RevokeBotOutboundWebhookResponse, UpdateBotOutboundWebhookRequest, UpdateBotOutboundWebhookResponse } from "./bots_pb.js";
+import { BatchGetBotsRequest, BatchGetBotsResponse, CreateBotIncomingWebhookRequest, CreateBotIncomingWebhookResponse, CreateBotOutboundWebhookRequest, CreateBotOutboundWebhookResponse, CreateBotRequest, CreateBotResponse, DeleteBotRequest, DeleteBotResponse, GetBotOutboundWebhookRequest, GetBotOutboundWebhookResponse, GetBotRequest, GetBotResponse, ListBotOutboundWebhooksRequest, ListBotOutboundWebhooksResponse, ListBotsRequest, ListBotsResponse, ListBotWebhookFailuresRequest, ListBotWebhookFailuresResponse, ReassignBotOwnerRequest, ReassignBotOwnerResponse, RevokeBotIncomingWebhookRequest, RevokeBotIncomingWebhookResponse, RevokeBotOutboundWebhookRequest, RevokeBotOutboundWebhookResponse, UpdateBotOutboundWebhookRequest, UpdateBotOutboundWebhookResponse } from "./bots_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -141,31 +141,6 @@ export const BotService = {
       name: "DeleteBot",
       I: DeleteBotRequest,
       O: DeleteBotResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.Idempotent,
-    },
-    /**
-     * Creates one named API key. A bot can have at most 20 active API keys.
-     * Requires bot ownership or bot.manage. The key uses the target bot's authority,
-     * which can exceed the caller's authority.
-     *
-     * @generated from rpc chatto.api.v1.BotService.CreateBotApiKey
-     */
-    createBotApiKey: {
-      name: "CreateBotApiKey",
-      I: CreateBotApiKeyRequest,
-      O: CreateBotApiKeyResponse,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * Revokes one API key without changing other active keys.
-     *
-     * @generated from rpc chatto.api.v1.BotService.RevokeBotApiKey
-     */
-    revokeBotApiKey: {
-      name: "RevokeBotApiKey",
-      I: RevokeBotApiKeyRequest,
-      O: RevokeBotApiKeyResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

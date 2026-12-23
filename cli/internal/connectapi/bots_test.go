@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -22,6 +23,7 @@ func TestBotServiceLifecycleAndCanonicalPermissionMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateBot: %v", err)
 	}
+	require.Equal(t, "no-store", created.Header().Get("Cache-Control"))
 	bot := created.Msg.GetBot()
 	if bot.GetUser().GetBot() == nil || bot.GetOwnerUserId() != env.viewer.GetId() {
 		t.Fatalf("created bot = %+v", bot)
@@ -41,28 +43,33 @@ func TestBotServiceLifecycleAndCanonicalPermissionMatrix(t *testing.T) {
 	if err != nil || got.Msg.GetBot().GetUser().GetLogin() != "connect-helper" {
 		t.Fatalf("GetBot = %+v, %v", got, err)
 	}
-	firstKey, err := service.CreateBotApiKey(ctx, connect.NewRequest(&apiv1.CreateBotApiKeyRequest{
-		BotUserId: bot.GetUser().GetId(), Name: "CI",
-	}))
-	if err != nil || firstKey.Msg.GetApiKey() == "" || firstKey.Msg.GetApiKeyMetadata().GetName() != "CI" || len(firstKey.Msg.GetBot().GetApiKeys()) != 2 {
-		t.Fatalf("CreateBotApiKey first = %+v, %v", firstKey, err)
+	keys := &apiKeyService{api: env.api}
+	create := func() *apiv1.CreateApiKeyResponse {
+		t.Helper()
+		res, err := keys.CreateApiKey(ctx, connect.NewRequest(&apiv1.CreateApiKeyRequest{Owner: &apiv1.CreateApiKeyRequest_BotUserId{BotUserId: bot.User.Id}, Name: "CI"}))
+		require.NoError(t, err)
+		require.Equal(t, "no-store", res.Header().Get("Cache-Control"))
+		require.NotEmpty(t, res.Msg.Secret)
+		require.Equal(t, "CI", res.Msg.Key.Name)
+		return res.Msg
 	}
-	secondKey, err := service.CreateBotApiKey(ctx, connect.NewRequest(&apiv1.CreateBotApiKeyRequest{
-		BotUserId: bot.GetUser().GetId(), Name: "CI",
-	}))
-	if err != nil || secondKey.Msg.GetApiKey() == "" || secondKey.Msg.GetApiKeyMetadata().GetId() == firstKey.Msg.GetApiKeyMetadata().GetId() || len(secondKey.Msg.GetBot().GetApiKeys()) != 3 {
-		t.Fatalf("CreateBotApiKey second = %+v, %v", secondKey, err)
+	firstKey, secondKey := create(), create()
+	require.NotEqual(t, firstKey.Key.Id, secondKey.Key.Id)
+	list := func() []*apiv1.ApiKey {
+		t.Helper()
+		res, err := keys.ListApiKeys(ctx, connect.NewRequest(&apiv1.ListApiKeysRequest{Owner: &apiv1.ListApiKeysRequest_BotUserId{BotUserId: bot.User.Id}}))
+		require.NoError(t, err)
+		require.Empty(t, res.Msg.AvailableProtectedRoleNames)
+		return res.Msg.Keys
 	}
-	revokedKey, err := service.RevokeBotApiKey(ctx, connect.NewRequest(&apiv1.RevokeBotApiKeyRequest{
-		BotUserId: bot.GetUser().GetId(), KeyId: firstKey.Msg.GetApiKeyMetadata().GetId(),
-	}))
-	if err != nil || len(revokedKey.Msg.GetBot().GetApiKeys()) != 2 {
-		t.Fatalf("RevokeBotApiKey = %+v, %v", revokedKey, err)
-	}
-	if _, err := env.core.ValidateBotAPIKey(env.ctx, firstKey.Msg.GetApiKey()); err == nil {
+	require.Len(t, list(), 3)
+	_, err = keys.RevokeApiKey(ctx, connect.NewRequest(&apiv1.RevokeApiKeyRequest{Owner: &apiv1.RevokeApiKeyRequest_BotUserId{BotUserId: bot.User.Id}, KeyId: firstKey.Key.Id}))
+	require.NoError(t, err)
+	require.Len(t, list(), 2)
+	if _, err := env.core.ValidateBotAPIKey(env.ctx, firstKey.Secret); err == nil {
 		t.Fatal("revoked named API key still authenticates")
 	}
-	if _, err := env.core.ValidateBotAPIKey(env.ctx, secondKey.Msg.GetApiKey()); err != nil {
+	if _, err := env.core.ValidateBotAPIKey(env.ctx, secondKey.Secret); err != nil {
 		t.Fatalf("unrelated named API key: %v", err)
 	}
 	env.api.config.Webserver.URL = "https://configured.example"
@@ -367,4 +374,20 @@ func TestBotServiceOutboundWebhookLifecycle(t *testing.T) {
 	require.Equal(t, activeID, listed.Msg.GetWebhooks()[0].GetId())
 	_, err = service.GetBotOutboundWebhook(ctx, connect.NewRequest(&apiv1.GetBotOutboundWebhookRequest{BotUserId: botID, WebhookId: pausedID}))
 	requireConnectCode(t, err, connect.CodeNotFound)
+}
+
+func TestApiKeyReadsReleasedBotMetadata(t *testing.T) {
+	// v0.6 Bot.api_keys (7) with BotApiKey fields 1 through 5.
+	wire := []byte{0x3a, 16, 0x0a, 1, 'K', 0x12, 1, 'N', 0x1a, 2, 8, 1, 0x20, 2, 0x2a, 2, 8, 3}
+	var bot apiv1.Bot
+	require.NoError(t, proto.Unmarshal(wire, &bot))
+	require.Len(t, bot.ApiKeys, 1)
+	key := bot.ApiKeys[0]
+	require.Equal(t, "K", key.Id)
+	require.Equal(t, "N", key.Name)
+	require.EqualValues(t, 1, key.CreatedAt.Seconds)
+	require.Equal(t, apiv1.CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_RECORDED, key.LastUsedState)
+	require.EqualValues(t, 3, key.LastUsedAt.Seconds)
+	require.Nil(t, key.ExpiresAt)
+	require.Empty(t, key.ProtectedRoleNames)
 }

@@ -536,18 +536,14 @@ facts. Updated servers continue to accept the first longer bot-key format
 while issuing the current shorter format. Exact field, method, event, and
 version-gate details belong in the public schema and API compatibility guide.
 
-Named API-key methods, metadata, and lifecycle facts are additive. Existing
-bot API keys project as a named legacy key and stay valid after upgrade. Older
-replicas ignore added named keys, so clients cannot use a new named key on
-every replica until the rollout is complete. A targeted revocation of an
-older key also writes a compatibility fence that prevents an older binary from
-restoring that key after rollback. Chatto 0.5 removes the experimental
-`RotateBotApiKey` public method and the legacy rotation timestamp field. Older
-clients receive an unimplemented-method error if they call that method against
-a current server. They must create a named key, move the integration, and
-revoke the old key. The bundled current client does not expose key management
-when it connects to an older server that lacks the named-key methods. The
-bundled client enables named-key management for Chatto 0.5.0-alpha.4 or later.
+The first key still comes from `BotService.CreateBot`. Additional keys use
+`ApiKeyService` with `bot_user_id`. This replaces `BotService.CreateBotApiKey`
+and `BotService.RevokeBotApiKey`. Existing keys stay valid. Bot metadata
+keeps the original wire layout. The bundled client shows the list on older
+servers and offers creation and revocation when `ListFeatures` includes
+`apiKeys`. Clients that call a removed method receive an unimplemented error.
+A targeted revocation still writes a compatibility fence so that a rollback
+cannot restore a revoked legacy key.
 
 Incoming webhook management methods, metadata, and lifecycle facts are
 additive. The create response shows the URL one time. Older clients ignore the

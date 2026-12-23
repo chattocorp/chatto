@@ -60,9 +60,9 @@
       "name": "Room invitations",
       "description": "See pending invitees in the member list and who invited whom in the room history."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API keys",
-      "description": "Keys act as you. Selected roles require an expiry. Owner gives full access."
+      "description": "Manage personal and bot API keys."
     }
   }
 }

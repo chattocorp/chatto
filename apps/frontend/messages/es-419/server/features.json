@@ -60,9 +60,9 @@
       "name": "Invitaciones a la sala",
       "description": "Consulta las invitaciones pendientes y quién invitó a quién en el historial de la sala."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "Claves API",
-      "description": "Las claves actúan en tu nombre. Los roles elegidos requieren una fecha de vencimiento. El propietario tiene acceso total."
+      "description": "Administra las claves de API personales y de bots."
     }
   }
 }

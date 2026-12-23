@@ -73,7 +73,13 @@ const categories = [
         name: 'BotService',
         slug: 'bots',
         title: 'Bots',
-        description: 'Bot account lifecycle and API-key management RPCs.'
+        description: 'Bot account lifecycle and webhook management RPCs.'
+      },
+      {
+        name: 'ApiKeyService',
+        slug: 'api-keys',
+        title: 'API Keys',
+        description: 'List, create and revoke personal and bot API keys.'
       },
       {
         name: 'ModerationService',

@@ -45,6 +45,7 @@ func TestAPIHandlers(t *testing.T) {
 		"/" + apiv1connect.MyAccountServiceName + "/",
 		"/" + apiv1connect.AssetServiceName + "/",
 		"/" + apiv1connect.AssetUploadServiceName + "/",
+		"/" + apiv1connect.ApiKeyServiceName + "/",
 		"/" + apiv1connect.BotServiceName + "/",
 		"/" + adminv1connect.AdminServerServiceName + "/",
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/",
@@ -119,6 +120,7 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 		"/" + apiv1connect.MyAccountServiceName + "/":                AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.AssetServiceName + "/":                    AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.AssetUploadServiceName + "/":              AuthPolicyAuthenticatedUser,
+		"/" + apiv1connect.ApiKeyServiceName + "/":                   AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.BotServiceName + "/":                      AuthPolicyAuthenticatedUser,
 		"/" + adminv1connect.AdminServerServiceName + "/":            AuthPolicyAuthenticatedUser,
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/":    AuthPolicyPublic,
@@ -182,6 +184,9 @@ func TestPublicReflectionResolver(t *testing.T) {
 
 	if _, err := resolver.FindDescriptorByName(protoreflect.FullName(discoveryv1connect.ServerDiscoveryServiceName)); err != nil {
 		t.Fatalf("FindDescriptorByName(%s): %v", discoveryv1connect.ServerDiscoveryServiceName, err)
+	}
+	if _, err := resolver.FindDescriptorByName(protoreflect.FullName(apiv1connect.ApiKeyServiceName)); err != nil {
+		t.Fatalf("FindDescriptorByName(%s): %v", apiv1connect.ApiKeyServiceName, err)
 	}
 	if _, err := resolver.FindDescriptorByName(protoreflect.FullName(apiv1connect.BotServiceName)); err != nil {
 		t.Fatalf("FindDescriptorByName(%s): %v", apiv1connect.BotServiceName, err)

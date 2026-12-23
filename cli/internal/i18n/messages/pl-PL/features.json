@@ -60,9 +60,9 @@
       "name": "Zaproszenia do pokoju",
       "description": "Sprawdź oczekujące zaproszenia i zobacz w historii pokoju, kto kogo zaprosił."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "Klucze API",
-      "description": "Klucze działają w Twoim imieniu. Wybrane role wymagają daty ważności. Właściciel ma pełny dostęp."
+      "description": "Zarządzaj osobistymi kluczami API i kluczami API botów."
     }
   }
 }

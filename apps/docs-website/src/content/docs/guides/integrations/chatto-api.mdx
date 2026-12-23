@@ -82,13 +82,20 @@ If your proxy logs request paths, its access log includes the community hostname
 Access tokens, refresh credentials, and API keys are opaque. They are not
 JWTs.
 
-## Personal automation
+## API keys
 
-Check for `personalApiKeys` in `ListFeatures`. Manage up to 20 keys through
-[MyAccountService](/reference/connectrpc-api/account/). Send the current
-account ID with every management request. Creation requires fresh first-party
-authentication. Store the returned secret immediately. A retry creates a
-different key.
+Check for `apiKeys` in `ListFeatures` before using
+[ApiKeyService](/reference/connectrpc-api/api-keys/). Use `ListApiKeys`,
+`CreateApiKey` and `RevokeApiKey` for both account types. Each account can
+have up to 20 active keys. Save the `secret` from creation immediately. A
+retry creates a different key. Use the ID in `key` for revocation.
+
+For a bot, set `botUserId`. For your own account, set
+`personal.expectedUserId` to your signed-in account ID. Personal creation
+requires fresh first-party authentication. Put the expiry, protected role
+names and any required current password inside `personal`.
+
+### Personal automation
 
 Use the key as a bearer token for ConnectRPC or in the realtime subscription.
 The key acts as its owner. Only explicitly selected protected roles apply.

@@ -60,9 +60,9 @@
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API-sleutels",
-      "description": "Sleutels handelen namens jou. Gekozen rollen vereisen een vervaldatum. De eigenaar heeft volledige toegang."
+      "description": "Beheer persoonlijke API-sleutels en API-sleutels voor bots."
     }
   }
 }

@@ -60,9 +60,9 @@
       "name": "Invitoj al ĉambro",
       "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API-ŝlosiloj",
-      "description": "Ŝlosiloj agas je via nomo. Elektitaj roloj postulas limdaton. La posedanto havas plenan aliron."
+      "description": "Administru personajn API-ŝlosilojn kaj tiujn de robotoj."
     }
   }
 }

@@ -60,9 +60,9 @@
       "name": "Inviti alla stanza",
       "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "Chiavi API",
-      "description": "Le chiavi agiscono a tuo nome. I ruoli selezionati richiedono una scadenza. Il proprietario ha accesso completo."
+      "description": "Gestisci le chiavi API personali e dei bot."
     }
   }
 }

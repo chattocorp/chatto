@@ -60,9 +60,9 @@
       "name": "Oda davetleri",
       "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API anahtarları",
-      "description": "Anahtarlar sizin adınıza işlem yapar. Seçilen roller için bitiş tarihi gerekir. Sahip rolü tam erişim sağlar."
+      "description": "Kişisel API anahtarlarını ve bot API anahtarlarını yönetin."
     }
   }
 }

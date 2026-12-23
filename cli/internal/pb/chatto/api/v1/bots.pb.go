@@ -24,63 +24,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Availability of best-effort credential last-use telemetry.
-type CredentialLastUsedState int32
-
-const (
-	// The server did not return a last-use state.
-	CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_UNSPECIFIED CredentialLastUsedState = 0
-	// The server has no recorded use for the credential.
-	CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED CredentialLastUsedState = 1
-	// last_used_at contains the most recent recorded authentication time.
-	CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_RECORDED CredentialLastUsedState = 2
-	// Last-use telemetry is temporarily unavailable.
-	CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_UNAVAILABLE CredentialLastUsedState = 3
-)
-
-// Enum value maps for CredentialLastUsedState.
-var (
-	CredentialLastUsedState_name = map[int32]string{
-		0: "CREDENTIAL_LAST_USED_STATE_UNSPECIFIED",
-		1: "CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED",
-		2: "CREDENTIAL_LAST_USED_STATE_RECORDED",
-		3: "CREDENTIAL_LAST_USED_STATE_UNAVAILABLE",
-	}
-	CredentialLastUsedState_value = map[string]int32{
-		"CREDENTIAL_LAST_USED_STATE_UNSPECIFIED":     0,
-		"CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED": 1,
-		"CREDENTIAL_LAST_USED_STATE_RECORDED":        2,
-		"CREDENTIAL_LAST_USED_STATE_UNAVAILABLE":     3,
-	}
-)
-
-func (x CredentialLastUsedState) Enum() *CredentialLastUsedState {
-	p := new(CredentialLastUsedState)
-	*p = x
-	return p
-}
-
-func (x CredentialLastUsedState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (CredentialLastUsedState) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_api_v1_bots_proto_enumTypes[0].Descriptor()
-}
-
-func (CredentialLastUsedState) Type() protoreflect.EnumType {
-	return &file_chatto_api_v1_bots_proto_enumTypes[0]
-}
-
-func (x CredentialLastUsedState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use CredentialLastUsedState.Descriptor instead.
-func (CredentialLastUsedState) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{0}
-}
-
 // A managed bot account. Raw API keys are returned only when Chatto issues
 // them.
 type Bot struct {
@@ -96,7 +39,7 @@ type Bot struct {
 	// Active incoming webhook credentials, ordered by creation time.
 	IncomingWebhooks []*BotIncomingWebhook `protobuf:"bytes,6,rep,name=incoming_webhooks,json=incomingWebhooks,proto3" json:"incoming_webhooks,omitempty"`
 	// Active API keys, ordered by creation time.
-	ApiKeys []*BotApiKey `protobuf:"bytes,7,rep,name=api_keys,json=apiKeys,proto3" json:"api_keys,omitempty"`
+	ApiKeys []*ApiKey `protobuf:"bytes,7,rep,name=api_keys,json=apiKeys,proto3" json:"api_keys,omitempty"`
 	// Time of the last username change that started the 30-day username
 	// cooldown. Absent when no cooldown was started. The bot, its owner, and
 	// bot managers cannot change the username again until the cooldown ends.
@@ -171,7 +114,7 @@ func (x *Bot) GetIncomingWebhooks() []*BotIncomingWebhook {
 	return nil
 }
 
-func (x *Bot) GetApiKeys() []*BotApiKey {
+func (x *Bot) GetApiKeys() []*ApiKey {
 	if x != nil {
 		return x.ApiKeys
 	}
@@ -181,89 +124,6 @@ func (x *Bot) GetApiKeys() []*BotApiKey {
 func (x *Bot) GetLastLoginChange() *timestamppb.Timestamp {
 	if x != nil {
 		return x.LastLoginChange
-	}
-	return nil
-}
-
-// Safe metadata for one active bot API key. The raw key is returned only when
-// Chatto creates it.
-type BotApiKey struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Stable API-key credential ID.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Manager-defined name.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Time the API key was created.
-	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// Availability of best-effort last-use telemetry.
-	LastUsedState CredentialLastUsedState `protobuf:"varint,4,opt,name=last_used_state,json=lastUsedState,proto3,enum=chatto.api.v1.CredentialLastUsedState" json:"last_used_state,omitempty"`
-	// Most recent recorded successful authentication time.
-	LastUsedAt    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=last_used_at,json=lastUsedAt,proto3,oneof" json:"last_used_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BotApiKey) Reset() {
-	*x = BotApiKey{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BotApiKey) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BotApiKey) ProtoMessage() {}
-
-func (x *BotApiKey) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BotApiKey.ProtoReflect.Descriptor instead.
-func (*BotApiKey) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *BotApiKey) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *BotApiKey) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *BotApiKey) GetCreatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return nil
-}
-
-func (x *BotApiKey) GetLastUsedState() CredentialLastUsedState {
-	if x != nil {
-		return x.LastUsedState
-	}
-	return CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_UNSPECIFIED
-}
-
-func (x *BotApiKey) GetLastUsedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.LastUsedAt
 	}
 	return nil
 }
@@ -288,7 +148,7 @@ type BotIncomingWebhook struct {
 
 func (x *BotIncomingWebhook) Reset() {
 	*x = BotIncomingWebhook{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +160,7 @@ func (x *BotIncomingWebhook) String() string {
 func (*BotIncomingWebhook) ProtoMessage() {}
 
 func (x *BotIncomingWebhook) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +173,7 @@ func (x *BotIncomingWebhook) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BotIncomingWebhook.ProtoReflect.Descriptor instead.
 func (*BotIncomingWebhook) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *BotIncomingWebhook) GetId() string {
@@ -365,7 +225,7 @@ type ListBotsRequest struct {
 
 func (x *ListBotsRequest) Reset() {
 	*x = ListBotsRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +237,7 @@ func (x *ListBotsRequest) String() string {
 func (*ListBotsRequest) ProtoMessage() {}
 
 func (x *ListBotsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,7 +250,7 @@ func (x *ListBotsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotsRequest.ProtoReflect.Descriptor instead.
 func (*ListBotsRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListBotsRequest) GetSearch() string {
@@ -420,7 +280,7 @@ type ListBotsResponse struct {
 
 func (x *ListBotsResponse) Reset() {
 	*x = ListBotsResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -432,7 +292,7 @@ func (x *ListBotsResponse) String() string {
 func (*ListBotsResponse) ProtoMessage() {}
 
 func (x *ListBotsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -445,7 +305,7 @@ func (x *ListBotsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotsResponse.ProtoReflect.Descriptor instead.
 func (*ListBotsResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListBotsResponse) GetBots() []*Bot {
@@ -473,7 +333,7 @@ type GetBotRequest struct {
 
 func (x *GetBotRequest) Reset() {
 	*x = GetBotRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -485,7 +345,7 @@ func (x *GetBotRequest) String() string {
 func (*GetBotRequest) ProtoMessage() {}
 
 func (x *GetBotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -498,7 +358,7 @@ func (x *GetBotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBotRequest.ProtoReflect.Descriptor instead.
 func (*GetBotRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetBotRequest) GetBotUserId() string {
@@ -519,7 +379,7 @@ type GetBotResponse struct {
 
 func (x *GetBotResponse) Reset() {
 	*x = GetBotResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -531,7 +391,7 @@ func (x *GetBotResponse) String() string {
 func (*GetBotResponse) ProtoMessage() {}
 
 func (x *GetBotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -544,7 +404,7 @@ func (x *GetBotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBotResponse.ProtoReflect.Descriptor instead.
 func (*GetBotResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{6}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetBotResponse) GetBot() *Bot {
@@ -565,7 +425,7 @@ type BatchGetBotsRequest struct {
 
 func (x *BatchGetBotsRequest) Reset() {
 	*x = BatchGetBotsRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -577,7 +437,7 @@ func (x *BatchGetBotsRequest) String() string {
 func (*BatchGetBotsRequest) ProtoMessage() {}
 
 func (x *BatchGetBotsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -590,7 +450,7 @@ func (x *BatchGetBotsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetBotsRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetBotsRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{7}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *BatchGetBotsRequest) GetBotUserIds() []string {
@@ -611,7 +471,7 @@ type BatchGetBotsResponse struct {
 
 func (x *BatchGetBotsResponse) Reset() {
 	*x = BatchGetBotsResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -623,7 +483,7 @@ func (x *BatchGetBotsResponse) String() string {
 func (*BatchGetBotsResponse) ProtoMessage() {}
 
 func (x *BatchGetBotsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -636,7 +496,7 @@ func (x *BatchGetBotsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetBotsResponse.ProtoReflect.Descriptor instead.
 func (*BatchGetBotsResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{8}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *BatchGetBotsResponse) GetBots() []*Bot {
@@ -661,7 +521,7 @@ type CreateBotRequest struct {
 
 func (x *CreateBotRequest) Reset() {
 	*x = CreateBotRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +533,7 @@ func (x *CreateBotRequest) String() string {
 func (*CreateBotRequest) ProtoMessage() {}
 
 func (x *CreateBotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +546,7 @@ func (x *CreateBotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotRequest.ProtoReflect.Descriptor instead.
 func (*CreateBotRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{9}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateBotRequest) GetLogin() string {
@@ -718,14 +578,14 @@ type CreateBotResponse struct {
 	// Newly issued API key.
 	ApiKey string `protobuf:"bytes,2,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"`
 	// Safe metadata for the newly issued API key.
-	ApiKeyMetadata *BotApiKey `protobuf:"bytes,3,opt,name=api_key_metadata,json=apiKeyMetadata,proto3" json:"api_key_metadata,omitempty"`
+	ApiKeyMetadata *ApiKey `protobuf:"bytes,3,opt,name=api_key_metadata,json=apiKeyMetadata,proto3" json:"api_key_metadata,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateBotResponse) Reset() {
 	*x = CreateBotResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -737,7 +597,7 @@ func (x *CreateBotResponse) String() string {
 func (*CreateBotResponse) ProtoMessage() {}
 
 func (x *CreateBotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -750,7 +610,7 @@ func (x *CreateBotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotResponse.ProtoReflect.Descriptor instead.
 func (*CreateBotResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{10}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateBotResponse) GetBot() *Bot {
@@ -767,7 +627,7 @@ func (x *CreateBotResponse) GetApiKey() string {
 	return ""
 }
 
-func (x *CreateBotResponse) GetApiKeyMetadata() *BotApiKey {
+func (x *CreateBotResponse) GetApiKeyMetadata() *ApiKey {
 	if x != nil {
 		return x.ApiKeyMetadata
 	}
@@ -785,7 +645,7 @@ type DeleteBotRequest struct {
 
 func (x *DeleteBotRequest) Reset() {
 	*x = DeleteBotRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -797,7 +657,7 @@ func (x *DeleteBotRequest) String() string {
 func (*DeleteBotRequest) ProtoMessage() {}
 
 func (x *DeleteBotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -810,7 +670,7 @@ func (x *DeleteBotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBotRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBotRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{11}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DeleteBotRequest) GetBotUserId() string {
@@ -831,7 +691,7 @@ type DeleteBotResponse struct {
 
 func (x *DeleteBotResponse) Reset() {
 	*x = DeleteBotResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -843,7 +703,7 @@ func (x *DeleteBotResponse) String() string {
 func (*DeleteBotResponse) ProtoMessage() {}
 
 func (x *DeleteBotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -856,7 +716,7 @@ func (x *DeleteBotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBotResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBotResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{12}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteBotResponse) GetDeleted() bool {
@@ -864,227 +724,6 @@ func (x *DeleteBotResponse) GetDeleted() bool {
 		return x.Deleted
 	}
 	return false
-}
-
-// Request creation of one named API key for a bot.
-type CreateBotApiKeyRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required bot user ID.
-	BotUserId string `protobuf:"bytes,1,opt,name=bot_user_id,json=botUserId,proto3" json:"bot_user_id,omitempty"`
-	// Required manager-defined name. Names do not need to be unique.
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateBotApiKeyRequest) Reset() {
-	*x = CreateBotApiKeyRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateBotApiKeyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateBotApiKeyRequest) ProtoMessage() {}
-
-func (x *CreateBotApiKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateBotApiKeyRequest.ProtoReflect.Descriptor instead.
-func (*CreateBotApiKeyRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *CreateBotApiKeyRequest) GetBotUserId() string {
-	if x != nil {
-		return x.BotUserId
-	}
-	return ""
-}
-
-func (x *CreateBotApiKeyRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-// Result of creating one API key. api_key is shown once and cannot be
-// retrieved later.
-type CreateBotApiKeyResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Updated bot metadata.
-	Bot *Bot `protobuf:"bytes,1,opt,name=bot,proto3" json:"bot,omitempty"`
-	// Newly issued API key.
-	ApiKey string `protobuf:"bytes,2,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"`
-	// Safe metadata for the newly issued API key.
-	ApiKeyMetadata *BotApiKey `protobuf:"bytes,3,opt,name=api_key_metadata,json=apiKeyMetadata,proto3" json:"api_key_metadata,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *CreateBotApiKeyResponse) Reset() {
-	*x = CreateBotApiKeyResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateBotApiKeyResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateBotApiKeyResponse) ProtoMessage() {}
-
-func (x *CreateBotApiKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateBotApiKeyResponse.ProtoReflect.Descriptor instead.
-func (*CreateBotApiKeyResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *CreateBotApiKeyResponse) GetBot() *Bot {
-	if x != nil {
-		return x.Bot
-	}
-	return nil
-}
-
-func (x *CreateBotApiKeyResponse) GetApiKey() string {
-	if x != nil {
-		return x.ApiKey
-	}
-	return ""
-}
-
-func (x *CreateBotApiKeyResponse) GetApiKeyMetadata() *BotApiKey {
-	if x != nil {
-		return x.ApiKeyMetadata
-	}
-	return nil
-}
-
-// Request irreversible revocation of one bot API key.
-type RevokeBotApiKeyRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required bot user ID.
-	BotUserId string `protobuf:"bytes,1,opt,name=bot_user_id,json=botUserId,proto3" json:"bot_user_id,omitempty"`
-	// Required API-key credential ID.
-	KeyId         string `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RevokeBotApiKeyRequest) Reset() {
-	*x = RevokeBotApiKeyRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RevokeBotApiKeyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RevokeBotApiKeyRequest) ProtoMessage() {}
-
-func (x *RevokeBotApiKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RevokeBotApiKeyRequest.ProtoReflect.Descriptor instead.
-func (*RevokeBotApiKeyRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *RevokeBotApiKeyRequest) GetBotUserId() string {
-	if x != nil {
-		return x.BotUserId
-	}
-	return ""
-}
-
-func (x *RevokeBotApiKeyRequest) GetKeyId() string {
-	if x != nil {
-		return x.KeyId
-	}
-	return ""
-}
-
-// Result of revoking one bot API key.
-type RevokeBotApiKeyResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Updated bot metadata.
-	Bot           *Bot `protobuf:"bytes,1,opt,name=bot,proto3" json:"bot,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RevokeBotApiKeyResponse) Reset() {
-	*x = RevokeBotApiKeyResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RevokeBotApiKeyResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RevokeBotApiKeyResponse) ProtoMessage() {}
-
-func (x *RevokeBotApiKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RevokeBotApiKeyResponse.ProtoReflect.Descriptor instead.
-func (*RevokeBotApiKeyResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *RevokeBotApiKeyResponse) GetBot() *Bot {
-	if x != nil {
-		return x.Bot
-	}
-	return nil
 }
 
 // Request creation of one named incoming webhook for a bot.
@@ -1100,7 +739,7 @@ type CreateBotIncomingWebhookRequest struct {
 
 func (x *CreateBotIncomingWebhookRequest) Reset() {
 	*x = CreateBotIncomingWebhookRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[17]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1112,7 +751,7 @@ func (x *CreateBotIncomingWebhookRequest) String() string {
 func (*CreateBotIncomingWebhookRequest) ProtoMessage() {}
 
 func (x *CreateBotIncomingWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[17]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1125,7 +764,7 @@ func (x *CreateBotIncomingWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotIncomingWebhookRequest.ProtoReflect.Descriptor instead.
 func (*CreateBotIncomingWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{17}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateBotIncomingWebhookRequest) GetBotUserId() string {
@@ -1156,7 +795,7 @@ type CreateBotIncomingWebhookResponse struct {
 
 func (x *CreateBotIncomingWebhookResponse) Reset() {
 	*x = CreateBotIncomingWebhookResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[18]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +807,7 @@ func (x *CreateBotIncomingWebhookResponse) String() string {
 func (*CreateBotIncomingWebhookResponse) ProtoMessage() {}
 
 func (x *CreateBotIncomingWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[18]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +820,7 @@ func (x *CreateBotIncomingWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotIncomingWebhookResponse.ProtoReflect.Descriptor instead.
 func (*CreateBotIncomingWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{18}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateBotIncomingWebhookResponse) GetBot() *Bot {
@@ -1211,7 +850,7 @@ type RevokeBotIncomingWebhookRequest struct {
 
 func (x *RevokeBotIncomingWebhookRequest) Reset() {
 	*x = RevokeBotIncomingWebhookRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[19]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1223,7 +862,7 @@ func (x *RevokeBotIncomingWebhookRequest) String() string {
 func (*RevokeBotIncomingWebhookRequest) ProtoMessage() {}
 
 func (x *RevokeBotIncomingWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[19]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1236,7 +875,7 @@ func (x *RevokeBotIncomingWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeBotIncomingWebhookRequest.ProtoReflect.Descriptor instead.
 func (*RevokeBotIncomingWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{19}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RevokeBotIncomingWebhookRequest) GetBotUserId() string {
@@ -1264,7 +903,7 @@ type RevokeBotIncomingWebhookResponse struct {
 
 func (x *RevokeBotIncomingWebhookResponse) Reset() {
 	*x = RevokeBotIncomingWebhookResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[20]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1276,7 +915,7 @@ func (x *RevokeBotIncomingWebhookResponse) String() string {
 func (*RevokeBotIncomingWebhookResponse) ProtoMessage() {}
 
 func (x *RevokeBotIncomingWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[20]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1289,7 +928,7 @@ func (x *RevokeBotIncomingWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeBotIncomingWebhookResponse.ProtoReflect.Descriptor instead.
 func (*RevokeBotIncomingWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{20}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RevokeBotIncomingWebhookResponse) GetBot() *Bot {
@@ -1312,7 +951,7 @@ type ReassignBotOwnerRequest struct {
 
 func (x *ReassignBotOwnerRequest) Reset() {
 	*x = ReassignBotOwnerRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[21]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1324,7 +963,7 @@ func (x *ReassignBotOwnerRequest) String() string {
 func (*ReassignBotOwnerRequest) ProtoMessage() {}
 
 func (x *ReassignBotOwnerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[21]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1337,7 +976,7 @@ func (x *ReassignBotOwnerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReassignBotOwnerRequest.ProtoReflect.Descriptor instead.
 func (*ReassignBotOwnerRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{21}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ReassignBotOwnerRequest) GetBotUserId() string {
@@ -1366,7 +1005,7 @@ type ReassignBotOwnerResponse struct {
 
 func (x *ReassignBotOwnerResponse) Reset() {
 	*x = ReassignBotOwnerResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[22]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1378,7 +1017,7 @@ func (x *ReassignBotOwnerResponse) String() string {
 func (*ReassignBotOwnerResponse) ProtoMessage() {}
 
 func (x *ReassignBotOwnerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[22]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1391,7 +1030,7 @@ func (x *ReassignBotOwnerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReassignBotOwnerResponse.ProtoReflect.Descriptor instead.
 func (*ReassignBotOwnerResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{22}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ReassignBotOwnerResponse) GetBot() *Bot {
@@ -1426,7 +1065,7 @@ type BotOutboundWebhook struct {
 
 func (x *BotOutboundWebhook) Reset() {
 	*x = BotOutboundWebhook{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[23]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1438,7 +1077,7 @@ func (x *BotOutboundWebhook) String() string {
 func (*BotOutboundWebhook) ProtoMessage() {}
 
 func (x *BotOutboundWebhook) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[23]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1451,7 +1090,7 @@ func (x *BotOutboundWebhook) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BotOutboundWebhook.ProtoReflect.Descriptor instead.
 func (*BotOutboundWebhook) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{23}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *BotOutboundWebhook) GetId() string {
@@ -1525,7 +1164,7 @@ type BotWebhookFailure struct {
 
 func (x *BotWebhookFailure) Reset() {
 	*x = BotWebhookFailure{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[24]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1537,7 +1176,7 @@ func (x *BotWebhookFailure) String() string {
 func (*BotWebhookFailure) ProtoMessage() {}
 
 func (x *BotWebhookFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[24]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1550,7 +1189,7 @@ func (x *BotWebhookFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BotWebhookFailure.ProtoReflect.Descriptor instead.
 func (*BotWebhookFailure) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{24}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *BotWebhookFailure) GetId() string {
@@ -1606,7 +1245,7 @@ type ListBotOutboundWebhooksRequest struct {
 
 func (x *ListBotOutboundWebhooksRequest) Reset() {
 	*x = ListBotOutboundWebhooksRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[25]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1618,7 +1257,7 @@ func (x *ListBotOutboundWebhooksRequest) String() string {
 func (*ListBotOutboundWebhooksRequest) ProtoMessage() {}
 
 func (x *ListBotOutboundWebhooksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[25]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1631,7 +1270,7 @@ func (x *ListBotOutboundWebhooksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotOutboundWebhooksRequest.ProtoReflect.Descriptor instead.
 func (*ListBotOutboundWebhooksRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{25}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListBotOutboundWebhooksRequest) GetBotUserId() string {
@@ -1652,7 +1291,7 @@ type ListBotOutboundWebhooksResponse struct {
 
 func (x *ListBotOutboundWebhooksResponse) Reset() {
 	*x = ListBotOutboundWebhooksResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[26]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1664,7 +1303,7 @@ func (x *ListBotOutboundWebhooksResponse) String() string {
 func (*ListBotOutboundWebhooksResponse) ProtoMessage() {}
 
 func (x *ListBotOutboundWebhooksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[26]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1677,7 +1316,7 @@ func (x *ListBotOutboundWebhooksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotOutboundWebhooksResponse.ProtoReflect.Descriptor instead.
 func (*ListBotOutboundWebhooksResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{26}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListBotOutboundWebhooksResponse) GetWebhooks() []*BotOutboundWebhook {
@@ -1700,7 +1339,7 @@ type GetBotOutboundWebhookRequest struct {
 
 func (x *GetBotOutboundWebhookRequest) Reset() {
 	*x = GetBotOutboundWebhookRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[27]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1712,7 +1351,7 @@ func (x *GetBotOutboundWebhookRequest) String() string {
 func (*GetBotOutboundWebhookRequest) ProtoMessage() {}
 
 func (x *GetBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[27]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1725,7 +1364,7 @@ func (x *GetBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBotOutboundWebhookRequest.ProtoReflect.Descriptor instead.
 func (*GetBotOutboundWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{27}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetBotOutboundWebhookRequest) GetBotUserId() string {
@@ -1753,7 +1392,7 @@ type GetBotOutboundWebhookResponse struct {
 
 func (x *GetBotOutboundWebhookResponse) Reset() {
 	*x = GetBotOutboundWebhookResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[28]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1765,7 +1404,7 @@ func (x *GetBotOutboundWebhookResponse) String() string {
 func (*GetBotOutboundWebhookResponse) ProtoMessage() {}
 
 func (x *GetBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[28]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1778,7 +1417,7 @@ func (x *GetBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBotOutboundWebhookResponse.ProtoReflect.Descriptor instead.
 func (*GetBotOutboundWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{28}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetBotOutboundWebhookResponse) GetWebhook() *BotOutboundWebhook {
@@ -1807,7 +1446,7 @@ type CreateBotOutboundWebhookRequest struct {
 
 func (x *CreateBotOutboundWebhookRequest) Reset() {
 	*x = CreateBotOutboundWebhookRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[29]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1819,7 +1458,7 @@ func (x *CreateBotOutboundWebhookRequest) String() string {
 func (*CreateBotOutboundWebhookRequest) ProtoMessage() {}
 
 func (x *CreateBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[29]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1832,7 +1471,7 @@ func (x *CreateBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotOutboundWebhookRequest.ProtoReflect.Descriptor instead.
 func (*CreateBotOutboundWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{29}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CreateBotOutboundWebhookRequest) GetBotUserId() string {
@@ -1883,7 +1522,7 @@ type CreateBotOutboundWebhookResponse struct {
 
 func (x *CreateBotOutboundWebhookResponse) Reset() {
 	*x = CreateBotOutboundWebhookResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[30]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1895,7 +1534,7 @@ func (x *CreateBotOutboundWebhookResponse) String() string {
 func (*CreateBotOutboundWebhookResponse) ProtoMessage() {}
 
 func (x *CreateBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[30]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1908,7 +1547,7 @@ func (x *CreateBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotOutboundWebhookResponse.ProtoReflect.Descriptor instead.
 func (*CreateBotOutboundWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{30}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CreateBotOutboundWebhookResponse) GetWebhook() *BotOutboundWebhook {
@@ -1950,7 +1589,7 @@ type UpdateBotOutboundWebhookRequest struct {
 
 func (x *UpdateBotOutboundWebhookRequest) Reset() {
 	*x = UpdateBotOutboundWebhookRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[31]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1962,7 +1601,7 @@ func (x *UpdateBotOutboundWebhookRequest) String() string {
 func (*UpdateBotOutboundWebhookRequest) ProtoMessage() {}
 
 func (x *UpdateBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[31]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1975,7 +1614,7 @@ func (x *UpdateBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBotOutboundWebhookRequest.ProtoReflect.Descriptor instead.
 func (*UpdateBotOutboundWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{31}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UpdateBotOutboundWebhookRequest) GetBotUserId() string {
@@ -2031,7 +1670,7 @@ type UpdateBotOutboundWebhookResponse struct {
 
 func (x *UpdateBotOutboundWebhookResponse) Reset() {
 	*x = UpdateBotOutboundWebhookResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[32]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2043,7 +1682,7 @@ func (x *UpdateBotOutboundWebhookResponse) String() string {
 func (*UpdateBotOutboundWebhookResponse) ProtoMessage() {}
 
 func (x *UpdateBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[32]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2056,7 +1695,7 @@ func (x *UpdateBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBotOutboundWebhookResponse.ProtoReflect.Descriptor instead.
 func (*UpdateBotOutboundWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{32}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *UpdateBotOutboundWebhookResponse) GetWebhook() *BotOutboundWebhook {
@@ -2079,7 +1718,7 @@ type RevokeBotOutboundWebhookRequest struct {
 
 func (x *RevokeBotOutboundWebhookRequest) Reset() {
 	*x = RevokeBotOutboundWebhookRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[33]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2091,7 +1730,7 @@ func (x *RevokeBotOutboundWebhookRequest) String() string {
 func (*RevokeBotOutboundWebhookRequest) ProtoMessage() {}
 
 func (x *RevokeBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[33]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2104,7 +1743,7 @@ func (x *RevokeBotOutboundWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeBotOutboundWebhookRequest.ProtoReflect.Descriptor instead.
 func (*RevokeBotOutboundWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{33}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RevokeBotOutboundWebhookRequest) GetBotUserId() string {
@@ -2130,7 +1769,7 @@ type RevokeBotOutboundWebhookResponse struct {
 
 func (x *RevokeBotOutboundWebhookResponse) Reset() {
 	*x = RevokeBotOutboundWebhookResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[34]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2142,7 +1781,7 @@ func (x *RevokeBotOutboundWebhookResponse) String() string {
 func (*RevokeBotOutboundWebhookResponse) ProtoMessage() {}
 
 func (x *RevokeBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[34]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2155,7 +1794,7 @@ func (x *RevokeBotOutboundWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeBotOutboundWebhookResponse.ProtoReflect.Descriptor instead.
 func (*RevokeBotOutboundWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{34}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{29}
 }
 
 // Read the retained failure history for a current endpoint.
@@ -2173,7 +1812,7 @@ type ListBotWebhookFailuresRequest struct {
 
 func (x *ListBotWebhookFailuresRequest) Reset() {
 	*x = ListBotWebhookFailuresRequest{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[35]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2185,7 +1824,7 @@ func (x *ListBotWebhookFailuresRequest) String() string {
 func (*ListBotWebhookFailuresRequest) ProtoMessage() {}
 
 func (x *ListBotWebhookFailuresRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[35]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2198,7 +1837,7 @@ func (x *ListBotWebhookFailuresRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotWebhookFailuresRequest.ProtoReflect.Descriptor instead.
 func (*ListBotWebhookFailuresRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{35}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListBotWebhookFailuresRequest) GetBotUserId() string {
@@ -2241,7 +1880,7 @@ type ListBotWebhookFailuresResponse struct {
 
 func (x *ListBotWebhookFailuresResponse) Reset() {
 	*x = ListBotWebhookFailuresResponse{}
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[36]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +1892,7 @@ func (x *ListBotWebhookFailuresResponse) String() string {
 func (*ListBotWebhookFailuresResponse) ProtoMessage() {}
 
 func (x *ListBotWebhookFailuresResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_bots_proto_msgTypes[36]
+	mi := &file_chatto_api_v1_bots_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2266,7 +1905,7 @@ func (x *ListBotWebhookFailuresResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotWebhookFailuresResponse.ProtoReflect.Descriptor instead.
 func (*ListBotWebhookFailuresResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{36}
+	return file_chatto_api_v1_bots_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListBotWebhookFailuresResponse) GetFailures() []*BotWebhookFailure {
@@ -2287,25 +1926,16 @@ var File_chatto_api_v1_bots_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_bots_proto_rawDesc = "" +
 	"\n" +
-	"\x18chatto/api/v1/bots.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x03\n" +
+	"\x18chatto/api/v1/bots.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cchatto/api/v1/api_keys.proto\x1a\x1fchatto/api/v1/credentials.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xba\x03\n" +
 	"\x03Bot\x12'\n" +
 	"\x04user\x18\x01 \x01(\v2\x13.chatto.api.v1.UserR\x04user\x12\"\n" +
 	"\rowner_user_id\x18\x02 \x01(\tR\vownerUserId\x129\n" +
 	"\n" +
 	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12G\n" +
 	"\x12api_key_created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0fapiKeyCreatedAt\x12N\n" +
-	"\x11incoming_webhooks\x18\x06 \x03(\v2!.chatto.api.v1.BotIncomingWebhookR\x10incomingWebhooks\x123\n" +
-	"\bapi_keys\x18\a \x03(\v2\x18.chatto.api.v1.BotApiKeyR\aapiKeys\x12F\n" +
-	"\x11last_login_change\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0flastLoginChangeJ\x04\b\x05\x10\x06R\x12api_key_rotated_at\"\x8e\x02\n" +
-	"\tBotApiKey\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x129\n" +
-	"\n" +
-	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12N\n" +
-	"\x0flast_used_state\x18\x04 \x01(\x0e2&.chatto.api.v1.CredentialLastUsedStateR\rlastUsedState\x12A\n" +
-	"\flast_used_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\n" +
-	"lastUsedAt\x88\x01\x01B\x0f\n" +
-	"\r_last_used_at\"\xa9\x02\n" +
+	"\x11incoming_webhooks\x18\x06 \x03(\v2!.chatto.api.v1.BotIncomingWebhookR\x10incomingWebhooks\x120\n" +
+	"\bapi_keys\x18\a \x03(\v2\x15.chatto.api.v1.ApiKeyR\aapiKeys\x12F\n" +
+	"\x11last_login_change\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0flastLoginChangeJ\x04\b\x05\x10\x06R\x12api_key_rotated_at\"\xa9\x02\n" +
 	"\x12BotIncomingWebhook\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x129\n" +
@@ -2338,27 +1968,15 @@ const file_chatto_api_v1_bots_proto_rawDesc = "" +
 	"\fdisplay_name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x18 R\vdisplayName\x120\n" +
 	"\fapi_key_name\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@H\x00R\n" +
 	"apiKeyName\x88\x01\x01B\x0f\n" +
-	"\r_api_key_name\"\x96\x01\n" +
+	"\r_api_key_name\"\x93\x01\n" +
 	"\x11CreateBotResponse\x12$\n" +
 	"\x03bot\x18\x01 \x01(\v2\x12.chatto.api.v1.BotR\x03bot\x12\x17\n" +
-	"\aapi_key\x18\x02 \x01(\tR\x06apiKey\x12B\n" +
-	"\x10api_key_metadata\x18\x03 \x01(\v2\x18.chatto.api.v1.BotApiKeyR\x0eapiKeyMetadata\";\n" +
+	"\aapi_key\x18\x02 \x01(\tR\x06apiKey\x12?\n" +
+	"\x10api_key_metadata\x18\x03 \x01(\v2\x15.chatto.api.v1.ApiKeyR\x0eapiKeyMetadata\";\n" +
 	"\x10DeleteBotRequest\x12'\n" +
 	"\vbot_user_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\tbotUserId\"-\n" +
 	"\x11DeleteBotResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\bR\adeleted\"`\n" +
-	"\x16CreateBotApiKeyRequest\x12'\n" +
-	"\vbot_user_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\tbotUserId\x12\x1d\n" +
-	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x04name\"\x9c\x01\n" +
-	"\x17CreateBotApiKeyResponse\x12$\n" +
-	"\x03bot\x18\x01 \x01(\v2\x12.chatto.api.v1.BotR\x03bot\x12\x17\n" +
-	"\aapi_key\x18\x02 \x01(\tR\x06apiKey\x12B\n" +
-	"\x10api_key_metadata\x18\x03 \x01(\v2\x18.chatto.api.v1.BotApiKeyR\x0eapiKeyMetadata\"a\n" +
-	"\x16RevokeBotApiKeyRequest\x12'\n" +
-	"\vbot_user_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\tbotUserId\x12\x1e\n" +
-	"\x06key_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05keyId\"?\n" +
-	"\x17RevokeBotApiKeyResponse\x12$\n" +
-	"\x03bot\x18\x01 \x01(\v2\x12.chatto.api.v1.BotR\x03bot\"i\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\"i\n" +
 	"\x1fCreateBotIncomingWebhookRequest\x12'\n" +
 	"\vbot_user_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\tbotUserId\x12\x1d\n" +
 	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x04name\"i\n" +
@@ -2444,12 +2062,7 @@ const file_chatto_api_v1_bots_proto_rawDesc = "" +
 	"\x1eListBotWebhookFailuresResponse\x12<\n" +
 	"\bfailures\x18\x01 \x03(\v2 .chatto.api.v1.BotWebhookFailureR\bfailures\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
-	"nextCursor*\xca\x01\n" +
-	"\x17CredentialLastUsedState\x12*\n" +
-	"&CREDENTIAL_LAST_USED_STATE_UNSPECIFIED\x10\x00\x12.\n" +
-	"*CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED\x10\x01\x12'\n" +
-	"#CREDENTIAL_LAST_USED_STATE_RECORDED\x10\x02\x12*\n" +
-	"&CREDENTIAL_LAST_USED_STATE_UNAVAILABLE\x10\x032\xb3\r\n" +
+	"nextCursor2\xea\v\n" +
 	"\n" +
 	"BotService\x12u\n" +
 	"\x16ListBotWebhookFailures\x12,.chatto.api.v1.ListBotWebhookFailuresRequest\x1a-.chatto.api.v1.ListBotWebhookFailuresResponse\x12x\n" +
@@ -2462,9 +2075,7 @@ const file_chatto_api_v1_bots_proto_rawDesc = "" +
 	"\x06GetBot\x12\x1c.chatto.api.v1.GetBotRequest\x1a\x1d.chatto.api.v1.GetBotResponse\x12W\n" +
 	"\fBatchGetBots\x12\".chatto.api.v1.BatchGetBotsRequest\x1a#.chatto.api.v1.BatchGetBotsResponse\x12N\n" +
 	"\tCreateBot\x12\x1f.chatto.api.v1.CreateBotRequest\x1a .chatto.api.v1.CreateBotResponse\x12S\n" +
-	"\tDeleteBot\x12\x1f.chatto.api.v1.DeleteBotRequest\x1a .chatto.api.v1.DeleteBotResponse\"\x03\x90\x02\x02\x12`\n" +
-	"\x0fCreateBotApiKey\x12%.chatto.api.v1.CreateBotApiKeyRequest\x1a&.chatto.api.v1.CreateBotApiKeyResponse\x12e\n" +
-	"\x0fRevokeBotApiKey\x12%.chatto.api.v1.RevokeBotApiKeyRequest\x1a&.chatto.api.v1.RevokeBotApiKeyResponse\"\x03\x90\x02\x02\x12{\n" +
+	"\tDeleteBot\x12\x1f.chatto.api.v1.DeleteBotRequest\x1a .chatto.api.v1.DeleteBotResponse\"\x03\x90\x02\x02\x12{\n" +
 	"\x18CreateBotIncomingWebhook\x12..chatto.api.v1.CreateBotIncomingWebhookRequest\x1a/.chatto.api.v1.CreateBotIncomingWebhookResponse\x12\x80\x01\n" +
 	"\x18RevokeBotIncomingWebhook\x12..chatto.api.v1.RevokeBotIncomingWebhookRequest\x1a/.chatto.api.v1.RevokeBotIncomingWebhookResponse\"\x03\x90\x02\x02\x12h\n" +
 	"\x10ReassignBotOwner\x12&.chatto.api.v1.ReassignBotOwnerRequest\x1a'.chatto.api.v1.ReassignBotOwnerResponse\"\x03\x90\x02\x02B\xb6\x01\n" +
@@ -2482,125 +2093,110 @@ func file_chatto_api_v1_bots_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_bots_proto_rawDescData
 }
 
-var file_chatto_api_v1_bots_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_api_v1_bots_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_chatto_api_v1_bots_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_chatto_api_v1_bots_proto_goTypes = []any{
-	(CredentialLastUsedState)(0),             // 0: chatto.api.v1.CredentialLastUsedState
-	(*Bot)(nil),                              // 1: chatto.api.v1.Bot
-	(*BotApiKey)(nil),                        // 2: chatto.api.v1.BotApiKey
-	(*BotIncomingWebhook)(nil),               // 3: chatto.api.v1.BotIncomingWebhook
-	(*ListBotsRequest)(nil),                  // 4: chatto.api.v1.ListBotsRequest
-	(*ListBotsResponse)(nil),                 // 5: chatto.api.v1.ListBotsResponse
-	(*GetBotRequest)(nil),                    // 6: chatto.api.v1.GetBotRequest
-	(*GetBotResponse)(nil),                   // 7: chatto.api.v1.GetBotResponse
-	(*BatchGetBotsRequest)(nil),              // 8: chatto.api.v1.BatchGetBotsRequest
-	(*BatchGetBotsResponse)(nil),             // 9: chatto.api.v1.BatchGetBotsResponse
-	(*CreateBotRequest)(nil),                 // 10: chatto.api.v1.CreateBotRequest
-	(*CreateBotResponse)(nil),                // 11: chatto.api.v1.CreateBotResponse
-	(*DeleteBotRequest)(nil),                 // 12: chatto.api.v1.DeleteBotRequest
-	(*DeleteBotResponse)(nil),                // 13: chatto.api.v1.DeleteBotResponse
-	(*CreateBotApiKeyRequest)(nil),           // 14: chatto.api.v1.CreateBotApiKeyRequest
-	(*CreateBotApiKeyResponse)(nil),          // 15: chatto.api.v1.CreateBotApiKeyResponse
-	(*RevokeBotApiKeyRequest)(nil),           // 16: chatto.api.v1.RevokeBotApiKeyRequest
-	(*RevokeBotApiKeyResponse)(nil),          // 17: chatto.api.v1.RevokeBotApiKeyResponse
-	(*CreateBotIncomingWebhookRequest)(nil),  // 18: chatto.api.v1.CreateBotIncomingWebhookRequest
-	(*CreateBotIncomingWebhookResponse)(nil), // 19: chatto.api.v1.CreateBotIncomingWebhookResponse
-	(*RevokeBotIncomingWebhookRequest)(nil),  // 20: chatto.api.v1.RevokeBotIncomingWebhookRequest
-	(*RevokeBotIncomingWebhookResponse)(nil), // 21: chatto.api.v1.RevokeBotIncomingWebhookResponse
-	(*ReassignBotOwnerRequest)(nil),          // 22: chatto.api.v1.ReassignBotOwnerRequest
-	(*ReassignBotOwnerResponse)(nil),         // 23: chatto.api.v1.ReassignBotOwnerResponse
-	(*BotOutboundWebhook)(nil),               // 24: chatto.api.v1.BotOutboundWebhook
-	(*BotWebhookFailure)(nil),                // 25: chatto.api.v1.BotWebhookFailure
-	(*ListBotOutboundWebhooksRequest)(nil),   // 26: chatto.api.v1.ListBotOutboundWebhooksRequest
-	(*ListBotOutboundWebhooksResponse)(nil),  // 27: chatto.api.v1.ListBotOutboundWebhooksResponse
-	(*GetBotOutboundWebhookRequest)(nil),     // 28: chatto.api.v1.GetBotOutboundWebhookRequest
-	(*GetBotOutboundWebhookResponse)(nil),    // 29: chatto.api.v1.GetBotOutboundWebhookResponse
-	(*CreateBotOutboundWebhookRequest)(nil),  // 30: chatto.api.v1.CreateBotOutboundWebhookRequest
-	(*CreateBotOutboundWebhookResponse)(nil), // 31: chatto.api.v1.CreateBotOutboundWebhookResponse
-	(*UpdateBotOutboundWebhookRequest)(nil),  // 32: chatto.api.v1.UpdateBotOutboundWebhookRequest
-	(*UpdateBotOutboundWebhookResponse)(nil), // 33: chatto.api.v1.UpdateBotOutboundWebhookResponse
-	(*RevokeBotOutboundWebhookRequest)(nil),  // 34: chatto.api.v1.RevokeBotOutboundWebhookRequest
-	(*RevokeBotOutboundWebhookResponse)(nil), // 35: chatto.api.v1.RevokeBotOutboundWebhookResponse
-	(*ListBotWebhookFailuresRequest)(nil),    // 36: chatto.api.v1.ListBotWebhookFailuresRequest
-	(*ListBotWebhookFailuresResponse)(nil),   // 37: chatto.api.v1.ListBotWebhookFailuresResponse
-	(*User)(nil),                             // 38: chatto.api.v1.User
-	(*timestamppb.Timestamp)(nil),            // 39: google.protobuf.Timestamp
-	(*PageRequest)(nil),                      // 40: chatto.api.v1.PageRequest
-	(*PageInfo)(nil),                         // 41: chatto.api.v1.PageInfo
-	(*fieldmaskpb.FieldMask)(nil),            // 42: google.protobuf.FieldMask
+	(*Bot)(nil),                              // 0: chatto.api.v1.Bot
+	(*BotIncomingWebhook)(nil),               // 1: chatto.api.v1.BotIncomingWebhook
+	(*ListBotsRequest)(nil),                  // 2: chatto.api.v1.ListBotsRequest
+	(*ListBotsResponse)(nil),                 // 3: chatto.api.v1.ListBotsResponse
+	(*GetBotRequest)(nil),                    // 4: chatto.api.v1.GetBotRequest
+	(*GetBotResponse)(nil),                   // 5: chatto.api.v1.GetBotResponse
+	(*BatchGetBotsRequest)(nil),              // 6: chatto.api.v1.BatchGetBotsRequest
+	(*BatchGetBotsResponse)(nil),             // 7: chatto.api.v1.BatchGetBotsResponse
+	(*CreateBotRequest)(nil),                 // 8: chatto.api.v1.CreateBotRequest
+	(*CreateBotResponse)(nil),                // 9: chatto.api.v1.CreateBotResponse
+	(*DeleteBotRequest)(nil),                 // 10: chatto.api.v1.DeleteBotRequest
+	(*DeleteBotResponse)(nil),                // 11: chatto.api.v1.DeleteBotResponse
+	(*CreateBotIncomingWebhookRequest)(nil),  // 12: chatto.api.v1.CreateBotIncomingWebhookRequest
+	(*CreateBotIncomingWebhookResponse)(nil), // 13: chatto.api.v1.CreateBotIncomingWebhookResponse
+	(*RevokeBotIncomingWebhookRequest)(nil),  // 14: chatto.api.v1.RevokeBotIncomingWebhookRequest
+	(*RevokeBotIncomingWebhookResponse)(nil), // 15: chatto.api.v1.RevokeBotIncomingWebhookResponse
+	(*ReassignBotOwnerRequest)(nil),          // 16: chatto.api.v1.ReassignBotOwnerRequest
+	(*ReassignBotOwnerResponse)(nil),         // 17: chatto.api.v1.ReassignBotOwnerResponse
+	(*BotOutboundWebhook)(nil),               // 18: chatto.api.v1.BotOutboundWebhook
+	(*BotWebhookFailure)(nil),                // 19: chatto.api.v1.BotWebhookFailure
+	(*ListBotOutboundWebhooksRequest)(nil),   // 20: chatto.api.v1.ListBotOutboundWebhooksRequest
+	(*ListBotOutboundWebhooksResponse)(nil),  // 21: chatto.api.v1.ListBotOutboundWebhooksResponse
+	(*GetBotOutboundWebhookRequest)(nil),     // 22: chatto.api.v1.GetBotOutboundWebhookRequest
+	(*GetBotOutboundWebhookResponse)(nil),    // 23: chatto.api.v1.GetBotOutboundWebhookResponse
+	(*CreateBotOutboundWebhookRequest)(nil),  // 24: chatto.api.v1.CreateBotOutboundWebhookRequest
+	(*CreateBotOutboundWebhookResponse)(nil), // 25: chatto.api.v1.CreateBotOutboundWebhookResponse
+	(*UpdateBotOutboundWebhookRequest)(nil),  // 26: chatto.api.v1.UpdateBotOutboundWebhookRequest
+	(*UpdateBotOutboundWebhookResponse)(nil), // 27: chatto.api.v1.UpdateBotOutboundWebhookResponse
+	(*RevokeBotOutboundWebhookRequest)(nil),  // 28: chatto.api.v1.RevokeBotOutboundWebhookRequest
+	(*RevokeBotOutboundWebhookResponse)(nil), // 29: chatto.api.v1.RevokeBotOutboundWebhookResponse
+	(*ListBotWebhookFailuresRequest)(nil),    // 30: chatto.api.v1.ListBotWebhookFailuresRequest
+	(*ListBotWebhookFailuresResponse)(nil),   // 31: chatto.api.v1.ListBotWebhookFailuresResponse
+	(*User)(nil),                             // 32: chatto.api.v1.User
+	(*timestamppb.Timestamp)(nil),            // 33: google.protobuf.Timestamp
+	(*ApiKey)(nil),                           // 34: chatto.api.v1.ApiKey
+	(CredentialLastUsedState)(0),             // 35: chatto.api.v1.CredentialLastUsedState
+	(*PageRequest)(nil),                      // 36: chatto.api.v1.PageRequest
+	(*PageInfo)(nil),                         // 37: chatto.api.v1.PageInfo
+	(*fieldmaskpb.FieldMask)(nil),            // 38: google.protobuf.FieldMask
 }
 var file_chatto_api_v1_bots_proto_depIdxs = []int32{
-	38, // 0: chatto.api.v1.Bot.user:type_name -> chatto.api.v1.User
-	39, // 1: chatto.api.v1.Bot.created_at:type_name -> google.protobuf.Timestamp
-	39, // 2: chatto.api.v1.Bot.api_key_created_at:type_name -> google.protobuf.Timestamp
-	3,  // 3: chatto.api.v1.Bot.incoming_webhooks:type_name -> chatto.api.v1.BotIncomingWebhook
-	2,  // 4: chatto.api.v1.Bot.api_keys:type_name -> chatto.api.v1.BotApiKey
-	39, // 5: chatto.api.v1.Bot.last_login_change:type_name -> google.protobuf.Timestamp
-	39, // 6: chatto.api.v1.BotApiKey.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 7: chatto.api.v1.BotApiKey.last_used_state:type_name -> chatto.api.v1.CredentialLastUsedState
-	39, // 8: chatto.api.v1.BotApiKey.last_used_at:type_name -> google.protobuf.Timestamp
-	39, // 9: chatto.api.v1.BotIncomingWebhook.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 10: chatto.api.v1.BotIncomingWebhook.last_used_state:type_name -> chatto.api.v1.CredentialLastUsedState
-	39, // 11: chatto.api.v1.BotIncomingWebhook.last_used_at:type_name -> google.protobuf.Timestamp
-	40, // 12: chatto.api.v1.ListBotsRequest.page:type_name -> chatto.api.v1.PageRequest
-	1,  // 13: chatto.api.v1.ListBotsResponse.bots:type_name -> chatto.api.v1.Bot
-	41, // 14: chatto.api.v1.ListBotsResponse.page:type_name -> chatto.api.v1.PageInfo
-	1,  // 15: chatto.api.v1.GetBotResponse.bot:type_name -> chatto.api.v1.Bot
-	1,  // 16: chatto.api.v1.BatchGetBotsResponse.bots:type_name -> chatto.api.v1.Bot
-	1,  // 17: chatto.api.v1.CreateBotResponse.bot:type_name -> chatto.api.v1.Bot
-	2,  // 18: chatto.api.v1.CreateBotResponse.api_key_metadata:type_name -> chatto.api.v1.BotApiKey
-	1,  // 19: chatto.api.v1.CreateBotApiKeyResponse.bot:type_name -> chatto.api.v1.Bot
-	2,  // 20: chatto.api.v1.CreateBotApiKeyResponse.api_key_metadata:type_name -> chatto.api.v1.BotApiKey
-	1,  // 21: chatto.api.v1.RevokeBotApiKeyResponse.bot:type_name -> chatto.api.v1.Bot
-	1,  // 22: chatto.api.v1.CreateBotIncomingWebhookResponse.bot:type_name -> chatto.api.v1.Bot
-	1,  // 23: chatto.api.v1.RevokeBotIncomingWebhookResponse.bot:type_name -> chatto.api.v1.Bot
-	1,  // 24: chatto.api.v1.ReassignBotOwnerResponse.bot:type_name -> chatto.api.v1.Bot
-	25, // 25: chatto.api.v1.BotOutboundWebhook.latest_failure:type_name -> chatto.api.v1.BotWebhookFailure
-	39, // 26: chatto.api.v1.BotOutboundWebhook.created_at:type_name -> google.protobuf.Timestamp
-	39, // 27: chatto.api.v1.BotWebhookFailure.completed_at:type_name -> google.protobuf.Timestamp
-	24, // 28: chatto.api.v1.ListBotOutboundWebhooksResponse.webhooks:type_name -> chatto.api.v1.BotOutboundWebhook
-	24, // 29: chatto.api.v1.GetBotOutboundWebhookResponse.webhook:type_name -> chatto.api.v1.BotOutboundWebhook
-	24, // 30: chatto.api.v1.CreateBotOutboundWebhookResponse.webhook:type_name -> chatto.api.v1.BotOutboundWebhook
-	42, // 31: chatto.api.v1.UpdateBotOutboundWebhookRequest.update_mask:type_name -> google.protobuf.FieldMask
-	24, // 32: chatto.api.v1.UpdateBotOutboundWebhookResponse.webhook:type_name -> chatto.api.v1.BotOutboundWebhook
-	25, // 33: chatto.api.v1.ListBotWebhookFailuresResponse.failures:type_name -> chatto.api.v1.BotWebhookFailure
-	36, // 34: chatto.api.v1.BotService.ListBotWebhookFailures:input_type -> chatto.api.v1.ListBotWebhookFailuresRequest
-	26, // 35: chatto.api.v1.BotService.ListBotOutboundWebhooks:input_type -> chatto.api.v1.ListBotOutboundWebhooksRequest
-	28, // 36: chatto.api.v1.BotService.GetBotOutboundWebhook:input_type -> chatto.api.v1.GetBotOutboundWebhookRequest
-	30, // 37: chatto.api.v1.BotService.CreateBotOutboundWebhook:input_type -> chatto.api.v1.CreateBotOutboundWebhookRequest
-	32, // 38: chatto.api.v1.BotService.UpdateBotOutboundWebhook:input_type -> chatto.api.v1.UpdateBotOutboundWebhookRequest
-	34, // 39: chatto.api.v1.BotService.RevokeBotOutboundWebhook:input_type -> chatto.api.v1.RevokeBotOutboundWebhookRequest
-	4,  // 40: chatto.api.v1.BotService.ListBots:input_type -> chatto.api.v1.ListBotsRequest
-	6,  // 41: chatto.api.v1.BotService.GetBot:input_type -> chatto.api.v1.GetBotRequest
-	8,  // 42: chatto.api.v1.BotService.BatchGetBots:input_type -> chatto.api.v1.BatchGetBotsRequest
-	10, // 43: chatto.api.v1.BotService.CreateBot:input_type -> chatto.api.v1.CreateBotRequest
-	12, // 44: chatto.api.v1.BotService.DeleteBot:input_type -> chatto.api.v1.DeleteBotRequest
-	14, // 45: chatto.api.v1.BotService.CreateBotApiKey:input_type -> chatto.api.v1.CreateBotApiKeyRequest
-	16, // 46: chatto.api.v1.BotService.RevokeBotApiKey:input_type -> chatto.api.v1.RevokeBotApiKeyRequest
-	18, // 47: chatto.api.v1.BotService.CreateBotIncomingWebhook:input_type -> chatto.api.v1.CreateBotIncomingWebhookRequest
-	20, // 48: chatto.api.v1.BotService.RevokeBotIncomingWebhook:input_type -> chatto.api.v1.RevokeBotIncomingWebhookRequest
-	22, // 49: chatto.api.v1.BotService.ReassignBotOwner:input_type -> chatto.api.v1.ReassignBotOwnerRequest
-	37, // 50: chatto.api.v1.BotService.ListBotWebhookFailures:output_type -> chatto.api.v1.ListBotWebhookFailuresResponse
-	27, // 51: chatto.api.v1.BotService.ListBotOutboundWebhooks:output_type -> chatto.api.v1.ListBotOutboundWebhooksResponse
-	29, // 52: chatto.api.v1.BotService.GetBotOutboundWebhook:output_type -> chatto.api.v1.GetBotOutboundWebhookResponse
-	31, // 53: chatto.api.v1.BotService.CreateBotOutboundWebhook:output_type -> chatto.api.v1.CreateBotOutboundWebhookResponse
-	33, // 54: chatto.api.v1.BotService.UpdateBotOutboundWebhook:output_type -> chatto.api.v1.UpdateBotOutboundWebhookResponse
-	35, // 55: chatto.api.v1.BotService.RevokeBotOutboundWebhook:output_type -> chatto.api.v1.RevokeBotOutboundWebhookResponse
-	5,  // 56: chatto.api.v1.BotService.ListBots:output_type -> chatto.api.v1.ListBotsResponse
-	7,  // 57: chatto.api.v1.BotService.GetBot:output_type -> chatto.api.v1.GetBotResponse
-	9,  // 58: chatto.api.v1.BotService.BatchGetBots:output_type -> chatto.api.v1.BatchGetBotsResponse
-	11, // 59: chatto.api.v1.BotService.CreateBot:output_type -> chatto.api.v1.CreateBotResponse
-	13, // 60: chatto.api.v1.BotService.DeleteBot:output_type -> chatto.api.v1.DeleteBotResponse
-	15, // 61: chatto.api.v1.BotService.CreateBotApiKey:output_type -> chatto.api.v1.CreateBotApiKeyResponse
-	17, // 62: chatto.api.v1.BotService.RevokeBotApiKey:output_type -> chatto.api.v1.RevokeBotApiKeyResponse
-	19, // 63: chatto.api.v1.BotService.CreateBotIncomingWebhook:output_type -> chatto.api.v1.CreateBotIncomingWebhookResponse
-	21, // 64: chatto.api.v1.BotService.RevokeBotIncomingWebhook:output_type -> chatto.api.v1.RevokeBotIncomingWebhookResponse
-	23, // 65: chatto.api.v1.BotService.ReassignBotOwner:output_type -> chatto.api.v1.ReassignBotOwnerResponse
-	50, // [50:66] is the sub-list for method output_type
-	34, // [34:50] is the sub-list for method input_type
-	34, // [34:34] is the sub-list for extension type_name
-	34, // [34:34] is the sub-list for extension extendee
-	0,  // [0:34] is the sub-list for field type_name
+	32, // 0: chatto.api.v1.Bot.user:type_name -> chatto.api.v1.User
+	33, // 1: chatto.api.v1.Bot.created_at:type_name -> google.protobuf.Timestamp
+	33, // 2: chatto.api.v1.Bot.api_key_created_at:type_name -> google.protobuf.Timestamp
+	1,  // 3: chatto.api.v1.Bot.incoming_webhooks:type_name -> chatto.api.v1.BotIncomingWebhook
+	34, // 4: chatto.api.v1.Bot.api_keys:type_name -> chatto.api.v1.ApiKey
+	33, // 5: chatto.api.v1.Bot.last_login_change:type_name -> google.protobuf.Timestamp
+	33, // 6: chatto.api.v1.BotIncomingWebhook.created_at:type_name -> google.protobuf.Timestamp
+	35, // 7: chatto.api.v1.BotIncomingWebhook.last_used_state:type_name -> chatto.api.v1.CredentialLastUsedState
+	33, // 8: chatto.api.v1.BotIncomingWebhook.last_used_at:type_name -> google.protobuf.Timestamp
+	36, // 9: chatto.api.v1.ListBotsRequest.page:type_name -> chatto.api.v1.PageRequest
+	0,  // 10: chatto.api.v1.ListBotsResponse.bots:type_name -> chatto.api.v1.Bot
+	37, // 11: chatto.api.v1.ListBotsResponse.page:type_name -> chatto.api.v1.PageInfo
+	0,  // 12: chatto.api.v1.GetBotResponse.bot:type_name -> chatto.api.v1.Bot
+	0,  // 13: chatto.api.v1.BatchGetBotsResponse.bots:type_name -> chatto.api.v1.Bot
+	0,  // 14: chatto.api.v1.CreateBotResponse.bot:type_name -> chatto.api.v1.Bot
+	34, // 15: chatto.api.v1.CreateBotResponse.api_key_metadata:type_name -> chatto.api.v1.ApiKey
+	0,  // 16: chatto.api.v1.CreateBotIncomingWebhookResponse.bot:type_name -> chatto.api.v1.Bot
+	0,  // 17: chatto.api.v1.RevokeBotIncomingWebhookResponse.bot:type_name -> chatto.api.v1.Bot
+	0,  // 18: chatto.api.v1.ReassignBotOwnerResponse.bot:type_name -> chatto.api.v1.Bot
+	19, // 19: chatto.api.v1.BotOutboundWebhook.latest_failure:type_name -> chatto.api.v1.BotWebhookFailure
+	33, // 20: chatto.api.v1.BotOutboundWebhook.created_at:type_name -> google.protobuf.Timestamp
+	33, // 21: chatto.api.v1.BotWebhookFailure.completed_at:type_name -> google.protobuf.Timestamp
+	18, // 22: chatto.api.v1.ListBotOutboundWebhooksResponse.webhooks:type_name -> chatto.api.v1.BotOutboundWebhook
+	18, // 23: chatto.api.v1.GetBotOutboundWebhookResponse.webhook:type_name -> chatto.api.v1.BotOutboundWebhook
+	18, // 24: chatto.api.v1.CreateBotOutboundWebhookResponse.webhook:type_name -> chatto.api.v1.BotOutboundWebhook
+	38, // 25: chatto.api.v1.UpdateBotOutboundWebhookRequest.update_mask:type_name -> google.protobuf.FieldMask
+	18, // 26: chatto.api.v1.UpdateBotOutboundWebhookResponse.webhook:type_name -> chatto.api.v1.BotOutboundWebhook
+	19, // 27: chatto.api.v1.ListBotWebhookFailuresResponse.failures:type_name -> chatto.api.v1.BotWebhookFailure
+	30, // 28: chatto.api.v1.BotService.ListBotWebhookFailures:input_type -> chatto.api.v1.ListBotWebhookFailuresRequest
+	20, // 29: chatto.api.v1.BotService.ListBotOutboundWebhooks:input_type -> chatto.api.v1.ListBotOutboundWebhooksRequest
+	22, // 30: chatto.api.v1.BotService.GetBotOutboundWebhook:input_type -> chatto.api.v1.GetBotOutboundWebhookRequest
+	24, // 31: chatto.api.v1.BotService.CreateBotOutboundWebhook:input_type -> chatto.api.v1.CreateBotOutboundWebhookRequest
+	26, // 32: chatto.api.v1.BotService.UpdateBotOutboundWebhook:input_type -> chatto.api.v1.UpdateBotOutboundWebhookRequest
+	28, // 33: chatto.api.v1.BotService.RevokeBotOutboundWebhook:input_type -> chatto.api.v1.RevokeBotOutboundWebhookRequest
+	2,  // 34: chatto.api.v1.BotService.ListBots:input_type -> chatto.api.v1.ListBotsRequest
+	4,  // 35: chatto.api.v1.BotService.GetBot:input_type -> chatto.api.v1.GetBotRequest
+	6,  // 36: chatto.api.v1.BotService.BatchGetBots:input_type -> chatto.api.v1.BatchGetBotsRequest
+	8,  // 37: chatto.api.v1.BotService.CreateBot:input_type -> chatto.api.v1.CreateBotRequest
+	10, // 38: chatto.api.v1.BotService.DeleteBot:input_type -> chatto.api.v1.DeleteBotRequest
+	12, // 39: chatto.api.v1.BotService.CreateBotIncomingWebhook:input_type -> chatto.api.v1.CreateBotIncomingWebhookRequest
+	14, // 40: chatto.api.v1.BotService.RevokeBotIncomingWebhook:input_type -> chatto.api.v1.RevokeBotIncomingWebhookRequest
+	16, // 41: chatto.api.v1.BotService.ReassignBotOwner:input_type -> chatto.api.v1.ReassignBotOwnerRequest
+	31, // 42: chatto.api.v1.BotService.ListBotWebhookFailures:output_type -> chatto.api.v1.ListBotWebhookFailuresResponse
+	21, // 43: chatto.api.v1.BotService.ListBotOutboundWebhooks:output_type -> chatto.api.v1.ListBotOutboundWebhooksResponse
+	23, // 44: chatto.api.v1.BotService.GetBotOutboundWebhook:output_type -> chatto.api.v1.GetBotOutboundWebhookResponse
+	25, // 45: chatto.api.v1.BotService.CreateBotOutboundWebhook:output_type -> chatto.api.v1.CreateBotOutboundWebhookResponse
+	27, // 46: chatto.api.v1.BotService.UpdateBotOutboundWebhook:output_type -> chatto.api.v1.UpdateBotOutboundWebhookResponse
+	29, // 47: chatto.api.v1.BotService.RevokeBotOutboundWebhook:output_type -> chatto.api.v1.RevokeBotOutboundWebhookResponse
+	3,  // 48: chatto.api.v1.BotService.ListBots:output_type -> chatto.api.v1.ListBotsResponse
+	5,  // 49: chatto.api.v1.BotService.GetBot:output_type -> chatto.api.v1.GetBotResponse
+	7,  // 50: chatto.api.v1.BotService.BatchGetBots:output_type -> chatto.api.v1.BatchGetBotsResponse
+	9,  // 51: chatto.api.v1.BotService.CreateBot:output_type -> chatto.api.v1.CreateBotResponse
+	11, // 52: chatto.api.v1.BotService.DeleteBot:output_type -> chatto.api.v1.DeleteBotResponse
+	13, // 53: chatto.api.v1.BotService.CreateBotIncomingWebhook:output_type -> chatto.api.v1.CreateBotIncomingWebhookResponse
+	15, // 54: chatto.api.v1.BotService.RevokeBotIncomingWebhook:output_type -> chatto.api.v1.RevokeBotIncomingWebhookResponse
+	17, // 55: chatto.api.v1.BotService.ReassignBotOwner:output_type -> chatto.api.v1.ReassignBotOwnerResponse
+	42, // [42:56] is the sub-list for method output_type
+	28, // [28:42] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_bots_proto_init() }
@@ -2608,25 +2204,25 @@ func file_chatto_api_v1_bots_proto_init() {
 	if File_chatto_api_v1_bots_proto != nil {
 		return
 	}
+	file_chatto_api_v1_api_keys_proto_init()
+	file_chatto_api_v1_credentials_proto_init()
 	file_chatto_api_v1_pagination_proto_init()
 	file_chatto_api_v1_users_proto_init()
 	file_chatto_api_v1_bots_proto_msgTypes[1].OneofWrappers = []any{}
-	file_chatto_api_v1_bots_proto_msgTypes[2].OneofWrappers = []any{}
-	file_chatto_api_v1_bots_proto_msgTypes[9].OneofWrappers = []any{}
-	file_chatto_api_v1_bots_proto_msgTypes[31].OneofWrappers = []any{}
+	file_chatto_api_v1_bots_proto_msgTypes[8].OneofWrappers = []any{}
+	file_chatto_api_v1_bots_proto_msgTypes[26].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_bots_proto_rawDesc), len(file_chatto_api_v1_bots_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   37,
+			NumEnums:      0,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_chatto_api_v1_bots_proto_goTypes,
 		DependencyIndexes: file_chatto_api_v1_bots_proto_depIdxs,
-		EnumInfos:         file_chatto_api_v1_bots_proto_enumTypes,
 		MessageInfos:      file_chatto_api_v1_bots_proto_msgTypes,
 	}.Build()
 	File_chatto_api_v1_bots_proto = out.File

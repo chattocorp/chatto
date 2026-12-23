@@ -60,9 +60,9 @@
       "name": "Convites para a sala",
       "description": "Veja os convites pendentes e quem convidou quem no histórico da sala."
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "Chaves API",
-      "description": "As chaves agem em seu nome. As funções selecionadas exigem uma data de expiração. O proprietário tem acesso total."
+      "description": "Gerencie chaves de API pessoais e de bots."
     }
   }
 }

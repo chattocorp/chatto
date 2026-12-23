@@ -60,9 +60,9 @@
       "name": "房間邀請",
       "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"
     },
-    "personalApiKeys": {
+    "apiKeys": {
       "name": "API 金鑰",
-      "description": "金鑰會以你的身分操作。選取角色後必須設定到期時間。擁有者具備完整權限。"
+      "description": "管理個人和機器人的 API 金鑰。"
     }
   }
 }

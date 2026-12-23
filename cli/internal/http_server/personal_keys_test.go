@@ -21,19 +21,31 @@ func TestConnectPersonalKeys(t *testing.T) {
 	token, err := s.core.CreateAuthToken(ctx, u.Id)
 	require.NoError(t, err)
 	client := apiv1connect.NewMyAccountServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
-	req := connect.NewRequest(&apiv1.CreatePersonalApiKeyRequest{ExpectedUserId: u.Id, Name: "test", CurrentPassword: "password123"})
+	keys := apiv1connect.NewApiKeyServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
+	req := connect.NewRequest(&apiv1.CreateApiKeyRequest{Owner: &apiv1.CreateApiKeyRequest_Personal{Personal: &apiv1.PersonalApiKeyOptions{ExpectedUserId: u.Id, CurrentPassword: "password123"}}, Name: "test"})
 	req.Header().Set("Authorization", "Bearer "+token)
-	created, err := client.CreatePersonalApiKey(ctx, req)
+	created, err := keys.CreateApiKey(ctx, req)
 	require.NoError(t, err)
-	bearer := "Bearer " + created.Msg.ApiKey
+	require.Equal(t, "no-store", created.Header().Get("Cache-Control"))
+	bearer := "Bearer " + created.Msg.Secret
 	viewer := apiv1connect.NewViewerServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
 	read := connect.NewRequest(&apiv1.GetViewerRequest{})
 	read.Header().Set("Authorization", bearer)
 	_, err = viewer.GetViewer(ctx, read)
 	require.NoError(t, err)
 	req.Header().Set("Authorization", bearer)
-	_, err = client.CreatePersonalApiKey(ctx, req)
+	_, err = keys.CreateApiKey(ctx, req)
 	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	allowBotCreation(t, ctx, s.core, u.Id)
+	bot, err := s.core.CreateBot(ctx, u.Id, "managed_bot", "Managed")
+	require.NoError(t, err)
+	req.Msg.Owner = &apiv1.CreateApiKeyRequest_BotUserId{BotUserId: bot.User.Id}
+	_, err = keys.CreateApiKey(ctx, req)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	botRevoke := connect.NewRequest(&apiv1.RevokeApiKeyRequest{Owner: &apiv1.RevokeApiKeyRequest_BotUserId{BotUserId: bot.User.Id}, KeyId: bot.APIKeyID})
+	botRevoke.Header().Set("Authorization", bearer)
+	_, err = keys.RevokeApiKey(ctx, botRevoke)
+	require.NoError(t, err)
 	email := connect.NewRequest(&apiv1.RequestEmailVerificationRequest{ExpectedUserId: u.Id, Email: "test@example.org"})
 	email.Header().Set("Authorization", bearer)
 	_, err = client.RequestEmailVerification(ctx, email)
@@ -48,10 +60,60 @@ func TestConnectPersonalKeys(t *testing.T) {
 	remove.Header().Set("Authorization", bearer)
 	_, err = admin.DeleteUser(ctx, remove)
 	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
-	revoke := connect.NewRequest(&apiv1.RevokePersonalApiKeyRequest{ExpectedUserId: u.Id, KeyId: created.Msg.Key.Id})
+	revoke := connect.NewRequest(&apiv1.RevokeApiKeyRequest{Owner: &apiv1.RevokeApiKeyRequest_Personal{Personal: &apiv1.PersonalApiKeyOwner{ExpectedUserId: u.Id}}, KeyId: created.Msg.Key.Id})
 	revoke.Header().Set("Authorization", "Bearer "+token)
-	_, err = client.RevokePersonalApiKey(ctx, revoke)
+	_, err = keys.RevokeApiKey(ctx, revoke)
 	require.NoError(t, err)
 	_, err = viewer.GetViewer(ctx, read)
 	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+}
+
+func TestApiKeyServiceRequiresOwner(t *testing.T) {
+	s, ts := setupConnectTestServer(t, config.AuthConfig{})
+	ctx := t.Context()
+	u, err := s.core.CreateUser(ctx, core.SystemActorID, "key-owner", "Owner", "password123")
+	require.NoError(t, err)
+	token, err := s.core.CreateAuthToken(ctx, u.Id)
+	require.NoError(t, err)
+	keys := apiv1connect.NewApiKeyServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
+	list := connect.NewRequest(&apiv1.ListApiKeysRequest{})
+	create := connect.NewRequest(&apiv1.CreateApiKeyRequest{Name: "test"})
+	revoke := connect.NewRequest(&apiv1.RevokeApiKeyRequest{KeyId: "missing"})
+	for _, req := range []connect.AnyRequest{list, create, revoke} {
+		req.Header().Set("Authorization", "Bearer "+token)
+	}
+	_, err = keys.ListApiKeys(ctx, list)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = keys.CreateApiKey(ctx, create)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = keys.RevokeApiKey(ctx, revoke)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	allowBotCreation(t, ctx, s.core, u.Id)
+	bot, err := s.core.CreateBot(ctx, u.Id, "owned_bot", "Owned")
+	require.NoError(t, err)
+	list.Msg.Owner = &apiv1.ListApiKeysRequest_Personal{Personal: &apiv1.PersonalApiKeyOwner{ExpectedUserId: bot.User.Id}}
+	list.Header().Set("Authorization", "Bearer "+bot.APIKey)
+	_, err = keys.ListApiKeys(ctx, list)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+	manager, err := s.core.CreateUser(ctx, core.SystemActorID, "viewer-manager", "Manager", "password123")
+	require.NoError(t, err)
+	require.NoError(t, s.core.GrantUserPermission(ctx, core.SystemActorID, manager.Id, core.PermUserManageAccounts))
+	managerToken, err := s.core.CreateAuthToken(ctx, manager.Id)
+	require.NoError(t, err)
+	for _, req := range []connect.AnyRequest{list, create, revoke} {
+		req.Header().Set("Authorization", "Bearer "+managerToken)
+	}
+	list.Msg.Owner = &apiv1.ListApiKeysRequest_BotUserId{BotUserId: bot.User.Id}
+	create.Msg.Owner = &apiv1.CreateApiKeyRequest_BotUserId{BotUserId: bot.User.Id}
+	revoke.Msg.Owner = &apiv1.RevokeApiKeyRequest_BotUserId{BotUserId: bot.User.Id}
+	revoke.Msg.KeyId = bot.APIKeyID
+	result, err := keys.ListApiKeys(ctx, list)
+	require.NoError(t, err)
+	require.Len(t, result.Msg.Keys, 1)
+	_, err = keys.CreateApiKey(ctx, create)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	_, err = keys.RevokeApiKey(ctx, revoke)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }
