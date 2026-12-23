@@ -404,7 +404,13 @@ document.querySelector('#signup')!.addEventListener('click', () => void enter(tr
 ```
 
 - Creation starts discovery and restores only this registration. A saved session
-  needs the same server origin and client ID. The default storage is memory.
+  needs the same server origin and client ID. With an explicit `serverId`,
+  a missing or different session client ID requires a new sign-in. The
+  controller cannot display or revoke that session.
+- Sign-in checks live discovery before navigating. Desktop hosts can supply
+  `onWindowClosed` to report popup closure. Use `allowInsecureServer: true`
+  only for development on trusted networks. HTTP exposes credentials.
+- The default storage is memory.
   Device storage keeps credentials in local storage, readable by scripts on
   your origin. Use one device-storage client per page and one app per origin.
 - `await auth.ready()` waits for a saved viewer or returns immediately when

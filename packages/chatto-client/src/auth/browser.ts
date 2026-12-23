@@ -3,7 +3,8 @@ import { sha256 } from 'js-sha256';
 import type { ChattoClient } from '../client.js';
 import type { Server } from '../server/server.js';
 import type { CurrentUser } from './currentUser.js';
-import type { PublicServerInfo } from '../api/server.js';
+import type { AuthorizationWindowOptions } from './authorizationWindow.js';
+import { getPublicServerInfo, type PublicServerInfo } from '../api/server.js';
 import { batch, computed, signal, subscribe } from '../reactivity/index.js';
 import { parseServerUrl } from '../util/serverUrl.js';
 import { isLoopbackHostname } from '../util/runtimeOrigin.js';
@@ -26,6 +27,10 @@ export interface BrowserAuthOptions {
   launchUri?: string;
   /** Bind to an existing registration instead of the default app and server pair. */
   serverId?: string;
+  /** Opt in only for development servers on trusted networks. HTTP exposes credentials. */
+  allowInsecureServer?: boolean;
+  /** A desktop host can report actual closure after the popup detaches its opener. */
+  onWindowClosed?: AuthorizationWindowOptions['onWindowClosed'];
 }
 
 /** Optional server-configured provider and its login hint. */
@@ -56,14 +61,25 @@ function configuration(options: BrowserAuthOptions) {
   if (
     url.origin === local ||
     url.href !== url.origin + '/' ||
-    (url.protocol !== 'https:' && !isLoopbackHostname(url.hostname)) ||
+    (url.protocol !== 'https:' &&
+      !isLoopbackHostname(url.hostname) &&
+      !options.allowInsecureServer) ||
     !options.clientId.trim()
   )
     throw new Error('Expected a remote Chatto origin and OAuth client ID.');
   function page(value: string) {
     if (!value) throw new Error('Expected an OAuth page URL.');
-    const target = parseServerUrl(new URL(value, local).href);
-    if (target.origin !== local || target.href.includes('#'))
+    // Custom schemes can have a null URL.origin. Check the actual scheme and host.
+    const owner = new URL(local);
+    const target = new URL(value, owner);
+    if (
+      !owner.host ||
+      target.protocol !== owner.protocol ||
+      target.host !== owner.host ||
+      target.username ||
+      target.password ||
+      target.href.includes('#')
+    )
       throw new Error('Expected a same-origin OAuth page without a fragment.');
     if (['code', 'error', 'state', 'iss'].some((key) => target.searchParams.has(key)))
       throw new Error('Reserved OAuth parameter in OAuth page URL.');
@@ -87,15 +103,15 @@ function configuration(options: BrowserAuthOptions) {
 export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOptions) {
   const { id, origin, clientId, redirectUri, launchUrl } = configuration(options);
   const { registry } = client;
+  const { onWindowClosed } = options;
+  // Older device sessions can have no client ID. Allow a new sign-in, but
+  // never expose or revoke another OAuth client's session.
+  const matchesClient = (session: { oauthClientId?: string | null }) =>
+    session.oauthClientId === clientId;
   // Recheck the binding on every read. A host may replace or remove a registration.
   const registration = () => {
     const server = registry.getServer(id);
-    if (
-      !server ||
-      server.url !== origin ||
-      registry.hasFixedToken(id) ||
-      ((server.token || server.refreshToken) && server.oauthClientId !== clientId)
-    )
+    if (!server || registry.hasFixedToken(id) || parseServerUrl(server.url).origin !== origin)
       return;
     return server;
   };
@@ -129,7 +145,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
   const state = computed<BrowserAuthState>(() => {
     const session = registration();
     const store = session && client.server(id);
-    const viewer = store?.currentUser;
+    const viewer = session && matchesClient(session) ? store?.currentUser : undefined;
     const user =
       session?.token &&
       session.reauthRequiredAt === null &&
@@ -139,7 +155,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
         : null;
     const status = !session?.token
       ? 'signed-out'
-      : session.reauthRequiredAt !== null
+      : !matchesClient(session) || session.reauthRequiredAt !== null
         ? 'reauthentication-required'
         : user
           ? 'signed-in'
@@ -198,11 +214,12 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
   ) {
     const state = randomOAuthValue(32);
     const verifier = randomOAuthValue(64);
-    const popup = openOAuthPopup(state, { launchUrl });
+    const popup = openOAuthPopup(state, { launchUrl, onWindowClosed });
     signal.addEventListener('abort', popup.cancel, { once: true });
     try {
       const prepare = async () => {
-        const { authorizeUrl } = await discover();
+        // A cached endpoint may be offline. Fail while the popup can still be closed.
+        const { authorizeUrl } = await getPublicServerInfo(origin, { signal });
         signal.throwIfAborted();
         const url = await authorizationRequestUrl({
           origin,
@@ -239,7 +256,16 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
     const signal = options.signal
       ? AbortSignal.any([operation.signal, options.signal])
       : operation.signal;
-    const detach = owner.onDispose(() => operation.abort());
+    // Session termination replaces the store with a signed-out one. Keep
+    // waiting in that case, but never overwrite a newer sign-in.
+    const valid = computed(() => {
+      const session = registration();
+      const store = client.server(id);
+      return !!session && !!store && (store === owner || !session.token);
+    });
+    const detach = subscribe(valid, () => {
+      if (!valid.get()) operation.abort();
+    });
     batch(() => {
       failure.set(null);
       signingIn.set(true);
@@ -266,7 +292,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
       };
       // Replacement disposes the old store synchronously. Stop observing it first.
       detach();
-      if (signal.aborted || client.server(id) !== owner || !registration()) {
+      if (signal.aborted || !valid.get()) {
         void signOutServer({ ...original, ...session }, false).catch(() => {});
         throw new OAuthPopupError('Sign-in cancelled.', 'cancelled');
       }
@@ -328,6 +354,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
       cancel();
       const session = registration();
       if (!session?.token) return { revoked: false };
+      if (!matchesClient(session)) throw new Error('Session belongs to a different OAuth client.');
       batch(() => {
         failure.set(null);
         signingOut.set(true);

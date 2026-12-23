@@ -143,9 +143,81 @@ describe('browser OAuth controller', () => {
     expect(auth.status).toBe('signed-out');
     expect(client.server(first.serverId)).toBeUndefined();
     expect(mocks.viewer).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 'different'])(
+    'allows reauthentication for saved client ID %s',
+    async (oauthClientId) => {
+      client.registry.addServer({
+        id: 'saved',
+        url: config.serverUrl + '/',
+        name: 'Saved',
+        iconUrl: null,
+        addedAt: 0
+      });
+      client.registry.replaceServerAuthentication('saved', {
+        ...emptyServerSession(),
+        token: 'previous',
+        oauthClientId
+      });
+      auth = createBrowserAuth(client, { ...config, serverId: 'saved' });
+      await auth.ready();
+      expect(auth.status).toBe('reauthentication-required');
+      expect(auth.server).toBeNull();
+      expect(auth.user).toBeNull();
+      await expect(auth.signOut()).rejects.toThrow('different OAuth client');
+      mocks.discover.mockRejectedValueOnce(new Error('offline'));
+      await expect(auth.signIn()).rejects.toThrow('offline');
+      expect(client.registry.getServer('saved')?.token).toBe('previous');
+      await auth.signIn();
+      await auth.ready();
+      expect(auth.status).toBe('signed-in');
+    }
+  );
+
+  it('checks live discovery even with a cached profile', async () => {
+    auth = createBrowserAuth(client, config);
+    await auth.discover();
+    mocks.discover.mockRejectedValueOnce(new Error('offline'));
+    await expect(auth.signIn()).rejects.toThrow('offline');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('supports opt-in HTTP and desktop window events on a custom scheme', async () => {
+    vi.stubGlobal(
+      'window',
+      Object.assign(new EventTarget(), { location: { origin: 'chatto://desktop' } })
+    );
+    const onWindowClosed = vi.fn();
+    auth = createBrowserAuth(client, {
+      ...config,
+      serverUrl: 'http://chat.example',
+      allowInsecureServer: true,
+      onWindowClosed
+    });
+    mocks.open.mockImplementationOnce(() => {
+      throw new Error('blocked');
+    });
+    await expect(auth.signIn()).rejects.toThrow('blocked');
+    expect(mocks.open).toHaveBeenCalledWith(expect.any(String), {
+      launchUrl: 'chatto://desktop/callback?mode=popup',
+      onWindowClosed
+    });
     expect(() =>
-      createBrowserAuth(client, { ...config, clientId: 'different', serverId: first.serverId })
-    ).toThrow('Incompatible');
+      createBrowserAuth(client, { ...config, redirectUri: 'chatto://other/callback' })
+    ).toThrow('same-origin');
+  });
+
+  it('keeps waiting through session termination but stops on removal', async () => {
+    auth = createBrowserAuth(client, config);
+    const first = await auth.signIn();
+    const next = auth.signIn();
+    client.registry.clearServerAuthentication(first.serverId);
+    expect((await next).serverId).toBe(first.serverId);
+    const last = auth.signIn();
+    client.registry.removeServer(first.serverId);
+    await expect(last).rejects.toMatchObject({ reason: 'cancelled' });
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it('replaces the server on reauthentication and preserves it when sign-in fails', async () => {
@@ -172,8 +244,9 @@ describe('browser OAuth controller', () => {
 
   it('cancels during discovery and ignores late completion', async () => {
     const pending = Promise.withResolvers<typeof profile>();
-    mocks.discover.mockReturnValueOnce(pending.promise);
     auth = createBrowserAuth(client, config);
+    await auth.discover();
+    mocks.discover.mockReturnValueOnce(pending.promise);
     const first = auth.signIn();
     const second = auth.signIn();
     await expect(first).rejects.toMatchObject({ reason: 'cancelled' });
