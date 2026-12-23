@@ -8,9 +8,10 @@ import { serverBaseURLForTest } from './fixtures/server';
 import { seedData } from './fixtures/seed';
 import { AuthPage } from './pages/AuthPage';
 
-// Each worker builds its own static app with the exact origins used by OAuth.
+// Each test builds its own static app with the exact origins used by OAuth.
 const test = base.extend<{ finder: Page }>({
   finder: async ({ page, serverURL }, use, info) => {
+    info.setTimeout(60_000);
     const root = fileURLToPath(new URL('../../../examples/web-app/', import.meta.url));
     const origin = serverBaseURLForTest(info, { hostname: '127.0.0.1', portOffset: 5 });
     const outDir = info.outputPath('room-finder');

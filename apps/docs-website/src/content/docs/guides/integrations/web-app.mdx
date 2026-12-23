@@ -84,6 +84,9 @@ try {
 
 ## Show live data in your own page
 
+Use the workspace client for this example. Version 0.6.1 lacks the
+`@chatto/client/auth/browser` export.
+
 Add these elements to the main page and load the following TypeScript
 through your bundler. Replace the server address with your Chatto origin.
 
@@ -142,6 +145,10 @@ effect(() => {
   const server = auth.server;
   if (!server) {
     status.textContent = auth.status;
+    return;
+  }
+  if (server.realtimeUnsupported) {
+    status.textContent = 'This server does not support live updates.';
     return;
   }
   const channels = server.roomList.rooms.filter(
