@@ -107,6 +107,14 @@
       "save_changes": "変更を保存",
       "discard_changes": "変更を破棄",
       "unsaved_changes": "保存されていない変更があります。このページを離れて変更を破棄しますか？"
+    },
+    "image_upload": {
+      "drop_title": "画像をドロップ",
+      "uploading": "アップロード中...",
+      "remove": "削除",
+      "removing": "削除中...",
+      "invalid_type": "画像ファイルを選択してください",
+      "too_large": "画像は 10MB 未満である必要があります"
     }
   }
 }

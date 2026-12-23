@@ -157,12 +157,12 @@
   }
 </script>
 
-<PageTitle title={m('settings.notifications.title')} />
+<PageTitle title={m('settings.nav.notifications')} />
 
 <div class="pane-page">
   <PaneHeader
-    title={m('settings.notifications.title')}
-    subtitle={m('settings.notifications.subtitle')}
+    title={m('settings.nav.notifications')}
+    subtitle={m('settings.overview.descriptions.notifications')}
   />
 
   <PaneContent>

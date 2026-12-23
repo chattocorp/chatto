@@ -10,16 +10,16 @@
   let scrollContainer = $state<HTMLDivElement>();
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.moderation.title') })} />
+<PageTitle title={m('admin.common.page_title', { title: m('chat.management_nav.moderation') })} />
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.moderation.title')} />
+  <PaneHeader title={m('chat.management_nav.moderation')} />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
       {#if canReview}
         <SegmentedControl
-          label={m('admin.moderation.title')}
+          label={m('chat.management_nav.moderation')}
           value={tab}
           onchange={(v) => (tab = v)}
           options={[

@@ -12,8 +12,6 @@
       "no_methods": "Neniuj registriĝaj metodoj estas aktivaj. Uzantoj ne povas krei kontojn en iu ajn reĝimo."
     },
     "neighbors": {
-      "title": "Najbaroj",
-      "subtitle": "Reklamu amikajn Chatto-servilojn en via publika katalogo",
       "add_title": "Aldoni najbaron",
       "list_title": "Najbaroj",
       "origin": "Servila adreso",
@@ -48,17 +46,12 @@
       "danger_zone": "Danĝera Zono"
     },
     "moderation": {
-      "title": "Modereco",
-      "subtitle": "Revizii aktivajn ĉambrajn suspendadojn",
       "suspensions_title": "Ĉambraj suspendadoj",
       "loading_suspensions": "Ŝargante ĉambrajn suspendadojn...",
       "empty_suspensions": "Neniuj aktivaj ĉambraj suspendadoj",
       "admin_unavailable": "Administra aliro nedisponebla",
       "lift_failed": "Ne eblis nuligi la suspendon",
       "lift_success": "Suspendo nuligita"
-    },
-    "general": {
-      "subtitle": "Servila identeco, marko kaj mesaĝoj"
     },
     "members": {
       "deactivate": "Malaktivigi konton",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "La roboto ne plu povos uzi ĉi tiun servilon. Ĝiaj API-ŝlosiloj kaj envenantaj retkroĉiloj tuj ĉesos funkcii. Ĝiaj datumoj kaj akreditaĵoj restos netuŝitaj. Vi povas reaktivigi la roboton poste.",
       "bot_deactivated_description": "Ĉi tiu roboto estas malaktivigita. Reaktivigo ebligas, ke ĝiaj ekzistantaj API-ŝlosiloj kaj envenantaj retkroĉiloj denove funkciu.",
       "deactivation_failed": "Ne eblis ŝanĝi la aliron al la konto.",
-      "title": "Membroj",
-      "subtitle": "Rigardu kaj administru servilmembrojn kaj iliajn rolojn",
       "search": "Serĉu membrojn",
       "loading": "Ŝarĝante membrojn...",
       "loading_more": "Ŝarĝante pliajn membrojn...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "Permesoj",
-      "subtitle": "Administri defaŭltojn de roloj tutserviloj",
       "create_role_title": "Krei Rolon",
       "create_role_subtitle": "Kreu novan rolon por ĉi tiu servilo",
       "create_role_action": "Krei Rolon",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Malsukcesis forigi rolon"
     },
     "rooms_admin": {
-      "title": "Ĉambroj",
       "subtitle": "Ordigi, krei kaj forigi ĉambrogrupojn",
       "group_permissions_subtitle": "Per-grupaj rolaj permesoj kaj rifuzoj",
       "room_permissions_subtitle": "Per-ĉambraj anstataŭigaj permesoj (tavoligitaj sur la grupo de la ĉambro)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Sekureco",
-      "subtitle": "Limigoj de registriĝo kaj protekto de konto",
       "blocked_usernames": "Forbaritaj Uzantnomoj",
       "blocked_usernames_description": "Unu po linio. Uzantoj ne povas registriĝi kun ĉi tiuj nomoj.",
       "settings_saved": "Agordoj konservitaj",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "Sistemo",
       "subtitle": "Makleristo, JetStream stokado, konsumantoj kaj projekcia sano",
       "tabs": {
         "label": "Sistemaj sekcioj",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Taskoj",
       "subtitle": "Vidu fonajn taskojn, kaj reprovu aŭ forigu malsukcesajn taskojn.",
       "load_failed": "Ne eblis ŝargi taskojn.",
       "retry_failed": "Ne eblis reprovi ĉi tiun taskon.",

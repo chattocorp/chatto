@@ -227,7 +227,7 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.server_admin_page_title', { title: m('admin.security.title') })}
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.security') })}
 />
 
 <UnsavedChangesGuard
@@ -236,7 +236,10 @@
 />
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.security.title')} subtitle={m('admin.security.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.security')}
+    subtitle={m('settings.overview.descriptions.security')}
+  />
 
   <PaneContent>
     <div class="flex flex-col gap-6">

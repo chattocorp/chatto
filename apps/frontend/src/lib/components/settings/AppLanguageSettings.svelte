@@ -23,7 +23,7 @@
 <div class="pane-page">
   <PaneHeader
     title={m('settings.preferences.language.title')}
-    subtitle={m('settings.preferences.language.description')}
+    subtitle={m('settings.overview.descriptions.language')}
   />
 
   <PaneContent>

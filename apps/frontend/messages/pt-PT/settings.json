@@ -87,16 +87,10 @@
       "subtitle": "Gira as informações do seu perfil",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Soltar imagem",
         "drop_subtitle": "Faça o upload como seu avatar",
         "description": "Carregue um avatar. As imagens serão redimensionadas para 512x512 pixéis.",
-        "uploading": "A enviar...",
         "upload": "Enviar avatar",
         "change": "Alterar avatar",
-        "removing": "Removendo...",
-        "remove": "Remover",
-        "invalid_type": "Selecione um ficheiro de imagem",
-        "too_large": "A imagem deve ter menos de 10 MB",
         "uploaded": "Avatar enviado com sucesso",
         "upload_failed": "Falha ao enviar avatar",
         "removed": "Avatar removido",
@@ -175,7 +169,6 @@
     },
     "preferences": {
       "title": "Hora e região",
-      "subtitle": "Escolha como este servidor apresenta datas e horas para si",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Língua",
-        "description": "Escolha o idioma e o texto regional para este browser."
+        "title": "Língua"
       },
       "timezone": {
         "title": "Fuso horário",
@@ -312,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Notificações",
-      "subtitle": "Configure como recebe as notificações",
       "push": {
         "title": "Notificações push",
         "not_supported": "As notificações push não são suportadas neste browser.",
@@ -456,7 +446,6 @@
       }
     },
     "account": {
-      "title": "Conta",
       "subtitle": "Gira as definições da sua conta",
       "info_title": "Informação da conta",
       "username": "Nome de utilizador",
@@ -576,7 +565,6 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Crie contas API e controle exatamente o que podem fazer",
       "singular": "bot",
       "list_title": "Contas de bots",
       "deactivated": "Desativado",

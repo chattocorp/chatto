@@ -87,16 +87,10 @@
       "subtitle": "プロフィール情報を管理します",
       "avatar": {
         "title": "アバター",
-        "drop_title": "画像をドロップ",
         "drop_subtitle": "アバターとしてアップロード",
         "description": "アバターをアップロードします。画像は 512x512 ピクセルにサイズ変更されます。",
-        "uploading": "アップロード中...",
         "upload": "アバターをアップロードする",
         "change": "アバター変更",
-        "removing": "削除中...",
-        "remove": "削除",
-        "invalid_type": "画像ファイルを選択してください",
-        "too_large": "画像は 10MB 未満である必要があります",
         "uploaded": "アバターが正常にアップロードされました",
         "upload_failed": "アバターのアップロードに失敗しました",
         "removed": "アバターが削除されました",
@@ -175,7 +169,6 @@
     },
     "preferences": {
       "title": "時刻と地域",
-      "subtitle": "このサーバーでの日付と時刻の表示方法を選択します",
       "theme": {
         "title": "テーマ",
         "system": {
@@ -240,8 +233,7 @@
         }
       },
       "language": {
-        "title": "言語",
-        "description": "このブラウザの言語と地域の文言を選択してください。"
+        "title": "言語"
       },
       "timezone": {
         "title": "タイムゾーン",
@@ -312,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "通知の受信方法を設定する",
       "push": {
         "title": "プッシュ通知",
         "not_supported": "このブラウザではプッシュ通知がサポートされていません。",
@@ -456,7 +446,6 @@
       }
     },
     "account": {
-      "title": "アカウント",
       "subtitle": "アカウント設定を管理します",
       "info_title": "アカウント情報",
       "username": "ユーザー名",
@@ -576,7 +565,6 @@
     },
     "bots": {
       "title": "ボット",
-      "subtitle": "API アカウントを作成し、そのアカウントで実行できる内容を正確に制御します",
       "singular": "ボット",
       "list_title": "ボット アカウント",
       "deactivated": "無効",

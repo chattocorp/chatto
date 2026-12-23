@@ -12,8 +12,6 @@
       "no_methods": "登録方法が有効になっていません。どちらのモードでもアカウントを作成できません。"
     },
     "neighbors": {
-      "title": "ネイバー",
-      "subtitle": "公開ディレクトリで、交流のある Chatto サーバーを紹介します",
       "add_title": "ネイバーを追加",
       "list_title": "ネイバー",
       "origin": "サーバーアドレス",
@@ -48,17 +46,12 @@
       "danger_zone": "危険地帯"
     },
     "moderation": {
-      "title": "モデレーション",
-      "subtitle": "有効なルームの参加停止を確認",
       "suspensions_title": "ルームの参加停止",
       "loading_suspensions": "参加停止を読み込み中...",
       "empty_suspensions": "有効な参加停止はありません",
       "admin_unavailable": "管理者アクセスが利用できません",
       "lift_failed": "参加停止を解除できませんでした",
       "lift_success": "参加停止を解除しました"
-    },
-    "general": {
-      "subtitle": "サーバー ID、ブランド、メッセージ"
     },
     "members": {
       "deactivate": "アカウントを無効化",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "このボットはこのサーバーを使用できなくなります。API キーと受信 Webhook はただちに機能しなくなります。データと認証情報はそのまま保持されます。後でボットを再有効化できます。",
       "bot_deactivated_description": "このボットは無効化されています。再有効化すると、既存の API キーと受信 Webhook が再び機能します。",
       "deactivation_failed": "アカウントへのアクセスを変更できませんでした。",
-      "title": "メンバー",
-      "subtitle": "サーバーメンバーとそのロールの表示と管理",
       "search": "メンバーを検索",
       "loading": "メンバーを読み込み中...",
       "loading_more": "さらにメンバーを読み込んでいます...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "権限",
-      "subtitle": "サーバー全体のロールのデフォルトを管理する",
       "create_role_title": "ロールの作成",
       "create_role_subtitle": "このサーバーの新しいロールを作成します",
       "create_role_action": "ロールの作成",
@@ -188,7 +178,6 @@
       "delete_role_failed": "ロールの削除に失敗しました"
     },
     "rooms_admin": {
-      "title": "部屋",
       "subtitle": "ルームグループの並べ替え、作成、削除",
       "group_permissions_subtitle": "グループごとのロール権限の付与と拒否",
       "room_permissions_subtitle": "ルームごとの上書き権限 (ルームのグループの上に階層化)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "セキュリティ",
-      "subtitle": "サインアップ制限とアカウント保護",
       "blocked_usernames": "ブロックされたユーザー名",
       "blocked_usernames_description": "1 行に 1 つ。ユーザーはこれらの名前で登録することはできません。",
       "settings_saved": "設定を保存しました",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "システム",
       "subtitle": "ブローカー、JetStream ストレージ、コンシューマー、およびプロジェクションの健全性",
       "tabs": {
         "label": "システムのセクション",
@@ -562,7 +548,6 @@
       }
     },
     "jobs": {
-      "title": "ジョブ",
       "subtitle": "バックグラウンドジョブを確認し、失敗したジョブを再試行または削除します。",
       "load_failed": "ジョブを読み込めませんでした。",
       "retry_failed": "このジョブを再試行できませんでした。",

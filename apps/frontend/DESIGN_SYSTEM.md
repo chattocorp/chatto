@@ -508,6 +508,9 @@ behaviour, content width, spacing, and panel hierarchy.
 
 Follow these defaults:
 
+- A page that the settings navigation lists uses the message keys of its
+  navigation entry for its title and, if the text is the same, for its subtitle.
+  Do not add a second key with the same text.
 - `PageTitle` owns the browser title. `PaneHeader` owns the visible page title,
   optional subtitle, back affordance, and icon actions.
 - Keep the outer `pane-page` wrapper. This semantic utility lets the pane shrink
@@ -1217,6 +1220,9 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
 - Treat each settings panel as one action scope. Its recommended committing
   action uses `action`, whether it submits a form or starts an immediate upload.
   A page can contain one recommended action in each independent panel.
+- Use `ImageUpload` for the upload and removal of an image, such as an avatar,
+  logo or banner. It checks the file and shows the actions. The owner renders the
+  preview and sends the requests.
 - Use `danger-secondary` for a quiet destructive action beside a recommended
   action. Do not apply a local danger text colour to `secondary` or `ghost`.
 
