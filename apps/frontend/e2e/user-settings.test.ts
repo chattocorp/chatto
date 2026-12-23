@@ -415,7 +415,7 @@ test.describe('App and User Preferences', () => {
     await page.getByRole('button', { name: 'Dismiss notification' }).click();
 
     // Now clear it using the X button
-    await page.getByTitle('Clear timezone (use browser default)').click();
+    await page.getByTitle('Clear time zone (use browser default)').click();
     await expect(timezoneInput).toHaveValue('');
 
     // Save again
@@ -444,7 +444,7 @@ test.describe('App and User Preferences', () => {
     await timezoneInput.fill('Not/A/Timezone');
 
     // Should show validation error
-    await expect(page.getByText('Please select a valid timezone')).toBeVisible({
+    await expect(page.getByText('Please select a valid time zone')).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
 
