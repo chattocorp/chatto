@@ -20,6 +20,7 @@ import (
 	corev1 "github.com/chattocorp/chatto/authling/internal/pb/authling/core/v1"
 	"github.com/chattocorp/chatto/pkg/datacrypto"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -65,15 +66,22 @@ type Grant struct {
 
 type accountKeys struct{ userRef, dataRef string }
 
+type clientKey struct{ accountID, clientDigest string }
+type grantKey struct{ accountID, grantID string }
+
+func (g Grant) clientKey() clientKey { return clientKey{g.AccountID, g.clientDigest} }
+func (g Grant) grantKey() grantKey   { return grantKey{g.AccountID, g.ID} }
+
 // Projection rebuilds active OIDC grants from account aggregate history.
 type Projection struct {
 	events.MemoryProjection
 	passwordVersions map[string]string
 	accounts         map[string]accountKeys
 	erased           map[string]bool
-	byClient         map[string]map[string]Grant
-	byID             map[string]map[string]Grant
-	usedIDs          map[string]struct{}
+	grants           *table.Table[clientKey, Grant]
+	byID             *table.Index[grantKey, Grant]
+	byAccount        *table.Index[string, Grant]
+	usedIDs          map[string]struct{} // Global across accounts, even after revocation or erasure.
 }
 
 // NewProjection creates an empty authorization-grant projection.
@@ -90,6 +98,10 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 		if p.accounts == nil {
 			p.accounts = make(map[string]accountKeys)
 			p.passwordVersions = make(map[string]string)
+			p.usedIDs = make(map[string]struct{})
+			p.grants = table.New(Grant.clientKey)
+			p.byID = table.NewIndex(p.grants, func(g Grant) (grantKey, bool) { return g.grantKey(), true })
+			p.byAccount = table.NewIndex(p.grants, func(g Grant) (string, bool) { return g.AccountID, true })
 		}
 		if _, exists := p.accounts[created.GetAccountId()]; exists || p.erased[created.GetAccountId()] {
 			return fmt.Errorf("authorization projection saw duplicate account creation")
@@ -121,8 +133,7 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 		p.erased[id] = true
 		delete(p.accounts, id)
 		delete(p.passwordVersions, id)
-		delete(p.byClient, id)
-		delete(p.byID, id)
+		p.byAccount.DeleteAll(id)
 		return nil
 	}
 	if authorized := event.GetOidcGrantAuthorized(); authorized != nil {
@@ -144,23 +155,8 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 		if keys.userRef == "" || keys.dataRef == "" || keys.userRef != authorized.GetUserKeyRef() || keys.dataRef != authorized.GetCredentialKeyRef() {
 			return fmt.Errorf("OIDC grant metadata references another account key hierarchy")
 		}
-		if p.byClient == nil {
-			p.byClient = make(map[string]map[string]Grant)
-			p.byID = make(map[string]map[string]Grant)
-			p.usedIDs = make(map[string]struct{})
-		}
-		clients := p.byClient[grant.AccountID]
-		if clients == nil {
-			clients = make(map[string]Grant)
-			p.byClient[grant.AccountID] = clients
-		}
-		grants := p.byID[grant.AccountID]
-		if grants == nil {
-			grants = make(map[string]Grant)
-			p.byID[grant.AccountID] = grants
-		}
 		priorID := authorized.GetPriorAuthorizationEventId()
-		prior, active := clients[grant.clientDigest]
+		prior, active := p.grants.Get(grant.clientKey())
 		if priorID == "" {
 			if active {
 				return fmt.Errorf("new OIDC grant overlaps an active client grant")
@@ -171,12 +167,11 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 		} else if !active || prior.ID != grant.ID || prior.AuthorizationEventID != priorID {
 			return fmt.Errorf("OIDC grant renewal references another active authorization")
 		}
-		if existing, exists := grants[grant.ID]; exists && existing.clientDigest != grant.clientDigest {
+		if existing, exists := p.byID.First(grant.grantKey()); exists && existing.clientDigest != grant.clientDigest {
 			return fmt.Errorf("OIDC grant id references multiple clients")
 		}
 		p.usedIDs[grant.ID] = struct{}{}
-		clients[grant.clientDigest] = grant
-		grants[grant.ID] = grant
+		p.grants.Put(grant)
 		return nil
 	}
 	if revoked := event.GetOidcGrantRevoked(); revoked != nil {
@@ -185,12 +180,11 @@ func (p *Projection) Apply(event *corev1.Event, _ uint64) error {
 		if _, exists := p.accounts[revoked.GetAccountId()]; !exists {
 			return fmt.Errorf("OIDC grant revocation references an absent account")
 		}
-		grant, exists := p.byID[revoked.GetAccountId()][revoked.GetGrantId()]
+		grant, exists := p.byID.First(grantKey{revoked.GetAccountId(), revoked.GetGrantId()})
 		if !exists || grant.AuthorizationEventID != revoked.GetAuthorizationEventId() {
 			return fmt.Errorf("OIDC grant revocation references another active authorization")
 		}
-		delete(p.byID[grant.AccountID], grant.ID)
-		delete(p.byClient[grant.AccountID], grant.clientDigest)
+		p.grants.Delete(grant.clientKey())
 		return nil
 	}
 	// Other account events are historical facts owned by sibling projections.
@@ -207,7 +201,10 @@ func (p *Projection) hasAccount(accountID string) bool {
 func (p *Projection) grantForClientDigest(accountID, clientDigest string) (Grant, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	grant, ok := p.byClient[accountID][clientDigest]
+	if p.grants == nil {
+		return Grant{}, false
+	}
+	grant, ok := p.grants.Get(clientKey{accountID, clientDigest})
 	grant.PasswordVersion = p.passwordVersions[accountID]
 	grant.Scopes = append([]string(nil), grant.Scopes...)
 	return grant, ok
@@ -216,7 +213,10 @@ func (p *Projection) grantForClientDigest(accountID, clientDigest string) (Grant
 func (p *Projection) grantByID(accountID, grantID string) (Grant, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	grant, ok := p.byID[accountID][grantID]
+	if p.byID == nil {
+		return Grant{}, false
+	}
+	grant, ok := p.byID.First(grantKey{accountID, grantID})
 	grant.Scopes = append([]string(nil), grant.Scopes...)
 	return grant, ok
 }
@@ -224,8 +224,11 @@ func (p *Projection) grantByID(accountID, grantID string) (Grant, bool) {
 func (p *Projection) list(accountID string) []Grant {
 	p.RLock()
 	defer p.RUnlock()
-	grants := make([]Grant, 0, len(p.byID[accountID]))
-	for _, grant := range p.byID[accountID] {
+	if p.byAccount == nil {
+		return []Grant{}
+	}
+	grants := make([]Grant, 0, p.byAccount.Count(accountID))
+	for grant := range p.byAccount.Find(accountID) {
 		grant.Scopes = append([]string(nil), grant.Scopes...)
 		grants = append(grants, grant)
 	}
