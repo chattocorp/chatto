@@ -32,7 +32,7 @@ test.describe('App and User Preferences', () => {
   test('opens the settings Overview from the Application Header', async ({ page }) => {
     await createAndLoginTestUser(page);
     await page.goto(routes.chat);
-    await page.getByRole('link', { name: 'App Preferences' }).click();
+    await page.getByRole('link', { name: 'App preferences' }).click();
     await page.waitForURL(routes.settingsOverview);
     await expect(page.getByTestId('server-sidebar')).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
@@ -239,7 +239,7 @@ test.describe('App and User Preferences', () => {
       );
       await connectRemoteInstance(page, { ...remoteServer, baseURL }, remoteUser.userId);
 
-      await page.getByRole('link', { name: 'App Preferences' }).click();
+      await page.getByRole('link', { name: 'App preferences' }).click();
       await page.waitForURL(/\/chat\/[^/]+\/settings\/overview$/);
       await page
         .getByRole('navigation', { name: 'App preferences', exact: true })
@@ -415,7 +415,7 @@ test.describe('App and User Preferences', () => {
     await page.getByRole('button', { name: 'Dismiss notification' }).click();
 
     // Now clear it using the X button
-    await page.getByTitle('Clear timezone (use browser default)').click();
+    await page.getByTitle('Clear time zone (use browser default)').click();
     await expect(timezoneInput).toHaveValue('');
 
     // Save again
@@ -444,7 +444,7 @@ test.describe('App and User Preferences', () => {
     await timezoneInput.fill('Not/A/Timezone');
 
     // Should show validation error
-    await expect(page.getByText('Please select a valid timezone')).toBeVisible({
+    await expect(page.getByText('Please select a valid time zone')).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
 

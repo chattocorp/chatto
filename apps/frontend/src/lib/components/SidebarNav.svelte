@@ -9,9 +9,9 @@
     href: string;
     label: string;
     icon: string;
-    /** Open the Shield Mode picker for this destination. */
+    /** Open the privileged mode picker for this destination. */
     requestAccess?: () => void;
-    /** The viewer can open this page because Shield Mode is active. */
+    /** The viewer can open this page because privileged mode is active. */
     shieldActive?: boolean;
   };
   /** A command in a navigation group, such as Sign out. It is not a page. */

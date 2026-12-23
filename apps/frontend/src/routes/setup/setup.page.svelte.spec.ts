@@ -70,7 +70,7 @@ describe('first-run wizard', () => {
     await view.getByLabelText('Username', { exact: true }).fill('founder');
     await view.getByLabelText('Display name').fill('Founder');
     await view.getByLabelText('Password', { exact: true }).fill('password123');
-    await view.getByLabelText('Confirm Password', { exact: true }).fill('password123');
+    await view.getByLabelText('Confirm password', { exact: true }).fill('password123');
     await view.getByRole('button', { name: 'Finish setup' }).click();
   }
 
@@ -151,7 +151,7 @@ describe('first-run wizard', () => {
     await view.getByLabelText('Username', { exact: true }).fill('founder');
     await view.getByLabelText('Display name').fill('Founder');
     await view.getByLabelText('Password', { exact: true }).fill('password123');
-    await view.getByLabelText('Confirm Password', { exact: true }).fill('password123');
+    await view.getByLabelText('Confirm password', { exact: true }).fill('password123');
     await view.getByRole('button', { name: 'Finish setup' }).click();
     await expect.element(view.getByRole('alert')).toHaveTextContent('This username is unavailable');
     await expect
@@ -179,12 +179,12 @@ describe('first-run wizard', () => {
       await view.getByLabelText('Username', { exact: true }).fill('founder');
       await view.getByLabelText('Display name').fill('Founder');
       await view.getByLabelText('Password', { exact: true }).fill(password);
-      await view.getByLabelText('Confirm Password', { exact: true }).fill(password);
+      await view.getByLabelText('Confirm password', { exact: true }).fill(password);
       await view.getByRole('button', { name: 'Finish setup' }).click();
       await expect.element(view.getByRole('alert')).toHaveTextContent('Password is too long');
       expect(mocks.complete).not.toHaveBeenCalled();
       await view.getByLabelText('Password', { exact: true }).fill('😀😀');
-      await view.getByLabelText('Confirm Password', { exact: true }).fill('😀😀');
+      await view.getByLabelText('Confirm password', { exact: true }).fill('😀😀');
       await view.getByRole('button', { name: 'Finish setup' }).click();
       expect(mocks.complete).toHaveBeenCalledWith(
         window.location.origin,
@@ -205,7 +205,7 @@ describe('first-run wizard', () => {
     await view.getByLabelText('Display name').fill('Founder');
     const password = view.getByLabelText('Password', { exact: true });
     await password.fill('password123');
-    await view.getByLabelText('Confirm Password', { exact: true }).fill('password123');
+    await view.getByLabelText('Confirm password', { exact: true }).fill('password123');
     await view.getByRole('button', { name: 'Finish setup' }).click();
 
     await expect.element(view.getByRole('alert')).toHaveTextContent('This password is not allowed');
@@ -218,7 +218,7 @@ describe('first-run wizard', () => {
   it('updates mismatch feedback as either password changes without submitting', async () => {
     const view = renderSetup();
     const password = view.getByLabelText('Password', { exact: true });
-    const confirmation = view.getByLabelText('Confirm Password', { exact: true });
+    const confirmation = view.getByLabelText('Confirm password', { exact: true });
     await password.fill('password123');
     await expect.element(view.getByRole('alert')).not.toBeInTheDocument();
     await confirmation.fill('different123');
@@ -244,10 +244,10 @@ describe('first-run wizard', () => {
     await view.getByLabelText('Username', { exact: true }).fill('founder');
     await view.getByLabelText('Display name').fill('Founder');
     await view.getByLabelText('Password', { exact: true }).fill('password123');
-    await view.getByLabelText('Confirm Password', { exact: true }).fill('different123');
+    await view.getByLabelText('Confirm password', { exact: true }).fill('different123');
     await view.getByRole('button', { name: 'Finish setup' }).click();
     await expect
-      .element(view.getByLabelText('Confirm Password', { exact: true }))
+      .element(view.getByLabelText('Confirm password', { exact: true }))
       .toHaveAttribute('aria-describedby', 'setup-password-confirm-error');
     await expect.element(view.getByRole('alert')).toHaveTextContent('Passwords do not match');
     expect(mocks.complete).not.toHaveBeenCalled();
@@ -261,10 +261,10 @@ describe('first-run wizard', () => {
     await view.getByLabelText('Username', { exact: true }).fill('founder');
     await view.getByLabelText('Display name').fill('Founder');
     await view.getByLabelText('Password', { exact: true }).fill('password123');
-    await view.getByLabelText('Confirm Password', { exact: true }).fill('password123');
+    await view.getByLabelText('Confirm password', { exact: true }).fill('password123');
     await view.getByRole('button', { name: 'Finish setup' }).click();
     await expect
-      .element(view.getByRole('link', { name: 'Sign In' }))
+      .element(view.getByRole('link', { name: 'Sign in' }))
       .toHaveAttribute('href', '/login');
     await expect
       .element(view.getByRole('button', { name: 'Finish setup' }))

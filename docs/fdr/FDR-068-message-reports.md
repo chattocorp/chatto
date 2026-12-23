@@ -11,7 +11,7 @@ Members can ask server moderators to review a specific message. Moderators work 
 
 ### Report a message
 
-- Choose **Report Message** on another author's readable message in a room, a conversation or a DM. A reply shown in the main timeline refers to the same message as the reply in its thread.
+- Choose **Report message** on another author's readable message in a room, a conversation or a DM. A reply shown in the main timeline refers to the same message as the reply in its thread.
 - Select **Spam**, **Harassment or hate**, **Illegal content** or **Other**. Optionally add up to 1,000 characters of context.
 - The dialog keeps the content version that the member selected. Reject a report if the visible version changed before submission. The member must review the new version before reporting it.
 - Before submission, the dialog explains that server moderators receive the message, attachments, reporter identity, reason and note. The author receives no report details or notification.
@@ -24,7 +24,7 @@ Members can ask server moderators to review a specific message. Moderators work 
 - Show the reported content and attachments, author, message time and room or **Direct message**. Show each reported version once, in order of first report. Show its edit time if available. Put each reporter, reason, note and report time below the version that the member reported. A reviewer cannot review their own messages.
 - When a version expires, keep the author and timestamps visible. If private case data cannot be read, show a separate warning for that case and offer only dismissal. Keep the rest of the inbox usable. Show a service failure for errors that affect the whole inbox.
 - Link to the original message only when the reviewer can read the room. A DM report never links to the conversation or reveals adjacent messages.
-- Choose **Dismiss** or select one available measure from **Take action**. Optionally give an internal reason before you confirm. **Dismiss** leaves the message and account unchanged. **Delete Message** removes the message. **Remove from Room** removes the author from that room. **Deactivate Account** deactivates the author's account.
+- Choose **Dismiss** or select one available measure from **Take action**. Optionally give an internal reason before you confirm. **Dismiss** leaves the message and account unchanged. **Delete message** removes the message. **Remove from Room** removes the author from that room. **Deactivate account** deactivates the author's account.
 - A successful decision closes all reports in the case. If another report arrives before confirmation, reject the stale decision and refresh the case. A failed action leaves the case open. Record who decided, when, the action and the optional reason. Do not send that reason to the author. The event log shows the completed action with the usual event metadata. It omits the private reason, reported message, author and reporter references, and key material.
 
 ## Design Decisions
@@ -54,7 +54,7 @@ The Moderation Service accepts reports, lists cases, serves private evidence and
 ## Gates
 
 - Members can report only messages that they can read.
-- Only members with the moderator, admin or owner role active in Shield Mode can see the inbox and dismiss reports.
+- Only members with the moderator, admin or owner role active in privileged mode can see the inbox and dismiss reports.
 - Deletion requires effective `message.manage` rights, including in DMs. A reviewer can delete a reported DM message through the inbox only. This narrow exception to FDR-007 does not grant general DM moderation rights.
 - Removal requires `room.remove-member` and applies only where room removal is available. Account deactivation requires `user.manage-accounts`. Existing restrictions on targets still apply.
 

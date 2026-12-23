@@ -77,7 +77,7 @@ describe('App Preferences appearance page', () => {
     expect(container.textContent).toContain(
       'Choices for this app that apply across all your registered servers'
     );
-    expect(container.textContent).not.toContain('Timezone');
+    expect(container.textContent).not.toContain('Time zone');
     expect(container.textContent).toContain('Thread pane');
   });
 

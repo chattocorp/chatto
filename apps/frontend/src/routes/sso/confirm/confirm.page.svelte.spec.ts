@@ -52,7 +52,7 @@ describe('existing-account provider confirmation', () => {
   it('preserves the create flow when starting a bound link fails, and allows retry', async () => {
     const { getByRole, getByText } = render(ConfirmPage, { props: { data: data as never } });
     await expect.element(getByText('@existing', { exact: true })).toBeVisible();
-    const button = getByRole('button', { name: 'Link Account', exact: true });
+    const button = getByRole('button', { name: 'Link account', exact: true });
     await button.click();
     await expect.element(getByText('Link start failed')).toBeVisible();
     expect(mocks.startLink).toHaveBeenCalledWith({
@@ -116,7 +116,7 @@ describe('new-account provider confirmation', () => {
       .element(screen.getByText('Your sign-in provider sets this username.', { exact: true }))
       .toBeVisible();
     await expect
-      .element(screen.getByLabelText('Display Name'))
+      .element(screen.getByLabelText('Display name'))
       .toHaveAttribute('placeholder', 'alice.example.social');
     await expect
       .element(screen.getByRole('link', { name: 'Sign in to existing account' }))
@@ -141,7 +141,7 @@ describe('new-account provider confirmation', () => {
     managed.pending.displayNameHint = 'Alice from Bluesky';
     const screen = render(ConfirmPage, { props: { data: managed as never } });
 
-    const displayName = screen.getByLabelText('Display Name');
+    const displayName = screen.getByLabelText('Display name');
     await expect.element(displayName).toBeDisabled();
     await expect.element(displayName).toHaveValue('Alice from Bluesky');
     await expect
@@ -172,7 +172,7 @@ describe('new-account provider confirmation', () => {
 
     const username = screen.getByRole('textbox', { name: 'Username' });
     await username.fill('renamed');
-    const displayName = screen.getByLabelText('Display Name');
+    const displayName = screen.getByLabelText('Display name');
     await expect.element(displayName).toBeDisabled();
     await expect.element(displayName).toHaveValue('');
     await expect.element(displayName).toHaveAttribute('placeholder', 'renamed');
@@ -215,7 +215,7 @@ describe('new-account provider confirmation', () => {
     // The preview follows the form, so the user sees the profile they create.
     const preview = screen.getByRole('region', { name: 'Profile preview' });
     await username.fill('alice');
-    await screen.getByLabelText('Display Name').fill('Alice Liddell');
+    await screen.getByLabelText('Display name').fill('Alice Liddell');
     await expect.element(preview.getByText('Alice Liddell', { exact: true })).toBeVisible();
     await expect.element(preview.getByText('@alice', { exact: true })).toBeVisible();
   });

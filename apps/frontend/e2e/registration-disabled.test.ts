@@ -15,7 +15,7 @@ test.describe('Registration disabled', () => {
     page
   }) => {
     await page.goto(routes.login);
-    await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Create an account with email' })).toBeHidden();
   });
 

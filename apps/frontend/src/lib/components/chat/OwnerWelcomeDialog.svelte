@@ -3,7 +3,7 @@
 
 Welcomes the owner after first-run setup. When setup marked the onboarding
 as pending, the dialog takes the mark once the origin session's viewer is
-ready, activates Shield Mode, and suggests the first configuration tasks.
+ready, activates privileged mode, and suggests the first configuration tasks.
 Renders nothing on other servers or later visits.
 -->
 <script lang="ts">

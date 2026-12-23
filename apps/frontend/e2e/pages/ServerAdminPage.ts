@@ -14,7 +14,7 @@ export class ServerAdminPage {
   get settingsLink(): Locator {
     return this.page
       .getByRole('banner')
-      .getByRole('link', { name: 'App Preferences', exact: true });
+      .getByRole('link', { name: 'App preferences', exact: true });
   }
 
   /** Unified Settings sidebar link container. */
@@ -54,7 +54,7 @@ export class ServerAdminPage {
 
   /** Access Denied heading */
   get accessDeniedHeading(): Locator {
-    return this.page.getByText('Access Denied', { exact: true });
+    return this.page.getByText('Access denied', { exact: true });
   }
 
   /** General settings heading (shown when user has server.manage permission) */
@@ -545,22 +545,22 @@ export class ServerAdminPage {
 
   /** Member Details page heading */
   get memberDetailsHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Member Details' });
+    return this.page.getByRole('heading', { name: 'Member details' });
   }
 
   /** User Details panel heading (h2) */
   get userDetailsPanel(): Locator {
-    return this.page.locator('h2', { hasText: 'User Details' });
+    return this.page.locator('h2', { hasText: 'User details' });
   }
 
   /** Role Assignments panel heading (h2) */
   get roleAssignmentsPanel(): Locator {
-    return this.page.locator('h2', { hasText: 'Role Assignments' });
+    return this.page.locator('h2', { hasText: 'Role assignments' });
   }
 
   /** Back to Members button */
   get backToMembersButton(): Locator {
-    return this.page.getByRole('link', { name: 'Back to Members' });
+    return this.page.getByRole('link', { name: 'Back to members' });
   }
 
   /**

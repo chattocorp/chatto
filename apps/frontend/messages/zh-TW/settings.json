@@ -564,6 +564,7 @@
     "bots": {
       "title": "機器人",
       "singular": "機器人",
+      "singular_label": "機器人",
       "list_title": "機器人帳號",
       "deactivated": "已停用",
       "deactivated_notice": "此機器人已停用。在管理員重新啟用之前，伺服器會拒絕其 API 金鑰和傳入 Webhook。",

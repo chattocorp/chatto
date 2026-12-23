@@ -564,6 +564,7 @@
     "bots": {
       "title": "Botlar",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot Hesapları",
       "deactivated": "Devre dışı",
       "deactivated_notice": "Bu bot devre dışı. Bir yönetici yeniden etkinleştirene kadar sunucu API anahtarlarını ve gelen webhook'larını reddeder.",

@@ -80,7 +80,7 @@
     "rooms": "聊天室",
     "copy_to_clipboard": "复制到剪贴板",
     "copied_to_clipboard": "已复制到剪贴板",
-    "user_search_placeholder": "按登录名或显示名称搜索...",
+    "user_search_placeholder": "按用户名或显示名称搜索...",
     "no_users": "未找到用户",
     "user_id": "用户 ID",
     "reason": "原因",

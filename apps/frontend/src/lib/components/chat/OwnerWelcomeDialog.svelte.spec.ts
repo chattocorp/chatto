@@ -50,7 +50,7 @@ describe('OwnerWelcomeDialog', () => {
     });
   });
 
-  it('welcomes the new owner once and activates Shield Mode', async () => {
+  it('welcomes the new owner once and activates privileged mode', async () => {
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
     await expect
@@ -72,7 +72,7 @@ describe('OwnerWelcomeDialog', () => {
     );
   });
 
-  it('shows no Shield Mode hint while activation is still running', async () => {
+  it('shows no privileged mode hint while activation is still running', async () => {
     mocks.setPrivilegedMode.mockReturnValue(new Promise(() => {}));
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
@@ -87,7 +87,7 @@ describe('OwnerWelcomeDialog', () => {
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
     await expect
-      .element(view.getByText(/To set up your server, activate Shield Mode/))
+      .element(view.getByText(/To set up your server, activate privileged mode/))
       .toBeInTheDocument();
   });
 

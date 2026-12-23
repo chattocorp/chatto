@@ -57,7 +57,7 @@ describe('management route admission', () => {
     server.permissions.canManageServer = false;
     await tick();
     expect(container.textContent).not.toContain('Job controls');
-    expect(container.textContent).toContain('Access Denied');
+    expect(container.textContent).toContain('Access denied');
   });
 
   it.each(['canManageServer'] as const)(
@@ -72,7 +72,7 @@ describe('management route admission', () => {
       expect(container.textContent).toContain('Registration controls');
       server.permissions[permission] = false;
       await tick();
-      expect(container.textContent).toContain('Access Denied');
+      expect(container.textContent).toContain('Access denied');
     }
   );
   it.each(['canInviteUsers', 'canManageInvites'] as const)(
@@ -91,7 +91,7 @@ describe('management route admission', () => {
         props: { children: testSnippet('<p>Registration controls</p>') }
       });
       await tick();
-      expect(registration.container.textContent).toContain('Access Denied');
+      expect(registration.container.textContent).toContain('Access denied');
     }
   );
   it.each(['', '/moderator'])(
@@ -108,7 +108,7 @@ describe('management route admission', () => {
       server.permissions.canAssignRoles = false;
       await tick();
       expect(container.textContent).not.toContain('Role roster');
-      expect(container.textContent).toContain('Access Denied');
+      expect(container.textContent).toContain('Access denied');
     }
   );
 
@@ -123,7 +123,7 @@ describe('management route admission', () => {
       });
       await tick();
       expect(container.textContent).not.toContain('Private editor');
-      expect(container.textContent).toContain('Access Denied');
+      expect(container.textContent).toContain('Access denied');
     }
   );
 
@@ -150,7 +150,7 @@ describe('management route admission', () => {
     sync.markCaughtUp('revoked');
     await tick();
     expect(container.querySelector('[data-testid="filter"]')).toBeNull();
-    await expect.element(container).toHaveTextContent('Access Denied');
+    await expect.element(container).toHaveTextContent('Access denied');
   });
 
   it('does not admit private content while initial permissions are unknown', async () => {

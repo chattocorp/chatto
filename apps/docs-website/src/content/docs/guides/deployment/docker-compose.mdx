@@ -352,7 +352,7 @@ The setup above enables direct email/password registration, which requires trans
 
 If you do not want public email/password registration after the first owner exists, set `CHATTO_AUTH_DIRECT_REGISTRATION=false`. Existing users can still sign in with passwords or configured SSO providers. For an SSO-only deployment, configure and test a provider first, then also set `CHATTO_AUTH_DIRECT_LOGIN=false` on every replica.
 
-### Push Notifications
+### Push notifications
 
 For notifications when the browser is closed. Generate VAPID keys with `npx web-push generate-vapid-keys`, then add to `.env`:
 

@@ -564,6 +564,7 @@
     "bots": {
       "title": "Botid",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Botikontod",
       "deactivated": "Deaktiveeritud",
       "deactivated_notice": "See bot on deaktiveeritud. Server lükkab tema API-võtmed ja sissetulevad veebihaagid tagasi, kuni administraator ta uuesti aktiveerib.",

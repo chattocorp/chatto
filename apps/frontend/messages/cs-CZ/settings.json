@@ -564,6 +564,7 @@
     "bots": {
       "title": "Boti",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Účty robotů",
       "deactivated": "Deaktivován",
       "deactivated_notice": "Tento bot je deaktivován. Server odmítá jeho klíče API a příchozí webhooky, dokud ho správce znovu neaktivuje.",

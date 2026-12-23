@@ -13,11 +13,11 @@
       "description": "Inspect background jobs and retry failed jobs in server settings."
     },
     "shieldRoleSelection": {
-      "name": "Shield Mode role selection",
+      "name": "Privileged mode role selection",
       "description": "Choose which protected roles to activate for 15 minutes."
     },
     "shieldPermissionPreview": {
-      "name": "Shield Mode in Settings",
+      "name": "Privileged mode in Settings",
       "description": "See which Settings pages you can open by activating protected roles."
     },
     "incomingCallAlerts": {

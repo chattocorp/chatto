@@ -277,7 +277,7 @@ describe('room-group management query lifecycle', () => {
     async (code) => {
       mocks.getLayout.mockRejectedValue(new ConnectError('layout unavailable', code));
       const { view } = openLayout();
-      await vi.waitFor(() => expect(view.container.textContent).toContain('Try Again'), {
+      await vi.waitFor(() => expect(view.container.textContent).toContain('Try again'), {
         timeout: 3000
       });
       expect(mocks.listRooms).not.toHaveBeenCalled();

@@ -162,7 +162,7 @@ definitions or projection recovery.
   everyone deny only at the same or a nearer scope.
 - Effective owner means durable `owner` role or verified email matching
   `owners.emails`. Owners are entitled to every permission, but the owner
-  override is effective only while the owner's session has selected the owner role in Shield Mode. Without it, owners resolve through the rules above like other users.
+  override is effective only while the owner's session has selected the owner role in privileged mode. Without it, owners resolve through the rules above like other users.
   Entitlement paths (bot owner ceilings, delegation, privileged-mode
   availability) keep the override.
 - Every transport that authorizes a human must attach the verified runtime

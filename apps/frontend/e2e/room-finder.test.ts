@@ -50,7 +50,7 @@ test('Room Finder signs up, follows live rooms and clears the directory on sign-
   await form.verifyRegistrationEmail('finder@example.com');
   await form.fillRegistrationCompleteForm('finder', password, password);
   await form.createAccountButton.click();
-  await signup.getByRole('button', { name: 'Allow Access' }).click();
+  await signup.getByRole('button', { name: 'Allow access' }).click();
   await expect(finder.getByRole('listitem').first()).toBeVisible();
 
   const data = await seedData(request, { seed: 82, users: 3, rooms: 3, messages: 2 });
@@ -93,6 +93,6 @@ test('Room Finder can cancel a popup, decline consent and retry sign-in', async 
   await expect(finder.getByRole('alert')).toHaveText('Access was denied. Sign in again to retry.');
   await expect(finder.getByRole('searchbox')).toBeHidden();
   const retry = await popup(finder, 'Sign in');
-  await retry.getByRole('button', { name: 'Allow Access' }).click();
+  await retry.getByRole('button', { name: 'Allow access' }).click();
   await expect(finder.getByRole('searchbox')).toBeVisible();
 });

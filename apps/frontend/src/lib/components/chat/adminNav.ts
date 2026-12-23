@@ -26,9 +26,9 @@ export type AdminNavItem = {
   icon: string;
   /** Short explanation displayed on the Settings Overview card. */
   description: string;
-  /** Opens Shield Mode for a page available only in the preview. */
+  /** Opens privileged mode for a page available only in the preview. */
   requestAccess?: () => void;
-  /** The selected Shield Mode roles grant access to this destination. */
+  /** The selected privileged mode roles grant access to this destination. */
   shieldActive?: boolean;
 };
 

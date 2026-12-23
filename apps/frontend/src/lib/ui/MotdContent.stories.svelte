@@ -21,7 +21,7 @@
   name="Markdown message"
   asChild
   play={async ({ canvas, canvasElement }) => {
-    const trigger = canvas.getByRole('button', { name: 'Message of the Day' });
+    const trigger = canvas.getByRole('button', { name: 'Message of the day' });
     const preview = canvas.getByTestId('motd-preview');
     await expect(await canvas.findByRole('link', { name: 'Read details' })).toHaveAttribute(
       'href',
@@ -33,7 +33,7 @@
     await expect(getComputedStyle(preview).whiteSpace).toBe('nowrap');
     await userEvent.click(trigger);
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole('dialog', { name: 'Message of the Day' });
+    const dialog = await body.findByRole('dialog', { name: 'Message of the day' });
     await expect(await within(dialog).findByRole('link', { name: 'Read details' })).toHaveAttribute(
       'href',
       'https://example.com'

@@ -169,11 +169,11 @@
       "join_group_partial": "Could not join all rooms in {group}. Check which rooms you joined."
     },
     "server": {
-      "remove_title": "Remove Server",
-      "remove_action": "Remove Server",
+      "remove_title": "Remove server",
+      "remove_action": "Remove server",
       "remove_prompt": "Remove {server} from this sidebar? This only removes it from this device. Your account and data on the server will not be deleted.",
       "remove_account_prefix": "To permanently delete your account, open ",
-      "remove_account_link": "Account Settings",
+      "remove_account_link": "Account settings",
       "remove_account_suffix": " for this server before removing it."
     },
     "timeline": {
@@ -186,7 +186,7 @@
     },
     "message": {
       "empty": "No messages yet",
-      "delete_title": "Delete Message",
+      "delete_title": "Delete message",
       "delete_prompt": "Are you sure you want to delete this message? This cannot be undone.",
       "delete_failed": "Failed to delete message",
       "reaction_failed": "Failed to update reaction",
@@ -255,7 +255,7 @@
       "unarchived": "unarchived the room",
       "call_started": "started a call in this room",
       "call_ended": "The active call has ended",
-      "threading_mode_changed": "changed Threading Mode to {mode}",
+      "threading_mode_changed": "changed threading mode to {mode}",
       "and": "and",
       "other_people_count": {
         "one": "other",
@@ -274,7 +274,7 @@
       }
     },
     "attachment": {
-      "delete_title": "Delete Attachment",
+      "delete_title": "Delete attachment",
       "delete_prompt": "Are you sure you want to delete this attachment? This cannot be undone.",
       "delete_label": "Delete attachment",
       "delete_failed": "Failed to delete attachment",
@@ -303,7 +303,7 @@
       }
     },
     "link_preview": {
-      "delete_title": "Delete Link Preview",
+      "delete_title": "Delete link preview",
       "delete_prompt": "Are you sure you want to remove this link preview? This cannot be undone.",
       "delete_failed": "Failed to delete link preview"
     },
@@ -351,7 +351,7 @@
       "update_failed": "Failed to update pinned message"
     },
     "title": {
-      "direct_message": "Direct Message"
+      "direct_message": "Direct message"
     },
     "thread": {
       "title": "Thread in #{room}",
@@ -363,7 +363,7 @@
       "not_found": "Thread not found",
       "reply_placeholder": "Reply in thread..."
     },
-    "jump_to_present": "Jump to Present",
+    "jump_to_present": "Jump to present",
     "jump_failed": "Could not jump to that message.",
     "unread_separator": "New messages",
     "close_extras": "Close room extras",
@@ -407,7 +407,7 @@
       "create_group_failed": "Failed to create group: {error}",
       "group_name": "Group name",
       "group_name_placeholder": "e.g., General, Projects, Teams",
-      "create_group": "Create Group",
+      "create_group": "Create group",
       "new_group": "New group",
       "threading_mode_required": "Required",
       "threading_mode_encouraged": "Encouraged",
@@ -416,7 +416,7 @@
     },
     "moderation": {
       "reports": "Reports",
-      "report": "Report Message",
+      "report": "Report message",
       "spam": "Spam",
       "harassment": "Harassment or hate",
       "illegal": "Illegal content",

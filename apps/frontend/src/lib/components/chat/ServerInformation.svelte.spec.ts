@@ -100,7 +100,7 @@ describe('ServerInformation', () => {
     });
     await expect.element(screen.getByText('Catalog unavailable')).toBeVisible();
     expect(screen.container.textContent).not.toContain('No known compatibility issues');
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     expect(retry).toHaveBeenCalledOnce();
   });
 

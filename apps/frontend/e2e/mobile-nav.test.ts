@@ -376,7 +376,7 @@ test.describe('Mobile Navigation', () => {
     await hamburger.click();
 
     // Dedicated admin sidebar should now be visible.
-    await expect(page.getByRole('link', { name: 'Back to Server' })).toBeVisible({
+    await expect(page.getByRole('link', { name: 'Back to server' })).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
     await expect(generalLink).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });

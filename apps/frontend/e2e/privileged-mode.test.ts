@@ -95,7 +95,7 @@ test('Moderation follows effective permission on direct access and mode changes'
   await page.goto(routes.serverAdmin('moderation'));
 
   const moderation = page.getByRole('link', { name: 'Moderation', exact: true });
-  const denied = page.getByText('Access Denied', { exact: true });
+  const denied = page.getByText('Access denied', { exact: true });
   const emptySuspensions = page.getByText('No active room suspensions', { exact: true });
   const enable = page.getByRole('button', { name: 'Enable privileged mode' });
   const disable = page.getByRole('button', { name: 'Disable privileged mode' });
@@ -180,10 +180,10 @@ test('a protected role can be selected without the owner override', async ({
   const owner = await loginAsAdmin(page);
   await serverRolesPage.gotoCreateRole('server');
   await serverRolesPage.fillRoleForm({ name: 'room-helper', displayName: 'Room helper' });
-  await page.getByText('Require Shield Mode', { exact: true }).click();
+  await page.getByText('Require privileged mode', { exact: true }).click();
   await serverRolesPage.submitButton.click();
   await expect(page).toHaveURL(new RegExp(routes.serverAdminRole('room-helper') + '$'));
-  await expect(page.getByRole('checkbox', { name: 'Require Shield Mode' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Require privileged mode' })).toBeChecked();
   await grantPermission(page, 'room-helper', 'room.remove-member');
   await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignRole', {
     userId: owner.id,
@@ -191,7 +191,7 @@ test('a protected role can be selected without the owner override', async ({
   });
   await page.goto(routes.serverAdmin('moderation'));
   await page.getByRole('button', { name: 'Disable privileged mode' }).click();
-  await expect(page.getByText('Access Denied', { exact: true })).toBeVisible();
+  await expect(page.getByText('Access denied', { exact: true })).toBeVisible();
   // A role manager changes protection in a separate session. The mounted page
   // must gain and lose access without navigating or activating the shield.
   await withBootstrapAdminRequest(serverURL, async (admin) => {
