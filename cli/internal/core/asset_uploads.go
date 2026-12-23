@@ -263,7 +263,9 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 		assetActorID = SystemActorID
 	}
 	if err := m.core.assetModel.recordUploadedPendingAttachmentAsset(ctx, assetActorID, session.ActorID, session.RoomID, attachment, session.SHA256, pendingExpiresAt, needsVideoProcessing); err != nil {
-		m.core.mediaModel.DeleteAttachmentFromStorage(ctx, attachment)
+		// Also delete the binary when the commit is uncertain. The client never
+		// received this asset ID, and a committed pending asset expires.
+		m.core.mediaModel.deleteUnrecordedAttachment(ctx, attachment)
 		return nil, nil, err
 	}
 	session.Status = AssetUploadStatusCompleted
