@@ -31,8 +31,8 @@ A breakdown of the retained heap showed these causes:
   keys, or complete protobuf messages.
 
 ADR-089 keeps the focused component models separate behind one apply barrier.
-The Notification Decisions projection has its own replay frontier. A shared
-index must not connect the state or the frontiers of these models.
+Notification sources now share this barrier. The occurrence projection keeps
+its own replay frontier on the NOTIFICATIONS stream.
 
 ## Decision
 
@@ -52,9 +52,9 @@ and deterministic snapshot ordering remain with the application.
 
 Chatto keeps one process-wide event ID table. The table interns event IDs as
 dense, one-based `uint32` handles. Handle zero means "no ID". The production
-wiring gives the same table to the Room Timeline, Threads, and Reactions
-components of the Server Content View and to the Notification Decisions
-and Notifications projections. A projection that the production wiring does
+wiring gives the same table to the Room Timeline, Threads, Reactions and
+notification source components of the Server Content View and to the
+Notifications projection. A projection that the production wiring does
 not create, for example in a test, owns a private table.
 
 The table follows these rules:

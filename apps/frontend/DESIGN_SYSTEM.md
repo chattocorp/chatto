@@ -1277,7 +1277,7 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
   Show the new order at once, and restore the server's order after a failure.
   Do not put these actions in one panel with unsaved form fields.
 - Room, room-group, role, server profile, account creation, blocked-username,
-  member identity, bot profile and own profile settings use this pattern
+  member identity, bot profile, own profile and time settings use this pattern
   through `SettingsForm`. Use `DraftField` for a single value. Put Save and
   Discard below all controls that they apply to. Migrate other settings as
   separate changes;

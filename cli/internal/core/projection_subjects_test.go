@@ -20,9 +20,23 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 			want: []string{evtstream.RoomSubjectFilter()},
 		},
 		{
-			name: "notification visibility uses focused authorization state facts",
-			got:  NewNotificationDecisionProjection().Subjects(),
-			want: notificationDecisionProjectionSubjects(),
+			name: "notification sources use focused history facts",
+			got:  newNotificationSourceProjection(nil).Subjects(),
+			want: []string{
+				evtstream.RoomEventTypeFilter(evtstream.EventRoomCreated),
+				evtstream.RoomEventTypeFilter(evtstream.EventRoomUniversalChanged),
+				evtstream.RoomEventTypeFilter(evtstream.EventRoomDeleted),
+				evtstream.RoomEventTypeFilter(evtstream.EventUserJoinedRoom),
+				evtstream.RoomEventTypeFilter(evtstream.EventUserLeftRoom),
+				evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned),
+				evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberRemoved),
+				evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
+				evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
+				evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed),
+				evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed),
+				evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
+				evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
+			},
 		},
 		{
 			name: "room membership uses room aggregate namespace",
@@ -158,9 +172,10 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 
 func TestFocusedProjectionsDoNotUseAggregateNamespaceFilters(t *testing.T) {
 	for name, subjects := range map[string][]string{
-		"content keys": NewContentKeyProjection().Subjects(),
-		"threads":      NewThreadProjection().Subjects(),
-		"user auth":    newUserAuthProjection().Subjects(),
+		"content keys":         NewContentKeyProjection().Subjects(),
+		"notification sources": newNotificationSourceProjection(nil).Subjects(),
+		"threads":              NewThreadProjection().Subjects(),
+		"user auth":            newUserAuthProjection().Subjects(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, broad := range []string{evtstream.RoomSubjectFilter(), evtstream.UserSubjectFilter(), evtstream.ConfigSubjectFilter()} {

@@ -171,21 +171,15 @@ message RoomGroupStateSnapshot {
   RoomGroupSnapshot group = 1;
 }
 
-// NotificationDecisionProjectionSnapshot combines the exact event-time
-// state needed to derive notifications and enforce persistent visibility
-// boundaries.
+// NotificationDecisionProjectionSnapshot stores notification sources and
+// visibility boundaries for one ServerContentView generation.
 message NotificationDecisionProjectionSnapshot {
-  RoomDirectoryProjectionSnapshot room_directory = 1;
-  RoomGroupLayoutProjectionSnapshot room_group_layout = 2;
-  RBACProjectionSnapshot rbac = 3;
-  ConfigProjectionSnapshot config = 4;
-  repeated string active_user_ids = 5;
   repeated ThreadFollowSnapshot thread_follows = 6;
   repeated NotificationThreadStateSnapshot threads = 7;
   NotificationBadgeSourcesSnapshot badge_sources = 8;
 }
 
-// Badge source index of the notification decision projection. Room root and
+// Badge source index of the notification source component. Room root and
 // reply lists are rebuilt from the messages, which are in stream order.
 message NotificationBadgeSourcesSnapshot {
   repeated NotificationBadgeMessageSnapshot messages = 1;

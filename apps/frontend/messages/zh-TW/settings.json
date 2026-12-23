@@ -272,7 +272,6 @@
           "description": "例如 14:30"
         }
       },
-      "save_button": "儲存時間設定",
       "saved": "已儲存時間設定",
       "save_failed": "無法儲存時間設定",
       "customization": {

@@ -27,7 +27,7 @@ type coreProjections struct {
 	contentView     *ServerContentView
 
 	roomDirectory         events.ProjectionHandle[*RoomDirectoryProjection]
-	notificationDecisions events.ProjectionHandle[*NotificationDecisionProjection]
+	notificationDecisions events.ProjectionHandle[*NotificationSourceProjection]
 	notifications         events.ProjectionHandle[*NotificationProjection]
 	serverConfig          events.ProjectionHandle[*ConfigProjection]
 	roomGroupLayout       events.ProjectionHandle[*RoomGroupLayoutProjection]
@@ -176,9 +176,8 @@ func initializeCoreProjections(
 	roomInvitations := NewRoomInvitationProjection()
 	serverConfig := NewConfigProjection()
 	roomGroupLayout := NewRoomGroupLayoutProjection()
-	// The room timeline, thread, and reaction components and the Notification
-	// Decisions and Notifications projections index the same message IDs. One
-	// shared table holds each ID once for all of them.
+	// The content components and the independent occurrence projection
+	// intern each message ID once per process.
 	eventIDs := newEventIDTable()
 	roomTimeline := newRoomTimelineProjection(eventIDs)
 	callState := NewCallStateProjection()
@@ -196,11 +195,13 @@ func initializeCoreProjections(
 	contentKeys.onUserKeysCleared = infra.dekResolver.ForgetUser
 	rbac := NewRBACProjection()
 	mentionables := newMentionablesProjectionWithDEKResolver(infra.dekResolver)
+	notificationDecisions := newNotificationSourceProjection(eventIDs)
 	contentComponents := []events.SnapshotComponentModel{
 		roomDirectory, roomInvitations, serverConfig, roomGroupLayout, roomTimeline, callState,
-		assets, threads, reactions, users, contentKeys, rbac, mentionables,
+		assets, threads, reactions, users, contentKeys, rbac, mentionables, notificationDecisions,
 	}
 	contentView := newServerContentView(
+		newInfallibleServerContentComponent(projectionsnapshot.ProjectionNotificationDecisionsKey, notificationDecisions, notificationDecisions.Apply),
 		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomInvitationsKey, roomInvitations, roomInvitations.Apply),
 		newServerContentComponent(projectionsnapshot.ProjectionRoomDirectoryKey, roomDirectory, roomDirectory),
 		newServerContentComponent(projectionsnapshot.ProjectionServerConfigKey, serverConfig, serverConfig),
@@ -243,16 +244,7 @@ func initializeCoreProjections(
 	projections.rbac = evtstream.BindProjectionHandle(rbac, contentView.projector)
 	projections.mentionables = evtstream.BindProjectionHandle(mentionables, contentView.projector)
 
-	// Notification Decisions indexes the same message IDs as the content view,
-	// so it interns them in the same process-wide table.
-	notificationDecisions := newNotificationDecisionProjection(eventIDs)
-	projections.notificationDecisions, err = registerProjection(
-		registrar, notificationDecisions, projectionsnapshot.ProjectionNotificationDecisionsKey,
-		"Notification Decisions", notificationDecisions.adminProjectionEstimate, sharedSnapshots,
-	)
-	if err != nil {
-		return nil, err
-	}
+	projections.notificationDecisions = evtstream.BindProjectionHandle(notificationDecisions, contentView.projector)
 
 	notifications := NewNotificationProjection(eventIDs)
 	notificationStreamName := infra.storage.notificationStream.CachedInfo().Config.Name

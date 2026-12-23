@@ -272,7 +272,6 @@
           "description": "f.eks. 14:30"
         }
       },
-      "save_button": "Lagre tidsinnstillinger",
       "saved": "Tidsinnstillinger lagret",
       "save_failed": "Kunne ikke lagre tidsinnstillinger",
       "customization": {

@@ -27,9 +27,9 @@ func incomingCallSignal(roomID, callID string) *notificationv1.NotificationSigna
 }
 
 // callAudienceMember checks the user's current membership, its start sequence,
-// and call admission. The caller owns the decision projection read lock.
+// and call admission. The caller owns the content-view read barrier.
 func (s *notificationDecisionSnapshot) callAudienceMember(userID, roomID string, sequence uint64) bool {
-	if _, active := s.activeUsers[userID]; !active || !s.membershipExists(userID, roomID) {
+	if active := s.activeUser(userID); !active || !s.membershipExists(userID, roomID) {
 		return false
 	}
 	return !s.predatesMembership(userID, roomID, sequence) &&
@@ -38,9 +38,6 @@ func (s *notificationDecisionSnapshot) callAudienceMember(userID, roomID string,
 
 func (m *NotificationMaterializer) processCall(ctx context.Context, source *evtv1.Event) error {
 	if err := m.decisions.Projector().WaitForCurrent(ctx); err != nil {
-		return err
-	}
-	if err := m.core.callModel.callState.Projector().WaitForCurrent(ctx); err != nil {
 		return err
 	}
 	roomID := roomIDOfEvent(source)
@@ -89,7 +86,7 @@ func (p *NotificationProjection) callOccurrences(roomID, callID, recipientID str
 func (m *NotificationMaterializer) materializeCall(ctx context.Context, source *evtv1.Event, roomID string, call CallSession) error {
 	var decisions []notificationRecipientDecision
 	candidates := make(map[string]bool)
-	err := m.decisions.Projection().withCurrent(time.Now(), func(s *notificationDecisionSnapshot) error {
+	err := m.withCurrent(ctx, time.Now(), func(s *notificationDecisionSnapshot) error {
 		kind, ok := s.roomKind(roomID)
 		if !ok {
 			return nil

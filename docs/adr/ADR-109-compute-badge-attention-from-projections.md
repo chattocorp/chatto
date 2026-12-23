@@ -20,7 +20,7 @@ held 119,000 live keys across 14.9 million sequences. The sparse message
 blocks slowed startup and increased memory while watchers loaded them.
 
 The marker only answered one question: does this user have Badge attention in
-this room or thread? The notification decision projection already consumes the
+this room or thread? The Server Content View (ADR-089) consumes the
 facts that answer it: messages, mentions, reactions, retractions, thread
 follows, membership, notification policy, and RBAC.
 
@@ -28,7 +28,7 @@ follows, membership, notification policy, and RBAC.
 
 Compute Badge attention when it is read. Do not store per-user Badge state.
 
-The notification decision projection keeps a Badge source index. It records
+The notification source component keeps a Badge source index. It records
 root messages, thread replies, and the sources that address one user: direct,
 role, `@here`, and `@all` mentions, replies to the user's messages, and
 the first reply in a thread that the user started.
@@ -90,7 +90,7 @@ Realtime hints remain content-free:
   the loss can give attention again.
 - `has_unread` evaluates in memory, in about one microsecond for a room on a
   production copy.
-- The notification decision projection uses more memory. It keeps one compact
+- The source index uses more memory. It keeps one compact
   record for every message, because a later reply or reaction needs the
   message's author. Its source lists keep the sources of the last 90 days. A
   periodic sweep removes expired sources from threads that get no new

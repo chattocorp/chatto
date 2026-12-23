@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"fmt"
-	"sync"
 	"testing"
 	"time"
 
@@ -95,11 +94,9 @@ func TestHeldNotificationWorker(t *testing.T) {
 		require.True(t, eligible)
 	}
 
-	// The worker waits for this projection before it handles a delivery.
-	decisions := c.notificationMaterializer.decisions.Projection()
-	decisions.mu.Lock()
-	unlock := sync.OnceFunc(decisions.mu.Unlock)
-	defer unlock()
+	// Hold delivery without stopping the content view that serves requests.
+	_, err = c.storage.serverEvtStream.PauseConsumer(ctx, notificationWorkerConsumerName, time.Now().Add(time.Minute))
+	require.NoError(t, err)
 	protected := true
 	_, err = c.AdminUpdateServerRole(ctx, admin.Id, AdminRoleUpdateInput{Name: "readers", RequiresShieldMode: &protected})
 	require.NoError(t, err)
@@ -123,7 +120,8 @@ func TestHeldNotificationWorker(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, eligible)
 	}
-	unlock()
+	_, err = c.storage.serverEvtStream.ResumeConsumer(ctx, notificationWorkerConsumerName)
+	require.NoError(t, err)
 	require.Empty(t, testNotificationOccurrences(t, c, owner.Id))
 }
 

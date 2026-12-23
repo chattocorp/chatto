@@ -57,7 +57,7 @@ func (m *NotificationMaterializer) runSetAside(ctx context.Context, delivery eve
 	occurrences := m.core.notificationOccurrences
 	stored := occurrences.projection.Projection().sourceOccurrences(event.GetId())
 	var ended []*notificationv1.NotificationOccurrence
-	if err := m.decisions.Projection().withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
+	if err := m.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
 		for _, occurrence := range stored {
 			if snapshot.recipientLeft(occurrence) {
 				ended = append(ended, occurrence)
@@ -81,7 +81,7 @@ func (m *NotificationMaterializer) runSetAside(ctx context.Context, delivery eve
 // room stops being universal: the state does not differ from a departure.
 func (s *notificationDecisionSnapshot) recipientLeft(occurrence *notificationv1.NotificationOccurrence) bool {
 	userID := occurrence.GetRecipientId()
-	if _, active := s.activeUsers[userID]; !active {
+	if active := s.activeUser(userID); !active {
 		return true
 	}
 	if occurrence.GetSignal().GetRoomInvitationReceived() != nil {

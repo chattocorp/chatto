@@ -378,7 +378,7 @@
         />
         <!-- Logo Preview -->
         <div
-          class="flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl bg-surface text-5xl font-black text-muted"
+          class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface text-5xl font-black text-muted"
         >
           {#if logoUrl}
             <img
@@ -392,11 +392,11 @@
         </div>
 
         <!-- Upload Controls -->
-        <div class="flex flex-col gap-3">
+        <div class="flex min-w-0 flex-col gap-3">
           <p class="text-sm text-muted">
             {m('server_settings.logo_description')}
           </p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <input
               type="file"
               accept="image/*"
@@ -469,7 +469,7 @@
           <p class="text-sm text-muted">
             {m('server_settings.banner_description')}
           </p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <input
               type="file"
               accept="image/*"

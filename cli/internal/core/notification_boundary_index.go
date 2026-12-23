@@ -219,8 +219,7 @@ func (i *notificationBoundaryIndex) requeueReadChanges(scopes []notificationRead
 
 // readBoundaryNow returns the indexed read boundary without waiting for the
 // initial sync. Callers wait once with waitReady before they take other locks,
-// because this lookup can run while the notification decision projection's
-// lock is held.
+// because this lookup can run while the content-view read barrier is held.
 func (i *notificationBoundaryIndex) readBoundaryNow(userID, roomID, threadRootEventID string) (notificationReadBoundary, bool) {
 	i.mu.RLock()
 	defer i.mu.RUnlock()

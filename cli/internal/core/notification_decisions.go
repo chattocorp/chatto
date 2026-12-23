@@ -96,7 +96,7 @@ func (s *notificationDecisionSnapshot) predatesMembership(userID, roomID string,
 // canNotifyReaction checks the message author's eligibility at delivery time
 // before applying their reaction notification preferences.
 func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, roomID string, seq uint64) bool {
-	_, active := s.activeUsers[authorID]
+	active := s.activeUser(authorID)
 	return authorID != "" && active && authorID != reactorID &&
 		s.notificationVisibilityExists(authorID, roomID) &&
 		!s.predatesMembership(authorID, roomID, seq)
@@ -123,7 +123,7 @@ func buildMessageNotificationDecisions(
 	}
 	signalsByRecipient := make(map[string]map[string]*notificationv1.NotificationSignal)
 	add := func(userID string, signal *notificationv1.NotificationSignal) {
-		_, active := snapshot.activeUsers[userID]
+		active := snapshot.activeUser(userID)
 		identity := notificationSignalIdentity(signal)
 		if userID == "" || !active || userID == source.GetActorId() || identity == "" || !snapshot.notificationVisibilityExistsForSignal(userID, roomID, signal) {
 			return
