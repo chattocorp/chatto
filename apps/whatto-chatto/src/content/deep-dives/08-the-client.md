@@ -52,11 +52,13 @@ Chatto does not change the loaded server data in place for this. It puts a provi
 
 One app can connect to several Chatto servers at the same time (ADR-025). Each server has its own session, its own stores, and its own permissions.
 
-The URL selects the active server. The path segment `-` means the server that served the app. A host name, such as `chat.example.com`, means a different server. The app has no other "active server" variable.
+In the bundled web app, the URL selects the active server. The path segment `-` means the server that served the app. A host name, such as `chat.example.com`, means a different server. The app has no other "active server" variable.
 
 The server that served the app uses a cookie session. Each other server uses bearer tokens that the app gets through a separate sign-in on that server. Only the active server keeps a WebSocket open. For the other servers, the client opens a short connection at intervals to catch up.
 
 The list of servers that you added is the server catalogue. It stays on your device and is not synchronized through an account (ADR-074). ADR-112 makes the catalogue a part of the web app, not of the package, because a bot only needs to connect to a server. That move is not complete: the package still stores the list on the device.
+
+A browser app can use `createBrowserAuth()` to sign in to a remote server in a popup. The app supplies its routes and chooses where to go after sign-in. The client registry owns the session. The bundled web app supplies an existing server registration ID. If an app omits the ID, the controller derives a stable ID from the server origin and the OAuth client ID. This lets the app reuse the registration after sign-out (ADR-112).
 
 The client does not store chat data on the device (ADR-107). Messages, member lists, and notification state exist only in memory. Device storage holds the server catalogue, the authentication records, and UI preferences, such as pane widths.
 
@@ -66,7 +68,7 @@ There is one exception: the public user directory (ADR-130). The web app holds t
 
 ## Read the code
 
-- [packages/chatto-client/README.md](repo:packages/chatto-client/README.md): the public API of the client, with examples for bots.
+- [packages/chatto-client/README.md](repo:packages/chatto-client/README.md): the public API of the client, with examples for bots and browser apps.
 - [packages/chatto-client/src/client.ts](repo:packages/chatto-client/src/client.ts): `createClient` and the parts of a client instance.
 - [packages/chatto-client/src/server/storeEvents.ts](repo:packages/chatto-client/src/server/storeEvents.ts): the boundary events of a server.
 - [packages/chatto-client/src/util/optimisticMutations.ts](repo:packages/chatto-client/src/util/optimisticMutations.ts): the tokens for pending optimistic actions.
