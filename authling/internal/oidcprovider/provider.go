@@ -135,10 +135,11 @@ func (s *Service) Authorize(ctx context.Context, id, accountID string, authentic
 	if consent.LocalhostClient {
 		// Approval applies only to this expiring request. The self-asserted
 		// client ID must never become a durable authorization grant.
-		if err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, "", ""); err != nil {
+		approvedID, err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, "", "")
+		if err != nil {
 			return "", err
 		}
-		return s.callback(ctx, id)
+		return s.callback(ctx, approvedID)
 	}
 	if s.grants == nil {
 		return "", fmt.Errorf("OIDC authorization grants unavailable")
@@ -152,10 +153,11 @@ func (s *Service) Authorize(ctx context.Context, id, accountID string, authentic
 	if err != nil {
 		return "", err
 	}
-	if err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, grant.ID, grant.PasswordVersion); err != nil {
+	approvedID, err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, grant.ID, grant.PasswordVersion)
+	if err != nil {
 		return "", err
 	}
-	return s.callback(ctx, id)
+	return s.callback(ctx, approvedID)
 }
 
 // TryAuthorize approves a pending request from an existing durable grant.
@@ -194,10 +196,11 @@ func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authen
 			return "", false, err
 		}
 	}
-	if err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, grant.ID, grant.PasswordVersion); err != nil {
+	approvedID, err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, grant.ID, grant.PasswordVersion)
+	if err != nil {
 		return "", false, err
 	}
-	target, err := s.callback(ctx, id)
+	target, err := s.callback(ctx, approvedID)
 	return target, err == nil, err
 }
 
