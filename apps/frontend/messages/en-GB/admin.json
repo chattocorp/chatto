@@ -30,7 +30,6 @@
       "deleted": "Neighbor deleted"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Server Admin",
       "loading": "Loading...",
       "unknown": "Unknown",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Failed to delete role"
     },
     "rooms_admin": {
-      "subtitle": "Order, create, and delete room groups",
       "group_permissions_subtitle": "Per-group role permission grants and denials",
       "room_permissions_subtitle": "Per-room override permissions (layered on top of the room's group)",
       "back_to_rooms": "Back to rooms",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, JetStream storage, consumers, and projection health",
       "tabs": {
         "label": "System sections",
         "overview": "Overview",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKit details are not available."
     },
     "event_log": {
-      "title": "Event Log",
-      "subtitle": "Browse the durable event-sourcing stream (EVT). Read-only - useful for debugging and as a starting point for the audit log.",
       "filters": "Filters",
       "seq": "Seq",
       "time": "Time",
@@ -498,7 +493,6 @@
       "aggregate": "Aggregate",
       "actor": "Actor",
       "event_title": "Event {sequence}",
-      "event_page_title": "Event {sequence} | Admin",
       "event_subtitle": "Single entry from EVT",
       "loading_event": "Loading event...",
       "metadata": "Metadata",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "View background jobs, and retry or delete failed jobs.",
       "load_failed": "Could not load jobs.",
       "retry_failed": "Could not retry this job.",
       "delete_failed": "Could not delete this job.",

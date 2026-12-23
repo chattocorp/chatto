@@ -56,7 +56,7 @@
         "voice": "Sett opp mikrofon, høyttalere og samtaleinnstillinger.",
         "system": "Kontroller serverstatus, lagring og bakgrunnsoppgaver.",
         "event_log": "Utforsk serverhendelser og undersøk endringer.",
-        "jobs": "Se bakgrunnsjobber og prøv mislykkede jobber på nytt."
+        "jobs": "Se bakgrunnsjobber, og prøv mislykkede jobber på nytt eller slett dem."
       },
       "title": "Oversikt",
       "shield_active": "Privilegert modus er aktiv",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Administrer profilinformasjonen din",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Last opp som din avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Administrer kontoinnstillingene dine",
       "info_title": "Kontoinformasjon",
       "username": "Brukernavn",
       "display_name": "Visningsnavn",

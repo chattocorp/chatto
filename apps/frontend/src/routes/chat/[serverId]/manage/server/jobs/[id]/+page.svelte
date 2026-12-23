@@ -68,7 +68,7 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.page_title', {
+  title={m('admin.common.server_admin_page_title', {
     title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')
   })}
 />

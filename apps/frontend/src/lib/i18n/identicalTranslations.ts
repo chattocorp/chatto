@@ -10,7 +10,6 @@
 export const identicalTranslations: Record<string, readonly string[]> = {
   'add_server.url_label': ['nb-NO', 'nl-BE', 'nl-NL', 'sv-SE'],
   'admin.common.server_admin_page_title': ['de-DE', 'nb-NO', 'sv-SE'],
-  'admin.event_log.event_page_title': ['de-DE'],
   'admin.system.broker': ['zh-CN', 'zh-TW'],
   'composer.link_url': ['nl-BE', 'nl-NL', 'pt-BR', 'pt-PT'],
   'preview.youtube_title': ['eo', 'nb-NO', 'sv-SE'],

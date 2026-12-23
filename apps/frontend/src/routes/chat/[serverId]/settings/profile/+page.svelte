@@ -21,7 +21,10 @@
 />
 
 <div class="pane-page">
-  <PaneHeader title={m('settings.nav.profile')} subtitle={m('settings.profile.subtitle')} />
+  <PaneHeader
+    title={m('settings.nav.profile')}
+    subtitle={m('settings.overview.descriptions.profile')}
+  />
 
   <PaneContent>
     <SettingsColumns>

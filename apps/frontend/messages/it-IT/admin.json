@@ -30,7 +30,6 @@
       "deleted": "Vicino eliminato"
     },
     "common": {
-      "page_title": "{title} | Ammin",
       "server_admin_page_title": "{title} | Amministratore del server",
       "loading": "Caricamento...",
       "unknown": "Sconosciuto",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Impossibile eliminare il ruolo"
     },
     "rooms_admin": {
-      "subtitle": "Ordina, crea ed elimina gruppi di stanze",
       "group_permissions_subtitle": "Concessioni e negazioni di autorizzazioni di ruolo per gruppo",
       "room_permissions_subtitle": "Autorizzazioni di sostituzione per stanza (stratificate sopra il gruppo della stanza)",
       "back_to_rooms": "Torniamo alle stanze",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, storage JetStream, consumatori e integrità della proiezione",
       "tabs": {
         "label": "Sezioni di sistema",
         "overview": "Panoramica",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "I dettagli di LiveKit non sono disponibili."
     },
     "event_log": {
-      "title": "Registro eventi",
-      "subtitle": "Sfoglia il flusso di approvvigionamento di eventi durevoli (EVT). Di sola lettura: utile per il debug e come punto di partenza per il registro di controllo.",
       "filters": "Filtri",
       "seq": "Seq",
       "time": "Tempo",
@@ -498,7 +493,6 @@
       "aggregate": "Aggregato",
       "actor": "Attore",
       "event_title": "Evento {sequence}",
-      "event_page_title": "Evento {sequence} | Ammin",
       "event_subtitle": "Ingresso unico da EVT",
       "loading_event": "Caricamento evento...",
       "metadata": "Metadati",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Visualizza le attività in background e riprova o elimina quelle non riuscite.",
       "load_failed": "Impossibile caricare le attività.",
       "retry_failed": "Impossibile riprovare questa attività.",
       "delete_failed": "Impossibile eliminare questa attività.",

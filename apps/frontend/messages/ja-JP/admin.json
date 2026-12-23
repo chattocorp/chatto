@@ -30,7 +30,6 @@
       "deleted": "ネイバーを削除しました"
     },
     "common": {
-      "page_title": "{title} |管理者",
       "server_admin_page_title": "{title} |サーバー管理者",
       "loading": "読み込み中...",
       "unknown": "不明",
@@ -178,7 +177,6 @@
       "delete_role_failed": "ロールの削除に失敗しました"
     },
     "rooms_admin": {
-      "subtitle": "ルームグループの並べ替え、作成、削除",
       "group_permissions_subtitle": "グループごとのロール権限の付与と拒否",
       "room_permissions_subtitle": "ルームごとの上書き権限 (ルームのグループの上に階層化)",
       "back_to_rooms": "部屋に戻る",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "ブローカー、JetStream ストレージ、コンシューマー、およびプロジェクションの健全性",
       "tabs": {
         "label": "システムのセクション",
         "overview": "概要",
@@ -477,8 +474,6 @@
       "livekit_unavailable": "LiveKit の詳細は利用できません。"
     },
     "event_log": {
-      "title": "イベントログ",
-      "subtitle": "永続的なイベント ソーシング ストリーム (EVT) を参照します。読み取り専用 - デバッグや監査ログの開始点として役立ちます。",
       "filters": "フィルター",
       "seq": "シーケンス",
       "time": "時間",
@@ -486,7 +481,6 @@
       "aggregate": "集計",
       "actor": "俳優",
       "event_title": "イベント {sequence}",
-      "event_page_title": "イベント {sequence} |管理者",
       "event_subtitle": "EVT からの単一エントリ",
       "loading_event": "イベントを読み込み中...",
       "metadata": "メタデータ",
@@ -548,7 +542,6 @@
       }
     },
     "jobs": {
-      "subtitle": "バックグラウンドジョブを確認し、失敗したジョブを再試行または削除します。",
       "load_failed": "ジョブを読み込めませんでした。",
       "retry_failed": "このジョブを再試行できませんでした。",
       "delete_failed": "このジョブを削除できませんでした。",

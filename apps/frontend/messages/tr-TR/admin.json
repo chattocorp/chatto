@@ -30,7 +30,6 @@
       "deleted": "Komşu silindi"
     },
     "common": {
-      "page_title": "{title} | Yönetici",
       "server_admin_page_title": "{title} | Sunucu Yöneticisi",
       "loading": "Yükleniyor...",
       "unknown": "Bilinmiyor",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Rol silinemedi"
     },
     "rooms_admin": {
-      "subtitle": "Oda gruplarını sıralayın, oluşturun ve silin",
       "group_permissions_subtitle": "Grup başına rol izni verme ve reddetme",
       "room_permissions_subtitle": "Oda başına geçersiz kılma izinleri (oda grubunun üstüne yerleştirilmiş)",
       "back_to_rooms": "Odalara geri dön",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Aracı, JetStream depolama, tüketiciler ve projeksiyon sağlığı",
       "tabs": {
         "label": "Sistem bölümleri",
         "overview": "Genel bakış",
@@ -489,8 +486,6 @@
       "livekit_unavailable": "LiveKit ayrıntıları kullanılamıyor."
     },
     "event_log": {
-      "title": "Olay Günlüğü",
-      "subtitle": "Dayanıklı olay kaynağı akışına (EVT) göz atın. Salt okunur - hata ayıklama için ve denetim günlüğü için bir başlangıç ​​noktası olarak kullanışlıdır.",
       "filters": "Filtreler",
       "seq": "Sıra",
       "time": "Zaman",
@@ -498,7 +493,6 @@
       "aggregate": "Agrega",
       "actor": "Aktör",
       "event_title": "Etkinlik {sequence}",
-      "event_page_title": "Etkinlik {sequence} | Yönetici",
       "event_subtitle": "EVT'den tek giriş",
       "loading_event": "Etkinlik yükleniyor...",
       "metadata": "Meta veriler",
@@ -560,7 +554,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin veya silin.",
       "load_failed": "İşler yüklenemedi.",
       "retry_failed": "Bu iş yeniden denenemedi.",
       "delete_failed": "Bu iş silinemedi.",

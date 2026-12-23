@@ -30,7 +30,6 @@
       "deleted": "已刪除鄰居"
     },
     "common": {
-      "page_title": "{title} | 管理後台",
       "server_admin_page_title": "{title} | 伺服器管理",
       "loading": "載入中...",
       "unknown": "未知",
@@ -178,7 +177,6 @@
       "delete_role_failed": "無法刪除角色"
     },
     "rooms_admin": {
-      "subtitle": "排列、建立和刪除聊天室群組",
       "group_permissions_subtitle": "各群組的角色權限允許與拒絕設定",
       "room_permissions_subtitle": "各聊天室的覆寫權限（疊加於聊天室所屬群組之上）",
       "back_to_rooms": "返回聊天室",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker、JetStream 儲存空間、consumer 與 projection 健康狀態",
       "tabs": {
         "label": "系統區段",
         "overview": "概覽",
@@ -477,8 +474,6 @@
       "livekit_unavailable": "LiveKit 詳細資訊無法使用。"
     },
     "event_log": {
-      "title": "事件記錄",
-      "subtitle": "瀏覽持久化的事件溯源 stream（EVT）。僅供讀取，可用於偵錯，也可作為稽核記錄的起點。",
       "filters": "篩選條件",
       "seq": "序號",
       "time": "時間",
@@ -486,7 +481,6 @@
       "aggregate": "彙總",
       "actor": "執行者",
       "event_title": "事件 {sequence}",
-      "event_page_title": "事件 {sequence} | 管理後台",
       "event_subtitle": "EVT 中的單一項目",
       "loading_event": "正在載入事件...",
       "metadata": "中繼資料",
@@ -548,7 +542,6 @@
       }
     },
     "jobs": {
-      "subtitle": "檢視背景工作，並重試或刪除失敗的工作。",
       "load_failed": "無法載入工作。",
       "retry_failed": "無法重試此工作。",
       "delete_failed": "無法刪除此工作。",

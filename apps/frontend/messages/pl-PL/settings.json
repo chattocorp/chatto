@@ -56,7 +56,7 @@
         "voice": "Skonfiguruj mikrofon, głośniki i ustawienia połączeń.",
         "system": "Sprawdź stan serwera, pamięć i zadania w tle.",
         "event_log": "Przeglądaj zdarzenia serwera i analizuj zmiany.",
-        "jobs": "Przeglądaj zadania w tle i ponawiaj nieudane zadania."
+        "jobs": "Przeglądaj zadania w tle oraz ponawiaj lub usuwaj nieudane zadania."
       },
       "title": "Przegląd",
       "shield_active": "Tryb uprzywilejowany aktywny",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Zarządzaj informacjami w swoim profilu",
       "avatar": {
         "title": "Awatar",
         "drop_subtitle": "Prześlij jako swój awatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Zarządzaj ustawieniami swojego konta",
       "info_title": "Informacje o koncie",
       "username": "Nazwa użytkownika",
       "display_name": "Nazwa wyświetlana",

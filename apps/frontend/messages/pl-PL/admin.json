@@ -30,7 +30,6 @@
       "deleted": "Usunięto sąsiada"
     },
     "common": {
-      "page_title": "{title} | Administrator",
       "server_admin_page_title": "{title} | Administrator serwera",
       "loading": "Ładowanie...",
       "unknown": "Nieznane",
@@ -178,7 +177,6 @@
       "delete_role_failed": "Nie udało się usunąć roli"
     },
     "rooms_admin": {
-      "subtitle": "Porządkuj, twórz i usuwaj grupy pokoi",
       "group_permissions_subtitle": "Przyznawanie i odmawianie uprawnień roli dla poszczególnych grup",
       "room_permissions_subtitle": "Zastąpienie uprawnień dla poszczególnych pomieszczeń (nałożone na grupę pomieszczeń)",
       "back_to_rooms": "Powrót do pokoi",
@@ -273,7 +271,6 @@
       }
     },
     "system": {
-      "subtitle": "Broker, pamięć masowa JetStream, konsumenci i kondycja projekcji",
       "tabs": {
         "label": "Sekcje systemu",
         "overview": "Przegląd",
@@ -513,8 +510,6 @@
       "livekit_unavailable": "Szczegóły LiveKit są niedostępne."
     },
     "event_log": {
-      "title": "Dziennik zdarzeń",
-      "subtitle": "Przeglądaj trwały strumień pozyskiwania zdarzeń (EVT). Tylko do odczytu — przydatne do debugowania i jako punkt wyjścia dla dziennika audytu.",
       "filters": "Filtry",
       "seq": "Sekw",
       "time": "Czas",
@@ -522,7 +517,6 @@
       "aggregate": "Agregat",
       "actor": "Aktor",
       "event_title": "Zdarzenie {sequence}",
-      "event_page_title": "Zdarzenie {sequence} | Administrator",
       "event_subtitle": "Pojedynczy wpis z EVT",
       "loading_event": "Ładowanie wydarzenia...",
       "metadata": "Metadane",
@@ -584,7 +578,6 @@
       }
     },
     "jobs": {
-      "subtitle": "Przeglądaj zadania w tle oraz ponawiaj lub usuwaj nieudane zadania.",
       "load_failed": "Nie udało się wczytać zadań.",
       "retry_failed": "Nie udało się ponowić tego zadania.",
       "delete_failed": "Nie udało się usunąć tego zadania.",

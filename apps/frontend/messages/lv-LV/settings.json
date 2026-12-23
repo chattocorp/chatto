@@ -56,7 +56,7 @@
         "voice": "Iestatiet mikrofonu, skaļruņus un zvanu preferences.",
         "system": "Pārbaudiet servera stāvokli, krātuvi un fona uzdevumus.",
         "event_log": "Pārlūkojiet servera notikumus un izpētiet izmaiņas.",
-        "jobs": "Skatiet fona uzdevumus un atkārtojiet neizdevušos uzdevumus."
+        "jobs": "Skatiet fona uzdevumus un atkārtojiet vai dzēsiet neizdevušos uzdevumus."
       },
       "title": "Pārskats",
       "shield_active": "Privileģētais režīms ir aktīvs",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profils",
-      "subtitle": "Pārvaldiet sava profila informāciju",
       "avatar": {
         "title": "Iemiesojums",
         "drop_subtitle": "Augšupielādējiet kā savu iemiesojumu",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Pārvaldiet sava konta iestatījumus",
       "info_title": "Konta informācija",
       "username": "Lietotājvārds",
       "display_name": "Parādāmais nosaukums",

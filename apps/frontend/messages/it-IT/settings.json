@@ -56,7 +56,7 @@
         "voice": "Configura microfono, altoparlanti e preferenze delle chiamate.",
         "system": "Controlla lo stato del server, lo spazio di archiviazione e le attività in background.",
         "event_log": "Esplora gli eventi del server e analizza le modifiche.",
-        "jobs": "Visualizza le attività in background e riprova quelle non riuscite."
+        "jobs": "Visualizza le attività in background e riprova o elimina quelle non riuscite."
       },
       "title": "Panoramica",
       "shield_active": "Modalità privilegiata attiva",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profilo",
-      "subtitle": "Gestisci le informazioni del tuo profilo",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Carica come avatar",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Gestisci le impostazioni del tuo account",
       "info_title": "Informazioni sull'account",
       "username": "Nome utente",
       "display_name": "Nome visualizzato",

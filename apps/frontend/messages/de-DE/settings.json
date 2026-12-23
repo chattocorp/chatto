@@ -56,7 +56,7 @@
         "voice": "Richte Mikrofon, Lautsprecher und Anrufeinstellungen ein.",
         "system": "Prüfe Serverzustand, Speicher und Hintergrundaufgaben.",
         "event_log": "Sieh dir Serverereignisse an und untersuche Änderungen.",
-        "jobs": "Sieh dir Hintergrundaufträge an und wiederhole fehlgeschlagene Aufträge."
+        "jobs": "Sieh dir Hintergrundaufträge an und wiederhole oder lösche fehlgeschlagene Aufträge."
       },
       "title": "Übersicht",
       "shield_active": "Privilegierter Modus aktiv",
@@ -84,7 +84,6 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Verwalte deine Profilinformationen",
       "avatar": {
         "title": "Avatar",
         "drop_subtitle": "Als Avatar hochladen",
@@ -446,7 +445,6 @@
       }
     },
     "account": {
-      "subtitle": "Verwalte deine Kontoeinstellungen",
       "info_title": "Kontoinformationen",
       "username": "Benutzername",
       "display_name": "Anzeigename",
