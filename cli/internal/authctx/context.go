@@ -15,7 +15,7 @@ type PrincipalKind uint8
 const (
 	PrincipalHuman PrincipalKind = iota + 1
 	PrincipalBot
-	// PrincipalSystem is reserved. No public credential authenticates it yet.
+	// PrincipalSystem authenticates a configured key and has no account.
 	PrincipalSystem
 )
 
@@ -23,6 +23,8 @@ const (
 type Principal struct {
 	Kind   PrincipalKind
 	UserID string
+	// SystemKeyName is safe audit metadata, never a secret or a user ID.
+	SystemKeyName string
 }
 
 // IsAccount reports whether a caller can supply a user identity.
@@ -38,6 +40,7 @@ const (
 	PrincipalAbsent PrincipalState = iota
 	PrincipalValid
 	PrincipalInvalid
+	PrincipalAnonymous
 )
 
 // RuntimeCredentialKind identifies the runtime credential that authenticated a
@@ -80,6 +83,19 @@ func (k RuntimeCredentialKind) IsSession() bool {
 	return k == RuntimeCredentialKindCookieSession || k == RuntimeCredentialKindBearerToken
 }
 
+type anonymousRequest struct{}
+
+// WithAnonymous distinguishes unauthenticated public requests from internal work.
+func WithAnonymous(ctx context.Context) context.Context {
+	return context.WithValue(ctx, contextKey{}, anonymousRequest{})
+}
+
+// WithSystem binds only the validated configuration identifier. System keys
+// have no runtime session, profile or user ID.
+func WithSystem(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, contextKey{}, Principal{Kind: PrincipalSystem, SystemKeyName: name})
+}
+
 type authentication struct {
 	user       *readmodel.User
 	credential RuntimeCredential
@@ -108,11 +124,19 @@ func (a *authentication) principal() (Principal, PrincipalState) {
 // PrincipalForContext derives the actor from the verified credential and
 // checks the loaded profile when present. MCP supplies only a credential.
 func PrincipalForContext(ctx context.Context) (Principal, PrincipalState) {
-	a, ok := ctx.Value(contextKey{}).(*authentication)
-	if !ok {
+	switch a := ctx.Value(contextKey{}).(type) {
+	case nil:
 		return Principal{}, PrincipalAbsent
+	case anonymousRequest:
+		return Principal{}, PrincipalAnonymous
+	case *authentication:
+		return a.principal()
+	case Principal:
+		if a.Kind == PrincipalSystem && a.SystemKeyName != "" && a.UserID == "" {
+			return a, PrincipalValid
+		}
 	}
-	return a.principal()
+	return Principal{}, PrincipalInvalid
 }
 
 // ForContext returns the authenticated profile, if loaded.

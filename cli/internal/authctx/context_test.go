@@ -57,3 +57,20 @@ func TestPrincipalForContext(t *testing.T) {
 	require.Same(t, bot, ForContext(replacement))
 	require.Same(t, human, ForContext(original))
 }
+
+func TestSystemKeyPrincipal(t *testing.T) {
+	ctx := WithSystem(t.Context(), "job")
+	p, state := PrincipalForContext(ctx)
+	if state != PrincipalValid || p.Kind != PrincipalSystem || p.SystemKeyName != "job" || p.IsAccount() || p.UserID != "" || ForContext(ctx) != nil {
+		t.Fatal("system must have no account")
+	}
+	if _, ok := CredentialForContext(ctx); ok {
+		t.Fatal("unexpected session")
+	}
+	if _, state := PrincipalForContext(WithSystem(ctx, "")); state != PrincipalInvalid {
+		t.Fatal("empty name accepted")
+	}
+	if _, state := PrincipalForContext(WithAnonymous(ctx)); state != PrincipalAnonymous {
+		t.Fatal("anonymous request retained authority")
+	}
+}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
+	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/gin-gonic/gin"
 )
@@ -124,6 +125,9 @@ func parseBrowserOrigin(raw string) (*url.URL, bool) {
 }
 
 func (s *HTTPServer) bearerPresentedCredential(ctx context.Context, token string) (presentedRuntimeCredential, bool, error) {
+	if strings.HasPrefix(token, config.SystemKeyPrefix) {
+		return presentedRuntimeCredential{}, false, nil
+	}
 	if strings.HasPrefix(token, core.PersonalKeyPrefix) {
 		user, credential, err := s.core.ValidatePersonalKey(ctx, token)
 		if errors.Is(err, core.ErrAuthTokenNotFound) {

@@ -1,12 +1,15 @@
 # FDR-071: System API Keys
 
-**Status:** Planned
+**Status:** Active
 **Last reviewed:** 2026-12-23
 
 ## Overview
 
 Operators can opt into full server access through ConnectRPC for provisioning,
-recovery and imports. This works before the first account exists.
+recovery and targeted reads. This works before the first account exists.
+The [supported methods](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
+cover member and role administration, room lookup and message lookup by ID.
+Imports still require the Operator API.
 
 ## Behavior
 

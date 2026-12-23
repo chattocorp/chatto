@@ -227,6 +227,61 @@ member agrees, in a frame without permissions.
 Requests from other origins cannot use session cookies. They must send a bearer
 token.
 
+## System API keys
+
+System keys are off by default. Each key has full authority on the methods
+below. A holder on an allowed network can reset passwords, assign roles and
+read private messages, including direct messages and earlier history.
+Treat each key as a root credential.
+
+- `chatto.admin.v1.AdminUserService` supports `ListMembers`, `GetMember`,
+  `BatchGetMembers`, `GetUserRoleAssignments`, `AssignRole`, `RevokeRole`,
+  `ChangeUserPassword` and `ClearUsernameCooldown`.
+- `chatto.admin.v1.AdminRoleService` supports `ListRoles`.
+- `chatto.admin.v1.AdminRoomLayoutService` supports `GetRoom`.
+- `chatto.api.v1.MessageService` supports `GetMessage` and `BatchGetMessages`.
+  Responses omit viewer state, link previews and asset tickets.
+
+Other methods and transports reject system keys. Keep the Operator API for
+operations such as imports. A system key requires a working HTTP listener.
+
+Run `chatto system-key generate` locally. Save the secret in a secret manager.
+Copy only the generated hash into `chatto.toml`. Choose a unique, non-personal
+name for audit logs and stored events. Use up to 64 ASCII letters, digits,
+dots, underscores or hyphens. Start with a letter or digit.
+
+```toml
+[[system_api_keys]]
+name = "recovery"
+key_hash = "sha256:REPLACE_WITH_GENERATED_HEX_DIGEST"
+allowed_cidrs = ["127.0.0.1/32", "::1/128"]
+```
+
+Alternatively, set `CHATTO_SYSTEM_API_KEYS` to a JSON array with the same
+fields. It replaces the list. Set it to `[]` to disable all keys. Each key
+requires at least one CIDR. Chatto rejects unrestricted prefixes such as
+`/0`, duplicate hashes and duplicate names. Run `chatto config check` and
+restart each replica. Send the secret in `Authorization: Bearer <secret>`
+over HTTPS from a server client. Requests with an `Origin` header fail.
+Only a direct loopback client can use HTTP without a TLS terminator.
+
+If you use a proxy, set `webserver.trusted_proxies` to its exact addresses.
+Terminate HTTPS at the proxy. Use TLS to Chatto or a loopback connection.
+Overwrite `X-Forwarded-Proto` with the actual client scheme and supply one
+sanitized `X-Forwarded-For` chain of IP addresses without ports. Remove
+`Forwarded`. Chatto requires `https` and uses the first untrusted address
+from the right. Missing, malformed and all-trusted chains fail. If loopback
+is trusted, local calls must also go through the proxy.
+
+Chatto rejects forwarding headers from untrusted peers. It cannot detect a
+proxy that sends none. Keep proxy addresses outside the allowed client
+networks or remote callers could appear local.
+
+To rotate, deploy both entries with distinct names on all replicas. Switch
+clients, remove the old entry and restart all replicas. For a lost or exposed
+secret, remove its entry immediately and restart every replica. Restore the
+listener and proxy configuration before you use a replacement key.
+
 ## Operator API
 
 The operator API gives root-level access to accounts. It is off by default. When

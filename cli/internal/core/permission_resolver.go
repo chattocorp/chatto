@@ -135,11 +135,21 @@ func (r *PermissionResolver) resolveWithGroup(ctx context.Context, userID string
 	return decision, err
 }
 
+// systemAuthority scopes the bypass to the authenticated actor. Inspecting
+// a different account must use that account's actual permissions.
+func systemAuthority(ctx context.Context, actorID string) bool {
+	p, state := authctx.PrincipalForContext(ctx)
+	return actorID == SystemActorID && state == authctx.PrincipalValid && p.Kind == authctx.PrincipalSystem
+}
+
 // resolveWithGroupDetail is resolveWithGroup. It also reports whether a Deny
 // comes only from grants that need privileged mode, not from a deny decision.
 func (r *PermissionResolver) resolveWithGroupDetail(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, bool, error) {
 	if _, state := authctx.PrincipalForContext(ctx); state == authctx.PrincipalInvalid {
 		return DecisionDeny, false, ErrNotAuthenticated
+	}
+	if systemAuthority(ctx, userID) {
+		return DecisionAllow, false, nil
 	}
 	// A bot subject has no human session to arm, including during inspection.
 	if isBot, ownerUserID, exists := r.users.isBotAndOwner(userID); exists && isBot {
@@ -182,7 +192,7 @@ func withRoleEntitlement(ctx context.Context, userID string) context.Context {
 // activation deadline; bot API keys do not use privileged mode.
 func privilegedModeAllows(ctx context.Context, userID string, now time.Time) bool {
 	principal, state := authctx.PrincipalForContext(ctx)
-	if state == authctx.PrincipalInvalid {
+	if state == authctx.PrincipalInvalid || state == authctx.PrincipalAnonymous {
 		return false
 	}
 	if evaluation, ok := ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation); ok {
@@ -223,6 +233,9 @@ func privilegedRoleAllows(ctx context.Context, userID, role string) bool {
 func (r *PermissionResolver) resolveEntitlementWithGroup(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, error) {
 	if _, state := authctx.PrincipalForContext(ctx); state == authctx.PrincipalInvalid {
 		return DecisionDeny, ErrNotAuthenticated
+	}
+	if systemAuthority(ctx, userID) {
+		return DecisionAllow, nil
 	}
 	isBot, ownerUserID, accountExists := r.users.isBotAndOwner(userID)
 	if accountExists && isBot {

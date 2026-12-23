@@ -25,12 +25,12 @@ type adminUserManagementService struct {
 }
 
 func (s *adminUserManagementService) ListMembers(ctx context.Context, req *connect.Request[adminv1.ListMembersRequest]) (*connect.Response[adminv1.ListMembersResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	limit, offset := apiPagination(req.Msg.GetPage(), defaultAdminMemberLimit, maxAdminMemberLimit)
-	members, err := s.api.core.ListAdminMembers(ctx, caller.UserID, core.AdminMemberListInput{
+	members, err := s.api.core.ListAdminMembers(ctx, targetActorID(caller), core.AdminMemberListInput{
 		Search: req.Msg.GetSearch(),
 		Limit:  limit,
 		Offset: offset,
@@ -46,7 +46,7 @@ func (s *adminUserManagementService) ListMembers(ctx context.Context, req *conne
 }
 
 func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect.Request[adminv1.GetMemberRequest]) (*connect.Response[adminv1.GetMemberResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +70,7 @@ func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect
 	default:
 		return nil, invalidArgument("provide exactly one of user_id or login")
 	}
-	details, err := s.api.core.GetAdminMemberDetails(ctx, caller.UserID, userID)
+	details, err := s.api.core.GetAdminMemberDetails(ctx, targetActorID(caller), userID)
 	if err != nil {
 		return nil, err
 	}
@@ -93,12 +93,12 @@ func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect
 }
 
 func (s *adminUserManagementService) BatchGetMembers(ctx context.Context, req *connect.Request[adminv1.BatchGetMembersRequest]) (*connect.Response[adminv1.BatchGetMembersResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	members, err := s.api.core.BatchGetAdminMembers(ctx, caller.UserID, req.Msg.GetUserIds())
+	members, err := s.api.core.BatchGetAdminMembers(ctx, targetActorID(caller), req.Msg.GetUserIds())
 	if err != nil {
 		return nil, err
 	}
@@ -110,11 +110,11 @@ func (s *adminUserManagementService) BatchGetMembers(ctx context.Context, req *c
 }
 
 func (s *adminUserManagementService) GetUserRoleAssignments(ctx context.Context, req *connect.Request[adminv1.GetUserRoleAssignmentsRequest]) (*connect.Response[adminv1.GetUserRoleAssignmentsResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	assignments, err := s.api.core.GetUserRoleAssignments(ctx, caller.UserID, req.Msg.GetUserId())
+	assignments, err := s.api.core.GetUserRoleAssignments(ctx, targetActorID(caller), req.Msg.GetUserId())
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +128,7 @@ func (s *adminUserManagementService) GetUserRoleAssignments(ctx context.Context,
 }
 
 func (s *adminUserManagementService) AssignRole(ctx context.Context, req *connect.Request[adminv1.AssignRoleRequest]) (*connect.Response[adminv1.AssignRoleResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -138,10 +138,10 @@ func (s *adminUserManagementService) AssignRole(ctx context.Context, req *connec
 	if req.Msg.GetRoleName() == "" {
 		return nil, invalidArgument("role_name is required")
 	}
-	if err := s.api.core.AdminAssignServerRole(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.GetRoleName()); err != nil {
+	if err := s.api.core.AdminAssignServerRole(ctx, targetActorID(caller), req.Msg.GetUserId(), req.Msg.GetRoleName()); err != nil {
 		return nil, err
 	}
-	member, err := s.adminMemberAfterMutation(ctx, caller.UserID, req.Msg.GetUserId())
+	member, err := s.adminMemberAfterMutation(ctx, targetActorID(caller), req.Msg.GetUserId())
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +149,7 @@ func (s *adminUserManagementService) AssignRole(ctx context.Context, req *connec
 }
 
 func (s *adminUserManagementService) RevokeRole(ctx context.Context, req *connect.Request[adminv1.RevokeRoleRequest]) (*connect.Response[adminv1.RevokeRoleResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -159,10 +159,10 @@ func (s *adminUserManagementService) RevokeRole(ctx context.Context, req *connec
 	if req.Msg.GetRoleName() == "" {
 		return nil, invalidArgument("role_name is required")
 	}
-	if err := s.api.core.AdminRevokeServerRole(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.GetRoleName()); err != nil {
+	if err := s.api.core.AdminRevokeServerRole(ctx, targetActorID(caller), req.Msg.GetUserId(), req.Msg.GetRoleName()); err != nil {
 		return nil, err
 	}
-	member, err := s.adminMemberAfterMutation(ctx, caller.UserID, req.Msg.GetUserId())
+	member, err := s.adminMemberAfterMutation(ctx, targetActorID(caller), req.Msg.GetUserId())
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (s *adminUserManagementService) RevokeRole(ctx context.Context, req *connec
 }
 
 func (s *adminUserManagementService) ChangeUserPassword(ctx context.Context, req *connect.Request[adminv1.ChangeUserPasswordRequest]) (*connect.Response[adminv1.ChangeUserPasswordResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -180,23 +180,25 @@ func (s *adminUserManagementService) ChangeUserPassword(ctx context.Context, req
 	if req.Msg.GetPassword() == "" {
 		return nil, invalidArgument("password is required")
 	}
-	if caller.UserID == req.Msg.GetUserId() {
+	if targetActorID(caller) == req.Msg.GetUserId() {
 		return nil, core.ErrPermissionDenied
 	}
-	canManage, err := s.api.core.CanManageUserAccounts(ctx, caller.UserID)
+	canManage, err := s.api.core.CanManageUserAccounts(ctx, targetActorID(caller))
 	if err != nil {
 		return nil, err
 	}
 	if !canManage {
 		return nil, core.ErrPermissionDenied
 	}
-	if err := s.api.requireFreshCredential(ctx, caller, ""); err != nil {
+	if caller.Kind != authctx.PrincipalSystem {
+		if err := s.api.requireFreshCredential(ctx, caller, ""); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.api.core.AdminSetUserPasswordAuthorized(ctx, targetActorID(caller), req.Msg.GetUserId(), req.Msg.GetPassword()); err != nil {
 		return nil, err
 	}
-	if err := s.api.core.AdminSetUserPasswordAuthorized(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.GetPassword()); err != nil {
-		return nil, err
-	}
-	member, err := s.adminMemberAfterMutation(ctx, caller.UserID, req.Msg.GetUserId())
+	member, err := s.adminMemberAfterMutation(ctx, targetActorID(caller), req.Msg.GetUserId())
 	if err != nil {
 		return nil, err
 	}
@@ -204,14 +206,14 @@ func (s *adminUserManagementService) ChangeUserPassword(ctx context.Context, req
 }
 
 func (s *adminUserManagementService) ClearUsernameCooldown(ctx context.Context, req *connect.Request[adminv1.ClearUsernameCooldownRequest]) (*connect.Response[adminv1.ClearUsernameCooldownResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if req.Msg.GetUserId() == "" {
 		return nil, invalidArgument("user_id is required")
 	}
-	if err := s.api.core.AdminClearLoginChangeCooldown(ctx, caller.UserID, req.Msg.GetUserId()); err != nil {
+	if err := s.api.core.AdminClearLoginChangeCooldown(ctx, targetActorID(caller), req.Msg.GetUserId()); err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(&adminv1.ClearUsernameCooldownResponse{}), nil

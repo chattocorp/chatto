@@ -404,6 +404,9 @@ type roomMessageReadAccess struct {
 }
 
 func (a *AuthorizationModel) roomMessageReadAccess(ctx context.Context, userID string, kind RoomKind, roomID string) (roomMessageReadAccess, error) {
+	if systemAuthority(ctx, userID) {
+		return roomMessageReadAccess{broad: true}, nil
+	}
 	broad, err := a.canReadMessages(ctx, userID, kind, roomID)
 	if err != nil {
 		return roomMessageReadAccess{}, err

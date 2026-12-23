@@ -50,6 +50,7 @@ type HTTPServerConfig struct {
 
 // HTTPServer serves the HTTP APIs and static frontend.
 type HTTPServer struct {
+	systemKeys          config.SystemKeys
 	config              config.ChattoConfig
 	nc                  *nats.Conn
 	router              *gin.Engine
@@ -285,13 +286,22 @@ func (s *HTTPServer) setupRoutes() error {
 
 	// Cross-origin API access is open to bearer-token clients. Cookie
 	// authentication remains same-origin only.
+	s.router.Use(func(c *gin.Context) {
+		if hasSystemBearer(c.Request) && !strings.HasPrefix(c.Request.URL.Path, connectAPIPrefix+"/") {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		c.Next()
+	})
 	s.router.Use(s.corsMiddleware())
 	s.router.Use(s.csrfMiddleware())
 
 	// Set up feature-specific routes
 	s.setupHealthRoutes()
 	s.setupWebhookRoutes()
-	s.setupConnectAPI()
+	if err := s.setupConnectAPI(); err != nil {
+		return err
+	}
 	s.setupRealtimeAPI()
 	s.setupCIMDRoutes()
 	s.setupOAuthMetadataRoutes()

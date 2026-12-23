@@ -14,6 +14,10 @@ access on reused methods. Initially allow only system keys for new administrativ
 commands, sensitive selectors and historical inputs. A user with the owner role
 cannot supply those inputs. Reject them before lookup or mutation.
 
+[System key coverage](../fdr/FDR-071-system-api-keys.md) expands per procedure.
+Before adding moderation methods, preserve the configured key name in the
+redacted moderation audit view. Keep the action and payload redaction rules.
+
 ## OperatorUserService (16)
 
 [Source](../../proto/chatto/operator/v1/users.proto) ·

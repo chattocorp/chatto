@@ -327,6 +327,8 @@ message.read or a matching thread relationship with
 message.read-interactions. Returns
 NOT_FOUND when the event does not exist, is not a message, has been
 retracted, or belongs to a different room.
+System API keys can read private rooms and DMs without membership.
+They receive no viewer state or asset URLs. Has-reacted is always false.
 
 ```http
 POST /api/connect/chatto.api.v1.MessageService/GetMessage
@@ -366,6 +368,7 @@ message.read-interactions. Missing,
 retracted, non-message, wrong-room, and inaccessible event IDs are omitted.
 Results preserve first-seen request order, and repeated event IDs are
 de-duplicated.
+System API keys have the same access and omissions as in GetMessage.
 
 ```http
 POST /api/connect/chatto.api.v1.MessageService/BatchGetMessages

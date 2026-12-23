@@ -19,6 +19,8 @@ import (
 // ChattoConfig is the canonical aggregate configuration decoded from TOML and
 // environment variables before derived defaults, normalization, and validation.
 type ChattoConfig struct {
+	// SystemAPIKeys grants full authority on admitted ConnectRPC procedures.
+	SystemAPIKeys   []SystemAPIKey        `toml:"system_api_keys,omitempty" json:"-"`
 	General         GeneralConfig         `toml:"general"`
 	Owners          OwnersConfig          `toml:"owners" comment:"Verified email addresses and AT Protocol DIDs that confer owner status."`
 	Webserver       WebserverConfig       `toml:"webserver"`
@@ -110,6 +112,9 @@ func embeddedNATSClientURL(cfg EmbeddedNATSConfig) string {
 // Validate checks the configuration for errors and returns a descriptive error if any are found.
 func (c *ChattoConfig) Validate() error {
 	var errs []string
+	if _, err := c.CompileSystemKeys(); err != nil {
+		errs = append(errs, err.Error())
+	}
 	if err := c.Owners.Validate(); err != nil {
 		errs = append(errs, err.Error())
 	}
@@ -595,6 +600,9 @@ func ReadConfig(configPath string) (ChattoConfig, error) {
 
 	// Apply Chatto-specific compatibility environment variables that cannot be
 	// represented by fixed struct tags.
+	if err := applySystemKeysEnv(&cfg); err != nil {
+		return ChattoConfig{}, err
+	}
 	if err := applyAuthProviderEnv(&cfg); err != nil {
 		return cfg, err
 	}

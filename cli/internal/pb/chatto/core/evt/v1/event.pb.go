@@ -54,6 +54,10 @@ type Event struct {
 	ActorId string `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
 	// Present only for portable archive writes; retained through replay.
 	ImportContext *ImportContext `protobuf:"bytes,4,opt,name=import_context,json=importContext,proto3" json:"import_context,omitempty"`
+	// Non-secret configuration name of the system API key that authorized
+	// this write. Empty for internal work, account requests and older events.
+	// Audit metadata only. Never use this field to authorize a request.
+	SystemApiKeyName string `protobuf:"bytes,5,opt,name=system_api_key_name,json=systemApiKeyName,proto3" json:"system_api_key_name,omitempty"`
 	// The concrete event payload.
 	//
 	// Types that are valid to be assigned to Event:
@@ -275,6 +279,13 @@ func (x *Event) GetImportContext() *ImportContext {
 		return x.ImportContext
 	}
 	return nil
+}
+
+func (x *Event) GetSystemApiKeyName() string {
+	if x != nil {
+		return x.SystemApiKeyName
+	}
+	return ""
 }
 
 func (x *Event) GetEvent() isEvent_Event {
@@ -2693,13 +2704,14 @@ var File_chatto_core_evt_v1_event_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"Ǉ\x01\n" +
+	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"\xf6\x87\x01\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
 	"created_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x19\n" +
 	"\bactor_id\x18\x03 \x01(\tR\aactorId\x12H\n" +
-	"\x0eimport_context\x18\x04 \x01(\v2!.chatto.core.evt.v1.ImportContextR\rimportContext\x12`\n" +
+	"\x0eimport_context\x18\x04 \x01(\v2!.chatto.core.evt.v1.ImportContextR\rimportContext\x12-\n" +
+	"\x13system_api_key_name\x18\x05 \x01(\tR\x10systemApiKeyName\x12`\n" +
 	"\x14server_setup_offered\x18\xb6\a \x01(\v2+.chatto.core.evt.v1.ServerSetupOfferedEventH\x00R\x12serverSetupOffered\x12\\\n" +
 	"\x12server_initialized\x18\xb7\a \x01(\v2*.chatto.core.evt.v1.ServerInitializedEventH\x00R\x11serverInitialized\x12Y\n" +
 	"\x11import_progressed\x18\xb8\a \x01(\v2).chatto.core.evt.v1.ImportProgressedEventH\x00R\x10importProgressed\x12x\n" +

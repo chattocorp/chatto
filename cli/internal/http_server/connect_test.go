@@ -53,7 +53,9 @@ func setupConnectTestServerWithConfig(t *testing.T, cfg config.ChattoConfig) (*H
 
 	s := setupHTTPServerTestServer(t, cfg.Auth)
 	s.config = cfg
-	s.setupConnectAPI()
+	if err := s.setupConnectAPI(); err != nil {
+		t.Fatal(err)
+	}
 
 	ts := httptest.NewServer(s.router)
 	t.Cleanup(ts.Close)
