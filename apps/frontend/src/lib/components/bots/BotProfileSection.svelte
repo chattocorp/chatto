@@ -10,23 +10,21 @@ the cooldown runs.
 -->
 <script lang="ts">
   import type { UpdateUserProfileInput, UserSummary } from '@chatto/client/api/users';
-  import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import UserBioEditor from '$lib/components/users/UserBioEditor.svelte';
+  import { ProfileDraft } from '$lib/components/users/profileDraft.svelte';
   import { profileSaveErrorMessage } from '$lib/components/users/profileSaveError';
+  import UsernameChangeDialog from '$lib/components/users/UsernameChangeDialog.svelte';
   import { m } from '$lib/i18n/messages';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
-  import { Panel, ConfirmDialog } from '$lib/ui';
+  import { Panel } from '$lib/ui';
   import { FormError, TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import {
     formatCooldownRemaining,
     getLoginChangeCooldownRemaining,
     MAX_BIO_LENGTH,
-    startsLoginCooldown,
-    validateAndNormalizeBio,
-    validateAndNormalizeDisplayName,
-    validateAndNormalizeLogin
+    startsLoginCooldown
   } from '$lib/validation';
 
   let {
@@ -41,61 +39,35 @@ the cooldown runs.
     onsave: (input: UpdateUserProfileInput) => Promise<UserSummary | null>;
   } = $props();
 
-  // A pristine field follows a concurrent change, so a save never sends back
-  // its stale value.
-  const displayName = new DraftField(() => bot.displayName);
-  const login = new DraftField(() => bot.login);
-  const bio = new DraftField(() => bot.bio ?? '');
+  const draft = new ProfileDraft(() => bot);
   let form = $state<SettingsForm>();
   let error = $state<string | null>(null);
-  /** The username change that waits for confirmation. `answer` continues the save. */
-  let pendingRename = $state<{ login: string; answer: (confirmed: boolean) => void } | null>(null);
+  let renameDialog = $state<UsernameChangeDialog>();
 
-  const changed = $derived(displayName.changed || login.changed || bio.changed);
   const cooldownRemaining = $derived(getLoginChangeCooldownRemaining(bot.lastLoginChange));
   const canChangeLogin = $derived(canBypassLoginCooldown || cooldownRemaining === 0);
 
   /** Reports unsaved edits to the page navigation guard. */
   export function hasChanges(): boolean {
-    return form?.hasChanges() ?? changed;
+    return form?.hasChanges() ?? draft.changed;
   }
 
   async function save(): Promise<boolean> {
     error = null;
-    const input: UpdateUserProfileInput = {};
-
-    if (displayName.changed) {
-      const result = validateAndNormalizeDisplayName(displayName.value);
-      if (!result.valid || result.normalized === undefined) {
-        error = result.error ?? m('settings.profile.display_name.invalid');
-        return false;
-      }
-      input.displayName = result.normalized;
+    const { input, error: invalid } = draft.validate();
+    if (!input) {
+      error = invalid;
+      return false;
     }
-    if (login.changed) {
-      const result = validateAndNormalizeLogin(login.value);
-      if (!result.valid || result.normalized === undefined) {
-        error = result.error ?? m('settings.profile.username.invalid');
-        return false;
-      }
-      if (!canChangeLogin && startsLoginCooldown(login.original, result.normalized)) {
+    if (startsCooldown(input)) {
+      if (!canChangeLogin) {
         error = m('settings.bots.username_cooldown_notice', {
           remaining: formatCooldownRemaining(cooldownRemaining)
         });
         return false;
       }
-      input.login = result.normalized;
+      if (!(await renameDialog?.confirm(input.login!))) return false;
     }
-    if (bio.changed) {
-      const result = validateAndNormalizeBio(bio.value);
-      if (!result.valid || result.normalized === undefined) {
-        error = result.error ?? m('settings.bots.profile_save_failed');
-        return false;
-      }
-      input.bio = result.normalized;
-    }
-
-    if (startsCooldown(input) && !(await confirmRename(input.login!))) return false;
 
     try {
       if (!(await onsave(input))) return false;
@@ -108,9 +80,7 @@ the cooldown runs.
   }
 
   function discard(): void {
-    displayName.reset();
-    login.reset();
-    bio.reset();
+    draft.reset();
     error = null;
   }
 
@@ -119,20 +89,8 @@ the cooldown runs.
     return (
       input.login !== undefined &&
       !canBypassLoginCooldown &&
-      startsLoginCooldown(login.original, input.login)
+      startsLoginCooldown(draft.login.original, input.login)
     );
-  }
-
-  function confirmRename(newLogin: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      pendingRename = {
-        login: newLogin,
-        answer: (confirmed) => {
-          pendingRename = null;
-          resolve(confirmed);
-        }
-      };
-    });
   }
 </script>
 
@@ -141,12 +99,12 @@ the cooldown runs.
   subtitle={m('settings.bots.profile_description')}
   icon="iconify icon-[uil--user]"
 >
-  <SettingsForm bind:this={form} {changed} onSave={save} onDiscard={discard}>
+  <SettingsForm bind:this={form} changed={draft.changed} onSave={save} onDiscard={discard}>
     {#snippet children(saving: boolean)}
       <TextInput
         id="bot-profile-display-name"
         label={m('settings.bots.display_name')}
-        bind:value={displayName.value}
+        bind:value={draft.displayName.value}
         disabled={saving}
         testid="bot-profile-display-name"
         oninput={() => (error = null)}
@@ -154,7 +112,7 @@ the cooldown runs.
       <TextInput
         id="bot-profile-login"
         label={m('settings.bots.username')}
-        bind:value={login.value}
+        bind:value={draft.login.value}
         disabled={saving || !canChangeLogin}
         testid="bot-profile-login"
         oninput={() => (error = null)}
@@ -167,7 +125,7 @@ the cooldown runs.
         </p>
       {/if}
       <UserBioEditor
-        bind:value={bio.value}
+        bind:value={draft.bio.value}
         editorKind={userPreferences.composerEditor}
         maxlength={MAX_BIO_LENGTH}
         placeholder={m('settings.bots.bio_placeholder')}
@@ -182,15 +140,9 @@ the cooldown runs.
   </SettingsForm>
 </Panel>
 
-<ConfirmDialog
-  visible={pendingRename !== null}
+<UsernameChangeDialog
+  bind:this={renameDialog}
   title={m('settings.bots.username_confirm_title')}
-  tone="info"
-  actionLabel={m('settings.profile.username.confirm_button')}
-  actionIcon="iconify icon-[uil--check]"
-  onconfirm={() => pendingRename?.answer(true)}
-  onclose={() => pendingRename?.answer(false)}
->
-  <p>{m('settings.bots.username_confirm_prompt', { login: pendingRename?.login ?? '' })}</p>
-  <p class="mt-3">{m('settings.bots.username_confirm_cooldown')}</p>
-</ConfirmDialog>
+  prompt={(login) => m('settings.bots.username_confirm_prompt', { login })}
+  cooldownNotice={m('settings.bots.username_confirm_cooldown')}
+/>
