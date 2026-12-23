@@ -114,19 +114,17 @@ func (p *ConfigProjection) Restore(data []byte) error {
 			if group.GetRoomGroupId() == "" {
 				return fmt.Errorf("config snapshot has empty notification preference room group ID")
 			}
-			if _, duplicate := user.roomGroupModesByGroup[group.GetRoomGroupId()]; duplicate {
+			if !insertUnique(user.roomGroupModesByGroup, group.GetRoomGroupId(), cloneNotificationDeliveryModes(group.GetModes())) {
 				return fmt.Errorf("config snapshot repeats room group notification preferences")
 			}
-			user.roomGroupModesByGroup[group.GetRoomGroupId()] = cloneNotificationDeliveryModes(group.GetModes())
 		}
 		for _, room := range row.GetRoomNotificationModes() {
 			if room.GetRoomId() == "" {
 				return fmt.Errorf("config snapshot has empty notification preference room ID")
 			}
-			if _, duplicate := user.roomModesByRoom[room.GetRoomId()]; duplicate {
+			if !insertUnique(user.roomModesByRoom, room.GetRoomId(), cloneNotificationDeliveryModes(room.GetModes())) {
 				return fmt.Errorf("config snapshot repeats room notification preferences")
 			}
-			user.roomModesByRoom[room.GetRoomId()] = cloneNotificationDeliveryModes(room.GetModes())
 		}
 		users[row.GetUserId()] = user
 	}

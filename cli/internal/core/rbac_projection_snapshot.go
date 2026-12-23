@@ -77,10 +77,9 @@ func (p *RBACProjection) Restore(data []byte) error {
 		if role.GetName() == "" {
 			return fmt.Errorf("RBAC snapshot has empty role name")
 		}
-		if _, duplicate := roles[role.GetName()]; duplicate {
+		if !insertUnique(roles, role.GetName(), restoreRole(role)) {
 			return fmt.Errorf("RBAC snapshot repeats role %q", role.GetName())
 		}
-		roles[role.GetName()] = restoreRole(role)
 	}
 	assignments := newRBACAssignments()
 	for _, assignment := range snapshot.GetAssignments() {
@@ -127,10 +126,9 @@ func (p *RBACProjection) Restore(data []byte) error {
 			return fmt.Errorf("RBAC snapshot has invalid decision %q", decision)
 		}
 		key := rbacDecisionKey{scope: scope, scopeID: row.GetScopeId(), subjectKind: row.GetSubjectKind(), subject: row.GetSubject(), permission: Permission(row.GetPermission())}
-		if _, duplicate := decisions[key]; duplicate {
+		if !insertUnique(decisions, key, decision) {
 			return fmt.Errorf("RBAC snapshot repeats decision")
 		}
-		decisions[key] = decision
 	}
 	p.Lock()
 	p.roles, p.assignments, p.decisions, p.replayGuard = roles, assignments, decisions, guard

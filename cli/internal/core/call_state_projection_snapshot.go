@@ -54,10 +54,9 @@ func (p *CallStateProjection) Restore(data []byte) error {
 		if roomID == "" {
 			return fmt.Errorf("call state snapshot has empty room ID")
 		}
-		if _, duplicate := sequences[roomID]; duplicate {
+		if !insertUnique(sequences, roomID, row.GetSequence()) {
 			return fmt.Errorf("call state snapshot repeats room %q", roomID)
 		}
-		sequences[roomID] = row.GetSequence()
 		if call := row.GetCall(); call != nil {
 			calls[roomID] = CallSession{StartSequence: call.GetStartSequence(), CallID: call.GetCallId(), E2EEKeyRef: call.GetE2EeKeyRef(), StartedAt: call.GetStartedAt(), Source: call.GetSource()}
 		}
