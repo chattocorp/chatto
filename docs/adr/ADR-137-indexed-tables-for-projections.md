@@ -37,7 +37,9 @@ event handles and has special memory limits. Do not add a query language,
 joins, or transactions to the package.
 
 Room membership, room invitations, and Notifications use the table first.
-Other projections move in separate changes.
+Threads keeps follow choices in a table and indexes current follows by thread
+and by user. A room check scans the user's current follows to avoid a third
+index.
 
 ### Measurements
 

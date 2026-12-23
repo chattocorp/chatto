@@ -55,13 +55,13 @@ func (p *ThreadProjection) Snapshot() ([]byte, error) {
 	}
 	sort.Slice(snapshot.Replies, func(i, j int) bool { return snapshot.Replies[i].GetEventId() < snapshot.Replies[j].GetEventId() })
 
-	for key, state := range p.followState {
+	for f := range p.follows.All() {
 		snapshot.Follows = append(snapshot.Follows, &projectionv1.ThreadFollowSnapshot{
-			UserId:            p.principalIDs.Resolve(key.user),
-			RoomId:            p.principalIDs.Resolve(key.room),
-			ThreadRootEventId: p.eventIDs.Resolve(key.root),
-			State:             string(state.public()),
-			Sequence:          p.followedByUser[key.user][key.room][key.root],
+			UserId:            p.principalIDs.Resolve(f.user),
+			RoomId:            p.principalIDs.Resolve(f.room),
+			ThreadRootEventId: p.eventIDs.Resolve(f.root),
+			State:             string(f.state.public()),
+			Sequence:          f.since,
 		})
 	}
 	sort.Slice(snapshot.Follows, func(i, j int) bool {
@@ -284,7 +284,7 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			user:               p.principalIDs.Intern(follow.GetUserId()),
 			threadFollowTarget: threadFollowTarget{room: p.principalIDs.Intern(follow.GetRoomId()), root: p.eventIDs.Intern(follow.GetThreadRootEventId())},
 		}
-		if _, duplicate := p.followState[key]; duplicate {
+		if _, duplicate := p.follows.Get(key); duplicate {
 			return fmt.Errorf("Thread projection snapshot repeats follow state")
 		}
 		if (state == ThreadFollowStateFollowing) != (follow.GetSequence() != 0) {
