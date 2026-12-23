@@ -1,0 +1,108 @@
+# ADR-137: Indexed Tables for Projections
+
+**Status:** Accepted
+**Date:** 2026-12-23
+
+## Context
+
+Many projections find the same rows by more than one key. Each one keeps its
+own Go maps and must update all of them for each event, deletion, and snapshot
+restore. A missed update gives a wrong answer without an error. For example,
+notification rows had four maps with their own code for insertion and removal.
+
+[ADR-136](ADR-136-in-memory-sqlite-for-server-state.md) rejected SQLite for
+this state because of its memory use and slower replay. The repeated index code
+stayed. The goal is now correctness: write this code once and test it well.
+
+## Decision
+
+The `pkg/events/table` subpackage gives a typed in-memory table with a primary
+key and automatic secondary indexes. It is optional and uses only the Go
+standard library, as `intern` does
+([ADR-110](ADR-110-share-process-local-event-id-interning.md)). It is in the
+event framework because Authling has the same type of indexes
+([ADR-056](ADR-056-extractable-nats-event-sourcing-framework.md)).
+
+Use a table when a projection finds rows by more than one key, or when it
+removes related rows together. Follow these rules:
+
+- Store each change with `Put`. Reads return copies, so no code can change an
+  indexed field without the index. A forgotten `Put` loses the change.
+- Use interned IDs in rows and keys when many rows repeat them.
+- Keep the projection lock, event rules, and snapshot codec in the projection.
+  Snapshots contain rows. The restore inserts them and thus builds the indexes.
+- Use `EstimatedBytes` for the memory estimate of the projection. The table
+  knows its own layout. A test compares the estimate with the real heap.
+
+Do not use a table for the row storage of Room Timeline. Its layout uses dense
+event handles and has special memory limits. Do not add a query language,
+joins, or transactions to the package.
+
+Room membership, room invitations, and Notifications use the table first.
+Other projections move in separate changes.
+
+### Measurements
+
+| Measurement                            | Separate maps | Table   |
+| -------------------------------------- | ------------- | ------- |
+| 200,000 memberships, retained heap     | 27.6 MB       | 12.1 MB |
+| 200,000 notifications, retained heap   | 60.5 MB       | 62.3 MB |
+| Same, after all of them expired        | 26.3 MB       | 26.4 MB |
+| Scan of these notifications for alerts | 2.0 to 3.3 ms | 1.2 ms  |
+
+Replay times were similar. The membership result needs interned IDs. For the
+data structures without the ID text, one membership needed 106 bytes in the
+maps, 44 bytes in a table with interned IDs, and 133 bytes in a table with
+string keys. Notifications already used compact rows with interned IDs.
+
+The data in the table above is synthetic and comes from one Apple M4 Max. The
+base is commit `f075b4ab73`.
+
+We also compared both versions on a copy of the largest production server, as
+ADR-110 requires. The copy had 233,587 EVT records and 106,644 notification
+records, with 7,651 current memberships and 47,826 current notifications.
+
+| Measurement on the production copy | Separate maps   | Table           |
+| ---------------------------------- | --------------- | --------------- |
+| Memberships, retained heap         | 1.35 MB         | 0.93 MB         |
+| Notifications, retained heap       | 13.0 MB         | 13.2 MB         |
+| Scan of notifications for alerts   | 0.50 to 0.77 ms | 0.33 to 0.36 ms |
+
+- Snapshot bytes and a digest of the read results were the same. The digest
+  also covered eight points of a notification replay in which the clock
+  followed the events.
+- Each version restored the snapshots of the other. This covers an upgrade and
+  a rollback.
+- The copy had no room invitations and no call notifications. Only the
+  synthetic histories cover these: 40 random room histories and 30 random
+  notification histories gave the same snapshot bytes and read results.
+
+## Alternatives
+
+- **Keep separate maps.** This needs less code at first, but each projection
+  must prove again that its indexes are correct.
+- **StateDB or go-memdb.** ADR-136 shows their larger memory use.
+- **Rows as separate heap objects with pointer indexes.** The first version
+  worked in this way. It used 43.1 MB for the memberships, because it kept each
+  ID pair in the row and in the map key.
+
+## Consequences
+
+- Index maintenance has one implementation. Its test compares each index with
+  a full scan after each of 5,000 random changes.
+- Production code grows by about 225 lines. The package has 260 lines, and the
+  first three projections became 35 lines shorter.
+- A read copies the row. Rows must stay small.
+- The table releases the memory of deleted rows, but the Go maps for keys do
+  not shrink. This was also true for the separate maps.
+- Snapshot formats and contracts do not change. An upgrade or rollback needs
+  no cold replay.
+- The projection diagnostics show one `memberships` value instead of separate
+  values by room and by user.
+
+## Related
+
+- [ADR-033](ADR-033-event-sourced-state-with-projections.md)
+- [ADR-056](ADR-056-extractable-nats-event-sourcing-framework.md)
+- [ADR-110](ADR-110-share-process-local-event-id-interning.md)
+- [ADR-136](ADR-136-in-memory-sqlite-for-server-state.md)

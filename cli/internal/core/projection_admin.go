@@ -187,26 +187,11 @@ func (p *RoomCatalogProjection) adminProjectionEstimate() (int64, int64, []Proje
 func (p *RoomMembershipProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var memberships, bytes int64
-	for roomID, users := range p.byRoom {
-		bytes += projectionMapEntryOverhead + int64(len(roomID))
-		for userID := range users {
-			memberships++
-			bytes += projectionMapEntryOverhead + int64(len(userID))
-		}
-	}
-	var userRooms int64
-	for userID, rooms := range p.byUser {
-		bytes += projectionMapEntryOverhead + int64(len(userID))
-		for roomID := range rooms {
-			userRooms++
-			bytes += projectionMapEntryOverhead + int64(len(roomID))
-		}
-	}
+	memberships := int64(p.members.rows.Len())
+	bytes := p.members.rows.EstimatedBytes() + p.members.rooms.EstimatedBytes() + p.members.users.EstimatedBytes()
 	return memberships, bytes, []ProjectionAdminMetric{
-		{Name: "rooms", Value: int64(len(p.byRoom)), Bytes: 0},
-		{Name: "memberships_by_room", Value: memberships, Bytes: bytes / 2},
-		{Name: "memberships_by_user", Value: userRooms, Bytes: bytes / 2},
+		{Name: "rooms", Value: int64(p.members.byRoom.Len()), Bytes: 0},
+		{Name: "memberships", Value: memberships, Bytes: bytes},
 	}
 }
 
