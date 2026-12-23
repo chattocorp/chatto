@@ -93,15 +93,14 @@ artifacts and publication workflows. Check each applicable target separately:
   [image release streams](../../../docs/RELEASING.md#chatto-image-release-streams).
   Check `next` against the highest published Chatto version, including
   prereleases. Check `latest` against the highest final release.
-  For `stable`, find the highest major/minor line whose first final release
-  is at least 14 days old. Check its highest patch regardless of patch age.
-  After promotion, verify that `stable`, `stable-<version>`, and
-  `<version>` have the same digest in each image repository.
-- [Verify the managed stable stream](../../../docs/RELEASING.md#verify-the-managed-stable-stream)
-  with read-only checks. CI promotes the images and Flux deploys them.
-  Do not set `stable` manually or trigger reconciliation. Report an expected
-  wait for a new release line separately from a failed promotion. If you
-  lack cluster access, report deployment as unverified.
+  Publishing a release does not move `stable`. Do not start a promotion
+  as part of release verification.
+- After a separate [stable image promotion](../../../docs/RELEASING.md#stable-image-promotion),
+  verify that `stable`, `stable-<version>`, and `<version>` have the same digest
+  in each image repository for the selected version.
+  [Verify the managed stable stream](../../../docs/RELEASING.md#verify-the-managed-stable-stream)
+  with read-only checks. Do not move tags by hand or trigger reconciliation.
+  If you lack cluster access, report deployment as unverified.
 - Desktop packages and checksums, with successful signing verification for
   Windows and signing and notarisation for macOS.
 - The `@chatto/client` npm package.
