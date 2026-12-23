@@ -4,6 +4,7 @@
   import { PaneHeader, ScrollFader } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
+  import { privilegedModeIcon } from './privilegedModeIcon';
 
   export type NavItem = {
     href: string;
@@ -95,7 +96,9 @@
       onclick={item.requestAccess}
     >
       {@render iconLabel(item.icon, item.label)}
-      <span class="iconify ms-auto icon-[uil--shield] shrink-0 self-center" aria-hidden="true"
+      <span
+        class={['iconify ms-auto shrink-0 self-center', privilegedModeIcon(false)]}
+        aria-hidden="true"
       ></span>
     </button>
   {:else}
@@ -108,7 +111,7 @@
       {@render iconLabel(item.icon, item.label)}
       {#if item.shieldActive}
         <span
-          class="iconify ms-auto icon-[uil--shield-check] shrink-0 self-center text-warning"
+          class={['iconify ms-auto shrink-0 self-center text-warning', privilegedModeIcon(true)]}
           aria-hidden="true"
         ></span>
       {/if}

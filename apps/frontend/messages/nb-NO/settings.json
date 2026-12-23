@@ -60,7 +60,7 @@
       },
       "title": "Oversikt",
       "shield_active": "Privilegert modus er aktiv",
-      "shield_notice": "Aktiver privilegert modus med skjoldknappen ved siden av navnet ditt for å bruke de ekstra tillatelsene dine på denne serveren."
+      "shield_notice": "Aktiver privilegert modus med hengelåsknappen ved siden av navnet ditt for å bruke de ekstra tillatelsene dine på denne serveren."
     },
     "nav": {
       "title": "Innstillinger",

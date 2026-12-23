@@ -60,7 +60,7 @@
       },
       "title": "Ülevaade",
       "shield_active": "Privilegeeritud režiim on aktiivne",
-      "shield_notice": "Selles serveris oma lisaõiguste kasutamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva kilbinupuga."
+      "shield_notice": "Selles serveris oma lisaõiguste kasutamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva tabalukunupuga."
     },
     "nav": {
       "title": "Seaded",
