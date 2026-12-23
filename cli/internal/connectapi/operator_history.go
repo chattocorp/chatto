@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func operatorHistoricalTime(t *timestamppb.Timestamp) (*time.Time, error) {
+func historicalTime(t *timestamppb.Timestamp) (*time.Time, error) {
 	if t == nil {
 		return nil, nil
 	}
@@ -26,7 +26,7 @@ func (s *operatorMessageService) ImportReactionChanges(ctx context.Context, req 
 		if operation == nil || operation.Change == nil {
 			return nil, invalidArgument("reaction operation is required")
 		}
-		at, err := operatorHistoricalTime(operation.OccurredAt)
+		at, err := historicalTime(operation.OccurredAt)
 		if err != nil {
 			return nil, err
 		}
@@ -44,7 +44,7 @@ func (s *operatorMessageService) ImportReactionChanges(ctx context.Context, req 
 
 func (s *operatorRoomService) ImportRoomEvent(ctx context.Context, req *connect.Request[operatorv1.ImportRoomEventRequest]) (*connect.Response[operatorv1.ImportRoomEventResponse], error) {
 	r := req.Msg
-	at, err := operatorHistoricalTime(r.OccurredAt)
+	at, err := historicalTime(r.OccurredAt)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (s *operatorRoomService) ImportRoomEvent(ctx context.Context, req *connect.
 
 func (s *operatorMessageService) ImportMessageChange(ctx context.Context, req *connect.Request[operatorv1.ImportMessageChangeRequest]) (*connect.Response[operatorv1.ImportMessageChangeResponse], error) {
 	r := req.Msg
-	at, err := operatorHistoricalTime(r.OccurredAt)
+	at, err := historicalTime(r.OccurredAt)
 	if err != nil {
 		return nil, err
 	}

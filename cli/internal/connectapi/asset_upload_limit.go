@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
 	"github.com/charmbracelet/log"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 )
 
@@ -29,7 +30,7 @@ const (
 	uploadChunkReadTimeout = 5 * time.Minute
 )
 
-// uploadChunkLimiter makes UploadChunk requests wait for a slot before
+// uploadChunkLimiter makes upload chunks and imported avatars wait for a slot before
 // Connect reads their body. Other procedures pass through.
 type uploadChunkLimiter struct {
 	next        http.Handler
@@ -67,7 +68,7 @@ func newUploadChunkLimiter(next http.Handler, options ...connect.HandlerOption) 
 // can send the chunk again. A request that gets a slot must send its body
 // within readTimeout.
 func (l *uploadChunkLimiter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != apiv1connect.AssetUploadServiceUploadChunkProcedure {
+	if r.URL.Path != apiv1connect.AssetUploadServiceUploadChunkProcedure && r.URL.Path != adminv1connect.AdminImportServiceImportUserAvatarProcedure {
 		l.next.ServeHTTP(w, r)
 		return
 	}
@@ -124,5 +125,5 @@ func (l *uploadChunkLimiter) releaseUser(principal Caller, user *userUploadSlots
 }
 
 func (l *uploadChunkLimiter) writeUnavailable(w http.ResponseWriter, r *http.Request) {
-	_ = l.errorWriter.Write(w, r, connect.NewError(connect.CodeUnavailable, errors.New("upload chunk was not accepted before the request ended")))
+	_ = l.errorWriter.Write(w, r, connect.NewError(connect.CodeUnavailable, errors.New("upload was not accepted before the request ended")))
 }

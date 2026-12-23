@@ -87,6 +87,9 @@ func TestAdminParity(t *testing.T) {
 	room, err := rooms.CreateRoom(ctx, systemRequest(key, &api.CreateRoomRequest{Name: "provisioned"}))
 	require.NoError(t, err)
 	roomID := room.Msg.Room.Id
+	joined, err := s.core.RoomMembershipExists(ctx, core.KindChannel, core.SystemActorID, roomID)
+	require.NoError(t, err)
+	require.False(t, joined)
 	catalog := adminv1connect.NewAdminRoomServiceClient(ts.Client(), base)
 	list, err := catalog.ListRooms(ctx, systemRequest(key, &admin.ListRoomsRequest{Name: "provisioned"}))
 	require.NoError(t, err)

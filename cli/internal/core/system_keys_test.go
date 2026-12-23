@@ -43,3 +43,36 @@ func TestSystemKeyPrivateHistory(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, batch.Events, 1)
 }
+
+func TestSystemKeyMemberHistoryBoundary(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	system := authctx.WithSystem(ctx, "provisioner")
+	owner := mustCreateUser(t, ctx, c, SystemActorID, "creator", "Creator", "password123")
+	group := seedLobbyID(t, c)
+	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, group, RoleEveryone, PermRoomCreate))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: owner.Id, GroupID: group, Private: true})
+	require.NoError(t, err)
+	post, err := c.PostMessage(ctx, KindChannel, room.Id, owner.Id, "prior message", nil, "", "", nil, false)
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name    string
+		history bool
+	}{{"newcomer", false}, {"reader", true}} {
+		target := mustCreateUser(t, ctx, c, SystemActorID, tc.name, tc.name, "password123")
+		input := RoomUserInput{ActorID: SystemActorID, RoomID: room.Id, UserID: target.Id, IncludeHistory: tc.history}
+		_, err = c.RoomCommands().AddMember(system, input)
+		require.NoError(t, err)
+		seq, err := c.EventPublisher.LastStreamSeq(ctx)
+		require.NoError(t, err)
+		input.IncludeHistory = !tc.history
+		_, err = c.RoomCommands().AddMember(system, input)
+		require.NoError(t, err)
+		after, err := c.EventPublisher.LastStreamSeq(ctx)
+		require.NoError(t, err)
+		require.Equal(t, seq, after)
+		messages, err := c.RoomTimelineReads().BatchGetMessages(ctx, target.Id, room.Id, []string{post.Id})
+		require.NoError(t, err)
+		require.Equal(t, tc.history, len(messages.Events) == 1)
+	}
+}

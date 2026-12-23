@@ -9,6 +9,10 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 
 The CLI talks to the running Chatto server over a Unix socket. It does not connect directly to NATS and does not use a Chatto login, bearer token, cookie, or RBAC role.
 
+For network automation, use the public ConnectRPC methods with
+[system API keys](/guides/operations/security/#system-api-keys). These keys do
+not change how the commands on this page connect.
+
 ## Enable the Operator API
 
 The Operator API is disabled by default. Enable it in `chatto.toml`, then start or restart Chatto:

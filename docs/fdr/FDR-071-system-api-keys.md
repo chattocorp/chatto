@@ -8,8 +8,8 @@
 Operators can opt into full server access through ConnectRPC for provisioning,
 recovery and targeted reads. This works before the first account exists.
 The [supported methods](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
-cover member and role administration, room lookup and message lookup by ID.
-Imports still require the Operator API.
+cover provisioning, recovery, room and member administration, message lookup,
+mapped uploads and historical imports. The CLI still uses the Operator API.
 
 ## Behavior
 
@@ -35,6 +35,21 @@ Imports still require the Operator API.
   key until its configuration changes. For loss or compromise, remove the
   old entry immediately and generate a replacement locally. Restore the
   listener and trusted network path before using the CLI.
+
+## Administration and historical data
+
+- Only system keys can provision users, look up a verified email, add a
+  verified email without a challenge, or manage another user's sign-in links
+  through the recovery service. A configured owner email grants ownership.
+  Unlinking preserves sessions and requires another enabled sign-in method.
+- System channel creation uses the first group by default and creates no
+  membership for the system. Private creation requires an account. System
+  member additions respect suspensions and the selected history boundary.
+- System uploads require a mapped author. Only system credentials or the local
+  Operator API can continue them. Completion issues no asset tickets.
+- Historical writes share permanent operation receipts with the socket.
+  Changing the key used to authenticate a retry does not change its result.
+  The separate single-message retry window lasts 30 minutes.
 
 ## Design Decisions
 

@@ -29,7 +29,9 @@ the services in `publicReflectionServiceNames`
 System API keys use the same listener. The [system key policy](../../cli/internal/http_server/system_keys.go)
 requires a configured verifier, client CIDR and an exact procedure match before
 dispatch. [FDR-071](../fdr/FDR-071-system-api-keys.md) lists the supported operations.
-Public services and reflection reject these credentials.
+Anonymous services and reflection reject these credentials. The public
+administration and import services share the account, upload and historical
+write models with the socket. They do not mount operator descriptors.
 
 ## Operator services
 

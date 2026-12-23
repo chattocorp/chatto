@@ -174,100 +174,6 @@ Each (method, value) pair occurs once per profile. Clients can display unfamilia
 | `method_label` | `string` | Human-readable name of the method, for example "AT Protocol". |
 | `value` | `string` | Public identity text for display, for example an AT Protocol handle without @. |
 
-<a id="chatto-api-v1-CapabilityGrant"></a>
-
-### CapabilityGrant
-
-Effective decision for one capability key.
-
-Built-in keys currently include:
-- admin.view
-- dm.start
-- admin.view-users
-- user.manage-accounts
-- user.manage-invites
-- role.assign
-- role.view
-- role.manage
-- admin.view-system
-- admin.view-audit
-- message.review-reports
-- user.manage-permissions
-
-Clients should ignore unknown keys so servers can add capabilities over time.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `capability` | `string` | Stable capability key, such as "admin.view" or "dm.start". |
-| `granted` | `bool` | Whether the capability is currently available. |
-
-<a id="chatto-api-v1-EffectivePermission"></a>
-
-### EffectivePermission
-
-A permission currently allowed at a scope. Membership and action-specific
-requirements still apply. This is effective authority, not a stored grant.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `permission` | `string` | Stable permission identifier. |
-| `scope` | [`EffectivePermissionScope`](#chatto-api-v1-EffectivePermissionScope) | Scope where the permission is allowed. |
-| `covers_descendants` | `bool` | True when every applicable child scope also allows this permission. Hidden rooms participate in this check without revealing their identities. False means clients must not describe this grant as covering all children. |
-
-<a id="chatto-api-v1-EffectivePermissionScope"></a>
-
-### EffectivePermissionScope
-
-Scope metadata visible to the caller.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `kind` | [`EffectivePermissionScopeKind`](#chatto-api-v1-EffectivePermissionScopeKind) | Scope tier. |
-| `id` | `string` | Room or group ID; empty for server and DM scopes. |
-| `name` | `string` | Current room or group name; empty for server and DM scopes. |
-| `parent_group_id` | `string` | Parent group ID for a channel room; empty for other scopes. |
-
-<a id="chatto-api-v1-PermissionGrant"></a>
-
-### PermissionGrant
-
-Effective decision for one permission key.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `permission` | `string` | Stable permission key, such as "server.manage". |
-| `granted` | `bool` | Whether the permission is currently granted. |
-
-<a id="chatto-api-v1-PendingInvitee"></a>
-
-### PendingInvitee
-
-A room member can see who is invited and when the invitation expires.
-The invitation itself stays private to the sender and recipient.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `recipient_id` | `string` | Resolve this account through UserService. |
-| `expires_at` | `google.protobuf.Timestamp` | Exclusive deadline, seven days after creation. |
-
-<a id="chatto-api-v1-RoomInvitation"></a>
-
-### RoomInvitation
-
-An invitation visible only to its sender and recipient.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | No field description provided. |
-| `room_id` | `string` | No field description provided. |
-| `sender_id` | `string` | No field description provided. |
-| `recipient_id` | `string` | No field description provided. |
-| `created_at` | `google.protobuf.Timestamp` | No field description provided. |
-| `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
-| `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
-| `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
-| `include_history` | `optional bool` | Only the sender receives this field. It records whether the invitation includes earlier conversations in a private room. |
-
 <a id="chatto-api-v1-ImageTransformOptions"></a>
 
 ### ImageTransformOptions
@@ -885,6 +791,100 @@ Active channel room suspension with optional hydrated references.
 | `created_at` | `google.protobuf.Timestamp` | Time the suspension was created. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional future time when the suspension expires. Absence means indefinite. |
 
+<a id="chatto-api-v1-CapabilityGrant"></a>
+
+### CapabilityGrant
+
+Effective decision for one capability key.
+
+Built-in keys currently include:
+- admin.view
+- dm.start
+- admin.view-users
+- user.manage-accounts
+- user.manage-invites
+- role.assign
+- role.view
+- role.manage
+- admin.view-system
+- admin.view-audit
+- message.review-reports
+- user.manage-permissions
+
+Clients should ignore unknown keys so servers can add capabilities over time.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `capability` | `string` | Stable capability key, such as "admin.view" or "dm.start". |
+| `granted` | `bool` | Whether the capability is currently available. |
+
+<a id="chatto-api-v1-EffectivePermission"></a>
+
+### EffectivePermission
+
+A permission currently allowed at a scope. Membership and action-specific
+requirements still apply. This is effective authority, not a stored grant.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `permission` | `string` | Stable permission identifier. |
+| `scope` | [`EffectivePermissionScope`](#chatto-api-v1-EffectivePermissionScope) | Scope where the permission is allowed. |
+| `covers_descendants` | `bool` | True when every applicable child scope also allows this permission. Hidden rooms participate in this check without revealing their identities. False means clients must not describe this grant as covering all children. |
+
+<a id="chatto-api-v1-EffectivePermissionScope"></a>
+
+### EffectivePermissionScope
+
+Scope metadata visible to the caller.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | [`EffectivePermissionScopeKind`](#chatto-api-v1-EffectivePermissionScopeKind) | Scope tier. |
+| `id` | `string` | Room or group ID; empty for server and DM scopes. |
+| `name` | `string` | Current room or group name; empty for server and DM scopes. |
+| `parent_group_id` | `string` | Parent group ID for a channel room; empty for other scopes. |
+
+<a id="chatto-api-v1-PermissionGrant"></a>
+
+### PermissionGrant
+
+Effective decision for one permission key.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `permission` | `string` | Stable permission key, such as "server.manage". |
+| `granted` | `bool` | Whether the permission is currently granted. |
+
+<a id="chatto-api-v1-PendingInvitee"></a>
+
+### PendingInvitee
+
+A room member can see who is invited and when the invitation expires.
+The invitation itself stays private to the sender and recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `recipient_id` | `string` | Resolve this account through UserService. |
+| `expires_at` | `google.protobuf.Timestamp` | Exclusive deadline, seven days after creation. |
+
+<a id="chatto-api-v1-RoomInvitation"></a>
+
+### RoomInvitation
+
+An invitation visible only to its sender and recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | No field description provided. |
+| `room_id` | `string` | No field description provided. |
+| `sender_id` | `string` | No field description provided. |
+| `recipient_id` | `string` | No field description provided. |
+| `created_at` | `google.protobuf.Timestamp` | No field description provided. |
+| `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
+| `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
+| `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
+| `include_history` | `optional bool` | Only the sender receives this field. It records whether the invitation includes earlier conversations in a private room. |
+
 <a id="chatto-api-v1-RoomGroup"></a>
 
 ### RoomGroup
@@ -1216,6 +1216,17 @@ Current server-side state for one room-scoped attachment upload.
 | `sha256` | `string` | SHA-256 digest of the complete file, lowercase hexadecimal. |
 | `expires_at` | `google.protobuf.Timestamp` | Upload expiry. Clients should create a new upload after this time. |
 | `asset_id` | `string` | Asset ID after completion. |
+
+<a id="chatto-api-v1-ImportUploadContext"></a>
+
+### ImportUploadContext
+
+Upload on behalf of an existing account. Only system keys may set this.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `author_id` | `string` | Mapped author who will own the attachment. |
+| `historical` | `bool` | Allow historical uploads to archived channels. |
 
 <a id="chatto-api-v1-Bot"></a>
 
@@ -2045,45 +2056,6 @@ record exposes the issuer and raw subject for explicit operator recovery.
 | `subject_hash` | `string` | Stable identity hash used to select a link for removal. |
 | `login_available` | `bool` | True when a currently configured provider accepts this identity namespace. This does not test provider reachability or the provider account's status. |
 
-<a id="chatto-admin-v1-InvitationCode"></a>
-
-### InvitationCode
-
-Permission to create one account on an invite-only server. Anyone who holds
-the code can use it; it is not bound to an email address or recipient.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | No field description provided. |
-| `code` | `string` | Recoverable capability, visible to its creator with user.invite or to invitation managers. Never log it. |
-| `created_by` | `string` | No field description provided. |
-| `created_at` | `google.protobuf.Timestamp` | No field description provided. |
-| `expires_at` | `google.protobuf.Timestamp` | Absent means no expiry. Revocation and successful account creation still invalidate the code. |
-| `status` | [`InvitationCodeStatus`](#chatto-admin-v1-InvitationCodeStatus) | No field description provided. |
-| `revoked_at` | `google.protobuf.Timestamp` | No field description provided. |
-| `note` | `string` | Optional creation-time note for the creator and invitation managers. Empty means no note. This does not restrict who can redeem the code. |
-
-<a id="chatto-admin-v1-Job"></a>
-
-### Job
-
-Safe administrative job summary. Content, credentials, and internal payloads
-are never returned. Requires effective server.manage.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable opaque job ID, preserved across manual retries. |
-| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
-| `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
-| `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
-| `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |
-| `created_at` | `google.protobuf.Timestamp` | Initial durable acceptance time. |
-| `updated_at` | `google.protobuf.Timestamp` | Most recent state change. |
-| `next_attempt_at` | `google.protobuf.Timestamp` | Earliest next automatic attempt, when queued. |
-| `failure` | `string` | Safe failure category, without exception text or external response content. |
-| `retry` | optional [`JobRetryAvailability`](#chatto-admin-v1-JobRetryAvailability) | Current retry availability. Absence means the server did not report it. |
-| `version` | `string` | Opaque version of this job state. Send it unchanged when you retry or delete the job. Each state change gives a new version; a failed job keeps its version until it is retried or deleted. |
-
 <a id="chatto-admin-v1-AdminRole"></a>
 
 ### AdminRole
@@ -2138,6 +2110,156 @@ assignment, revocation, or permission change.
 | `role_names` | `repeated string` | Roles explicitly assigned to the target. |
 | `assignable_role_names` | `repeated string` | Roles within the caller's current grant authority. |
 | `revocable_role_names` | `repeated string` | Roles within the caller's current revoke authority for this target, including self-protection and configured-owner restrictions. A listed role need not currently be assigned. |
+
+<a id="chatto-admin-v1-HistoricalDeletion"></a>
+
+### HistoricalDeletion
+
+Leave a tombstone and remove readable content.
+
+<a id="chatto-admin-v1-HistoricalLinkPreview"></a>
+
+### HistoricalLinkPreview
+
+Exported metadata. The server does not fetch the URL.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Required HTTP or HTTPS address. |
+| `title` | `string` | Exported page title. |
+| `description` | `string` | Exported page description. |
+| `embed_type` | `string` | Source embed type. |
+
+<a id="chatto-admin-v1-HistoricalMessage"></a>
+
+### HistoricalMessage
+
+Shared content for single and batch message imports.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `author_id` | `string` | Mapped author in the destination server. |
+| `created_at` | `google.protobuf.Timestamp` | Original creation time. |
+| `edited_at` | `google.protobuf.Timestamp` | Last edit time, if known. |
+| `body` | `string` | Empty only for tombstones or messages with files. |
+| `preview` | [`HistoricalLinkPreview`](#chatto-admin-v1-HistoricalLinkPreview) | Optional exported link metadata. |
+| `deleted` | `bool` | Import a tombstone without readable content, files, preview or edit time. |
+| `deleted_at` | `google.protobuf.Timestamp` | Deletion time for a tombstone. Single imports require operation_key for this field. |
+| `source_actor_id` | `string` | Mapped source actor. Single imports require operation_key for this field. |
+
+<a id="chatto-admin-v1-HistoricalMessageEdit"></a>
+
+### HistoricalMessageEdit
+
+Replacement content for an existing message. An edit clears its link preview.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `body` | `string` | Replacement Chatto Markdown body. |
+| `attachment_asset_ids` | `repeated string` | Complete replacement asset list, owned by the original author and room. |
+
+<a id="chatto-admin-v1-HistoricalMessageOperation"></a>
+
+### HistoricalMessageOperation
+
+A permanently keyed message without files. References by operation key
+must repeat the exact key text of an earlier message in this request.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `message` | [`HistoricalMessage`](#chatto-admin-v1-HistoricalMessage) | No field description provided. |
+| `operation_key` | `string` | No field description provided. |
+| `thread.thread_root_event_id` | `string` | Existing root in the destination channel. |
+| `thread.thread_root_operation_key` | `string` | Root created earlier in this batch. |
+| `thread.create_thread` | [`HistoricalThreadCreation`](#chatto-admin-v1-HistoricalThreadCreation) | Declare this root as an empty thread. |
+| `reply.in_reply_to` | `string` | Existing reply target in this channel. |
+| `reply.in_reply_to_operation_key` | `string` | Reply target created earlier in this batch. |
+| `reactions` | repeated [`HistoricalMessageReaction`](#chatto-admin-v1-HistoricalMessageReaction) | Apply after the message in the specified order. |
+
+<a id="chatto-admin-v1-HistoricalMessageReaction"></a>
+
+### HistoricalMessageReaction
+
+One reaction transition on the containing batch message.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `operation_key` | `string` | No field description provided. |
+| `occurred_at` | `google.protobuf.Timestamp` | No field description provided. |
+| `actor_id` | `string` | Empty means unknown source actor. |
+| `change` | [`HistoricalReactionChange`](#chatto-admin-v1-HistoricalReactionChange) | No field description provided. |
+
+<a id="chatto-admin-v1-HistoricalReactionChange"></a>
+
+### HistoricalReactionChange
+
+Historical reaction transition. Accepts a supported Unicode sequence or reaction name.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Mapped reactor account. |
+| `emoji` | `string` | Supported Unicode sequence or reaction name. Unknown names are stored unchanged. |
+| `present` | `bool` | True adds the reaction; false removes it. |
+
+<a id="chatto-admin-v1-HistoricalReactionOperation"></a>
+
+### HistoricalReactionOperation
+
+One permanently retryable reaction transition on an imported message.
+Keys and arguments can also be retried through ImportMessageChange.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `message_id` | `string` | Imported message in the request's channel, including a tombstone. |
+| `operation_key` | `string` | Required non-zero UUID, unique within this request. |
+| `occurred_at` | `google.protobuf.Timestamp` | Absent means unknown source time. |
+| `actor_id` | `string` | Mapped source actor; empty means unknown. |
+| `change` | [`HistoricalReactionChange`](#chatto-admin-v1-HistoricalReactionChange) | Reaction to add or remove. |
+
+<a id="chatto-admin-v1-HistoricalThreadCreation"></a>
+
+### HistoricalThreadCreation
+
+Declare an empty thread without following it.
+
+<a id="chatto-admin-v1-InvitationCode"></a>
+
+### InvitationCode
+
+Permission to create one account on an invite-only server. Anyone who holds
+the code can use it; it is not bound to an email address or recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | No field description provided. |
+| `code` | `string` | Recoverable capability, visible to its creator with user.invite or to invitation managers. Never log it. |
+| `created_by` | `string` | No field description provided. |
+| `created_at` | `google.protobuf.Timestamp` | No field description provided. |
+| `expires_at` | `google.protobuf.Timestamp` | Absent means no expiry. Revocation and successful account creation still invalidate the code. |
+| `status` | [`InvitationCodeStatus`](#chatto-admin-v1-InvitationCodeStatus) | No field description provided. |
+| `revoked_at` | `google.protobuf.Timestamp` | No field description provided. |
+| `note` | `string` | Optional creation-time note for the creator and invitation managers. Empty means no note. This does not restrict who can redeem the code. |
+
+<a id="chatto-admin-v1-Job"></a>
+
+### Job
+
+Safe administrative job summary. Content, credentials, and internal payloads
+are never returned. Requires effective server.manage.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable opaque job ID, preserved across manual retries. |
+| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
+| `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
+| `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
+| `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |
+| `created_at` | `google.protobuf.Timestamp` | Initial durable acceptance time. |
+| `updated_at` | `google.protobuf.Timestamp` | Most recent state change. |
+| `next_attempt_at` | `google.protobuf.Timestamp` | Earliest next automatic attempt, when queued. |
+| `failure` | `string` | Safe failure category, without exception text or external response content. |
+| `retry` | optional [`JobRetryAvailability`](#chatto-admin-v1-JobRetryAvailability) | Current retry availability. Absence means the server did not report it. |
+| `version` | `string` | Opaque version of this job state. Send it unchanged when you retry or delete the job. Each state change gives a new version; a failed job keeps its version until it is retried or deleted. |
 
 <a id="chatto-admin-v1-OAuthClient"></a>
 
@@ -2457,34 +2579,6 @@ becomes public Offline when no device refreshes liveness.
 | `PRESENCE_STATUS_DO_NOT_DISTURB` | `3` | Do Not Disturb. A saved choice suppresses alerts even while disconnected. |
 | `PRESENCE_STATUS_OFFLINE` | `4` | No public live presence. As a saved choice, suppresses presence and typing. |
 
-<a id="chatto-api-v1-EffectivePermissionScopeKind"></a>
-
-### EffectivePermissionScopeKind
-
-Scope of effective authority. Channel scopes never include direct messages.
-
-| Name | Number | Description |
-| --- | --- | --- |
-| `EFFECTIVE_PERMISSION_SCOPE_KIND_UNSPECIFIED` | `0` | No scope supplied. |
-| `EFFECTIVE_PERMISSION_SCOPE_KIND_SERVER` | `1` | Server authority or the default for channel rooms. |
-| `EFFECTIVE_PERMISSION_SCOPE_KIND_GROUP` | `2` | A channel room group. |
-| `EFFECTIVE_PERMISSION_SCOPE_KIND_ROOM` | `3` | One channel room. |
-| `EFFECTIVE_PERMISSION_SCOPE_KIND_DM` | `4` | Direct-message authority; membership is always required. |
-
-<a id="chatto-api-v1-RoomInvitationStatus"></a>
-
-### RoomInvitationStatus
-
-Current lifecycle state. Expiry does not extend when the invitation is read.
-
-| Name | Number | Description |
-| --- | --- | --- |
-| `ROOM_INVITATION_STATUS_UNSPECIFIED` | `0` | No value description provided. |
-| `ROOM_INVITATION_STATUS_PENDING` | `1` | No value description provided. |
-| `ROOM_INVITATION_STATUS_ACCEPTED` | `2` | No value description provided. |
-| `ROOM_INVITATION_STATUS_DECLINED` | `3` | No value description provided. |
-| `ROOM_INVITATION_STATUS_EXPIRED` | `4` | No value description provided. |
-
 <a id="chatto-api-v1-ImageFitMode"></a>
 
 ### ImageFitMode
@@ -2548,6 +2642,34 @@ Kind of room represented by the public API.
 | `ROOM_KIND_UNSPECIFIED` | `0` | The room kind was not specified. |
 | `ROOM_KIND_CHANNEL` | `1` | A regular channel governed by server and room permissions. |
 | `ROOM_KIND_DM` | `2` | A direct-message conversation between members. |
+
+<a id="chatto-api-v1-EffectivePermissionScopeKind"></a>
+
+### EffectivePermissionScopeKind
+
+Scope of effective authority. Channel scopes never include direct messages.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `EFFECTIVE_PERMISSION_SCOPE_KIND_UNSPECIFIED` | `0` | No scope supplied. |
+| `EFFECTIVE_PERMISSION_SCOPE_KIND_SERVER` | `1` | Server authority or the default for channel rooms. |
+| `EFFECTIVE_PERMISSION_SCOPE_KIND_GROUP` | `2` | A channel room group. |
+| `EFFECTIVE_PERMISSION_SCOPE_KIND_ROOM` | `3` | One channel room. |
+| `EFFECTIVE_PERMISSION_SCOPE_KIND_DM` | `4` | Direct-message authority; membership is always required. |
+
+<a id="chatto-api-v1-RoomInvitationStatus"></a>
+
+### RoomInvitationStatus
+
+Current lifecycle state. Expiry does not extend when the invitation is read.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `ROOM_INVITATION_STATUS_UNSPECIFIED` | `0` | No value description provided. |
+| `ROOM_INVITATION_STATUS_PENDING` | `1` | No value description provided. |
+| `ROOM_INVITATION_STATUS_ACCEPTED` | `2` | No value description provided. |
+| `ROOM_INVITATION_STATUS_DECLINED` | `3` | No value description provided. |
+| `ROOM_INVITATION_STATUS_EXPIRED` | `4` | No value description provided. |
 
 <a id="chatto-api-v1-RoomArchiveFilter"></a>
 

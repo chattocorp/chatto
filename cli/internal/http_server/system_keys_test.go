@@ -201,6 +201,15 @@ func TestSystemKeyProcedures(t *testing.T) {
 	}
 	require.ElementsMatch(t, []string{
 		"/chatto.admin.v1.AdminUserService/ListMembers",
+		"/chatto.admin.v1.AdminImportService/ImportUser",
+		"/chatto.admin.v1.AdminImportService/ImportUserAvatar",
+		"/chatto.admin.v1.AdminImportService/ImportRoom",
+		"/chatto.admin.v1.AdminImportService/ImportRoomEvent",
+		"/chatto.admin.v1.AdminImportService/ImportMessage",
+		"/chatto.admin.v1.AdminImportService/ImportMessages",
+		"/chatto.admin.v1.AdminImportService/ImportMessageChange",
+		"/chatto.admin.v1.AdminImportService/ImportReaction",
+		"/chatto.admin.v1.AdminImportService/ImportReactionChanges",
 		"/chatto.api.v1.AssetUploadService/CreateUpload",
 		"/chatto.api.v1.AssetUploadService/GetUpload",
 		"/chatto.api.v1.AssetUploadService/UploadChunk",

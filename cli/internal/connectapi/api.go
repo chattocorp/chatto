@@ -142,6 +142,20 @@ func (a *API) Handlers() []Handler {
 	adminOAuthClientPath, adminOAuthClientHandler := adminv1connect.NewAdminOAuthClientServiceHandler(&adminOAuthClientService{api: a}, options...)
 	adminRoomPath, adminRoomHandler := adminv1connect.NewAdminRoomServiceHandler(&adminRoomService{api: a}, options...)
 	adminExternalIdentityPath, adminExternalIdentityHandler := adminv1connect.NewAdminExternalIdentityServiceHandler(&adminExternalIdentityService{api: a}, options...)
+	imports := &adminImportService{api: a}
+	adminImportPath, standardImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, options...)
+	avatarOptions := a.publicHandlerOptions(core.MaxHistoricalAvatarBytes*4/3 + MaxRequestMessageBytes)
+	_, avatarImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, avatarOptions...)
+	// Only the avatar method may buffer a large image. Apply the same process
+	// and principal limits as for upload chunks before reading request bodies.
+	avatarImportHandler = newUploadChunkLimiter(avatarImportHandler, avatarOptions...)
+	adminImportHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == adminv1connect.AdminImportServiceImportUserAvatarProcedure {
+			avatarImportHandler.ServeHTTP(w, r)
+			return
+		}
+		standardImportHandler.ServeHTTP(w, r)
+	})
 	adminMemberPath, adminMemberHandler := adminv1connect.NewAdminUserServiceHandler(&adminUserManagementService{api: a}, options...)
 	adminServerPath, adminServerHandler := adminv1connect.NewAdminServerServiceHandler(&serverService{api: a}, uploadOptions...)
 	setupPath, setupHandler := authv1connect.NewServerSetupServiceHandler(&serverSetupService{api: a}, options...)
@@ -195,6 +209,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: adminRoomLayoutPath, Handler: adminRoomLayoutHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminRoomPath, Handler: adminRoomHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminExternalIdentityPath, Handler: adminExternalIdentityHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: adminImportPath, Handler: adminImportHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminMemberPath, Handler: adminMemberHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: externalAuthPath, Handler: externalAuthHandler, AuthPolicy: AuthPolicyPublic},
 		{ServicePath: pushCleanupPath, Handler: pushCleanupHandler, AuthPolicy: AuthPolicyPublic},

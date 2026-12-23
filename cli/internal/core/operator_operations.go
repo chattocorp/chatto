@@ -28,6 +28,9 @@ type operatorOperation struct {
 	subject, fingerprint, resource string
 }
 
+// Socket and public imports share receipts. The method string, JSON field
+// names and order, timestamp representation and nil slices are part of the
+// stored identity. Preserve them when changing the input types or adapters.
 func (c *ChattoCore) operatorOperation(ctx context.Context, key, method string, input any) (*operatorOperation, error) {
 	id, err := uuid.Parse(key)
 	if err != nil || len(key) != 36 || id == uuid.Nil {

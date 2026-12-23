@@ -236,15 +236,38 @@ Treat each key as a root credential.
 
 - `chatto.admin.v1.AdminUserService` supports `ListMembers`, `GetMember`,
   `BatchGetMembers`, `GetUserRoleAssignments`, `AssignRole`, `RevokeRole`,
-  `ChangeUserPassword` and `ClearUsernameCooldown`.
+  `ChangeUserPassword`, `ClearUsernameCooldown`, `CreateUser`, `DeleteUser`,
+  `GetLoginPolicy` and `AddVerifiedEmail`. Only system keys can select a member
+  by verified email. Adding a configured owner email grants the owner role.
+- `chatto.admin.v1.AdminExternalIdentityService` supports listing, linking and
+  unlinking external identities. Verify the exact subject and its owner before
+  linking. Protect responses that contain provider subjects.
+- `chatto.admin.v1.AdminRoomService` supports `ListRooms`, including archived
+  channels and private conversations. It excludes direct messages.
+- `chatto.admin.v1.AdminImportService` supports all nine
+  [historical import methods](/reference/connectrpc-api/admin-imports/).
+- `chatto.api.v1.UserService` supports `UpdateUserProfile`.
+- `chatto.api.v1.RoomService` supports `CreateRoom` and `AddMember`. A system key
+  can create a public channel without joining it.
+- `chatto.api.v1.AssetUploadService` supports all five upload methods. Supply
+  `import_context.author_id` at creation. Any configured system key can resume
+  the upload. The mapped author cannot. Completion returns no download URLs.
 - `chatto.admin.v1.AdminRoleService` supports `ListRoles`.
 - `chatto.admin.v1.AdminRoomLayoutService` supports `GetRoom`.
 - `chatto.api.v1.MessageService` supports `GetMessage` and `BatchGetMessages`.
   Responses omit viewer state and asset tickets. Link previews contain only
   the URL, title, description and site name.
 
-Other methods and transports reject system keys. Keep the Operator API for
-operations such as imports. A system key requires a working HTTP listener.
+Other methods and transports reject system keys. A system key requires a
+working HTTP listener. The existing `chatto operator` commands still use the
+Unix socket. Keep it enabled if those commands are in use.
+
+Creating the first account ends the setup offer. If a create response is lost,
+look up the login before retrying. Do not retry an uncertain account deletion
+automatically. For imports, reuse the same operation UUID and identical inputs
+across retries, including when you rotate keys. The optional single-message
+`idempotency_key` expires after 30 minutes. Use `operation_key` for permanent
+retry protection.
 
 Run `chatto system-key generate` locally. Save the secret in a secret manager.
 Copy only the generated hash into `chatto.toml`. Choose a unique, non-personal

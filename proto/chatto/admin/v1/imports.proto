@@ -1,0 +1,359 @@
+syntax = "proto3";
+
+package chatto.admin.v1;
+
+import "buf/validate/validate.proto";
+import "chatto/admin/v1/members.proto";
+import "chatto/api/v1/rooms.proto";
+import "google/protobuf/timestamp.proto";
+
+// Creates a historical account without credentials. Existing accounts are not
+// changed. The receipt and initial account state commit atomically.
+message ImportUserRequest {
+  // Required non-zero UUID. Reuse it only with exactly the same input.
+  string operation_key = 1 [(buf.validate.field).string.uuid = true];
+  // Required destination username. See chatto.api.v1.UpdateUserProfileRequest for the format.
+  string login = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 254
+  }];
+  // Defaults to the first 32 characters of the login.
+  string display_name = 3 [(buf.validate.field).string.max_len = 80];
+  // Human accounts only. The ordinary email uniqueness rules apply.
+  string verified_email = 4 [(buf.validate.field).string.max_len = 320];
+  // Empty for humans. For bots, an existing active human who owns the account.
+  string bot_owner_user_id = 5;
+  // Initial account status. No credentials or sessions are imported.
+  bool deactivated = 6;
+}
+
+// Imported account, or the result of an exact retry.
+message ImportUserResponse {
+  // Created member row, including account kind and status.
+  AdminMember member = 1;
+}
+
+// Imports a local avatar image without overwriting an existing avatar.
+message ImportUserAvatarRequest {
+  // Required permanent retry key, bound to user ID and image bytes.
+  string operation_key = 1 [(buf.validate.field).string.uuid = true];
+  string user_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Original image, at most 5 MiB. Normal avatar processing applies.
+  bytes image = 3 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 5242880
+  }];
+}
+
+// Successful import or preservation of an existing avatar.
+message ImportUserAvatarResponse {}
+
+// Create a historical public channel without a creator membership.
+message ImportRoomRequest {
+  // Required channel name. Chatto applies normal room-name validation.
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 30
+  }];
+  // Optional room description.
+  string description = 2 [(buf.validate.field).string.max_len = 500];
+  // Optional group ID. Empty selects the current default group.
+  string group_id = 3;
+  // Required non-zero UUID for permanent exact retry protection and historical creation.
+  string operation_key = 4 [(buf.validate.field).string.uuid = true];
+}
+
+// The room created by this request.
+message ImportRoomResponse {
+  // The created room, with its stable Chatto ID.
+  chatto.api.v1.Room room = 1;
+}
+
+// One typed historical operation on an existing channel. No archive knowledge
+// is required. Exact keyed retries return without repeating the transition.
+message ImportRoomEventRequest {
+  // Destination non-universal channel.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required non-zero UUID, bound permanently to these arguments.
+  string operation_key = 2 [(buf.validate.field).string.uuid = true];
+  // Absent means unknown source time.
+  google.protobuf.Timestamp occurred_at = 3;
+  // Mapped source actor; empty means unknown.
+  string actor_id = 4;
+  // Reconciliation updates state without creating a visible timeline entry.
+  bool hidden = 5;
+  // Exactly one historical transition.
+  oneof change {
+    option (buf.validate.oneof).required = true;
+    // Mapped member to add.
+    string joined_user_id = 10 [(buf.validate.field).string.min_len = 1];
+    // Mapped member to remove.
+    string left_user_id = 11 [(buf.validate.field).string.min_len = 1];
+    // Historical channel name. Normal name rules apply. Conversations cannot have a name.
+    string name = 12;
+    // Historical displayed description.
+    string topic = 13;
+    // Historical purpose, separate from the displayed description.
+    string purpose = 14;
+    // True archives; false unarchives.
+    bool archived = 15;
+  }
+}
+
+// Successful historical channel operation.
+message ImportRoomEventResponse {
+  // Committed room event ID, stable across retries; usable as a reaction target
+  // for join/leave events. Empty for receipts created by older servers.
+  string event_id = 1;
+}
+
+// Exported metadata. The server does not fetch the URL.
+message HistoricalLinkPreview {
+  // Required HTTP or HTTPS address.
+  string url = 1 [(buf.validate.field).string.min_len = 1];
+  // Exported page title.
+  string title = 2;
+  // Exported page description.
+  string description = 3;
+  // Source embed type.
+  string embed_type = 4;
+}
+
+// Shared content for single and batch message imports.
+message HistoricalMessage {
+  // Mapped author in the destination server.
+  string author_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original creation time.
+  google.protobuf.Timestamp created_at = 2 [(buf.validate.field).required = true];
+  // Last edit time, if known.
+  google.protobuf.Timestamp edited_at = 3;
+  // Empty only for tombstones or messages with files.
+  string body = 4;
+  // Optional exported link metadata.
+  HistoricalLinkPreview preview = 5;
+  // Import a tombstone without readable content, files, preview or edit time.
+  bool deleted = 6;
+  // Deletion time for a tombstone. Single imports require operation_key for this field.
+  google.protobuf.Timestamp deleted_at = 7;
+  // Mapped source actor. Single imports require operation_key for this field.
+  string source_actor_id = 8;
+}
+
+// Declare an empty thread without following it.
+message HistoricalThreadCreation {}
+
+// Leave a tombstone and remove readable content.
+message HistoricalDeletion {}
+
+// Import a single message. Without a retry key each call creates a new message.
+message ImportMessageRequest {
+  // Existing destination channel for the entire request.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  HistoricalMessage message = 2 [(buf.validate.field).required = true];
+  // Unattached assets owned by the author in the destination channel.
+  repeated string attachment_asset_ids = 3;
+  // Existing message in this channel. A reply alone does not start a thread.
+  string in_reply_to = 4;
+  oneof thread {
+    // Reply in the thread of an existing root, including a deleted root.
+    string thread_root_event_id = 5 [(buf.validate.field).string.min_len = 1];
+    // Declare this root as an empty thread.
+    HistoricalThreadCreation create_thread = 6;
+  }
+  oneof retry {
+    // Exact retries share a result for 30 minutes across system keys.
+    string idempotency_key = 7 [(buf.validate.field).string.uuid = true];
+    // Permanent exact retry protection. Changed arguments conflict.
+    string operation_key = 8 [(buf.validate.field).string.uuid = true];
+  }
+}
+
+// Stable Chatto identity of the new historical message.
+message ImportMessageResponse {
+  string message_id = 1;
+}
+
+// Import a reaction for an existing user without membership or posting policy.
+// No source reaction time is required; the event time records the import.
+message ImportReactionRequest {
+  // Active channel containing the target event.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Message, channel echo, room join, or room leave event ID.
+  // Echoes resolve to their original reply.
+  string message_event_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Existing user shown as the reactor.
+  string user_id = 3 [(buf.validate.field).string.min_len = 1];
+  // Case-sensitive reaction name: 1–128 ASCII letters, digits, underscores,
+  // plus signs, or hyphens, without surrounding colons. Known emoji also accept
+  // valid Slack-style suffixes, such as thumbsup::skin-tone-4, within the same
+  // length limit. Unknown plain names are stored unchanged.
+  string emoji = 4 [(buf.validate.field).string.min_len = 1];
+}
+
+// Whether this request stored a new historical reaction.
+message ImportReactionResponse {
+  // False when the canonical message already has this user's reaction.
+  bool added = 1;
+}
+
+// Replacement content for an existing message. An edit clears its link preview.
+message HistoricalMessageEdit {
+  // Replacement Chatto Markdown body.
+  string body = 1;
+  // Complete replacement asset list, owned by the original author and room.
+  repeated string attachment_asset_ids = 2;
+}
+
+// Historical reaction transition. Accepts a supported Unicode sequence or reaction name.
+message HistoricalReactionChange {
+  // Mapped reactor account.
+  string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Supported Unicode sequence or reaction name. Unknown names are stored unchanged.
+  string emoji = 2 [(buf.validate.field).string.min_len = 1];
+  // True adds the reaction; false removes it.
+  bool present = 3;
+}
+
+// One typed operation, independent of any archive or source platform.
+message ImportMessageChangeRequest {
+  // Destination channel containing the imported message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Imported message ID; ordinary live messages cannot be changed here.
+  string message_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Required non-zero UUID, bound permanently to these arguments.
+  string operation_key = 3 [(buf.validate.field).string.uuid = true];
+  // Absent means unknown source time.
+  google.protobuf.Timestamp occurred_at = 4;
+  // Mapped source actor; empty means unknown.
+  string actor_id = 5;
+  // Exactly one historical transition.
+  oneof change {
+    option (buf.validate.oneof).required = true;
+    // Replace readable content; deleted content cannot be restored.
+    HistoricalMessageEdit edit = 10;
+    // Leaves a tombstone and removes readable content.
+    HistoricalDeletion deleted = 11;
+    // Add or remove one user's reaction.
+    HistoricalReactionChange reaction = 12;
+    // Declare an empty thread without following it.
+    // Declare this root as an empty thread.
+    HistoricalThreadCreation create_thread = 13;
+  }
+}
+
+// Successful historical message operation.
+message ImportMessageChangeResponse {}
+
+// One permanently retryable reaction transition on an imported message.
+// Keys and arguments can also be retried through ImportMessageChange.
+message HistoricalReactionOperation {
+  // Imported message in the request's channel, including a tombstone.
+  string message_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required non-zero UUID, unique within this request.
+  string operation_key = 2 [(buf.validate.field).string.uuid = true];
+  // Absent means unknown source time.
+  google.protobuf.Timestamp occurred_at = 3;
+  // Mapped source actor; empty means unknown.
+  string actor_id = 4;
+  // Reaction to add or remove.
+  HistoricalReactionChange change = 5 [(buf.validate.field).required = true];
+}
+
+// Bounded reaction transitions for one existing channel. Does not accept an archive.
+message ImportReactionChangesRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  repeated HistoricalReactionOperation operations = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 128
+  }];
+}
+
+// All requested operations are committed and available to subsequent reads.
+message ImportReactionChangesResponse {}
+
+// One reaction transition on the containing batch message.
+message HistoricalMessageReaction {
+  string operation_key = 1 [(buf.validate.field).string.uuid = true];
+  google.protobuf.Timestamp occurred_at = 2;
+  // Empty means unknown source actor.
+  string actor_id = 3;
+  HistoricalReactionChange change = 4 [(buf.validate.field).required = true];
+}
+
+// A permanently keyed message without files. References by operation key
+// must repeat the exact key text of an earlier message in this request.
+message HistoricalMessageOperation {
+  HistoricalMessage message = 1 [(buf.validate.field).required = true];
+  string operation_key = 2 [(buf.validate.field).string.uuid = true];
+  oneof thread {
+    // Existing root in the destination channel.
+    string thread_root_event_id = 3 [(buf.validate.field).string.min_len = 1];
+    // Root created earlier in this batch.
+    string thread_root_operation_key = 4 [(buf.validate.field).string.uuid = true];
+    // Declare this root as an empty thread.
+    HistoricalThreadCreation create_thread = 5;
+  }
+  oneof reply {
+    // Existing reply target in this channel.
+    string in_reply_to = 6 [(buf.validate.field).string.min_len = 1];
+    // Reply target created earlier in this batch.
+    string in_reply_to_operation_key = 7 [(buf.validate.field).string.uuid = true];
+  }
+  // Apply after the message in the specified order.
+  repeated HistoricalMessageReaction reactions = 8 [(buf.validate.field).repeated.max_items = 128];
+}
+
+// Bounded resource operations, independent of an archive or source platform.
+message ImportMessagesRequest {
+  // Existing destination channel for the entire request.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  repeated HistoricalMessageOperation operations = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 32
+  }];
+}
+
+// Stable destination identities in request order, including exact retries.
+message ImportMessagesResponse {
+  // One destination message ID per input operation, in order.
+  repeated string message_ids = 1;
+}
+
+// Historical writes require a system key. They do not deliver live posts
+// or notifications. Reuse non-zero operation UUIDs only for identical input.
+service AdminImportService {
+  // Requires a system key. Import an account without credentials.
+  rpc ImportUser(ImportUserRequest) returns (ImportUserResponse);
+  // Requires a system key. Apply an avatar without replacing an existing one.
+  rpc ImportUserAvatar(ImportUserAvatarRequest) returns (ImportUserAvatarResponse);
+  // Requires a system key. Return the mapped channel on retry.
+  rpc ImportRoom(ImportRoomRequest) returns (ImportRoomResponse);
+  // Requires a system key. Apply one historical channel transition.
+  rpc ImportRoomEvent(ImportRoomEventRequest) returns (ImportRoomEventResponse);
+  // Imports 1–32 messages without files in one channel, with at most 128 reaction
+  // changes total. New message facts and reactions commit atomically in order.
+  // Exact retries skip committed operations. Responses follow request order.
+  // Invalid input commits no new message facts. Key provisioning can occur
+  // before a commit. Retry identical operations after an uncertain response.
+  // Requires a system key.
+  rpc ImportMessages(ImportMessagesRequest) returns (ImportMessagesResponse);
+  // Records one historical mutation or thread declaration on an existing message.
+  // Requires a system key.
+  rpc ImportMessageChange(ImportMessageChangeRequest) returns (ImportMessageChangeResponse);
+  // Applies 1–128 reaction transitions in one channel. New transitions commit
+  // atomically in request order; previously committed operations are skipped.
+  // Retry with the same operation keys after an uncertain response. Invalid
+  // input commits none of the new transitions.
+  // Requires a system key.
+  rpc ImportReactionChanges(ImportReactionChangesRequest) returns (ImportReactionChangesResponse);
+  // Appends an encrypted historical message as a system operation. A repeated
+  // request without a key creates another message. idempotency_key expires
+  // after 30 minutes; operation_key provides permanent exact retries.
+  // Requires a system key.
+  // Archived channels require operation_key.
+  rpc ImportMessage(ImportMessageRequest) returns (ImportMessageResponse);
+  // Adds a historical reaction without notifications or live delivery. Repeats
+  // are idempotent. Bypasses the interactive per-user reaction count limit.
+  // Requires a system key.
+  rpc ImportReaction(ImportReactionRequest) returns (ImportReactionResponse);
+}

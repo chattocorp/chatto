@@ -10,6 +10,8 @@ export * from '@chatto/api-types/admin/v1/event_log_connect';
 export * from '@chatto/api-types/admin/v1/event_log_pb';
 export * from '@chatto/api-types/admin/v1/external_identities_connect';
 export * from '@chatto/api-types/admin/v1/external_identities_pb';
+export * from '@chatto/api-types/admin/v1/imports_connect';
+export * from '@chatto/api-types/admin/v1/imports_pb';
 export * from '@chatto/api-types/admin/v1/invitations_connect';
 export * from '@chatto/api-types/admin/v1/invitations_pb';
 export * from '@chatto/api-types/admin/v1/jobs_connect';

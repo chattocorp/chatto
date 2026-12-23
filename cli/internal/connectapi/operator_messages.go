@@ -20,7 +20,7 @@ func operatorHistoricalMessageInput(req *connect.Request[operatorv1.ImportMessag
 		return input, invalidArgument("created_at must be a valid timestamp")
 	}
 	var editedAt *time.Time
-	deletedAt, err := operatorHistoricalTime(req.Msg.GetDeletedAt())
+	deletedAt, err := historicalTime(req.Msg.GetDeletedAt())
 	if err != nil {
 		return input, err
 	}
@@ -80,7 +80,7 @@ func (s *operatorMessageService) ImportMessages(ctx context.Context, req *connec
 			if r == nil || r.Change == nil {
 				return nil, invalidArgument("reaction operation is required")
 			}
-			at, err := operatorHistoricalTime(r.OccurredAt)
+			at, err := historicalTime(r.OccurredAt)
 			if err != nil {
 				return nil, err
 			}
