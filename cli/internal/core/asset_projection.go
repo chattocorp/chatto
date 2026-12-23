@@ -1,11 +1,13 @@
 package core
 
 import (
+	"iter"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -16,14 +18,51 @@ import (
 // consumes legacy evt.room.*.asset_* lanes so beta histories replay.
 type AssetProjection struct {
 	events.MemoryProjection
-	replayGuard             projectionReplayGuard
-	assetCreations          map[string]*evtv1.AssetCreatedEvent
+	replayGuard    projectionReplayGuard
+	assetCreations map[string]*evtv1.AssetCreatedEvent
+	// Child lists are separate snapshot state. Deleting a parent clears
+	// its list but leaves its children declared. Deleting the last child
+	// leaves an empty list that must still appear in the snapshot.
 	assetChildren           map[string][]string
 	videoManifests          map[string]*VideoAttachmentManifest
-	deletedAssets           map[string]struct{}
-	deletedAssetRoom        map[string]string
-	messageOwners           map[string]assetMessageRef
+	deletedAssets           map[string]string // A tombstone can have an empty room ID.
+	messageOwners           assetOwners
 	publicLinkPreviewAssets map[string]struct{}
+}
+
+type assetOwner struct {
+	assetID, messageEventID string
+	room                    roomHandle
+	author                  userHandle
+}
+
+// The first attachment wins, including a legacy message body. Deleting
+// the asset never removes its owner or its entry in the author index.
+type assetOwners struct {
+	rooms    projectionIDTable[roomIDKind]
+	authors  projectionIDTable[userIDKind]
+	rows     *table.Table[string, assetOwner]
+	byAuthor *table.Index[userHandle, assetOwner]
+}
+
+func newAssetOwners() assetOwners {
+	rows := table.New(func(o assetOwner) string { return o.assetID })
+	return assetOwners{
+		rows:     rows,
+		byAuthor: table.NewIndex(rows, func(o assetOwner) (userHandle, bool) { return o.author, o.author != 0 }),
+	}
+}
+
+func (o *assetOwners) insert(assetID, roomID, messageEventID, authorID string) bool {
+	if _, exists := o.rows.Get(assetID); exists {
+		return false
+	}
+	return o.rows.Insert(assetOwner{
+		assetID:        assetID,
+		messageEventID: messageEventID,
+		room:           o.rooms.Intern(roomID),
+		author:         o.authors.Intern(authorID),
+	})
 }
 
 // AssetState is one detached, generation-consistent view of projected asset
@@ -48,9 +87,8 @@ func NewAssetProjection() *AssetProjection {
 		assetCreations:          make(map[string]*evtv1.AssetCreatedEvent),
 		assetChildren:           make(map[string][]string),
 		videoManifests:          make(map[string]*VideoAttachmentManifest),
-		deletedAssets:           make(map[string]struct{}),
-		deletedAssetRoom:        make(map[string]string),
-		messageOwners:           make(map[string]assetMessageRef),
+		deletedAssets:           make(map[string]string),
+		messageOwners:           newAssetOwners(),
 		publicLinkPreviewAssets: make(map[string]struct{}),
 	}
 }
@@ -100,7 +138,6 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if assetID != "" {
 			p.assetCreations[assetID] = proto.Clone(ev.AssetCreated).(*evtv1.AssetCreatedEvent)
 			delete(p.deletedAssets, assetID)
-			delete(p.deletedAssetRoom, assetID)
 			if parentID := ev.AssetCreated.GetParentAssetId(); parentID != "" {
 				p.assetChildren[parentID] = appendIfMissing(p.assetChildren[parentID], assetID)
 			}
@@ -109,13 +146,7 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 		attached := ev.AssetAttached
 		assetID := attached.GetAssetId()
 		if assetID != "" {
-			if _, exists := p.messageOwners[assetID]; !exists {
-				p.messageOwners[assetID] = assetMessageRef{
-					roomID:         attached.GetRoomId(),
-					messageEventID: attached.GetMessageEventId(),
-					authorID:       attached.GetUserId(),
-				}
-			}
+			p.messageOwners.insert(assetID, attached.GetRoomId(), attached.GetMessageEventId(), attached.GetUserId())
 		}
 	case *evtv1.Event_AssetProcessingStarted:
 		assetID := ev.AssetProcessingStarted.GetAssetId()
@@ -167,10 +198,7 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_AssetDeleted:
 		assetID := ev.AssetDeleted.GetAssetId()
 		if assetID != "" {
-			p.deletedAssets[assetID] = struct{}{}
-			if roomID := p.assetRoomIDLocked(assetID); roomID != "" {
-				p.deletedAssetRoom[assetID] = roomID
-			}
+			p.deletedAssets[assetID] = p.assetRoomIDLocked(assetID)
 			if declared := p.assetCreations[assetID]; declared != nil {
 				if parentID := declared.GetParentAssetId(); parentID != "" {
 					p.assetChildren[parentID] = removeString(p.assetChildren[parentID], assetID)
@@ -196,9 +224,6 @@ func (p *AssetProjection) rememberMessageBodyAssetsLocked(roomID, messageEventID
 		if assetID == "" {
 			continue
 		}
-		if _, exists := p.messageOwners[assetID]; exists {
-			continue
-		}
 		// Pre-attachment histories derive ownership from message bodies. When the
 		// durable creation identifies an ordinary uploader, an alias authored by
 		// somebody else must never become the fallback owner during cold replay.
@@ -208,11 +233,7 @@ func (p *AssetProjection) rememberMessageBodyAssetsLocked(roomID, messageEventID
 				continue
 			}
 		}
-		p.messageOwners[assetID] = assetMessageRef{
-			roomID:         roomID,
-			messageEventID: messageEventID,
-			authorID:       authorID,
-		}
+		p.messageOwners.insert(assetID, roomID, messageEventID, authorID)
 	}
 	if preview := body.GetLinkPreview(); preview != nil {
 		assetID := preview.GetImageAssetId()
@@ -317,53 +338,49 @@ func (p *AssetProjection) AssetDeleted(assetID string) bool {
 // attached in durable message history. Ownership survives asset deletion so a
 // deletion event can still be routed to the timeline row whose attachment changed.
 func (p *AssetProjection) AssetMessageOwner(assetID string) (roomID, messageEventID string, ok bool) {
-	p.RLock()
-	defer p.RUnlock()
-	owner, ok := p.messageOwners[assetID]
-	if !ok {
-		return "", "", false
-	}
-	return owner.roomID, owner.messageEventID, true
+	owner, ok := p.assetMessageAttachment(assetID)
+	return owner.roomID, owner.messageEventID, ok
 }
 
 func (p *AssetProjection) assetMessageAttachment(assetID string) (assetMessageRef, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	owner, ok := p.messageOwners[assetID]
-	return owner, ok
+	owners := &p.messageOwners
+	row, ok := owners.rows.Get(assetID)
+	return assetMessageRef{
+		roomID:         owners.rooms.Resolve(row.room),
+		messageEventID: row.messageEventID,
+		authorID:       owners.authors.Resolve(row.author),
+	}, ok
 }
 
 // MessageAssetsByAuthor returns message-owned assets attributed to userID.
 func (p *AssetProjection) MessageAssetsByAuthor(userID string) []MessageAssetRef {
 	p.RLock()
 	defer p.RUnlock()
-	if userID == "" {
+	owners := &p.messageOwners
+	author, ok := owners.authors.Lookup(userID)
+	if !ok {
 		return nil
 	}
-	var out []MessageAssetRef
-	for assetID, owner := range p.messageOwners {
-		if owner.authorID != userID {
-			continue
-		}
-		out = append(out, MessageAssetRef{
-			RoomID:         owner.roomID,
-			MessageEventID: owner.messageEventID,
-			AssetID:        assetID,
-		})
-	}
-	return out
+	return owners.refs(owners.byAuthor.Find(author), owners.byAuthor.Count(author))
 }
 
 // MessageAssetOwners returns every projected message-to-asset relationship.
 func (p *AssetProjection) MessageAssetOwners() []MessageAssetRef {
 	p.RLock()
 	defer p.RUnlock()
-	out := make([]MessageAssetRef, 0, len(p.messageOwners))
-	for assetID, owner := range p.messageOwners {
+	owners := &p.messageOwners
+	return owners.refs(owners.rows.All(), owners.rows.Len())
+}
+
+func (o *assetOwners) refs(rows iter.Seq[assetOwner], count int) []MessageAssetRef {
+	out := make([]MessageAssetRef, 0, count)
+	for row := range rows {
 		out = append(out, MessageAssetRef{
-			RoomID:         owner.roomID,
-			MessageEventID: owner.messageEventID,
-			AssetID:        assetID,
+			RoomID:         o.rooms.Resolve(row.room),
+			MessageEventID: row.messageEventID,
+			AssetID:        row.assetID,
 		})
 	}
 	return out
@@ -423,7 +440,7 @@ func (p *AssetProjection) AssetSubtreeIDs(assetID string) []string {
 }
 
 func (p *AssetProjection) assetRoomIDLocked(assetID string) string {
-	if roomID := p.deletedAssetRoom[assetID]; roomID != "" {
+	if roomID, deleted := p.deletedAssets[assetID]; deleted {
 		return roomID
 	}
 	declared := p.assetCreations[assetID]
@@ -468,9 +485,10 @@ func (p *AssetProjection) adminProjectionEstimate() (int64, int64, []ProjectionA
 	bytes += manifestBytes
 	deletedBytes := int64(len(p.deletedAssets)) * (projectionMapEntryOverhead + 32)
 	bytes += deletedBytes
-	var messageOwnerBytes int64
-	for assetID, owner := range p.messageOwners {
-		messageOwnerBytes += projectionMapEntryOverhead + int64(len(assetID)+len(owner.roomID)+len(owner.messageEventID)+len(owner.authorID))
+	owners := &p.messageOwners
+	messageOwnerBytes := owners.rows.EstimatedBytes() + owners.rooms.EstimatedBytes() + owners.authors.EstimatedBytes()
+	for owner := range owners.rows.All() {
+		messageOwnerBytes += int64(len(owner.assetID) + len(owner.messageEventID))
 	}
 	bytes += messageOwnerBytes
 	publicPreviewBytes := estimateStringSetBytes(p.publicLinkPreviewAssets)
@@ -483,7 +501,7 @@ func (p *AssetProjection) adminProjectionEstimate() (int64, int64, []ProjectionA
 		{Name: "derivatives", Value: derivatives, Bytes: 0},
 		{Name: "video_manifests", Value: int64(len(p.videoManifests)), Bytes: manifestBytes},
 		{Name: "deleted_assets", Value: int64(len(p.deletedAssets)), Bytes: deletedBytes},
-		{Name: "message_owners", Value: int64(len(p.messageOwners)), Bytes: messageOwnerBytes},
+		{Name: "message_owners", Value: int64(owners.rows.Len()), Bytes: messageOwnerBytes},
 		{Name: "public_link_preview_assets", Value: int64(len(p.publicLinkPreviewAssets)), Bytes: publicPreviewBytes},
 		{Name: "applied_event_ids", Value: int64(len(retainedEventIDs)), Bytes: retainedEventIDsBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},

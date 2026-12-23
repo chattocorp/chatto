@@ -32,7 +32,7 @@ type snapshotProjection interface {
 
 func TestCurrentProjectionSnapshotCodecsContainOnlyCurrentState(t *testing.T) {
 	assets := NewAssetProjection()
-	assets.messageOwners["A1"] = assetMessageRef{roomID: "R1", messageEventID: "M1", authorID: "U1"}
+	assets.messageOwners.insert("A1", "R1", "M1", "U1")
 	assetPayload, err := assets.Snapshot()
 	require.NoError(t, err)
 	assetSnapshot := &projectionv1.AssetProjectionSnapshot{}
@@ -396,10 +396,9 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.assetCreations["A1"] = &evtv1.AssetCreatedEvent{Asset: &evtv1.AssetRecord{Id: "A1"}}
 			p.assetChildren["A1"] = []string{"A2"}
 			p.videoManifests["A1"] = &VideoAttachmentManifest{Started: &evtv1.AssetProcessingStartedEvent{AssetId: "A1"}}
-			p.deletedAssets["A3"] = struct{}{}
-			p.deletedAssetRoom["A3"] = "R1"
-			p.messageOwners["A1"] = assetMessageRef{roomID: "R1", messageEventID: "M1", authorID: "U1"}
-			p.messageOwners["A3"] = assetMessageRef{roomID: "R1", messageEventID: "M1", authorID: "U1"}
+			p.deletedAssets["A3"] = "R1"
+			p.messageOwners.insert("A1", "R1", "M1", "U1")
+			p.messageOwners.insert("A3", "R1", "M1", "U1")
 			p.publicLinkPreviewAssets["A4"] = struct{}{}
 			p.replayGuard.highestSeq = 41
 			p.replayGuard.completeReplay()
