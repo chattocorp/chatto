@@ -116,6 +116,17 @@ Saved choice visible only to the authenticated account itself.
 | `status` | [`PresenceStatus`](#chatto-api-v1-PresenceStatus) | Saved choice, independent of liveness. OFFLINE means "Appear Offline"; DO_NOT_DISTURB suppresses alerts even while disconnected. |
 | `revision` | `string` | Opaque revision required when replacing this choice. |
 
+<a id="chatto-api-v1-EmojiRef"></a>
+
+### EmojiRef
+
+A stable emoji selection. Reactions and Markdown use names instead.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `value.unicode` | `string` | One complete Unicode emoji. |
+| `value.custom_emoji_id` | `string` | Stable server emoji ID. Reusing the name does not change this selection. |
+
 <a id="chatto-api-v1-CustomUserStatus"></a>
 
 ### CustomUserStatus
@@ -127,17 +138,6 @@ Custom status shown on a user profile, separate from presence.
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional time after which clients should stop showing the status. |
 | `emoji_ref` | [`EmojiRef`](#chatto-api-v1-EmojiRef) | Keep the ID after deletion. Hide the missing image and retain the text. |
-
-<a id="chatto-api-v1-EmojiRef"></a>
-
-### EmojiRef
-
-A stable emoji selection. Reactions and Markdown use names instead.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `value.unicode` | `string` | One complete Unicode emoji. |
-| `value.custom_emoji_id` | `string` | Stable server emoji ID. Reusing the name does not change this selection. |
 
 <a id="chatto-api-v1-BotInfo"></a>
 
@@ -1312,7 +1312,7 @@ Any field here can be returned before sign-in. URLs change on replacement. Never
 ### CustomEmojiUpload
 
 Upload PNG, JPEG, static WebP or GIF. At most 2 MiB, 2048 pixels per side,
-100 frames and 16 million full-canvas pixels. Output must fit 128 pixels
+100 frames and 16 million full-canvas pixels. Output must fit 256 pixels
 per side and 256 KiB. Creation and replacement share 10 attempts per minute per account.
 
 | Field | Type | Description |

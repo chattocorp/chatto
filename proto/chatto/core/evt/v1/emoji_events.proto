@@ -14,12 +14,14 @@ message CustomEmojiImages {
   AssetRecord still = 2;
 }
 
-// Durable server catalogue facts (960–962). Event actor owns a new emoji.
+// Durable server catalogue facts (960–962).
 // Keep filename empty. Record the actual bucket for every S3 pointer.
 message CustomEmojiCreatedEvent {
   string emoji_id = 1;
   string name = 2;
   CustomEmojiImages images = 3;
+  // Account that owns the upload. The event actor records who performed it.
+  string creator_id = 4;
 }
 
 // The registered name supports audit reads after deletion. Ownership stays unchanged.

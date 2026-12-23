@@ -23,7 +23,7 @@ const (
 	// MaxEmojiUploadBytes bounds the source before header inspection.
 	MaxEmojiUploadBytes = 2 << 20
 	// MaxEmojiDim bounds the square used for stored images.
-	MaxEmojiDim       = 128
+	MaxEmojiDim       = 256
 	maxEmojiSourceDim = 2048
 	maxEmojiFrames    = 100
 	maxEmojiPixels    = 16_000_000

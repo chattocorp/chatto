@@ -39,8 +39,9 @@ type emojiCatalogue struct {
 	ids   []string
 }
 
+// Replay checks index invariants. Only new writes must satisfy today’s name syntax.
 func (m *emojiCatalogue) validateInsert(row *projectionv1.CustomEmojiSnapshot) error {
-	if row.GetId() == "" || !emojiName.MatchString(row.GetName()) || row.GetImages().GetImage().GetId() == "" || row.CreatedAt == nil {
+	if row.GetId() == "" || row.GetName() == "" || row.GetImages().GetImage().GetId() == "" || row.CreatedAt == nil {
 		return errors.New("incomplete custom emoji")
 	}
 	key := strings.ToLower(row.Name)
@@ -65,7 +66,7 @@ func (m *emojiCatalogue) prepare(event *evtv1.Event) (func(), error) {
 	switch e := event.Event.(type) {
 	case *evtv1.Event_CustomEmojiCreated:
 		v := e.CustomEmojiCreated
-		row := &projectionv1.CustomEmojiSnapshot{Id: v.GetEmojiId(), Name: v.GetName(), Images: v.GetImages(), CreatorId: event.GetActorId(), CreatedAt: event.CreatedAt}
+		row := &projectionv1.CustomEmojiSnapshot{Id: v.GetEmojiId(), Name: v.GetName(), Images: v.GetImages(), CreatorId: v.GetCreatorId(), CreatedAt: event.CreatedAt}
 		if err := m.validateInsert(row); err != nil {
 			return nil, err
 		}
@@ -73,7 +74,7 @@ func (m *emojiCatalogue) prepare(event *evtv1.Event) (func(), error) {
 	case *evtv1.Event_CustomEmojiImageReplaced:
 		v := e.CustomEmojiImageReplaced
 		old := m.rows[v.GetEmojiId()]
-		if old == nil || old.Name != v.Name || v.Images.GetImage().GetId() == "" {
+		if old == nil || v.Images.GetImage().GetId() == "" {
 			return nil, errors.New("invalid custom emoji replacement")
 		}
 		row := proto.CloneOf(old)
@@ -81,12 +82,13 @@ func (m *emojiCatalogue) prepare(event *evtv1.Event) (func(), error) {
 		return func() { m.rows[row.Id] = row }, nil
 	case *evtv1.Event_CustomEmojiDeleted:
 		v := e.CustomEmojiDeleted
-		if old := m.rows[v.GetEmojiId()]; old == nil || old.Name != v.Name {
+		old := m.rows[v.GetEmojiId()]
+		if old == nil {
 			return nil, errors.New("invalid custom emoji deletion")
 		}
 		return func() {
 			delete(m.rows, v.EmojiId)
-			delete(m.names, strings.ToLower(v.Name))
+			delete(m.names, strings.ToLower(old.Name))
 			i, _ := slices.BinarySearch(m.ids, v.EmojiId)
 			m.ids = slices.Delete(m.ids, i, i+1)
 		}, nil
@@ -217,7 +219,7 @@ func (c *ChattoCore) UploadCustomEmoji(ctx context.Context, actor, id, name stri
 		}
 		var change evtv1.Event
 		if old == nil {
-			change.Event = &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: &evtv1.CustomEmojiCreatedEvent{EmojiId: target, Name: name, Images: images}}
+			change.Event = &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: &evtv1.CustomEmojiCreatedEvent{EmojiId: target, Name: name, Images: images, CreatorId: actor}}
 		} else {
 			change.Event = &evtv1.Event_CustomEmojiImageReplaced{CustomEmojiImageReplaced: &evtv1.CustomEmojiImageReplacedEvent{EmojiId: id, Name: old.Name, Images: images, Retired: old.Images}}
 		}

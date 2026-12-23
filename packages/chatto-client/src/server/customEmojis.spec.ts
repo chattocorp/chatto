@@ -41,20 +41,22 @@ describe('CustomEmojiStore', () => {
     const api = createRealtimeResourceAPI(
       fakeServer((router) => router.service(CustomEmojiService, service))
     );
-    const store = new CustomEmojiStore(api, () => false, vi.fn());
+    const regroup = vi.fn();
+    const store = new CustomEmojiStore(api, () => false, regroup);
     const cursors: string[] = [];
     service.listCustomEmojis.mockImplementation((req, ctx) => {
       cursors.push(ctx.requestHeader.get('Chatto-Realtime-Minimum-Cursor') ?? '');
       if (!req.afterId) return { emojis: [row('a', 'CatMeow')], nextAfterId: 'a' };
       expect(store.byId.size).toBe(0);
-      store.change('a', true, 'delete');
-      store.change('c', false, 'create');
+      store.change('a', 'delete', 'CatMeow');
+      store.change('c', 'create');
       return { emojis: [row('b', 'HeART'), row('d', 'Shadow')] };
     });
     service.batchGetCustomEmojis.mockReturnValue({ emojis: [row('c', 'NewCat')] });
     store.catchUp('boundary');
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     expect(cursors).toEqual(['boundary', 'boundary']);
+    expect(regroup).toHaveBeenCalledWith(new Set(['catmeow', 'newcat', 'shadow']), 'create');
     expect(
       receivedContext(service.batchGetCustomEmojis)?.requestHeader.get(
         'Chatto-Realtime-Minimum-Cursor'
@@ -71,7 +73,7 @@ describe('CustomEmojiStore', () => {
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     store.catchUp('resume');
     expect(readEmojiPage).toHaveBeenCalledTimes(1);
-    const reads = Array.from({ length: 105 }, (_, i) => store.change('id' + i, false, 'c' + i));
+    const reads = Array.from({ length: 105 }, (_, i) => store.change('id' + i, 'c' + i));
     await Promise.all(reads);
     expect(readEmojis.mock.calls.map(([ids]) => ids.length)).toEqual([100, 5]);
     expect(store.byId.size).toBe(106);
@@ -79,19 +81,19 @@ describe('CustomEmojiStore', () => {
     readEmojis.mockResolvedValueOnce(
       new BatchGetCustomEmojisResponse({ emojis: [row('a', 'MyCat')] })
     );
-    await store.change('a', false, 'replace');
+    await store.change('a', 'replace');
     expect(regroup).not.toHaveBeenCalled();
     readEmojis.mockResolvedValueOnce(new BatchGetCustomEmojisResponse());
-    await store.change('a', false, 'missing');
+    await store.change('a', 'missing');
     expect(store.resolve('MyCat')).toBeUndefined();
     expect(regroup).toHaveBeenCalledWith(new Set(['mycat']), 'missing');
-    await store.change('unknown', true, 'deleted');
+    await store.change('unknown', 'deleted', '');
     expect(regroup).toHaveBeenCalledWith(null, 'deleted');
   });
   it('regroups when a page entry disappears before the first publication', async () => {
     const { store, readEmojiPage, readEmojis, regroup } = setup();
     readEmojiPage.mockImplementationOnce(async () => {
-      store.change('a', false, 'created');
+      store.change('a', 'created');
       return new ListCustomEmojisResponse({ emojis: [row('a', 'MyCat')] });
     });
     readEmojis.mockResolvedValueOnce(new BatchGetCustomEmojisResponse());
@@ -105,12 +107,10 @@ describe('CustomEmojiStore', () => {
     store.catchUp('initial');
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     readEmojis.mockImplementationOnce(async (ids) => {
-      store.change('id100', true, 'deleted');
+      store.change('id100', 'deleted', 'LastCat');
       return new BatchGetCustomEmojisResponse({ emojis: ids.map((id) => row(id)) });
     });
-    await Promise.all(
-      Array.from({ length: 101 }, (_, i) => store.change('id' + i, false, 'c' + i))
-    );
+    await Promise.all(Array.from({ length: 101 }, (_, i) => store.change('id' + i, 'c' + i)));
     expect(store.byId.has('id100')).toBe(false);
     expect(store.byId.has('id99')).toBe(true);
   });
@@ -135,7 +135,7 @@ describe('CustomEmojiStore', () => {
   it('keeps an unknown deletion through a scan restart', async () => {
     const { store, regroup } = setup();
     store.catchUp('start');
-    store.change('unknown', true, 'deleted');
+    store.change('unknown', 'deleted', '');
     store.permissionsChanged('rights');
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     expect(regroup).toHaveBeenCalledWith(null, 'rights');
@@ -150,12 +150,12 @@ describe('CustomEmojiStore', () => {
     store.catchUp('after');
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     readEmojis.mockImplementationOnce(async () => {
-      store.change('a', true, 'deleted');
+      store.change('a', 'deleted', 'MyCat');
       return new BatchGetCustomEmojisResponse({ emojis: [row('a', 'MyCat')] });
     });
-    await store.change('a', false, 'replace');
+    await store.change('a', 'replace');
     expect(store.byId.size).toBe(0);
-    const pending = store.change('b', false, 'new');
+    const pending = store.change('b', 'new');
     store.reset();
     await pending;
     expect(store.byId.size).toBe(0);
@@ -195,7 +195,7 @@ describe('CustomEmojiStore', () => {
     await vi.waitFor(() => expect(store.status).toBe('complete'));
     const error = new Error('offline');
     readEmojis.mockRejectedValueOnce(error);
-    await expect(store.change('a', false, 'd')).rejects.toBe(error);
+    await expect(store.change('a', 'd')).rejects.toBe(error);
     expect(store.error).toBe(error);
     readEmojiPage.mockRejectedValueOnce(error);
     store.catchUp('e', 'new', true);

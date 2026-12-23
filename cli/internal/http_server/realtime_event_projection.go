@@ -169,7 +169,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 	case *evtv1.Event_CustomEmojiImageReplaced:
 		target.Event = &realtimev1.RealtimeEvent_CustomEmojiImageReplaced{CustomEmojiImageReplaced: &realtimev1.CustomEmojiImageReplacedEvent{CustomEmojiId: e.CustomEmojiImageReplaced.GetEmojiId()}}
 	case *evtv1.Event_CustomEmojiDeleted:
-		target.Event = &realtimev1.RealtimeEvent_CustomEmojiDeleted{CustomEmojiDeleted: &realtimev1.CustomEmojiDeletedEvent{CustomEmojiId: e.CustomEmojiDeleted.GetEmojiId()}}
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiDeleted{CustomEmojiDeleted: &realtimev1.CustomEmojiDeletedEvent{CustomEmojiId: e.CustomEmojiDeleted.GetEmojiId(), Name: e.CustomEmojiDeleted.GetName()}}
 	case *evtv1.Event_ServerMotdChanged:
 		target.Event = &realtimev1.RealtimeEvent_ServerMotdChanged{ServerMotdChanged: &realtimev1.ServerMotdChangedEvent{Motd: e.ServerMotdChanged.GetMotd()}}
 	case *evtv1.Event_ServerNameChanged,

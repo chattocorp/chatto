@@ -3189,8 +3189,8 @@ export class CustomEmojiImageReplacedEvent extends Message<CustomEmojiImageRepla
 }
 
 /**
- * Remember the name before discarding this ID. Refetch loaded messages
- * with matching reactions because the group can split. A reused name has a new ID.
+ * Refetch loaded messages with matching reactions because the group can split.
+ * A reused name has a new ID.
  *
  * @generated from message chatto.realtime.v1.CustomEmojiDeletedEvent
  */
@@ -3202,6 +3202,13 @@ export class CustomEmojiDeletedEvent extends Message<CustomEmojiDeletedEvent> {
    */
   customEmojiId = "";
 
+  /**
+   * Registered spelling. Match reaction names case-insensitively even during initial sync.
+   *
+   * @generated from field: string name = 2;
+   */
+  name = "";
+
   constructor(data?: PartialMessage<CustomEmojiDeletedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3211,6 +3218,7 @@ export class CustomEmojiDeletedEvent extends Message<CustomEmojiDeletedEvent> {
   static readonly typeName = "chatto.realtime.v1.CustomEmojiDeletedEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiDeletedEvent {

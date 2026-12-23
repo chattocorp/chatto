@@ -32,7 +32,7 @@ Members can upload individual images, including animated GIFs, for use as emoji 
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Input       | PNG, JPEG, static WebP or GIF, up to 2 MiB and 2048 × 2048 pixels                                                                                               |
 | Animation   | At most 100 frames and 16,000,000 pixels summed over full frame canvases                                                                                        |
-| Output      | PNG or animated GIF, up to 128 × 128 pixels and 256 KiB                                                                                                         |
+| Output      | PNG or animated GIF, up to 256 × 256 pixels and 256 KiB                                                                                                         |
 | Upload rate | 10 per minute per account, including bots. A burst of 10 refills by one upload every six seconds. Creation and replacement share the limit. Deletion is exempt. |
 
 Reject images that exceed the limits. Show the retry delay for a rate limit. These limits are fixed. There is no emoji count limit per account or server.

@@ -87,7 +87,7 @@ func TestCustomEmojiRegistrationAndReactions(t *testing.T) {
 
 func TestCustomEmojiSnapshotAndErasure(t *testing.T) {
 	p := NewConfigProjection()
-	creation := newEvent("bot", &evtv1.Event{Event: &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: &evtv1.CustomEmojiCreatedEvent{EmojiId: "E1", Name: "WavingCat", Images: &evtv1.CustomEmojiImages{Image: &evtv1.AssetRecord{Id: "A1"}}}}})
+	creation := newEvent("operator", &evtv1.Event{Event: &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: &evtv1.CustomEmojiCreatedEvent{EmojiId: "E1", CreatorId: "bot", Name: "WavingCat", Images: &evtv1.CustomEmojiImages{Image: &evtv1.AssetRecord{Id: "A1"}}}}})
 	require.NoError(t, p.Apply(creation, 1))
 	view := newServerContentView(newServerContentComponent("config", p, p))
 	_, err := view.Prepare(creation, 2)
@@ -150,4 +150,22 @@ func TestCustomEmojiAnimationRecordedBucket(t *testing.T) {
 		_, stillErr := storage.StatObject(ctx, row.Images.Still.GetS3().Key)
 		return IsNoSuchKeyError(err) && IsNoSuchKeyError(stillErr)
 	}, 5*time.Second, 25*time.Millisecond)
+}
+
+func TestCustomEmojiReplayUsesIDAndIndexedName(t *testing.T) {
+	p := NewConfigProjection()
+	images := func(id string) *evtv1.CustomEmojiImages {
+		return &evtv1.CustomEmojiImages{Image: &evtv1.AssetRecord{Id: id}}
+	}
+	create := &evtv1.CustomEmojiCreatedEvent{EmojiId: "E1", Name: "Future.Name", CreatorId: "owner", Images: images("A1")}
+	require.False(t, emojiName.MatchString(create.Name))
+	require.NoError(t, p.Apply(newEvent("actor", &evtv1.Event{Event: &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: create}}), 1))
+	replace := &evtv1.CustomEmojiImageReplacedEvent{EmojiId: "E1", Name: "New.Name", Images: images("A2"), Retired: create.Images}
+	require.NoError(t, p.Apply(newEvent("actor", &evtv1.Event{Event: &evtv1.Event_CustomEmojiImageReplaced{CustomEmojiImageReplaced: replace}}), 2))
+	require.Equal(t, "A2", p.server.emojis.rows["E1"].Images.Image.Id)
+	del := &evtv1.CustomEmojiDeletedEvent{EmojiId: "E1", Name: replace.Name, Retired: replace.Images}
+	require.NoError(t, p.Apply(newEvent("actor", &evtv1.Event{Event: &evtv1.Event_CustomEmojiDeleted{CustomEmojiDeleted: del}}), 3))
+	require.Empty(t, p.server.emojis.names)
+	require.Empty(t, p.server.emojis.ids)
+	require.Empty(t, p.server.emojis.rows)
 }

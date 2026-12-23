@@ -23,91 +23,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A stable emoji selection. Reactions and Markdown use names instead.
-type EmojiRef struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Value:
-	//
-	//	*EmojiRef_Unicode
-	//	*EmojiRef_CustomEmojiId
-	Value         isEmojiRef_Value `protobuf_oneof:"value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *EmojiRef) Reset() {
-	*x = EmojiRef{}
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *EmojiRef) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*EmojiRef) ProtoMessage() {}
-
-func (x *EmojiRef) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use EmojiRef.ProtoReflect.Descriptor instead.
-func (*EmojiRef) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *EmojiRef) GetValue() isEmojiRef_Value {
-	if x != nil {
-		return x.Value
-	}
-	return nil
-}
-
-func (x *EmojiRef) GetUnicode() string {
-	if x != nil {
-		if x, ok := x.Value.(*EmojiRef_Unicode); ok {
-			return x.Unicode
-		}
-	}
-	return ""
-}
-
-func (x *EmojiRef) GetCustomEmojiId() string {
-	if x != nil {
-		if x, ok := x.Value.(*EmojiRef_CustomEmojiId); ok {
-			return x.CustomEmojiId
-		}
-	}
-	return ""
-}
-
-type isEmojiRef_Value interface {
-	isEmojiRef_Value()
-}
-
-type EmojiRef_Unicode struct {
-	// One complete Unicode emoji.
-	Unicode string `protobuf:"bytes,1,opt,name=unicode,proto3,oneof"`
-}
-
-type EmojiRef_CustomEmojiId struct {
-	// Stable server emoji ID. Reusing the name does not change this selection.
-	CustomEmojiId string `protobuf:"bytes,2,opt,name=custom_emoji_id,json=customEmojiId,proto3,oneof"`
-}
-
-func (*EmojiRef_Unicode) isEmojiRef_Value() {}
-
-func (*EmojiRef_CustomEmojiId) isEmojiRef_Value() {}
-
 // Custom status shown on a user profile, separate from presence.
 type CustomUserStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -123,7 +38,7 @@ type CustomUserStatus struct {
 
 func (x *CustomUserStatus) Reset() {
 	*x = CustomUserStatus{}
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[1]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -135,7 +50,7 @@ func (x *CustomUserStatus) String() string {
 func (*CustomUserStatus) ProtoMessage() {}
 
 func (x *CustomUserStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[1]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -148,7 +63,7 @@ func (x *CustomUserStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomUserStatus.ProtoReflect.Descriptor instead.
 func (*CustomUserStatus) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{1}
+	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *CustomUserStatus) GetText() string {
@@ -188,7 +103,7 @@ type SetCustomStatusRequest struct {
 
 func (x *SetCustomStatusRequest) Reset() {
 	*x = SetCustomStatusRequest{}
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -200,7 +115,7 @@ func (x *SetCustomStatusRequest) String() string {
 func (*SetCustomStatusRequest) ProtoMessage() {}
 
 func (x *SetCustomStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -213,7 +128,7 @@ func (x *SetCustomStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCustomStatusRequest.ProtoReflect.Descriptor instead.
 func (*SetCustomStatusRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *SetCustomStatusRequest) GetText() string {
@@ -248,7 +163,7 @@ type SetCustomStatusResponse struct {
 
 func (x *SetCustomStatusResponse) Reset() {
 	*x = SetCustomStatusResponse{}
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -260,7 +175,7 @@ func (x *SetCustomStatusResponse) String() string {
 func (*SetCustomStatusResponse) ProtoMessage() {}
 
 func (x *SetCustomStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -273,7 +188,7 @@ func (x *SetCustomStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCustomStatusResponse.ProtoReflect.Descriptor instead.
 func (*SetCustomStatusResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SetCustomStatusResponse) GetStatus() *CustomUserStatus {
@@ -292,7 +207,7 @@ type DeleteCustomStatusRequest struct {
 
 func (x *DeleteCustomStatusRequest) Reset() {
 	*x = DeleteCustomStatusRequest{}
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -304,7 +219,7 @@ func (x *DeleteCustomStatusRequest) String() string {
 func (*DeleteCustomStatusRequest) ProtoMessage() {}
 
 func (x *DeleteCustomStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -317,7 +232,7 @@ func (x *DeleteCustomStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCustomStatusRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCustomStatusRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{3}
 }
 
 // Result of deleting the current user's custom status.
@@ -331,7 +246,7 @@ type DeleteCustomStatusResponse struct {
 
 func (x *DeleteCustomStatusResponse) Reset() {
 	*x = DeleteCustomStatusResponse{}
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +258,7 @@ func (x *DeleteCustomStatusResponse) String() string {
 func (*DeleteCustomStatusResponse) ProtoMessage() {}
 
 func (x *DeleteCustomStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_user_status_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_user_status_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,7 +271,7 @@ func (x *DeleteCustomStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCustomStatusResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCustomStatusResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DeleteCustomStatusResponse) GetStatus() *CustomUserStatus {
@@ -370,11 +285,7 @@ var File_chatto_api_v1_user_status_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_user_status_proto_rawDesc = "" +
 	"\n" +
-	"\x1fchatto/api/v1/user_status.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"t\n" +
-	"\bEmojiRef\x12%\n" +
-	"\aunicode\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x10H\x00R\aunicode\x121\n" +
-	"\x0fcustom_emoji_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\rcustomEmojiIdB\x0e\n" +
-	"\x05value\x12\x05\xbaH\x02\b\x01\"\xb7\x01\n" +
+	"\x1fchatto/api/v1/user_status.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19chatto/api/v1/emoji.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb7\x01\n" +
 	"\x10CustomUserStatus\x12\x1d\n" +
 	"\x04text\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18dR\x04text\x129\n" +
 	"\n" +
@@ -404,23 +315,23 @@ func file_chatto_api_v1_user_status_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_user_status_proto_rawDescData
 }
 
-var file_chatto_api_v1_user_status_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_chatto_api_v1_user_status_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_chatto_api_v1_user_status_proto_goTypes = []any{
-	(*EmojiRef)(nil),                   // 0: chatto.api.v1.EmojiRef
-	(*CustomUserStatus)(nil),           // 1: chatto.api.v1.CustomUserStatus
-	(*SetCustomStatusRequest)(nil),     // 2: chatto.api.v1.SetCustomStatusRequest
-	(*SetCustomStatusResponse)(nil),    // 3: chatto.api.v1.SetCustomStatusResponse
-	(*DeleteCustomStatusRequest)(nil),  // 4: chatto.api.v1.DeleteCustomStatusRequest
-	(*DeleteCustomStatusResponse)(nil), // 5: chatto.api.v1.DeleteCustomStatusResponse
-	(*timestamppb.Timestamp)(nil),      // 6: google.protobuf.Timestamp
+	(*CustomUserStatus)(nil),           // 0: chatto.api.v1.CustomUserStatus
+	(*SetCustomStatusRequest)(nil),     // 1: chatto.api.v1.SetCustomStatusRequest
+	(*SetCustomStatusResponse)(nil),    // 2: chatto.api.v1.SetCustomStatusResponse
+	(*DeleteCustomStatusRequest)(nil),  // 3: chatto.api.v1.DeleteCustomStatusRequest
+	(*DeleteCustomStatusResponse)(nil), // 4: chatto.api.v1.DeleteCustomStatusResponse
+	(*timestamppb.Timestamp)(nil),      // 5: google.protobuf.Timestamp
+	(*EmojiRef)(nil),                   // 6: chatto.api.v1.EmojiRef
 }
 var file_chatto_api_v1_user_status_proto_depIdxs = []int32{
-	6, // 0: chatto.api.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
-	0, // 1: chatto.api.v1.CustomUserStatus.emoji_ref:type_name -> chatto.api.v1.EmojiRef
-	6, // 2: chatto.api.v1.SetCustomStatusRequest.expires_at:type_name -> google.protobuf.Timestamp
-	0, // 3: chatto.api.v1.SetCustomStatusRequest.emoji_ref:type_name -> chatto.api.v1.EmojiRef
-	1, // 4: chatto.api.v1.SetCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
-	1, // 5: chatto.api.v1.DeleteCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
+	5, // 0: chatto.api.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
+	6, // 1: chatto.api.v1.CustomUserStatus.emoji_ref:type_name -> chatto.api.v1.EmojiRef
+	5, // 2: chatto.api.v1.SetCustomStatusRequest.expires_at:type_name -> google.protobuf.Timestamp
+	6, // 3: chatto.api.v1.SetCustomStatusRequest.emoji_ref:type_name -> chatto.api.v1.EmojiRef
+	0, // 4: chatto.api.v1.SetCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
+	0, // 5: chatto.api.v1.DeleteCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
 	6, // [6:6] is the sub-list for method output_type
 	6, // [6:6] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name
@@ -433,17 +344,14 @@ func file_chatto_api_v1_user_status_proto_init() {
 	if File_chatto_api_v1_user_status_proto != nil {
 		return
 	}
-	file_chatto_api_v1_user_status_proto_msgTypes[0].OneofWrappers = []any{
-		(*EmojiRef_Unicode)(nil),
-		(*EmojiRef_CustomEmojiId)(nil),
-	}
+	file_chatto_api_v1_emoji_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_user_status_proto_rawDesc), len(file_chatto_api_v1_user_status_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

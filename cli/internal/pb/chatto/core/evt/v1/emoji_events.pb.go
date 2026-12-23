@@ -76,13 +76,15 @@ func (x *CustomEmojiImages) GetStill() *AssetRecord {
 	return nil
 }
 
-// Durable server catalogue facts (960–962). Event actor owns a new emoji.
+// Durable server catalogue facts (960–962).
 // Keep filename empty. Record the actual bucket for every S3 pointer.
 type CustomEmojiCreatedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EmojiId       string                 `protobuf:"bytes,1,opt,name=emoji_id,json=emojiId,proto3" json:"emoji_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Images        *CustomEmojiImages     `protobuf:"bytes,3,opt,name=images,proto3" json:"images,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	EmojiId string                 `protobuf:"bytes,1,opt,name=emoji_id,json=emojiId,proto3" json:"emoji_id,omitempty"`
+	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Images  *CustomEmojiImages     `protobuf:"bytes,3,opt,name=images,proto3" json:"images,omitempty"`
+	// Account that owns the upload. The event actor records who performed it.
+	CreatorId     string `protobuf:"bytes,4,opt,name=creator_id,json=creatorId,proto3" json:"creator_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -136,6 +138,13 @@ func (x *CustomEmojiCreatedEvent) GetImages() *CustomEmojiImages {
 		return x.Images
 	}
 	return nil
+}
+
+func (x *CustomEmojiCreatedEvent) GetCreatorId() string {
+	if x != nil {
+		return x.CreatorId
+	}
+	return ""
 }
 
 // The registered name supports audit reads after deletion. Ownership stays unchanged.
@@ -276,11 +285,13 @@ const file_chatto_core_evt_v1_emoji_events_proto_rawDesc = "" +
 	"%chatto/core/evt/v1/emoji_events.proto\x12\x12chatto.core.evt.v1\x1a%chatto/core/evt/v1/event_values.proto\"\x81\x01\n" +
 	"\x11CustomEmojiImages\x125\n" +
 	"\x05image\x18\x01 \x01(\v2\x1f.chatto.core.evt.v1.AssetRecordR\x05image\x125\n" +
-	"\x05still\x18\x02 \x01(\v2\x1f.chatto.core.evt.v1.AssetRecordR\x05still\"\x87\x01\n" +
+	"\x05still\x18\x02 \x01(\v2\x1f.chatto.core.evt.v1.AssetRecordR\x05still\"\xa6\x01\n" +
 	"\x17CustomEmojiCreatedEvent\x12\x19\n" +
 	"\bemoji_id\x18\x01 \x01(\tR\aemojiId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12=\n" +
-	"\x06images\x18\x03 \x01(\v2%.chatto.core.evt.v1.CustomEmojiImagesR\x06images\"\xce\x01\n" +
+	"\x06images\x18\x03 \x01(\v2%.chatto.core.evt.v1.CustomEmojiImagesR\x06images\x12\x1d\n" +
+	"\n" +
+	"creator_id\x18\x04 \x01(\tR\tcreatorId\"\xce\x01\n" +
 	"\x1dCustomEmojiImageReplacedEvent\x12\x19\n" +
 	"\bemoji_id\x18\x01 \x01(\tR\aemojiId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12=\n" +

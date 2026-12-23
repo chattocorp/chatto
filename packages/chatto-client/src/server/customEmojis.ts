@@ -27,6 +27,7 @@ export class CustomEmojiStore {
   #version?: string;
   #controller = new AbortController();
   #running?: Promise<void>;
+  readonly #deletedNames = new Set<string>();
   #unknownDeletion = false;
 
   constructor(api: Reads, deletedUser: (id: string) => boolean, regroup: Regroup) {
@@ -63,6 +64,7 @@ export class CustomEmojiStore {
     this.#version = undefined;
     batch(() => {
       if (!retainView) {
+        this.#deletedNames.clear();
         this.#unknownDeletion = false;
         this.#rows.set(new Map());
         this.#names.set(new Map());
@@ -111,11 +113,15 @@ export class CustomEmojiStore {
     });
     void this.#sync(signal, cursor);
   }
-  /** Return only live reads to the transport. Initial paging never holds up chat. */
-  change(id: string, deleted: boolean, cursor?: string): Promise<void> | undefined {
+  /** A deletion supplies its registered name. Initial paging never holds up chat. */
+  change(id: string, cursor?: string, deletedName?: string): Promise<void> | undefined {
     if (!cursor || this.status === 'unsupported') return;
     this.#cursor = cursor;
-    if (deleted && !this.byId.has(id)) this.#unknownDeletion = true;
+    const deleted = deletedName !== undefined;
+    if (deleted && !this.byId.has(id)) {
+      if (deletedName) this.#deletedNames.add(deletedName.toLowerCase());
+      else this.#unknownDeletion = true;
+    }
     if (this.status === 'idle' || this.status === 'failed') return;
     this.#pending.set(id, deleted);
     if (this.status === 'loading' || this.#running) return;
@@ -161,7 +167,7 @@ export class CustomEmojiStore {
             if (row) rows.set(id, row);
             else {
               rows.delete(id);
-              if (!this.byId.has(id)) this.#unknownDeletion = true;
+              if (!this.byId.has(id) && !this.#pending.get(id)) this.#unknownDeletion = true;
             }
           }
         }
@@ -202,7 +208,8 @@ export class CustomEmojiStore {
       )
         names.set(name, row);
     }
-    const changed = new Set<string>();
+    const changed = new Set(this.#deletedNames);
+    this.#deletedNames.clear();
     for (const [name, row] of previous) if (names.get(name)?.id !== row.id) changed.add(name);
     for (const name of names.keys()) if (!previous.has(name)) changed.add(name);
     const unknown = this.#unknownDeletion;

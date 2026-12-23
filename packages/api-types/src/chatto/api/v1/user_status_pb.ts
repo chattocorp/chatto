@@ -5,62 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
-
-/**
- * A stable emoji selection. Reactions and Markdown use names instead.
- *
- * @generated from message chatto.api.v1.EmojiRef
- */
-export class EmojiRef extends Message<EmojiRef> {
-  /**
-   * @generated from oneof chatto.api.v1.EmojiRef.value
-   */
-  value: {
-    /**
-     * One complete Unicode emoji.
-     *
-     * @generated from field: string unicode = 1;
-     */
-    value: string;
-    case: "unicode";
-  } | {
-    /**
-     * Stable server emoji ID. Reusing the name does not change this selection.
-     *
-     * @generated from field: string custom_emoji_id = 2;
-     */
-    value: string;
-    case: "customEmojiId";
-  } | { case: undefined; value?: undefined } = { case: undefined };
-
-  constructor(data?: PartialMessage<EmojiRef>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.EmojiRef";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "unicode", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "value" },
-    { no: 2, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "value" },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EmojiRef {
-    return new EmojiRef().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EmojiRef {
-    return new EmojiRef().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EmojiRef {
-    return new EmojiRef().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: EmojiRef | PlainMessage<EmojiRef> | undefined, b: EmojiRef | PlainMessage<EmojiRef> | undefined): boolean {
-    return proto3.util.equals(EmojiRef, a, b);
-  }
-}
+import { EmojiRef } from "./emoji_pb.js";
 
 /**
  * Custom status shown on a user profile, separate from presence.

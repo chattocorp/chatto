@@ -2132,8 +2132,8 @@ export class ServerStateStore {
       case 'customEmojiDeleted': {
         const read = this.customEmojis.change(
           payload.value.customEmojiId,
-          payload.case === 'customEmojiDeleted',
-          this.#currentEventMinimumCursor
+          this.#currentEventMinimumCursor,
+          payload.case === 'customEmojiDeleted' ? payload.value.name : undefined
         );
         if (read) this.trackProjectionReconciliation(read, this.#realtimeProjectionGeneration);
         return;

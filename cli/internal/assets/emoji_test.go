@@ -44,7 +44,7 @@ func TestEmojiStaticFit(t *testing.T) {
 		side int
 	}{
 		{"small PNG", createTestImage(12, 6), 12},
-		{"thin PNG", createTestImage(1, 2048), 128},
+		{"thin PNG", createTestImage(1, 2048), 256},
 		{"oriented JPEG", testJPEGWithOrientation6, 70},
 		{"WebP", webp.Bytes(), 9},
 		{"single frame GIF", createStaticGIF(10, 6), 10},
@@ -65,7 +65,7 @@ func TestEmojiStaticFit(t *testing.T) {
 				t.Fatal("expected transparent padding")
 			}
 			if tc.name == "thin PNG" {
-				if _, _, _, a := img.At(63, 64).RGBA(); a == 0 {
+				if _, _, _, a := img.At(127, 128).RGBA(); a == 0 {
 					t.Fatal("thin image disappeared")
 				}
 			}
@@ -202,24 +202,24 @@ func TestEmojiRejectsAnimatedWebP(t *testing.T) {
 }
 
 func TestEmojiScaledAnimation(t *testing.T) {
-	data := createAnimatedGIFWithSubFrames(256, 128, []testSubFrame{
-		{rect: image.Rect(0, 0, 256, 128), palette: testPalette, colorIdx: 1, delay: 5},
-		{rect: image.Rect(0, 0, 128, 128), palette: testPalette, colorIdx: 2, delay: 5},
+	data := createAnimatedGIFWithSubFrames(512, 256, []testSubFrame{
+		{rect: image.Rect(0, 0, 512, 256), palette: testPalette, colorIdx: 1, delay: 5},
+		{rect: image.Rect(0, 0, 256, 256), palette: testPalette, colorIdx: 2, delay: 5},
 	})
 	out := renderTestEmoji(t, data, nil)
 	got, err := gif.DecodeAll(bytes.NewReader(out.Data))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Config.Width != 128 || got.Config.Height != 128 {
-		t.Fatal("expected 128px square")
+	if got.Config.Width != 256 || got.Config.Height != 256 {
+		t.Fatal("expected 256px square")
 	}
 	for _, frame := range got.Image {
 		if _, _, _, a := frame.At(64, 0).RGBA(); a != 0 {
 			t.Fatal("scaled GIF lost transparent padding")
 		}
 	}
-	if r, _, _, _ := got.Image[1].At(100, 50).RGBA(); r != 65535 {
+	if r, _, _, _ := got.Image[1].At(200, 100).RGBA(); r != 65535 {
 		t.Fatal("scaled GIF lost earlier frame content")
 	}
 }

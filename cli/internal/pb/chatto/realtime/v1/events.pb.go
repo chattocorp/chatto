@@ -3627,12 +3627,14 @@ func (x *CustomEmojiImageReplacedEvent) GetCustomEmojiId() string {
 	return ""
 }
 
-// Remember the name before discarding this ID. Refetch loaded messages
-// with matching reactions because the group can split. A reused name has a new ID.
+// Refetch loaded messages with matching reactions because the group can split.
+// A reused name has a new ID.
 type CustomEmojiDeletedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Stable server emoji ID.
 	CustomEmojiId string `protobuf:"bytes,1,opt,name=custom_emoji_id,json=customEmojiId,proto3" json:"custom_emoji_id,omitempty"`
+	// Registered spelling. Match reaction names case-insensitively even during initial sync.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3670,6 +3672,13 @@ func (*CustomEmojiDeletedEvent) Descriptor() ([]byte, []int) {
 func (x *CustomEmojiDeletedEvent) GetCustomEmojiId() string {
 	if x != nil {
 		return x.CustomEmojiId
+	}
+	return ""
+}
+
+func (x *CustomEmojiDeletedEvent) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -3865,9 +3874,10 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\x17CustomEmojiCreatedEvent\x12&\n" +
 	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\"G\n" +
 	"\x1dCustomEmojiImageReplacedEvent\x12&\n" +
-	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\"A\n" +
+	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\"U\n" +
 	"\x17CustomEmojiDeletedEvent\x12&\n" +
-	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId*\xb2\x01\n" +
+	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name*\xb2\x01\n" +
 	"\x1aAssetProcessingFailureCode\x12-\n" +
 	")ASSET_PROCESSING_FAILURE_CODE_UNSPECIFIED\x10\x00\x123\n" +
 	"/ASSET_PROCESSING_FAILURE_CODE_PROCESSING_FAILED\x10\x01\x120\n" +

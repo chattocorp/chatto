@@ -332,12 +332,13 @@ reactions because previously distinct groups can merge.
 
 ### CustomEmojiDeletedEvent
 
-Remember the name before discarding this ID. Refetch loaded messages
-with matching reactions because the group can split. A reused name has a new ID.
+Refetch loaded messages with matching reactions because the group can split.
+A reused name has a new ID.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `custom_emoji_id` | `string` | Stable server emoji ID. |
+| `name` | `string` | Registered spelling. Match reaction names case-insensitively even during initial sync. |
 
 <a id="chatto-realtime-v1-CustomEmojiImageReplacedEvent"></a>
 
