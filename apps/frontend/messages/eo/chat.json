@@ -232,8 +232,8 @@
     "owner_welcome": {
       "title": "Via servilo estas preta",
       "intro": "Vi estas la posedanto de ĉi tiu servilo. Por protekti vian konton, viaj posedantaj permesoj restas malŝaltitaj dum ordinara uzo.",
-      "shield_active": "La privilegia reĝimo estas ŝaltita dum la venontaj 15 minutoj, do vi povas agordi vian servilon nun. Por denove ŝalti ĝin poste, uzu la ŝildan butonon apud via nomo.",
-      "shield_inactive": "Por agordi vian servilon, aktivigu la privilegian reĝimon per la ŝilda butono apud via nomo. Ĝi restas ŝaltita dum 15 minutoj.",
+      "shield_active": "La privilegia reĝimo estas ŝaltita dum la venontaj 15 minutoj, do vi povas agordi vian servilon nun. Por denove ŝalti ĝin poste, uzu la serurbutonon apud via nomo.",
+      "shield_inactive": "Por agordi vian servilon, aktivigu la privilegian reĝimon per la serurbutono apud via nomo. Ĝi restas ŝaltita dum 15 minutoj.",
       "shield_failed": "Ne eblis aktivigi la privilegian reĝimon.",
       "next_steps": "Sekvaj paŝoj",
       "continue_setup": "Daŭrigi agordadon"

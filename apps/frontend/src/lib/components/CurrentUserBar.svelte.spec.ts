@@ -268,8 +268,10 @@ describe('CurrentUserBar', () => {
     projectionState.viewer = {
       privilegedMode: { available: true, active: false }
     };
-    const { getByRole } = render(CurrentUserBarTestHarness);
+    const { getByRole, getByTestId } = render(CurrentUserBarTestHarness);
 
+    const toggle = getByTestId('privileged-mode-toggle').element();
+    expect(toggle.querySelector('.iconify')).toHaveClass('icon-[uil--lock-alt]');
     await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
     await expect
       .element(getByRole('heading', { name: 'Enable privileged mode' }))
@@ -337,7 +339,9 @@ describe('CurrentUserBar', () => {
     };
     const { getByRole } = render(CurrentUserBarTestHarness);
 
-    await userEvent.click(getByRole('button', { name: 'Disable privileged mode' }));
+    const toggle = getByRole('button', { name: 'Disable privileged mode' });
+    expect(toggle.element().querySelector('.iconify')).toHaveClass('icon-[uil--unlock-alt]');
+    await userEvent.click(toggle);
 
     expect(privilegedModeActions.set).toHaveBeenCalledWith(false);
   });

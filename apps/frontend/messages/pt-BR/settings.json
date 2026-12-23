@@ -60,7 +60,7 @@
       },
       "title": "Visão geral",
       "shield_active": "Modo privilegiado ativo",
-      "shield_notice": "Para usar suas permissões adicionais neste servidor, ative o modo privilegiado com o botão de escudo ao lado do seu nome."
+      "shield_notice": "Para usar suas permissões adicionais neste servidor, ative o modo privilegiado com o botão do cadeado ao lado do seu nome."
     },
     "nav": {
       "title": "Configurações",

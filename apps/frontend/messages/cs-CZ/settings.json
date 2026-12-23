@@ -60,7 +60,7 @@
       },
       "title": "Přehled",
       "shield_active": "Privilegovaný režim je aktivní",
-      "shield_notice": "Chcete-li na tomto serveru používat další oprávnění, aktivujte privilegovaný režim tlačítkem štítu vedle svého jména."
+      "shield_notice": "Chcete-li na tomto serveru používat další oprávnění, aktivujte privilegovaný režim tlačítkem zámku vedle svého jména."
     },
     "nav": {
       "title": "Nastavení",

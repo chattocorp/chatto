@@ -26,6 +26,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
   import UserMenu from './users/UserMenu.svelte';
   import { UserMenuState } from './users/UserMenuState.svelte';
+  import { privilegedModeIcon } from './privilegedModeIcon';
 
   const profileMenu = new UserMenuState<string>(() => {
     statusMenuAnchor = null;
@@ -231,10 +232,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
                 privilegedMode.active ? void shieldMode.deactivate() : shieldMode.open()}
             >
               <span
-                class={[
-                  'iconify text-lg',
-                  privilegedMode.active ? 'icon-[uil--shield-check]' : 'icon-[uil--shield]'
-                ]}
+                class={['iconify text-lg', privilegedModeIcon(privilegedMode.active)]}
                 aria-hidden="true"
               ></span>
             </button>

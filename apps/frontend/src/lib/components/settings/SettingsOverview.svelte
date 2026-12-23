@@ -4,6 +4,7 @@
   import type { SettingsNavGroup } from '$lib/navigation/settingsNav';
   import { Hint, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import DestinationCard from './DestinationCard.svelte';
+  import { privilegedModeIcon } from '$lib/components/privilegedModeIcon';
 
   let {
     groups,
@@ -25,7 +26,7 @@
           <section class="flex flex-col gap-4" aria-label={group.label}>
             <h2 class="title-section">{group.label}</h2>
             {#if group.id === 'server-configuration' && showShieldNotice && !group.items.some((item) => item.requestAccess)}
-              <Hint tone="warning" icon="icon-[uil--shield]"
+              <Hint tone="warning" icon={privilegedModeIcon(false)}
                 >{m('settings.overview.shield_notice')}</Hint
               >
             {/if}

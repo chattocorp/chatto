@@ -8,6 +8,7 @@
   import { FormDialog } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
+  import { privilegedModeIcon } from './privilegedModeIcon';
 
   let { children }: { children: Snippet } = $props();
   const scope = useServerScope();
@@ -80,7 +81,7 @@
   disabled={!privilegedMode?.available ||
     (!!privilegedMode?.roleSelection && !selectedAvailableRoles.length)}
   submitLabel={m('chat.privileged_mode.enable')}
-  submitIcon="iconify icon-[uil--shield-check]"
+  submitIcon={`iconify ${privilegedModeIcon(true)}`}
   loading={privilegedModeLoading}
   onsubmit={() => void setPrivilegedMode(true)}
   oncloserequest={() => (afterActivation = undefined)}
