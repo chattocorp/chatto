@@ -611,6 +611,7 @@
       "message_body_erasure": "محو محتوى الرسائل",
       "emoji_cleanup": "تنظيف الرموز التعبيرية",
       "emoji_upload_check": "التحقق من الرموز التعبيرية المرفوعة",
+      "direct_upload_check": "التحقق من الملفات المرفوعة",
       "branding_cleanup": "تنظيف شعارات الخادم ولافتاته",
       "asset_cleanup": "تنظيف الملفات",
       "call_key_cleanup": "حذف مفاتيح المكالمات",

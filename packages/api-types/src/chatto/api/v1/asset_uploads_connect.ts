@@ -3,11 +3,13 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CancelUploadRequest, CancelUploadResponse, CompleteUploadRequest, CompleteUploadResponse, CreateUploadRequest, CreateUploadResponse, GetUploadRequest, GetUploadResponse, UploadChunkRequest, UploadChunkResponse } from "./asset_uploads_pb.js";
+import { CancelUploadRequest, CancelUploadResponse, CompleteUploadRequest, CompleteUploadResponse, CreateUploadPartUrlsRequest, CreateUploadPartUrlsResponse, CreateUploadRequest, CreateUploadResponse, GetUploadRequest, GetUploadResponse, UploadChunkRequest, UploadChunkResponse } from "./asset_uploads_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
- * Creates room-scoped attachment assets through chunked ConnectRPC uploads.
+ * Creates room-scoped attachment assets. Clients send the file in chunks through
+ * this service. If the client supports it and the server selects it, clients
+ * send the file in parts directly to the storage provider instead.
  *
  * @generated from service chatto.api.v1.AssetUploadService
  */
@@ -26,7 +28,8 @@ export const AssetUploadService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Appends one chunk at the upload's current committed offset.
+     * Appends one chunk at the upload's current committed offset. Returns
+     * FAILED_PRECONDITION for a direct upload.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.UploadChunk
      */
@@ -37,7 +40,24 @@ export const AssetUploadService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Reads current upload state for retry or resume.
+     * Creates signed URLs for parts of a direct upload. Each URL is valid for 15
+     * minutes. Request a new URL to send a part again after a failure or expiry.
+     * Requires permission to attach files in the room. Returns
+     * FAILED_PRECONDITION for a chunked upload, and INVALID_ARGUMENT for a part
+     * number above the part count or an upload that is not open.
+     *
+     * @generated from rpc chatto.api.v1.AssetUploadService.CreateUploadPartUrls
+     */
+    createUploadPartUrls: {
+      name: "CreateUploadPartUrls",
+      I: CreateUploadPartUrlsRequest,
+      O: CreateUploadPartUrlsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Reads current upload state for retry or resume. It does not report the
+     * stored parts of a direct upload. Clients track their completed parts and can
+     * send a part again if its result is unknown.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.GetUpload
      */
@@ -48,7 +68,11 @@ export const AssetUploadService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Verifies the completed upload and creates the attachment asset.
+     * Verifies the upload and creates the attachment asset. The server verifies
+     * the SHA-256 digest of a chunked upload. For a direct upload, it verifies
+     * that all parts are present and that their total size is correct. Returns
+     * INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
+     * upload is already complete.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.CompleteUpload
      */

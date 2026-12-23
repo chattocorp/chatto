@@ -886,8 +886,12 @@ func setupTestCoreWithS3(t *testing.T) (*ChattoCore, *nats.Conn, *S3Client) {
 // raw bucket-root client for assertions about physical object keys.
 func setupTestCoreWithS3PathPrefix(t *testing.T, pathPrefix string) (*ChattoCore, *nats.Conn, *S3Client, *S3Client, config.S3Config) {
 	t.Helper()
+	return setupTestCoreOnFakeS3(t, fakes3.NewServer(t), pathPrefix)
+}
 
-	s3Server := fakes3.NewServer(t)
+func setupTestCoreOnFakeS3(t *testing.T, s3Server *fakes3.Server, pathPrefix string) (*ChattoCore, *nats.Conn, *S3Client, *S3Client, config.S3Config) {
+	t.Helper()
+
 	endpointHost := s3Server.EndpointHost()
 
 	_, nc := testutil.StartNATS(t)

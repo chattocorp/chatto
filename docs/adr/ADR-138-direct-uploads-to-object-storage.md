@@ -63,7 +63,7 @@ A completion can stop after S3 completes the object and before Chatto records th
 
 ### Fallback
 
-A direct upload can fail because of CORS rules, a firewall or an endpoint that browsers cannot reach. Browsers report all of these as the same network error. If the first part fails after its retries, the client cancels the session and starts a new one without the offer. It then does not offer direct uploads to that server until the app restarts. If a later part fails after its retries, the upload fails, as a chunked upload does.
+A direct upload can fail because of CORS rules, a firewall or an endpoint that browsers cannot reach. Browsers report all of these as the same network error. If the first part fails after its retries, the client cancels the session and starts a new one without the offer. It then does not offer direct uploads on that server connection again, at the latest until the app restarts. The first part also fails if it takes more than 60 seconds, because chunks serve such a slow connection better. If a later part fails after its retries, the upload fails, as a chunked upload does.
 
 This behavior belongs in `@chatto/client`, so bots and other frontends use it too.
 
@@ -79,10 +79,10 @@ S3 keeps the parts of an unfinished multipart upload until it is completed or ab
 
 - `CreateUpload` enqueues the job before it starts the multipart upload. The payload contains the asset ID, the bucket and the physical object key, which includes the path prefix. It cannot contain the S3 upload ID, which does not exist yet.
 - The job starts 25 hours after creation. At that time, the session has expired, and no completion or signed URL can still be active.
-- The job first catches up with the asset aggregate. If the aggregate contains an asset record, normal asset deletion owns the object. If it does not, the job deletes the object.
+- The job reads the asset aggregate from EVT. If the aggregate contains an asset record, normal asset deletion owns the object. If it does not, the job deletes the object.
 - The job lists the multipart uploads for the exact object key and aborts each one. It repeats the abort until the part list of that upload is empty or S3 reports that the upload does not exist, because one abort can miss a part that is still in transfer.
 - The job uses the bucket and physical key in its payload, so it also works after a change of the storage backend or path prefix. The S3 endpoint and credentials with access to that bucket must stay configured.
-- The job type joins the shared cleanup pool. Its consumer gets a new version, as ADR-123 requires for a new job type.
+- The job type joins the shared cleanup pool and its existing consumer. No stable release contains that pool yet, so this type must ship in the same stable release (ADR-123). If the pool ships first, the consumer needs a new version.
 
 `CancelUpload` also aborts the multipart upload, but only as a best effort. The job remains responsible. If a cancellation and a completion run at the same time and the completion wins, the result is an unattached pending asset, which expires as it does today.
 

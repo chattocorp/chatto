@@ -20,6 +20,7 @@ import (
 
 type Server struct {
 	*httptest.Server
+	store *objectStore
 }
 
 // NewServer starts a small in-memory, path-style S3-compatible server for
@@ -30,11 +31,12 @@ func NewServer(t testing.TB) *Server {
 
 	store := &objectStore{
 		buckets: make(map[string]map[string]object),
+		uploads: make(map[string]*multipartUpload),
 	}
 	server := httptest.NewServer(store)
 	t.Cleanup(server.Close)
 
-	return &Server{Server: server}
+	return &Server{Server: server, store: store}
 }
 
 func (s *Server) EndpointHost() string {
@@ -44,6 +46,9 @@ func (s *Server) EndpointHost() string {
 type objectStore struct {
 	mu      sync.RWMutex
 	buckets map[string]map[string]object
+	uploads map[string]*multipartUpload
+	// fault is a hook of the test, see SetFault.
+	fault func(*http.Request) string
 }
 
 type object struct {
@@ -61,8 +66,26 @@ func (s *objectStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.mu.RLock()
+	fault := s.fault
+	s.mu.RUnlock()
+	if fault != nil {
+		if code := fault(r); code != "" {
+			writeS3Error(w, http.StatusForbidden, code, "injected fault")
+			return
+		}
+	}
+
 	if key == "" {
+		if r.Method == http.MethodGet && hasQueryKey(r.URL, "uploads") {
+			s.listMultipartUploads(w, bucket, r.URL.Query())
+			return
+		}
 		s.handleBucket(w, r, bucket)
+		return
+	}
+	if hasQueryKey(r.URL, "uploads") || hasQueryKey(r.URL, "uploadId") {
+		s.handleMultipart(w, r, bucket, key)
 		return
 	}
 	s.handleObject(w, r, bucket, key)

@@ -587,6 +587,7 @@
       "message_body_erasure": "Стирання вмісту повідомлень",
       "emoji_cleanup": "Очищення емодзі",
       "emoji_upload_check": "Перевірка завантажених емодзі",
+      "direct_upload_check": "Перевірка завантажених файлів",
       "branding_cleanup": "Очищення логотипів і банерів сервера",
       "asset_cleanup": "Очищення файлів",
       "call_key_cleanup": "Видалення ключів дзвінків",

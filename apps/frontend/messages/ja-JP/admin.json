@@ -551,6 +551,7 @@
       "message_body_erasure": "メッセージ本文の消去",
       "emoji_cleanup": "絵文字のクリーンアップ",
       "emoji_upload_check": "アップロードした絵文字の確認",
+      "direct_upload_check": "アップロードしたファイルの確認",
       "branding_cleanup": "サーバーのロゴとバナーのクリーンアップ",
       "asset_cleanup": "ファイルのクリーンアップ",
       "call_key_cleanup": "通話キーの削除",

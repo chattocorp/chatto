@@ -563,6 +563,7 @@
       "message_body_erasure": "Borrado del contenido de mensajes",
       "emoji_cleanup": "Limpieza de emojis",
       "emoji_upload_check": "Verificación de emojis subidos",
+      "direct_upload_check": "Verificación de archivos subidos",
       "branding_cleanup": "Limpieza de logotipos y banners del servidor",
       "asset_cleanup": "Limpieza de archivos",
       "call_key_cleanup": "Eliminación de claves de llamada",

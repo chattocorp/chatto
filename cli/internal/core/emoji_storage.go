@@ -123,7 +123,7 @@ func (c *ChattoCore) ReadEmojiImage(ctx context.Context, id, version string) ([]
 		return nil, "", ErrNotFound
 	}
 	if s := a.GetS3(); s != nil {
-		client, err := c.emojiS3()
+		client, err := c.configuredS3()
 		if err != nil {
 			return nil, "", err
 		}
@@ -186,7 +186,7 @@ func (c *ChattoCore) removeEmojiImages(ctx context.Context, pair *evtv1.CustomEm
 			return &jobqueue.Failure{Category: "invalid_payload", Permanent: true}
 		}
 		if s := a.GetS3(); s != nil {
-			client, err := c.emojiS3()
+			client, err := c.configuredS3()
 			if err != nil {
 				return err
 			}

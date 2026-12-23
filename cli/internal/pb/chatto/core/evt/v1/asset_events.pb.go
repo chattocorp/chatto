@@ -167,7 +167,8 @@ type AssetCreatedEvent struct {
 	// avatar assets. Empty only for worker-generated derivatives.
 	UserId string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// SHA-256 digest of the original uploaded binary, lowercase hexadecimal.
-	// Empty for legacy assets and generated derivatives.
+	// The server verified this digest. Empty for legacy assets, generated
+	// derivatives and direct uploads, whose bytes the server does not receive.
 	Sha256 string `protobuf:"bytes,8,opt,name=sha256,proto3" json:"sha256,omitempty"`
 	// Time after which an unattached room-scoped upload may be deleted. Ignored
 	// once AssetAttachedEvent binds the asset to a message.

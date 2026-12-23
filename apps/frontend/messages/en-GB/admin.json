@@ -563,6 +563,7 @@
       "message_body_erasure": "Message body erasure",
       "emoji_cleanup": "Emoji cleanup",
       "emoji_upload_check": "Emoji upload check",
+      "direct_upload_check": "File upload check",
       "branding_cleanup": "Server logo and banner cleanup",
       "asset_cleanup": "File cleanup",
       "call_key_cleanup": "Call key deletion",

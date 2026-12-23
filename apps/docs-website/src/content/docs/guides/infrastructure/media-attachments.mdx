@@ -145,6 +145,7 @@ Chatto creates the bucket at startup if it does not exist.
 | `access_key_id`, `secret_access_key` | — | Credentials |
 | `use_ssl` | `true` | Use HTTPS to connect to S3 |
 | `path_style` | `auto` | URL addressing. `auto` uses virtual-hosted URLs for AWS and path-style URLs for other endpoints. |
+| `direct_uploads` | `false` | Let clients upload large files directly to S3. See [Direct uploads](#direct-uploads). |
 
 Any service with the S3 API works. Examples of endpoints:
 
@@ -153,6 +154,53 @@ Any service with the S3 API works. Examples of endpoints:
 | Cloudflare R2 | `<account-id>.r2.cloudflarestorage.com` | — |
 | Wasabi | `s3.eu-central-1.wasabisys.com` | `eu-central-1` |
 | Backblaze B2 | `s3.us-west-004.backblazeb2.com` | `us-west-004` |
+
+### Direct uploads
+
+By default, members upload files through Chatto, which then copies them to S3.
+With direct uploads, clients send files larger than 10 MiB directly to S3 with
+signed URLs. This removes the copy and the upload traffic from your server.
+Images and smaller files always go through Chatto.
+
+<Aside type="caution" title="Your storage provider sees uploaders">
+  The storage provider receives the IP address of each member who uploads a
+  file directly. Tell your members before you enable this setting. Chatto also
+  cannot verify the checksum of these files. It verifies their size.
+</Aside>
+
+1. Make sure that the S3 endpoint uses HTTPS and that members can reach it from
+   their networks.
+2. Add a CORS rule to the bucket. Members can use clients from other origins,
+   so the rule must permit all origins. The signed URLs protect the bucket.
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["*"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["Content-Type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   This is the format of the AWS console. Keep the rules that the bucket
+   already has.
+3. Permit these actions for the credentials: `s3:PutObject`, `s3:GetObject`,
+   `s3:DeleteObject`, `s3:AbortMultipartUpload`,
+   `s3:ListMultipartUploadParts`, and `s3:ListBucketMultipartUploads`.
+4. Set `direct_uploads = true` in `[core.assets.s3]`, or set
+   `CHATTO_CORE_ASSETS_S3_DIRECT_UPLOADS=true`. Then restart Chatto.
+5. Upload a file larger than 10 MiB. In the network tab of the browser, the
+   `PUT` requests must go to the S3 endpoint.
+
+If a client cannot send files to S3, it uploads them through Chatto instead.
+The first upload then starts later, so correct the CORS rule or turn the
+setting off.
+
+Chatto removes the data of an abandoned upload after approximately 25 hours.
+As a second safeguard, you can add a lifecycle rule that aborts incomplete
+multipart uploads. Use an age of at least two days.
 
 ### Change the storage configuration
 

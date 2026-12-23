@@ -27,6 +27,7 @@ type S3Client struct {
 	bucket       string
 	pathPrefix   string
 	awsEndpoint  bool
+	https        bool
 	listPageSize int32
 }
 
@@ -61,6 +62,7 @@ func NewS3Client(cfg config.S3Config) (*S3Client, error) {
 		bucket:      cfg.Bucket,
 		pathPrefix:  cfg.PathPrefix,
 		awsEndpoint: cfg.IsAWSEndpoint(),
+		https:       cfg.UsesHTTPS(),
 	}, nil
 }
 

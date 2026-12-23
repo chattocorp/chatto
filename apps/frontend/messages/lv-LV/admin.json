@@ -575,6 +575,7 @@
       "message_body_erasure": "Ziņojumu satura dzēšana",
       "emoji_cleanup": "Emocijzīmju tīrīšana",
       "emoji_upload_check": "Augšupielādēto emocijzīmju pārbaude",
+      "direct_upload_check": "Augšupielādēto failu pārbaude",
       "branding_cleanup": "Servera logotipu un reklāmkarogu tīrīšana",
       "asset_cleanup": "Failu tīrīšana",
       "call_key_cleanup": "Zvanu atslēgu dzēšana",

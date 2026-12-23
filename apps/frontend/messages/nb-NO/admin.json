@@ -563,6 +563,7 @@
       "message_body_erasure": "Sletting av meldingsinnhold",
       "emoji_cleanup": "Opprydding i emojier",
       "emoji_upload_check": "Kontroll av opplastede emojier",
+      "direct_upload_check": "Kontroll av opplastede filer",
       "branding_cleanup": "Opprydding av serverlogoer og bannere",
       "asset_cleanup": "Filopprydding",
       "call_key_cleanup": "Sletting av samtalenøkler",

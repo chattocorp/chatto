@@ -1,7 +1,7 @@
 # FDR-008: File Attachments & Video Processing
 
 **Status:** Active
-**Last reviewed:** 2026-12-19
+**Last reviewed:** 2026-12-23
 
 ## Overview
 
@@ -17,6 +17,7 @@ Users can attach files to messages — images, videos, documents — via drag-an
 - A message can have up to 10 attachments. The composer adds only the valid files that fit and shows a warning when it skips extra files. Files still being prepared count toward this limit. A draft change discards unfinished preparation from the previous draft. Changing between the visual and Markdown editors keeps the same draft, including files still being prepared.
 - Draft attachments persist across room switches inside the same session.
 - Message attachments are uploaded through `chatto.api.v1.AssetUploadService` before message creation. The browser sends bounded unary chunks with SHA-256 checksums, then calls `MessageService.CreateMessage` with completed attachment asset IDs.
+- On servers with S3 storage, an operator can enable direct uploads. Clients then send files larger than 10 MiB, except images, in parts directly to the storage provider, which receives the uploader's IP address. If the provider is not reachable, or the first part takes more than 60 seconds, the client sends the file in chunks through Chatto. The member sees one upload with progress on both routes (ADR-138).
 - A completed asset can be attached only by its uploader and to one exact message. Reusing another member's asset ID, or reusing one's own already-attached asset ID, is rejected.
 - While a message's attachments are being prepared and uploaded, the bundled composer keeps their previews visible, reports committed upload progress for each file, and disables editing and composer actions until the send finishes. A failed send keeps the submitted text and attachments available for correction or retry.
 - A member can add one plain-text description to each message attachment before send. The composer keeps the description in memory and sends it only after the upload returns an asset ID. Descriptions can contain line breaks. Chatto trims outer whitespace, limits each value to 1,000 Unicode characters, and treats an empty value as removal.
@@ -61,6 +62,8 @@ Users can attach files to messages — images, videos, documents — via drag-an
 ## Design Decisions
 
 ### 1. Attachment uploads use chunked ConnectRPC sessions
+
+This route works on every server. ADR-138 adds an optional direct route to S3 for large files.
 
 **Decision:** Public message attachment uploads use `AssetUploadService`: `CreateUpload`, `UploadChunk`, `GetUpload`, `CompleteUpload`, and `CancelUpload`. Chunks are bounded unary ConnectRPC requests instead of browser client-streaming RPCs. Each upload declares the final file size and lowercase SHA-256 digest, each chunk carries its offset and chunk SHA-256, and `CompleteUpload` verifies the assembled digest before creating the durable asset. `CreateMessage` accepts only completed, live, room-matching asset IDs uploaded by the caller and atomically attaches each asset exclusively to the message.
 New sessions accept chunks up to 10 MiB. The client starts at 256 KiB or the server's maximum, whichever is smaller. It adjusts the next chunk toward 15 seconds per request, including server wait time, with at most twofold growth after each success. It uses at least 64 KiB unless the server's maximum is smaller. The final chunk can be smaller. This lets slow connections commit progress frequently while fast connections use larger chunks.
@@ -220,5 +223,5 @@ Fresh servers seed `message.attach` for `everyone` so new deployments keep uploa
 
 ## Related
 
-- **ADRs:** ADR-123, ADR-007 (per-user encryption and crypto-shredding), ADR-021 (dual asset storage), ADR-023 (HMAC-signed image transform URLs), ADR-032 (self-describing signed attachment URLs), ADR-036 (runtime state in `RUNTIME_STATE`), ADR-041 (runtime units for optional processes), ADR-045 (public API stability tiers), ADR-047 (direct ticketed asset URLs), ADR-066 (durable asset processing runtime unit), ADR-067 (Electron desktop packaging), ADR-069 (explicit durable consumer lifecycle), ADR-080 (explicit message-read permissions), ADR-082 (derived thread interactions), ADR-090 (EVT timeline payload hydration)
+- **ADRs:** ADR-123, ADR-138 (optional direct uploads to object storage), ADR-007 (per-user encryption and crypto-shredding), ADR-021 (dual asset storage), ADR-023 (HMAC-signed image transform URLs), ADR-032 (self-describing signed attachment URLs), ADR-036 (runtime state in `RUNTIME_STATE`), ADR-041 (runtime units for optional processes), ADR-045 (public API stability tiers), ADR-047 (direct ticketed asset URLs), ADR-066 (durable asset processing runtime unit), ADR-067 (Electron desktop packaging), ADR-069 (explicit durable consumer lifecycle), ADR-080 (explicit message-read permissions), ADR-082 (derived thread interactions), ADR-090 (EVT timeline payload hydration)
 - **FDRs:** FDR-002 (Replies & Threads), FDR-004 (Message Editing & Deletion), FDR-034 (Chatto Desktop), FDR-039 (Message Access & Interactions)
