@@ -203,7 +203,7 @@ servers on `stable` to start the upgrade.
 
 Before it writes any tags, the workflow checks that each platform of both
 images has the selected final version in its OCI version label. It checks
-the GitHub release again to exclude drafts and prereleases.
+the GitHub release to exclude drafts and prereleases.
 
 The workflow adds `stable-<version>` and moves `stable` on the published
 frontend and server images, in that order. The server's versioned promotion tag
@@ -211,8 +211,8 @@ tells Flux that both images are ready. Each tag uses the digest of its version
 tag. A retry preserves tags that already have that digest. The workflow stops
 if a versioned promotion tag has a different digest or `stable` already points
 to a later version. If you withdraw a release that `stable` already uses,
-checks can fail until an eligible version catches up. Publish a corrected
-patch on that line to move forward. The workflow never downgrades `stable`.
+publish a corrected higher version and promote it. The workflow never
+downgrades `stable`.
 
 #### Verify the managed stable stream
 

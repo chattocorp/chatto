@@ -1009,9 +1009,9 @@ test('Authling publication needs the digests of both platforms', (t) => {
   }
 });
 
-const stableRelease = (version, published_at = '2026-12-01T04:17:00Z') => ({
+const stableRelease = (version) => ({
   tag_name: `v${version}`,
-  published_at,
+  published_at: '2026-12-01T04:17:00Z',
   draft: false,
   prerelease: false
 });
