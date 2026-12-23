@@ -134,14 +134,13 @@ func notificationDeliveryModeFieldCount(modes *evtv1.NotificationDeliveryModes) 
 }
 
 type notificationDecisionSnapshot struct {
-	rooms    *RoomDirectoryProjection
-	groups   *RoomGroupLayoutProjection
-	rbac     *RBACProjection
-	config   *ConfigProjection
-	threads  *ThreadProjection
-	timeline *RoomTimelineProjection
-	badges   *notificationBadgeSources
-	at       time.Time
+	rooms   *RoomDirectoryProjection
+	groups  *RoomGroupLayoutProjection
+	rbac    *RBACProjection
+	config  *ConfigProjection
+	threads *ThreadProjection
+	badges  *notificationBadgeSources
+	at      time.Time
 }
 
 func (s *notificationDecisionSnapshot) activeUser(userID string) bool {

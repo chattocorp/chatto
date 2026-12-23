@@ -137,8 +137,9 @@ type badgeMembershipKey struct {
 }
 
 // notificationBadgeSources indexes recent sources of Badge attention.
-// Timeline supplies post metadata, including authors of older messages. Decisions read under the content-view barrier. The component
-// lock also protects snapshots and admin estimates from concurrent writes.
+// Timeline supplies post metadata, including authors of older messages.
+// Decisions read under the content-view barrier. The component lock also
+// protects snapshots and admin estimates from concurrent writes.
 type notificationBadgeSources struct {
 	// ids interns user and room IDs.
 	ids projectionIDTable[badgeIDKind]

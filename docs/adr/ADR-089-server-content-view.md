@@ -80,7 +80,7 @@ Each component can restore without reading another component. Moving post
 metadata to Timeline changes both snapshot contracts. A replica without a
 matching cohort rebuilds the view from EVT.
 
-## Independent materializations
+### Independent materializations
 
 The following state does not join `ServerContentView`:
 
