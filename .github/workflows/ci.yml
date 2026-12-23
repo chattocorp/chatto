@@ -104,6 +104,7 @@ jobs:
               - '!**/.sweet/**'
             # Workspace checks: TypeScript type checks, lint, and unit tests.
             web:
+              - 'examples/web-app/**'
               - 'ci/**'
               - 'apps/frontend/**'
               - 'packages/**'
@@ -192,6 +193,7 @@ jobs:
               - '!{cli,pkg,authling,packages,proto,docker}/**'
               - '!apps/{frontend,desktop,docs-website,whatto-chatto}/**'
               - '!examples/botto/**'
+              - '!examples/web-app/**'
               - '!tools/test-desktop-*'
               # Repository tooling tests run in the unconditional workflow-lint job.
               - '!tools/*.test.mjs'
@@ -752,6 +754,9 @@ jobs:
 
       - name: Run workspace linters
         run: pnpm run lint
+
+      - name: Test and build the standalone web app
+        run: pnpm turbo run test build --filter=@chatto/example-web-app
 
       - name: Build Storybook design-system catalog
         run: pnpm run build:storybook

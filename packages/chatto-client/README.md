@@ -347,6 +347,8 @@ the loopback listener, cancellation, consent UI, and client metadata document.
 
 ### Sign in from a web app
 
+See [Room Finder](../../examples/web-app/README.md) for a complete TypeScript app with a live room directory.
+
 Use `createBrowserAuth` for a **remote** Chatto server. Serve an OAuth client
 metadata document at the HTTPS `clientId` URL. List the exact callback URL in
 `redirect_uris`. Chatto fetches the metadata from your host. The user's browser

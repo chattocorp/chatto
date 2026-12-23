@@ -23,6 +23,7 @@ export default {
   ignoreBinaries: ['mise', 'playwright'],
   ignoreDependencies: ['gemoji'],
   workspaces: {
+    'examples/web-app': { entry: ['callback.ts'] },
     ci: {
       // Runling loads the console configuration and workflows by path.
       entry: ['runling.config.ts', 'workflows/*.ts']
