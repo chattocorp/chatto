@@ -2,7 +2,11 @@
 import type MarkdownIt from 'markdown-it';
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
-import { emojiNameFromUnicode, emojiShortcodes } from '@chatto/client/messaging/emojiShortcodes';
+import {
+  hasCustomEmojiSyntax,
+  emojiNameFromUnicode,
+  emojiShortcodes
+} from '@chatto/client/messaging/emojiShortcodes';
 import { MENTION_TOKEN_TYPE } from './markdownMentions';
 
 /** Appends shortcode and text tokens directly; unknown names stay literal. */
@@ -23,7 +27,7 @@ function appendEmojiText(state: StateCore, token: Token, previous: string, resul
     const resolution = match.resolution;
     if (
       resolution.kind === 'unknown' &&
-      (!state.env.customEmojis || !/^[a-zA-Z0-9_-]{2,64}$/.test(resolution.name))
+      (!state.env.customEmojis || !hasCustomEmojiSyntax(resolution.name))
     )
       continue;
     const matchStart = match.start - previous.length;

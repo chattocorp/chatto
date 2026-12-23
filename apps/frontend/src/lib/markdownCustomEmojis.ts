@@ -1,6 +1,6 @@
 import type { PublicEmojiDisplay } from '@chatto/client/api/server';
 import { loadPublicServerImage } from './publicServerImage';
-import { emojiAssetUrl } from '@chatto/client/util/assetUrls';
+import { emojiAssetUrls, emojiImageUrl } from '@chatto/client/util/assetUrls';
 import type { ServerStateStore } from '@chatto/client/server/store';
 
 export type EmojiSource = {
@@ -20,9 +20,8 @@ export function emojiImages(
   return (name) => {
     const display = catalogue.get(name.toLowerCase())?.display;
     if (!display) return;
-    const raw = reducedMotion ? (display.stillUrl ?? display.imageUrl) : display.imageUrl;
-    const url = raw && emojiAssetUrl(raw, source.connection.connectBaseUrl);
-    if (url) return { name: display.name, url };
+    const images = emojiAssetUrls(display, source.connection.connectBaseUrl);
+    if (images) return { name: display.name, url: emojiImageUrl(images, reducedMotion) };
   };
 }
 
@@ -69,12 +68,18 @@ export function publicEmojiImages(
   if (entries && 'customEmojis' in entries) return emojiImages(entries, reducedMotion);
   if (!entries?.length) return;
   const images = new Map(
-    entries.map(({ name, imageUrl, stillUrl }) => [
-      name.toLowerCase(),
-      { name, url: reducedMotion ? (stillUrl ?? imageUrl) : imageUrl }
+    entries.map((entry) => [
+      entry.name.toLowerCase(),
+      { name: entry.name, url: emojiImageUrl(entry, reducedMotion) }
     ])
   );
   return (name) => images.get(name.toLowerCase());
+}
+
+function restoreShortcode(target: HTMLElement, literal: string) {
+  target.removeAttribute('title');
+  target.classList.remove('emoji-resolved');
+  if (target.firstElementChild) target.textContent = literal;
 }
 
 /** Update only shortcode elements. Unchanged animated images keep playing. */
@@ -87,9 +92,7 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     const emoji = resolve?.(name);
     const current = target.firstElementChild;
     if (!emoji) {
-      target.removeAttribute('title');
-      target.classList.remove('emoji-resolved');
-      if (current) target.textContent = literal;
+      restoreShortcode(target, literal);
       continue;
     }
     // The wrapper receives pointer events so that users can select the text.
@@ -106,11 +109,7 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     image.alt = message ? '' : literal;
     image.referrerPolicy = 'no-referrer';
     image.onerror = () => {
-      if (image.parentNode === target) {
-        target.removeAttribute('title');
-        target.classList.remove('emoji-resolved');
-        target.textContent = literal;
-      }
+      if (image.parentNode === target) restoreShortcode(target, literal);
     };
     target.classList.add('emoji-resolved');
     target.replaceChildren(image);

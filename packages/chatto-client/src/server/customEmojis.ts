@@ -1,7 +1,7 @@
 import { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
 import { Code, isConnectCode } from '../api/connect.js';
 import type { RealtimeResourceAPI } from '../api/realtimeResources.js';
-import { isReservedEmojiName } from '../messaging/emojiShortcodes.js';
+import { hasCustomEmojiSyntax, isReservedEmojiName } from '../messaging/emojiShortcodes.js';
 import { batch, signal } from '../reactivity/index.js';
 
 type Status = 'idle' | 'loading' | 'complete' | 'failed' | 'unsupported';
@@ -18,8 +18,8 @@ export class CustomEmojiStore {
   readonly #api: Reads;
   readonly #deletedUser: (id: string) => boolean;
   readonly #regroup: Regroup;
-  readonly #deleted = new Set<string>();
-  readonly #pending = new Set<string>();
+  // Events arrive in cursor order. Keep only the last operation per ID.
+  readonly #pending = new Map<string, boolean>();
   #cursor = '';
   #version?: string;
   #controller = new AbortController();
@@ -51,12 +51,11 @@ export class CustomEmojiStore {
     return false;
   }
   resolve(name: string) {
-    return /^[a-zA-Z0-9_-]{2,64}$/.test(name) ? this.byName.get(name.toLowerCase()) : undefined;
+    return hasCustomEmojiSyntax(name) ? this.byName.get(name.toLowerCase()) : undefined;
   }
 
   reset(retainView = false) {
     this.#cancel();
-    this.#deleted.clear();
     this.#cursor = '';
     this.#version = undefined;
     batch(() => {
@@ -113,20 +112,16 @@ export class CustomEmojiStore {
   change(id: string, deleted: boolean, cursor?: string): Promise<void> | undefined {
     if (!cursor || this.status === 'unsupported') return;
     this.#cursor = cursor;
-    if (deleted) {
-      this.#deleted.add(id);
-      if (!this.byId.has(id)) this.#unknownDeletion = true;
-    }
+    if (deleted && !this.byId.has(id)) this.#unknownDeletion = true;
     if (this.status === 'idle' || this.status === 'failed') return;
-    this.#pending.add(id);
+    this.#pending.set(id, deleted);
     if (this.status === 'loading' || this.#running) return;
     const { signal } = this.#controller;
     this.#running = Promise.resolve().then(() => this.#sync(signal));
     return this.#running;
   }
   removeCreator(id: string) {
-    if ([...this.byId.values()].some((row) => row.creatorId === id))
-      this.#publish(new Map(this.byId));
+    if (this.hasCreator(id)) this.#publish(new Map(this.byId));
   }
   async #sync(signal: AbortSignal, boundary?: string) {
     if (signal.aborted) return;
@@ -146,10 +141,13 @@ export class CustomEmojiStore {
       // A later cursor covers every earlier ID in this batch. Drain changes
       // received during each await before exposing the new generation.
       while (this.#pending.size) {
-        const ids = [...this.#pending];
-        this.#pending.clear();
         const minimumCursor = this.#cursor;
-        const live = ids.filter((id) => !this.#deleted.has(id));
+        const live: string[] = [];
+        for (const [id, deleted] of this.#pending) {
+          if (deleted) rows.delete(id);
+          else live.push(id);
+        }
+        this.#pending.clear();
         for (let i = 0; i < live.length; i += 100) {
           const chunk = live.slice(i, i + 100);
           const response = await this.#api.readEmojis(chunk, { minimumCursor, signal });
@@ -159,13 +157,12 @@ export class CustomEmojiStore {
             const row = found.get(id);
             if (row) rows.set(id, row);
             else {
-              this.#deleted.add(id);
-              if (!rows.has(id)) this.#unknownDeletion = true;
+              rows.delete(id);
+              if (!this.byId.has(id)) this.#unknownDeletion = true;
             }
           }
         }
       }
-      for (const id of this.#deleted) rows.delete(id);
       this.#running = undefined;
       batch(() => {
         this.#status.set('complete');

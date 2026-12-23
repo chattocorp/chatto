@@ -332,7 +332,18 @@ func (s *ReactionModel) prepareAuthorizedReactionAttempt(ctx context.Context, in
 
 // ReactionGroup preserves exact keys for unknown and built-in names.
 func (c *ChattoCore) ReactionGroup(key string) string {
-	if row := c.ResolveCustomEmoji(key); row != nil {
+	if c == nil || c.configModel == nil {
+		return key
+	}
+	p := c.configModel.config.Projection()
+	p.RLock()
+	defer p.RUnlock()
+	return p.server.emojis.reactionGroup(key)
+}
+
+// The caller holds the projection read lock for the entire lookup or batch.
+func (m *emojiCatalogue) reactionGroup(key string) string {
+	if row := m.resolve(key); row != nil {
 		return row.Name
 	}
 	return key
@@ -352,10 +363,7 @@ func (c *ChattoCore) groupReactions(raw []ReactionSummary) []ReactionSummary {
 	positions := map[string]int{}
 	seen := map[string]map[string]bool{}
 	for _, r := range raw {
-		name := r.Emoji
-		if row := p.server.emojis.resolve(name); row != nil {
-			name = row.Name
-		}
+		name := p.server.emojis.reactionGroup(r.Emoji)
 		i, ok := positions[name]
 		if !ok {
 			i = len(out)

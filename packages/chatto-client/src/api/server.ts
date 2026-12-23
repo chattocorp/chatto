@@ -1,5 +1,5 @@
-import { emojiAssetUrl } from '../util/assetUrls.js';
-import { isReservedEmojiName } from '../messaging/emojiShortcodes.js';
+import { emojiAssetUrls } from '../util/assetUrls.js';
+import { hasCustomEmojiSyntax, isReservedEmojiName } from '../messaging/emojiShortcodes.js';
 import { createPublicChattoClient } from './connect.js';
 import { ServerDiscoveryService } from '@chatto/api-types/chatto/discovery/v1/server_connect';
 import { AccountCreationPolicy } from '@chatto/api-types/api/v1/server_pb';
@@ -60,11 +60,9 @@ export async function getPublicServerInfo(
   return {
     setupRequired: response.setupRequired,
     customEmojis: response.customEmojis.flatMap(({ name, imageUrl, stillUrl }) => {
-      if (!/^[a-zA-Z0-9_-]{2,64}$/.test(name) || isReservedEmojiName(name)) return [];
-      const image = emojiAssetUrl(imageUrl, baseUrl);
-      const still = stillUrl === undefined ? undefined : emojiAssetUrl(stillUrl, baseUrl);
-      if (!image || (stillUrl !== undefined && !still)) return [];
-      return [{ name, imageUrl: image, stillUrl: still }];
+      if (!hasCustomEmojiSyntax(name) || isReservedEmojiName(name)) return [];
+      const images = emojiAssetUrls({ imageUrl, stillUrl }, baseUrl);
+      return images ? [{ name, ...images }] : [];
     }),
     name: profile.name,
     version: profile.version,

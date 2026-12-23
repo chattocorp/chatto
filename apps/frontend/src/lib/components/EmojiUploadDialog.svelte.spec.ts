@@ -5,6 +5,7 @@ import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
 import { Code, ConnectError } from '@connectrpc/connect';
+import { emojiCrop } from '$lib/emojiUpload';
 import EmojiUploadDialog from './EmojiUploadDialog.svelte';
 import ServerEmoji from './ServerEmoji.svelte';
 
@@ -13,6 +14,15 @@ vi.mock(
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 beforeAll(() => loadLocaleMessages('en-GB'));
+
+it('maps zoom and offsets to the source image edges', () => {
+  expect(emojiCrop({ width: 301, height: 101 }, 200, 100, 0)).toEqual({
+    left: 250,
+    top: 0,
+    side: 51
+  });
+  expect(emojiCrop({ width: 1, height: 10 }, 500, 0, 100)).toEqual({ left: 0, top: 9, side: 1 });
+});
 
 function image() {
   const bytes = Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='), (c) =>

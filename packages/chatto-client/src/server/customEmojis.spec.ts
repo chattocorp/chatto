@@ -82,6 +82,32 @@ describe('CustomEmojiStore', () => {
     await store.change('unknown', true, 'deleted');
     expect(regroup).toHaveBeenCalledWith(null, 'deleted');
   });
+  it('regroups when a page entry disappears before the first publication', async () => {
+    const { store, readEmojiPage, readEmojis, regroup } = setup();
+    readEmojiPage.mockImplementationOnce(async () => {
+      store.change('a', false, 'created');
+      return new ListCustomEmojisResponse({ emojis: [row('a', 'MyCat')] });
+    });
+    readEmojis.mockResolvedValueOnce(new BatchGetCustomEmojisResponse());
+    store.catchUp('initial');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    expect(store.byId.size).toBe(0);
+    expect(regroup).toHaveBeenCalledWith(null, 'created');
+  });
+  it('applies deletes received during the first chunk after all chunks finish', async () => {
+    const { store, readEmojis } = setup();
+    store.catchUp('initial');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    readEmojis.mockImplementationOnce(async (ids) => {
+      store.change('id100', true, 'deleted');
+      return new BatchGetCustomEmojisResponse({ emojis: ids.map((id) => row(id)) });
+    });
+    await Promise.all(
+      Array.from({ length: 101 }, (_, i) => store.change('id' + i, false, 'c' + i))
+    );
+    expect(store.byId.has('id100')).toBe(false);
+    expect(store.byId.has('id99')).toBe(true);
+  });
   it('retains rows across a warm snapshot and clears them on account reset', async () => {
     const { store } = setup();
     store.catchUp('start');

@@ -1,5 +1,6 @@
 <!-- @component A custom picker thumbnail plays only on interaction. -->
 <script lang="ts">
+  import { emojiImageUrl } from '@chatto/client/util/assetUrls';
   import type { EmojiResult } from '$lib/emoji';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
 
@@ -16,9 +17,7 @@
   } = $props();
   let active = $state(false);
   const src = $derived(
-    !userPreferences.reducedMotion && (active || selected)
-      ? custom.imageUrl
-      : (custom.stillUrl ?? custom.imageUrl)
+    emojiImageUrl(custom, userPreferences.reducedMotion || !(active || selected))
   );
   let failed = $state<string>();
   function trackButton(image: HTMLImageElement) {

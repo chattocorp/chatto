@@ -1,9 +1,13 @@
 <!-- @component The picker and server settings submit the same original image and optional crop. -->
 <script lang="ts">
+  import { decodeEmojiPreview, emojiCrop, type EmojiPreview } from '$lib/emojiUpload';
   import { onDestroy } from 'svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { createCustomEmojiAPI } from '@chatto/client/api/customEmojis';
-  import { isReservedEmojiName } from '@chatto/client/messaging/emojiShortcodes';
+  import {
+    hasCustomEmojiSyntax,
+    isReservedEmojiName
+  } from '@chatto/client/messaging/emojiShortcodes';
   import type { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
@@ -19,13 +23,7 @@
   let suggested = '';
   let error = $state('');
   let busy = $state(false);
-  let photo = $state.raw<{
-    file: File;
-    url: string;
-    width: number;
-    height: number;
-    still: string;
-  }>();
+  let photo = $state.raw<EmojiPreview>();
   let cropping = $state(false);
   let zoom = $state(100);
   let x = $state(50);
@@ -34,24 +32,13 @@
   const nameError = $derived(
     replace || !name
       ? ''
-      : !/^[a-zA-Z0-9_-]{2,64}$/.test(name)
+      : !hasCustomEmojiSyntax(name)
         ? 'A–Z · a–z · 0–9 · _ · - (2–64)'
         : isReservedEmojiName(name) || scope.store.customEmojis.resolve(name)
           ? m('emoji.taken')
           : ''
   );
-  const side = $derived(
-    photo ? Math.max(1, Math.round((Math.min(photo.width, photo.height) * 100) / zoom)) : 0
-  );
-  const crop = $derived(
-    cropping && photo
-      ? {
-          left: Math.round(((photo.width - side) * x) / 100),
-          top: Math.round(((photo.height - side) * y) / 100),
-          side
-        }
-      : undefined
-  );
+  const crop = $derived(cropping && photo ? emojiCrop(photo, zoom, x, y) : undefined);
   function reset() {
     generation++;
     if (photo) URL.revokeObjectURL(photo.url);
@@ -72,29 +59,14 @@
     }
     const current = generation;
     const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.src = url;
     try {
-      await image.decode();
+      const preview = await decodeEmojiPreview(file, url);
       if (generation !== current) return;
-      const width = image.naturalWidth,
-        height = image.naturalHeight;
-      if (width > 2048 || height > 2048) {
+      if (!preview) {
         error = '≤ 2048 × 2048 px';
         return;
       }
-      // Canvas captures the first GIF frame for reduced motion.
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      canvas.getContext('2d')?.drawImage(image, 0, 0);
-      photo = {
-        file,
-        url,
-        width,
-        height,
-        still: file.type === 'image/gif' ? canvas.toDataURL() : url
-      };
+      photo = preview;
       zoom = 100;
       x = y = 50;
       cropping = false;
@@ -228,7 +200,7 @@
       <span class="inline-block size-[1.375em] align-middle">{@render preview()}</span>
     </div>
     <Checkbox id={uid + '-crop'} label={m('emoji.crop')} bind:checked={cropping} disabled={busy} />
-    {#if cropping}
+    {#if crop}
       <RangeField
         id={uid + '-zoom'}
         label={m('emoji.zoom')}
@@ -238,7 +210,7 @@
         displayValue={zoom + '%'}
         disabled={busy}
       />
-      {#if photo.width > side}<RangeField
+      {#if photo.width > crop.side}<RangeField
           id={uid + '-x'}
           label="X"
           min={0}
@@ -247,7 +219,7 @@
           displayValue={x + '%'}
           disabled={busy}
         />{/if}
-      {#if photo.height > side}<RangeField
+      {#if photo.height > crop.side}<RangeField
           id={uid + '-y'}
           label="Y"
           min={0}

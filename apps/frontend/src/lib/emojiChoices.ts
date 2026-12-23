@@ -1,5 +1,5 @@
 import type { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
-import { emojiAssetUrl } from '@chatto/client/util/assetUrls';
+import { emojiAssetUrls } from '@chatto/client/util/assetUrls';
 import type { EmojiResult } from './emoji';
 import type { EmojiSource } from './markdownCustomEmojis';
 import { hasServerScope, useServerScope } from './state/server/scope.svelte';
@@ -17,14 +17,13 @@ export function usePickerSource() {
 export function choice(row: CustomEmoji, base: string): EmojiResult | undefined {
   const display = row.display;
   if (!display) return;
-  const imageUrl = emojiAssetUrl(display.imageUrl, base);
-  const stillUrl = display.stillUrl && emojiAssetUrl(display.stillUrl, base);
-  if (!imageUrl || (display.stillUrl && !stillUrl)) return;
+  const images = emojiAssetUrls(display, base);
+  if (!images) return;
   return {
     name: display.name,
     emoji: `:${display.name}:`,
     tags: [],
-    custom: { id: row.id, imageUrl, stillUrl }
+    custom: { id: row.id, ...images }
   };
 }
 

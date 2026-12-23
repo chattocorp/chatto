@@ -1,5 +1,6 @@
 <!-- @component Status uses a permanent ID. Reactions resolve against the current name. -->
 <script lang="ts">
+  import { emojiImageUrl } from '@chatto/client/util/assetUrls';
   import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { choice } from '$lib/emojiChoices';
@@ -9,9 +10,7 @@
   const catalogue = $derived(scope?.store.customEmojis);
   const row = $derived(id ? catalogue?.byId.get(id) : name ? catalogue?.resolve(name) : undefined);
   const entry = $derived(row && scope && choice(row, scope.connection.connectBaseUrl));
-  const src = $derived(
-    (userPreferences.reducedMotion && entry?.custom?.stillUrl) || entry?.custom?.imageUrl
-  );
+  const src = $derived(entry?.custom && emojiImageUrl(entry.custom, userPreferences.reducedMotion));
   let failed = $state<string>();
 </script>
 
