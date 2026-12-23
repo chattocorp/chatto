@@ -13,7 +13,7 @@ import (
 
 // badgeQueryFor prepares a Badge query that reads the user's read boundaries
 // from the process-local boundary index. It waits for the index's initial sync
-// here, because the query itself runs under the decision projection lock and
+// here, because the query itself runs under the content-view read barrier and
 // must not block.
 func (m *NotificationOccurrenceModel) badgeQueryFor(ctx context.Context, userID, roomID, threadRootEventID string) (badgeQuery, error) {
 	boundaries := m.core.notificationBoundaries
@@ -45,7 +45,7 @@ func (m *NotificationOccurrenceModel) HasNotificationUnread(ctx context.Context,
 		return false, err
 	}
 	var unread bool
-	if err := m.core.notificationMaterializer.decisions.Projection().withCurrent(query.now, func(snapshot *notificationDecisionSnapshot) error {
+	if err := m.core.notificationMaterializer.withCurrent(ctx, query.now, func(snapshot *notificationDecisionSnapshot) error {
 		unread = snapshot.hasBadgeAttention(query)
 		return nil
 	}); err != nil {
@@ -100,8 +100,8 @@ func (c *ChattoCore) publishNotificationUnreadInvalidations(ctx context.Context,
 // universal member.
 func (c *ChattoCore) badgeRoomStates(ctx context.Context, userID string, scope NotificationPolicyScope) (map[string]bool, error) {
 	var roomIDs []string
-	decisions := c.notificationMaterializer.decisions.Projection()
-	if err := decisions.withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
+	decisions := c.notificationMaterializer
+	if err := decisions.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
 		for _, roomID := range snapshot.badgeRoomsForUser(userID) {
 			switch scope.Kind {
 			case NotificationPolicyScopeRoom:
@@ -128,7 +128,7 @@ func (c *ChattoCore) badgeRoomStates(ctx context.Context, userID string, scope N
 		queries = append(queries, query)
 	}
 	states := make(map[string]bool, len(queries))
-	if err := decisions.withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
+	if err := decisions.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
 		for _, query := range queries {
 			states[query.roomID] = snapshot.hasBadgeAttention(query)
 		}

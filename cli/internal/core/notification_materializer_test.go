@@ -128,11 +128,12 @@ func badgeTestRoom(t *testing.T, chattoCore *ChattoCore, name string, members in
 	}
 	users := make([]*readmodel.User, 0, members)
 	for index := range members {
-		user, err := chattoCore.CreateUser(ctx, SystemActorID, fmt.Sprintf("%s-member-%03d", name, index), "Badge Member", "password")
+		memberCtx := testContext(t)
+		user, err := chattoCore.CreateUser(memberCtx, SystemActorID, fmt.Sprintf("%s-member-%03d", name, index), "Badge Member", "password")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := chattoCore.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id); err != nil {
+		if _, err := chattoCore.JoinRoom(memberCtx, user.Id, KindChannel, user.Id, room.Id); err != nil {
 			t.Fatal(err)
 		}
 		users = append(users, user)
@@ -173,8 +174,8 @@ func TestBadgeInvalidationOnlyWhenAttentionTurnsOn(t *testing.T) {
 
 func TestBadgeFanoutInvalidatesEveryRecipientOnce(t *testing.T) {
 	chattoCore, nc := setupTestCore(t)
-	ctx := testContext(t)
 	author, room, members := badgeTestRoom(t, chattoCore, "badge-fanout", 15)
+	ctx := testContext(t)
 	invalidations, err := nc.SubscribeSync("live.sync.user.*.notification_unread")
 	if err != nil {
 		t.Fatal(err)
@@ -246,7 +247,23 @@ func TestExpiredBadgeSourceGivesNoAttention(t *testing.T) {
 		t.Fatal(err)
 	}
 	query.now = time.Now().UTC().Add(notificationTTL + time.Minute)
-	if unread := badgeUnread(t, chattoCore.notificationMaterializer.decisions.Projection(), query); unread {
+	var unread bool
+	if err := chattoCore.ReadServerContentView(ctx, func(readCtx context.Context, _ uint64) error {
+		current, err := chattoCore.notificationOccurrences.HasNotificationUnread(readCtx, recipient.Id, room.Id, "")
+		if err != nil {
+			return err
+		}
+		if !current {
+			t.Error("nested read lost current Badge")
+		}
+		return chattoCore.notificationMaterializer.withCurrent(readCtx, query.now, func(s *notificationDecisionSnapshot) error {
+			unread = s.hasBadgeAttention(query)
+			return nil
+		})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if unread {
 		t.Fatal("an expired source gave Badge attention")
 	}
 }

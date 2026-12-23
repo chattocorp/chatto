@@ -486,7 +486,10 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 	case "reactions":
 		return []projectionBenchmarkTarget{newTarget(NewReactionProjection())}, nil
 	case "notification_decisions":
-		return []projectionBenchmarkTarget{newTarget(NewNotificationDecisionProjection())}, nil
+		p := newDecisionTestView(nil)
+		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.NotificationSourceProjection)
+		target.projection = p
+		return []projectionBenchmarkTarget{target}, nil
 	case "assets":
 		return []projectionBenchmarkTarget{newTarget(NewAssetProjection())}, nil
 	case "rbac":
@@ -506,6 +509,7 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 		reactions := newReactionProjection(eventIDs)
 		contentKeys := NewContentKeyProjection()
 		rbac := NewRBACProjection()
+		sources := newNotificationSourceProjection(eventIDs)
 		view := newServerContentView(
 			newServerContentComponent("room_directory", roomDirectory, roomDirectory),
 			newInfallibleServerContentComponent("server_config", serverConfig, serverConfig.Apply),
@@ -517,10 +521,11 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 			newInfallibleServerContentComponent("reactions", reactions, reactions.Apply),
 			newInfallibleServerContentComponent("content_keys", contentKeys, contentKeys.Apply),
 			newInfallibleServerContentComponent("rbac", rbac, rbac.Apply),
+			newInfallibleServerContentComponent("notification_decisions", sources, sources.Apply),
 		)
 		return []projectionBenchmarkTarget{newContentViewBenchmarkTarget(view, eventIDs,
 			roomDirectory, serverConfig, roomGroupLayout, timeline, callState,
-			assets, threads, reactions, contentKeys, rbac,
+			assets, threads, reactions, contentKeys, rbac, sources,
 		)}, nil
 	case "content_view_timeline_and_threads":
 		eventIDs := newEventIDTable()

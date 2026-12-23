@@ -60,6 +60,23 @@ The content view contains these state areas:
 Component names and ownership can follow current domain model boundaries. The
 table defines state scope, not one required Go type per row.
 
+### Notification decisions
+
+The internal notification source component keeps Badge sources, account and
+membership boundaries, thread followers and reply counts. It shares the EVT
+sequence and snapshot cohort of the room directory, group layout, RBAC and
+configuration. A separate projector could apply a departure before the room
+directory or restore a different membership generation.
+
+Each decision reads these components under one content-view barrier. A nested
+Badge query reuses the caller's read context. The materializer waits for the
+source position before the read and writes occurrences after the read.
+The source index is internal. It adds no client-readable fields.
+
+The new component changes the cohort contract. A replica without a matching
+cohort rebuilds the view from EVT. It cannot combine a previous view snapshot
+with a standalone notification decision snapshot.
+
 ### Independent materializations
 
 The following state does not join `ServerContentView`:
@@ -68,7 +85,7 @@ The following state does not join `ServerContentView`:
   incoming-webhook verifiers, external identity subjects, and OAuth consent;
 - OAuth client registration and server-registration invitation-capability state;
 - presence, sessions, read markers, and other latest-value runtime state;
-- notification-decision state and notification occurrences;
+- notification occurrences and delivery jobs;
 - the disk-backed message search index;
 - runtime-unit-private projections such as the asset-processing projection;
   and

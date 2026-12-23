@@ -33,7 +33,7 @@ type compactProjections struct {
 	timeline    *RoomTimelineProjection
 	threads     *ThreadProjection
 	reactions   *ReactionProjection
-	decisions   *NotificationDecisionProjection
+	decisions   *decisionTestView
 	contentKeys *ContentKeyProjection
 }
 
@@ -43,7 +43,7 @@ func newPrivateCompactProjections() *compactProjections {
 		timeline:    NewRoomTimelineProjection(),
 		threads:     NewThreadProjection(),
 		reactions:   NewReactionProjection(),
-		decisions:   NewNotificationDecisionProjection(),
+		decisions:   newDecisionTestView(nil),
 		contentKeys: NewContentKeyProjection(),
 	}
 }
@@ -63,7 +63,7 @@ func newSharedCompactProjections(foreignIDs int) *compactProjections {
 		timeline:    newRoomTimelineProjection(table),
 		threads:     newThreadProjection(table),
 		reactions:   newReactionProjection(table),
-		decisions:   newNotificationDecisionProjection(table),
+		decisions:   newDecisionTestView(table),
 		contentKeys: NewContentKeyProjection(),
 	}
 	for _, id := range []string{"tada", "heart", "wave", "D1", "R2", "R1", "U5", "U4", "U3", "U2", "U1"} {
@@ -84,7 +84,7 @@ func (c *compactProjections) all() []interface {
 	return []interface {
 		testProjection
 		snapshotProjection
-	}{c.timeline, c.threads, c.reactions, c.decisions, c.contentKeys}
+	}{c.timeline, c.threads, c.reactions, c.decisions.NotificationSourceProjection, c.contentKeys, c.decisions.rooms, c.decisions.groups, c.decisions.config, c.decisions.rbac}
 }
 
 // apply feeds events to every projection. The first event gets sequence
@@ -124,7 +124,7 @@ func (c *compactProjections) restore(t *testing.T, snapshots [][]byte) {
 
 func assertSameSnapshots(t *testing.T, label string, want, got [][]byte) {
 	t.Helper()
-	names := []string{"room timeline", "threads", "reactions", "notification decisions", "content keys"}
+	names := []string{"room timeline", "threads", "reactions", "notification decisions", "content keys", "rooms", "groups", "config", "rbac"}
 	for i := range want {
 		if !bytes.Equal(want[i], got[i]) {
 			t.Fatalf("%s: %s snapshot differs (%d bytes, want %d)", label, names[i], len(got[i]), len(want[i]))
@@ -656,7 +656,7 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 		c.timeline.CompleteStartupReplay()
 		c.threads.CompleteStartupReplay()
 		c.reactions.CompleteStartupReplay()
-		c.decisions.CompleteStartupReplay()
+		c.decisions.view.CompleteStartupReplay()
 		c.contentKeys.CompleteStartupReplay()
 	}
 
