@@ -38,12 +38,14 @@ duplicates. Preserve the final behavior, required upgrade actions, and release
 type needed for the combined change. Do not rewrite published release notes. See
 [Writing change notes](../CONTRIBUTING.md#writing-change-notes).
 
-The Prepare releases workflow runs on `main` when notes, manifests, Sweet
-configuration, or the workflow change. It uses Sweet's pinned reusable workflow
-to create one PR per package. Run it manually to refresh a PR or retry a failure.
+The Prepare releases workflow runs on `main` and `release-X.Y` when notes,
+manifests, Sweet configuration, or the workflow change. On `main`, Sweet's
+pinned reusable workflow creates one PR per package. On a maintenance branch,
+the workflow prepares only a Chatto patch for that line. To refresh a PR or
+retry a failure, run the workflow manually on the target branch.
 A release PR consumes notes, updates version targets, and adds a changelog entry.
 A release PR that changes only these release files runs no product jobs in CI.
-The full checks run on `main` after the merge, before CI makes the tag. See
+The full checks run on the target branch after the merge, before CI makes the tag. See
 [CI Job Selection](../CONTRIBUTING.md#ci-job-selection).
 
 After all selected CI jobs succeed, the `release` job in CI calls
@@ -271,10 +273,13 @@ workflow can also run manually from `main`.
 
 ## Maintenance branches
 
-Release preparation runs on `main` only. CI also tags and publishes pushes to
-`release-[0-9]*` branches, with the same checks. To release a maintenance version,
-make the release commit on the branch with `mise x -- sweet bump <package-path>`
-and push it. Create the branch with a separate push first: CI does not tag the
+Each maintenance branch needs its own copy of the updated Prepare releases
+workflow. Backport the workflow to existing branches. That push can open a PR
+for pending fixes. The PR uses `sweet/maintenance-release-X.Y` as its head and
+`release-X.Y` as its base. Review the version, notes and checks before merging.
+Merging the release PR starts CI to tag and publish the patch.
+
+Create the branch with a separate push first: CI does not tag the
 push that creates a branch. `highest` keeps a maintenance version from moving
 Latest, `latest` image tags, the npm `latest` tag, Homebrew, and the stable
 documentation. The environments `chatto-release`, `desktop-signing`, and
