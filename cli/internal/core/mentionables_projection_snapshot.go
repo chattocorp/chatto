@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 
 	"google.golang.org/protobuf/proto"
@@ -48,24 +47,7 @@ func (p *MentionablesProjection) Snapshot() ([]byte, error) {
 			snapshot.RoleNames = append(snapshot.RoleNames, claim.owner.id)
 		}
 	}
-	for _, userID := range sortedMapKeys(p.dekEvents) {
-		purposes := make([]int, 0, len(p.dekEvents[userID]))
-		for purpose := range p.dekEvents[userID] {
-			purposes = append(purposes, int(purpose))
-		}
-		sort.Ints(purposes)
-		for _, rawPurpose := range purposes {
-			purpose := evtv1.UserDEKPurpose(rawPurpose)
-			epochs := make([]int, 0, len(p.dekEvents[userID][purpose]))
-			for epoch := range p.dekEvents[userID][purpose] {
-				epochs = append(epochs, int(epoch))
-			}
-			sort.Ints(epochs)
-			for _, epoch := range epochs {
-				snapshot.Keys = append(snapshot.Keys, proto.Clone(p.dekEvents[userID][purpose][int32(epoch)]).(*evtv1.UserDEKGeneratedEvent))
-			}
-		}
-	}
+	snapshot.Keys = p.deks.snapshot()
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -77,14 +59,8 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		}
 	}
 	restored := newMentionablesProjectionWithDEKResolver(p.dekResolver)
-	seenKeys := make(map[string]struct{}, len(snapshot.GetKeys()))
-	for _, key := range snapshot.GetKeys() {
-		identity := fmt.Sprintf("%s\x00%d\x00%d", key.GetUserId(), key.GetPurpose(), key.GetEpoch())
-		if _, duplicate := seenKeys[identity]; duplicate {
-			return fmt.Errorf("mentionables snapshot repeats key")
-		}
-		seenKeys[identity] = struct{}{}
-		restored.applyDEKGenerated(key)
+	if !restored.deks.restore(snapshot.GetKeys()) {
+		return fmt.Errorf("mentionables snapshot has invalid or repeated key")
 	}
 	seenUsers := make(map[string]struct{}, len(snapshot.GetUserLoginSources()))
 	for _, event := range snapshot.GetUserLoginSources() {
@@ -121,7 +97,7 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		restored.addOwner(roleName, mentionableOwner{kind: mentionableOwnerRole, id: roleName})
 	}
 	p.Lock()
-	p.claims, p.dekEvents = restored.claims, restored.dekEvents
+	p.claims, p.deks = restored.claims, restored.deks
 	p.Unlock()
 	return nil
 }

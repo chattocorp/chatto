@@ -28,6 +28,7 @@ removes related rows together. Follow these rules:
 
 - Store each change with `Put`. Reads return copies, so no code can change an
   indexed field without the index. A forgotten `Put` loses the change.
+- Remove related rows with `DeleteAll` on an index.
 - Use interned IDs in rows and keys when many rows repeat them.
 - Keep the projection lock, event rules, and snapshot codec in the projection.
   Snapshots contain rows. The restore inserts them and thus builds the indexes.
@@ -48,11 +49,13 @@ user and by role. The Mentionables projection stores one claim for each owner,
 with an index by handle.
 Room bans and call participants have an index by room. External identity claims
 have an index by user, and the message owners of assets have an index by author.
+The Users and Mentionables projections share one table type for the encryption
+keys of user data. The Content Keys projection has its own compact rows. Both
+have an index by user, because key shredding removes all keys of a user.
 
 Keep ordinary maps when a table does not remove duplicate state:
 
-- Data with one lookup key, such as roles, room catalog entries, and content
-  keys.
+- Data with one lookup key, such as roles and room catalog entries.
 - Ordered lists, such as reactions, room groups, and attachment messages.
 - Lists that a snapshot stores as facts, such as the children of an asset.
 - Data where a second index costs more memory than a rare scan costs time, such
@@ -125,6 +128,11 @@ Replay times were the same. The copy had only 5 role assignments, 1 ban, and 56
 external identities. For these, the synthetic histories are the main evidence.
 With 50,000 synthetic accounts, external identity claims needed 3% more memory
 when half of the accounts had a link, and 7% more when all had one.
+
+With 20,000 synthetic users and two encryption keys each, Users retained
+13.0 MB, down from 20.5 MB. Mentionables retained 11.3 MB, down from 18.8 MB,
+and Content Keys 8.6 MB, down from 9.0 MB. The removal of the content keys of
+one user took 2 to 3 µs, down from 0.4 to 0.5 ms.
 
 ## Alternatives
 

@@ -200,6 +200,19 @@ func (m *model) deleteGroup(group int) {
 	}
 }
 
+// deleteAll deletes the rows that byGroup or byValue has for a key.
+func (m *model) deleteAll(byValue bool, key int) {
+	index := m.byGroup
+	if byValue {
+		index = m.byValue
+	}
+	index.DeleteAll(key)
+	maps.DeleteFunc(m.want, func(_ int, r row) bool {
+		k, ok := index.key(r)
+		return ok && k == key
+	})
+}
+
 // check compares all reads with a full scan of the map.
 func (m *model) check(t *testing.T) {
 	t.Helper()
@@ -273,7 +286,13 @@ func TestRandomChangesMatchMap(t *testing.T) {
 					}
 					switch n := random.IntN(10); {
 					case random.IntN(test.ids) == 0:
-						m.deleteGroup(r.group)
+						if random.IntN(2) == 0 {
+							m.deleteGroup(r.group)
+						} else {
+							m.deleteAll(false, r.group)
+						}
+					case n == 0:
+						m.deleteAll(true, r.value)
 					case n < deletes:
 						m.delete(r.id)
 					case n == 9:
@@ -300,12 +319,13 @@ func TestRandomChangesMatchMap(t *testing.T) {
 func FuzzTable(f *testing.F) {
 	f.Add([]byte{0, 1, 1, 0, 2, 1, 2, 1, 0})
 	f.Add([]byte{4, 0, 3, 4, 1, 7, 3, 1, 0, 5, 0, 0, 0, 9, 9})
+	f.Add([]byte{4, 0, 3, 4, 1, 7, 6, 0, 2, 7, 0, 7, 0, 9, 9})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		m := newModel()
 		for ; len(data) >= 3; data = data[3:] {
 			a, b := int(data[1]), int(data[2])
 			r := row{id: a, group: b % 5, hidden: b%3 == 0, value: b}
-			switch data[0] % 6 {
+			switch data[0] % 8 {
 			case 0:
 				m.put(r)
 			case 1:
@@ -323,6 +343,10 @@ func FuzzTable(f *testing.F) {
 				for i := range pageSize {
 					m.delete(a%4*pageSize + i)
 				}
+			case 6:
+				m.deleteAll(false, b%5)
+			case 7:
+				m.deleteAll(true, b)
 			}
 		}
 		m.check(t)

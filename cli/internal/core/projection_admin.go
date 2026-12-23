@@ -731,26 +731,23 @@ func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []Projecti
 func (p *ContentKeyProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	users := make(map[userHandle]struct{})
-	bytes := p.users.EstimatedBytes()
-	for id, record := range p.keys {
-		users[id.user] = struct{}{}
-		bytes += projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(id)+unsafe.Sizeof(record))
+	bytes := p.users.EstimatedBytes() + p.keys.EstimatedBytes()
+	purposes := make(map[contentKeyID]struct{})
+	for record := range p.keys.All() {
+		purposes[contentKeyID{user: record.user, purpose: record.purpose}] = struct{}{}
 		bytes += int64(len(record.contentKeyRef) + len(record.wrappingKeyRef) + cap(record.wrappingMetadata))
 	}
 	for algorithm := range p.algorithms {
 		bytes += projectionMapEntryOverhead + int64(len(algorithm))
 	}
-	activeBytes := int64(len(p.activeEpoch)) * (projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(contentKeyPurposeID{})) + 4)
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
-	epochs := int64(len(p.keys))
-	total := bytes + activeBytes + seenBytes
+	epochs := int64(p.keys.Len())
+	total := bytes + seenBytes
 	return epochs, total, []ProjectionAdminMetric{
-		{Name: "users", Value: int64(len(users)), Bytes: 0},
-		{Name: "purposes", Value: int64(len(p.activeEpoch)), Bytes: 0},
+		{Name: "users", Value: int64(p.keys.byUser.Len()), Bytes: 0},
+		{Name: "purposes", Value: int64(len(purposes)), Bytes: 0},
 		{Name: "dek_epochs", Value: epochs, Bytes: bytes},
-		{Name: "active_epochs", Value: int64(len(p.activeEpoch)), Bytes: activeBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}

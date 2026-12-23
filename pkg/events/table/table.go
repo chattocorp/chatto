@@ -79,16 +79,18 @@ func (t *Table[K, R]) Put(row R) {
 
 // Delete removes the row with this key, if there is one.
 func (t *Table[K, R]) Delete(key K) {
-	slot, exists := t.slots[key]
-	if !exists {
-		return
+	if slot, exists := t.slots[key]; exists {
+		t.deleteSlot(slot)
 	}
+}
+
+func (t *Table[K, R]) deleteSlot(slot uint32) {
 	row, last := t.rows.at(slot), t.rows.at(uint32(t.rows.length-1))
 	for _, index := range t.indexes {
 		index.remove(slot, row, last)
 	}
 	t.slots[t.key(*last)] = slot
-	delete(t.slots, key)
+	delete(t.slots, t.key(*row))
 	*row = *last
 	t.rows.pop()
 }
@@ -134,6 +136,8 @@ type Index[I comparable, R any] struct {
 	key   func(R) (I, bool)
 	rows  *pages[R]
 	slots map[I][]uint32
+	// deleteSlot removes a row from the table and all its indexes.
+	deleteSlot func(slot uint32)
 	// positions holds, for each slot, its place in the list in slots. Removal
 	// then does not search the list. It has no meaning for unindexed rows.
 	positions pages[uint32]
@@ -146,7 +150,7 @@ func NewIndex[I, K comparable, R any](t *Table[K, R], key func(R) (I, bool)) *In
 	if t.rows.length != 0 {
 		panic("table: index added after the first row")
 	}
-	index := &Index[I, R]{key: key, rows: &t.rows, slots: make(map[I][]uint32)}
+	index := &Index[I, R]{key: key, rows: &t.rows, slots: make(map[I][]uint32), deleteSlot: t.deleteSlot}
 	t.indexes = append(t.indexes, index)
 	return index
 }
@@ -170,6 +174,13 @@ func (x *Index[I, R]) First(key I) (R, bool) {
 	}
 	var zero R
 	return zero, false
+}
+
+// DeleteAll removes the rows with this key from the table.
+func (x *Index[I, R]) DeleteAll(key I) {
+	for slots := x.slots[key]; len(slots) != 0; slots = x.slots[key] {
+		x.deleteSlot(slots[len(slots)-1])
+	}
 }
 
 // Count returns the number of rows with this key.

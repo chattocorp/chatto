@@ -127,11 +127,7 @@ func BenchmarkUserProjectionGetReferences(b *testing.B) {
 			login:       newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", encryptedLogin),
 			displayName: newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", encryptedDisplayName),
 		}
-		p.dekEvents[userID] = map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent{
-			evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII: {
-				1: {UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"},
-			},
-		}
+		p.deks.store(&evtv1.UserDEKGeneratedEvent{UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"})
 	}
 
 	for _, method := range []string{"hydrate-profiles", "active-ids", "admin-metadata"} {
@@ -273,11 +269,7 @@ func addHydratableTestUser(t *testing.T, p *UserProjection, key []byte, userID s
 		login:       newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", encryptedLogin),
 		displayName: newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", encryptedDisplayName),
 	}
-	p.dekEvents[userID] = map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent{
-		evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII: {
-			1: {UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek." + userID},
-		},
-	}
+	p.deks.store(&evtv1.UserDEKGeneratedEvent{UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek." + userID})
 }
 
 func TestUserProjectionUsersContextHydratesConcurrently(t *testing.T) {

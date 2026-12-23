@@ -77,7 +77,7 @@ func (p *RoomBanProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_RoomMemberUnbanned:
 		p.rows.Delete(roomUserKey{e.RoomMemberUnbanned.GetRoomId(), e.RoomMemberUnbanned.GetUserId()})
 	case *evtv1.Event_RoomDeleted:
-		p.rows.deleteRoom(e.RoomDeleted.GetRoomId())
+		p.rows.byRoom.DeleteAll(e.RoomDeleted.GetRoomId())
 	default:
 	}
 	return nil

@@ -92,7 +92,7 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 			Source:        source,
 		}
 		p.activeCalls[roomID] = session
-		p.participants.deleteRoom(roomID)
+		p.participants.byRoom.DeleteAll(roomID)
 	case *evtv1.Event_VoiceCallParticipantJoined:
 		if event.GetActorId() == "" {
 			return nil
@@ -130,7 +130,7 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 		}
 	case *evtv1.Event_VoiceCallEnded:
 		if active := p.activeCalls[roomID]; e.VoiceCallEnded.GetCallId() == "" || active.CallID == "" || active.CallID == e.VoiceCallEnded.GetCallId() {
-			p.participants.deleteRoom(roomID)
+			p.participants.byRoom.DeleteAll(roomID)
 			delete(p.activeCalls, roomID)
 		}
 	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
@@ -146,7 +146,7 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 			}
 		}
 	case *evtv1.Event_RoomDeleted:
-		p.participants.deleteRoom(roomID)
+		p.participants.byRoom.DeleteAll(roomID)
 		delete(p.activeCalls, roomID)
 	}
 	return nil
