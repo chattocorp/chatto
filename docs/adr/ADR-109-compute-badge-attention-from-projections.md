@@ -32,8 +32,14 @@ The notification source component keeps a Badge source index. It records
 root messages, thread replies, and the sources that address one user: direct,
 role, `@here`, and `@all` mentions, replies to the user's messages, and
 the first reply in a thread that the user started.
-It also records when each membership, account, universal room, and thread
-follow began. It stores IDs as handles and keeps no message content.
+It also records when each membership, account and universal room began.
+It stores IDs as handles and keeps no message content.
+
+Threads supplies the current followers and the EVT sequence at which each
+follow began. A repeated follow keeps that sequence. A follow after an
+unfollow starts a new range. The notification source component uses the
+posted reply order from Threads to identify the first reply. An imported or
+retracted first reply still occupies that position.
 
 A source gives a user Badge attention when all of these are true:
 
