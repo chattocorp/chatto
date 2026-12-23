@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -396,10 +397,16 @@ func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery
 			return fmt.Errorf("wait for room projections: %w", err)
 		}
 	}
-	if err := m.materializeEvent(ctx, &event, delivery.StreamSequence); err != nil {
-		return err
+	return notificationDeliveryResult(m.materializeEvent(ctx, &event, delivery.StreamSequence))
+}
+
+// Invalid output cannot succeed on retry and blocks later deliveries.
+// Keep other failures retryable, including unknown source event types.
+func notificationDeliveryResult(err error) error {
+	if errors.Is(err, notificationstream.ErrInvalidEvent) {
+		return events.TerminateDelivery("invalid notification", err)
 	}
-	return nil
+	return err
 }
 
 func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *evtv1.Event, streamSequence uint64) error {

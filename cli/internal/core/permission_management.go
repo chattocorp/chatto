@@ -224,6 +224,7 @@ func (c *ChattoCore) GetUserPermissionMatrixPage(ctx context.Context, actorID, u
 	return c.buildUserPermissionMatrix(ctx, actorID, user, includeDM, query)
 }
 
+// SetRolePermissionState grants, denies or clears a permission for an existing role.
 func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleName string, scope PermissionTargetScope, perm Permission, state PermissionState) error {
 	if roleName == RoleOwner {
 		return fmt.Errorf("%w: owner permissions are granted virtually and cannot be edited", ErrInvalidArgument)
@@ -448,6 +449,10 @@ func (c *ChattoCore) applyRolePermissionState(ctx context.Context, actorID strin
 			if err := authorize(); err != nil {
 				return err
 			}
+		}
+		// A concurrent deletion changes the RBAC position. Check again on each attempt.
+		if !c.rbacModel.roleExists(roleName) {
+			return ErrRoleNotFound
 		}
 		current := c.rbacModel.decision(scope, scopeID, roleName, perm)
 		if (state == PermissionStateAllow && current == DecisionAllow) ||

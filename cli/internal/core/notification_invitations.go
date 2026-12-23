@@ -35,6 +35,10 @@ func (m *NotificationMaterializer) createInvitationConsumer(ctx context.Context)
 }
 
 func (m *NotificationMaterializer) processInvitationDelivery(ctx context.Context, delivery events.DurableDelivery) error {
+	return notificationDeliveryResult(m.applyInvitationDelivery(ctx, delivery))
+}
+
+func (m *NotificationMaterializer) applyInvitationDelivery(ctx context.Context, delivery events.DurableDelivery) error {
 	var source evtv1.Event
 	if err := proto.Unmarshal(delivery.Data, &source); err != nil {
 		return events.TerminateDelivery("invalid invitation notification source", err)

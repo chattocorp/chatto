@@ -1410,6 +1410,13 @@ func TestAdminPermissionServiceMatricesAndWrites(t *testing.T) {
 	})); errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("SetRolePermission unknown permission code = %v, want invalid argument (err=%v)", errorCode(err), err)
 	}
+	if _, err := env.permissions.SetRolePermission(ctx, connect.NewRequest(&adminv1.SetRolePermissionRequest{
+		RoleName:   "missing-role",
+		Permission: string(core.PermMessagePost),
+		Decision:   adminv1.PermissionDecision_PERMISSION_DECISION_ALLOW,
+	})); errorCode(err) != connect.CodeNotFound {
+		t.Fatalf("SetRolePermission unknown role code = %v, want not found (err=%v)", errorCode(err), err)
+	}
 	setResp, err := env.permissions.SetRolePermission(ctx, connect.NewRequest(&adminv1.SetRolePermissionRequest{
 		RoleName:   core.RoleModerator,
 		Permission: string(core.PermMessagePost),

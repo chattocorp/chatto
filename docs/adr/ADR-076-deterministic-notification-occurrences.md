@@ -152,6 +152,9 @@ marker in `RUNTIME_STATE`. The consumer acknowledges the EVT delivery only
 after all output writes succeed. A crash before the confirmed acknowledgement
 redelivers the source; deterministic occurrence IDs and source-sequence Badge
 markers make partial or repeated output idempotent.
+If notification output is invalid, the worker terminates that delivery so
+later facts can proceed. Unknown source event types and transient failures
+still retry.
 Retraction, reaction removal, visibility loss, room deletion, and account
 deletion use their existing EVT facts to append notification dismissals. No
 notification-only event is added to `EVT`, and there is no prepared
