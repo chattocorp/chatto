@@ -96,6 +96,33 @@ func TestThreadProjection_FollowReadsAreSortedByID(t *testing.T) {
 	}
 }
 
+func TestThreadProjection_AdminEstimateCountsFollowTableOnce(t *testing.T) {
+	p := NewThreadProjection()
+	applyAll(t, p, []*evtv1.Event{
+		threadFollowSnapshotTestEvent("A", "R", "X", "U", true),
+		threadFollowSnapshotTestEvent("B", "R", "X", "V", true),
+		threadFollowSnapshotTestEvent("C", "R", "Y", "U", true),
+		threadFollowSnapshotTestEvent("D", "R", "Y", "V", false),
+	})
+	p.CompleteStartupReplay()
+
+	entries, total, metrics := p.adminProjectionEstimate()
+	followBytes := p.follows.EstimatedBytes()
+	for _, want := range []ProjectionAdminMetric{
+		{Name: "follow_states", Value: 4, Bytes: followBytes},
+		{Name: "follower_refs", Value: 3},
+		{Name: "followed_thread_refs", Value: 3},
+	} {
+		if got := projectionMetricByName(metrics, want.Name); got == nil || *got != want {
+			t.Fatalf("got %+v, want %+v", got, want)
+		}
+	}
+	wantBytes := followBytes + p.principalIDs.EstimatedBytes() + p.eventIDs.EstimatedBytes()
+	if entries != 4 || total != wantBytes {
+		t.Fatalf("got %d entries and %d bytes, want 4 entries and %d bytes", entries, total, wantBytes)
+	}
+}
+
 func TestThreadProjection_AnyRoomFollow(t *testing.T) {
 	p := NewThreadProjection()
 	applyAll(t, p, []*evtv1.Event{
