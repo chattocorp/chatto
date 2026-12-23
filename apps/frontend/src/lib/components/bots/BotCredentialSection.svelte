@@ -37,7 +37,7 @@
     items,
     labels,
     createIcon,
-    readOnlyMessage,
+    readOnly,
     limit = 20,
     createFields,
     oncreateopen,
@@ -49,7 +49,7 @@
     items: BotCredentialSectionItem[];
     labels: BotCredentialSectionLabels;
     createIcon: string;
-    readOnlyMessage?: string;
+    readOnly?: { message?: string };
     limit?: number;
     /** Optional integration fields. Receives whether credential issuance is pending. */
     createFields?: Snippet<[boolean]>;
@@ -117,7 +117,7 @@
   {items}
   empty={labels.empty}
 >
-  {#snippet actions()}{#if !readOnlyMessage}
+  {#snippet actions()}{#if !readOnly}
       <Button size="sm" disabled={atLimit} onclick={openCreate}>
         <span class={createIcon} aria-hidden="true"></span>
         {labels.create}
@@ -129,7 +129,7 @@
       <DetailItem label={labels.lastUsed}>{item.lastUsed}</DetailItem>
     </BotIntegrationDetails>
   {/snippet}
-  {#snippet itemActions(item)}{#if !readOnlyMessage}
+  {#snippet itemActions(item)}{#if !readOnly}
       <Button
         size="sm"
         variant="danger-secondary"
@@ -141,8 +141,10 @@
       </Button>
     {/if}{/snippet}
   {#snippet footer()}
-    {#if readOnlyMessage || atLimit}<div class="border-t border-border px-5 py-3 text-muted">
-        {readOnlyMessage ?? labels.limitReached}
+    {#if readOnly?.message || (!readOnly && atLimit)}<div
+        class="border-t border-border px-5 py-3 text-muted"
+      >
+        {readOnly?.message ?? labels.limitReached}
       </div>{/if}
   {/snippet}
 </BotIntegrationSection>

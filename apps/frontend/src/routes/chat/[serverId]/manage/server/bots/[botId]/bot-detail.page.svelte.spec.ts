@@ -640,14 +640,22 @@ describe('Bot detail page', () => {
     );
   });
 
-  it('shows keys without mutation controls on older servers', async () => {
-    Object.assign(server.scope.store.serverInfo, { supportsApiKeys: false });
-    const { container } = renderSection('integrations');
-    await settle();
-    const keys = container.querySelector('[data-testid="bot-api-keys"]');
-    expect(keys?.textContent).toContain(mocks.bot.apiKeys[0].name);
-    expect(keys?.querySelector('button')).toBeNull();
-  });
+  it.each(['0.7.0-beta.0', undefined])(
+    'keeps keys read-only until advertised (upgrade target %s)',
+    async (apiKeyUpgradeVersion) => {
+      Object.assign(server.scope.store.serverInfo, {
+        supportsApiKeys: false,
+        apiKeyUpgradeVersion
+      });
+      const { container } = renderSection('integrations');
+      await settle();
+      const keys = container.querySelector('[data-testid="bot-api-keys"]');
+      expect(keys?.textContent).toContain(mocks.bot.apiKeys[0].name);
+      expect(keys?.querySelector('button')).toBeNull();
+      expect(container.textContent).not.toContain('Create API key');
+      expect(container.textContent.includes('0.7.0-beta.0')).toBe(Boolean(apiKeyUpgradeVersion));
+    }
+  );
 
   it('closes a pending credential revocation when the route reuses the page for another bot', async () => {
     api.getBot.mockImplementation((botId: string) => Promise.resolve({ ...mocks.bot, id: botId }));

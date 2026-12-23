@@ -40,6 +40,13 @@ keys. Only the owner and bot managers can open it.
   );
   const activeLocale = $derived(getLocale());
 
+  const keyAccess = $derived.by(() => {
+    const info = serverScope.store.serverInfo;
+    if (info.supportsApiKeys) return undefined;
+    const version = info.apiKeyUpgradeVersion;
+    return { message: version ? m('chat.compatibility.upgrade', { version }) : undefined };
+  });
+
   function botAPI() {
     return serverScope.connection.getAPI(createBotAPI);
   }
@@ -207,9 +214,7 @@ keys. Only the owner and bot managers can open it.
     <BotCredentialSection
       idPrefix="bot-api-key"
       testId="bot-api-keys"
-      readOnlyMessage={serverScope.store.serverInfo.supportsApiKeys
-        ? undefined
-        : m('chat.compatibility.upgrade', { version: '0.7.0-beta.0' })}
+      readOnly={keyAccess}
       items={apiKeyItems}
       createIcon="iconify icon-[uil--key-skeleton]"
       labels={{

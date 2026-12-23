@@ -104,6 +104,33 @@ describe('ServerInfoState.init()', () => {
     await vi.waitFor(() => expect(state.supportsRoomGroupLayout).toBe(true));
   });
 
+  it.each(['0.6.1', '0.7.0', '0.6.2-dev', 'unknown'])(
+    'only recommends an API key upgrade for known old servers (%s)',
+    async (version) => {
+      const state = new ServerInfoState(
+        'https://acme.test',
+        async () => publicServerInfo({ version }),
+        undefined,
+        false,
+        true
+      );
+      await state.init();
+      expect(state.supportsApiKeys).toBe(false);
+      expect(state.apiKeyUpgradeVersion).toBe(version === '0.6.1' ? '0.7.0-beta.0' : undefined);
+      vi.mocked(serverApi.listServerFeatures).mockResolvedValueOnce([
+        {
+          id: 'apiKeys',
+          name: 'API keys',
+          description: 'Manage keys.',
+          introducedVersion: '0.7.0-beta.0'
+        }
+      ]);
+      await state.refreshProfile();
+      await vi.waitFor(() => expect(state.supportsApiKeys).toBe(true));
+      expect(state.apiKeyUpgradeVersion).toBeUndefined();
+    }
+  );
+
   it('enables a server read only while the current catalog advertises it', async () => {
     const state = new ServerInfoState(
       'https://remote.test',
