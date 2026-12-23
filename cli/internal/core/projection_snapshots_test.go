@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -332,7 +333,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Groups.seq = 42
 			p.Layout.groupIDs = []string{"G1"}
 		}},
-		{"notification_decisions", func() snapshotProjection { return newNotificationSourceProjection(NewThreadProjection()) }, func(raw snapshotProjection) {
+		{"notification_decisions", func() snapshotProjection { return newDecisionTestView(nil).NotificationSourceProjection }, func(raw snapshotProjection) {
 			p := raw.(*NotificationSourceProjection)
 			event := &evtv1.Event{Id: "R1-created", Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: "R1", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, Universal: true}}}
 			if err := p.Apply(event, 41); err != nil {
@@ -539,5 +540,18 @@ func TestThreadRestoreRejectsInvalidFollowSequence(t *testing.T) {
 		data, err := proto.Marshal(&projectionv1.ThreadProjectionSnapshot{Follows: []*projectionv1.ThreadFollowSnapshot{row}})
 		require.NoError(t, err)
 		require.ErrorContains(t, NewThreadProjection().Restore(data), "invalid follow sequence")
+	}
+}
+
+func TestBadgeSourceSnapshotValidation(t *testing.T) {
+	require.LessOrEqual(t, unsafe.Sizeof(timelineRow{}), uintptr(48))
+	for _, row := range []*projectionv1.NotificationBadgeSourceSnapshot{
+		{EventId: "", Sequence: 2, CreatedAtUnixNanos: 2},
+		{EventId: "b", Sequence: 2},
+		{EventId: "b", Sequence: 1, CreatedAtUnixNanos: 2},
+	} {
+		snapshot := &projectionv1.NotificationBadgeSourcesSnapshot{Lists: []*projectionv1.NotificationBadgeListSnapshot{{RoomId: "R", Sources: []*projectionv1.NotificationBadgeSourceSnapshot{{EventId: "a", Sequence: 1, CreatedAtUnixNanos: 1}, row}}}}
+		_, err := restoreNotificationBadgeSources(snapshot, NewRoomTimelineProjection())
+		require.Error(t, err)
 	}
 }

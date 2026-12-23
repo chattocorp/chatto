@@ -22,13 +22,17 @@ var notificationDecisionSnapshotContractID = snapshotContractID("v9", &projectio
 // NotificationSourceProjection owns visibility boundaries and Badge sources.
 // Threads supplies reply order and follow state under the same view barrier.
 type NotificationSourceProjection struct {
-	mu      sync.RWMutex
-	threads *ThreadProjection
-	badges  *notificationBadgeSources
+	mu       sync.RWMutex
+	threads  *ThreadProjection
+	timeline *RoomTimelineProjection
+	badges   *notificationBadgeSources
 }
 
-func newNotificationSourceProjection(threads *ThreadProjection) *NotificationSourceProjection {
-	return &NotificationSourceProjection{threads: threads, badges: newNotificationBadgeSources(threads.eventIDs)}
+func newNotificationSourceProjection(threads *ThreadProjection, timeline *RoomTimelineProjection) *NotificationSourceProjection {
+	if threads.eventIDs != timeline.eventIDs {
+		panic("notification sources require shared event IDs")
+	}
+	return &NotificationSourceProjection{threads: threads, timeline: timeline, badges: newNotificationBadgeSources(timeline)}
 }
 
 func (*NotificationSourceProjection) Subjects() []string {
@@ -41,7 +45,6 @@ func (*NotificationSourceProjection) Subjects() []string {
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned),
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberRemoved),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
-		evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
 	}
@@ -76,7 +79,7 @@ func (p *NotificationSourceProjection) Restore(data []byte) error {
 	}
 	// A restore that fails after this point leaves only extra IDs in the
 	// append-only event ID table.
-	badges, err := restoreNotificationBadgeSources(snapshot.GetBadgeSources(), p.threads.eventIDs)
+	badges, err := restoreNotificationBadgeSources(snapshot.GetBadgeSources(), p.timeline)
 	if err != nil {
 		return err
 	}
@@ -106,10 +109,12 @@ func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time
 func (p *NotificationSourceProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
+	// Count retained list entries, including each post only once.
 	var badgeMessages int64
-	for _, record := range p.badges.messages {
-		if record != (badgeMessage{}) {
-			badgeMessages++
+	for _, room := range p.badges.rooms {
+		badgeMessages += int64(len(room.roots))
+		for _, replies := range room.replies {
+			badgeMessages += int64(len(replies))
 		}
 	}
 	badgeBytes := p.badges.estimatedBytes()
@@ -129,13 +134,14 @@ func notificationDeliveryModeFieldCount(modes *evtv1.NotificationDeliveryModes) 
 }
 
 type notificationDecisionSnapshot struct {
-	rooms   *RoomDirectoryProjection
-	groups  *RoomGroupLayoutProjection
-	rbac    *RBACProjection
-	config  *ConfigProjection
-	threads *ThreadProjection
-	badges  *notificationBadgeSources
-	at      time.Time
+	rooms    *RoomDirectoryProjection
+	groups   *RoomGroupLayoutProjection
+	rbac     *RBACProjection
+	config   *ConfigProjection
+	threads  *ThreadProjection
+	timeline *RoomTimelineProjection
+	badges   *notificationBadgeSources
+	at       time.Time
 }
 
 func (s *notificationDecisionSnapshot) activeUser(userID string) bool {

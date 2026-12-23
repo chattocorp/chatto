@@ -41,7 +41,7 @@ type compactProjections struct {
 func newPrivateCompactProjections() *compactProjections {
 	decisions := newDecisionTestView(nil)
 	return &compactProjections{
-		timeline:    NewRoomTimelineProjection(),
+		timeline:    decisions.timeline,
 		threads:     decisions.threads,
 		reactions:   NewReactionProjection(),
 		decisions:   decisions,
@@ -62,7 +62,7 @@ func newSharedCompactProjections(foreignIDs int) *compactProjections {
 	}
 	decisions := newDecisionTestView(table)
 	c := &compactProjections{
-		timeline:    newRoomTimelineProjection(table),
+		timeline:    decisions.timeline,
 		threads:     decisions.threads,
 		reactions:   newReactionProjection(table),
 		decisions:   decisions,
@@ -655,7 +655,6 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 	h := generateCompactHistory(42, 300)
 	cut := len(h.events) / 2
 	complete := func(c *compactProjections) {
-		c.timeline.CompleteStartupReplay()
 		c.reactions.CompleteStartupReplay()
 		c.decisions.view.CompleteStartupReplay()
 		c.contentKeys.CompleteStartupReplay()
@@ -771,8 +770,11 @@ func TestCompactBadgeMessageHistory(t *testing.T) {
 			for id, post := range posts {
 				entry, ok := c.timeline.Get(id)
 				handle, _ := b.eventIDs.Lookup(id)
-				m, found := b.message(handle)
-				if !ok || !found || m.seq != entry.StreamSeq || m.createdAt != eventCreatedNanos(post) || !projectionTime(m.createdAt).Equal(entry.CreatedAt) || b.ids.Resolve(m.room) != entry.RoomID || b.eventIDs.Resolve(m.thread) != entry.InThreadEventID || b.ids.Resolve(m.actor) != entry.ActorID || b.ids.Resolve(m.author) != timelineEntryMessageAuthorID(entry) || m.source != (!entry.HistoricalImport && entry.EchoOfEventID == "" && !entry.CreatedAt.IsZero()) || m.retracted != retracted[id] {
+				m, found := b.timeline.notificationPost(handle)
+				if !ok || !found || m.seq != entry.StreamSeq || !projectionTime(eventCreatedNanos(post)).Equal(entry.CreatedAt) ||
+					m.roomID != entry.RoomID || b.eventIDs.Resolve(m.thread) != entry.InThreadEventID ||
+					post.GetActorId() != entry.ActorID || m.authorID != messageAuthorID(post) ||
+					m.source != (!entry.HistoricalImport && entry.EchoOfEventID == "" && !entry.CreatedAt.IsZero()) || m.retracted != retracted[id] {
 					t.Fatalf("seed %d step %d: inconsistent Badge metadata for %s", seed, i, id)
 				}
 			}
