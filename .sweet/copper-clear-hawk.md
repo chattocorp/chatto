@@ -29,3 +29,5 @@ Set `release_room_id` to send published release announcements to a different roo
 Botto’s conversation prompt treats completed requests as a reason to stay silent. Thanks, status confirmations, and side conversations do not require another reply. New requests, corrections, and information needed for unfinished work still receive attention.
 
 Botto starts its typing indicator when the model generates reply text. Thinking, research, and reaction-only or silent turns no longer show typing.
+
+Botto stays online if an announcement agent finishes without a valid response. The queued announcement retries after 30 seconds.

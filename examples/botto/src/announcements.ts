@@ -127,7 +127,8 @@ export async function describeAnnouncement(
       { signal }
     )
   );
-  return announcementStep('response validation', () => response.result());
+  // Await validation before asynchronous disposal can leave a rejection unhandled.
+  return await announcementStep('response validation', () => response.result());
 }
 
 /** Build links from the configured repository, never payload-supplied URLs. */

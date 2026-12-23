@@ -293,3 +293,25 @@ test('follow-up announcement agents cannot create or update delivery records', (
   expect(settings.extraMcpServers[1]!.tools).toContain('create');
   expect(settings.extraMcpServers[1]!.adminTools).toContain('update');
 });
+
+test('an unfinished announcement rejects safely during asynchronous session cleanup', async () => {
+  const response = await import('./announcement-response.ts');
+  const actual = await vi.importActual<typeof response>('./announcement-response.ts');
+  const factory = vi
+    .spyOn(response, 'announcementResponse')
+    .mockImplementationOnce(actual.announcementResponse);
+  const settings = parseSettings(config, '/example/botto.toml', {});
+  const push = { before: 'a'.repeat(40), after: 'b'.repeat(40), commits: [], truncated: false };
+  // Give Node a full turn to detect an unhandled rejection while the agent shuts down.
+  session.dispose
+    .mockClear()
+    .mockImplementationOnce(() => new Promise<void>((resolve) => setImmediate(resolve)));
+  try {
+    await expect(
+      describeAnnouncement({} as TaskContext, settings, push, new AbortController().signal)
+    ).rejects.toThrow('Announcement response validation failed.');
+    expect(session.dispose).toHaveBeenCalledOnce();
+  } finally {
+    factory.mockRestore();
+  }
+});
