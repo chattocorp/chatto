@@ -700,3 +700,29 @@ func TestBadgeFollowEndsWithAccountOrRoomAccess(t *testing.T) {
 		}
 	}
 }
+
+func TestBadgeExplicitRetractionAfterPost(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	retract := func(id string) {
+		f.apply(&evtv1.Event{Id: id, Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "post"}}})
+	}
+	retract("early")
+	f.post("post", "U2", "")
+	f.apply(userKeyShreddedSnapshotTestEvent("shred", "U2"))
+	for _, want := range []bool{true, false} {
+		if !want {
+			retract("late")
+		}
+		data, err := f.p.view.SnapshotComponents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.p = newDecisionTestView(nil)
+		if err := f.p.view.RestoreComponents(data); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.unread("U1", ""); got != want {
+			t.Fatalf("attention after restore=%t, want %t", got, want)
+		}
+	}
+}

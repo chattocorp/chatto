@@ -87,7 +87,7 @@ type projectionBenchmarkTarget struct {
 func BenchmarkProjectionReplay(b *testing.B) {
 	for _, logicalMessages := range []int{1_000, 10_000} {
 		fixture := newProjectionBenchmarkFixture(b, logicalMessages)
-		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads"} {
+		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads", "infallible_content_view"} {
 			b.Run(fmt.Sprintf("%s/%s/messages_%d", projectionBenchmarkFixtureVersion, scope, logicalMessages), func(b *testing.B) {
 				b.ReportAllocs()
 				b.SetBytes(int64(projectionBenchmarkWireBytes(fixture)))
@@ -162,7 +162,7 @@ func BenchmarkProjectionRetainedHeap(b *testing.B) {
 	}
 
 	for _, logicalMessages := range []int{10_000, 50_000} {
-		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads"} {
+		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads", "infallible_content_view"} {
 			b.Run(fmt.Sprintf("%s/%s/messages_%d", projectionBenchmarkFixtureVersion, scope, logicalMessages), func(b *testing.B) {
 				if b.N != 1 {
 					b.Skip("run with -benchtime=1x")
