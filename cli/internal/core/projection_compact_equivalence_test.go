@@ -41,7 +41,7 @@ type compactProjections struct {
 func newPrivateCompactProjections() *compactProjections {
 	decisions := newDecisionTestView(nil)
 	return &compactProjections{
-		timeline:    NewRoomTimelineProjection(),
+		timeline:    decisions.timeline,
 		threads:     decisions.threads,
 		reactions:   NewReactionProjection(),
 		decisions:   decisions,
@@ -62,7 +62,7 @@ func newSharedCompactProjections(foreignIDs int) *compactProjections {
 	}
 	decisions := newDecisionTestView(table)
 	c := &compactProjections{
-		timeline:    newRoomTimelineProjection(table),
+		timeline:    decisions.timeline,
 		threads:     decisions.threads,
 		reactions:   newReactionProjection(table),
 		decisions:   decisions,
@@ -655,7 +655,6 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 	h := generateCompactHistory(42, 300)
 	cut := len(h.events) / 2
 	complete := func(c *compactProjections) {
-		c.timeline.CompleteStartupReplay()
 		c.reactions.CompleteStartupReplay()
 		c.decisions.view.CompleteStartupReplay()
 		c.contentKeys.CompleteStartupReplay()
@@ -738,5 +737,68 @@ func TestCompactThreadNotificationHistory(t *testing.T) {
 				t.Fatalf("step %d: recipient of live=%t", i, got)
 			}
 		}
+	}
+}
+
+func TestCompactBadgeMessageHistory(t *testing.T) {
+	for seed := range uint64(4) {
+		h := generateCompactHistory(seed, 300)
+		c := newSharedCompactProjections(7)
+		posts := map[string]*evtv1.Event{}
+		retracted := map[string]bool{}
+		for i, event := range h.events {
+			if i == len(h.events)/2 {
+				data := c.snapshots(t)
+				c = newSharedCompactProjections(29)
+				c.restore(t, data)
+			}
+			c.apply(t, []*evtv1.Event{event}, uint64(i+1))
+			if event.GetMessagePosted() != nil {
+				posts[event.Id] = event
+			}
+			if id := event.GetMessageRetracted().GetEventId(); posts[id] != nil {
+				retracted[id] = true
+			}
+			if room := event.GetRoomDeleted().GetRoomId(); room != "" {
+				for id, post := range posts {
+					if post.GetMessagePosted().GetRoomId() == room {
+						delete(posts, id)
+					}
+				}
+			}
+			b := c.decisions.badges
+			for id, post := range posts {
+				entry, ok := c.timeline.Get(id)
+				handle, _ := b.eventIDs.Lookup(id)
+				m, found := b.timeline.notificationPost(handle)
+				if !ok || !found || m.seq != entry.StreamSeq || !projectionTime(eventCreatedNanos(post)).Equal(entry.CreatedAt) ||
+					m.roomID != entry.RoomID || b.eventIDs.Resolve(m.thread) != entry.InThreadEventID ||
+					post.GetActorId() != entry.ActorID || m.authorID != messageAuthorID(post) ||
+					m.source != (!entry.HistoricalImport && entry.EchoOfEventID == "" && !entry.CreatedAt.IsZero()) || m.retracted != retracted[id] {
+					t.Fatalf("seed %d step %d: inconsistent Badge metadata for %s", seed, i, id)
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkCompactBadgeRead(b *testing.B) {
+	h := generateCompactHistory(42, 3000)
+	c := newSharedCompactProjections(7)
+	for i, event := range h.events {
+		for _, p := range c.all() {
+			if err := p.Apply(event, uint64(i+1)); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
+	now := fixedTime(h.now)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := range b.N {
+		_ = c.decisions.withCurrent(now, func(s *notificationDecisionSnapshot) error {
+			s.hasBadgeAttention(badgeQuery{userID: h.users[i%len(h.users)], roomID: "R1", now: now})
+			return nil
+		})
 	}
 }

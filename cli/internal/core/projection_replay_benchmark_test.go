@@ -87,7 +87,7 @@ type projectionBenchmarkTarget struct {
 func BenchmarkProjectionReplay(b *testing.B) {
 	for _, logicalMessages := range []int{1_000, 10_000} {
 		fixture := newProjectionBenchmarkFixture(b, logicalMessages)
-		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads"} {
+		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads", "infallible_content_view"} {
 			b.Run(fmt.Sprintf("%s/%s/messages_%d", projectionBenchmarkFixtureVersion, scope, logicalMessages), func(b *testing.B) {
 				b.ReportAllocs()
 				b.SetBytes(int64(projectionBenchmarkWireBytes(fixture)))
@@ -162,7 +162,7 @@ func BenchmarkProjectionRetainedHeap(b *testing.B) {
 	}
 
 	for _, logicalMessages := range []int{10_000, 50_000} {
-		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads"} {
+		for _, scope := range []string{"room_timeline", "threads", "timeline_and_threads", "content_view_timeline_and_threads", "infallible_content_view"} {
 			b.Run(fmt.Sprintf("%s/%s/messages_%d", projectionBenchmarkFixtureVersion, scope, logicalMessages), func(b *testing.B) {
 				if b.N != 1 {
 					b.Skip("run with -benchtime=1x")
@@ -487,7 +487,7 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 		return []projectionBenchmarkTarget{newTarget(NewReactionProjection())}, nil
 	case "notification_decisions":
 		p := newDecisionTestView(nil)
-		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.threads, p.NotificationSourceProjection)
+		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.badges.timeline, p.threads, p.NotificationSourceProjection)
 		target.projection = p
 		return []projectionBenchmarkTarget{target}, nil
 	case "assets":
@@ -509,7 +509,7 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 		reactions := newReactionProjection(eventIDs)
 		contentKeys := NewContentKeyProjection()
 		rbac := NewRBACProjection()
-		sources := newNotificationSourceProjection(threads)
+		sources := newNotificationSourceProjection(threads, timeline)
 		view := newServerContentView(
 			newServerContentComponent("room_directory", roomDirectory, roomDirectory),
 			newInfallibleServerContentComponent("server_config", serverConfig, serverConfig.Apply),
@@ -636,5 +636,84 @@ func projectionBenchmarkOutputDirectory(tb testing.TB, configuredDirectory strin
 			tb.Fatalf("resolve benchmark output %q: no go.mod above %q", configuredDirectory, directory)
 		}
 		directory = parent
+	}
+}
+
+// BenchmarkBadgeHistory measures retained heap and snapshot size with
+// identical recent and mostly expired histories. Run with -benchtime=1x.
+func BenchmarkBadgeHistory(b *testing.B) {
+	for _, old := range []bool{false, true} {
+		b.Run(fmt.Sprintf("expired_%t", old), func(b *testing.B) {
+			if b.N != 1 {
+				b.Skip("use -benchtime=1x")
+			}
+			var before, after runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&before)
+			now := time.Unix(1800000000, 0)
+			c := newSharedCompactProjections(0)
+			h := generateCompactHistory(42, 1)
+			seq := uint64(0)
+			apply := func(e *evtv1.Event) {
+				seq++
+				for _, p := range c.all() {
+					if err := p.Apply(e, seq); err != nil {
+						b.Fatal(err)
+					}
+				}
+			}
+			for _, e := range h.events {
+				if e.GetMessagePosted() == nil {
+					apply(e)
+				}
+			}
+			b.ResetTimer()
+			for i := range 100000 {
+				at := now.Add(time.Duration(i-100000) * time.Second)
+				if old && i < 90000 {
+					at = at.Add(-2 * notificationTTL)
+				}
+				id := fmt.Sprintf("M%08d", i)
+				root := ""
+				if i%10 != 0 {
+					root = fmt.Sprintf("M%08d", i-i%10)
+				}
+				apply(&evtv1.Event{Id: id, ActorId: "U2", CreatedAt: timestamppb.New(at), Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: root}}})
+				if i%17 == 0 {
+					apply(&evtv1.Event{Id: "r" + id, CreatedAt: timestamppb.New(at), Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: id}}})
+				}
+			}
+			b.StopTimer()
+			runtime.GC()
+			runtime.ReadMemStats(&after)
+			b.ReportMetric(float64(after.HeapAlloc-before.HeapAlloc), "heap-B")
+			for name, snapshot := range map[string]func() ([]byte, error){"timeline": c.timeline.Snapshot, "sources": c.decisions.Snapshot} {
+				data, err := snapshot()
+				if err != nil {
+					b.Fatal(err)
+				}
+				b.ReportMetric(float64(len(data)), name+"-B")
+			}
+			for _, user := range []string{"U1", "U2", "read"} {
+				q := badgeQuery{userID: user, roomID: "R1", now: now}
+				if user == "read" {
+					q.userID = "U1"
+					q.readBoundary = func(string) (notificationReadBoundary, bool) {
+						return notificationReadBoundary{targetSequence: seq}, true
+					}
+				}
+				start := time.Now()
+				for range 1000 {
+					_ = c.decisions.withCurrent(now, func(s *notificationDecisionSnapshot) error {
+						if s.hasBadgeAttention(q) != (user == "U1") {
+							b.Fatal("unexpected attention for " + user)
+						}
+						return nil
+					})
+				}
+				b.ReportMetric(float64(time.Since(start).Nanoseconds())/1000, user+"-ns")
+			}
+			runtime.KeepAlive(c)
+		})
 	}
 }

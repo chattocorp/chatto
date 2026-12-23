@@ -178,10 +178,9 @@ message NotificationDecisionProjectionSnapshot {
   NotificationBadgeSourcesSnapshot badge_sources = 8;
 }
 
-// Badge source index of the notification source component. Room root and
-// reply lists are rebuilt from the messages, which are in stream order.
+// Source lists in room and thread ID order. Restore is independent of Timeline.
 message NotificationBadgeSourcesSnapshot {
-  repeated NotificationBadgeMessageSnapshot messages = 1;
+  repeated NotificationBadgeListSnapshot lists = 1;
   // Targeted sources, grouped by room, user, and scope, in stream order
   // within each group.
   repeated NotificationBadgeTargetSnapshot targets = 2;
@@ -195,17 +194,19 @@ message NotificationBadgeSourcesSnapshot {
   int64 latest_created_at_unix_nanos = 7;
 }
 
-message NotificationBadgeMessageSnapshot {
+message NotificationBadgeListSnapshot {
+  string room_id = 1;
+  // Empty for the room's root messages.
+  string thread_root_event_id = 2;
+  // Recent sources in stream order.
+  repeated NotificationBadgeSourceSnapshot sources = 3;
+}
+
+message NotificationBadgeSourceSnapshot {
   string event_id = 1;
-  string room_id = 2;
-  string thread_root_event_id = 3;
+  uint64 sequence = 2;
+  int64 created_at_unix_nanos = 3;
   string actor_id = 4;
-  string author_id = 5;
-  uint64 sequence = 6;
-  int64 created_at_unix_nanos = 7;
-  bool retracted = 8;
-  // False for echoes and historical imports.
-  bool source = 9;
 }
 
 message NotificationBadgeTargetSnapshot {
@@ -217,6 +218,7 @@ message NotificationBadgeTargetSnapshot {
   int64 created_at_unix_nanos = 6;
   string reactor_id = 7;
   string emoji = 8;
+  string thread_root_event_id = 9;
 }
 
 message NotificationBadgeSinceSnapshot {
@@ -490,6 +492,8 @@ message TimelineEntrySnapshot {
   string in_thread_event_id = 9;
   bool historical_import = 10;
   string message_author_id = 11;
+  // A retraction after this post. Excludes key shredding and earlier retractions.
+  bool explicitly_retracted = 12;
 }
 
 message TimelineBodySnapshot {
