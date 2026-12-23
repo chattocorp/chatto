@@ -292,6 +292,23 @@ describe('CurrentUserBar', () => {
     expect(privilegedModeActions.set).not.toHaveBeenCalled();
   });
 
+  it('preselects the only available role but waits for confirmation', async () => {
+    projectionState.viewer = {
+      privilegedMode: {
+        available: true,
+        active: false,
+        roleSelection: { availableRoles: ['moderator'] }
+      }
+    };
+    const { getByRole } = render(CurrentUserBarTestHarness);
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
+    await expect.element(getByRole('checkbox', { name: /Room Moderator/ })).toBeChecked();
+    expect(privilegedModeActions.set).not.toHaveBeenCalled();
+
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }).last());
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, ['moderator']);
+  });
+
   it('starts with no roles selected and activates only the checked role', async () => {
     projectionState.viewer = {
       privilegedMode: {
