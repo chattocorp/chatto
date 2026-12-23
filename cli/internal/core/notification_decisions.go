@@ -1,12 +1,14 @@
 package core
 
 import (
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
+	"slices"
 	"sort"
+	"strings"
 
 	"google.golang.org/protobuf/proto"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 )
 
 // notificationRecipientDecision is one processing-time policy result. A
@@ -102,103 +104,129 @@ func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, ro
 		!s.predatesMembership(authorID, roomID, seq)
 }
 
-func buildMessageNotificationDecisions(
-	snapshot *notificationDecisionSnapshot,
-	source *evtv1.Event,
-	sourceSeq uint64,
-	parentActorID string,
-) []notificationRecipientDecision {
+// messageDecisions uses the first read only to discover candidates. The
+// source fixes mentions and reply identity. All mutable causes and checks
+// belong to the batch that decides for the recipient.
+func (read notificationRead) messageDecisions(source *evtv1.Event, sourceSeq uint64, parentActorID string) ([]notificationRecipientDecision, error) {
 	message := source.GetMessagePosted()
 	if message == nil || message.GetEchoOfEventId() != "" {
-		return nil
+		return nil, nil
 	}
-	roomID := message.GetRoomId()
-	roomKind, exists := snapshot.roomKind(roomID)
-	if !exists {
-		return nil
+	roomID, thread := message.GetRoomId(), message.GetInThread()
+	var ids []string
+	if err := read(func(s *notificationDecisionSnapshot) {
+		if thread == "" {
+			ids = s.roomCandidates(roomID)
+		} else {
+			ids = s.threadCandidates(roomID, thread)
+		}
+	}); err != nil {
+		return nil, err
 	}
+
 	reference := newNotificationMessageReference(roomID, source.GetId())
-	if threadRootEventID := message.GetInThread(); threadRootEventID != "" {
-		reference.ThreadRootEventId = &threadRootEventID
+	if thread != "" {
+		reference.ThreadRootEventId = &thread
 	}
-	signalsByRecipient := make(map[string]map[string]*notificationv1.NotificationSignal)
-	add := func(userID string, signal *notificationv1.NotificationSignal) {
-		active := snapshot.activeUser(userID)
+	targeted := messageTargetedSignals(message, reference, parentActorID)
+	for id := range targeted {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	decisions := make([]notificationRecipientDecision, 0, len(ids))
+	err := read.batches(len(ids), func(s *notificationDecisionSnapshot, start, end int) {
+		kind, exists := s.roomKind(roomID)
+		if !exists {
+			return
+		}
+		if _, retracted, known := s.badges.timeline.LatestBodyReference(source.GetId()); known && retracted {
+			decisions = nil
+			return
+		}
+		base := s.messageActivitySignal(reference)
+		for _, id := range ids[start:end] {
+			if id == "" || id == source.GetActorId() || !s.activeUser(id) ||
+				s.predatesMembership(id, roomID, sourceSeq) || !s.withinHistory(id, roomID, source.GetId()) {
+				continue
+			}
+			decide := func(signal *notificationv1.NotificationSignal) {
+				if !s.notificationVisibilityExistsForSignal(id, roomID, signal) {
+					return
+				}
+				mode := s.effectiveNotificationMode(id, roomID, kind, signal)
+				if notificationModeProducesAttention(mode) {
+					decisions = append(decisions, notificationRecipientDecision{recipientID: id, signal: signal, mode: mode})
+				}
+			}
+			first := len(decisions)
+			if thread == "" || s.followedThreadRecipient(id, source.GetId()) {
+				decide(base)
+			}
+			for _, signal := range targeted[id] {
+				decide(signal)
+			}
+			// Equal delivery modes use the first cause in stable identity order.
+			slices.SortFunc(decisions[first:], func(a, b notificationRecipientDecision) int {
+				return strings.Compare(notificationSignalIdentity(a.signal), notificationSignalIdentity(b.signal))
+			})
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	return decisions, nil
+}
+
+func messageTargetedSignals(message *evtv1.MessagePostedEvent, reference *notificationv1.NotificationMessageReference, parentActorID string) map[string]map[string]*notificationv1.NotificationSignal {
+	// Only rich mentions identify a cause. Legacy flattened IDs cannot
+	// distinguish a direct mention from a role, @here or @all.
+	targeted := make(map[string]map[string]*notificationv1.NotificationSignal)
+	add := func(id string, signal *notificationv1.NotificationSignal) {
 		identity := notificationSignalIdentity(signal)
-		if userID == "" || !active || userID == source.GetActorId() || identity == "" || !snapshot.notificationVisibilityExistsForSignal(userID, roomID, signal) {
+		if id == "" || identity == "" {
 			return
 		}
-		if signalsByRecipient[userID] == nil {
-			signalsByRecipient[userID] = make(map[string]*notificationv1.NotificationSignal)
+		if targeted[id] == nil {
+			targeted[id] = make(map[string]*notificationv1.NotificationSignal)
 		}
-		if existing := signalsByRecipient[userID][identity]; existing != nil {
+		if existing := targeted[id][identity]; existing != nil {
 			if role := existing.GetRoleMentionReceived(); role != nil {
-				incoming := signal.GetRoleMentionReceived()
-				role.RoleNames = sortedUniqueStrings(append(role.RoleNames, incoming.GetRoleNames()...))
+				role.RoleNames = sortedUniqueStrings(append(role.RoleNames, signal.GetRoleMentionReceived().GetRoleNames()...))
 			}
 			return
 		}
-		signalsByRecipient[userID][identity] = signal
+		targeted[id][identity] = signal
 	}
+	for _, mention := range message.GetMentions() {
+		add(mention.GetUserId(), notificationSignalForMention(mention, reference))
+	}
+	if message.GetInReplyTo() != "" {
+		add(parentActorID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_ReplyReceived{ReplyReceived: &notificationv1.ReplyReceived{Message: reference}}})
+	}
+	return targeted
+}
 
-	if len(message.GetMentions()) > 0 {
-		for _, mention := range message.GetMentions() {
-			add(mention.GetUserId(), notificationSignalForMention(mention, reference))
-		}
-	} else {
-		// Writers predating rich provenance flattened direct, role, @here, and
-		// @all recipients into mentioned_user_ids. Inferring one cause would
-		// apply the wrong policy and persist a false signal, so mixed-version
-		// deliveries conservatively omit only the ambiguous mention kind.
+// The base signal is immutable. A private room can move into or out
+// of a group between batches, changing its policy (ADR-134).
+func (s *notificationDecisionSnapshot) messageActivitySignal(reference *notificationv1.NotificationMessageReference) *notificationv1.NotificationSignal {
+	switch {
+	case reference.GetThreadRootEventId() != "":
+		return &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_FollowedThreadActivity{FollowedThreadActivity: &notificationv1.FollowedThreadActivity{Message: reference}}}
+	case s.rootMessagesAreDirect(reference.GetRoomId()):
+		return &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_DirectMessageReceived{DirectMessageReceived: &notificationv1.DirectMessageReceived{Message: reference}}}
+	default:
+		return &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_RoomMessageReceived{RoomMessageReceived: &notificationv1.RoomMessageReceived{Message: reference}}}
 	}
+}
 
-	// Root activity has one base cause. DMs and conversations (ADR-134) use
-	// direct-message policy; other rooms use room-message policy. Thread
-	// replies use followed thread activity in all rooms.
-	if snapshot.rootMessagesAreDirect(roomID) && message.GetInThread() == "" {
-		for _, userID := range snapshot.roomMemberIDs(roomID) {
-			add(userID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_DirectMessageReceived{DirectMessageReceived: &notificationv1.DirectMessageReceived{Message: proto.Clone(reference).(*notificationv1.NotificationMessageReference)}}})
-		}
-	} else if message.GetInThread() == "" {
-		for _, userID := range snapshot.roomMemberIDs(roomID) {
-			add(userID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_RoomMessageReceived{RoomMessageReceived: &notificationv1.RoomMessageReceived{Message: proto.Clone(reference).(*notificationv1.NotificationMessageReference)}}})
-		}
-		// FollowedRoomActivity is a deprecated compatibility branch. Root room
-		// activity uses RoomMessageReceived and its per-room delivery policy.
+func (s *notificationDecisionSnapshot) withinHistory(userID, roomID, messageID string) bool {
+	cutoff := s.rooms.Membership.historyCutoff(roomID, userID)
+	if cutoff == 0 {
+		return true
 	}
-
-	if parentEventID := message.GetInReplyTo(); parentEventID != "" {
-		add(parentActorID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_ReplyReceived{ReplyReceived: &notificationv1.ReplyReceived{Message: proto.Clone(reference).(*notificationv1.NotificationMessageReference)}}})
-	}
-
-	if message.GetInThread() != "" {
-		// The snapshot can already contain facts after this message, such as
-		// the follows that it caused. The recipients do not depend on them.
-		for _, userID := range snapshot.followedThreadRecipientIDs(source.GetId()) {
-			add(userID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_FollowedThreadActivity{FollowedThreadActivity: &notificationv1.FollowedThreadActivity{Message: proto.Clone(reference).(*notificationv1.NotificationMessageReference)}}})
-		}
-	}
-
-	recipientIDs := sortedMapKeys(signalsByRecipient)
-	decisions := make([]notificationRecipientDecision, 0)
-	for _, userID := range recipientIDs {
-		if snapshot.predatesMembership(userID, roomID, sourceSeq) {
-			continue
-		}
-		identities := make([]string, 0, len(signalsByRecipient[userID]))
-		for identity := range signalsByRecipient[userID] {
-			identities = append(identities, identity)
-		}
-		sort.Strings(identities)
-		for _, identity := range identities {
-			signal := signalsByRecipient[userID][identity]
-			mode := snapshot.effectiveNotificationMode(userID, roomID, roomKind, signal)
-			if notificationModeProducesAttention(mode) {
-				decisions = append(decisions, notificationRecipientDecision{recipientID: userID, signal: signal, mode: mode})
-			}
-		}
-	}
-	return decisions
+	rootID, ok := s.threads.ThreadRootForMessage(roomID, messageID)
+	return ok && s.badges.timeline.threadStartedAfter(roomID, rootID, cutoff)
 }
 
 func newNotificationOccurrenceInputs(

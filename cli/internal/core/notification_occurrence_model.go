@@ -984,7 +984,7 @@ func (m *NotificationOccurrenceModel) VisibleOccurrences(ctx context.Context, re
 	for _, occurrence := range visible {
 		if call := occurrence.GetSignal().GetIncomingCall(); call != nil {
 			candidates := map[string]bool{recipientID: true}
-			if err := m.core.excludeAnsweredCallRecipients(ctx, call.GetRoomId(), call.GetCallId(), candidates); err != nil {
+			if err := m.core.excludeAnsweredCallRecipients(ctx, call.GetRoomId(), call.GetCallId(), occurrence.GetSourceStreamSequence(), candidates); err != nil {
 				return nil, err
 			}
 			if !candidates[recipientID] {
