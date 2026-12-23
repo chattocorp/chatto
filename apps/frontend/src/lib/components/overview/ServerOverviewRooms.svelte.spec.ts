@@ -6,6 +6,13 @@ import type { RoomsListItem } from '$lib/state/server/navigation';
 import { previewDirectory, previewRoom as room } from '$lib/test-utils/roomDirectory';
 import ServerOverviewRooms from './ServerOverviewRooms.svelte';
 
+const invite = {
+  id: 'i',
+  senderId: 's',
+  expiresAt: new Date('2099-01-01'),
+  viewerCanAccept: true
+};
+
 function preview(rooms: RoomsListItem[], isInitialLoading = false) {
   const directory = previewDirectory(rooms, isInitialLoading);
   return { directory, ...render(ServerOverviewRooms, { directory, serverSegment: '-' }) };
@@ -69,13 +76,44 @@ describe('ServerOverviewRooms', () => {
     }
   );
 
+  it('keeps all five rows through successive joins but still updates live', async () => {
+    const now = Date.now();
+    const rooms = $state([
+      room('gdpr', { viewerInvitation: invite }),
+      ...['team-12', 'team-11', 'team-10'].map((name, i) =>
+        room(name, { createdAt: new Date(now - i * 1000).toISOString(), memberCount: 0 })
+      ),
+      room('memes', { memberCount: 170 }),
+      room('coffee', { memberCount: 155 }),
+      room('chess', { memberCount: 4 })
+    ]);
+    const { getByRole, container, directory } = preview(rooms);
+    const names = () => [...container.querySelectorAll('li a')].map((link) => link.textContent);
+    const order = ['gdpr', 'team-12', 'team-11', 'memes', 'coffee'];
+    expect(names()).toEqual(order);
+    for (const id of ['team-12', 'team-11']) {
+      await getByRole('button', { name: 'Join ' + id }).click();
+      await expect.element(getByRole('button', { name: 'Joined: leave ' + id })).toBeVisible();
+      expect(names()).toEqual(order);
+      const joined = rooms.find((r) => r.id === id)!;
+      joined.viewerIsMember = true;
+      joined.viewerCanJoinRoom = false;
+      directory.acknowledgeMembership(id, true);
+    }
+    await expect.element(getByRole('heading', { name: 'Rooms to join (5)' })).toBeVisible();
+    expect(names()).toEqual(order);
+
+    rooms.push(room('announcements', { viewerInvitation: { ...invite, id: 'second' } }));
+    await expect.poll(names).toEqual(['announcements', 'team-12', 'team-11', 'gdpr', 'memes']);
+    // Archived rooms leave the navigation projection.
+    rooms.splice(
+      rooms.findIndex((r) => r.id === 'memes'),
+      1
+    );
+    await expect.poll(names).toEqual(['announcements', 'team-12', 'team-11', 'gdpr', 'coffee']);
+  });
+
   it('ranks five actionable rooms and holds a joined row in place for one Overview visit', async () => {
-    const invite = {
-      id: 'i',
-      senderId: 's',
-      expiresAt: new Date('2099-01-01'),
-      viewerCanAccept: true
-    };
     const initialRooms = [
       room('old', { memberCount: 10 }),
       room('large', { memberCount: 40 }),

@@ -388,7 +388,7 @@
     {/snippet}
     {#if rooms.length}
       <ul
-        class="@container selectable-list [&>li]:[contain-intrinsic-block-size:auto_3.75rem] [&>li]:[content-visibility:auto]"
+        class="@container selectable-list [&>li]:[content-visibility:auto]"
         aria-label={group.name}
       >
         {#each rooms as room (room.id)}
@@ -525,7 +525,7 @@
   {#if results.length}
     <Panel title={m('room.directory.results')} count={results.length} noPadding>
       <ul
-        class="@container selectable-list [&>li]:[contain-intrinsic-block-size:auto_3.75rem] [&>li]:[content-visibility:auto]"
+        class="@container selectable-list [&>li]:[content-visibility:auto]"
         aria-label={m('room.directory.results')}
         onfocusout={releaseResultFocus}
         onfocusin={(event) =>
