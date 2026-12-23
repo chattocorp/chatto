@@ -272,7 +272,6 @@
           "description": "ad esempio, 14:30"
         }
       },
-      "save_button": "Salva impostazioni orarie",
       "saved": "Impostazioni orarie salvate",
       "save_failed": "Impossibile salvare le impostazioni orarie",
       "customization": {

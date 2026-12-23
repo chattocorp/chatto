@@ -2,11 +2,13 @@
   import { errorMessage } from '$lib/utils/errorMessage';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
+  import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createAccountAPI, type UpdateSettingsInput } from '@chatto/client/api/account';
   import { Panel, PageTitle, ChoiceRow, FormSection, Hint, PaneContent, PaneHeader } from '$lib/ui';
   import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
-  import { Button, Checkbox, Combobox, FormError } from '$lib/ui/form';
+  import { Checkbox, Combobox, FormError } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { formatMessageTime, hour12ForTimeFormat } from '$lib/utils/formatTime';
 
@@ -30,7 +32,7 @@
     draft.timeFormat ?? savedSettings?.timeFormat ?? TimeFormat.TIME_FORMAT_AUTO
   );
   const shareTimezone = $derived(draft.shareTimezone ?? savedSettings?.shareTimezone ?? false);
-  let isSaving = $state(false);
+  let form = $state<SettingsForm>();
   let error = $state('');
 
   // Filter timezone list based on search input
@@ -63,7 +65,10 @@
     }
     return input;
   });
-  const isModified = $derived(!currentUser.loading && Object.keys(changes).length > 0);
+  // An invalid timezone cannot be saved, but it is an edit that can be discarded.
+  const changed = $derived(
+    !currentUser.loading && (!!timezoneError || Object.keys(changes).length > 0)
+  );
 
   const selectedTimezoneTime = $derived.by(() => {
     if (!selectedTimezone) return null;
@@ -78,11 +83,13 @@
     );
   });
 
-  async function handleSubmit(event: SubmitEvent) {
-    event.preventDefault();
-    if (!isModified || isSaving || timezoneError) return;
+  function discard(): void {
+    draft = {};
+    error = '';
+  }
 
-    isSaving = true;
+  /** Clears only the submitted edits. The controls stay available during a save. */
+  async function save(): Promise<boolean> {
     error = '';
     const userId = serverScope.store.accountId;
     const submittedDraft = draft;
@@ -91,17 +98,16 @@
       const settings = await serverScope.connection
         .getAPI(createAccountAPI)
         .updateSettings(changes);
-      if (!serverScope.isCurrent()) return;
+      if (!serverScope.isCurrent()) return false;
       currentUser.update(userId, () => ({ settings }));
       if (draft === submittedDraft) draft = {};
 
       toast.success(m('settings.preferences.saved'));
     } catch (err) {
-      if (!serverScope.isCurrent()) return;
+      if (!serverScope.isCurrent()) return false;
       error = errorMessage(err, m('settings.preferences.save_failed'));
-    } finally {
-      if (serverScope.isCurrent()) isSaving = false;
     }
+    return false;
   }
 
   const timeFormatOptions = $derived([
@@ -129,6 +135,9 @@
 
 <PageTitle title={m('settings.preferences.title')} />
 
+<!-- The end of the session removes this page. Unsaved edits must not stop that. -->
+<UnsavedChangesGuard enabled={!!currentUser.user} hasChanges={() => form?.hasChanges()} />
+
 <div class="pane-page">
   <PaneHeader
     title={m('settings.preferences.title')}
@@ -137,7 +146,13 @@
 
   <PaneContent>
     <Panel title={m('settings.preferences.title')} icon="iconify icon-[uil--clock-three]">
-      <form class="flex max-w-md flex-col gap-6" onsubmit={handleSubmit}>
+      <SettingsForm
+        bind:this={form}
+        {changed}
+        disabled={!!timezoneError}
+        onSave={save}
+        onDiscard={discard}
+      >
         <FormSection title={m('settings.preferences.timezone.title')}>
           <Combobox
             id="timezone"
@@ -207,17 +222,7 @@
         {#if error}
           <FormError {error} />
         {/if}
-
-        <div class="flex gap-2">
-          <Button
-            type="submit"
-            disabled={!isModified || isSaving || !!timezoneError}
-            loading={isSaving}
-          >
-            {m('settings.preferences.save_button')}
-          </Button>
-        </div>
-      </form>
+      </SettingsForm>
     </Panel>
   </PaneContent>
 </div>

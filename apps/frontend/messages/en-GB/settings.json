@@ -272,7 +272,6 @@
           "description": "e.g., 14:30"
         }
       },
-      "save_button": "Save time settings",
       "saved": "Time settings saved",
       "save_failed": "Failed to save time settings",
       "customization": {

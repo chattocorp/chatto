@@ -272,7 +272,6 @@
           "description": "örneğin 14:30"
         }
       },
-      "save_button": "Saat ayarlarını kaydet",
       "saved": "Saat ayarları kaydedildi",
       "save_failed": "Saat ayarları kaydedilemedi",
       "customization": {

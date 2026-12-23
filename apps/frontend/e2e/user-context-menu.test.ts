@@ -131,7 +131,7 @@ test.describe('User context menu', () => {
           await page2.goto(routes.settingsTime);
           const timezoneInput = page2.getByTestId('timezone-input');
           await timezoneInput.fill('America/New_York');
-          const save = page2.getByRole('button', { name: 'Save time settings' });
+          const save = page2.getByRole('button', { name: 'Save changes' });
           await save.click();
           await expect(page2.getByText('Time settings saved')).toBeVisible({
             timeout: TIMEOUTS.UI_STANDARD

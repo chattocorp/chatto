@@ -272,7 +272,6 @@
           "description": "por ejemplo, 14:30"
         }
       },
-      "save_button": "Guardar ajustes de hora",
       "saved": "Ajustes de hora guardados",
       "save_failed": "No se pudieron guardar los ajustes de hora",
       "customization": {

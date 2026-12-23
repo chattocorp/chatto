@@ -272,7 +272,6 @@
           "description": "par exemple, 14h30"
         }
       },
-      "save_button": "Enregistrer les réglages horaires",
       "saved": "Réglages horaires enregistrés",
       "save_failed": "Impossible d’enregistrer les réglages horaires",
       "customization": {
