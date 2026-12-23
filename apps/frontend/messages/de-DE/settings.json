@@ -272,7 +272,6 @@
           "description": "z. B. 14:30"
         }
       },
-      "save_button": "Zeiteinstellungen speichern",
       "saved": "Zeiteinstellungen gespeichert",
       "save_failed": "Zeiteinstellungen konnten nicht gespeichert werden",
       "customization": {

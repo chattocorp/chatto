@@ -272,7 +272,6 @@
           "description": "bijvoorbeeld 14:30"
         }
       },
-      "save_button": "Tijdinstellingen opslaan",
       "saved": "Tijdinstellingen opgeslagen",
       "save_failed": "Tijdinstellingen konden niet worden opgeslagen",
       "customization": {

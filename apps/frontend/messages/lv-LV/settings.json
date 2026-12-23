@@ -272,7 +272,6 @@
           "description": "piemēram, 14:30"
         }
       },
-      "save_button": "Saglabāt laika iestatījumus",
       "saved": "Laika iestatījumi saglabāti",
       "save_failed": "Neizdevās saglabāt laika iestatījumus",
       "customization": {
