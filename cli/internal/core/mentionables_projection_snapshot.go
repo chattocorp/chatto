@@ -3,7 +3,9 @@ package core
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
+	"strings"
 
 	"google.golang.org/protobuf/proto"
 
@@ -30,19 +32,21 @@ func (p *MentionablesProjection) Snapshot() ([]byte, error) {
 	p.RLock()
 	defer p.RUnlock()
 	snapshot := &projectionv1.MentionablesProjectionSnapshot{}
-	if len(p.userLogins) != len(p.userLoginSources) {
-		return nil, fmt.Errorf("mentionables snapshot login and source counts differ")
-	}
-	for _, userID := range sortedMapKeys(p.userLoginSources) {
-		event := p.userLoginSources[userID]
-		source, err := p.snapshotLoginSource(event)
-		if err != nil {
-			return nil, err
+	// The order is by ID within each kind of owner.
+	for _, claim := range slices.SortedFunc(p.claims.All(), func(a, b mentionableClaim) int { return strings.Compare(a.owner.id, b.owner.id) }) {
+		switch claim.owner.kind {
+		case mentionableOwnerUser:
+			source, err := p.snapshotLoginSource(claim.login)
+			if err != nil {
+				return nil, err
+			}
+			if source.userID != claim.owner.id {
+				return nil, fmt.Errorf("mentionables snapshot has unmatched login source for user %q, event %q", claim.owner.id, claim.login.GetId())
+			}
+			snapshot.UserLoginSources = append(snapshot.UserLoginSources, proto.Clone(claim.login).(*evtv1.Event))
+		case mentionableOwnerRole:
+			snapshot.RoleNames = append(snapshot.RoleNames, claim.owner.id)
 		}
-		if source.userID != userID || p.userLogins[userID] == "" {
-			return nil, fmt.Errorf("mentionables snapshot has unmatched login source for user %q, event %q", userID, event.GetId())
-		}
-		snapshot.UserLoginSources = append(snapshot.UserLoginSources, proto.Clone(event).(*evtv1.Event))
 	}
 	for _, userID := range sortedMapKeys(p.dekEvents) {
 		purposes := make([]int, 0, len(p.dekEvents[userID]))
@@ -62,15 +66,6 @@ func (p *MentionablesProjection) Snapshot() ([]byte, error) {
 			}
 		}
 	}
-	roleSet := make(map[string]struct{})
-	for _, owners := range p.owners {
-		for owner := range owners {
-			if owner.kind == mentionableOwnerRole {
-				roleSet[owner.id] = struct{}{}
-			}
-		}
-	}
-	snapshot.RoleNames = sortedMapKeys(roleSet)
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -126,7 +121,7 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		restored.addOwner(roleName, mentionableOwner{kind: mentionableOwnerRole, id: roleName})
 	}
 	p.Lock()
-	p.owners, p.userLogins, p.userLoginSources, p.dekEvents = restored.owners, restored.userLogins, restored.userLoginSources, restored.dekEvents
+	p.claims, p.dekEvents = restored.claims, restored.dekEvents
 	p.Unlock()
 	return nil
 }

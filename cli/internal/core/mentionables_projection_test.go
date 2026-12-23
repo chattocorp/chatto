@@ -30,10 +30,10 @@ func TestMentionablesProjection_RetainsOnlyLoginDigestsAndShredReleasesHandle(t 
 	require.NoError(t, p.Apply(userEvent("E1", time.Now(), accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice A.")), 2))
 
 	p.RLock()
-	require.Equal(t, mentionableLookupKey("Alice"), p.userLogins["U1"])
-	_, plaintextOwner := p.owners["alice"]
+	claim, _ := p.claims.Get(mentionableOwner{kind: mentionableOwnerUser, id: "U1"})
+	require.Equal(t, mentionableLookupKey("Alice"), claim.handle)
+	require.Zero(t, p.claims.byHandle.Count("alice"))
 	p.RUnlock()
-	require.False(t, plaintextOwner)
 	require.False(t, p.Availability("alice", nil).Available)
 	p.dekResolver.keyWrapper = staticProjectionKeyWrapper{unwrapErr: errors.New("KMS unavailable")}
 	// The process cache still has the key. Drop it, as its lifetime does.
@@ -51,7 +51,7 @@ func TestMentionablesProjection_RetainsOnlyLoginDigestsAndShredReleasesHandle(t 
 	}, 4))
 	require.True(t, p.Availability("alice", nil).Available)
 	p.RLock()
-	_, retained := p.userLogins["U1"]
+	_, retained := p.claims.Get(mentionableOwner{kind: mentionableOwnerUser, id: "U1"})
 	p.RUnlock()
 	require.False(t, retained)
 }
@@ -114,8 +114,7 @@ func TestMentionablesSnapshotMatchesReplayAtEveryCutoff(t *testing.T) {
 						apply(t, restored, j)
 					}
 					if j >= i {
-						require.Equal(t, want.userLogins, got.userLogins)
-						require.Equal(t, want.owners, got.owners)
+						require.Equal(t, mentionableHandles(want), mentionableHandles(got))
 						wantBytes, err := want.Snapshot()
 						require.NoError(t, err)
 						gotBytes, err := got.Snapshot()
@@ -143,7 +142,46 @@ func TestMentionablesSnapshotKeepsLastAppliedLoginSource(t *testing.T) {
 	restored := NewMentionablesProjection(staticProjectionKeyWrapper{key: key}, staticProjectionDEKStore{})
 	require.NoError(t, restored.Restore(payload))
 	require.Equal(t, "U1", restored.Availability("First", nil).OwnerID)
-	require.Equal(t, "E1", restored.userLoginSources["U1"].GetId())
+	claim, _ := restored.claims.Get(mentionableOwner{kind: mentionableOwnerUser, id: "U1"})
+	require.Equal(t, "E1", claim.login.GetId())
+}
+
+func mentionableHandles(p *MentionablesProjection) map[mentionableOwner]string {
+	handles := map[mentionableOwner]string{}
+	for claim := range p.claims.All() {
+		handles[claim.owner] = claim.handle
+	}
+	return handles
+}
+
+func TestMentionablesSharedHandleStaysClaimedUntilLastOwnerLeaves(t *testing.T) {
+	key, err := encryption.GenerateKey()
+	require.NoError(t, err)
+	contentKey := &messageContentKey{epoch: 1, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, key: key}
+	p := NewMentionablesProjection(staticProjectionKeyWrapper{key: key}, staticProjectionDEKStore{})
+	seq := uint64(0)
+	apply := func(event *evtv1.Event) {
+		t.Helper()
+		seq++
+		require.NoError(t, p.Apply(event, seq))
+	}
+	role := &mentionableOwner{kind: mentionableOwnerRole, id: "helpers"}
+	user := &mentionableOwner{kind: mentionableOwnerUser, id: "U1"}
+
+	apply(&evtv1.Event{Id: "K1", Event: &evtv1.Event_UserDekGenerated{UserDekGenerated: processCacheTestEvent("U1")}})
+	apply(&evtv1.Event{Id: "R1", Event: &evtv1.Event_RbacRoleCreated{RbacRoleCreated: &evtv1.RbacRoleCreatedEvent{RoleName: "Helpers"}}})
+	apply(userEvent("E1", time.Now(), accountCreated(t, contentKey, "E1", "U1", "helpers", "Name")))
+	require.False(t, p.Availability("helpers", role).Available, "a second owner also claims the handle")
+	require.False(t, p.Availability("helpers", user).Available)
+
+	apply(userEvent("E2", time.Now(), loginChanged(t, contentKey, "E2", "U1", "other")))
+	require.True(t, p.Availability("helpers", role).Available)
+	require.Equal(t, "U1", p.Availability("other", nil).OwnerID)
+
+	apply(&evtv1.Event{Id: "R2", Event: &evtv1.Event_RbacRoleDeleted{RbacRoleDeleted: &evtv1.RbacRoleDeletedEvent{RoleName: "Helpers"}}})
+	require.True(t, p.Availability("helpers", nil).Available)
+	require.True(t, p.Availability("other", user).Available)
+	require.False(t, p.Availability(MentionHandleAll, nil).Available)
 }
 
 func TestMentionablesSnapshotBeforeAccountDeletionRestoresAfterPhysicalShredding(t *testing.T) {

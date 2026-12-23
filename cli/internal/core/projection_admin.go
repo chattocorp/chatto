@@ -321,13 +321,10 @@ func (p *RBACProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 			roleBytes += int64(unsafe.Sizeof(*role)) + int64(len(role.Name)+len(role.DisplayName)+len(role.Description))
 		}
 	}
-	var assignmentBytes, assignments int64
-	for userID, roles := range p.assignments {
-		assignmentBytes += projectionMapEntryOverhead + int64(len(userID))
-		for roleName := range roles {
-			assignments++
-			assignmentBytes += projectionMapEntryOverhead + int64(len(roleName))
-		}
+	assignments := int64(p.assignments.Len())
+	assignmentBytes := p.assignments.EstimatedBytes()
+	for assignment := range p.assignments.All() {
+		assignmentBytes += int64(len(assignment.userID) + len(assignment.roleName) + len(assignment.ownerIssuer))
 	}
 	var decisionBytes int64
 	for key, decision := range p.decisions {
