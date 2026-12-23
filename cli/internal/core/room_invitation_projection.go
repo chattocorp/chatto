@@ -146,7 +146,11 @@ func (p *RoomInvitationProjection) pendingInRoom(roomID string, now time.Time) m
 func (p *RoomInvitationProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	return int64(p.invitations.Len()), int64(p.invitations.Len() * 160), nil
+	bytes := p.invitations.EstimatedBytes()
+	for v := range p.invitations.All() {
+		bytes += int64(len(v.ID) + len(v.RoomID) + len(v.SenderID) + len(v.RecipientID))
+	}
+	return int64(p.invitations.Len()), bytes, nil
 }
 
 // roomInvitationParticipants identifies private invitation delivery without room membership.

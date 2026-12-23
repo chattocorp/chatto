@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"iter"
 	"maps"
+	"math"
 	"math/rand/v2"
+	"runtime"
 	"slices"
+	"sync"
 	"testing"
 )
 
@@ -324,4 +327,91 @@ func FuzzTable(f *testing.F) {
 		}
 		m.check(t)
 	})
+}
+
+// TestParallelReads finds hidden writes in reads when the race detector is on.
+// A projection reads its tables from many requests under a shared read lock.
+func TestParallelReads(t *testing.T) {
+	m := newModel()
+	for id := range 2 * pageSize {
+		m.put(row{id: id, group: id % 5, hidden: id%3 == 0, value: id})
+	}
+	var readers sync.WaitGroup
+	for range 8 {
+		readers.Go(func() {
+			for r := range m.rows.All() {
+				got, ok := m.rows.Get(r.id)
+				first, found := m.byValue.First(r.value)
+				if !ok || got != r || !found || first != r {
+					t.Errorf("row %v: Get = %v, First = %v", r, got, first)
+				}
+			}
+			for group := range m.byGroup.Keys() {
+				if got := len(slices.Collect(m.byGroup.Find(group))); got != m.byGroup.Count(group) {
+					t.Errorf("group %d: Find returned %d rows, Count = %d", group, got, m.byGroup.Count(group))
+				}
+			}
+			m.rows.EstimatedBytes()
+		})
+	}
+	readers.Wait()
+}
+
+func TestLookupsDoNotAllocate(t *testing.T) {
+	rows, byGroup := newRows()
+	for id := range pageSize {
+		rows.Put(row{id: id, group: id % 5})
+	}
+	sum := 0
+	for name, read := range map[string]func(){
+		"Get":   func() { r, _ := rows.Get(7); sum += r.id },
+		"First": func() { r, _ := byGroup.First(1); sum += r.id },
+		"Count": func() { sum += byGroup.Count(1) },
+		"Find": func() {
+			for r := range byGroup.Find(1) {
+				sum += r.id
+			}
+		},
+		"All": func() {
+			for r := range rows.All() {
+				sum += r.id
+			}
+		},
+	} {
+		if allocations := testing.AllocsPerRun(100, read); allocations != 0 {
+			t.Errorf("%s allocates %v times", name, allocations)
+		}
+	}
+}
+
+func TestEstimatedBytesMatchesHeap(t *testing.T) {
+	heap := func() int64 {
+		var stats runtime.MemStats
+		runtime.GC()
+		runtime.GC()
+		runtime.ReadMemStats(&stats)
+		return int64(stats.HeapAlloc)
+	}
+	for _, count := range []int{5000, 11_000, 100_000} {
+		before := heap()
+		m := newModel()
+		m.want = nil
+		check := func(state string) {
+			t.Helper()
+			used, estimate := heap()-before, m.rows.EstimatedBytes()
+			if diff := float64(estimate-used) / float64(used); math.Abs(diff) > 0.1 {
+				t.Errorf("%d rows, %s: estimate = %d bytes, heap = %d bytes, difference %+.0f%%", count, state, estimate, used, 100*diff)
+			}
+		}
+		for id := range count {
+			m.rows.Put(row{id: id, group: id % 500, value: id / 3})
+		}
+		check("filled")
+		for id := range count {
+			if id%10 != 0 {
+				m.rows.Delete(id)
+			}
+		}
+		check("after deletion")
+	}
 }
