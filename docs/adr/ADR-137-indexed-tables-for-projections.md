@@ -46,6 +46,8 @@ lookup key, and avatar reference counts.
 The RBAC projection stores role assignments by user and role, with indexes by
 user and by role. The Mentionables projection stores one claim for each owner,
 with an index by handle.
+Room bans and call participants have an index by room. External identity claims
+have an index by user, and the message owners of assets have an index by author.
 
 Keep ordinary maps when a table does not remove duplicate state:
 
@@ -102,6 +104,27 @@ RBAC and Mentionables projections. The list of users with a role took 55 µs,
 down from 1.5 to 2.2 ms. Role assignments retained the same 7.6 MB, and
 mention handles retained 33.2 MB, down from 39.4 MB. The replay of role
 assignments took 16 to 26 ms, up from about 9 ms.
+
+We compared role assignments, mention handles, room bans, call participants,
+external identity claims, and asset owners in one run on the production copy.
+Reads were the same at four points of the history. Snapshot bytes were also the
+same, and each version restored the snapshots of the other. User Auth has no
+snapshots. Reads also matched after each of 2,944 events for calls, bans, and
+room changes.
+
+| Retained heap on the production copy | Separate maps | Table   |
+| ------------------------------------ | ------------- | ------- |
+| Mentionables                         | 5.22 MB       | 4.52 MB |
+| Assets                               | 4.00 MB       | 3.85 MB |
+| User Auth                            | 1.05 MB       | 0.95 MB |
+| Room directory, including bans       | 1.02 MB       | 1.05 MB |
+| RBAC                                 | 0.03 MB       | 0.04 MB |
+| Call state                           | 0.03 MB       | 0.06 MB |
+
+Replay times were the same. The copy had only 5 role assignments, 1 ban, and 56
+external identities. For these, the synthetic histories are the main evidence.
+With 50,000 synthetic accounts, external identity claims needed 3% more memory
+when half of the accounts had a link, and 7% more when all had one.
 
 ## Alternatives
 
