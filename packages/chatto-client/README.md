@@ -345,6 +345,85 @@ validation, a required issuer check, and a bounded token exchange. Keep the
 flow and callback in memory. Never log their code or verifier. The host owns
 the loopback listener, cancellation, consent UI, and client metadata document.
 
+### Sign in from a web app
+
+Use `createBrowserAuth` for a **remote** Chatto server. Serve an OAuth client
+metadata document at the HTTPS `clientId` URL. List the exact callback URL in
+`redirect_uris`. Chatto fetches the metadata from your host. The user's browser
+contacts the Chatto server for discovery and sign-in and the selected identity
+provider for authentication. Each service the browser contacts receives the
+user's IP address.
+
+On the dedicated callback route, run this code **before creating a client**.
+The same route starts the popup and delivers its result. Do not mount the main
+app or start another session in that window.
+
+```ts
+import { completeBrowserAuthCallback } from '@chatto/client/auth/browserCallback';
+
+try {
+  const result = await completeBrowserAuthCallback();
+  if (result === 'complete') document.body.textContent = 'You can close this window.';
+} catch {
+  document.body.textContent = 'Sign-in failed. Close this window and try again.';
+}
+```
+
+In the main app, call `signIn` or `signUp` directly from a click handler.
+The popup must open before any asynchronous work. The server decides which
+providers, signup methods and consent screens apply.
+
+```ts
+import { createClient } from '@chatto/client';
+import { createBrowserAuth, OAuthPopupError } from '@chatto/client/auth/browser';
+
+const client = createClient({ storage: 'device' });
+const auth = createBrowserAuth(client, {
+  serverUrl: 'https://chat.example',
+  clientId: 'https://app.example/client.json',
+  redirectUri: 'https://app.example/callback'
+});
+client.start();
+
+auth.subscribe(({ status, user }) => {
+  document.querySelector('#status')!.textContent = user?.displayName ?? status;
+});
+
+async function enter(signup: boolean) {
+  try {
+    const server = await (signup ? auth.signUp() : auth.signIn());
+    await server.ready();
+  } catch (error) {
+    if (error instanceof OAuthPopupError && error.reason === 'cancelled') return;
+    document.querySelector('#status')!.textContent = 'Could not sign in.';
+  }
+}
+
+document.querySelector('#login')!.addEventListener('click', () => void enter(false));
+document.querySelector('#signup')!.addEventListener('click', () => void enter(true));
+```
+
+- Creation starts discovery and restores only this registration. A saved session
+  needs the same server origin and client ID. The default storage is memory.
+  Device storage keeps credentials in local storage, readable by scripts on
+  your origin. Use one device-storage client per page and one app per origin.
+- `await auth.ready()` waits for a saved viewer or returns immediately when
+  signed out. A temporary failure rejects the wait. The client keeps retrying.
+  `auth.server` and `auth.user` are available after viewer verification.
+  Read them again after session changes because the registry replaces the store.
+- `(await auth.discover()).authProviders` lists provider IDs and labels. Pass
+  `{ providerId }` to either method to start a provider directly.
+- A new attempt replaces the pending attempt. `auth.cancel()` cancels pending
+  sign-in. A failed attempt leaves an existing session intact. `signingIn` and
+  `signingOut` track progress separately from the verified session.
+- `await auth.signOut()` revokes the Chatto session and keeps the registration.
+  A failure rejects and retains the session. The provider login is separate.
+  Offer `{ allSessions: true }` only with `discoverFeatures: true` and after
+  `server.serverInfo.supportsAllSessionsSignOut` becomes true.
+- `auth.dispose()` stops subscriptions and pending sign-in. It leaves the
+  session and client intact. Pair `client.start()` with `client.stop()` and
+  call `client.close()` when the host no longer needs the client.
+
 ### Browser OAuth popups
 
 A web app supplies its public client metadata, a same-origin launch page and
