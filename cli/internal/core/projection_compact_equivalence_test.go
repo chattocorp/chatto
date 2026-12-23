@@ -675,3 +675,66 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 	assertSameSnapshots(t, "restore after startup replay", straight.snapshots(t), resumed.snapshots(t))
 	assertSameDigest(t, "restore after startup replay", straight.digest(t, h), resumed.digest(t, h))
 }
+
+func TestCompactThreadNotificationHistory(t *testing.T) {
+	now := timestamppb.Now()
+	post := func(id string, imported bool) *evtv1.Event {
+		return &evtv1.Event{Id: id, ActorId: "A", CreatedAt: now, Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R", InThread: "T", HistoricalImport: imported}}}
+	}
+	history := []struct {
+		event     *evtv1.Event
+		state     ThreadFollowState
+		since     uint64
+		replies   int
+		attention bool
+	}{
+		{&evtv1.Event{Id: "create", Event: &evtv1.Event_ThreadCreated{ThreadCreated: &evtv1.ThreadCreatedEvent{RoomId: "R", ThreadRootEventId: "T"}}}, ThreadFollowStateNone, 0, 0, false},
+		{post("import", true), ThreadFollowStateNone, 0, 1, false},
+		{threadFollowSnapshotTestEvent("start", "R", "T", "U", true), ThreadFollowStateFollowing, 3, 1, false},
+		{post("live", false), ThreadFollowStateFollowing, 3, 2, true},
+		{threadFollowSnapshotTestEvent("repeat", "R", "T", "U", true), ThreadFollowStateFollowing, 3, 2, true},
+		{threadFollowSnapshotTestEvent("other", "S", "X", "U", true), ThreadFollowStateFollowing, 3, 2, true},
+		{threadFollowSnapshotTestEvent("stop", "R", "T", "U", false), ThreadFollowStateUnfollowed, 0, 2, false},
+		{post("gap", false), ThreadFollowStateUnfollowed, 0, 3, false},
+		{threadFollowSnapshotTestEvent("again", "R", "T", "U", true), ThreadFollowStateFollowing, 9, 3, false},
+		{post("last", false), ThreadFollowStateFollowing, 9, 4, false},
+	}
+	for cut := range len(history) {
+		c := newSharedCompactProjections(5)
+		for i, step := range history {
+			if i == cut {
+				data := c.snapshots(t)
+				c = newSharedCompactProjections(17)
+				c.restore(t, data)
+			}
+			c.apply(t, []*evtv1.Event{step.event}, uint64(i+1))
+			th, b := c.threads, c.decisions.badges
+			user, _ := b.ids.Lookup("U")
+			key, _ := b.threadKey("R", "T")
+			since := b.follows[badgeMembershipKey{user: user, room: key.room}][key.thread]
+			if th.FollowState("U", "R", "T") != step.state || b.followState("U", "R", "T") != step.state || since != step.since {
+				t.Fatalf("restore at %d, step %d: follow state or start differs, since=%d", cut, i, since)
+			}
+			var followers []string
+			var refs []threadFollowRef
+			if step.since != 0 {
+				followers = []string{"U"}
+				refs = append(refs, threadFollowRef{roomID: "R", threadRootEventID: "T"})
+			}
+			if i >= 5 {
+				refs = append(refs, threadFollowRef{roomID: "S", threadRootEventID: "X"})
+			}
+			if !slices.Equal(th.ThreadFollowers("R", "T"), followers) || !slices.Equal(b.followerIDs("R", "T"), followers) || !slices.Equal(th.FollowedThreadsForUser("U"), refs) {
+				t.Fatalf("step %d: wrong followers or followed threads", i)
+			}
+			root, _ := th.eventIDs.Lookup("T")
+			rows := th.byThread[root]
+			if len(rows) != step.replies || int(b.replyCount("T")) != step.replies || len(rows) > 0 && th.eventIDs.Resolve(rows[0].event) != "import" {
+				t.Fatalf("step %d: wrong reply history", i)
+			}
+			if got := slices.Contains(b.followedThreadRecipientIDs("live"), "U"); got != step.attention {
+				t.Fatalf("step %d: recipient of live=%t", i, got)
+			}
+		}
+	}
+}

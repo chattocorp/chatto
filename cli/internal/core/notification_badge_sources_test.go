@@ -622,3 +622,31 @@ func TestBadgeAudienceIgnoresExpiredTargetedSources(t *testing.T) {
 		}
 	}
 }
+
+func TestBadgeFirstReplySurvivesHistoryChanges(t *testing.T) {
+	for _, imported := range []bool{false, true} {
+		f := newBadgeTestFixture(t)
+		f.setMode("U1", &evtv1.NotificationDeliveryModes{FollowedThreads: badgeMode})
+		f.post("ROOT", "U1", "")
+		f.apply(&evtv1.Event{Id: "created", Event: &evtv1.Event_ThreadCreated{ThreadCreated: &evtv1.ThreadCreatedEvent{RoomId: "R1", ThreadRootEventId: "ROOT"}}})
+		first := &evtv1.Event{Id: "first", ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "ROOT", HistoricalImport: imported}}}
+		f.apply(first)
+		if f.unread("U1", "ROOT") == imported {
+			t.Fatalf("wrong first reply attention for imported=%t", imported)
+		}
+		f.apply(first)
+		f.apply(&evtv1.Event{Id: "retract", Event: &evtv1.Event_MessageRetracted{MessageRetracted: &evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "first"}}})
+		data, err := f.p.view.SnapshotComponents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.p = newDecisionTestView(nil)
+		if err := f.p.view.RestoreComponents(data); err != nil {
+			t.Fatal(err)
+		}
+		f.post("later", "U2", "ROOT")
+		if f.unread("U1", "ROOT") {
+			t.Fatalf("later reply counted as first for imported=%t", imported)
+		}
+	}
+}
