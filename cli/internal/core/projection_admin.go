@@ -672,13 +672,14 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 	for login, userID := range p.loginIndex {
 		loginBytes += int64(len(login) + len(userID))
 	}
-	emailBytes := int64(p.emailClaims.Len()) * projectionMapEntryOverhead
+	emailBytes := p.emailClaims.EstimatedBytes()
 	for claim := range p.emailClaims.All() {
 		emailBytes += int64(len(claim.digest) + len(claim.userID))
 	}
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
-	bytes += loginBytes + emailBytes + seenBytes
+	// Bot ownership uses the ID strings already counted in the profiles.
+	bytes += loginBytes + emailBytes + seenBytes + p.botOwners.EstimatedBytes()
 	return users, bytes, []ProjectionAdminMetric{
 		{Name: "users", Value: users, Bytes: 0},
 		{Name: "deleted_users", Value: deleted, Bytes: 0},
