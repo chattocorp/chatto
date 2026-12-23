@@ -12,8 +12,6 @@
       "no_methods": "Nessun metodo di registrazione è abilitato. Gli utenti non possono creare account in nessuna delle due modalità."
     },
     "neighbors": {
-      "title": "Vicini",
-      "subtitle": "Pubblica server Chatto amici nella directory pubblica",
       "add_title": "Aggiungi vicino",
       "list_title": "Vicini",
       "origin": "Indirizzo del server",
@@ -48,17 +46,12 @@
       "danger_zone": "Zona pericolosa"
     },
     "moderation": {
-      "title": "Moderazione",
-      "subtitle": "Esamina le sospensioni attive dalle stanze",
       "suspensions_title": "Sospensioni dalle stanze",
       "loading_suspensions": "Caricamento delle sospensioni dalle stanze...",
       "empty_suspensions": "Nessuna sospensione attiva dalle stanze",
       "admin_unavailable": "Accesso amministratore non disponibile",
       "lift_failed": "Impossibile revocare la sospensione",
       "lift_success": "Sospensione revocata"
-    },
-    "general": {
-      "subtitle": "Identità del server, branding e messaggi"
     },
     "members": {
       "deactivate": "Disattiva account",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "Il bot non potrà più usare questo server. Le sue chiavi API e i webhook in entrata smetteranno subito di funzionare. I suoi dati e le sue credenziali resteranno intatti. Puoi riattivare il bot in seguito.",
       "bot_deactivated_description": "Questo bot è disattivato. La riattivazione permette alle sue chiavi API e ai webhook in entrata esistenti di funzionare di nuovo.",
       "deactivation_failed": "Impossibile modificare l’accesso all’account.",
-      "title": "Membri",
-      "subtitle": "Visualizza e gestisci i membri del server e i loro ruoli",
       "search": "Cerca membri",
       "loading": "Caricamento membri...",
       "loading_more": "Caricamento di più membri...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "Autorizzazioni",
-      "subtitle": "Gestisci le impostazioni predefinite dei ruoli a livello di server",
       "create_role_title": "Crea ruolo",
       "create_role_subtitle": "Crea un nuovo ruolo per questo server",
       "create_role_action": "Crea ruolo",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Impossibile eliminare il ruolo"
     },
     "rooms_admin": {
-      "title": "Camere",
       "subtitle": "Ordina, crea ed elimina gruppi di stanze",
       "group_permissions_subtitle": "Concessioni e negazioni di autorizzazioni di ruolo per gruppo",
       "room_permissions_subtitle": "Autorizzazioni di sostituzione per stanza (stratificate sopra il gruppo della stanza)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Sicurezza",
-      "subtitle": "Restrizioni di registrazione e protezione dell'account",
       "blocked_usernames": "Nomi utente bloccati",
       "blocked_usernames_description": "Uno per riga. Gli utenti non possono registrarsi con questi nomi.",
       "settings_saved": "Impostazioni salvate",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "Sistema",
       "subtitle": "Broker, storage JetStream, consumatori e integrità della proiezione",
       "tabs": {
         "label": "Sezioni di sistema",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Attività",
       "subtitle": "Visualizza le attività in background e riprova o elimina quelle non riuscite.",
       "load_failed": "Impossibile caricare le attività.",
       "retry_failed": "Impossibile riprovare questa attività.",

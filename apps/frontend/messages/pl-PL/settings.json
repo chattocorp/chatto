@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "Czas i region",
-      "subtitle": "Wybierz sposób wyświetlania dat i godzin przez ten serwer",
       "theme": {
         "title": "Temat",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "Język",
-        "description": "Wybierz język i sformułowania regionalne dla tej przeglądarki."
+        "title": "Język"
       },
       "timezone": {
         "title": "Strefa czasowa",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "Powiadomienia",
-      "subtitle": "Skonfiguruj sposób otrzymywania powiadomień",
       "push": {
         "title": "Powiadomienia push",
         "not_supported": "Powiadomienia push nie są obsługiwane w tej przeglądarce.",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "Konto",
       "subtitle": "Zarządzaj ustawieniami swojego konta",
       "info_title": "Informacje o koncie",
       "username": "Nazwa użytkownika",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "Boty",
-      "subtitle": "Twórz konta API i dokładnie kontroluj ich możliwości",
       "singular": "bot",
       "list_title": "Konta botów",
       "deactivated": "Nieaktywny",

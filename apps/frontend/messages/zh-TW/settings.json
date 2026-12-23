@@ -169,7 +169,6 @@
     },
     "preferences": {
       "title": "時間與地區",
-      "subtitle": "選擇此伺服器為你顯示日期與時間的方式",
       "theme": {
         "title": "佈景主題",
         "system": {
@@ -234,8 +233,7 @@
         }
       },
       "language": {
-        "title": "語言",
-        "description": "選擇此瀏覽器使用的語言與地區用語。"
+        "title": "語言"
       },
       "timezone": {
         "title": "時區",
@@ -306,8 +304,6 @@
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "設定通知接收方式",
       "push": {
         "title": "推播通知",
         "not_supported": "此瀏覽器不支援推播通知。",
@@ -450,7 +446,6 @@
       }
     },
     "account": {
-      "title": "帳號",
       "subtitle": "管理您的帳號設定",
       "info_title": "帳號資訊",
       "username": "使用者名稱",
@@ -570,7 +565,6 @@
     },
     "bots": {
       "title": "機器人",
-      "subtitle": "建立 API 帳戶並準確控制他們可以執行的操作",
       "singular": "機器人",
       "list_title": "機器人帳號",
       "deactivated": "已停用",

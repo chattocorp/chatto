@@ -508,6 +508,9 @@ behaviour, content width, spacing, and panel hierarchy.
 
 Follow these defaults:
 
+- A page that the settings navigation lists uses the message keys of its
+  navigation entry for its title and, if the text is the same, for its subtitle.
+  Do not add a second key with the same text.
 - `PageTitle` owns the browser title. `PaneHeader` owns the visible page title,
   optional subtitle, back affordance, and icon actions.
 - Keep the outer `pane-page` wrapper. This semantic utility lets the pane shrink

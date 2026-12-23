@@ -12,8 +12,6 @@
       "no_methods": "Er zijn geen registratiemethoden ingeschakeld. Gebruikers kunnen in geen van beide modi accounts aanmaken."
     },
     "neighbors": {
-      "title": "Buren",
-      "subtitle": "Promoot bevriende Chatto-servers in je openbare gids",
       "add_title": "Buur toevoegen",
       "list_title": "Buren",
       "origin": "Serveradres",
@@ -48,17 +46,12 @@
       "danger_zone": "Gevarenzone"
     },
     "moderation": {
-      "title": "Moderatie",
-      "subtitle": "Actieve schorsingen voor kamers bekijken",
       "suspensions_title": "Kamerschorsingen",
       "loading_suspensions": "Kamerschorsingen laden...",
       "empty_suspensions": "Geen actieve kamerschorsingen",
       "admin_unavailable": "Beheerdertoegang niet beschikbaar",
       "lift_failed": "Schorsing opheffen mislukt",
       "lift_success": "Schorsing opgeheven"
-    },
-    "general": {
-      "subtitle": "Serveridentiteit, branding en berichten"
     },
     "members": {
       "deactivate": "Account deactiveren",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "De bot kan deze server niet meer gebruiken. Zijn API-sleutels en inkomende webhooks werken direct niet meer. Zijn gegevens en inloggegevens blijven behouden. Je kunt de bot later opnieuw activeren.",
       "bot_deactivated_description": "Deze bot is gedeactiveerd. Door heractivering werken zijn bestaande API-sleutels en inkomende webhooks weer.",
       "deactivation_failed": "De accounttoegang kon niet worden gewijzigd.",
-      "title": "Leden",
-      "subtitle": "Bekijk en beheer serverleden en hun rollen",
       "search": "Leden zoeken",
       "loading": "Leden laden...",
       "loading_more": "Meer leden laden...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "Rechten",
-      "subtitle": "Beheer standaardrollen voor de hele server",
       "create_role_title": "Rol maken",
       "create_role_subtitle": "Maak een nieuwe rol voor deze server",
       "create_role_action": "Rol maken",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Kan rol niet verwijderen"
     },
     "rooms_admin": {
-      "title": "Kamers",
       "subtitle": "Kamergroepen ordenen, maken en verwijderen",
       "group_permissions_subtitle": "Toekenning en weigering van rolrechten per groep",
       "room_permissions_subtitle": "Overschrijvingsrechten per kamer (gelaagd bovenop de groep van de kamer)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Beveiliging",
-      "subtitle": "Aanmeldingsbeperkingen en accountbescherming",
       "blocked_usernames": "Geblokkeerde gebruikersnamen",
       "blocked_usernames_description": "Eén per regel. Gebruikers kunnen zich niet registreren met deze namen.",
       "settings_saved": "Instellingen opgeslagen",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "Systeem",
       "subtitle": "Broker, JetStream-opslag, consumenten en projectiestatus",
       "tabs": {
         "label": "Systeemonderdelen",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Taken",
       "subtitle": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw of verwijder ze.",
       "load_failed": "Taken konden niet worden geladen.",
       "retry_failed": "Deze taak kon niet opnieuw worden geprobeerd.",

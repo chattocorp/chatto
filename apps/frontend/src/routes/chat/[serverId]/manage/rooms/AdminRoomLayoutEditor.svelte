@@ -121,7 +121,7 @@
   >
 {/snippet}
 <div class="pane-page">
-  <PaneHeader title={m('admin.rooms_admin.title')} subtitle={m('admin.rooms_admin.subtitle')} />
+  <PaneHeader title={m('chat.management_nav.rooms')} subtitle={m('admin.rooms_admin.subtitle')} />
   <PaneContent>
     <div class="flex flex-col gap-6">
       {#if layout.error && !layout.initialized}<LoadRetry

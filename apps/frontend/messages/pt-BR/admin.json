@@ -12,8 +12,6 @@
       "no_methods": "Nenhum método de cadastro está habilitado. Usuários não podem criar contas em nenhum dos modos."
     },
     "neighbors": {
-      "title": "Vizinhos",
-      "subtitle": "Divulgue servidores Chatto amigos no seu diretório público",
       "add_title": "Adicionar vizinho",
       "list_title": "Vizinhos",
       "origin": "Endereço do servidor",
@@ -48,17 +46,12 @@
       "danger_zone": "Zona de perigo"
     },
     "moderation": {
-      "title": "Moderação",
-      "subtitle": "Revisar suspensões ativas das salas",
       "suspensions_title": "Suspensões de salas",
       "loading_suspensions": "Carregando suspensões das salas...",
       "empty_suspensions": "Nenhuma suspensão ativa nas salas",
       "admin_unavailable": "Acesso de administrador indisponível",
       "lift_failed": "Não foi possível encerrar a suspensão",
       "lift_success": "Suspensão encerrada"
-    },
-    "general": {
-      "subtitle": "Identidade, marca e mensagens do servidor"
     },
     "members": {
       "deactivate": "Desativar conta",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "O bot não poderá mais usar este servidor. Suas chaves de API e webhooks de entrada deixarão de funcionar imediatamente. Seus dados e credenciais serão mantidos. Você pode reativar o bot depois.",
       "bot_deactivated_description": "Este bot está desativado. A reativação permite que suas chaves de API e webhooks de entrada existentes voltem a funcionar.",
       "deactivation_failed": "Não foi possível alterar o acesso à conta.",
-      "title": "Membros",
-      "subtitle": "Visualize e gerencie membros do servidor e suas funções",
       "search": "Pesquisar membros",
       "loading": "Carregando membros...",
       "loading_more": "Carregando mais membros...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "Permissões",
-      "subtitle": "Gerenciar padrões de função em todo o servidor",
       "create_role_title": "Criar função",
       "create_role_subtitle": "Crie uma nova função para este servidor",
       "create_role_action": "Criar função",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Falha ao excluir função"
     },
     "rooms_admin": {
-      "title": "Quartos",
       "subtitle": "Ordenar, criar e excluir grupos de salas",
       "group_permissions_subtitle": "Concessões e negações de permissão de função por grupo",
       "room_permissions_subtitle": "Permissões de substituição por sala (colocadas no topo do grupo da sala)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Segurança",
-      "subtitle": "Restrições de inscrição e proteção de conta",
       "blocked_usernames": "Nomes de usuário bloqueados",
       "blocked_usernames_description": "Um por linha. Os usuários não podem se registrar com esses nomes.",
       "settings_saved": "Configurações salvas",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "Sistema",
       "subtitle": "Broker, armazenamento JetStream, consumidores e integridade da projeção",
       "tabs": {
         "label": "Seções do sistema",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Tarefas",
       "subtitle": "Veja as tarefas em segundo plano e tente novamente ou exclua as que falharam.",
       "load_failed": "Não foi possível carregar as tarefas.",
       "retry_failed": "Não foi possível tentar esta tarefa novamente.",

@@ -12,8 +12,6 @@
       "no_methods": "Inga registreringsmetoder är aktiverade. Användare kan inte skapa konton i något av lägena."
     },
     "neighbors": {
-      "title": "Grannar",
-      "subtitle": "Marknadsför vänliga Chatto-servrar i din offentliga katalog",
       "add_title": "Lägg till granne",
       "list_title": "Grannar",
       "origin": "Serveradress",
@@ -48,17 +46,12 @@
       "danger_zone": "Farozon"
     },
     "moderation": {
-      "title": "Moderering",
-      "subtitle": "Granska aktiva avstängningar från rum",
       "suspensions_title": "Avstängningar från rum",
       "loading_suspensions": "Laddar avstängningar från rum...",
       "empty_suspensions": "Inga aktiva avstängningar från rum",
       "admin_unavailable": "Administratörsbehörighet är inte tillgänglig",
       "lift_failed": "Det gick inte att häva avstängningen",
       "lift_success": "Avstängning hävd"
-    },
-    "general": {
-      "subtitle": "Serveridentitet, varumärke och meddelanden"
     },
     "members": {
       "deactivate": "Inaktivera konto",
@@ -68,8 +61,6 @@
       "bot_deactivate_description": "Boten kommer inte längre att kunna använda den här servern. Dess API-nycklar och inkommande webhooks slutar fungera omedelbart. Dess data och inloggningsuppgifter finns kvar. Du kan återaktivera boten senare.",
       "bot_deactivated_description": "Den här boten är inaktiverad. Återaktivering gör att dess befintliga API-nycklar och inkommande webhooks fungerar igen.",
       "deactivation_failed": "Det gick inte att ändra kontoåtkomsten.",
-      "title": "Medlemmar",
-      "subtitle": "Visa och hantera servermedlemmar och deras roller",
       "search": "Sök medlemmar",
       "loading": "Laddar medlemmar...",
       "loading_more": "Läser in fler medlemmar...",
@@ -158,7 +149,6 @@
     },
     "permissions": {
       "title": "Behörigheter",
-      "subtitle": "Hantera standardinställningar för serveromfattande roller",
       "create_role_title": "Skapa roll",
       "create_role_subtitle": "Skapa en ny roll för den här servern",
       "create_role_action": "Skapa roll",
@@ -188,7 +178,6 @@
       "delete_role_failed": "Det gick inte att ta bort rollen"
     },
     "rooms_admin": {
-      "title": "Rum",
       "subtitle": "Ordna, skapa och ta bort rumsgrupper",
       "group_permissions_subtitle": "Beviljande och avslag på behörigheter per grupp",
       "room_permissions_subtitle": "Åsidosättningsbehörigheter per rum (lagrat ovanpå rummets grupp)",
@@ -267,8 +256,6 @@
       }
     },
     "security": {
-      "title": "Säkerhet",
-      "subtitle": "Registreringsbegränsningar och kontoskydd",
       "blocked_usernames": "Blockerade användarnamn",
       "blocked_usernames_description": "En per rad. Användare kan inte registrera sig med dessa namn.",
       "settings_saved": "Inställningar sparade",
@@ -286,7 +273,6 @@
       }
     },
     "system": {
-      "title": "System",
       "subtitle": "Mäklare, JetStream lagring, konsumenter och projektionshälsa",
       "tabs": {
         "label": "Systemavsnitt",
@@ -574,7 +560,6 @@
       }
     },
     "jobs": {
-      "title": "Jobb",
       "subtitle": "Visa bakgrundsjobb och försök igen med eller ta bort misslyckade jobb.",
       "load_failed": "Det gick inte att läsa in jobb.",
       "retry_failed": "Det gick inte att försöka med jobbet igen.",
