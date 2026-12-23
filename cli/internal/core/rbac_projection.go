@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // RBACProjection derives deployment-wide roles, role assignments, and
@@ -19,13 +20,38 @@ import (
 type RBACProjection struct {
 	events.MemoryProjection
 	roles map[string]*readmodel.Role
-	// assignments maps userID -> roleName -> owner. The owner is the identity
+	// assignments holds one row for each user and role. The owner is the identity
 	// issuer of the auth provider whose group_roles mapping created the
 	// assignment, or empty for an admin or configuration assignment. Only the
 	// owning provider revokes an assignment (FDR-050).
-	assignments map[string]map[string]string
+	assignments rbacAssignments
 	decisions   map[rbacDecisionKey]DecisionKind
 	replayGuard projectionReplayGuard
+}
+
+type rbacAssignmentKey struct {
+	userID   string
+	roleName string
+}
+
+type rbacAssignment struct {
+	rbacAssignmentKey
+	ownerIssuer string // Empty for an admin or configuration assignment.
+}
+
+type rbacAssignments struct {
+	*table.Table[rbacAssignmentKey, rbacAssignment]
+	byUser *table.Index[string, rbacAssignment]
+	byRole *table.Index[string, rbacAssignment]
+}
+
+func newRBACAssignments() rbacAssignments {
+	rows := table.New(func(a rbacAssignment) rbacAssignmentKey { return a.rbacAssignmentKey })
+	return rbacAssignments{
+		Table:  rows,
+		byUser: table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.userID, true }),
+		byRole: table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.roleName, true }),
+	}
 }
 
 type rbacDecisionKey struct {
@@ -49,7 +75,7 @@ type ScopedRolePermissionDecision struct {
 func NewRBACProjection() *RBACProjection {
 	return &RBACProjection{
 		roles:       make(map[string]*readmodel.Role),
-		assignments: make(map[string]map[string]string),
+		assignments: newRBACAssignments(),
 		decisions:   make(map[rbacDecisionKey]DecisionKind),
 		replayGuard: newProjectionReplayGuard(),
 	}
@@ -217,11 +243,8 @@ func (p *RBACProjection) applyRoleDeleted(roleName string) {
 		return
 	}
 	delete(p.roles, roleName)
-	for userID, roles := range p.assignments {
-		delete(roles, roleName)
-		if len(roles) == 0 {
-			delete(p.assignments, userID)
-		}
+	for assignment := range p.assignments.byRole.Find(roleName) {
+		p.assignments.Delete(assignment.rbacAssignmentKey)
 	}
 	for key := range p.decisions {
 		if key.subjectKind == evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE && key.subject == roleName {
@@ -236,23 +259,11 @@ func (p *RBACProjection) applyRoleAssigned(userID, roleName, ownerIssuer string)
 	if userID == "" || roleName == "" {
 		return
 	}
-	if p.assignments[userID] == nil {
-		p.assignments[userID] = make(map[string]string)
-	}
-	if _, assigned := p.assignments[userID][roleName]; assigned {
-		return
-	}
-	p.assignments[userID][roleName] = ownerIssuer
+	p.assignments.Insert(rbacAssignment{rbacAssignmentKey{userID, roleName}, ownerIssuer})
 }
 
 func (p *RBACProjection) applyRoleRevoked(userID, roleName string) {
-	if userID == "" || roleName == "" {
-		return
-	}
-	delete(p.assignments[userID], roleName)
-	if len(p.assignments[userID]) == 0 {
-		delete(p.assignments, userID)
-	}
+	p.assignments.Delete(rbacAssignmentKey{userID, roleName})
 }
 
 func (p *RBACProjection) applyPermissionDecision(scope *evtv1.RbacPermissionScope, subject *evtv1.RbacPermissionSubject, permission string, decision DecisionKind, legacy proto.Message) {
@@ -448,9 +459,9 @@ func (p *RBACProjection) ListRoles() []*readmodel.Role {
 func (p *RBACProjection) GetUserRoles(userID string) []string {
 	p.RLock()
 	defer p.RUnlock()
-	roles := make([]string, 0, len(p.assignments[userID]))
-	for roleName := range p.assignments[userID] {
-		roles = append(roles, roleName)
+	roles := make([]string, 0, p.assignments.byUser.Count(userID))
+	for assignment := range p.assignments.byUser.Find(userID) {
+		roles = append(roles, assignment.roleName)
 	}
 	sort.Strings(roles)
 	return roles
@@ -459,7 +470,7 @@ func (p *RBACProjection) GetUserRoles(userID string) []string {
 func (p *RBACProjection) HasRole(userID, roleName string) bool {
 	p.RLock()
 	defer p.RUnlock()
-	_, ok := p.assignments[userID][roleName]
+	_, ok := p.assignments.Get(rbacAssignmentKey{userID, roleName})
 	return ok
 }
 
@@ -473,9 +484,9 @@ func (p *RBACProjection) ProviderAssignments(userID, issuer string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	var roleNames []string
-	for roleName, owner := range p.assignments[userID] {
-		if owner == issuer {
-			roleNames = append(roleNames, roleName)
+	for assignment := range p.assignments.byUser.Find(userID) {
+		if assignment.ownerIssuer == issuer {
+			roleNames = append(roleNames, assignment.roleName)
 		}
 	}
 	sort.Strings(roleNames)
@@ -489,18 +500,16 @@ func (p *RBACProjection) ProviderAssignments(userID, issuer string) []string {
 func (p *RBACProjection) AssignmentOwner(userID, roleName string) (ownerIssuer string, assigned bool) {
 	p.RLock()
 	defer p.RUnlock()
-	ownerIssuer, assigned = p.assignments[userID][roleName]
-	return ownerIssuer, assigned
+	assignment, assigned := p.assignments.Get(rbacAssignmentKey{userID, roleName})
+	return assignment.ownerIssuer, assigned
 }
 
 func (p *RBACProjection) GetRoleUsers(roleName string) []string {
 	p.RLock()
 	defer p.RUnlock()
-	users := make([]string, 0)
-	for userID, roles := range p.assignments {
-		if _, ok := roles[roleName]; ok {
-			users = append(users, userID)
-		}
+	users := make([]string, 0, p.assignments.byRole.Count(roleName))
+	for assignment := range p.assignments.byRole.Find(roleName) {
+		users = append(users, assignment.userID)
 	}
 	sort.Strings(users)
 	return users
@@ -536,11 +545,9 @@ func (p *RBACProjection) RolePermissionDecisions(roleName string) []ScopedRolePe
 func (p *RBACProjection) Assignments() []rbacSeedAssignment {
 	p.RLock()
 	defer p.RUnlock()
-	assignments := make([]rbacSeedAssignment, 0)
-	for userID, roles := range p.assignments {
-		for roleName := range roles {
-			assignments = append(assignments, rbacSeedAssignment{userID: userID, roleName: roleName})
-		}
+	assignments := make([]rbacSeedAssignment, 0, p.assignments.Len())
+	for assignment := range p.assignments.All() {
+		assignments = append(assignments, rbacSeedAssignment{userID: assignment.userID, roleName: assignment.roleName})
 	}
 	sort.Slice(assignments, func(i, j int) bool {
 		if assignments[i].userID != assignments[j].userID {
@@ -621,9 +628,9 @@ func (p *RBACProjection) ProtectedRoles(userID string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	var names []string
-	for name := range p.assignments[userID] {
-		if role := p.roles[name]; role != nil && role.RequiresShieldMode {
-			names = append(names, name)
+	for assignment := range p.assignments.byUser.Find(userID) {
+		if role := p.roles[assignment.roleName]; role != nil && role.RequiresShieldMode {
+			names = append(names, assignment.roleName)
 		}
 	}
 	slices.Sort(names)
@@ -672,7 +679,8 @@ func (p *RBACProjection) RoleCounts(activeHumanIDs []string) map[string]RoleCoun
 		counts[name] = RoleCounts{}
 	}
 	for _, userID := range activeHumanIDs {
-		for roleName := range p.assignments[userID] {
+		for assignment := range p.assignments.byUser.Find(userID) {
+			roleName := assignment.roleName
 			if roleName == RoleEveryone || p.roles[roleName] == nil {
 				continue
 			}

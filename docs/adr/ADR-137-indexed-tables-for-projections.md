@@ -43,6 +43,18 @@ The Users projection stores email claims by digest with an index by user,
 and bots by ID with an index by owner.
 It keeps maps for profiles that change in place, login claims with one
 lookup key, and avatar reference counts.
+The RBAC projection stores role assignments by user and role, with indexes by
+user and by role. The Mentionables projection stores one claim for each owner,
+with an index by handle.
+
+Keep ordinary maps when a table does not remove duplicate state:
+
+- Data with one lookup key, such as roles, room catalog entries, and content
+  keys.
+- Ordered lists, such as reactions, room groups, and attachment messages.
+- Lists that a snapshot stores as facts, such as the children of an asset.
+- Data where a second index costs more memory than a rare scan costs time, such
+  as thread interactions.
 
 ### Measurements
 
@@ -84,6 +96,12 @@ With 10,989 active follows on the production copy, the Threads projection
 retained 9.94 MB with indexes by thread and by user, down from 10.04 MB with
 separate maps. In a stress test with 200 users and 5,000 active follows each,
 the table needed about 16% more memory than the maps (80 MB versus 69 MB).
+
+A synthetic test with 20,000 users and 40,000 role assignments compared the
+RBAC and Mentionables projections. The list of users with a role took 55 µs,
+down from 1.5 to 2.2 ms. Role assignments retained the same 7.6 MB, and
+mention handles retained 33.2 MB, down from 39.4 MB. The replay of role
+assignments took 16 to 26 ms, up from about 9 ms.
 
 ## Alternatives
 
