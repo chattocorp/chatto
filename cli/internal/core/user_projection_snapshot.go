@@ -236,14 +236,13 @@ func restoreUserProfileIndex(rows []*projectionv1.StringStringSnapshot, users ma
 		if digest == "" || userID == "" {
 			return nil, fmt.Errorf("has invalid entry")
 		}
-		if _, duplicate := index[digest]; duplicate {
+		if !insertUnique(index, digest, userID) {
 			return nil, fmt.Errorf("repeats digest")
 		}
 		u := users[userID]
 		if u == nil || u.deleted || u.shredded || !ownerMatches(u, digest) {
 			return nil, fmt.Errorf("has invalid owner")
 		}
-		index[digest] = userID
 	}
 	return index, nil
 }

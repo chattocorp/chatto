@@ -39,14 +39,9 @@ func (p *ContentKeyProjection) Restore(data []byte) error {
 	}
 	restored := NewContentKeyProjection()
 	restored.replayGuard = guard
-	for _, userID := range snapshot.GetShreddedUserIds() {
-		if userID == "" {
-			return fmt.Errorf("content key snapshot has empty shredded user id")
-		}
-		if _, duplicate := restored.shreddedUsers[userID]; duplicate {
-			return fmt.Errorf("content key snapshot repeats shredded user %q", userID)
-		}
-		restored.shreddedUsers[userID] = struct{}{}
+	if err := insertUniqueIDs(restored.shreddedUsers, snapshot.GetShreddedUserIds(),
+		"content key snapshot has empty shredded user id", "content key snapshot repeats shredded user"); err != nil {
+		return err
 	}
 	for _, key := range snapshot.GetKeys() {
 		if !validUserDEK(key) {
