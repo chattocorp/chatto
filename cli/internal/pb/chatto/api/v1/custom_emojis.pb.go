@@ -410,7 +410,8 @@ func (x *CustomEmojiCrop) GetSide() uint32 {
 
 // Upload PNG, JPEG, static WebP or GIF. At most 2 MiB, 2048 pixels per side,
 // 100 frames and 16 million full-canvas pixels. Output must fit 256 pixels
-// per side and 256 KiB. Creation and replacement share 10 attempts per minute per account.
+// per side and 256 KiB. Larger outputs retry once at 128 pixels per side.
+// Creation and replacement share 10 attempts per minute per account.
 type CustomEmojiUpload struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required image bytes. The filename and media type do not establish format.

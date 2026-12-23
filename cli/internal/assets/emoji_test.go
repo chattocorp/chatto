@@ -159,15 +159,16 @@ func TestEmojiCanvasBudget(t *testing.T) {
 	}
 }
 
-func TestEmojiOutputLimit(t *testing.T) {
+func noisyEmojiGIF(t *testing.T, side, frames int) []byte {
+	t.Helper()
 	g := &gif.GIF{}
 	rng := rand.New(rand.NewPCG(123, 456))
 	pal := make(color.Palette, 256)
 	for i := range pal {
 		pal[i] = color.Gray{Y: uint8(i)}
 	}
-	for range 24 {
-		frame := image.NewPaletted(image.Rect(0, 0, 128, 128), pal)
+	for range frames {
+		frame := image.NewPaletted(image.Rect(0, 0, side, side), pal)
 		for i := range frame.Pix {
 			frame.Pix[i] = uint8(rng.IntN(255))
 		}
@@ -178,11 +179,41 @@ func TestEmojiOutputLimit(t *testing.T) {
 	if err := gif.EncodeAll(&buf, g); err != nil {
 		t.Fatal(err)
 	}
-	src, err := PrepareTransform(buf.Bytes(), &TransformOptions{Emoji: &EmojiOptions{}})
+	return buf.Bytes()
+}
+
+func TestEmojiSizeFallback(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 256, 256))
+	rng := rand.New(rand.NewPCG(123, 456))
+	for i := range img.Pix {
+		img.Pix[i] = uint8(rng.Uint32())
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	if buf.Len() <= maxEmojiBytes {
+		t.Fatal("expected oversize PNG fixture")
+	}
+	static := renderTestEmoji(t, buf.Bytes(), nil)
+	animated := renderTestEmoji(t, noisyEmojiGIF(t, 256, 5), nil)
+	for _, data := range [][]byte{static.Data, animated.Data, animated.StillPNG} {
+		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Width != 128 || cfg.Height != 128 || len(data) > maxEmojiBytes {
+			t.Fatalf("unexpected fallback %d x %d, %d bytes", cfg.Width, cfg.Height, len(data))
+		}
+	}
+}
+
+func TestEmojiOutputLimit(t *testing.T) {
+	src, err := PrepareTransform(noisyEmojiGIF(t, 128, 24), &TransformOptions{Emoji: &EmojiOptions{}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = src.Transform(128, 128, FitContain); !errors.Is(err, ErrEmojiOutputTooLarge) {
+	if _, err = src.Transform(MaxEmojiDim, MaxEmojiDim, FitContain); !errors.Is(err, ErrEmojiOutputTooLarge) {
 		t.Fatalf("expected size rejection, got %v", err)
 	}
 }

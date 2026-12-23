@@ -124,10 +124,27 @@ func emojiPNG(frame image.Image) ([]byte, error) {
 	if err := png.Encode(&buf, frame); err != nil {
 		return nil, fmt.Errorf("encode emoji PNG: %w", err)
 	}
+	if buf.Len() > maxEmojiBytes {
+		return nil, ErrEmojiOutputTooLarge
+	}
 	return buf.Bytes(), nil
 }
 
 func (src *ImageTransform) renderEmoji(limit int) (*TransformResult, error) {
+	out, err := src.renderEmojiAtSize(limit)
+	// Keep small animations usable without dropping frames or increasing the byte budget.
+	const fallback = 128
+	side := max(src.info.Width, src.info.Height)
+	if src.emoji.Crop != nil {
+		side = src.emoji.Crop.Dx()
+	}
+	if errors.Is(err, ErrEmojiOutputTooLarge) && min(side, limit) > fallback {
+		return src.renderEmojiAtSize(fallback)
+	}
+	return out, err
+}
+
+func (src *ImageTransform) renderEmojiAtSize(limit int) (*TransformResult, error) {
 	if src.info.Format != "gif" {
 		img, _, err := imageorient.Decode(bytes.NewReader(src.data))
 		if err != nil {
