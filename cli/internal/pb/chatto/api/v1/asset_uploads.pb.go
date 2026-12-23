@@ -97,7 +97,8 @@ type AssetUpload struct {
 	MaxChunkSize int32 `protobuf:"varint,6,opt,name=max_chunk_size,json=maxChunkSize,proto3" json:"max_chunk_size,omitempty"`
 	// SHA-256 digest of the complete file, lowercase hexadecimal.
 	Sha256 string `protobuf:"bytes,7,opt,name=sha256,proto3" json:"sha256,omitempty"`
-	// Upload expiry. Clients should create a new upload after this time.
+	// Upload expiry. Each committed chunk extends it while the upload is open.
+	// Clients should create a new upload after this time.
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	// Asset ID after completion.
 	AssetId       string `protobuf:"bytes,9,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`

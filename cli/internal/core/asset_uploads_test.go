@@ -191,6 +191,80 @@ func TestAssetUploadStaleChunkUpdateDoesNotDeleteCommittedChunk(t *testing.T) {
 	}
 }
 
+// A slow upload stays valid while chunks arrive, and the orphan sweep keeps the
+// chunks of an open session regardless of their age.
+func TestAssetUploadChunkExtendsSessionAndKeepsOldChunks(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	uploads := core.AssetUploads()
+
+	user, err := core.CreateUser(ctx, SystemActorID, "slow-upload", "Slow Upload", "password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, err := core.CreateRoom(ctx, user.Id, KindChannel, "", "slow-upload", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id); err != nil {
+		t.Fatal(err)
+	}
+
+	hash := func(content []byte) string {
+		sum := sha256.Sum256(content)
+		return hex.EncodeToString(sum[:])
+	}
+	first, second := []byte("first "), []byte("second")
+	content := append(bytes.Clone(first), second...)
+	upload, err := uploads.CreateUpload(ctx, AssetUploadCreateInput{
+		ActorID: user.Id, RoomID: room.Id, Filename: "slow.txt", ContentType: "text/plain",
+		Size: int64(len(content)), SHA256: hash(content),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Put the session close to its expiry, as after a long first chunk.
+	session, revision, err := uploads.loadUpload(ctx, upload.UploadID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session.ExpiresAt = time.Now().Add(time.Minute)
+	if err := uploads.updateUpload(ctx, session, revision); err != nil {
+		t.Fatal(err)
+	}
+	committed, err := uploads.UploadChunk(ctx, AssetUploadChunkInput{
+		ActorID: user.Id, UploadID: upload.UploadID, Content: first, ChunkSHA256: hash(first),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remaining := time.Until(committed.ExpiresAt); remaining < defaultAssetUploadSessionTTL-time.Minute {
+		t.Fatalf("session expires in %v after a chunk, want approximately %v", remaining, defaultAssetUploadSessionTTL)
+	}
+
+	orphanKey := assetUploadTempObjectKey(NewAssetID(), 0)
+	if _, err := core.storage.serverAssets.PutBytes(ctx, orphanKey, first); err != nil {
+		t.Fatal(err)
+	}
+	sweepTime := time.Now().Add(assetUploadOrphanChunkMaxAge + time.Minute)
+	if err := uploads.cleanupOrphanUploadChunks(ctx, sweepTime); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.storage.serverAssets.GetInfo(ctx, orphanKey); !errors.Is(err, jetstream.ErrObjectNotFound) {
+		t.Fatalf("orphan chunk after sweep: %v, want not found", err)
+	}
+
+	if _, err := uploads.UploadChunk(ctx, AssetUploadChunkInput{
+		ActorID: user.Id, UploadID: upload.UploadID, Offset: int64(len(first)), Content: second, ChunkSHA256: hash(second),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := uploads.CompleteUpload(ctx, AssetUploadCompleteInput{ActorID: user.Id, UploadID: upload.UploadID}); err != nil {
+		t.Fatalf("complete slow upload after sweep: %v", err)
+	}
+}
+
 func TestAssetUploadAnimatedGIFVideoProcessingLimits(t *testing.T) {
 	for _, tt := range []struct {
 		name         string

@@ -34,7 +34,8 @@ message AssetUpload {
   int32 max_chunk_size = 6;
   // SHA-256 digest of the complete file, lowercase hexadecimal.
   string sha256 = 7;
-  // Upload expiry. Clients should create a new upload after this time.
+  // Upload expiry. Each committed chunk extends it while the upload is open.
+  // Clients should create a new upload after this time.
   google.protobuf.Timestamp expires_at = 8;
   // Asset ID after completion.
   string asset_id = 9;
