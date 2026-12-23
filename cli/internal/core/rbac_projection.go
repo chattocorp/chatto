@@ -243,9 +243,7 @@ func (p *RBACProjection) applyRoleDeleted(roleName string) {
 		return
 	}
 	delete(p.roles, roleName)
-	for assignment := range p.assignments.byRole.Find(roleName) {
-		p.assignments.Delete(assignment.rbacAssignmentKey)
-	}
+	p.assignments.byRole.DeleteAll(roleName)
 	for key := range p.decisions {
 		if key.subjectKind == evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE && key.subject == roleName {
 			delete(p.decisions, key)

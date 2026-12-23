@@ -325,7 +325,7 @@ func (p *UserAuthProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEven
 	u.botAPIKeyCreatedAt = time.Time{}
 	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
 	p.closeBotAPIKeyWatchersLocked(e.GetUserId())
-	p.identityClaims.removeUser(e.GetUserId())
+	p.identityClaims.byUser.DeleteAll(e.GetUserId())
 }
 
 func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
@@ -342,7 +342,7 @@ func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
 	u.botAPIKeyCreatedAt = time.Time{}
 	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
 	p.closeBotAPIKeyWatchersLocked(userID)
-	p.identityClaims.removeUser(userID)
+	p.identityClaims.byUser.DeleteAll(userID)
 }
 
 func (p *UserAuthProjection) applyBotAPIKeyCreated(e *evtv1.BotApiKeyCreatedEvent, createdAt *timestamppb.Timestamp) {

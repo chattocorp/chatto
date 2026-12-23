@@ -210,7 +210,7 @@ func TestMentionablesSnapshotRejectsInvalidSourcesAndKeyFailures(t *testing.T) {
 	require.NoError(t, err)
 	contentKey := &messageContentKey{epoch: 1, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, key: key}
 	p := NewMentionablesProjection(staticProjectionKeyWrapper{key: key}, staticProjectionDEKStore{})
-	p.applyDEKGenerated(processCacheTestEvent("U1"))
+	p.deks.store(processCacheTestEvent("U1"))
 	event := userEvent("E1", time.Unix(1_700_000_000, 0), accountCreated(t, contentKey, "E1", "U1", "SecretLogin", "Name"))
 	require.NoError(t, p.Apply(event, 2))
 	payload, err := p.Snapshot()
@@ -228,7 +228,7 @@ func TestMentionablesSnapshotRejectsInvalidSourcesAndKeyFailures(t *testing.T) {
 
 	// A missing projected key event is a broken snapshot, even when the
 	// corresponding key is also absent from the external store.
-	delete(p.dekEvents, "U1")
+	p.deks.byUser.DeleteAll("U1")
 	_, err = p.Snapshot()
 	checkRejected(err)
 	snapshot := &projectionv1.MentionablesProjectionSnapshot{}

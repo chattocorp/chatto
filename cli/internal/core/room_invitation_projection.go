@@ -98,9 +98,7 @@ func (p *RoomInvitationProjection) Apply(event *evtv1.Event, seq uint64) error {
 			p.invitations.Put(v)
 		}
 	case *evtv1.Event_RoomDeleted:
-		for v := range p.invitations.byRoom.Find(e.RoomDeleted.RoomId) {
-			p.invitations.Delete(v.ID)
-		}
+		p.invitations.byRoom.DeleteAll(e.RoomDeleted.RoomId)
 	}
 	return nil
 }

@@ -60,14 +60,14 @@ type MentionablesProjection struct {
 	events.MemoryProjection
 	claims      mentionableClaims
 	dekResolver *unwrappedDEKResolver
-	dekEvents   map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent
+	deks        userDEKs
 }
 
 func newMentionablesProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *MentionablesProjection {
 	p := &MentionablesProjection{
 		claims:      newMentionableClaims(),
 		dekResolver: dekResolver,
-		dekEvents:   make(map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent),
+		deks:        newUserDEKs(),
 	}
 	p.addOwner(MentionHandleAll, mentionableOwner{kind: mentionableOwnerVirtual, id: MentionHandleAll})
 	p.addOwner(MentionHandleHere, mentionableOwner{kind: mentionableOwnerVirtual, id: MentionHandleHere})
@@ -130,7 +130,7 @@ func (p *MentionablesProjection) applyPreparedMentionablesEvent(event *evtv1.Eve
 	defer p.Unlock()
 	switch value := event.GetEvent().(type) {
 	case *evtv1.Event_UserDekGenerated:
-		p.applyDEKGenerated(value.UserDekGenerated)
+		p.deks.store(value.UserDekGenerated)
 	case *evtv1.Event_UserAccountDeleted:
 		p.applyUserAccountDeleted(value.UserAccountDeleted)
 	case *evtv1.Event_UserKeyShreddingRequested:
@@ -144,23 +144,6 @@ func (p *MentionablesProjection) applyPreparedMentionablesEvent(event *evtv1.Eve
 	}
 }
 
-func (p *MentionablesProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
-	if e == nil || e.GetUserId() == "" || e.GetEpoch() <= 0 || e.GetContentKeyRef() == "" {
-		return
-	}
-	byPurpose := p.dekEvents[e.GetUserId()]
-	if byPurpose == nil {
-		byPurpose = make(map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent)
-		p.dekEvents[e.GetUserId()] = byPurpose
-	}
-	epochs := byPurpose[e.GetPurpose()]
-	if epochs == nil {
-		epochs = make(map[int32]*evtv1.UserDEKGeneratedEvent)
-		byPurpose[e.GetPurpose()] = epochs
-	}
-	epochs[e.GetEpoch()] = proto.Clone(e).(*evtv1.UserDEKGeneratedEvent)
-}
-
 func (p *MentionablesProjection) applyUserAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
 	if e == nil || e.GetUserId() == "" {
 		return
@@ -172,7 +155,7 @@ func (p *MentionablesProjection) applyUserKeyShredded(userID string) {
 	if userID == "" {
 		return
 	}
-	delete(p.dekEvents, userID)
+	p.deks.byUser.DeleteAll(userID)
 	p.removeUserLogin(userID)
 }
 
@@ -218,12 +201,7 @@ func (p *MentionablesProjection) loginSource(event *evtv1.Event) mentionableLogi
 		source.eventType = evtstream.EventUserLoginChanged
 		source.encrypted = value.UserLoginChanged.GetEncryptedLogin()
 	}
-	byPurpose := p.dekEvents[source.userID]
-	epoch := source.encrypted.GetContentKeyEpoch()
-	source.key = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII][epoch]
-	if source.key == nil {
-		source.key = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED][epoch]
-	}
+	source.key = p.deks.pii(source.userID, source.encrypted.GetContentKeyEpoch())
 	return source
 }
 

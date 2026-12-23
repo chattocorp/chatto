@@ -25,12 +25,6 @@ func newRoomUserTable[R roomUserRow]() roomUserTable[R] {
 	}
 }
 
-func (t roomUserTable[R]) deleteRoom(roomID string) {
-	for row := range t.byRoom.Find(roomID) {
-		t.Delete(row.roomUserKey())
-	}
-}
-
 // snapshotRows preserves the user ID order of the snapshot codecs.
 func (t roomUserTable[R]) snapshotRows(roomID string) []R {
 	return slices.SortedFunc(t.byRoom.Find(roomID), func(a, b R) int {

@@ -34,7 +34,7 @@ type UserProjection struct {
 	botOwners    botOwners
 	replayGuard  projectionReplayGuard
 	dekResolver  *unwrappedDEKResolver
-	dekEvents    map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent
+	deks         userDEKs
 	auth         *UserAuthProjection
 	authExternal atomic.Bool
 }
@@ -57,12 +57,6 @@ func newDigestClaims() digestClaims {
 	return digestClaims{
 		Table:  rows,
 		byUser: table.NewIndex(rows, func(c digestClaim) (string, bool) { return c.userID, true }),
-	}
-}
-
-func (claims digestClaims) removeUser(userID string) {
-	for claim := range claims.byUser.Find(userID) {
-		claims.Delete(claim.digest)
 	}
 }
 
@@ -133,7 +127,7 @@ func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserPr
 		botOwners:   newBotOwners(),
 		replayGuard: newProjectionReplayGuard(),
 		dekResolver: dekResolver,
-		dekEvents:   make(map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent),
+		deks:        newUserDEKs(),
 	}
 	p.auth = newUserAuthProjection()
 	return p
@@ -347,24 +341,10 @@ func (p *UserProjection) ensureUserLocked(userID string) *projectedUser {
 }
 
 func (p *UserProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
-	if e == nil || e.GetUserId() == "" || e.GetEpoch() <= 0 || e.GetContentKeyRef() == "" {
-		return
-	}
 	if u := p.users[e.GetUserId()]; u != nil && u.shredded {
 		return
 	}
-	purpose := e.GetPurpose()
-	byPurpose := p.dekEvents[e.GetUserId()]
-	if byPurpose == nil {
-		byPurpose = make(map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent)
-		p.dekEvents[e.GetUserId()] = byPurpose
-	}
-	epochs := byPurpose[purpose]
-	if epochs == nil {
-		epochs = make(map[int32]*evtv1.UserDEKGeneratedEvent)
-		byPurpose[purpose] = epochs
-	}
-	epochs[e.GetEpoch()] = proto.Clone(e).(*evtv1.UserDEKGeneratedEvent)
+	p.deks.store(e)
 }
 
 func (p *UserProjection) applyAccountCreated(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
@@ -622,7 +602,7 @@ func (p *UserProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
 	if u.loginHash != "" && p.loginIndex[u.loginHash] == e.GetUserId() {
 		delete(p.loginIndex, u.loginHash)
 	}
-	p.emailClaims.removeUser(e.GetUserId())
+	p.emailClaims.byUser.DeleteAll(e.GetUserId())
 	p.replaceAvatarLocked(u, nil)
 	u.preferences = nil
 	if u.user != nil {
@@ -635,21 +615,21 @@ func (p *UserProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
 	u.verifiedEmail = make(map[string]projectedVerifiedEmail)
 	u.primaryVerifiedEmailEventID = ""
 	u.loginChanged = time.Time{}
-	delete(p.dekEvents, e.GetUserId())
+	p.deks.byUser.DeleteAll(e.GetUserId())
 }
 
 func (p *UserProjection) applyKeyShredded(userID string) {
 	if userID == "" {
 		return
 	}
-	delete(p.dekEvents, userID)
+	p.deks.byUser.DeleteAll(userID)
 	u := p.ensureUserLocked(userID)
 	p.removeBotOwnerIndexLocked(userID, u)
 	u.shredded = true
 	if u.loginHash != "" && p.loginIndex[u.loginHash] == userID {
 		delete(p.loginIndex, u.loginHash)
 	}
-	p.emailClaims.removeUser(userID)
+	p.emailClaims.byUser.DeleteAll(userID)
 	u.user = &readmodel.User{Id: userID}
 	u.login = nil
 	u.loginHash = ""
@@ -741,14 +721,7 @@ func (p *UserProjection) userPIIStringLocked(ctx context.Context, eventID, userI
 	if encrypted == nil {
 		return "", false, nil
 	}
-	byPurpose := p.dekEvents[userID]
-	if byPurpose == nil {
-		return "", false, nil
-	}
-	event := byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII][encrypted.GetContentKeyEpoch()]
-	if event == nil {
-		event = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED][encrypted.GetContentKeyEpoch()]
-	}
+	event := p.deks.pii(userID, encrypted.GetContentKeyEpoch())
 	if event == nil || p.dekResolver == nil {
 		return "", false, nil
 	}
@@ -789,14 +762,7 @@ func (p *UserProjection) piiSnapshotLocked(userID string, value *projectedUserPI
 	if value == nil || value.encrypted == nil {
 		return nil
 	}
-	byPurpose := p.dekEvents[userID]
-	if byPurpose == nil {
-		return nil
-	}
-	event := byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII][value.encrypted.GetContentKeyEpoch()]
-	if event == nil {
-		event = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED][value.encrypted.GetContentKeyEpoch()]
-	}
+	event := p.deks.pii(userID, value.encrypted.GetContentKeyEpoch())
 	if event == nil {
 		return nil
 	}
