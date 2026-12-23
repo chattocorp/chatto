@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Naboer",
       "subtitle": "Promoter vennlige Chatto-servere i den offentlige katalogen din",
+      "removal_notice": "Chatto Neighbors fjernes i Chatto 0.8.0. Serverkatalogen vil da ikke lenger anbefale serverne på denne listen.",
       "add_title": "Legg til nabo",
       "list_title": "Naboer",
       "origin": "Serveradresse",

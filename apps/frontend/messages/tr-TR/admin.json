@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Komşular",
       "subtitle": "Dost Chatto sunucularını herkese açık dizininizde tanıtın",
+      "removal_notice": "Chatto 0.8.0 sürümünde Chatto Neighbors kaldırılacak. Sunucu Dizini artık burada listelenen sunucuları önermeyecek.",
       "add_title": "Komşu ekle",
       "list_title": "Komşular",
       "origin": "Sunucu adresi",

@@ -89,6 +89,20 @@ describe('Neighbor management page', () => {
     vi.restoreAllMocks();
   });
 
+  it('announces the removal of Neighbors even when the list is empty', () => {
+    const { container } = render(Page);
+
+    expect(container.textContent).toContain('Chatto Neighbors will be removed in Chatto 0.8.0.');
+    expect(container.textContent).toContain(
+      'The Server Directory will then stop recommending the servers listed here.'
+    );
+    const issue = container.querySelector(
+      'a[href="https://github.com/chattocorp/chatto/issues/4125"]'
+    );
+    expect(issue?.getAttribute('target')).toBe('_blank');
+    expect(issue?.getAttribute('rel')).toContain('noreferrer');
+  });
+
   it('renders each Neighbor with its cached profile from the current server', async () => {
     const png = Uint8Array.from(
       atob(

@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "الجيران",
       "subtitle": "روّج لخوادم Chatto الصديقة في دليلك العام",
+      "removal_notice": "ستُزال ميزة Chatto Neighbors في إصدار Chatto 0.8.0. عندها لن يوصي دليل الخوادم بالخوادم المدرجة هنا.",
       "add_title": "إضافة جار",
       "list_title": "الجيران",
       "origin": "عنوان الخادم",

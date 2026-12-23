@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "שכנים",
       "subtitle": "קדם שרתי Chatto ידידותיים במדריך הציבורי שלך",
+      "removal_notice": "התכונה Chatto Neighbors תוסר בגרסת Chatto 0.8.0. לאחר מכן מדריך השרתים יפסיק להמליץ על השרתים המופיעים כאן.",
       "add_title": "הוספת שכן",
       "list_title": "שכנים",
       "origin": "כתובת השרת",

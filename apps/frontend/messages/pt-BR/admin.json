@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "Vizinhos",
       "subtitle": "Divulgue servidores Chatto amigos no seu diretório público",
+      "removal_notice": "O Chatto Neighbors será removido no Chatto 0.8.0. O diretório de servidores deixará de recomendar os servidores desta lista.",
       "add_title": "Adicionar vizinho",
       "list_title": "Vizinhos",
       "origin": "Endereço do servidor",

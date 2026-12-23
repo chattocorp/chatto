@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "邻居",
       "subtitle": "在你的公开目录中推广友好的 Chatto 服务器",
+      "removal_notice": "Chatto 0.8.0 将移除 Chatto Neighbors 功能。届时，服务器目录将不再推荐此处列出的服务器。",
       "add_title": "添加邻居",
       "list_title": "邻居",
       "origin": "服务器地址",

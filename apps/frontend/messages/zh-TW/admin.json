@@ -14,6 +14,7 @@
     "neighbors": {
       "title": "鄰居",
       "subtitle": "在你的公開目錄中推廣友好的 Chatto 伺服器",
+      "removal_notice": "Chatto 0.8.0 將移除 Chatto Neighbors 功能。屆時，伺服器目錄將不再推薦此處列出的伺服器。",
       "add_title": "新增鄰居",
       "list_title": "鄰居",
       "origin": "伺服器位址",
