@@ -2,7 +2,7 @@ name: Prepare releases
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release-[0-9]+.[0-9]+']
     paths:
       - '**/.sweet/**'
       - '**/.sweet.yml'
@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   bump:
+    if: github.ref == 'refs/heads/main'
     # Sweet Release 0.5.0, pinned by commit. Keep every Sweet pin and
     # `sweet-version` equal, and equal to the Sweet version in mise.toml.
     uses: chattocorp/sweet-release/.github/workflows/bump.yml@70a402d3552871474f3a0f152fb2795592ec714a # sweet@0.5.0
@@ -23,3 +24,50 @@ jobs:
       sweet-version: sweet@0.5.0
     secrets:
       release-token: ${{ secrets.RELEASE_PLEASE_PAT }}
+
+  # Sweet 0.5.0 derives PR branches from package paths alone. Give each
+  # maintenance line its own head so it cannot replace the main release PR.
+  maintenance:
+    if: startsWith(github.ref, 'refs/heads/release-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: sweet-maintenance-${{ github.ref }}
+    steps:
+      - name: Check maintenance branch
+        run: '[[ "$GITHUB_REF_NAME" =~ ^release-[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: chattocorp/sweet-release/.github/actions/bootstrap@70a402d3552871474f3a0f152fb2795592ec714a # sweet@0.5.0
+        with:
+          sweet-version: sweet@0.5.0
+      - name: Prepare Chatto patch
+        id: patch
+        shell: bash
+        run: |
+          plan=$(sweet status --json | jq -ce '.[] | select(.path == ".")')
+          version=$(jq -r '.nextVersion' <<< "$plan")
+          if jq -e '.bump == "none"' <<< "$plan" >/dev/null; then
+            # A clean checkout lets create-pull-request close an obsolete PR.
+            touch "$RUNNER_TEMP/notes.md"
+            exit 0
+          fi
+          if ! jq -e '.bump == "patch"' <<< "$plan" >/dev/null ||
+             [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "release-${version%.*}" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::Expected a Chatto patch for $GITHUB_REF_NAME"
+            exit 1
+          fi
+          sweet bump .
+          git diff --check
+          sweet changelog --version "$version" -- . > "$RUNNER_TEMP/notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_PAT }}
+          base: ${{ github.ref_name }}
+          branch: sweet/maintenance-${{ github.ref_name }}
+          delete-branch: true
+          commit-message: 'chore: release Chatto ${{ steps.patch.outputs.version }}'
+          title: 'chore: release Chatto ${{ steps.patch.outputs.version }}'
+          body-path: ${{ runner.temp }}/notes.md
