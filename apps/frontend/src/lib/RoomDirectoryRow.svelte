@@ -5,14 +5,14 @@
   import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
-  import { conversationLeavePrompt } from '$lib/render/roomWording';
+  import LeaveRoomDialog from '$lib/components/chat/LeaveRoomDialog.svelte';
   import { roomIcon } from '$lib/render/roomIcon';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
   import { focusIfLost } from '$lib/utils/focusIfLost';
   import { formatNumber } from '$lib/utils/formatNumber';
   import { isNewRoom } from '$lib/serverOverview';
-  import { ConfirmDialog, HelpTooltip, Pill, PulseIcon, UnreadDot } from '$lib/ui';
+  import { HelpTooltip, Pill, PulseIcon, UnreadDot } from '$lib/ui';
   import { Button } from '$lib/ui/form';
   import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/server/roomDirectory';
 
@@ -308,17 +308,13 @@
     {/if}
   </div>
   {#if leaveConfirmVisible}
-    <ConfirmDialog
-      bind:visible={leaveConfirmVisible}
-      title={m(room.isConversation ? 'room.conversation.leave' : 'room.leave.title')}
-      actionLabel={m(room.isConversation ? 'room.conversation.leave' : 'room.leave.action')}
-      actionIcon="iconify icon-[uil--sign-out-alt] rtl:-scale-x-100"
+    <LeaveRoomDialog
+      name={room.name}
+      isConversation={room.isConversation}
+      usesMemberNames={room.usesMemberNames}
+      canRejoin={room.viewerCanRejoin}
       onconfirm={confirmLeaveRoom}
       onclose={() => (leaveConfirmVisible = false)}
-    >
-      {room.isConversation
-        ? conversationLeavePrompt(room.name, room.usesMemberNames)
-        : m('room.directory.leave_confirm', { room: room.name })}
-    </ConfirmDialog>
+    />
   {/if}
 </li>

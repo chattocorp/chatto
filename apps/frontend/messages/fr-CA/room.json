@@ -122,7 +122,6 @@
       "joined_group_many": "Salles {count} rejointes dans {group}",
       "left": "Vous avez quitté #{room}",
       "left_generic": "Vous avez quitté le salon",
-      "leave_confirm": "Êtes-vous certain de vouloir quitter #{room} ?",
       "invited": "Invité",
       "filter_label": "Afficher les salles",
       "filter_all": "Toutes",

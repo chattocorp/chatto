@@ -121,7 +121,6 @@
       "joined_group_many": "Deelgenomen aan {count}-ruimten in {group}",
       "left": "Je hebt #{room} verlaten",
       "left_generic": "Je hebt de ruimte verlaten",
-      "leave_confirm": "Weet je zeker dat je #{room} wilt verlaten?",
       "invited": "Uitgenodigd",
       "filter_label": "Kamers tonen",
       "filter_all": "Alle",

@@ -122,7 +122,6 @@
       "joined_group_many": "Ti sei iscritto alle {count} stanze in {group}",
       "left": "Hai lasciato #{room}",
       "left_generic": "Hai lasciato la stanza",
-      "leave_confirm": "Sei sicuro di voler lasciare #{room}?",
       "invited": "Invitato",
       "filter_label": "Mostra stanze",
       "filter_all": "Tutte",
