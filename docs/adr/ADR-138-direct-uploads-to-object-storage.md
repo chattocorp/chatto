@@ -24,6 +24,8 @@ The client states in `CreateUpload` that it can upload directly. The server sele
 
 - The client offered it.
 - `storage_backend` is `s3` and the new setting `core.assets.s3.direct_uploads` is `true`. The default is `false`.
+- The S3 endpoint uses HTTPS.
+- S3 starts the multipart upload and lists its parts without an error. A missing permission thus selects the chunked route before the client sends any bytes.
 - The file is larger than one maximum chunk (10 MiB).
 - The content type is not `image/*`. Chatto inspects images, and the frame count of an animation can require the complete file.
 
@@ -42,7 +44,7 @@ The schema review settles the final names. These rules apply:
 
 ### Direct route
 
-1. `CreateUpload` checks permissions, size and content type as today. It allocates the asset ID, enqueues the cleanup job, starts a multipart upload at the final object key and returns the part size. The part size is the same for all parts except the last. It obeys the S3 limits: at least 5 MiB for each part except the last, and at most 10,000 parts.
+1. `CreateUpload` checks permissions, size and content type as today. It allocates the asset ID, enqueues the cleanup job, starts a multipart upload at the final object key with the canonical content type and returns the part size. S3 uses this type when Chatto redirects a browser to the object. The part size is the same for all parts except the last. It obeys the S3 limits: at least 5 MiB for each part except the last, and at most 10,000 parts.
 2. A new method returns signed `PUT` URLs for a small batch of part numbers. It checks the session owner and the attachment permission again. Each URL signs the exact content length of its part and expires after 15 minutes.
 3. The client sends one part first. It adds parallel parts, up to four, only while parts finish quickly. It requests a new URL for a part that fails or whose URL expires.
 4. `CompleteUpload` checks permissions again and reads all pages of the part list from S3. It continues only if the parts are contiguous and their total size equals the declared size. It completes the multipart upload with the ETags from that list. Then it records the pending asset.
@@ -67,7 +69,7 @@ This behavior belongs in `@chatto/client`, so bots and other frontends use it to
 
 ### Integrity
 
-Chatto does not receive the bytes of a direct upload. It verifies the part list and the total size, but it does not verify the digest of the file. TLS protects each part in transit. The asset record omits `sha256` for direct uploads, because a recorded digest must be a verified digest. The comment on `AssetCreatedEvent.sha256` must state this case.
+Chatto does not receive the bytes of a direct upload. It verifies the part list and the total size, but it does not verify the digest of the file. The required HTTPS endpoint protects each part in transit. The asset record omits `sha256` for direct uploads, because a recorded digest must be a verified digest. The comment on `AssetCreatedEvent.sha256` must state this case.
 
 `CreateUpload` continues to require the digest, because the client does not know the route before the response. A later change can remove this cost.
 
@@ -75,11 +77,11 @@ Chatto does not receive the bytes of a direct upload. It verifies the part list 
 
 S3 keeps the parts of an unfinished multipart upload until it is completed or aborted. After the session expires, no Chatto record refers to them, so a reconciliation pass over Chatto state cannot find them. Therefore, each direct upload has one durable job (ADR-123), as image uploads for custom emoji do (ADR-135).
 
-- `CreateUpload` enqueues the job before it starts the multipart upload. The payload contains the asset ID, bucket and object key. It cannot contain the S3 upload ID, which does not exist yet.
+- `CreateUpload` enqueues the job before it starts the multipart upload. The payload contains the asset ID, the bucket and the physical object key, which includes the path prefix. It cannot contain the S3 upload ID, which does not exist yet.
 - The job starts 25 hours after creation. At that time, the session has expired, and no completion or signed URL can still be active.
 - The job first catches up with the asset aggregate. If the aggregate contains an asset record, normal asset deletion owns the object. If it does not, the job deletes the object.
-- The job lists the multipart uploads for the exact object key and aborts all of them. It repeats this until none remain, because one abort can miss a part that is still in transfer.
-- The job uses the bucket in its payload, so it also works after a change of the storage backend.
+- The job lists the multipart uploads for the exact object key and aborts each one. It repeats the abort until the part list of that upload is empty or S3 reports that the upload does not exist, because one abort can miss a part that is still in transfer.
+- The job uses the bucket and physical key in its payload, so it also works after a change of the storage backend or path prefix. The S3 endpoint and credentials with access to that bucket must stay configured.
 - The job type joins the shared cleanup pool. Its consumer gets a new version, as ADR-123 requires for a new job type.
 
 `CancelUpload` also aborts the multipart upload, but only as a best effort. The job remains responsible. If a cancellation and a completion run at the same time and the completion wins, the result is an unattached pending asset, which expires as it does today.
