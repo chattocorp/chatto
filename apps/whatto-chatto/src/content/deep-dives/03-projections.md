@@ -32,7 +32,9 @@ The important part is the apply barrier. For each event, the projector takes an 
 
 Thus all components always show the same position in the log. A reader never sees a new message in a room that does not exist yet in the room directory.
 
-For a notification, Chatto reads the room members, room groups, permissions and notification settings at the same position in the log. The view also keeps the sources of Badge attention and the start of each membership. A user who leaves and joins again does not get a notification for a message from the previous membership (ADR-089).
+For each possible recipient of a notification, Chatto checks room membership, room groups, permissions and notification settings at the same position in the log. For a large room, the worker releases the barrier between batches of recipients. Other requests can read the view and the projector can apply new facts. The next batch can see those facts (ADR-076).
+
+The view also keeps the sources of Badge attention and the start of each membership. A user who leaves and joins again does not get a notification for a message from the previous membership (ADR-089).
 
 The notification list has its own projector. It reads the `NOTIFICATIONS` stream (ADR-076). Authentication data and server-registration invitation capabilities also stay outside the Server Content View (ADR-089).
 

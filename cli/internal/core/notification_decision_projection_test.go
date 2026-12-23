@@ -558,7 +558,7 @@ func TestUniversalNotificationMembersAfterAccountDeletion(t *testing.T) {
 	check := func(expected ...string) {
 		t.Helper()
 		require.NoError(t, p.withCurrent(time.Unix(1700000000, 0), func(s *notificationDecisionSnapshot) error {
-			require.ElementsMatch(t, expected, s.roomMemberIDs("R1"))
+			require.ElementsMatch(t, expected, s.roomCandidates("R1"))
 			return nil
 		}))
 	}
@@ -570,4 +570,14 @@ func TestUniversalNotificationMembersAfterAccountDeletion(t *testing.T) {
 	p = newDecisionTestView(nil)
 	require.NoError(t, p.view.RestoreComponents(data))
 	check()
+}
+
+// Keep the entire evaluation on a single snapshot for projection tests.
+func buildMessageNotificationDecisions(s *notificationDecisionSnapshot, source *evtv1.Event, seq uint64, parent string) []notificationRecipientDecision {
+	read := notificationRead(func(decide func(*notificationDecisionSnapshot)) error {
+		decide(s)
+		return nil
+	})
+	decisions, _ := read.messageDecisions(source, seq, parent)
+	return decisions
 }
