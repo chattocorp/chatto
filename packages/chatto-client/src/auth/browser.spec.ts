@@ -208,6 +208,24 @@ describe('browser OAuth controller', () => {
     ).toThrow('same-origin');
   });
 
+  it('does not overwrite a newer sign-in when the exchange finishes late', async () => {
+    auth = createBrowserAuth(client, config);
+    const server = await auth.signIn();
+    const pending = Promise.withResolvers<Response>();
+    request.mockReturnValueOnce(pending.promise);
+    const result = auth.signIn();
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    client.registry.replaceServerAuthentication(server.serverId, {
+      ...emptyServerSession(),
+      token: 'newer',
+      oauthClientId: config.clientId
+    });
+    pending.resolve(tokens('late'));
+    await expect(result).rejects.toMatchObject({ reason: 'cancelled' });
+    expect(client.registry.getServer(server.serverId)?.token).toBe('newer');
+    expect(request.mock.calls[2][0]).toBe(config.serverUrl + '/auth/logout');
+  });
+
   it('keeps waiting through session termination but stops on removal', async () => {
     auth = createBrowserAuth(client, config);
     const first = await auth.signIn();
