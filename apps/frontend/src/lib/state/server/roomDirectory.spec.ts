@@ -229,21 +229,19 @@ describe('RoomDirectoryStore', () => {
 it('evicts the least recently saved visit when a 21st visit arrives', () => {
   const visits = new DirectoryVisits();
   const entry = { text: 'cafe', filter: 'joined' as const, top: 136, roomId: 'a', heldIds: ['a'] };
-  const first = visits.save(entry);
-  const second = visits.save(entry);
-  for (let i = 0; i < 18; i++) visits.save(entry);
+  for (let i = 1; i <= 20; i++) visits.save(entry, String(i));
   const updated = { ...entry, top: 200 };
-  expect(visits.save(updated, first)).toBe(first);
-  expect(visits.get(second)).toEqual(entry);
-  visits.save(entry);
-  expect(visits.get(second)).toBeUndefined();
-  expect(visits.get(first)).toEqual(updated);
+  visits.save(updated, '1');
+  expect(visits.get('2')).toEqual(entry);
+  visits.save(entry, '21');
+  expect(visits.get('2')).toBeUndefined();
+  expect(visits.get('1')).toEqual(updated);
 });
 
-it('keeps search text out of the snapshot key and discards visits at a privacy boundary', () => {
+it('discards saved visits at a privacy boundary', () => {
   const visits = new DirectoryVisits();
-  const id = visits.save({ text: 'project', filter: 'all', top: 0, heldIds: [] });
-  expect(id).not.toContain('project');
+  visits.save({ text: 'project', filter: 'all', top: 0, heldIds: [] }, 'first');
+  expect(visits.get('first')?.text).toBe('project');
   visits.clear();
-  expect(visits.get(id)).toBeUndefined();
+  expect(visits.get('first')).toBeUndefined();
 });
