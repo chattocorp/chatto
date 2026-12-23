@@ -242,8 +242,7 @@ type threadProjectionState struct {
 	interactions    map[threadInteractionKey]principalHandle
 	summaryByThread map[eventHandle]*threadSummary
 	// followState holds the latest explicit follow state of each user and
-	// thread. followers and followedByUser index the current follows in
-	// follow order; reads sort them by ID.
+	// thread. Reads sort current followers and followed threads by ID.
 	followState map[threadFollowKey]compactThreadFollowState
 	followers   map[threadFollowTarget][]principalHandle
 	// followedByUser indexes the start sequence of each current follow by user, room and root.

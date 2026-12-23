@@ -656,7 +656,6 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 	cut := len(h.events) / 2
 	complete := func(c *compactProjections) {
 		c.timeline.CompleteStartupReplay()
-
 		c.reactions.CompleteStartupReplay()
 		c.decisions.view.CompleteStartupReplay()
 		c.contentKeys.CompleteStartupReplay()

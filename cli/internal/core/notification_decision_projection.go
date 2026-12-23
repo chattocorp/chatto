@@ -64,7 +64,6 @@ func (p *NotificationSourceProjection) Snapshot() ([]byte, error) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 	snapshot := &projectionv1.NotificationDecisionProjectionSnapshot{BadgeSources: p.badges.snapshot()}
-
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 

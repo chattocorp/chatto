@@ -178,10 +178,8 @@ type notificationBadgeSources struct {
 
 func newNotificationBadgeSources(eventIDs *eventIDTable) *notificationBadgeSources {
 	return &notificationBadgeSources{
-		eventIDs: eventIDs,
-
-		rooms: make(map[badgeHandle]*badgeRoomSources),
-
+		eventIDs:       eventIDs,
+		rooms:          make(map[badgeHandle]*badgeRoomSources),
 		memberSince:    make(map[badgeMembershipKey]uint64),
 		accountSince:   make(map[badgeHandle]uint64),
 		universalSince: make(map[badgeHandle]uint64),
