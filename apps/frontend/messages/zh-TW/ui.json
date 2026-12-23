@@ -107,6 +107,14 @@
       "save_changes": "儲存變更",
       "discard_changes": "捨棄變更",
       "unsaved_changes": "你有尚未儲存的變更。要離開此頁面並捨棄變更嗎？"
+    },
+    "image_upload": {
+      "drop_title": "拖放圖片",
+      "uploading": "上傳中...",
+      "remove": "移除",
+      "removing": "移除中...",
+      "invalid_type": "請選擇圖片檔案",
+      "too_large": "圖片必須小於 10MB"
     }
   }
 }

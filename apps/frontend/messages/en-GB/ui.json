@@ -107,6 +107,14 @@
       "save_changes": "Save changes",
       "discard_changes": "Discard changes",
       "unsaved_changes": "You have unsaved changes. Leave this page and discard them?"
+    },
+    "image_upload": {
+      "drop_title": "Drop image",
+      "uploading": "Uploading...",
+      "remove": "Remove",
+      "removing": "Removing...",
+      "invalid_type": "Please select an image file",
+      "too_large": "Image must be less than 10MB"
     }
   }
 }

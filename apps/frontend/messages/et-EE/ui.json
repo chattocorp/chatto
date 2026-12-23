@@ -107,6 +107,14 @@
       "save_changes": "Salvesta muudatused",
       "discard_changes": "Loobu muudatustest",
       "unsaved_changes": "Teil on salvestamata muudatusi. Kas soovite sellelt lehelt lahkuda ja neist loobuda?"
+    },
+    "image_upload": {
+      "drop_title": "Pildi kukutamine",
+      "uploading": "Üleslaadimine...",
+      "remove": "Eemalda",
+      "removing": "Eemaldamine...",
+      "invalid_type": "Palun valige pildifail",
+      "too_large": "Pilt peab olema väiksem kui 10 MB"
     }
   }
 }
