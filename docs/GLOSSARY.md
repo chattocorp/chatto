@@ -102,7 +102,7 @@ User-facing concepts. If a user might say the word, it goes here.
 
 **Personal API key** — A bearer credential for one human account with optional protected role selection. See [FDR-070](fdr/FDR-070-personal-api-keys.md).
 
-**System API key** — Planned configuration-only bearer credential for the system actor. It requires an allowed source address and bypasses authorization. See [FDR-071](fdr/FDR-071-system-api-keys.md).
+**System API key** — A configuration-only bearer credential for the system actor. It requires an allowed source address and bypasses authorization. See [FDR-071](fdr/FDR-071-system-api-keys.md).
 
 **Bot API key** — One of a bot account's named, non-expiring bearer credentials. Chatto shows the raw key only when it creates the key and stores only its durable verifier. Each key can be revoked independently. See [FDR-038](fdr/FDR-038-bot-accounts.md).
 
