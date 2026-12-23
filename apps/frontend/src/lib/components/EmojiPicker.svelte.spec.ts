@@ -203,7 +203,7 @@ describe('EmojiPicker', () => {
   describe('Recently Used section', () => {
     it('is not rendered when there are no recents', () => {
       const { container } = renderPicker();
-      expect(container.textContent).not.toContain('Recently Used');
+      expect(container.textContent).not.toContain('Recently used');
     });
 
     it('appears after selecting an emoji and shows the selection first', async () => {
@@ -213,7 +213,7 @@ describe('EmojiPicker', () => {
       firstButton.click();
       flushSync();
       await tick();
-      expect(container.textContent).toContain('Recently Used');
+      expect(container.textContent).toContain('Recently used');
       // The first button in the recent grid should be the just-selected emoji
       const recentGrid = container.querySelector('.grid') as HTMLElement;
       expect(recentGrid.querySelector('button')?.textContent?.trim()).toBe(emojiText);
@@ -222,7 +222,7 @@ describe('EmojiPicker', () => {
     it('hydrates from localStorage on mount', () => {
       localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🚀', '🔥']));
       const { container } = renderPicker();
-      expect(container.textContent).toContain('Recently Used');
+      expect(container.textContent).toContain('Recently used');
       const firstGrid = container.querySelector('.grid') as HTMLElement;
       const recentButtons = Array.from(firstGrid.querySelectorAll('button'));
       expect(recentButtons[0]?.textContent?.trim()).toBe('🚀');
@@ -232,7 +232,7 @@ describe('EmojiPicker', () => {
     it('is scoped per server', () => {
       localStorage.setItem(`chatto:i:server-a:recentEmojis`, JSON.stringify(['🚀']));
       const { container } = renderPicker({ serverId: 'server-b' });
-      expect(container.textContent).not.toContain('Recently Used');
+      expect(container.textContent).not.toContain('Recently used');
     });
   });
 

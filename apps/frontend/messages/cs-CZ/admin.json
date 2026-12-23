@@ -545,7 +545,6 @@
     },
     "users": {
       "loading": "Načítání uživatelů...",
-      "login": "Přihlášení",
       "display_name": "Zobrazovaný název",
       "email": "Email",
       "id": "ID"

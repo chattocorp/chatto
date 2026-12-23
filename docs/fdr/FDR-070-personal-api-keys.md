@@ -19,7 +19,7 @@ password or keeping an interactive session open.
   assigned roles, set an expiry and confirm the selection interactively.
   Explain that owner selection gives owner authority. The selection applies
   until expiry or revocation while the roles remain assigned, independently
-  of the 15-minute Shield Mode session. A newly assigned unrelated role
+  of the 15-minute privileged mode session. A newly assigned unrelated role
   cannot join that selection. Removing and reassigning a selected role
   does not restore that selection. Create a new key to use it again.
 - Revocation blocks new use immediately and closes affected live connections.
@@ -40,7 +40,7 @@ password or keeping an interactive session open.
 
 ### 2. Require an interactive session for key creation
 
-**Decision:** Require fresh first-party authentication. A personal key cannot activate Shield Mode, satisfy a fresh sign-in check, issue sessions, create personal or bot keys, or issue webhook credentials.
+**Decision:** Require fresh first-party authentication. A personal key cannot activate privileged mode, satisfy a fresh sign-in check, issue sessions, create personal or bot keys, or issue webhook credentials.
 **Why:** A copied key must not create another long-lived credential through these flows.
 **Tradeoff:** The person must return to settings to rotate a key.
 

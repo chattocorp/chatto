@@ -509,7 +509,6 @@
     },
     "users": {
       "loading": "正在載入使用者...",
-      "login": "登入名稱",
       "display_name": "顯示名稱",
       "email": "電子郵件",
       "id": "ID"

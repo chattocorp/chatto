@@ -521,7 +521,6 @@
     },
     "users": {
       "loading": "Kasutajate laadimine...",
-      "login": "Logi sisse",
       "display_name": "Kuvatav nimi",
       "email": "Meil",
       "id": "ID"

@@ -112,7 +112,7 @@ export class ServerRolesPage {
     await this.page.goto(routes.serverAdminRoleNew);
     // Wait for either the form (if user has permission) or Access Denied message
     await expect(
-      this.nameInput.or(this.page.getByText('Access Denied', { exact: true }))
+      this.nameInput.or(this.page.getByText('Access denied', { exact: true }))
     ).toBeVisible();
   }
 
@@ -125,13 +125,13 @@ export class ServerRolesPage {
     this.currentRoleName = roleName;
     this.currentSpaceId = spaceId;
     await this.page.goto(routes.serverAdminRole(roleName));
-    await expect(this.page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
   }
 
   /** Resolve a section link in the role header, separate from sidebar links. */
   sectionLink(section: 'Role' | 'Members' | 'Permissions'): Locator {
     return this.page
-      .getByRole('navigation', { name: 'Role Details' })
+      .getByRole('navigation', { name: 'Role details' })
       .getByRole('link', { name: section, exact: true });
   }
 
@@ -193,7 +193,7 @@ export class ServerRolesPage {
     await this.fillRoleForm(options);
     await this.submitButton.click();
     // Wait for navigation to the role detail page
-    await expect(this.page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
     this.currentRoleName = options.name;
     this.currentSpaceId = spaceId;
   }
@@ -437,7 +437,7 @@ export class ServerRolesPage {
    * this checks for the layout's Access Denied component, not a page-specific message.
    */
   async expectAccessDenied(): Promise<void> {
-    await expect(this.page.getByText('Access Denied', { exact: true })).toBeVisible();
+    await expect(this.page.getByText('Access denied', { exact: true })).toBeVisible();
   }
 
   /**
@@ -512,11 +512,11 @@ export class ServerRolesPage {
 
   /**
    * Clicking a role's column header at server scope routes to the role
-   * detail page (`/manage/server/roles/[name]`), which carries "Edit Role" + the
+   * detail page (`/manage/server/roles/[name]`), which carries "Edit role" + the
    * role slug as a `<code>` value.
    */
   async expectRoleDetailPage(roleName: string): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
     await expect(this.page.locator(`code:text-is("${roleName}")`)).toBeVisible();
   }
 

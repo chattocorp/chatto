@@ -36,11 +36,25 @@ function start() {
       if (signup) await auth.signUp();
       else await auth.signIn({ providerId });
     } catch (error) {
-      if (error instanceof OAuthPopupError && error.reason === 'cancelled') return;
-      message.textContent =
-        error instanceof OAuthPopupError && error.reason === 'blocked'
-          ? 'Allow popups for this site and try again.'
-          : 'Could not sign in. Try again.';
+      if (error instanceof OAuthPopupError) {
+        if (error.reason === 'cancelled') return;
+        if (error.reason === 'blocked') {
+          message.textContent = 'Allow popups for this site and try again.';
+          return;
+        }
+        switch (error.code) {
+          case 'access-denied':
+            message.textContent = 'Access was denied. Sign in again to retry.';
+            return;
+          case 'timeout':
+            message.textContent = 'Sign-in timed out. Start again.';
+            return;
+          case 'discovery-failed':
+            message.textContent = 'Could not reach Chatto. Check your connection and try again.';
+            return;
+        }
+      }
+      message.textContent = 'Could not sign in. Try again.';
     }
   }
   button('login').onclick = () => enter();

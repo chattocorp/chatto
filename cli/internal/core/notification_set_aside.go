@@ -102,7 +102,7 @@ func (p *NotificationProjection) sourceOccurrences(sourceEventID string) []*noti
 	p.RLock()
 	defer p.RUnlock()
 	var matches []*notificationv1.NotificationOccurrence
-	for _, row := range p.rows.byID {
+	for row := range p.rows.byID.All() {
 		if p.rows.sourceEventID(row) == sourceEventID {
 			matches = append(matches, p.rows.occurrence(row))
 		}

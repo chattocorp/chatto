@@ -61,7 +61,7 @@ func TestNotificationUnreadScopeIsolationAndExpiry(t *testing.T) {
 		t.Fatalf("unknown recipient returned %+v", got)
 	}
 	// Scoped reads enforce expiry without taking over global maintenance.
-	if _, exists := p.rows.byID["expired"]; !exists {
+	if _, exists := p.rows.byID.Get("expired"); !exists {
 		t.Fatal("scoped read performed global expiry cleanup")
 	}
 }

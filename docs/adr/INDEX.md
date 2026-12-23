@@ -149,3 +149,4 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-134](ADR-134-conversations-are-private-rooms-without-a-group.md)    | Conversations Are Private Rooms Without a Room Group             | Accepted             | 2026-12-16 |
 | [ADR-135](ADR-135-public-api-principals.md)                              | Use Typed Principals on the Public API                           | Accepted             | 2026-12-23 |
 | [ADR-136](ADR-136-in-memory-sqlite-for-server-state.md)                  | Keep Server State in an In-Memory SQLite Database                | Rejected             | 2026-12-23 |
+| [ADR-137](ADR-137-indexed-tables-for-projections.md)                     | Indexed Tables for Projections                                   | Accepted             | 2026-12-23 |

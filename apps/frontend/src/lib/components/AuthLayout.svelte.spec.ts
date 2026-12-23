@@ -20,7 +20,7 @@ const serverInfo: Pick<
 
 describe('AuthLayout server branding', () => {
   it('shows the welcome message and not the description on sign-in pages', async () => {
-    const rendered = render(AuthLayout, { children, title: 'Sign In', serverInfo });
+    const rendered = render(AuthLayout, { children, title: 'Sign in', serverInfo });
     await expect
       .element(rendered.getByText('Welcome', { exact: true }).first())
       .toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('AuthLayout server branding', () => {
   });
 
   it('shows the welcome message in a limited viewport in compact sign-in windows', async () => {
-    const rendered = render(AuthLayout, { children, title: 'Sign In', serverInfo, compact: true });
+    const rendered = render(AuthLayout, { children, title: 'Sign in', serverInfo, compact: true });
     const welcome = rendered.getByTestId('compact-welcome-message');
     await expect.element(welcome).toBeVisible();
     await expect.element(welcome.getByText('Welcome', { exact: true })).toBeVisible();
@@ -38,7 +38,7 @@ describe('AuthLayout server branding', () => {
   it('shows no branding area in compact windows without a banner or welcome message', async () => {
     const rendered = render(AuthLayout, {
       children,
-      title: 'Sign In',
+      title: 'Sign in',
       serverInfo: { ...serverInfo, welcomeMessage: null },
       compact: true
     });

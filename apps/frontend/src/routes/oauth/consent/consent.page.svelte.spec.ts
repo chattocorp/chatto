@@ -204,7 +204,7 @@ describe('OAuth consent client identity', () => {
     const { getByText, getByRole } = render(ConsentPage);
     await expect.element(getByText('Chatto Mobile')).toBeVisible();
     await expect.element(getByText('eu.chattocorp.chatto.mobile', { exact: true })).toBeVisible();
-    await getByRole('button', { name: 'Allow Access', exact: true }).click();
+    await getByRole('button', { name: 'Allow access', exact: true }).click();
     expect(mocks.csrfFetch).toHaveBeenCalledWith(
       '/oauth/consent/approve',
       expect.objectContaining({
@@ -237,7 +237,7 @@ describe('OAuth consent client identity', () => {
       .element(getByText('This authorization request could not be verified.'))
       .toBeVisible();
     await expect
-      .element(getByRole('button', { name: 'Allow Access', exact: true }))
+      .element(getByRole('button', { name: 'Allow access', exact: true }))
       .not.toBeInTheDocument();
   });
 
@@ -278,7 +278,7 @@ describe('OAuth consent client identity', () => {
     );
   });
 
-  it.each(['Allow Access', 'Cancel'])(
+  it.each(['Allow access', 'Cancel'])(
     'removes the actions when another request replaced the shown one (%s)',
     async (action) => {
       vi.stubGlobal(
@@ -300,7 +300,7 @@ describe('OAuth consent client identity', () => {
         )
         .toBeVisible();
       await expect
-        .element(getByRole('button', { name: 'Allow Access', exact: true }))
+        .element(getByRole('button', { name: 'Allow access', exact: true }))
         .not.toBeInTheDocument();
       await expect
         .element(getByRole('button', { name: 'Cancel', exact: true }))

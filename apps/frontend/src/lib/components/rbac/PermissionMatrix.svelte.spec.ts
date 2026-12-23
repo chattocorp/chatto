@@ -198,7 +198,7 @@ describe('PermissionMatrix', () => {
     await expect
       .element(help)
       .not.toHaveTextContent(
-        'When granted directly to an account, this permission requires Shield Mode.'
+        'When granted directly to an account, this permission requires privileged mode.'
       );
     expect(container.querySelector('[data-testid="permission-name"]')?.hasAttribute('title')).toBe(
       false
@@ -322,7 +322,7 @@ describe('PermissionMatrix', () => {
     const { container } = render(PermissionMatrix);
     await settle();
 
-    expect(container.querySelector('.panel-header')?.textContent).toContain('Server Permissions');
+    expect(container.querySelector('.panel-header')?.textContent).toContain('Server permissions');
   });
 
   it('renders an optional panel subtitle', async () => {
@@ -344,7 +344,7 @@ describe('PermissionMatrix', () => {
 
     const newRoleColumn = container.querySelector('[data-testid="new-role-column"]');
     expect(newRoleColumn?.getAttribute('href')).toBe('/chat/server/manage/server/roles/new');
-    expect(newRoleColumn?.textContent).toContain('+ New Role');
+    expect(newRoleColumn?.textContent).toContain('+ New role');
     expect(container.querySelectorAll('thead th')).toHaveLength(6);
     expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
   });

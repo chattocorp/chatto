@@ -41,7 +41,7 @@ describe('password login page', () => {
   it('offers password sign-in, registration, and a way back to the provider choices', async () => {
     const { getByRole, getByLabelText } = render(PasswordLoginPage, { props: { data } });
 
-    await expect.element(getByLabelText('Username or Email')).toBeVisible();
+    await expect.element(getByLabelText('Username or email')).toBeVisible();
     await expect.element(getByRole('link', { name: 'Forgot password?' })).toBeVisible();
     await expect
       .element(getByRole('link', { name: 'Create an account with email', exact: true }))
@@ -64,7 +64,7 @@ describe('password login page', () => {
       }
     });
 
-    await expect.element(getByRole('button', { name: 'Sign In' })).toBeVisible();
+    await expect.element(getByRole('button', { name: 'Sign in' })).toBeVisible();
     await expect
       .element(getByRole('link', { name: 'Create an account with email', exact: true }))
       .not.toBeInTheDocument();

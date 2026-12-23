@@ -116,7 +116,7 @@ test('creates a private room with a lock and shows it to a new member only after
     const roomId = response.rooms.find((entry) => entry.room.name === roomName)?.room.id;
     if (!roomId) throw new Error('The creator cannot find the private room in the directory.');
     const roomLink = `a[href="${routes.room(roomId)}"]`;
-    await page.getByRole('link', { name: 'Back to Server' }).click();
+    await page.getByRole('link', { name: 'Back to server' }).click();
     const creatorRoom = page.getByTestId('server-sidebar').locator(roomLink);
     await expect(creatorRoom.getByRole('img', { name: 'Private room' })).toBeVisible();
     await creatorRoom.click();

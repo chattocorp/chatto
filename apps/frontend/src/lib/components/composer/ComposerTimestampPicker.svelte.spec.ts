@@ -40,7 +40,7 @@ describe('timestamp picker defaults', () => {
 
     await expectWallTime('2026-10-16', '00', '37');
     await expect
-      .element(page.getByLabelText('Timezone', { exact: true }))
+      .element(page.getByLabelText('Time zone', { exact: true }))
       .toHaveValue('Europe/Berlin');
   });
 
@@ -65,7 +65,7 @@ describe('timestamp picker defaults', () => {
       part('hour')!,
       part('minute')!
     );
-    await expect.element(page.getByLabelText('Timezone', { exact: true })).toHaveValue(timezone);
+    await expect.element(page.getByLabelText('Time zone', { exact: true })).toHaveValue(timezone);
   });
 
   it('reads the current time again when reopened', async () => {

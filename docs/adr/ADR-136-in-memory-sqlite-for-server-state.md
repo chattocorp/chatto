@@ -108,7 +108,9 @@ each. We did not test a copy of production data.
 
 ## Consequences
 
-- Each component keeps its own indexes and snapshot codec.
+- Each component keeps its own snapshot codec.
+  [ADR-137](ADR-137-indexed-tables-for-projections.md) gives the components a
+  shared Go implementation for their indexes.
 - Notification work can decide for a limited number of recipients in one borrow
   of the apply barrier. In the spike, groups of 250 users reduced the longest
   wait of another read from 29 ms to 3.5 ms for 10,000 members. This does not

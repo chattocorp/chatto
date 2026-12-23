@@ -139,10 +139,10 @@ describe('formatPageTitle', () => {
 
   it('falls back to Chatto without an origin server', () => {
     setServers([]);
-    current = { title: 'Sign In' };
+    current = { title: 'Sign in' };
     const { getTitle, cleanup } = createTitleGetter();
 
-    expect(getTitle()).toBe('Sign In · Chatto');
+    expect(getTitle()).toBe('Sign in · Chatto');
 
     cleanup();
   });

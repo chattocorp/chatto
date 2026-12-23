@@ -2,7 +2,7 @@
   "settings": {
     "experiments": {
       "nav": "Experiments",
-      "title": "Experimental Features",
+      "title": "Experimental features",
       "new_message_header": "New message header"
     },
     "desktop": {
@@ -59,12 +59,12 @@
         "jobs": "View background jobs, and retry or delete failed jobs."
       },
       "title": "Overview",
-      "shield_active": "Shield Mode active",
-      "shield_notice": "To use your additional permissions on this server, activate Shield Mode with the shield button beside your name."
+      "shield_active": "Privileged mode active",
+      "shield_notice": "To use your additional permissions on this server, activate privileged mode with the shield button beside your name."
     },
     "nav": {
       "title": "Settings",
-      "back_to_server": "Back to Server",
+      "back_to_server": "Back to server",
       "profile": "Profile",
       "notifications": "Notifications",
       "account": "Account",
@@ -73,7 +73,7 @@
       "server_configuration": "Server"
     },
     "app_preferences": {
-      "title": "App Preferences",
+      "title": "App preferences",
       "subtitle": "Choices for this app that apply across all your registered servers",
       "appearance": {
         "title": "Appearance"
@@ -96,7 +96,7 @@
         "delete_failed": "Failed to delete avatar"
       },
       "display_name": {
-        "label": "Display Name",
+        "label": "Display name",
         "placeholder": "Enter your display name",
         "invalid": "Invalid display name"
       },
@@ -105,7 +105,7 @@
         "placeholder": "Enter your username",
         "invalid": "Invalid username",
         "cooldown_notice": "You can change your username again in {remaining}.",
-        "confirm_title": "Change Username",
+        "confirm_title": "Change username",
         "confirm_prompt": "Are you sure you want to change your username to @{login}?",
         "confirm_cooldown": "You can only change your username once every 30 days.",
         "confirm_button": "Change username"
@@ -152,7 +152,7 @@
         "button": "Presence: {status}",
         "online": "Online",
         "away": "Away",
-        "do_not_disturb": "Do Not Disturb",
+        "do_not_disturb": "Do not disturb",
         "offline": "Offline",
         "invisible": "Look offline"
       },
@@ -235,21 +235,21 @@
         "title": "Language"
       },
       "timezone": {
-        "title": "Timezone",
-        "description": "Set your timezone to display timestamps in your local time. Leave empty to use your browser's default.",
+        "title": "Time zone",
+        "description": "Set your time zone to display timestamps in your local time. Leave empty to use your browser's default.",
         "browser_default": "Browser default",
-        "clear": "Clear timezone (use browser default)",
-        "invalid": "Please select a valid timezone from the list",
+        "clear": "Clear time zone (use browser default)",
+        "invalid": "Please select a valid time zone from the list",
         "current_time": "Current time there: {time}"
       },
       "timezone_sharing": {
-        "title": "Time-zone sharing",
+        "title": "Time zone sharing",
         "label": "Show my time zone on my profile",
         "description": "Other members can see your time zone and current local time.",
         "unsupported": "This server version shares every stored time zone. Clear your time zone or ask the server owner to upgrade."
       },
       "time_format": {
-        "title": "Time Format",
+        "title": "Time format",
         "browser_default": {
           "label": "Browser default",
           "description": "Use your browser locale to determine 12h or 24h format"
@@ -304,7 +304,7 @@
     },
     "notifications": {
       "push": {
-        "title": "Push Notifications",
+        "title": "Push notifications",
         "not_supported": "Push notifications are not supported in this browser.",
         "server_unconfigured": "Push notifications are unavailable on this server. The server administrator has not configured them.",
         "ios_home_screen_title": "Add Chatto to your Home Screen",
@@ -326,8 +326,8 @@
         "setup_failed": "Push notifications could not be set up: {reason}"
       },
       "sound": {
-        "title": "Notification Sound",
-        "shape_title": "Sound Shape",
+        "title": "Notification sound",
+        "shape_title": "Sound shape",
         "preview": "Preview",
         "reset": "Reset",
         "off": "Off",
@@ -445,9 +445,9 @@
       }
     },
     "account": {
-      "info_title": "Account Information",
+      "info_title": "Account information",
       "username": "Username",
-      "display_name": "Display Name",
+      "display_name": "Display name",
       "email": {
         "title": "Email addresses",
         "description": "Add addresses that you control. Your primary address will be used for future email notifications.",
@@ -473,7 +473,7 @@
         "confirm_failed": "Failed to verify email",
         "use_another": "Use another address"
       },
-      "danger_title": "Danger Zone",
+      "danger_title": "Danger zone",
       "danger_description": "Deleting your account is permanent and cannot be undone. All your data will be removed.",
       "delete_button": "Delete account",
       "delete_failed": "Failed to delete account",
@@ -483,7 +483,7 @@
         "add_description": "Add a password so you can sign in directly and disconnect your last SSO provider.",
         "change_description": "Change the password used for direct sign-in.",
         "sso_managed": "You cannot add or change a password because this server uses single sign-on (SSO). Manage your sign-in details with your identity provider.",
-        "current_label": "Current Password",
+        "current_label": "Current password",
         "current_required": "Enter your current password.",
         "add_button": "Add password",
         "change_button": "Change password",
@@ -502,7 +502,7 @@
         "popup_blocked": "Allow pop-ups for this site, then try linking again.",
         "account_mismatch": "Sign in to the correct account on this server, then start linking again from the original window.",
         "provider_unavailable": "This sign-in provider is no longer available.",
-        "title": "Single Sign-On",
+        "title": "Single sign-on",
         "loading": "Loading sign-on providers...",
         "load_failed": "Failed to load sign-on providers",
         "none_configured": "No external sign-on providers are configured.",
@@ -549,7 +549,7 @@
         }
       },
       "delete_modal": {
-        "title": "Delete Account",
+        "title": "Delete account",
         "warning_label": "Warning:",
         "warning_text": "This action is permanent and cannot be undone.",
         "intro": "This will permanently delete your account and:",
@@ -571,17 +571,18 @@
     "bots": {
       "title": "Bots",
       "singular": "bot",
-      "list_title": "Bot Accounts",
+      "singular_label": "Bot",
+      "list_title": "Bot accounts",
       "deactivated": "Deactivated",
       "deactivated_notice": "This bot is deactivated. The server rejects its API keys and incoming webhooks until an administrator reactivates it.",
       "empty_body": "Create a bot when an integration needs its own identity and permissions.",
       "create_permission_required": "You can manage existing bots, but you do not have permission to create one.",
       "create": "Create bot",
-      "create_title": "Create Bot Account",
+      "create_title": "Create bot account",
       "create_failed": "Failed to create bot",
       "created": "Bot created",
       "username": "Username",
-      "display_name": "Display Name",
+      "display_name": "Display name",
       "profile_title": "Profile",
       "profile_description": "Change how this bot appears to other members.",
       "profile_saved": "Bot profile updated",
@@ -589,7 +590,7 @@
       "bio_placeholder": "Describe what this bot does",
       "bio_description": "Up to {max} characters, shown on the profile of the bot.",
       "username_cooldown_notice": "The username of this bot can change again in {remaining}.",
-      "username_confirm_title": "Change Bot Username",
+      "username_confirm_title": "Change bot username",
       "username_confirm_prompt": "Change the username of this bot to @{login}?",
       "username_confirm_cooldown": "After this change, you cannot change the username of this bot again for 30 days.",
       "owner": "Owner",
@@ -597,7 +598,7 @@
       "reassign_owner_warning": "The bot's API key and configured permissions will stay the same. Effective permissions will immediately follow the new owner.",
       "owner_reassigned": "Bot owner reassigned",
       "owner_reassign_failed": "Failed to reassign bot owner",
-      "api_key_title": "Save This API Key",
+      "api_key_title": "Save this API key",
       "api_key_warning": "This key is shown only once. Store it somewhere secure before closing this window.",
       "key_title": "API keys",
       "key_description": "Authenticate API requests as this bot. Use a key to read messages, send replies, or perform other actions from your own code.",
@@ -619,10 +620,10 @@
       "webhook_title": "Incoming webhooks",
       "webhook_description": "Give an external tool a URL to post messages as this bot. Use this for alerts and updates from other services.",
       "webhook_created": "Incoming webhook created",
-      "webhook_url_title": "Save This Webhook URL",
+      "webhook_url_title": "Save this webhook URL",
       "webhook_url_warning": "This URL is shown only once and contains a credential. Store it somewhere secure before closing this window.",
       "webhook_url_copied": "Webhook URL copied",
-      "delete_title": "Delete Bot",
+      "delete_title": "Delete bot",
       "delete_warning": "Delete {name}? All of its API keys will stop working immediately and the account cannot be recovered.",
       "deleted": "Bot deleted",
       "delete_failed": "Failed to delete bot",
@@ -630,14 +631,14 @@
         "owner_ceiling": "Choose what your bot can do. You can only give it permissions you have yourself. If you lose a permission, your bot loses it too."
       },
       "webhook_empty_description": "No incoming webhooks have been created.",
-      "webhook_create": "Create Webhook",
+      "webhook_create": "Create webhook",
       "webhook_name": "Name",
       "webhook_room": "Destination room (optional)",
       "webhook_room_none": "Choose in each request",
       "webhook_room_description": "The bot must be a member of the selected room and have permission to post.",
       "webhook_created_at": "Created",
       "webhook_create_failed": "Failed to create incoming webhook",
-      "webhook_revoke": "Revoke Webhook",
+      "webhook_revoke": "Revoke webhook",
       "webhook_revoke_warning": "The current webhook URL will stop working immediately.",
       "webhook_revoked": "Incoming webhook revoked",
       "webhook_revoke_failed": "Failed to revoke incoming webhook",

@@ -178,7 +178,7 @@ test.describe('Server Roles Management', () => {
       expect(connections).toBe(before.connections);
 
       await denyServerPermission(page, 'everyone', 'role.manage');
-      await expect(member.getByText('Access Denied', { exact: true })).toBeVisible();
+      await expect(member.getByText('Access denied', { exact: true })).toBeVisible();
       expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
       expect(connections).toBe(before.connections);
       expect(errors).toEqual([]);
@@ -360,7 +360,7 @@ test.describe('Server Roles Management', () => {
     });
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto(`${routes.serverAdminRole('moderator')}/permissions`);
-    await expect(page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
     const viewport = page
       .locator('.data-table-viewport')
       .filter({ has: page.locator('th[data-scope]') });
@@ -444,7 +444,7 @@ test.describe('Server Roles Management', () => {
     await serverRolesPage.sectionLink('Members').click();
     await discard.getByRole('button', { name: 'Discard changes', exact: true }).click();
     await expect(serverRolesPage.sectionLink('Members')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { name: 'Users with this Role' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Users with this role' })).toBeVisible();
     await expect(serverRolesPage.displayNameInput).not.toBeVisible();
     await serverRolesPage.selectSection('Permissions');
     await expect(page.getByTestId('permission-filter')).toBeVisible();
@@ -501,7 +501,7 @@ test.describe('Server Roles Management', () => {
     });
     await serverRolesPage.gotoEditRole(server.id, roleName);
     await serverRolesPage.selectSection('Members');
-    const rosterHeading = page.getByRole('heading', { name: 'Users with this Role' });
+    const rosterHeading = page.getByRole('heading', { name: 'Users with this role' });
     await rosterHeading.scrollIntoViewIfNeeded();
     // Real wheel interaction reaches the trailing table sentinel.
     await rosterHeading.hover();
@@ -544,7 +544,7 @@ test.describe('Server Roles Management', () => {
     for (const suffix of ['', '/members', '/permissions']) {
       await page.goto(`${routes.serverAdminPermissions}/everyone${suffix}?source=legacy`);
       await expect(page).toHaveURL(`${routes.serverAdminRole('everyone')}${suffix}?source=legacy`);
-      await expect(page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
     }
     await page.goto(`${routes.serverAdminPermissions}/new?source=legacy`);
     await expect(page).toHaveURL(`${routes.serverAdminRoleNew}?source=legacy`);
@@ -676,7 +676,7 @@ test.describe('Server Roles Management', () => {
     });
   });
 
-  test.describe('Edit Role', () => {
+  test.describe('Edit role', () => {
     test('server admin can edit a custom role', async ({ serverRolesPage }) => {
       const { page } = serverRolesPage;
 
@@ -1051,7 +1051,7 @@ test.describe('Server Permission Enforcement', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to admin rooms page - should be denied
       await page.goto(routes.serverAdminRooms);
-      await expect(page.getByText('Access Denied', { exact: true })).toBeVisible();
+      await expect(page.getByText('Access denied', { exact: true })).toBeVisible();
     });
   });
 

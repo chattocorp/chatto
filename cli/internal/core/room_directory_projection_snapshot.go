@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
@@ -40,17 +42,22 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 			CreatedAt:            entry.createdAt, Purpose: entry.purpose, Notice: snapshotRoomNotice(entry.notice),
 		})
 	}
-	for _, roomID := range sortedMapKeys(p.Membership.byRoom) {
-		users := p.Membership.byRoom[roomID]
-		membership := &projectionv1.RoomMembershipSnapshot{RoomId: roomID, UserIds: sortedMapKeys(users)}
-		for userID, cutoff := range users {
-			if cutoff != 0 {
+	members := &p.Membership.members
+	for _, room := range slices.SortedFunc(members.byRoom.Keys(), func(a, b roomHandle) int {
+		return strings.Compare(members.rooms.Resolve(a), members.rooms.Resolve(b))
+	}) {
+		roomID := members.rooms.Resolve(room)
+		membership := &projectionv1.RoomMembershipSnapshot{RoomId: roomID}
+		for userID, m := range members.in(roomID) {
+			membership.UserIds = append(membership.UserIds, userID)
+			if m.historyCutoff != 0 {
 				if membership.HistoryCutoffSeq == nil {
 					membership.HistoryCutoffSeq = make(map[string]uint64)
 				}
-				membership.HistoryCutoffSeq[userID] = cutoff
+				membership.HistoryCutoffSeq[userID] = m.historyCutoff
 			}
 		}
+		slices.Sort(membership.UserIds)
 		snapshot.Memberships = append(snapshot.Memberships, membership)
 	}
 	for _, roomID := range sortedMapKeys(p.Bans.byRoom) {
@@ -100,36 +107,28 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			threadSlowModeSeconds: room.ThreadSlowModeSeconds,
 		}
 	}
-	byRoom := make(map[string]map[string]uint64, len(snapshot.GetMemberships()))
-	byUser := make(map[string]map[string]struct{})
+	members := newRoomMembers()
 	for _, membership := range snapshot.GetMemberships() {
 		roomID := membership.GetRoomId()
 		if roomID == "" {
 			return fmt.Errorf("room directory snapshot has empty membership room ID")
 		}
-		if _, duplicate := byRoom[roomID]; duplicate {
+		if members.countIn(roomID) != 0 {
 			return fmt.Errorf("room directory snapshot repeats membership room %q", roomID)
 		}
-		users := make(map[string]uint64, len(membership.GetUserIds()))
 		for _, userID := range membership.GetUserIds() {
 			if userID == "" {
 				return fmt.Errorf("room directory snapshot has empty member in room %q", roomID)
 			}
-			if _, duplicate := users[userID]; duplicate {
+			if !members.insert(roomID, userID, membership.GetHistoryCutoffSeq()[userID]) {
 				return fmt.Errorf("room directory snapshot repeats member %q in room %q", userID, roomID)
 			}
-			users[userID] = membership.GetHistoryCutoffSeq()[userID]
-			if byUser[userID] == nil {
-				byUser[userID] = make(map[string]struct{})
-			}
-			byUser[userID][roomID] = struct{}{}
 		}
 		for userID, cutoff := range membership.GetHistoryCutoffSeq() {
-			if _, ok := users[userID]; !ok || cutoff == 0 {
+			if _, ok := members.get(roomID, userID); !ok || cutoff == 0 {
 				return fmt.Errorf("room directory snapshot has invalid history cutoff in room %q", roomID)
 			}
 		}
-		byRoom[roomID] = users
 	}
 	bans := make(map[string]map[string]RoomBan)
 	for _, row := range snapshot.GetBans() {
@@ -160,7 +159,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 	p.Membership.Lock()
 	p.Bans.Lock()
 	p.Catalog.rooms, p.Catalog.seq = rooms, snapshot.GetCatalogSequence()
-	p.Membership.byRoom, p.Membership.byUser = byRoom, byUser
+	p.Membership.members = members
 	p.Bans.byRoom = bans
 	p.Bans.Unlock()
 	p.Membership.Unlock()

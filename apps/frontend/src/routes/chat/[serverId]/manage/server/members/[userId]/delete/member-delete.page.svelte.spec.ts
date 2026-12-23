@@ -131,14 +131,14 @@ describe('server member delete modal', () => {
   it('stops the flow when a realtime removal of the member arrives', async () => {
     const rendered = await renderPage();
     await settle();
-    expect(rendered.container.textContent).toContain('Danger Zone');
+    expect(rendered.container.textContent).toContain('Danger zone');
 
     removeRegisteredAdminUserQueries('server-1', 'alice');
     flushSync();
     await settle();
 
     expect(rendered.container.textContent).toContain('Member not found');
-    expect(rendered.container.textContent).not.toContain('Danger Zone');
+    expect(rendered.container.textContent).not.toContain('Danger zone');
     expect(api.deleteUser).not.toHaveBeenCalled();
   });
 
@@ -290,7 +290,7 @@ describe('server member delete modal', () => {
     submit.click();
     await vi.waitFor(() => expect(rendered.container.textContent).toContain('permission denied'));
     // The form stays for retry; no navigation happened.
-    expect(rendered.container.textContent).toContain('Danger Zone');
+    expect(rendered.container.textContent).toContain('Danger zone');
     expect(mocks.goto).not.toHaveBeenCalled();
   });
 });

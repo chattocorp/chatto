@@ -187,26 +187,11 @@ func (p *RoomCatalogProjection) adminProjectionEstimate() (int64, int64, []Proje
 func (p *RoomMembershipProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var memberships, bytes int64
-	for roomID, users := range p.byRoom {
-		bytes += projectionMapEntryOverhead + int64(len(roomID))
-		for userID := range users {
-			memberships++
-			bytes += projectionMapEntryOverhead + int64(len(userID))
-		}
-	}
-	var userRooms int64
-	for userID, rooms := range p.byUser {
-		bytes += projectionMapEntryOverhead + int64(len(userID))
-		for roomID := range rooms {
-			userRooms++
-			bytes += projectionMapEntryOverhead + int64(len(roomID))
-		}
-	}
+	memberships := int64(p.members.rows.Len())
+	bytes := p.members.rows.EstimatedBytes() + p.members.rooms.EstimatedBytes() + p.members.users.EstimatedBytes()
 	return memberships, bytes, []ProjectionAdminMetric{
-		{Name: "rooms", Value: int64(len(p.byRoom)), Bytes: 0},
-		{Name: "memberships_by_room", Value: memberships, Bytes: bytes / 2},
-		{Name: "memberships_by_user", Value: userRooms, Bytes: bytes / 2},
+		{Name: "rooms", Value: int64(p.members.byRoom.Len()), Bytes: 0},
+		{Name: "memberships", Value: memberships, Bytes: bytes},
 	}
 }
 
@@ -557,20 +542,11 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	appliedEventIDsBytes := estimateStringSetBytes(retainedEventIDs)
 	shreddedUserBytes := estimateStringSetBytes(p.shreddedUsers)
-	followStateBytes := int64(len(p.followState)) * (projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(threadFollowKey{})) + 1)
-	var followerBytes, followerRefs int64
-	for _, followers := range p.followers {
-		followerRefs += int64(len(followers))
-		followerBytes += projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(threadFollowTarget{})) + projectionSliceEntryOverhead + int64(cap(followers))*4
-	}
-	var followedByUserBytes, followedRefs int64
-	const roomMapEntry = projectionCompactMapEntryOverhead + 4 + int64(unsafe.Sizeof(map[eventHandle]uint64(nil)))
-	for _, rooms := range p.followedByUser {
-		followedByUserBytes += roomMapEntry
-		for _, roots := range rooms {
-			followedRefs += int64(len(roots))
-			followedByUserBytes += roomMapEntry + int64(len(roots))*(projectionCompactMapEntryOverhead+4+8)
-		}
+	followStates := int64(p.follows.Len())
+	followBytes := p.follows.EstimatedBytes()
+	var activeFollows int64
+	for user := range p.followedByUser.Keys() {
+		activeFollows += int64(p.followedByUser.Count(user))
 	}
 	channelRoomBytes := estimateStringSetBytes(p.channelRooms)
 	idTableBytes := p.principalIDs.EstimatedBytes()
@@ -585,8 +561,7 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 	}
 	messageRefBytes := int64(len(p.messageRefs)) * int64(unsafe.Sizeof(threadMessageRef{}))
 	interactionBytes := int64(len(p.interactions)) * (int64(unsafe.Sizeof(threadInteractionKey{})) + 4 + projectionCompactMapEntryOverhead)
-	followBytes := followStateBytes + followerBytes + followedByUserBytes
-	totalEntries := entries + int64(len(p.followState)) + messageRefs + int64(len(p.interactions))
+	totalEntries := entries + followStates + messageRefs + int64(len(p.interactions))
 	totalBytes := rawBytes + replyBytes + threadSummaryBytes + appliedEventIDsBytes + shreddedUserBytes + followBytes + channelRoomBytes + idTableBytes + messageRefBytes + interactionBytes
 	return totalEntries, totalBytes, []ProjectionAdminMetric{
 		{Name: "threads", Value: int64(len(p.byThread)), Bytes: 0},
@@ -594,9 +569,9 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 		{Name: "replies", Value: replies, Bytes: 0},
 		{Name: "reply_summaries", Value: int64(len(p.replyRoots)), Bytes: replyBytes},
 		{Name: "thread_summary_participants", Value: summaryParticipants, Bytes: threadSummaryBytes},
-		{Name: "follow_states", Value: int64(len(p.followState)), Bytes: followStateBytes},
-		{Name: "follower_refs", Value: followerRefs, Bytes: followerBytes},
-		{Name: "followed_thread_refs", Value: followedRefs, Bytes: followedByUserBytes},
+		{Name: "follow_states", Value: followStates, Bytes: followBytes},
+		{Name: "follower_refs", Value: activeFollows, Bytes: 0},
+		{Name: "followed_thread_refs", Value: activeFollows, Bytes: 0},
 		{Name: "channel_rooms", Value: int64(len(p.channelRooms)), Bytes: channelRoomBytes},
 		{Name: "interned_ids", Value: int64(p.principalIDs.Len()) + privateEventIDCount(p.sharedEventIDs, p.eventIDs), Bytes: idTableBytes},
 		{Name: "message_thread_refs", Value: messageRefs, Bytes: messageRefBytes},
@@ -687,19 +662,20 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 	for login, userID := range p.loginIndex {
 		loginBytes += int64(len(login) + len(userID))
 	}
-	emailBytes := int64(len(p.emailIndex)) * projectionMapEntryOverhead
-	for hash, userID := range p.emailIndex {
-		emailBytes += int64(len(hash) + len(userID))
+	emailBytes := p.emailClaims.EstimatedBytes()
+	for claim := range p.emailClaims.All() {
+		emailBytes += int64(len(claim.digest) + len(claim.userID))
 	}
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
-	bytes += loginBytes + emailBytes + seenBytes
+	// Bot ownership uses the ID strings already counted in the profiles.
+	bytes += loginBytes + emailBytes + seenBytes + p.botOwners.EstimatedBytes()
 	return users, bytes, []ProjectionAdminMetric{
 		{Name: "users", Value: users, Bytes: 0},
 		{Name: "deleted_users", Value: deleted, Bytes: 0},
 		{Name: "verified_emails", Value: verifiedEmails, Bytes: 0},
 		{Name: "login_index", Value: int64(len(p.loginIndex)), Bytes: loginBytes},
-		{Name: "email_index", Value: int64(len(p.emailIndex)), Bytes: emailBytes},
+		{Name: "email_index", Value: int64(p.emailClaims.Len()), Bytes: emailBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}

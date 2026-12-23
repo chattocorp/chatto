@@ -302,7 +302,7 @@ describe('external identity settings query lifecycle', () => {
       .click();
     const passwordDialog = browserPage.getByRole('dialog', { name: 'Confirm password' });
     await expect.element(passwordDialog).toBeVisible();
-    await passwordDialog.getByLabelText('Current Password', { exact: true }).fill('test-password');
+    await passwordDialog.getByLabelText('Current password', { exact: true }).fill('test-password');
     const refreshed = linkedIdentityList();
     refreshed.linkedIdentities[0].disconnectEligibility = decision;
     mocks.list.mockResolvedValue(refreshed);

@@ -50,7 +50,7 @@ for destructive, warning for disruptive but recoverable, and info for neutral co
 
   <ConfirmDialog
     bind:visible={dangerVisible}
-    title="Delete Message"
+    title="Delete message"
     actionLabel="Delete"
     actionIcon="iconify icon-[uil--trash-alt]"
     onconfirm={() => (dangerVisible = false)}

@@ -709,9 +709,7 @@ func TestCompactThreadNotificationHistory(t *testing.T) {
 			}
 			c.apply(t, []*evtv1.Event{step.event}, uint64(i+1))
 			th := c.threads
-			user, _ := th.principalIDs.Lookup("U")
-			target, _ := th.followTargetLocked("R", "T")
-			since := th.followedByUser[user][target.room][target.root]
+			since := th.followLocked("U", "R", "T").since
 			if th.FollowState("U", "R", "T") != step.state || since != step.since {
 				t.Fatalf("restore at %d, step %d: follow state or start differs, since=%d", cut, i, since)
 			}

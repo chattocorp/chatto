@@ -19,6 +19,37 @@ afterEach(() => {
 });
 
 describe('provider popup outcomes', () => {
+  it('distinguishes the popup deadline from cancellation', async () => {
+    vi.useFakeTimers();
+    mocks.open.mockReturnValue({
+      detachOpener: vi.fn(),
+      close: vi.fn(),
+      isClosed: async () => false,
+      nativeClosed: new Promise(() => {})
+    });
+    const popup = openOAuthPopup('test');
+    const result = expect(popup.response).rejects.toMatchObject({
+      reason: 'failed',
+      code: 'timeout'
+    });
+    await vi.advanceTimersByTimeAsync(300000);
+    await result;
+  });
+
+  it.each([
+    [{ iss: undefined, error: 'access_denied' }, 'issuer-mismatch'],
+    [{ error: 'untrusted' }, 'authorization-failed'],
+    [{ code: 'code', error: 'access_denied' }, 'invalid-callback'],
+    [{}, 'invalid-callback']
+  ] as const)('checks callback failures in order %o', (fields, code) => {
+    const iss = 'https://chat.example';
+    expect(() =>
+      requireAuthorizationCode(
+        { type: OAUTH_POPUP_RESPONSE_TYPE, state: 'test', iss, ...fields },
+        iss
+      )
+    ).toThrow(expect.objectContaining({ reason: 'failed', code }));
+  });
   it('identifies a blocked window', () => {
     mocks.open.mockReturnValue(null);
     expect(() => openOAuthPopup('blocked')).toThrowError(
@@ -114,7 +145,7 @@ describe('provider popup outcomes', () => {
     const response = {
       type: OAUTH_POPUP_RESPONSE_TYPE,
       state: 'test',
-      error: 'denied',
+      error: 'access_denied',
       iss: 'https://chat.example'
     } as const;
     expect(deliverOAuthPopupResponse(response)).toBe(true);

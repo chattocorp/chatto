@@ -1,12 +1,14 @@
 package core
 
 import (
+	"slices"
 	"sort"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // RoomInvitationState is derived only from EVT. Notification retention cannot change it.
@@ -20,6 +22,9 @@ type RoomInvitationState struct {
 	// historyCutoff is the exclusive EVT lower bound for a restricted acceptance.
 	// It advances if another admission ends while this invitation is pending.
 	historyCutoff uint64
+	// superseded reports that EVT has a later invitation for the same room and
+	// recipient.
+	superseded bool
 }
 
 func (s RoomInvitationState) pending(now time.Time) bool {
@@ -29,13 +34,33 @@ func (s RoomInvitationState) pending(now time.Time) bool {
 // RoomInvitationProjection applies room invitation facts within ServerContentView.
 type RoomInvitationProjection struct {
 	events.MemoryProjection
-	byID              map[string]RoomInvitationState
-	pendingByRoomUser map[[2]string]string
+	invitations roomInvitations
+}
+
+type roomUserKey struct{ roomID, userID string }
+
+type roomInvitations struct {
+	*table.Table[string, RoomInvitationState]
+	byRoom *table.Index[string, RoomInvitationState]
+	// latest holds the invitation that EVT created last for a room and
+	// recipient, whatever its status.
+	latest *table.Index[roomUserKey, RoomInvitationState]
+}
+
+func newRoomInvitations() roomInvitations {
+	t := table.New(func(v RoomInvitationState) string { return v.ID })
+	return roomInvitations{
+		Table:  t,
+		byRoom: table.NewIndex(t, func(v RoomInvitationState) (string, bool) { return v.RoomID, true }),
+		latest: table.NewIndex(t, func(v RoomInvitationState) (roomUserKey, bool) {
+			return roomUserKey{v.RoomID, v.RecipientID}, !v.superseded
+		}),
+	}
 }
 
 // NewRoomInvitationProjection creates an empty projection for cold replay.
 func NewRoomInvitationProjection() *RoomInvitationProjection {
-	return &RoomInvitationProjection{byID: make(map[string]RoomInvitationState), pendingByRoomUser: make(map[[2]string]string)}
+	return &RoomInvitationProjection{invitations: newRoomInvitations()}
 }
 func (p *RoomInvitationProjection) Subjects() []string {
 	return []string{evtstream.RoomSubjectFilter()}
@@ -46,40 +71,37 @@ func (p *RoomInvitationProjection) Apply(event *evtv1.Event, seq uint64) error {
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_RoomInvitationCreated:
 		v := e.RoomInvitationCreated
-		p.pendingByRoomUser[[2]string{v.RoomId, v.RecipientId}] = v.InvitationId
+		if previous, ok := p.invitations.latest.First(roomUserKey{v.RoomId, v.RecipientId}); ok {
+			previous.superseded = true
+			p.invitations.Put(previous)
+		}
 		// Include the invitation activity itself. The room always exists
 		// before the invitation, so this cannot produce the full-history sentinel.
-		p.byID[v.InvitationId] = RoomInvitationState{
+		p.invitations.Put(RoomInvitationState{
 			ID: v.InvitationId, RoomID: v.RoomId, SenderID: event.ActorId, RecipientID: v.RecipientId,
 			CreatedAt: event.CreatedAt.AsTime(), ExpiresAt: v.ExpiresAt.AsTime(), Status: "pending",
 			IncludeHistory: v.GetIncludeHistory(), historyCutoff: seq - 1,
-		}
+		})
 	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
 		if left, ok := RoomDepartureOf(event); ok {
-			id := p.pendingByRoomUser[[2]string{left.RoomID, left.UserID}]
-			if v, ok := p.byID[id]; ok && v.Status == "pending" {
+			if v, ok := p.invitations.latest.First(roomUserKey{left.RoomID, left.UserID}); ok && v.Status == "pending" {
 				v.historyCutoff = seq
-				p.byID[id] = v
+				p.invitations.Put(v)
 			}
 		}
 	case *evtv1.Event_RoomInvitationAccepted:
-		v, ok := p.byID[e.RoomInvitationAccepted.InvitationId]
-		if ok {
+		if v, ok := p.invitations.Get(e.RoomInvitationAccepted.InvitationId); ok {
 			v.Status = "accepted"
-			p.byID[v.ID] = v
+			p.invitations.Put(v)
 		}
 	case *evtv1.Event_RoomInvitationDeclined:
-		v, ok := p.byID[e.RoomInvitationDeclined.InvitationId]
-		if ok {
+		if v, ok := p.invitations.Get(e.RoomInvitationDeclined.InvitationId); ok {
 			v.Status = "declined"
-			p.byID[v.ID] = v
+			p.invitations.Put(v)
 		}
 	case *evtv1.Event_RoomDeleted:
-		for id, v := range p.byID {
-			if v.RoomID == e.RoomDeleted.RoomId {
-				delete(p.byID, id)
-				delete(p.pendingByRoomUser, [2]string{v.RoomID, v.RecipientID})
-			}
+		for v := range p.invitations.byRoom.Find(e.RoomDeleted.RoomId) {
+			p.invitations.Delete(v.ID)
 		}
 	}
 	return nil
@@ -87,16 +109,12 @@ func (p *RoomInvitationProjection) Apply(event *evtv1.Event, seq uint64) error {
 func (p *RoomInvitationProjection) get(id string) (RoomInvitationState, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	v, ok := p.byID[id]
-	return v, ok
+	return p.invitations.Get(id)
 }
 func (p *RoomInvitationProjection) all() []RoomInvitationState {
 	p.RLock()
 	defer p.RUnlock()
-	result := make([]RoomInvitationState, 0, len(p.byID))
-	for _, v := range p.byID {
-		result = append(result, v)
-	}
+	result := slices.Collect(p.invitations.All())
 	sort.Slice(result, func(i, j int) bool {
 		if result[i].CreatedAt.Equal(result[j].CreatedAt) {
 			return result[i].ID < result[j].ID
@@ -108,8 +126,7 @@ func (p *RoomInvitationProjection) all() []RoomInvitationState {
 func (p *RoomInvitationProjection) pending(roomID, userID string, now time.Time) (RoomInvitationState, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	id := p.pendingByRoomUser[[2]string{roomID, userID}]
-	v, ok := p.byID[id]
+	v, ok := p.invitations.latest.First(roomUserKey{roomID, userID})
 	return v, ok && v.pending(now)
 }
 
@@ -118,11 +135,9 @@ func (p *RoomInvitationProjection) pendingInRoom(roomID string, now time.Time) m
 	p.RLock()
 	defer p.RUnlock()
 	deadlines := make(map[string]time.Time)
-	for key, id := range p.pendingByRoomUser {
-		if key[0] == roomID {
-			if v := p.byID[id]; v.pending(now) {
-				deadlines[v.RecipientID] = v.ExpiresAt
-			}
+	for v := range p.invitations.byRoom.Find(roomID) {
+		if !v.superseded && v.pending(now) {
+			deadlines[v.RecipientID] = v.ExpiresAt
 		}
 	}
 	return deadlines
@@ -131,7 +146,11 @@ func (p *RoomInvitationProjection) pendingInRoom(roomID string, now time.Time) m
 func (p *RoomInvitationProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	return int64(len(p.byID)), int64(len(p.byID) * 160), nil
+	bytes := p.invitations.EstimatedBytes()
+	for v := range p.invitations.All() {
+		bytes += int64(len(v.ID) + len(v.RoomID) + len(v.SenderID) + len(v.RecipientID))
+	}
+	return int64(p.invitations.Len()), bytes, nil
 }
 
 // roomInvitationParticipants identifies private invitation delivery without room membership.

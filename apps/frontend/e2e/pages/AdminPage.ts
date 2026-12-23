@@ -30,7 +30,7 @@ export class AdminPage {
   get settingsLink(): Locator {
     return this.page
       .getByRole('banner')
-      .getByRole('link', { name: 'App Preferences', exact: true });
+      .getByRole('link', { name: 'App preferences', exact: true });
   }
 
   /** General settings link inside the dedicated admin sidebar. */
@@ -65,17 +65,17 @@ export class AdminPage {
 
   /** Back-to-chat affordance in the admin sidebar header. */
   get backToChatLink(): Locator {
-    return this.page.getByRole('link', { name: 'Back to Server' });
+    return this.page.getByRole('link', { name: 'Back to server' });
   }
 
   /** Access denied message */
   get accessDeniedMessage(): Locator {
-    return this.page.getByText('Access Denied', { exact: true });
+    return this.page.getByText('Access denied', { exact: true });
   }
 
   /**
    * Return-to-chat link on the access-denied page. Post-merge the chrome
-   * AccessDenied uses the label "Return to Server".
+   * AccessDenied uses the label "Return to server".
    */
   get returnToChatLink(): Locator {
     return this.page.getByRole('link', { name: /return to (chat|space|server)/i });
@@ -340,7 +340,7 @@ export class AdminPage {
    * Assert that the user management page is visible.
    */
   async expectUserManagementVisible(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Member Details' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Member details' })).toBeVisible();
   }
 
   /**
@@ -445,12 +445,12 @@ export class AdminPage {
 
   /**
    * Assert that the users table headers are visible. (Was: legacy /admin/users
-   * table — Login/Display Name/ID — before instance admin folded into
+   * table — Login/Display name/ID — before instance admin folded into
    * server admin.)
    */
   async expectUsersTableHeadersVisible(): Promise<void> {
-    await expect(this.page.getByRole('columnheader', { name: 'User' })).toBeVisible();
-    await expect(this.page.getByRole('columnheader', { name: 'Login' })).toBeVisible();
+    await expect(this.page.getByRole('columnheader', { name: 'User', exact: true })).toBeVisible();
+    await expect(this.page.getByRole('columnheader', { name: 'Username' })).toBeVisible();
     await expect(this.page.getByRole('columnheader', { name: 'Roles' })).toBeVisible();
   }
 
@@ -467,7 +467,7 @@ export class AdminPage {
    * Assert that system connection status is connected.
    */
   async expectSystemConnected(): Promise<void> {
-    await expect(this.page.getByText('NATS Broker')).toBeVisible();
+    await expect(this.page.getByText('NATS broker')).toBeVisible();
     await expect(this.page.getByText('Connected', { exact: true })).toBeVisible({
       timeout: TIMEOUTS.REALTIME_EVENT
     });
@@ -479,10 +479,10 @@ export class AdminPage {
    */
   async expectSystemStatsVisible(): Promise<void> {
     await expect(this.mainContent.getByTestId('system-health-overall')).toBeVisible();
-    await expect(this.mainContent.getByText('Stored Data', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('JetStream Usage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('File Storage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('Memory Storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('Stored data', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('JetStream usage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('File storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('Memory storage', { exact: true })).toBeVisible();
   }
 
   /**
@@ -500,11 +500,11 @@ export class AdminPage {
 
     await tabs.getByRole('link', { name: /^Projections/ }).click();
     await expect(this.page).toHaveURL(/\/manage\/server\/system\/projections$/);
-    await expect(this.page.getByText('Projection Summary', { exact: true })).toBeVisible();
+    await expect(this.page.getByText('Projection summary', { exact: true })).toBeVisible();
 
     await tabs.getByRole('link', { name: /^Workers/ }).click();
     await expect(this.page).toHaveURL(/\/manage\/server\/system\/workers$/);
-    await expect(this.page.getByText('Background Workers', { exact: true })).toBeVisible();
+    await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
   }
 
   /**
@@ -534,14 +534,14 @@ export class AdminPage {
    * Assert that the Role Assignments section is visible.
    */
   async expectRoleAssignmentsVisible(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Role Assignments' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Role assignments' })).toBeVisible();
   }
 
   /**
    * Assert that Users with this Role section is visible.
    */
   async expectUsersWithRoleVisible(): Promise<void> {
-    await expect(this.page.getByText('Users with this Role')).toBeVisible();
+    await expect(this.page.getByText('Users with this role')).toBeVisible();
   }
 
   /**

@@ -72,7 +72,7 @@ func (p *NotificationProjection) callOccurrences(roomID, callID, recipientID str
 	p.RLock()
 	defer p.RUnlock()
 	var matches []*notificationv1.NotificationOccurrence
-	for _, row := range p.rows.byCall[callID] {
+	for row := range p.rows.byCall.Find(callID) {
 		if row.expiresAt <= saturatedUnixNano(now) || (recipientID != "" && p.rows.ids.Resolve(row.recipient) != recipientID) {
 			continue
 		}

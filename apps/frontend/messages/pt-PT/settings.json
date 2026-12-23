@@ -571,6 +571,7 @@
     "bots": {
       "title": "Bots",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Contas de bots",
       "deactivated": "Desativado",
       "deactivated_notice": "Este bot está desativado. O servidor rejeita as suas chaves de API e webhooks de entrada até que um administrador o reative.",

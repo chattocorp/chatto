@@ -66,9 +66,9 @@ for (const signedInAtOrigin of [false, true]) {
       const popup = await popupPromise;
       popup.on('pageerror', (error) => errors.push(error.message));
       await popup.getByRole('link', { name: 'Password', exact: true }).click();
-      await popup.getByLabel('Username or Email').fill('link-user');
+      await popup.getByLabel('Username or email').fill('link-user');
       await popup.getByLabel('Password', { exact: true }).fill('testpassword123');
-      await popup.getByRole('button', { name: 'Sign In', exact: true }).click();
+      await popup.getByRole('button', { name: 'Sign in', exact: true }).click();
       await popup.getByRole('button', { name: 'Continue with Discord' }).click();
 
       // Do not focus, reload, or navigate the main page to trigger reconciliation.

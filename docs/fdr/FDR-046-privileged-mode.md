@@ -13,13 +13,13 @@ server session when they need them.
 
 - The control appears in the current-user area of the selected server when the
   user has an assigned protected role or an active session deadline.
-- While Shield Mode is inactive, the server previews the server permissions and capabilities the user would have with all assigned protected roles active. Settings shows the additional pages as muted buttons with a shield in the sidebar and on Overview. Selecting a button opens the role picker. After activation, Settings opens the requested page if the effective permissions allow it. Canceling keeps the current page. Older servers omit the preview, so Settings shows only accessible pages.
-- During activation, the server also reports the permissions the viewer would have with Shield Mode off. The sidebar and Overview show a gold checked shield on links that need the selected roles. Pages available during ordinary use keep their usual appearance.
-- If Shield Mode is available but inactive and there are no shield-marked pages, Settings Overview directs the user to the shield button beside their name.
+- While privileged mode is inactive, the server previews the server permissions and capabilities the user would have with all assigned protected roles active. Settings shows the additional pages as muted buttons with a shield in the sidebar and on Overview. Selecting a button opens the role picker. After activation, Settings opens the requested page if the effective permissions allow it. Canceling keeps the current page. Older servers omit the preview, so Settings shows only accessible pages.
+- During activation, the server also reports the permissions the viewer would have with privileged mode off. The sidebar and Overview show a gold checked shield on links that need the selected roles. Pages available during ordinary use keep their usual appearance.
+- If privileged mode is available but inactive and there are no shield-marked pages, Settings Overview directs the user to the shield button beside their name.
 - Activating the mode requires a confirmation. One exception: after first-run
   setup, the client activates the mode for the new owner without a
   confirmation and explains it in a welcome dialog (FDR-047).
-- The dialog lists the user's assigned protected roles. When the dialog opens, it selects the only available role. If several roles are available, it selects none. The user can change the selection before confirmation. Direct account grants apply at their configured scopes during ordinary use and during Shield Mode.
+- The dialog lists the user's assigned protected roles. When the dialog opens, it selects the only available role. If several roles are available, it selects none. The user can change the selection before confirmation. Direct account grants apply at their configured scopes during ordinary use and during privileged mode.
 - A protected role contributes its grants only while selected. Its denies always apply during normal permission resolution. Grants from unprotected roles, including `everyone`, apply at their configured scopes.
 - Selecting `owner` activates the owner override. Without
   the mode, an owner has only the permissions of their other roles, direct
@@ -67,7 +67,7 @@ server session when they need them.
 - Each connected server has independent state.
 - Bot API keys keep their current direct permission behavior. Bots do not use
   privileged mode. Their owner ceiling uses current RBAC entitlement, independent
-  of human session activation. A bot manager can grant permissions from the owner's protected roles even while Shield Mode is off.
+  of human session activation. A bot manager can grant permissions from the owner's protected roles even while privileged mode is off.
 - The admin entry point remains visible to entitled users while the mode is
   inactive. Protected capabilities and actions remain unavailable.
 - The Moderation page and its direct navigation link require effective server-wide
@@ -82,7 +82,7 @@ System diagnostics require the selected `owner` role.
 
 ### 1. Select protected roles
 
-A user with effective `role.manage` can change **Require Shield Mode** on a role. The setting is fixed on for `owner` and off for `everyone`. The built-in `admin` and `moderator` roles start protected. Custom roles start unprotected unless the creator enables protection. Existing custom roles start unprotected.
+A user with effective `role.manage` can change **Require privileged mode** on a role. The setting is fixed on for `owner` and off for `everyone`. The built-in `admin` and `moderator` roles start protected. Custom roles start unprotected unless the creator enables protection. Existing custom roles start unprotected.
 
 Role selection lets a user moderate a room while leaving broader administration or owner access inactive. Each permission check still uses the user's current assignments and the role's current settings.
 
@@ -96,7 +96,7 @@ clients must follow the same rule.
 
 **Tradeoff:** The legacy activation command selects all assigned protected roles when it starts a window. A retry during that window keeps the stored selection and deadline, even if the user’s assigned roles have changed.
 
-A role-picker retry checks the current assignments again. If a picked role has been revoked, the retry returns `PERMISSION_DENIED` when another protected role is available or `FAILED_PRECONDITION` when none are available. The session keeps its original selection and deadline. The revoked role grants no permissions while it is unassigned, and the user can still deactivate Shield Mode.
+A role-picker retry checks the current assignments again. If a picked role has been revoked, the retry returns `PERMISSION_DENIED` when another protected role is available or `FAILED_PRECONDITION` when none are available. The session keeps its original selection and deadline. The revoked role grants no permissions while it is unassigned, and the user can still deactivate privileged mode.
 
 ### 3. Use one fixed session window
 

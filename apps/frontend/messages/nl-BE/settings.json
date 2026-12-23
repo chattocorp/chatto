@@ -571,6 +571,7 @@
     "bots": {
       "title": "Bots",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot-accounts",
       "deactivated": "Gedeactiveerd",
       "deactivated_notice": "Deze bot is gedeactiveerd. De server weigert zijn API-sleutels en inkomende webhooks tot een beheerder hem opnieuw activeert.",

@@ -84,7 +84,7 @@ describe('ServerUnavailable', () => {
     );
     render(ServerUnavailable, { props: { reason: 'server-too-old', registration, onretry } });
 
-    await page.getByRole('button', { name: 'Check Again' }).click();
+    await page.getByRole('button', { name: 'Check again' }).click();
     // The loading state replaces the label, so find the only button by role.
     const button = page.getByRole('button');
     expect(onretry).toHaveBeenCalledTimes(1);
@@ -113,7 +113,7 @@ describe('ServerUnavailable', () => {
       props: { reason: 'server-too-old', registration, onretry: vi.fn() }
     });
 
-    await expect.element(page.getByRole('button', { name: 'Check Again' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Check again' })).toBeVisible();
     await expect
       .element(page.getByRole('button', { name: 'Remove server' }))
       .not.toBeInTheDocument();

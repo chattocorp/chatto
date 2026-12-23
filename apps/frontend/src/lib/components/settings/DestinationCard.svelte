@@ -21,9 +21,9 @@
     description?: string;
     /** Optional destination-specific illustration; kept decorative by the card. */
     artwork?: Snippet;
-    /** Open Shield Mode to request access to this page. */
+    /** Open privileged mode to request access to this page. */
     requestAccess?: () => void;
-    /** This page uses the active Shield Mode roles. */
+    /** This page uses the active privileged mode roles. */
     shieldActive?: boolean;
     /** Runs when the link is followed, for example to close a containing dialog. */
     onclick?: () => void;

@@ -41,7 +41,7 @@ A permission can include another permission. The permission catalog states each 
 
 An owner is a user with the `owner` role. Owners are entitled to all permissions, and no stored decision can change that (ADR-040). Thus an owner cannot lock themselves out with an unusual configuration.
 
-The entitlement is not always in effect. In an interactive session, the owner override applies only while privileged mode is active with the `owner` role selected (ADR-105). The app calls this Shield Mode. Without it, an owner resolves through the rules above like each other user.
+The entitlement is not always in effect. In an interactive session, the owner override applies only while privileged mode is active with the `owner` role selected (ADR-105). Without it, an owner resolves through the rules above like each other user.
 
 Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
 

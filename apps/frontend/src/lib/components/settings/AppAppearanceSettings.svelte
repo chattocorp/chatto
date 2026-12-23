@@ -141,7 +141,7 @@
               onchange={(value) => (userPreferences.accentColor = value)}
             />
           </FormSection>
-          <FormSection title={m('settings.preferences.theme.title')}>
+          <FormSection title={m('settings.preferences.tone.title')}>
             {#if userPreferences.effectiveDisplayTheme === 'dark'}
               <SurfaceTonePicker
                 theme="dark"

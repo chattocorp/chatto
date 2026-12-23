@@ -120,6 +120,14 @@ function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
   return button;
 }
 
+/** Open the dialog of the incoming section, which follows the outbound section. */
+function openIncomingWebhookDialog(root: ParentNode): void {
+  const buttons = [...root.querySelectorAll('button')].filter(
+    (button) => button.textContent?.trim() === 'Create webhook'
+  );
+  buttons.at(-1)!.click();
+}
+
 async function settle(): Promise<void> {
   await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
   flushSync();
@@ -225,16 +233,16 @@ describe('Bot detail page', () => {
       });
     });
     const rendered = renderSection('overview');
-    await rendered.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await rendered.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     expect(api.setUserDeactivated).not.toHaveBeenCalled();
     const dialog = rendered.getByRole('dialog');
     await expect.element(dialog).toHaveTextContent('incoming webhooks will stop working');
-    await dialog.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     await vi.waitFor(() =>
       expect(api.setUserDeactivated).toHaveBeenCalledWith('bot-user-id', true)
     );
     await expect
-      .element(rendered.getByRole('button', { name: 'Reactivate Account', exact: true }))
+      .element(rendered.getByRole('button', { name: 'Reactivate account', exact: true }))
       .toBeVisible();
     await expect
       .element(rendered.getByText('This bot is deactivated.', { exact: false }))
@@ -250,14 +258,14 @@ describe('Bot detail page', () => {
     const rendered = renderSection('overview');
     await vi.waitFor(() => expect(api.getMember).toHaveBeenCalled());
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
-    expect(rendered.container.textContent).not.toContain('Deactivate Account');
+    expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('does not read the admin member without account-management permissions', async () => {
     const rendered = renderSection('overview');
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
     expect(api.getMember).not.toHaveBeenCalled();
-    expect(rendered.container.textContent).not.toContain('Deactivate Account');
+    expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('shows outbound webhook settings', async () => {
@@ -271,11 +279,11 @@ describe('Bot detail page', () => {
     const { container } = renderSection('integrations');
     await settle();
 
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     setInput(container.querySelector('#create-bot-webhook-name') as HTMLInputElement, 'Production');
     const createButtons = [...container.querySelectorAll('button')].filter(
-      (button) => button.textContent?.trim() === 'Create Webhook'
+      (button) => button.textContent?.trim() === 'Create webhook'
     );
     createButtons.at(-1)?.click();
     await vi.waitFor(() =>
@@ -294,7 +302,7 @@ describe('Bot detail page', () => {
     const { container } = renderSection('integrations');
     await settle();
 
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     const select = container.querySelector('#create-bot-webhook-room') as HTMLSelectElement;
     expect([...select.options].map((option) => option.value)).toEqual([
@@ -306,7 +314,7 @@ describe('Bot detail page', () => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
     setInput(container.querySelector('#create-bot-webhook-name') as HTMLInputElement, 'Grafana');
-    buttonByText(container.querySelector('dialog[open]')!, 'Create Webhook').click();
+    buttonByText(container.querySelector('dialog[open]')!, 'Create webhook').click();
 
     await vi.waitFor(() =>
       expect(container.querySelector('dialog[open] code')?.textContent).toBe(
@@ -317,7 +325,7 @@ describe('Bot detail page', () => {
     buttonByText(container, 'Got it').click();
     flushSync();
     expect(container.textContent).not.toContain('/incoming/secret');
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     expect((container.querySelector('#create-bot-webhook-room') as HTMLSelectElement).value).toBe(
       ''
@@ -716,11 +724,11 @@ describe('Bot detail page', () => {
     const { container } = renderSection('integrations');
     await settle();
 
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     setInput(container.querySelector('#create-bot-webhook-name') as HTMLInputElement, 'Production');
     const createButtons = [...container.querySelectorAll('button')].filter(
-      (button) => button.textContent?.trim() === 'Create Webhook'
+      (button) => button.textContent?.trim() === 'Create webhook'
     );
     createButtons.at(-1)?.click();
     await vi.waitFor(() => expect(api.getBot).toHaveBeenCalledTimes(2));
