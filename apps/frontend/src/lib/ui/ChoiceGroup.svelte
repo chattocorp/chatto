@@ -4,6 +4,9 @@
 Standard one-of-many choice used in settings and dialogs. Shows each option as
 a bordered row with an optional description. The owner applies the selected
 value. Use `SegmentedControl` for short options that fit in one line.
+
+The group is one Tab stop. The arrow keys select the next or previous option,
+as in a native radio group.
 -->
 <script lang="ts" generics="T extends string | number">
   let {
@@ -22,9 +25,28 @@ value. Use `SegmentedControl` for short options that fit in one line.
     disabled?: boolean;
     /** Reduces the space between rows, for long lists and compact dialogs. */
     dense?: boolean;
-    /** Called for each click, also on the selected row. */
+    /** Called for each click or arrow key, also for a click on the selected row. */
     onchange: (value: T, event: MouseEvent) => void;
   } = $props();
+
+  /** The option that Tab reaches: the selected one, or the first one without a selection. */
+  const tabStop = $derived((options.find((option) => option.value === value) ?? options[0])?.value);
+
+  function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLButtonElement }): void {
+    // Combinations such as Alt+Left belong to the browser.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    let step: number;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') step = 1;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') step = -1;
+    else return;
+
+    event.preventDefault();
+    const rows = [...event.currentTarget.parentElement!.querySelectorAll('button')];
+    const index = rows.indexOf(event.currentTarget) + step;
+    const next = rows[(index + rows.length) % rows.length];
+    next.focus();
+    next.click();
+  }
 </script>
 
 <div class={['flex flex-col', dense ? 'gap-1' : 'gap-2']} role="radiogroup" aria-label={label}>
@@ -34,8 +56,10 @@ value. Use `SegmentedControl` for short options that fit in one line.
       type="button"
       role="radio"
       aria-checked={selected}
+      tabindex={option.value === tabStop ? 0 : -1}
       {disabled}
       onclick={(event) => onchange(option.value, event)}
+      onkeydown={handleKeydown}
       class={[
         'option-row disabled:cursor-not-allowed disabled:opacity-50',
         selected && 'option-row-selected'
