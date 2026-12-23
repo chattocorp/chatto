@@ -226,12 +226,19 @@ func TestMentionablesSnapshotRejectsInvalidSourcesAndKeyFailures(t *testing.T) {
 	checkRejected(broken.Restore(payload))
 	require.False(t, broken.Availability("existing", nil).Available)
 
+	snapshot := &projectionv1.MentionablesProjectionSnapshot{}
+	require.NoError(t, proto.Unmarshal(payload, snapshot))
+	snapshot.UserLoginSources = append(snapshot.UserLoginSources, snapshot.UserLoginSources[0])
+	repeated, err := proto.Marshal(snapshot)
+	require.NoError(t, err)
+	require.EqualError(t, p.Restore(repeated), `mentionables snapshot repeats user "U1"`)
+
 	// A missing projected key event is a broken snapshot, even when the
 	// corresponding key is also absent from the external store.
 	p.deks.byUser.DeleteAll("U1")
 	_, err = p.Snapshot()
 	checkRejected(err)
-	snapshot := &projectionv1.MentionablesProjectionSnapshot{}
+	snapshot.Reset()
 	require.NoError(t, proto.Unmarshal(payload, snapshot))
 	snapshot.Keys = nil
 	invalid, err := proto.Marshal(snapshot)

@@ -513,6 +513,10 @@ func TestProjectionRestoreRejectsEmptyAndRepeatedKeys(t *testing.T) {
 	calls.roomSeq["old"] = 1
 	config := NewConfigProjection()
 	config.server.serverName = "old"
+	contentKeys := NewContentKeyProjection()
+	contentKeys.shreddedUsers["old"] = struct{}{}
+	mentionables := NewMentionablesProjection(nil, nil)
+	mentionables.addOwner("old", mentionableOwner{kind: mentionableOwnerRole, id: "old"})
 	rbac := NewRBACProjection()
 	rbac.roles["old"] = &readmodel.Role{Name: "old"}
 	reactions := NewReactionProjection()
@@ -558,6 +562,12 @@ func TestProjectionRestoreRejectsEmptyAndRepeatedKeys(t *testing.T) {
 				UserId: "U", RoomNotificationModes: []*projectionv1.RoomNotificationModesSnapshot{{RoomId: "x"}, {RoomId: id}},
 			}}}
 		}, "config snapshot has empty notification preference room ID", "config snapshot repeats room notification preferences"},
+		{"content key shredded user", contentKeys, func(id string) proto.Message {
+			return &projectionv1.ContentKeyProjectionSnapshot{ShreddedUserIds: []string{"x", id}}
+		}, "content key snapshot has empty shredded user id", `content key snapshot repeats shredded user "x"`},
+		{"mentionable role", mentionables, func(id string) proto.Message {
+			return &projectionv1.MentionablesProjectionSnapshot{RoleNames: []string{"x", id}}
+		}, "mentionables snapshot has empty role name", `mentionables snapshot repeats role "x"`},
 		{"role", rbac, func(id string) proto.Message {
 			return &projectionv1.RBACProjectionSnapshot{Roles: []*projectionv1.RoleSnapshot{{Name: "x"}, {Name: id}}}
 		}, "RBAC snapshot has empty role name", `RBAC snapshot repeats role "x"`},

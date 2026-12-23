@@ -68,11 +68,9 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		if err != nil {
 			return err
 		}
-		if _, duplicate := seenUsers[source.userID]; duplicate {
+		if !insertUnique(seenUsers, source.userID, struct{}{}) {
 			return fmt.Errorf("mentionables snapshot repeats user %q", source.userID)
 		}
-		seenUsers[source.userID] = struct{}{}
-
 		login, err := source.resolve(restored.dekResolver, event.GetId())
 		if errors.Is(err, encryption.ErrKeyNotFound) {
 			// A shredding request after the cutoff can destroy the key before
@@ -86,14 +84,11 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		restored.setUserLogin(source.userID, key, event)
 	}
 	seenRoles := make(map[string]struct{}, len(snapshot.GetRoleNames()))
+	if err := insertUniqueIDs(seenRoles, snapshot.GetRoleNames(),
+		"mentionables snapshot has empty role name", "mentionables snapshot repeats role"); err != nil {
+		return err
+	}
 	for _, roleName := range snapshot.GetRoleNames() {
-		if roleName == "" {
-			return fmt.Errorf("mentionables snapshot has empty role name")
-		}
-		if _, duplicate := seenRoles[roleName]; duplicate {
-			return fmt.Errorf("mentionables snapshot repeats role %q", roleName)
-		}
-		seenRoles[roleName] = struct{}{}
 		restored.addOwner(roleName, mentionableOwner{kind: mentionableOwnerRole, id: roleName})
 	}
 	p.Lock()
