@@ -7,6 +7,9 @@ and account identity, room and message reads, posting, and room membership.
 
 ## Overview
 
+**Planned migration (FDR-071).** Socket removal retires the proposed
+socket bridge. System keys remain unavailable to MCP.
+
 Chatto's Model Context Protocol (MCP) integration lets an agent host inspect a
 Chatto server through a standard, user-scoped tool interface. MCP tools adapt
 the existing public Chatto operations. They do not replace the public API or
@@ -438,7 +441,7 @@ relationships. The operation remains the source of truth.
 
 ## Related
 
-- **ADRs:** ADR-024 (opaque bearer tokens), ADR-042 (protobuf-first public API),
+- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), ADR-024 (opaque bearer tokens), ADR-042 (protobuf-first public API),
   ADR-044 (ConnectRPC service conventions), ADR-045 (public API stability
   tiers), ADR-071 (CIMD-identified OAuth clients), ADR-079 (renewable bearer
   sessions), ADR-080 (message-read permission), ADR-085 (user-scoped MCP

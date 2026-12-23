@@ -79,3 +79,5 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-067](FDR-067-emergency-lockdown.md)                    | Emergency Lockdown                    | Proposed     | 2026-12-02    |
 | [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Active       | 2026-12-22    |
 | [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Active       | 2026-12-22    |
+| [FDR-070](FDR-070-personal-api-keys.md)                     | Personal API Keys                     | Planned      | 2026-12-23    |
+| [FDR-071](FDR-071-system-api-keys.md)                       | System API Keys                       | Planned      | 2026-12-23    |

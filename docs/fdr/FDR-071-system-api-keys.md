@@ -1,0 +1,57 @@
+# FDR-071: System API Keys
+
+**Status:** Planned
+**Last reviewed:** 2026-12-23
+
+## Overview
+
+Operators can opt into full server access through ConnectRPC for provisioning,
+recovery and imports. This works before the first account exists.
+
+## Behavior
+
+- No keys are enabled by default. Run `chatto system-key generate` locally.
+  Keep the secret in a secret store and install the generated hash on the
+  server. Use a distinct non-personal name for each integration.
+- Configure repeated `[[system_api_keys]]` entries in `chatto.toml`, each
+  with `name`, `key_hash` and `allowed_cidrs`. Alternatively set
+  `CHATTO_SYSTEM_API_KEYS` to a JSON array of those objects. The environment
+  value replaces the entire list. An empty array disables access.
+- Invalid entries prevent startup. Each key needs explicit IP ranges.
+  Use narrow ranges, such as `127.0.0.1/32` and `::1/128` for direct local
+  access. Configure trusted proxies explicitly. A proxy must supply reliable
+  client addresses. Never allow a proxy's own address as a client.
+- Use the secret as a bearer key over HTTPS. Only direct loopback can use
+  plain HTTP. Browser requests with an Origin header are rejected.
+- The system actor bypasses authorization, including access controls on
+  private data. It has no inbox, read state or personal account. It cannot
+  sign in, open a realtime connection or use MCP. Input, integrity and
+  resource limits still apply. Audit records distinguish configured keys.
+- For rotation, install both hashes on every replica, switch clients, then
+  remove the old entry and restart every replica. A replica retains the old
+  key until its configuration changes. For loss or compromise, remove the
+  old entry immediately and generate a replacement locally. Restore the
+  listener and trusted network path before using the CLI.
+
+## Design Decisions
+
+### 1. Keep root access outside account administration
+
+**Decision:** Only server configuration controls system keys. No settings page or public API can retrieve or change them.
+**Why:** Operators must recover a server even when nobody can sign in.
+**Tradeoff:** Access requires a working HTTP listener and a secret. Shell access alone no longer authenticates a CLI call after socket removal.
+
+### 2. Require a network restriction for every key
+
+**Decision:** Check the source network on every call.
+**Why:** A copied secret alone must be insufficient outside the allowed network.
+**Tradeoff:** Proxy and network changes can interrupt automation.
+
+## Gates
+
+Only configured keys from allowed addresses can act as the system. Personal and bot keys cannot acquire system authority through roles.
+
+## Related
+
+- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), ADR-045, ADR-085, ADR-087
+- **FDRs:** FDR-028, FDR-053, FDR-070

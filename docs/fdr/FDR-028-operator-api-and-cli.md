@@ -5,6 +5,15 @@
 
 ## Overview
 
+**Planned replacement (FDR-071).** Keep the socket during migration.
+Then remove the listener, operator package, `operator_api` configuration,
+`--operator-socket` and `CHATTO_OPERATOR_API_SOCKET_PATH`. Replace
+`chatto operator …` with `chatto …`. Set `CHATTO_SERVER_URL` and supply
+`CHATTO_API_KEY` through the process environment. Personal and bot keys use
+their own permissions. Use a configured system key for full authority.
+Preserve command output and confirmation prompts. The socket behavior below
+applies until cutover.
+
 The Operator API gives server operators local, root-equivalent user administration, channel room management, attachment upload, and historical message import outside the in-app RBAC model. It exists for bootstrap, recovery, and scripted operations where no suitable user session exists yet or where an action should be attributed to Chatto's system actor rather than a human account.
 
 ## Behavior
@@ -189,5 +198,5 @@ Sharing the socket with another container or host path is advanced usage and sho
 
 ## Related
 
-- **ADRs:** ADR-042 (protobuf-first public API), ADR-044 (ConnectRPC service conventions), ADR-085 (user-scoped MCP integration), [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF)
+- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), ADR-042 (protobuf-first public API), ADR-044 (ConnectRPC service conventions), ADR-085 (user-scoped MCP integration), [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF)
 - **FDRs:** FDR-018 (Account Lifecycle), FDR-021 (Admin Dashboard & System Monitoring), FDR-023 (Authentication & Sessions), FDR-043 (Model Context Protocol Integration), [FDR-053](FDR-053-history-import-export.md) (History Import and Export)

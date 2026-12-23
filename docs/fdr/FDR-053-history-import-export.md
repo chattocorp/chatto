@@ -5,6 +5,10 @@
 
 ## Overview
 
+**Planned migration (FDR-071).** Run `chatto import PATH` with a system
+key over public ConnectRPC. Keep local validation, progress files, recovery
+and historical delivery rules. Only the transport and credential change.
+
 Operators will import and export channel history using CHIEF (Chatto Import/Export Format).
 Converters for Slack and other platforms will produce that format. The first
 implementation provides a draft specification, schemas, examples, conformance
@@ -143,7 +147,7 @@ archive size or record-count limit. One JSON record is limited to 1 MiB.
 
 ## Related
 
-- **ADRs:** [ADR-119](../adr/ADR-119-portable-history-interchange.md), ADR-042
+- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), [ADR-119](../adr/ADR-119-portable-history-interchange.md), ADR-042
 - **FDRs:** FDR-002 (Replies & Threads), FDR-004 (Message Editing & Deletion),
   FDR-005 (Reactions), FDR-018 (Account Lifecycle), FDR-019 (Room Lifecycle),
   FDR-028 (Operator API & CLI), FDR-040 (Backup and Restore)
