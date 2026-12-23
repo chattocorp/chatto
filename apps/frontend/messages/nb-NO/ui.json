@@ -107,6 +107,14 @@
       "save_changes": "Lagre endringer",
       "discard_changes": "Forkast endringer",
       "unsaved_changes": "Du har ulagrede endringer. Vil du forlate siden og forkaste dem?"
+    },
+    "image_upload": {
+      "drop_title": "Slipp bildet",
+      "uploading": "Laster opp ...",
+      "remove": "Fjern",
+      "removing": "Fjerner...",
+      "invalid_type": "Velg en bildefil",
+      "too_large": "Bildet må være mindre enn 10 MB"
     }
   }
 }

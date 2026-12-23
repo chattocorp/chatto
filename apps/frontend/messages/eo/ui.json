@@ -107,6 +107,14 @@
       "save_changes": "Konservu Ŝanĝojn",
       "discard_changes": "Forĵeti ŝanĝojn",
       "unsaved_changes": "Vi havas nekonservitajn ŝanĝojn. Ĉu forlasi ĉi tiun paĝon kaj forĵeti ilin?"
+    },
+    "image_upload": {
+      "drop_title": "Forigu bildon",
+      "uploading": "Alŝutante...",
+      "remove": "Forigi",
+      "removing": "Forigante...",
+      "invalid_type": "Bonvolu elekti bilddosieron",
+      "too_large": "Bildo devas esti malpli ol 10MB"
     }
   }
 }
