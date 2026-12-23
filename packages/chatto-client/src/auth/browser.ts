@@ -10,7 +10,7 @@ import { isLoopbackHostname } from '../util/runtimeOrigin.js';
 import { authorizationRequestUrl, exchangeAuthorizationCode, randomOAuthValue } from './oauth.js';
 import { OAuthPopupError, openOAuthPopup, requireAuthorizationCode } from './oauthPopup.js';
 import { persistedBearerSession } from './bearerSession.js';
-import { signOutServer } from './signOut.js';
+import { ServerLogoutRejectedError, signOutServer } from './signOut.js';
 
 export { OAuthPopupError };
 export { completeBrowserAuthCallback } from './browserCallback.js';
@@ -65,12 +65,11 @@ function configuration(options: BrowserAuthOptions) {
     const target = parseServerUrl(new URL(value, local).href);
     if (target.origin !== local || target.href.includes('#'))
       throw new Error('Expected a same-origin OAuth page without a fragment.');
+    if (['code', 'error', 'state', 'iss'].some((key) => target.searchParams.has(key)))
+      throw new Error('Reserved OAuth parameter in OAuth page URL.');
     return target.href;
   }
   const redirectUri = page(options.redirectUri);
-  const query = new URL(redirectUri).searchParams;
-  if (['code', 'error', 'state', 'iss'].some((key) => query.has(key)))
-    throw new Error('Reserved OAuth parameter in redirect URI.');
   const clientId = options.clientId;
   // Stable across sign-out, when the registry clears the session's OAuth client ID.
   const id =
@@ -320,7 +319,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
     signUp(options: BrowserSignInOptions = {}) {
       return authorize(options, 'signup');
     },
-    /** Revoke the session and clear it only if it is still the same sign-in. */
+    /** Clear this tab’s session even when offline. revoked reports confirmed server logout. */
     async signOut(options: { allSessions?: boolean } = {}) {
       const owner = current();
       if (signingOut.get()) throw new Error('Sign-out is in progress.');
@@ -328,14 +327,18 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
         throw new Error('Global sign-out is unavailable.');
       cancel();
       const session = registration();
-      if (!session?.token) return;
+      if (!session?.token) return { revoked: false };
       batch(() => {
         failure.set(null);
         signingOut.set(true);
       });
       try {
-        await signOutServer(session, false, options);
+        const response = await signOutServer(session, false, options).catch((error: unknown) => {
+          if (options.allSessions || error instanceof ServerLogoutRejectedError) throw error;
+          return null;
+        });
         if (client.server(id) === owner) registry.clearServerAuthentication(id);
+        return { revoked: response !== null };
       } catch (error) {
         if (error instanceof Error) failure.set(error);
         throw error;
@@ -343,7 +346,7 @@ export function createBrowserAuth(client: ChattoClient, options: BrowserAuthOpti
         signingOut.set(false);
       }
     },
-    /** Emit immediately and on changes. Returns an unsubscribe function. */
+    /** Emit immediately and on updates. Values can repeat. Returns an unsubscribe function. */
     subscribe(listener: (value: BrowserAuthState) => void) {
       current();
       const stop = subscribe(state, () => listener(state.get()));

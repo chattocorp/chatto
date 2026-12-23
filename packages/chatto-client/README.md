@@ -416,8 +416,12 @@ document.querySelector('#signup')!.addEventListener('click', () => void enter(tr
 - A new attempt replaces the pending attempt. `auth.cancel()` cancels pending
   sign-in. A failed attempt leaves an existing session intact. `signingIn` and
   `signingOut` track progress separately from the verified session.
-- `await auth.signOut()` revokes the Chatto session and keeps the registration.
-  A failure rejects and retains the session. The provider login is separate.
+  Sign out before switching accounts to revoke the previous session.
+- `await auth.signOut()` clears credentials and keeps the registration.
+  The result has `revoked: true` only when Chatto confirms logout. A network
+  failure clears local credentials and returns `revoked: false`. An HTTP
+  rejection or a failed all-sessions request keeps the session and throws.
+  The provider login is separate.
   Offer `{ allSessions: true }` only with `discoverFeatures: true` and after
   `server.serverInfo.supportsAllSessionsSignOut` becomes true.
 - `auth.dispose()` stops subscriptions and pending sign-in. It leaves the

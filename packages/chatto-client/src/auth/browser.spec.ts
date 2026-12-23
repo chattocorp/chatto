@@ -123,7 +123,7 @@ describe('browser OAuth controller', () => {
     await wait;
     expect(auth.status).toBe('signed-in');
     expect(mocks.open).toHaveBeenCalledTimes(1);
-    await auth.signOut();
+    expect(await auth.signOut()).toEqual({ revoked: true });
     expect(request.mock.calls.at(-1)?.[0]).toBe(config.serverUrl + '/auth/logout');
     expect(auth.status).toBe('signed-out');
     reload();
@@ -222,6 +222,17 @@ describe('browser OAuth controller', () => {
     expect(client.registry.getServer(server.serverId)?.token).toBe('new');
   });
 
+  it('clears saved credentials when offline without claiming server revocation', async () => {
+    auth = createBrowserAuth(client, config);
+    await auth.signIn();
+    await auth.ready();
+    request.mockRejectedValueOnce(new TypeError('offline'));
+    expect(await auth.signOut()).toEqual({ revoked: false });
+    expect(auth.status).toBe('signed-out');
+    reload();
+    expect(auth.status).toBe('signed-out');
+  });
+
   it('does not silently downgrade global logout or clear a rejected logout', async () => {
     auth = createBrowserAuth(client, config);
     await auth.signIn();
@@ -295,6 +306,8 @@ describe('browser OAuth controller', () => {
     { clientId: '' },
     { redirectUri: 'https://other.example/callback' },
     { launchUri: '/launch#fragment' },
+    { launchUri: '/launch?code=x' },
+    { redirectUri: '/callback?state=x' },
     { serverId: 'absent' }
   ])('rejects invalid configuration before discovery %o', (patch) => {
     expect(() => createBrowserAuth(client, { ...config, ...patch })).toThrow();
