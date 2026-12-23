@@ -6,7 +6,6 @@
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { Button, FormError, TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
@@ -14,15 +13,13 @@
   import type { AdminMember } from '$lib/api/adminUsers';
   import type { UpdateUserProfileInput, UserSummary } from '@chatto/client/api/users';
   import UserBioEditor from '$lib/components/users/UserBioEditor.svelte';
+  import { ProfileDraft } from '$lib/components/users/profileDraft.svelte';
   import { profileSaveErrorMessage } from '$lib/components/users/profileSaveError';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import {
     formatCooldownRemaining,
     getLoginChangeCooldownRemaining,
-    MAX_BIO_LENGTH,
-    validateAndNormalizeBio,
-    validateAndNormalizeDisplayName,
-    validateAndNormalizeLogin
+    MAX_BIO_LENGTH
   } from '$lib/validation';
 
   type Props = {
@@ -40,11 +37,8 @@
     timeFormatSettingsFor(serverScope.store.currentUser.user?.settings)
   );
   const activeLocale = $derived(getLocale());
-  // The parent keys this component by member. A pristine field follows a
-  // concurrent change, so a save never sends back its stale value.
-  const login = new DraftField(() => member.login);
-  const displayName = new DraftField(() => member.displayName);
-  const bio = new DraftField(() => member.bio ?? '');
+  // The parent keys this component by member.
+  const draft = new ProfileDraft(() => member);
   let identityForm = $state<SettingsForm>();
   let identityError = $state<string | null>(null);
   let clearingCooldown = $state(false);
@@ -52,7 +46,6 @@
   let passwordError = $state<string | null>(null);
   let settingPassword = $state(false);
 
-  const identityModified = $derived(login.changed || displayName.changed || bio.changed);
   const lastLoginChange = $derived(
     member?.lastLoginChange ? new Date(member.lastLoginChange) : null
   );
@@ -62,38 +55,15 @@
 
   /** Reports unsaved identity edits to the page navigation guard. */
   export function hasChanges(): boolean {
-    return identityForm?.hasChanges() ?? identityModified;
+    return identityForm?.hasChanges() ?? draft.changed;
   }
 
   async function saveIdentity(): Promise<boolean> {
     identityError = null;
-    const input: UpdateUserProfileInput = {};
-
-    if (displayName.changed) {
-      const result = validateAndNormalizeDisplayName(displayName.value);
-      if (!result.valid || result.normalized === undefined) {
-        identityError = result.error ?? 'Invalid display name';
-        return false;
-      }
-      input.displayName = result.normalized;
-    }
-
-    if (login.changed) {
-      const result = validateAndNormalizeLogin(login.value);
-      if (!result.valid || result.normalized === undefined) {
-        identityError = result.error ?? 'Invalid username';
-        return false;
-      }
-      input.login = result.normalized;
-    }
-
-    if (bio.changed) {
-      const result = validateAndNormalizeBio(bio.value);
-      if (!result.valid || result.normalized === undefined) {
-        identityError = result.error ?? m('settings.profile.save_failed');
-        return false;
-      }
-      input.bio = result.normalized;
+    const { input, error: invalid } = draft.validate();
+    if (!input) {
+      identityError = invalid;
+      return false;
     }
 
     try {
@@ -107,9 +77,7 @@
   }
 
   function discardIdentity(): void {
-    login.reset();
-    displayName.reset();
-    bio.reset();
+    draft.reset();
     identityError = null;
   }
 
@@ -155,7 +123,7 @@
   <Panel title={m('admin.members.identity')} icon="iconify icon-[uil--edit]">
     <SettingsForm
       bind:this={identityForm}
-      changed={identityModified}
+      changed={draft.changed}
       onSave={saveIdentity}
       onDiscard={discardIdentity}
     >
@@ -164,7 +132,7 @@
           id="member-login"
           testid="admin-identity-login"
           label={m('common.username')}
-          bind:value={login.value}
+          bind:value={draft.login.value}
           disabled={saving}
           description={m('admin.members.admin_rename_description')}
         />
@@ -172,11 +140,11 @@
           id="member-display-name"
           testid="admin-identity-display-name"
           label={m('settings.profile.display_name.label')}
-          bind:value={displayName.value}
+          bind:value={draft.displayName.value}
           disabled={saving}
         />
         <UserBioEditor
-          bind:value={bio.value}
+          bind:value={draft.bio.value}
           editorKind={userPreferences.composerEditor}
           maxlength={MAX_BIO_LENGTH}
           placeholder={m('admin.members.bio_placeholder')}
