@@ -309,13 +309,6 @@
         "softer": "弱めのコントラスト",
         "current": "現在のコントラスト",
         "stronger": "強めのコントラスト"
-      },
-      "depth": {
-        "title": "UIスタイル",
-        "label": "奥行き",
-        "flat": "フラット",
-        "three_d": "ちょっと3D",
-        "very_3d": "強い3D"
       }
     },
     "notifications": {

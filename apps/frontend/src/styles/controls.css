@@ -1,4 +1,4 @@
-/* Panel headers, raised and lowered surfaces, buttons, pill buttons, range sliders, inputs, checkboxes, and choice rows.
+/* Panel headers, buttons, pill buttons, range sliders, inputs, checkboxes, and choice rows.
  * Imported by src/app.css. Keep the import order: later rules can override earlier ones. */
 
 /* Panel and table header — one surface with a hairline divider. Typography,
@@ -11,104 +11,26 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-/* Inputs and segmented tracks share a rounded, slightly recessed frame. */
+/* Inputs and segmented tracks share a rounded frame. */
 @utility control-frame {
-  @apply rounded-xl border border-input-border shadow-[var(--depth-shadow-xs)] surface-lowered;
-  --lowered-edge: 0 -1px 0 rgb(255 255 255 / calc(0.04 * var(--depth-strength)));
+  @apply rounded-xl border border-input-border;
 }
 
 /* A padded, quiet track separates mode selection from text entry. */
 @utility segmented-track {
-  @apply control-frame border-text/10 bg-surface/60 shadow-none;
+  @apply control-frame border-text/10 bg-surface/60;
 }
 
-/* The selected segment sits just above its recessed track. */
+/* The selected segment contrasts with its track. */
 @utility segmented-selection {
-  @apply rounded-lg shell-lighting shadow-[var(--depth-shadow-xs)];
+  @apply rounded-lg;
   background-color: var(--segmented-fill);
-}
-
-/* Raised surfaces catch light on the upper edge. Semantic utilities select the strength.
- * Set every parameter here so nested controls do not inherit their frame's finish.
- * This utility owns lighting only; callers own colour, shape, and elevation.
- */
-@utility surface-raised {
-  --lighting-top: rgb(255 255 255 / calc(0.1 * var(--depth-strength)));
-  --lighting-bottom: rgb(0 0 0 / calc(0.04 * var(--depth-strength)));
-  --lighting-midpoint: 50%;
-  --lighting-edge-width: calc(1px * var(--depth-width));
-  --lighting-edge-blur: calc(0px * var(--depth-width));
-  --lighting-edge-top: rgb(255 255 255 / calc(0.16 * var(--depth-strength)));
-  --lighting-edge-bottom: rgb(0 0 0 / calc(0.08 * var(--depth-strength)));
-  @apply inset-shadow-[0_var(--lighting-edge-width)_var(--lighting-edge-blur)_var(--lighting-edge-top),0_calc(-1*var(--lighting-edge-width))_var(--lighting-edge-blur)_var(--lighting-edge-bottom)];
-  background-image: linear-gradient(
-    to bottom,
-    var(--lighting-top),
-    transparent var(--lighting-midpoint),
-    var(--lighting-bottom)
-  );
-}
-
-/* Lowered surfaces shade their interior. Reset both parameters so nested
- * controls do not inherit a surrounding panel's depth. No fill or outer shadow.
- */
-@utility surface-lowered {
-  --lowered-shadow: 0 1px 2px rgb(0 0 0 / calc(0.1 * var(--depth-strength)));
-  --lowered-edge: 0 0 #0000;
-  @apply inset-shadow-[var(--lowered-shadow),var(--lowered-edge)];
-}
-
-/* Small selected indicators need a softer finish than full-size action buttons. */
-@utility selection-indicator {
-  @apply surface-raised;
-  --lighting-top: rgb(255 255 255 / calc(0.04 * var(--depth-strength)));
-  --lighting-bottom: rgb(0 0 0 / calc(0.02 * var(--depth-strength)));
-  --lighting-edge-top: rgb(255 255 255 / calc(0.07 * var(--depth-strength)));
-  --lighting-edge-bottom: rgb(0 0 0 / calc(0.04 * var(--depth-strength)));
-}
-
-/* Palette samples interpolate from solid colour to a stronger sheen with depth. */
-@utility accent-swatch {
-  @apply surface-raised shadow-[var(--depth-shadow-sm)];
-  --lighting-edge-top: rgb(255 255 255 / calc(0.3 * var(--depth-strength)));
-  --lighting-edge-bottom: rgb(0 0 0 / calc(0.15 * var(--depth-strength)));
-  background-image:
-    linear-gradient(
-      to bottom,
-      rgb(255 255 255 / calc(max(0, var(--depth-strength) - 1) * 0.2)),
-      transparent 55%
-    ),
-    linear-gradient(
-      to bottom right,
-      color-mix(
-        in srgb,
-        var(--accent-strong),
-        var(--accent-bright) calc(min(1, var(--depth-strength)) * 100%)
-      ),
-      var(--accent-strong)
-    );
-}
-
-/* Interactive controls share the shell finish. Disabled controls lose lighting;
- * semantic utilities own fill changes for hover and press feedback. */
-@utility control-raised {
-  @apply shell-lighting shadow-none disabled:inset-shadow-none;
-
-  &:disabled,
-  &[aria-disabled='true'] {
-    background-image: none;
-  }
-
-  &[aria-disabled='true'] {
-    @apply shadow-none inset-shadow-none;
-  }
 }
 
 @utility btn {
   @apply select-none;
   @apply inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-1.5 font-medium;
   @apply transition-[background-color,border-color,color,box-shadow,opacity] duration-150 ease-out motion-reduce:transition-none;
-  @apply control-raised;
   @apply focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none;
   @apply disabled:cursor-not-allowed disabled:opacity-50;
 }
@@ -177,18 +99,11 @@
   }
 }
 
-/* One shell with flat separators or softly rounded, individually lit segments.
- * Geometry and highlights follow the shared animated depth preference. */
+/* One shell with separators between its segments. */
 @utility pill-button-group {
   @apply relative isolate grid min-h-12 w-full min-w-0 auto-cols-fr grid-flow-col overflow-hidden rounded-xl bg-surface;
-  --pill-separation: 1;
-  &[data-gaps='false'] {
-    --pill-separation: 0;
-  }
-  gap: calc(2px * min(1, var(--depth-strength)) * var(--pill-separation));
   & > button + button {
-    border-inline-start: calc(1px * (1 - min(1, var(--depth-strength)) * var(--pill-separation)))
-      solid var(--color-border);
+    border-inline-start: 1px solid var(--color-border);
   }
   & > button:first-child {
     border-start-start-radius: inherit;
@@ -200,7 +115,8 @@
   }
 }
 
-@utility pill-button-group-hover-bevel {
+/* Segments show a fill only on hover or keyboard focus. */
+@utility pill-button-group-quiet {
   background-color: transparent;
   & > button[aria-pressed='true'] {
     color: var(--color-action);
@@ -211,14 +127,10 @@
   & > button:not(:hover):not(:focus-visible),
   & > button:disabled {
     background-color: transparent;
-    background-image: none;
-    box-shadow: none;
   }
-  /* After pointer input, focus styles are hidden, so a focused button rests flat. */
+  /* After pointer input, focus styles are hidden, so a focused button has no fill. */
   :where([data-input-modality='pointer']) & > button:focus-visible:not(:hover) {
     background-color: transparent;
-    background-image: none;
-    box-shadow: none;
   }
 }
 
@@ -238,8 +150,6 @@
   &[aria-pressed='true'] {
     @apply bg-surface-emphasized text-text;
   }
-  @apply shell-lighting;
-  border-radius: calc(4px * min(1, var(--depth-strength)) * var(--pill-separation, 1));
   @apply relative flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 px-2 py-1 text-muted;
   @apply transition-[background-color,color,opacity] feedback-quick hover:bg-surface-selected hover:text-text motion-reduce:transition-none;
   /* Keep hover colours immediate; ease pending/disabled opacity in both directions. */
@@ -295,8 +205,7 @@
 }
 
 @utility btn-ghost {
-  @apply btn bg-transparent text-text inset-shadow-none hover:bg-action/10 hover:text-action active:bg-action/15;
-  background-image: none;
+  @apply btn bg-transparent text-text hover:bg-action/10 hover:text-action active:bg-action/15;
 }
 
 @utility btn-warning {
@@ -318,8 +227,7 @@
 
 /* Quiet room-membership action that reveals its destructive meaning on hover. */
 @utility btn-danger-ghost {
-  @apply btn bg-transparent text-muted inset-shadow-none;
-  background-image: none;
+  @apply btn bg-transparent text-muted;
   @apply hover:bg-danger/10 hover:text-danger active:bg-danger/15;
 }
 
@@ -389,7 +297,7 @@
 }
 
 @utility range-fill {
-  @apply rounded-full shell-lighting;
+  @apply rounded-full;
   position: absolute;
   top: 50%;
   height: 0.5rem;
@@ -424,20 +332,18 @@
 }
 
 @utility range-grip {
-  @apply rounded-full border border-input-border shell-lighting shadow-[var(--depth-shadow-sm)];
-  /* Compose with the bevel's inset shadows; the halo appears while the pointer
-     is over the track or dragging. */
-  --tw-shadow:
-    var(--depth-shadow-sm),
-    0 0 0 calc(var(--range-active, 0) * 3px)
-      color-mix(in srgb, var(--color-action) 35%, transparent);
+  @apply rounded-full border border-input-border shadow-none;
+  /* The halo appears while the pointer is over the track or dragging. It
+     composes with the focus ring. */
+  --tw-shadow: 0 0 0 calc(var(--range-active, 0) * 3px)
+    color-mix(in srgb, var(--color-action) 35%, transparent);
   position: absolute;
   top: 50%;
   translate: 0 -50%;
   height: var(--range-grip-width);
   width: var(--range-grip-width);
   inset-inline-start: calc((100% - var(--range-grip-width)) * var(--range-progress));
-  /* A pale knob stands out against both the fill and the empty well. */
+  /* A pale knob stands out against both the fill and the empty rail. */
   background-color: var(--color-white);
 
   :root[data-theme='dark'] & {
@@ -534,7 +440,7 @@
 /* Plain-text native options remain usable when customizable pickers are unavailable. */
 @utility select-control {
   @apply input max-w-full min-w-0 cursor-pointer text-base;
-  @apply bg-surface control-raised;
+  @apply bg-surface;
   text-overflow: ellipsis;
 
   @supports (appearance: base-select) {
@@ -542,7 +448,7 @@
 
     &::picker(select) {
       appearance: base-select;
-      @apply rounded-lg border border-input-border floating-frame p-1 text-base text-text shadow-lg;
+      @apply rounded-lg border border-input-border bg-surface p-1 text-base text-text shadow-lg;
       min-inline-size: anchor-size(self-inline);
       max-inline-size: calc(100dvw - 2rem);
       max-block-size: min(20rem, 60dvh);
@@ -620,27 +526,12 @@
   }
 }
 
-/* Option rows, shared by Checkbox and ChoiceRow. A row sits just above the
- * panel work plane; its empty indicator sits below it. The components own the
- * indicator shape and any error colours. */
+/* Option rows, shared by Checkbox and ChoiceRow. The components
+ * own the indicator shape and any error colours. */
 @utility option-row {
-  @apply surface-raised;
-  --lighting-top: rgb(255 255 255 / calc(0.015 * var(--depth-strength)));
-  --lighting-bottom: rgb(0 0 0 / calc(0.01 * var(--depth-strength)));
-  --lighting-midpoint: 60%;
-  --lighting-edge-top: rgb(255 255 255 / calc(0.02 * var(--depth-strength)));
-  --lighting-edge-bottom: transparent;
   @apply flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-start leading-5;
-  @apply transition-[background-color,border-color,box-shadow] feedback-quick;
+  @apply transition-[background-color,border-color] feedback-quick;
   @apply hover:border-input-border hover:bg-surface;
-
-  &:disabled,
-  &:has(input:disabled),
-  &:disabled .option-indicator,
-  &:has(input:disabled) .option-indicator {
-    @apply shadow-none inset-shadow-none;
-    background-image: none;
-  }
 }
 
 @utility option-row-selected {
@@ -648,12 +539,10 @@
 }
 
 @utility option-indicator {
-  @apply surface-lowered;
   @apply grid h-5 w-5 shrink-0 place-items-center border-2 border-muted text-transparent;
   @apply transition-[background-color,border-color,color] feedback-quick;
 }
 
 @utility option-indicator-selected {
-  @apply selection-indicator;
   @apply border-action bg-action text-on-action;
 }

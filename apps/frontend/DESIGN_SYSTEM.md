@@ -120,7 +120,7 @@ Icon actions in the `actions` snippet use `CompactActionButton`, the same format
 as the three-dot button. A persistent mode toggle, such as privileged mode, uses
 `user-card-toggle` instead: a 36 px square with a large, muted icon and no fill
 at rest. Add `user-card-toggle-active` while the mode is on. It gives the toggle
-a warning-tinted raised fill and a warning icon, so the elevated mode stays
+a warning-tinted fill and a warning icon, so the elevated mode stays
 visible at a glance. Change the icon with the state, for example from a shield
 to a shield with a check mark.
 The identity row cannot shrink below the shared control height. For the current-user card, omit
@@ -158,8 +158,7 @@ route. Rows keep compact spacing for both mouse and touch input.
 Text and icon sizes do not change. Keep long
 navigation lists in a scrollable region so all rows remain reachable.
 The shared primitive uses a quiet action-coloured fill and an
-action-coloured icon. Current links and selected menu rows use flat fills,
-without gradients, bevels, or shadows. A selected pane-header icon button
+action-coloured icon. Current links and selected menu rows use flat fills. A selected pane-header icon button
 uses the same flat action fill and action-coloured icon. It marks the panel
 that the button shows. On/off settings change the icon and label; they do not
 use a fill. Apply `sidebar-item-attention`
@@ -272,9 +271,8 @@ label stays available to assistive technology. `TextInput` also supports the
 `Select` uses a native control and plain-text options. The shared
 `select-control` utility styles the picker where `appearance: base-select`
 is supported. Other browsers keep their platform picker. Long menus scroll
-and long option labels wrap within the viewport. The closed control uses
-`control-raised`; the picker uses `floating-frame`. Both follow the depth
-preference. Option rows keep flat selection and hover fills. Use `bind:value` for local
+and long option labels wrap within the viewport. The closed control and
+the picker use a flat `surface` fill. Option rows keep flat selection and hover fills. Use `bind:value` for local
 form values. Use `value` with `onValueChange` when the caller must apply a
 change before it becomes the committed selection. The callback owns error
 feedback; the control blocks further changes while pending and restores the
@@ -282,9 +280,8 @@ caller's value after completion or failure.
 
 `Checkbox` and `ChoiceRow` use the same option-row shape and selected fill.
 Use the square check indicator for an independent boolean setting. Use the
-circular radio indicator for one choice in a group. Rows use a faint raised
-edge. Empty indicators look inset; selected indicators use a reduced lighting
-strength with no outer shadow. Disabled controls have no raised finish. Row and indicator colour transitions
+circular radio indicator for one choice in a group. Rows have a thin
+border. Empty indicators show an outline; selected indicators have a solid fill. Row and indicator colour transitions
 use the shared `feedback-quick` utility: instant feedback in both
 directions. Sidebar links and menu rows use the same timing. Keep transition
 properties on the control; use the motion tokens below to tune feedback speed.
@@ -298,7 +295,7 @@ Quick switcher and keyboard-shortcut help share `PaletteFrame`. Below 768 px,
 `PaneHeader` back arrow. Search stays available while the results scroll.
 Use the flat `bg-background` pane surface and normal text size on narrow
 screens, with header and search dividers. Do not retain the floating menu's
-raised surround or recessed section boxes in this layout.
+frame or section boxes in this layout.
 Keep the app header visible and undimmed, including while palette search
 opens the software keyboard.
 Narrow palettes are nonmodal. A header click dismisses the palette and runs
@@ -366,16 +363,12 @@ camera or a screen share, a green glyph without a fill. A destructive action, su
 uses `pill-button` with a `text-danger` glyph. Unlike `SegmentedControl`, this group does not represent
 one choice. Buttons retain independent labels, disabled states, and keyboard focus.
 
-The group owns the rounded corners. Each segment uses the same `shell-lighting`
-as the composer and user card, without a second lighting layer on the group. Flat mode
-uses separators; 3D adds narrow gaps, softly rounded segment corners, and faint
-individual highlights. These changes follow the animated depth preference.
-Do not add `btn` or local bevels to its segments. The default height is
+The group owns the rounded corners. Segments are flat, with a separator
+between them. Do not add `btn` to its segments. The default height is
 48 px, aligned with the composer and user card. Use `compact` for a 28 px
 secondary row with 15 px icons and a smaller corner radius, such as the
-composer formatting bar. Use `gaps={false}` for a continuous surface with separators and square inner
-corners in every depth mode. The composer and user-card control rows use a 4 px gap above their main surface.
-The composer uses this variant for three groups: inline text styles, block
+composer formatting bar. The composer and user-card control rows use a 4 px gap above their main surface.
+The composer uses compact groups for three sets of controls: inline text styles, block
 formats, and lists with indentation. Only the groups have gaps between them. Formatting buttons use `aria-pressed` for the
 shared active fill. Keep an intrinsic-width group inside a horizontal scroller
 when the controls must stay on one row in a narrow pane.
@@ -430,18 +423,10 @@ when a keyboard opens. Only the handle captures drag gestures. The body keeps
 native scrolling. Resizing keeps the dialog, body, and action controls mounted.
 Do not add a `Panel`, another work plane, or a footer divider inside this structure.
 
-Dialog trays and floating menu shells use `floating-frame` for a faint top
-highlight and lower shading across their padded frame. Content surfaces keep
-their solid `background` fill and use `floating-inset` for a soft inner shadow
-that makes them look recessed. Menu sections receive this shadow inside their
-shared frame, including bottom sheets. The finish adds no backdrop blur or animation and retains
-the existing outer shadow. Full-screen mobile media dialogs have no exposed
-frame and do not use this finish. Standard panels share the frame highlight
-and recessed content treatment. Panel title bands stay transparent so the
-frame gradient continues around the content without a seam. The shared
-`--frame-*` tokens reduce lower-edge shading and inset shadows in light mode;
-dark mode retains the stronger depth treatment. Form input fields
-keep their existing finish.
+Dialog trays, floating menu shells, and standard panels use a flat `surface`
+frame around solid `background` content. Panel title bands are part of this frame.
+Floating shells keep their outer shadow. Full-screen mobile media dialogs have
+no exposed frame.
 
 Declare task buttons in `Dialog` snippets: `primaryAction` for the main action,
 `secondaryActions` for alternatives, and `dismissAction` for Cancel or Close.
@@ -665,21 +650,19 @@ Each palette supplies a deeper shade and a brighter shade. `action` uses the
 deeper shade in light mode and the brighter shade in dark mode for links,
 focus borders, selection indicators, and compact status UI. Pair these filled
 indicators with `on-action`. `button-action` uses the deeper shade in both
-themes and pairs with `on-button-action` for white labels. Keep the lighting in
-contrast checks. Warning, danger, presence, and server identity colours do not
+themes and pairs with `on-button-action` for white labels. Warning, danger, presence, and server identity colours do not
 change with the accent. Do not use the selected accent as the only way to
 communicate status.
 
-Filled buttons use the same quiet finish as the composer: a faint top highlight
-and soft rim over the semantic fill, without a cast shadow. Pressed buttons
-change fill. Ghost buttons stay flat. Disabled buttons have no lighting or raised edge.
+Buttons are flat. The semantic fill sets the emphasis, and pressed buttons
+change fill. Ghost buttons have no fill at rest.
 Icon-only actions in table rows use `IconButton`, so dense action rows stay
 quiet. Secondary buttons use a quiet `surface-emphasized` fill and transparent
-border space. Filled buttons and Select fields share the `control-raised` finish. Header icons stay flat. Do not add local gloss, blur, transparency, or extra shadows.
+border space. Do not add local gradients, gloss, blur, or shadows.
 
 Compact standalone composer actions and user-card and participant-card actions, except mode toggles, use
 `CompactActionButton`. Their backgrounds are transparent at rest and show
-the shared bevel on hover or keyboard focus. Disabled controls remain flat.
+a fill on hover or keyboard focus. Disabled controls show no fill.
 The button ignores caller fill classes; mark a pressed toggle with `aria-pressed`,
 which colours the icon with the action colour.
 
@@ -700,29 +683,26 @@ details** for normal and highlighted rows, including a narrow layout.
 ### Inset Frame
 
 **Inset Frame** is the canonical name in the [glossary](../../docs/GLOSSARY.md#ui).
-It is a raised rim around recessed content, shared by context menus, palettes,
+It is a filled rim around inset content, shared by context menus, palettes,
 dialog trays, and preview cards. Its two primitives in `src/styles/content.css` are the source of truth:
 
-- `inset-frame` owns the depth-aware 1px `text/10` border, 8px outer corners, `surface` fill,
-  depth-aware lighting, text color, and default 4px rim.
-- `inset-content` owns the 6px inner corners, `background` fill, and inset depth.
+- `inset-frame` owns a transparent 1px border, 8px outer corners, `surface` fill,
+  text color, and default 4px rim.
+- `inset-content` owns the 6px inner corners, and `background` fill. Its edge gains an
+  outline as the Contrast setting rises.
   It does not set padding or clip content.
 
-The rim fill stays visible at every depth. At Flat, the outer border, bevel
-lighting, inset shadows, and inline preview shadows disappear. Border space, padding,
-and corners stay the same, so a depth change does not resize content.
-Floating menus and hover cards keep their floating elevation at Flat.
+The frame is flat. Only floating menus and hover cards add an outer shadow.
 
 The primitives set no width, margin, outer shadow, positioning, or animation.
-Consumers retain native semantics and own those choices. `floating-frame` and
-`floating-inset` are lower-level lighting finishes, not alternative frame
-recipes. Panels and sheets also use these finishes but keep their own geometry.
+Consumers retain native semantics and own those choices. Panels and
+sheets use the same fills but keep their own geometry.
 
 | Consumer         | Composition                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ContextMenu`    | `menu` uses `inset-frame` with small text and a floating shadow. `MenuSection` uses `menu-section`, which adds padding to `inset-content`. |
 | Desktop palettes | `command-palette` composes `menu`; results use the same menu sections. Narrow palettes retain their full-pane layout.                      |
-| Preview cards    | `preview-frame` adds clipping and a small shadow to `inset-frame`. `preview-content` adds clipping to `inset-content`.                     |
+| Preview cards    | `preview-frame` adds clipping to `inset-frame`. `preview-content` adds clipping to `inset-content`.                                        |
 | Hover cards      | `preview-surface` adds width, type size, and floating elevation to the preview frame.                                                      |
 | Code previews    | `preview-code` composes the preview frame and scrollable preview content.                                                                  |
 | Thumbnails       | `preview-thumbnail` uses the inset content and a thin border, without an outer rim.                                                        |
@@ -739,7 +719,7 @@ Change the primitives to change the shared treatment. Do not repeat border,
 radius, or fill recipes in consumer utilities. The design-system check enforces
 the core frame and section composition boundaries. **Foundations/Inset frame** compares real menu, palette,
 and preview components and checks their computed frame styles. Check it in
-both themes and at each depth setting. **UI/Media/Preview frames** covers media,
+both themes. **UI/Media/Preview frames** covers media,
 composer rows, code, loading states, and narrow layouts.
 
 ### Preview surfaces
@@ -770,7 +750,7 @@ Do not add a Svelte wrapper solely to apply these styles.
 | Utility                   | Contract                                                                                       |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |
 | `inline-pill`             | Shell, baseline alignment, regular text weight, shared radius, theme fill, and hover feedback. |
-| `inline-pill-main`        | Raised label with 1px vertical padding. Required inside the shell.                             |
+| `inline-pill-main`        | Label section with 1px vertical padding. Required inside the shell.                            |
 | `inline-pill-icon`        | Muted icon beside the label, at 85% of the text size.                                          |
 | `inline-pill-meta`        | Optional secondary segment, limited to 40% of the pill width.                                  |
 | `inline-pill-icon-image`  | Image-sized icon slot. Combine with `inline-pill-icon`.                                        |
@@ -780,8 +760,8 @@ Do not add a Svelte wrapper solely to apply these styles.
 The shell uses a borderless surface.
 It uses a `surface-emphasized` fill, regular `text` foreground, and a brighter
 surface on hover. Do not add decorative borders, rings, or Inset Frame outlines.
-Keep keyboard focus visible. The lighter label has a shadow against the dark
-backing. The main section has 1px of vertical padding and uses the surrounding
+Keep keyboard focus visible. The lighter label contrasts with the darker
+backing, without a shadow. The main section has 1px of vertical padding and uses the surrounding
 text size. Icons and metadata use 85% of that size.
 
 Entity pills use `inline-pill-icon`, `inline-pill-main`, and optional
@@ -815,19 +795,15 @@ its interaction or content lifecycle.
 
 | Utility             | Contract                                                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preview-frame`     | Outer frame: the context-menu border (`border-text/10`), raised surface, 8px corners, 4px rim, and small shadow. No width or outer margin. |
-| `preview-content`   | Recessed content canvas with 6px corners. No padding or dimensions. Use inside a frame for media or a card body.                           |
+| `preview-frame`     | Outer frame: `surface` fill, 8px corners, and 4px rim. No width or outer margin.                                                           |
+| `preview-content`   | Inset content canvas with 6px corners. No padding or dimensions. Use inside a frame for media or a card body.                              |
 | `preview-thumbnail` | Compact media or fallback tile inside a row or gallery. Includes the shared border and inset surface. Owners set dimensions and image fit. |
 | `preview-surface`   | Hover-card layout: `preview-frame`, 288px width, small text, and floating shadow. Position and motion belong to `FloatingPopover`.         |
 
-Use a 4px rim around media and card bodies. The rim fill stays visible at
-every depth, including Flat. The outer border fades with depth and is
-transparent at Flat.
+Use a 4px rim around media and card bodies.
 Compact file and composer rows can use 8–12px padding for their controls.
 Put captions or destination rows on the
-outer frame. Do not add the old outline around a preview. Depth settings must
-control the same lighting and inset effects as context menus. Preview shadows
-also follow depth; floating-menu elevation stays independent.
+outer frame. Do not add the old outline around a preview.
 
 Preserve image aspect ratios, stable loading dimensions, overflow limits,
 keyboard focus, accessible names, and action hit areas. Image thumbnails use
@@ -913,7 +889,7 @@ their dedicated primitives. Plain Markdown images use the preview frame through
 `src/styles/prose.css`; images already inside preview frames are excluded from that rule.
 
 Use **UI/Media/Preview frames** in Storybook to check the family, aspect ratios,
-composer rows, loading/failure states, depth settings, and narrow RTL layouts.
+composer rows, loading/failure states, and narrow RTL layouts.
 Use the Storybook theme control to check light and dark themes. The existing
 attachment-action and link-hover stories cover controls and floating behavior.
 `embed-frame` is retired and rejected by the design-system check.
@@ -931,8 +907,7 @@ changing the image dimensions.
 `attachment-media-frame` puts vertical spacing on the outer wrapper, so child
 frame margins do not change the action insets. Video frames use it too.
 Image and video action groups appear on desktop hover or keyboard focus. The standard button
-tone supplies the fill, border, focus, pressed state, and shared depth finish.
-These controls follow the Flat, Kinda 3D, and Very 3D preference.
+tone supplies the fill, border, focus, and pressed state.
 See `UI/Media/AttachmentActions` in Storybook.
 GIF loops use their source proportions and `attachment-media-frame`, with a
 24 px minimum on each dimension so the inset stays visible inside the rim.
@@ -944,64 +919,25 @@ Use `preview-media-frame` with `preview-frame` for these players and their
 loading placeholders. It applies `--preview-media-ratio` to the inset canvas,
 so the rim does not change the media proportions.
 
-### Shared Depth Utilities
+### Flat Surfaces
 
-`surface-raised` owns the gradient and lit-edge recipe. `surface-lowered` owns
-inset shadows. Both live in `src/styles/controls.css` and set depth only: they do not set
-colour, radius, layout, outer elevation, or interaction states. Use one depth
-primitive per surface. Semantic utilities set the strength and add the rest of
-the component treatment. Feature components should use those semantic utilities
-instead of adding local gradients or arbitrary inset shadows.
+Chatto uses a flat look. Fills and borders separate surfaces. Do not add
+decorative gradients, bevels, inset shadows, or glossy highlights. Do not blur
+the content behind preview actions; use a solid fill. Reserve outer
+shadows for surfaces that float above other content, such as menus, hover cards,
+and dialogs. Gradients that carry a function
+stay: scroll fades, loading states, generated server artwork,
+and the hover shimmer on server and accent artwork.
 
-| Utility               | Use                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `surface-raised`      | Base raised finish. Semantic utilities set `--lighting-*` strength.                                                                                                                                                                                                                                                                                                                                                                                            |
-| `surface-lowered`     | Base recessed finish. Semantic utilities set `--lowered-shadow` and `--lowered-edge`.                                                                                                                                                                                                                                                                                                                                                                          |
-| `control-raised`      | Buttons and Select fields; shared shell lighting with disabled-state handling and no cast shadow. Semantic utilities supply fill changes for press feedback.                                                                                                                                                                                                                                                                                                   |
-| `option-row`          | Quiet checkbox and radio rows; removes depth when disabled. `option-indicator` supplies the recessed box or circle.                                                                                                                                                                                                                                                                                                                                            |
-| `selection-indicator` | Soft lighting on selected checkbox and radio indicators, without a drop shadow.                                                                                                                                                                                                                                                                                                                                                                                |
-| `shell-surface`       | User card and call participant cards; soft rim with no button elevation or pressed finish.                                                                                                                                                                                                                                                                                                                                                                     |
-| `shell-action`        | Standalone native buttons in the bottom row, such as Start call. Uses the same surface and 48 px minimum height as the composer and user card, with hover, focus, pressed, and disabled states.                                                                                                                                                                                                                                                                |
-| `chat-input-surface`  | Composer and sidebar search fields; the same quiet raised `shell-surface` finish as the user card.                                                                                                                                                                                                                                                                                                                                                             |
-| `shell-lighting`      | Shared quiet finish for shell surfaces and raised controls. Also lights server gutter artwork without changing the image or intercepting clicks.                                                                                                                                                                                                                                                                                                               |
-| `floating-frame`      | Lit panel, dialog, and menu frames.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `floating-inset`      | Recessed content inside those frames.                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `sheet-frame`         | Touch dialog and menu frames; uses shared depth, shell radius, and safe-area spacing.                                                                                                                                                                                                                                                                                                                                                                          |
-| `app-frame-inset`     | Desktop app frame. The outer frame uses a flat `bg-surface` fill with no depth highlight on its edge. Light mode raises the content area with a light upper/left edge, dark lower/right edge, and soft outer shadow. Dark mode keeps the recessed content edge and inset shadow. Higher contrast settings strengthen the edge in both themes. No full-window gradient. The inset overlay passes pointer input through to the panes. Mobile stays edge-to-edge. |
-| `accent-swatch`       | Palette samples with their own colour gradient and shared lit edges.                                                                                                                                                                                                                                                                                                                                                                                           |
-
-The shared `--shell-*` theme tokens soften shell bevels in light mode with a
-cleaner top highlight, less lower shading, and a small edge blur. Dark mode
-keeps its sharper, low-light finish. Composer, user card, pill segments, buttons,
-and Select fields all use the same recipe. Buttons
-have no cast shadow or inset pressed effect. Secondary buttons keep transparent
-border space; Select fields retain their field boundary. Ghost buttons stay flat.
-Disabled and loading controls, including button-like links, have no decorative
-lighting. See `UI/Actions/Button` → `Shared quiet depth` for a comparison in all three
-depth modes.
-
-Keep the `--lighting-*` and `--lowered-*` parameters inside semantic utilities.
-Each depth primitive resets its parameters so a nested control does not inherit the
-surrounding frame's strength. Colour, radius, and outer elevation remain the
-responsibility of the semantic utility. Existing components apply their own
-finish; callers must not stack a second finish on them.
-
-Appearance sets `--depth-level` from 0 to 100 on the document root. CSS
-derives the registered `--depth-strength` and `--depth-width` numbers from it;
-they scale decorative lighting, inset shadows, and bevel width. Level 0 (Flat)
-uses zero strength, level 50 (Kinda 3D) uses 0.75 strength and 1 width, and
-level 100 (Very 3D) uses 1.75 strength and 1.5 width. Steps between these
-interpolate. Changes interpolate over
-220 ms, with no transition under reduced motion. The preference is restored
-before the first paint. Keep functional boundaries, focus rings, status colours, and
-floating-menu elevation independent of this setting.
-Decorative preview borders and rim fills follow depth. Compute frame lighting
-from the local depth strength and unscaled theme parameters, so local depth
-comparisons do not inherit shading from a different depth level.
-
-Accent swatches become solid in Flat, retain their gradient in 3D, and add sheen
-in Very 3D. New depth recipes must use these shared parameters instead of fixed
-decorative shadow opacity.
+| Utility              | Use                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `control-frame`      | Border and corners of inputs, segmented tracks, and progress rails.                                                                                            |
+| `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle.                                                                                        |
+| `shell-surface`      | User card and call participant cards.                                                                                                                          |
+| `shell-action`       | Standalone native buttons in the bottom row, such as Start call. Uses the shell surface and the 48 px minimum height of the composer and user card.            |
+| `chat-input-surface` | Composer and sidebar search fields; the same `shell-surface` as the user card.                                                                                 |
+| `sheet-frame`        | Touch dialog and menu frames, with shell radius and safe-area spacing.                                                                                         |
+| `app-frame-inset`    | Desktop app frame. The content area has a boundary only at higher contrast settings. The overlay passes pointer input to the panes. Mobile stays edge-to-edge. |
 
 ### Hover Lift
 
@@ -1033,7 +969,7 @@ animations inside a card remain separate from the movement of the card itself.
 logos defer to the outer shimmer so the effect does not stack.
 
 Global header controls use `app-header-icon`. Hover highlights only the icon
-or text, with no background, border, or lighting effect. Keep the 44 px hit
+or text, with no background or border. Keep the 44 px hit
 area and the visible keyboard focus outline. The colour changes with
 `feedback-quick`. Text actions such as the version number use
 `app-header-text-action` for the same treatment at content width.
@@ -1051,10 +987,9 @@ so that people rarely need to scroll. The accessible name of the group gives the
 context, for example "All" in the notification type filter.
 
 Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
-their rounded corners, one-pixel border, and subtle inset shadow. Inputs and
-segmented tracks read as recessed surfaces. `segmented-track` softens the track
-fill and border, with space around every option. `segmented-selection` uses quiet
-shared shell lighting to lift the selected pill above its track. Buttons do
+their rounded corners, and one-pixel border. `segmented-track` softens the track
+fill and border, with space around every option. `segmented-selection` gives
+the selected pill a fill that contrasts with its track. Buttons do
 not use `control-frame`.
 
 Page searches use the standard bordered input treatment. Use `TextInput` or
@@ -1182,24 +1117,21 @@ It affects text color rather than the whole element's opacity. Do not nest
 the utility, because each level reduces the inherited color again. Reserve
 it for supporting metadata, not primary content, actions, or disabled states.
 
-The **Contrast** slider in the UI Style section of Appearance's Theme
-customisation panel runs from 0% to 100%.
+The **Contrast** slider in Appearance's Theme customisation panel runs from 0% to 100%.
 At 50%, the semantic palette keeps its original colours. Lower values soften
 text and surface separation; higher values strengthen them. Keep text,
 backgrounds, surfaces, and borders on semantic tokens so they respond together.
-Accent, status, focus, and depth treatments stay independent of this control.
+Accent, status, and focus treatments stay independent of this control.
 At 0%, headings, body text, and muted text become deliberately softer in both
 themes. Action colours keep their separate contrast.
 At 100%, light uses black text on a white background with dark boundaries.
 Dark uses white text on a black background with light boundaries. The app frame
-and recessed panel edges use the same clear boundary. Range rails use the
+and inset panel edges use the same clear boundary. Range rails use the
 shared input boundary.
-The Depth and Contrast controls sit side by side in the UI Style section when
-it is wide enough and stack when it is narrow.
 
 `RangeField` draws its slider from control primitives instead of native
-browser chrome: a slim recessed rail, a lit fill in the primary action colour,
-a round raised grip, and optional stop marks from `ticks`. The label and value
+browser chrome: a slim rail, a fill in the primary action colour,
+a round grip, and optional stop marks from `ticks`. The label and value
 sit above the rail, with no field background or padding. The parent owns the
 surrounding spacing. The rail sits inside a 44px-high pointer target. Pointer
 hover and dragging darken the fill and give the grip an accent halo. A
@@ -1207,9 +1139,9 @@ transparent native range input covers the travel and keeps keyboard, pointer,
 and assistive-technology behaviour native. Keyboard focus outlines the grip. Do not restyle a raw
 `input[type=range]`; use `RangeField`, and extend it when a variant is missing.
 
-`ProgressBar` shows read-only completion with a recessed control frame, a
-continuous lit fill, and a percentage readout. It shares the range control's
-fill colour and lighting, without a draggable grip. Values are clamped to
+`ProgressBar` shows read-only completion with a control frame, a
+continuous fill, and a percentage readout. It shares the range control's
+fill colour, without a draggable grip. Values are clamped to
 0–100. Reduced motion disables fill transitions. Preview it in **UI/Status/ProgressBar**.
 
 ## Components, Utilities, And Tailwind
@@ -1238,7 +1170,7 @@ override an earlier one, so do not change the order.
 | `themes.css`           | Light and dark themes, accent colours, surface tones                    |
 | `tokens.css`           | Tailwind `@theme` tokens                                                |
 | `layout.css`           | Pane pages, panels, data tables, selectable lists                       |
-| `controls.css`         | Surface depth, buttons, pill buttons, sliders, inputs, choices          |
+| `controls.css`         | Buttons, pill buttons, sliders, inputs, choices                         |
 | `content.css`          | Links, inline pills, Inset Frame, previews, attachments, code frames    |
 | `actions.css`          | Message rows, icon actions, sidebar items, feedback, loading indicators |
 | `shell.css`            | App shell, composer surface, server gutter, floating frames, menus      |
@@ -1579,8 +1511,8 @@ Call controls use `PillButtonGroup` in the app header. `app-call-bar` sets a
 30 px height, with 18 px glyphs and 32 px media buttons. Narrow windows use 28 px
 buttons. Touch input uses a 40 px height and 40 px buttons, so the frame makes a
 44 px row. `app-call-frame` is a flat, dark track that separates the group
-from global navigation. The header buttons have no depth lighting at any depth
-setting: controls show a fill only on hover.
+from global navigation. The header buttons
+show a fill only on hover.
 
 The first button names the call room and opens it. The room-type prefix, such as
 `#`, is muted. With more than one registered server, a compact `ServerLogo`
@@ -1600,9 +1532,9 @@ closes. `PaneHeader` opts in with `hideOnKeyboard`; thread and settings headers
 stay visible. The `keyboard-hide-mobile` utility removes the complete header
 from the layout without an animation. Input focus alone does not hide it.
 
-Controls use solid semantic fills, with quiet shell lighting on filled buttons;
-borders define structure, and shadows are reserved for genuinely floating or
-raised surfaces. Do not use decorative one-sided accent borders or inset edge
+Controls use solid semantic fills;
+borders define structure, and shadows are reserved for genuinely floating
+surfaces. Do not use decorative one-sided accent borders or inset edge
 stripes on cards, rows, panels, or selected states. When a boundary is needed,
 keep it uniform around the element; communicate selection with fill and the
 control's indicator.
@@ -1760,7 +1692,7 @@ animations and shows the complete page immediately. Automatic form focus does
 not stop the reveal. Reduced motion removes the shell without a transition.
 
 Server banners use an 8 px inset from the sidebar edges and header (`px-2 pt-2`),
-with `rounded-lg` corners on the image. They use no separator, bevel, gloss
-overlay, or outer shadow. Display the complete image at its original aspect
+with `rounded-lg` corners on the image. They use no separator, overlay,
+or outer shadow. Display the complete image at its original aspect
 ratio, with no height cap. Server operators control the banner proportions
 through the uploaded image.

@@ -231,10 +231,8 @@
           root.dir = textDirection(locale);
         }
 
-        // Restore motion, accent, depth, and contrast before CSS loads.
+        // Restore motion, accent, and contrast before CSS loads.
         // Keep this allowlist aligned with lib/state/userPreferences.svelte.ts.
-        // The native mobile shells inject their bridge before this script runs.
-        const defaultDepth = window.Capacitor?.isNativePlatform?.() ? 0 : 50;
         let stored = {};
         try {
           stored = JSON.parse(localStorage.getItem('chatto:preferences') ?? '{}') ?? {};
@@ -264,16 +262,6 @@
           root.style.setProperty('--contrast-soft-mix', `${Math.max(0, 30 - contrastAge) * 10}%`);
           root.style.setProperty('--contrast-strong-mix', `${Math.max(0, contrastAge - 30) * 10}%`);
           syncShellColor();
-          // Depth is a 0–100 level in 10% steps; earlier versions saved named modes.
-          const depth = stored?.surfaceDepth;
-          const legacyDepth = { flat: 0, '3d': 50, 'very-3d': 100 };
-          const depthLevel =
-            Number.isInteger(depth) && depth >= 0 && depth <= 100 && depth % 10 === 0
-              ? depth
-              : Object.hasOwn(legacyDepth, depth)
-                ? legacyDepth[depth]
-                : defaultDepth;
-          root.style.setProperty('--depth-level', String(depthLevel));
           const accent = stored?.accentColor;
           root.dataset.accent = [
             'blue',
@@ -290,7 +278,6 @@
             : 'cyan';
         } catch {
           root.dataset.accent = 'cyan';
-          root.style.setProperty('--depth-level', String(defaultDepth));
           root.style.setProperty('--contrast-soft-mix', '0%');
           root.style.setProperty('--contrast-strong-mix', '0%');
         }

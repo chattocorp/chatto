@@ -79,7 +79,7 @@
   class="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-y-auto bg-background px-4 py-8 sm:px-6 sm:py-10"
 >
   <div
-    class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center panel-shell-raised sm:p-8"
+    class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center sm:p-8"
     data-testid="room-invitation-preview"
   >
     <span class="iconify mb-4 icon-[uil--envelope-alt] text-3xl text-action" aria-hidden="true"

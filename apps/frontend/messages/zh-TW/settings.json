@@ -309,13 +309,6 @@
         "softer": "較柔和的對比度",
         "current": "目前的對比度",
         "stronger": "更強的對比度"
-      },
-      "depth": {
-        "title": "介面風格",
-        "label": "深度",
-        "flat": "平面",
-        "three_d": "有點 3D",
-        "very_3d": "強烈 3D"
       }
     },
     "notifications": {

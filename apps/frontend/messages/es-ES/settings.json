@@ -309,13 +309,6 @@
         "softer": "contraste más suave",
         "current": "contraste actual",
         "stronger": "contraste más intenso"
-      },
-      "depth": {
-        "title": "Estilo de la interfaz",
-        "label": "Profundidad",
-        "flat": "Plano",
-        "three_d": "Un poco 3D",
-        "very_3d": "Muy 3D"
       }
     },
     "notifications": {

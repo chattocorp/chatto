@@ -39,8 +39,7 @@ forms keep one consistent error treatment.
   parameters={{
     docs: {
       description: {
-        story:
-          'The default field includes a persistent label and the shared rounded, subtly recessed input frame.'
+        story: 'The default field includes a persistent label and the shared rounded input frame.'
       }
     }
   }}
@@ -225,7 +224,7 @@ forms keep one consistent error treatment.
     docs: {
       description: {
         story:
-          'Inputs remain distinct from panel backgrounds, including dialogs and raised surfaces.'
+          'Inputs remain distinct from panel backgrounds, including dialogs and other surfaces.'
       }
     }
   }}

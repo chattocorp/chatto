@@ -53,7 +53,6 @@ describe('UserPreferencesState', () => {
     localStorage.clear();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.accent;
-    document.documentElement.style.removeProperty('--depth-level');
     delete document.documentElement.dataset.lightTone;
     delete document.documentElement.dataset.darkTone;
     document.documentElement.style.removeProperty('--contrast-soft-mix');
@@ -68,7 +67,6 @@ describe('UserPreferencesState', () => {
 
     expect(state.displayTheme).toBe('system');
     expect(state.accentColor).toBe('cyan');
-    expect(state.surfaceDepth).toBe(50);
     expect(state.contrastAge).toBe(30);
     expect(state.lightSurfaceTone).toBe('gray');
     expect(state.darkSurfaceTone).toBe('neutral');
@@ -79,46 +77,6 @@ describe('UserPreferencesState', () => {
     expect(state.composerSendMode).toBe('enter');
     expect(state.composerFormattingToolbarVisible).toBe(false);
     expect(state.threadPanePresentation).toBe('overlay');
-  });
-
-  it.each([0, 10, 50, 70, 100])(
-    'persists and restores %s% surface depth independently',
-    (depth) => {
-      const state = new UserPreferencesState();
-      state.displayTheme = 'dark';
-      state.accentColor = 'violet';
-      state.surfaceDepth = depth;
-      expect(document.documentElement.style.getPropertyValue('--depth-level')).toBe(String(depth));
-      expect(document.documentElement.dataset.theme).toBe('dark');
-      expect(document.documentElement.dataset.accent).toBe('violet');
-      expect(new UserPreferencesState().surfaceDepth).toBe(depth);
-      expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
-        surfaceDepth: depth,
-        accentColor: 'violet',
-        displayTheme: 'dark'
-      });
-    }
-  );
-
-  it.each([
-    ['flat', 0],
-    ['3d', 50],
-    ['very-3d', 100]
-  ])('migrates the former %s depth mode', (surfaceDepth, level) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ surfaceDepth }));
-    const state = new UserPreferencesState();
-    expect(state.surfaceDepth).toBe(level);
-    expect(document.documentElement.style.getPropertyValue('--depth-level')).toBe(String(level));
-  });
-
-  it.each([null, -10, 55, 110, 'unknown', {}, []])('rejects invalid stored depth %j', (depth) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ surfaceDepth: depth }));
-    const state = new UserPreferencesState();
-    expect(state.surfaceDepth).toBe(50);
-    state.surfaceDepth = 0;
-    state.surfaceDepth = depth as number;
-    expect(state.surfaceDepth).toBe(50);
-    expect(document.documentElement.style.getPropertyValue('--depth-level')).toBe('50');
   });
 
   it.each([
@@ -144,7 +102,6 @@ describe('UserPreferencesState', () => {
     const state = new UserPreferencesState();
     state.displayTheme = 'dark';
     state.accentColor = 'violet';
-    state.surfaceDepth = 0;
     state.contrastAge = 26;
 
     expect(state.contrastAge).toBe(26);
@@ -152,7 +109,6 @@ describe('UserPreferencesState', () => {
     expect(document.documentElement.style.getPropertyValue('--contrast-strong-mix')).toBe('0%');
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.accent).toBe('violet');
-    expect(document.documentElement.style.getPropertyValue('--depth-level')).toBe('0');
     expect(new UserPreferencesState().contrastAge).toBe(26);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
       contrastAge: 26

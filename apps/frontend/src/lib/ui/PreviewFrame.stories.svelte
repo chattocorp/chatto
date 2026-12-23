@@ -203,23 +203,6 @@
   </div>
 </Story>
 
-<Story name="Depth settings" asChild>
-  <div class="flex flex-wrap items-start gap-5 p-4">
-    {#each [{ name: 'Flat', strength: 0, width: 1 }, { name: 'Kinda 3D', strength: 0.75, width: 1 }, { name: 'Very 3D', strength: 1.75, width: 1.5 }] as mode (mode.name)}
-      <div
-        class="flex w-64 max-w-full flex-col gap-3"
-        style:--depth-strength={mode.strength}
-        style:--depth-width={mode.width}
-      >
-        <p class="text-sm font-medium">{mode.name}</p>
-        {@render imagePreview()}
-        {@render filePreview()}
-        <LinkPreviewCard {preview} />
-      </div>
-    {/each}
-  </div>
-</Story>
-
 <Story name="Narrow and right to left" asChild>
   <div class="flex w-64 max-w-full flex-col gap-3 p-3" dir="rtl">
     <LinkPreviewCard {preview} />

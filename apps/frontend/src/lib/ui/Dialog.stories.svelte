@@ -5,8 +5,8 @@
 
   const componentDescription = `
 Use Dialog for focused overlays that need custom body content. Use FormDialog for submit/cancel
-forms and ConfirmDialog for destructive or high-risk confirmations. The padded outer frame
-has subtle lighting; the solid content surface has a soft inset shadow to give it depth.
+forms and ConfirmDialog for destructive or high-risk confirmations. A padded outer frame
+surrounds the solid content surface.
 Narrow touch-capable windows use task sheets. Mouse windows and wide touch screens use
 centred dialogs. Resize the viewport and emulate touch to compare both presentations.
 `.trim();

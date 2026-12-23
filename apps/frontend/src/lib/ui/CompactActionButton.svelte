@@ -1,7 +1,7 @@
 <!--
 @component
 
-A standalone compact action with a flat resting surface and a bevel on hover
+A standalone compact action with a transparent resting surface and a fill on hover
 or keyboard focus. Owns the 28 px height, icon sizing, and disabled treatment.
 Use touchFriendly to enlarge targets and icons in comfortable density.
 Use PillButtonGroup directly for joined toolbars.
@@ -28,7 +28,7 @@ Use PillButtonGroup directly for joined toolbars.
 
 <div
   class={[
-    'pill-button-group pill-button-group-compact w-auto shrink-0 pill-button-group-hover-bevel',
+    'pill-button-group pill-button-group-compact w-auto shrink-0 pill-button-group-quiet',
     touchFriendly && 'pill-button-group-touch',
     wrapperClass
   ]}

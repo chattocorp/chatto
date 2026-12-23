@@ -9,10 +9,10 @@
   const componentDescription = `
   Bordered surface for grouped application content. Use \`Panel\` when a
   section needs a title band, optional summary copy, and optional header
-  actions. It owns the canonical \`panel-shell panel-shell-raised\` container
+  actions. It owns the canonical \`panel-shell\` container
   and the shared \`panel-header\` treatment. A slim surface frame wraps its rounded
   background work plane so forms, tables, and dense lists share one geometry.
-  A faint frame highlight and inner shadow give the content a recessed appearance.
+  A filled frame surrounds the content.
   Inside \`PaneContent\`, panels automatically become flat sections below 768px.
   Standalone panels keep their frames at every width.
   `.trim();

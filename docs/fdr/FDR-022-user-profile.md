@@ -1,7 +1,7 @@
 # FDR-022: User Profile
 
 **Status:** Active
-**Last reviewed:** 2026-11-27
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -73,13 +73,6 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
 - **Admin overrides** — users with `user.manage-accounts` can update the login, display name, and bio of human profiles, bypass the login cooldown, clear the cooldown so the user can change again before the 30 days expire, and manage an avatar. Profile edits and cooldown resets in member management also accept the caller's own account.
 - **Bot identity management** — an API-key-authenticated bot updates its own login, display name, bio, and avatar through `UserService`. Human owners manage the lifecycle, permissions, API keys, profile, and avatar of their bots. Only `bot.manage` allows reassignment. A human or bot caller with `bot.manage` or `user.manage-accounts` can also change the login, display name, bio, and avatar of a bot. The bot detail page in Server Admin shows a profile editor to the owner and to these managers. A login change by the owner or a bot manager checks and starts the cooldown of the bot. The profile editor asks for confirmation before such a change and locks the username field while the cooldown runs. A login change by an account manager does not check or start the cooldown. Bot custom-status and personal-settings management are not supported.
 
-- **UI Style** — Appearance offers a **Depth** slider for bevel strength from
-  0% to 100% in 10% steps. 50% is the default (0% in the iOS app). 0%, 50%,
-  and 100% match the former Flat, Kinda 3D, and Very 3D modes, and the slider
-  names them at those steps; saved modes migrate to these levels. 0% removes
-  decorative bevels and inset shading; steps above 50% strengthen and widen
-  them. Changes apply immediately across registered servers and remain in
-  this browser. Changes animate unless reduced motion is enabled. The accent choice, focus indicators, and layout do not change.
 - **Contrast** — Appearance offers a **Contrast** slider from 0% to 100% in
   10% steps; half steps saved by earlier versions snap to the nearest 10% step.
   It changes text, surface, and background contrast in both light and dark
@@ -87,7 +80,7 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
   black text on a white background in light mode and white text on a black
   background in dark mode. Clear boundaries separate surfaces. The change
   applies while the slider moves and remains in this browser. Accent, status
-  colours, focus indicators, and surface depth do not change.
+  colours and focus indicators do not change.
 - **Accent colour** — Appearance offers eight colours (Blue, Cyan, Teal, Green,
   Amber, Orange, Pink, and Violet) plus Grey. Cyan is the default when a choice
   is absent or invalid. Changes apply immediately across the app and remain
@@ -102,12 +95,12 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
   (light) and Neutral (dark) are the defaults and keep the original
   appearance. A tone tints backgrounds, surfaces, borders, and text. The app
   uses the tone of the active theme. The tones appear below the accent
-  colours in the **Theme customisation** panel, which also holds the Depth
-  and Contrast sliders. The picker shows only the tones for
+  colours in the **Theme customisation** panel, which also holds the
+  Contrast slider. The picker shows only the tones for
   the active theme, so the user changes the theme to select the other tone.
   Each sample shows the tone with the selected accent. Choices apply immediately, stay in this
   browser, and need no server request or external service. Accent, status
-  colours, contrast, and surface depth do not change. Tone, accent, and contrast
+  colours and contrast do not change. Tone, accent, and contrast
   changes fade briefly unless reduced motion is enabled. An explicit theme
   choice reveals the new palette in a circle from the selected control. Keyboard
   activation starts the circle at the centre of the control. Browsers without
@@ -246,6 +239,12 @@ The startup screen in `app.html` paints before the stylesheet loads, so it canno
 **Decision:** Display names reject Block Elements (U+2580–U+259F), Symbols for Legacy Computing (U+1FB00–U+1FBFF), and its Supplement (U+1CC00–U+1CEBF). User reads apply the current rules to stored names. A stored name that is not valid is shown as the login.
 **Why:** A block mosaic glyph fills the complete character cell. Users combine these glyphs into pixel lettering that is about twice as tall as the surrounding text in messages, mentions, and member lists. Other decorative text, such as stylized letters, Box Drawing kaomoji, and Braille, keeps a normal text height and stays permitted. The read rule applies to all clients and bots and does not change stored events. `@chatto/client` applies the same rule to every user in API responses and realtime frames. Clients therefore also show the login for such names when they connect to an older server that does not apply the read rule.
 **Tradeoff:** Users cannot use block shading characters, such as `▓▒░`, for decoration. A user whose stored name is not valid sees the login until they set a new name.
+
+### 20. The app has one flat look
+
+**Decision:** Fills and borders separate surfaces. The app has no decorative gradients, bevels, or inner shadows, and Appearance has no depth setting. A depth choice saved by an earlier version has no effect.
+**Why:** One look is lighter to draw, and each component needs a visual check in one style only.
+**Tradeoff:** Users who chose a 3D style lose it.
 
 ## Permissions
 
