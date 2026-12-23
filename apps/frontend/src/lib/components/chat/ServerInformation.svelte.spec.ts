@@ -69,17 +69,21 @@ describe('ServerInformation', () => {
     await expect.element(screen.getByText('Requires 0.5.0-beta.18 or newer')).toBeVisible();
     await expect.element(screen.getByText('Background jobs are unavailable')).toBeVisible();
     expect(screen.container.querySelector('#backgroundJobs')).not.toBeNull();
-    expect(screen.container.querySelector('#shieldRoleSelection')?.textContent).toContain(
-      'Requires 0.6.0-beta.0 or newer'
-    );
+    // Background jobs and privileged mode need the same release, so they share one heading.
+    const heading = screen.getByRole('heading', { name: 'Requires 0.6.0-beta.0 or newer' });
+    await expect.element(heading).toBeVisible();
+    const group = heading.element().closest('section');
+    expect(group?.querySelector('#shieldRoleSelection')).not.toBeNull();
+    expect(group?.querySelector('#backgroundJobs')).not.toBeNull();
+    expect(group?.querySelectorAll('li')).toHaveLength(2);
     expect(screen.container.textContent?.match(/ask the server administrator/g)).toHaveLength(1);
   });
   it('explains the personal status limitation on a 0.6 server', async () => {
     const screen = show('0.6.1');
     await expect.element(screen.getByRole('heading', { name: 'Personal status' })).toBeVisible();
-    expect(screen.container.querySelector('#customStatus')?.textContent).toContain(
-      'Requires 0.7.0-beta.0 or newer'
-    );
+    expect(
+      screen.container.querySelector('#customStatus')?.closest('section')?.textContent
+    ).toContain('Requires 0.7.0-beta.0 or newer');
     await expect
       .element(
         screen.getByText('This app cannot display or save personal statuses on this server.')
@@ -173,13 +177,9 @@ describe('ServerInformation', () => {
       .element(screen.getByRole('heading', { name: 'Affected features (6)' }))
       .toBeVisible();
     const report = screen.container.querySelector('[data-testid="feature-limitations"]');
-    expect(report?.querySelectorAll('section')).toHaveLength(6);
+    expect(report?.querySelectorAll('li')).toHaveLength(6);
     expect(report?.querySelector('#threadViews')).not.toBeNull();
     expect(report?.querySelector('#frontend-future')).not.toBeNull();
-    for (const row of report?.querySelectorAll('section') ?? []) {
-      expect(row.querySelector('h4')?.id).toBe(row.getAttribute('aria-labelledby'));
-      expect(row.querySelectorAll('p')).toHaveLength(2);
-    }
     await screen.rerender({ ...props, loading: true });
     expect(screen.container.querySelector('[data-testid="feature-limitations"]')).toBeNull();
     await screen.rerender({
