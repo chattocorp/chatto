@@ -662,10 +662,7 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 	for login, userID := range p.loginIndex {
 		loginBytes += int64(len(login) + len(userID))
 	}
-	emailBytes := p.emailClaims.EstimatedBytes()
-	for claim := range p.emailClaims.All() {
-		emailBytes += int64(len(claim.digest) + len(claim.userID))
-	}
+	emailBytes := p.emailClaims.estimatedBytes()
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
 	// Bot ownership uses the ID strings already counted in the profiles.
@@ -679,6 +676,14 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}
+}
+
+func (claims digestClaims) estimatedBytes() int64 {
+	bytes := claims.EstimatedBytes()
+	for claim := range claims.All() {
+		bytes += int64(len(claim.digest) + len(claim.userID))
+	}
+	return bytes
 }
 
 func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
@@ -708,10 +713,7 @@ func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []Projecti
 		}
 		bytes += userBytes
 	}
-	indexBytes := int64(len(p.identityIndex)) * projectionMapEntryOverhead
-	for hash, userID := range p.identityIndex {
-		indexBytes += int64(len(hash) + len(userID))
-	}
+	indexBytes := p.identityClaims.estimatedBytes()
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
 	bytes += indexBytes + seenBytes
@@ -720,7 +722,7 @@ func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []Projecti
 		{Name: "password_credentials", Value: credentials, Bytes: 0},
 		{Name: "external_identities", Value: identities, Bytes: 0},
 		{Name: "oauth_consents", Value: consents, Bytes: 0},
-		{Name: "external_identity_index", Value: int64(len(p.identityIndex)), Bytes: indexBytes},
+		{Name: "external_identity_index", Value: int64(p.identityClaims.Len()), Bytes: indexBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}

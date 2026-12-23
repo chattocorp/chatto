@@ -29,7 +29,7 @@ type UserProjection struct {
 	events.MemoryProjection
 	users        map[string]*projectedUser
 	loginIndex   map[string]string
-	emailClaims  emailClaims
+	emailClaims  digestClaims
 	avatarIndex  map[string]int
 	botOwners    botOwners
 	replayGuard  projectionReplayGuard
@@ -39,27 +39,28 @@ type UserProjection struct {
 	authExternal atomic.Bool
 }
 
-// The last verification wins. Earlier profiles can still contain the same
-// digest, but they do not regain the claim when its owner goes away.
-type emailClaim struct {
+// Email and external identity claims use separate tables. The last verification
+// or link wins. Earlier profiles can still contain the same digest, but they
+// do not regain the claim when its owner goes away.
+type digestClaim struct {
 	digest string
 	userID string
 }
 
-type emailClaims struct {
-	*table.Table[string, emailClaim]
-	byUser *table.Index[string, emailClaim]
+type digestClaims struct {
+	*table.Table[string, digestClaim]
+	byUser *table.Index[string, digestClaim]
 }
 
-func newEmailClaims() emailClaims {
-	rows := table.New(func(c emailClaim) string { return c.digest })
-	return emailClaims{
+func newDigestClaims() digestClaims {
+	rows := table.New(func(c digestClaim) string { return c.digest })
+	return digestClaims{
 		Table:  rows,
-		byUser: table.NewIndex(rows, func(c emailClaim) (string, bool) { return c.userID, true }),
+		byUser: table.NewIndex(rows, func(c digestClaim) (string, bool) { return c.userID, true }),
 	}
 }
 
-func (claims emailClaims) removeUser(userID string) {
+func (claims digestClaims) removeUser(userID string) {
 	for claim := range claims.byUser.Find(userID) {
 		claims.Delete(claim.digest)
 	}
@@ -127,7 +128,7 @@ func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserPr
 	p := &UserProjection{
 		users:       make(map[string]*projectedUser),
 		loginIndex:  make(map[string]string),
-		emailClaims: newEmailClaims(),
+		emailClaims: newDigestClaims(),
 		avatarIndex: make(map[string]int),
 		botOwners:   newBotOwners(),
 		replayGuard: newProjectionReplayGuard(),
@@ -529,7 +530,7 @@ func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evt
 	if u.primaryVerifiedEmailEventID == "" || (replacesExisting && previous.pii != nil && previous.pii.eventID == u.primaryVerifiedEmailEventID) {
 		u.primaryVerifiedEmailEventID = eventID
 	}
-	p.emailClaims.Put(emailClaim{hash, e.GetUserId()})
+	p.emailClaims.Put(digestClaim{hash, e.GetUserId()})
 }
 
 func (p *UserProjection) applyPrimaryEmailChanged(e *evtv1.UserPrimaryEmailChangedEvent) {
