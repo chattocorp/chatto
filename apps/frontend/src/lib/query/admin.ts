@@ -21,8 +21,11 @@ export const adminQueryKeys = {
   members(scope: QueryKeyScope, search: string) {
     return [...adminQueryKeys.membersRoot(scope), { search }] as const;
   },
+  reportsRoot(scope: QueryKeyScope) {
+    return [...adminRoot(scope), 'reports'] as const;
+  },
   reports(scope: QueryKeyScope, offset: number) {
-    return [...adminRoot(scope), 'reports', offset] as const;
+    return [...adminQueryKeys.reportsRoot(scope), offset] as const;
   },
   suspensions(scope: QueryKeyScope) {
     return [...adminRoot(scope), 'suspensions'] as const;
