@@ -28,7 +28,7 @@ type operatorOperation struct {
 	subject, fingerprint, resource string
 }
 
-// Socket and public imports share receipts. The method string, JSON field
+// Public imports honor legacy socket receipts. The method string, JSON field
 // names and order, timestamp representation and nil slices are part of the
 // stored identity. Preserve them when changing the input types or adapters.
 func (c *ChattoCore) operatorOperation(ctx context.Context, key, method string, input any) (*operatorOperation, error) {

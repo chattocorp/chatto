@@ -19,6 +19,8 @@ import (
 // ChattoConfig is the canonical aggregate configuration decoded from TOML and
 // environment variables before derived defaults, normalization, and validation.
 type ChattoConfig struct {
+	retiredOperatorSettings bool
+
 	// SystemAPIKeys grants full authority on admitted ConnectRPC procedures.
 	SystemAPIKeys   []SystemAPIKey        `toml:"system_api_keys,omitempty" json:"-"`
 	General         GeneralConfig         `toml:"general"`
@@ -31,7 +33,6 @@ type ChattoConfig struct {
 	Search          SearchConfig          `toml:"search,commented" comment:"Consumer-facing message search configuration."`
 	SearchProvider  SearchProviderConfig  `toml:"search_provider,commented" comment:"Bundled Bleve message search provider."`
 	Diagnostics     DiagnosticsConfig     `toml:"diagnostics,commented" comment:"Opt-in diagnostics for local benchmarking and operator troubleshooting."`
-	OperatorAPI     OperatorAPIConfig     `toml:"operator_api,commented" comment:"Local root-equivalent operator API Unix socket. Disabled by default."`
 	Core            CoreConfig            `toml:"core" comment:"Core service configuration."`
 	Auth            AuthConfig            `toml:"auth" comment:"Authentication configuration."`
 	Email           EmailConfig           `toml:"email" comment:"Transactional email transport configuration. SMTP is the default transport."`
@@ -137,14 +138,6 @@ func (c *ChattoConfig) Validate() error {
 	}
 	if _, err := c.Webserver.CookieEncryptionKey(); err != nil {
 		errs = append(errs, err.Error())
-	}
-	if c.OperatorAPI.Enabled {
-		if strings.TrimSpace(c.OperatorAPI.SocketPathOrDefault()) == "" {
-			errs = append(errs, "operator_api.socket_path is required when operator_api.enabled is true")
-		}
-		if strings.TrimSpace(c.OperatorAPI.SocketMode) != "" {
-			errs = append(errs, "operator_api.socket_mode is no longer supported; operator API sockets always use mode 0600")
-		}
 	}
 
 	// Port ranges (port 0 is allowed when TLS is enabled, as it defaults to 443)
@@ -567,6 +560,9 @@ func (c *ChattoConfig) Validate() error {
 	return nil
 }
 
+// HasRetiredOperatorSettings tells the server to issue one migration warning.
+func (c ChattoConfig) HasRetiredOperatorSettings() bool { return c.retiredOperatorSettings }
+
 // ReadServerConfig loads the configuration for chatto run and its offline check.
 // Only the server needs a public URL for links and OAuth callbacks.
 func ReadServerConfig(configPath string) (ChattoConfig, error) {
@@ -580,7 +576,12 @@ func ReadServerConfig(configPath string) (ChattoConfig, error) {
 // ReadConfig reads configuration from the specified file path (or "chatto.toml" if empty),
 // then overrides with environment variables, and validates the result.
 func ReadConfig(configPath string) (ChattoConfig, error) {
-	cfg, err := appconfig.Load[ChattoConfig](appconfig.Options{
+	// Detect the removed table without exposing it in the server schema or
+	// retaining any of its settings.
+	loaded, err := appconfig.Load[struct {
+		ChattoConfig
+		Retired *struct{} `toml:"operator_api"`
+	}](appconfig.Options{
 		Path:        configPath,
 		DefaultPath: "chatto.toml",
 	})
@@ -588,6 +589,13 @@ func ReadConfig(configPath string) (ChattoConfig, error) {
 		return ChattoConfig{}, err
 	}
 
+	cfg := loaded.ChattoConfig
+	cfg.retiredOperatorSettings = loaded.Retired != nil
+	for _, suffix := range []string{"ENABLED", "SOCKET_PATH", "SOCKET_MODE"} {
+		if _, set := os.LookupEnv("CHATTO_OPERATOR_API_" + suffix); set {
+			cfg.retiredOperatorSettings = true
+		}
+	}
 	// Environment overrides TOML. Within each source, the canonical name wins.
 	if cfg.LegacyLimits != nil && cfg.LegacyLimits.MaxUsers != nil {
 		_, legacyEnv := os.LookupEnv("CHATTO_LIMITS_MAX_USERS")

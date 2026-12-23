@@ -797,7 +797,7 @@ run = [
 ]
 
 [tasks.bench-import]
-description = "Measure fresh synthetic imports through the Operator API"
+description = "Measure fresh synthetic imports through public ConnectRPC"
 depends = ["setup-cli"]
 dir = "cli"
 run = [

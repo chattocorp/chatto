@@ -33,19 +33,6 @@ func (s *HTTPServer) setupConnectAPI() error {
 	return nil
 }
 
-func (s *HTTPServer) newOperatorAPIServer() *http.Server {
-	if s.logger == nil {
-		s.logger = log.WithPrefix("server.HTTP")
-	}
-	router := gin.New()
-	router.Use(gin.Recovery())
-	if s.config.Webserver.RequestLoggingEnabled() {
-		router.Use(requestLogger(s.logger))
-	}
-	s.setupOperatorConnectAPI(router)
-	return newHTTPServer(s.config.OperatorAPI.SocketPathOrDefault(), router)
-}
-
 func (s *HTTPServer) setupConnectAPIOnRouter(router gin.IRouter) {
 	api := s.connectAPI
 	if api == nil {
@@ -73,13 +60,6 @@ func (s *HTTPServer) setupConnectAPIOnRouter(router gin.IRouter) {
 				serviceHandler.ServeHTTP(c.Writer, req)
 			})
 		}
-	}
-}
-
-func (s *HTTPServer) setupOperatorConnectAPI(router gin.IRouter) {
-	api := connectapi.New(s.core, s.config, s.version)
-	for _, handler := range api.OperatorHandlers() {
-		s.mountOperatorConnectHandler(router, handler.ServicePath, handler.Handler)
 	}
 }
 
@@ -113,14 +93,6 @@ func (s *HTTPServer) mountConnectHandler(router gin.IRouter, servicePath string,
 		req = req.WithContext(connectapi.WithBrowserSessionCreator(req.Context(), func(ctx context.Context, userID, source string) (connectapi.BrowserSession, error) {
 			return s.createConnectBrowserSession(c, userID, source)
 		}))
-		handler.ServeHTTP(c.Writer, req)
-	})
-}
-
-func (s *HTTPServer) mountOperatorConnectHandler(router gin.IRouter, servicePath string, serviceHandler http.Handler) {
-	handler := http.StripPrefix(connectAPIPrefix, serviceHandler)
-	router.Any(connectAPIPrefix+servicePath+"*connectPath", func(c *gin.Context) {
-		req := c.Request.WithContext(connectapi.WithRequestBaseURL(c.Request.Context(), s.requestBaseURL(c.Request)))
 		handler.ServeHTTP(c.Writer, req)
 	})
 }

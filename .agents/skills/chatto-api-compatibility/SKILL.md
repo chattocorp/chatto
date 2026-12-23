@@ -24,7 +24,7 @@ decision history. Do not repeat these policies in the review.
    not prove behavioral compatibility.
 
 Keep public API changes separate from persisted `chatto.core` contracts.
-Review the local Operator API separately because it grants root-level access.
+Review changes to the system key procedure list for root-level access.
 
 Report the classification, affected callers, required migration actions,
 checks run, and unresolved risks. For a breaking public change, check the

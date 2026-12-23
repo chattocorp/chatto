@@ -166,7 +166,7 @@ func TestOperatorImportEmailIdentity(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			u, err := env.core.GetUser(env.ctx, existing.User.Id)
+			u, err := env.core.GetUser(env.ctx, existing.Id)
 			require.NoError(t, err)
 			require.Equal(t, "existing", u.Login)
 			require.Equal(t, "Keep this", u.DisplayName)

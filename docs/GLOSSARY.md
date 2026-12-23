@@ -92,7 +92,7 @@ User-facing concepts. If a user might say the word, it goes here.
 
 **Client application** — Browser, desktop, mobile app, or integration that a user authorizes to access a Chatto server; its stable identity comes from CIMD or a built-in registration. A client appears in server administration after completing at least one user-approved authorization. Administrators may label it trusted or block it, but trust never replaces user consent. See [ADR-071](adr/ADR-071-cimd-identified-open-oauth-clients.md) and [FDR-023](fdr/FDR-023-authentication-and-sessions.md).
 
-**MCP server** — Optional Chatto public HTTP integration that lets an agent host discover and call bounded user-scoped tools through the Model Context Protocol. It has no Operator API authority. See [FDR-043](fdr/FDR-043-model-context-protocol-integration.md) and [ADR-085](adr/ADR-085-agent-integration-through-mcp.md).
+**MCP server** — Optional Chatto public HTTP integration that lets an agent host discover and call bounded user-scoped tools through the Model Context Protocol. It rejects system keys. See [FDR-043](fdr/FDR-043-model-context-protocol-integration.md) and [ADR-085](adr/ADR-085-agent-integration-through-mcp.md).
 
 **MCP scope** — OAuth grant ceiling for one class of MCP tools, such as `chatto:rooms:read` or `chatto:messages:write`. It limits delegated agent authority in addition to normal Chatto permissions and resource visibility. It is not an RBAC permission.
 
@@ -242,11 +242,9 @@ Infrastructure jargon. If only contributors say the word, it goes here.
 
 **Remote image proxy** — Server route that serves images from other hosts, such as provider avatars and Neighborhood logos, so the browser does not contact those hosts. The server fetches each image and resizes it to a preset (`avatar` or `banner`) with the image transform pipeline, which caches the result in `ASSET_CACHE`. It serves only the combinations of preset and source URL that it signed itself, at `/assets/remote/{preset}/...`. Implemented in `cli/internal/core/remoteimage` and `cli/internal/http_server/remote_images.go`. See [ADR-128](adr/ADR-128-remote-image-proxy.md).
 
-**Admin API** — Public ConnectRPC administrative surface in `chatto.admin.v1`. It checks account permissions or a system key for selected procedures. It is separate from the local Operator API. See [FDR-028](fdr/FDR-028-operator-api-and-cli.md).
+**Admin API** — Public ConnectRPC administrative surface in `chatto.admin.v1`. It checks account permissions or a system key for selected procedures. See [FDR-028](fdr/FDR-028-operator-api-and-cli.md).
 
-**Operator API** — Root-equivalent local ConnectRPC surface in `chatto.operator.v1`, served only on the configured Unix socket. Socket filesystem permissions are the access boundary; anyone who can connect to the socket can perform operator actions as the system actor. See [FDR-028](fdr/FDR-028-operator-api-and-cli.md).
-
-**Operator socket** — Unix socket configured by `[operator_api].socket_path` / `CHATTO_OPERATOR_API_SOCKET_PATH`. The legacy CLI uses it to send root-equivalent commands to the already-running Chatto process without opening a second store writer.
+**Operator CLI** — Command-line client for the public ConnectRPC API. It uses a configured server URL and API key. See [FDR-028](fdr/FDR-028-operator-api-and-cli.md).
 
 **NATS** — Messaging system Chatto uses for pubsub and persistence. Runs embedded in the single binary by default.
 

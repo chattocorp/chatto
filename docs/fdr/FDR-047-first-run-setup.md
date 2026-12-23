@@ -158,7 +158,7 @@ because it must have full server control.
 ## Related records
 
 - [FDR-001: Roles and Permissions](FDR-001-roles-and-permissions.md)
-- [FDR-028: Operator API and CLI](FDR-028-operator-api-and-cli.md)
+- [FDR-028: Operator CLI](FDR-028-operator-api-and-cli.md)
 - [ADR-068: Selectable Event Mutation Consistency Boundaries](../adr/ADR-068-selectable-event-mutation-consistency-boundaries.md)
 
 ### Configured owners without password login

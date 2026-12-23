@@ -402,7 +402,7 @@ func (s *adminUserManagementService) CreateUser(ctx context.Context, req *connec
 	if err != nil {
 		return nil, err
 	}
-	member, err := s.adminMemberAfterMutationForUser(ctx, core.SystemActorID, created.User)
+	member, err := s.adminMemberAfterMutationForUser(ctx, core.SystemActorID, created)
 	if err != nil {
 		return nil, err
 	}
@@ -417,7 +417,7 @@ func (s *adminUserManagementService) AddVerifiedEmail(ctx context.Context, req *
 	if err != nil {
 		return nil, err
 	}
-	member, err := s.adminMemberAfterMutationForUser(ctx, core.SystemActorID, updated.User)
+	member, err := s.adminMemberAfterMutationForUser(ctx, core.SystemActorID, updated)
 	if err != nil {
 		return nil, err
 	}

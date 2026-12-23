@@ -6,28 +6,26 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestOperatorImportReactionChangesSourceTime(t *testing.T) {
+func TestSystemImportReactionChangesSourceTime(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("operator-reaction-batch")
-	service := &operatorMessageService{api: env.api}
+	service := &adminImportService{api: env.api}
 	created := time.Date(2020, 3, 14, 12, 0, 0, 0, time.UTC)
-	post, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: env.viewer.Id, CreatedAt: timestamppb.New(created), Body: "historical body",
-	}))
+	post, err := service.ImportMessage(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportMessageRequest{RoomId: room.Id, Message: &adminv1.HistoricalMessage{AuthorId: env.viewer.Id, CreatedAt: timestamppb.New(created), Body: "historical body"}}))
 	require.NoError(t, err)
-	operation := &operatorv1.HistoricalReactionOperation{
+	operation := &adminv1.HistoricalReactionOperation{
 		MessageId: post.Msg.MessageId, OperationKey: uuid.NewString(), ActorId: env.viewer.Id,
 		OccurredAt: timestamppb.New(created.Add(time.Hour)),
-		Change:     &operatorv1.HistoricalReactionChange{UserId: env.viewer.Id, Emoji: "heart", Present: true},
+		Change:     &adminv1.HistoricalReactionChange{UserId: env.viewer.Id, Emoji: "heart", Present: true},
 	}
-	_, err = service.ImportReactionChanges(env.ctx, connect.NewRequest(&operatorv1.ImportReactionChangesRequest{RoomId: room.Id, Operations: []*operatorv1.HistoricalReactionOperation{operation}}))
+	_, err = service.ImportReactionChanges(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportReactionChangesRequest{RoomId: room.Id, Operations: []*adminv1.HistoricalReactionOperation{operation}}))
 	require.NoError(t, err)
 	facts, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, "evt.room.*.reaction_added")
 	require.NoError(t, err)
@@ -37,12 +35,12 @@ func TestOperatorImportReactionChangesSourceTime(t *testing.T) {
 	require.False(t, facts[0].GetImportContext().GetUnknownTime())
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
-	for _, bad := range []*operatorv1.HistoricalReactionOperation{
+	for _, bad := range []*adminv1.HistoricalReactionOperation{
 		nil,
 		{MessageId: post.Msg.MessageId, OperationKey: uuid.NewString()},
 		{MessageId: post.Msg.MessageId, OperationKey: uuid.NewString(), Change: operation.Change, OccurredAt: &timestamppb.Timestamp{Seconds: 1 << 62}},
 	} {
-		_, err := service.ImportReactionChanges(env.ctx, connect.NewRequest(&operatorv1.ImportReactionChangesRequest{RoomId: room.Id, Operations: []*operatorv1.HistoricalReactionOperation{bad}}))
+		_, err := service.ImportReactionChanges(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportReactionChangesRequest{RoomId: room.Id, Operations: []*adminv1.HistoricalReactionOperation{bad}}))
 		require.Error(t, err)
 	}
 	after, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
@@ -50,7 +48,7 @@ func TestOperatorImportReactionChangesSourceTime(t *testing.T) {
 	require.Equal(t, before, after)
 }
 
-func TestOperatorImportMembershipEventReactions(t *testing.T) {
+func TestSystemImportMembershipEventReactions(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("operator-membership-reactions")
 	actor, err := env.core.CreateUser(env.ctx, core.SystemActorID, "joining-user", "Joining User", "password")
@@ -60,7 +58,7 @@ func TestOperatorImportMembershipEventReactions(t *testing.T) {
 	require.NoError(t, env.core.LeaveRoom(env.ctx, actor.Id, core.KindChannel, actor.Id, room.Id))
 	timeline, err := env.rooms.GetRoomEvents(withCaller(env.ctx, env.viewer), connect.NewRequest(&apiv1.GetRoomEventsRequest{RoomId: room.Id, Limit: 100}))
 	require.NoError(t, err)
-	service := &operatorMessageService{api: env.api}
+	service := &adminImportService{api: env.api}
 	count := 0
 	for _, event := range timeline.Msg.Page.Events {
 		if event.ActorId != actor.Id || (event.GetUserJoinedRoom() == nil && event.GetUserLeftRoom() == nil) {
@@ -69,7 +67,7 @@ func TestOperatorImportMembershipEventReactions(t *testing.T) {
 		count++
 		// Historical imports accept reactors who are no longer room members.
 		for _, wantAdded := range []bool{true, false} {
-			response, err := service.ImportReaction(env.ctx, connect.NewRequest(&operatorv1.ImportReactionRequest{
+			response, err := service.ImportReaction(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportReactionRequest{
 				RoomId: room.Id, MessageEventId: event.Id, UserId: actor.Id, Emoji: "wave",
 			}))
 			require.NoError(t, err)
@@ -82,7 +80,7 @@ func TestOperatorImportMembershipEventReactions(t *testing.T) {
 	require.Equal(t, 2, count)
 }
 
-func TestOperatorImportMessageAppearsWithMappedAuthorInPublicRead(t *testing.T) {
+func TestSystemImportMessageAppearsWithMappedAuthorInPublicRead(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("operator-message-public-read")
 	author, err := env.core.CreateUser(env.ctx, core.SystemActorID, "operator-message-author", "Imported Author", "password")
@@ -91,11 +89,9 @@ func TestOperatorImportMessageAppearsWithMappedAuthorInPublicRead(t *testing.T) 
 	}
 	created := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 	edited := created.Add(time.Minute)
-	service := &operatorMessageService{api: env.api}
-	response, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, CreatedAt: timestamppb.New(created), EditedAt: timestamppb.New(edited), Body: "Imported body",
-		PreviewUrl: "https://example.invalid/source", PreviewTitle: "Exported title", PreviewDescription: "Exported description", PreviewType: "link",
-	}))
+	service := &adminImportService{api: env.api}
+	response, err := service.ImportMessage(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportMessageRequest{RoomId: room.Id, Message: &adminv1.HistoricalMessage{AuthorId: author.Id, CreatedAt: timestamppb.New(created), EditedAt: timestamppb.New(edited), Body: "Imported body",
+		Preview: &adminv1.HistoricalLinkPreview{Url: "https://example.invalid/source", Title: "Exported title", Description: "Exported description", EmbedType: "link"}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,25 +116,21 @@ func TestOperatorImportMessageAppearsWithMappedAuthorInPublicRead(t *testing.T) 
 	if !found {
 		t.Fatal("imported message missing or misattributed in public timeline")
 	}
-	if _, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, CreatedAt: timestamppb.New(created), Body: "body", PreviewTitle: "title",
-	})); errorCode(err) != connect.CodeInvalidArgument {
+	if _, err := service.ImportMessage(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportMessageRequest{RoomId: room.Id, Message: &adminv1.HistoricalMessage{AuthorId: author.Id, CreatedAt: timestamppb.New(created), Body: "body", Preview: &adminv1.HistoricalLinkPreview{Title: "title"}}})); errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("preview without URL error = %v", err)
 	}
 }
 
-func TestOperatorImportTombstonePublicRead(t *testing.T) {
+func TestSystemImportTombstonePublicRead(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("operator-tombstone")
 	author, err := env.core.CreateUser(env.ctx, core.SystemActorID, "tombstone-author", "Author", "password")
 	require.NoError(t, err)
-	service := &operatorMessageService{api: env.api}
-	root, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, CreatedAt: timestamppb.New(time.Unix(1500000000, 0)), Deleted: true, CreateThread: true,
-	}))
+	service := &adminImportService{api: env.api}
+	root, err := service.ImportMessage(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportMessageRequest{RoomId: room.Id, Message: &adminv1.HistoricalMessage{AuthorId: author.Id, CreatedAt: timestamppb.New(time.Unix(1500000000, 0)), Deleted: true}, Thread: &adminv1.ImportMessageRequest_CreateThread{CreateThread: &adminv1.HistoricalThreadCreation{}}}))
 	require.NoError(t, err)
 	for _, wantAdded := range []bool{true, false} {
-		result, err := service.ImportReaction(env.ctx, connect.NewRequest(&operatorv1.ImportReactionRequest{
+		result, err := service.ImportReaction(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportReactionRequest{
 			RoomId: room.Id, MessageEventId: root.Msg.GetMessageId(), UserId: author.Id, Emoji: "heart",
 		}))
 		require.NoError(t, err)
@@ -152,9 +144,7 @@ func TestOperatorImportTombstonePublicRead(t *testing.T) {
 	require.Len(t, deleted.GetReactions(), 1)
 	require.Equal(t, "heart", deleted.GetReactions()[0].GetEmoji())
 	require.EqualValues(t, 1, deleted.GetReactions()[0].GetCount())
-	reply, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, CreatedAt: timestamppb.Now(), Body: "reply", ThreadRootEventId: root.Msg.GetMessageId(),
-	}))
+	reply, err := service.ImportMessage(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportMessageRequest{RoomId: room.Id, Message: &adminv1.HistoricalMessage{AuthorId: author.Id, CreatedAt: timestamppb.Now(), Body: "reply"}, Thread: &adminv1.ImportMessageRequest_ThreadRootEventId{ThreadRootEventId: root.Msg.GetMessageId()}}))
 	require.NoError(t, err)
 	public, err := env.messages.GetMessage(withCaller(env.ctx, env.viewer), connect.NewRequest(&apiv1.GetMessageRequest{
 		RoomId: room.Id, EventId: reply.Msg.GetMessageId(),
@@ -163,28 +153,27 @@ func TestOperatorImportTombstonePublicRead(t *testing.T) {
 	require.Equal(t, "reply", public.Msg.GetMessage().GetBody())
 }
 
-func TestOperatorImportThreadAndReactionPublicRead(t *testing.T) {
+func TestSystemImportThreadAndReactionPublicRead(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("operator-thread-public")
 	author, err := env.core.CreateUser(env.ctx, core.SystemActorID, "operator-thread-author", "Author", "password")
 	require.NoError(t, err)
-	service := &operatorMessageService{api: env.api}
-	root, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, Body: "root", CreatedAt: timestamppb.New(time.Unix(1700000000, 0)), CreateThread: true,
-		IdempotencyKey: "d04a221e-8a36-44ce-95a4-c422f6063135",
-	}))
+	service := &adminImportService{api: env.api}
+	ctx := systemKeyContext(env.ctx, "migration")
+	req := connect.NewRequest(&adminv1.ImportMessageRequest{
+		RoomId:  room.Id,
+		Message: &adminv1.HistoricalMessage{AuthorId: author.Id, Body: "root", CreatedAt: timestamppb.New(time.Unix(1700000000, 0))},
+		Thread:  &adminv1.ImportMessageRequest_CreateThread{CreateThread: &adminv1.HistoricalThreadCreation{}},
+		Retry:   &adminv1.ImportMessageRequest_IdempotencyKey{IdempotencyKey: "d04a221e-8a36-44ce-95a4-c422f6063135"},
+	})
+	root, err := service.ImportMessage(ctx, req)
 	require.NoError(t, err)
-	retried, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, Body: "root", CreatedAt: timestamppb.New(time.Unix(1700000000, 0)), CreateThread: true,
-		IdempotencyKey: "d04a221e-8a36-44ce-95a4-c422f6063135",
-	}))
+	retried, err := service.ImportMessage(ctx, req)
 	require.NoError(t, err)
 	require.Equal(t, root.Msg.GetMessageId(), retried.Msg.GetMessageId())
-	reply, err := service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, Body: "reply", CreatedAt: timestamppb.Now(), ThreadRootEventId: root.Msg.GetMessageId(),
-	}))
+	reply, err := service.ImportMessage(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportMessageRequest{RoomId: room.Id, Message: &adminv1.HistoricalMessage{AuthorId: author.Id, Body: "reply", CreatedAt: timestamppb.Now()}, Thread: &adminv1.ImportMessageRequest_ThreadRootEventId{ThreadRootEventId: root.Msg.GetMessageId()}}))
 	require.NoError(t, err)
-	added, err := service.ImportReaction(env.ctx, connect.NewRequest(&operatorv1.ImportReactionRequest{
+	added, err := service.ImportReaction(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ImportReactionRequest{
 		RoomId: room.Id, MessageEventId: reply.Msg.GetMessageId(), UserId: author.Id, Emoji: "heart",
 	}))
 	require.NoError(t, err)
@@ -197,8 +186,4 @@ func TestOperatorImportThreadAndReactionPublicRead(t *testing.T) {
 	}))
 	require.NoError(t, err)
 	require.Equal(t, []string{author.Id}, reactions.Msg.GetUserIds())
-	_, err = service.ImportMessage(env.ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-		RoomId: room.Id, AuthorId: author.Id, Body: "invalid", CreatedAt: timestamppb.Now(), ThreadRootEventId: root.Msg.GetMessageId(), CreateThread: true,
-	}))
-	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
 }

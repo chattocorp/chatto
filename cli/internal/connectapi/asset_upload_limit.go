@@ -18,8 +18,7 @@ const (
 	// chunks and four imported avatars in separate pools. Connect reads a complete request into
 	// memory before the handler runs, and storage makes more copies. Thus, one
 	// request can use several times core.DefaultAssetUploadChunkSize. Memory is
-	// per process, so the limit is per process too. The trusted local operator
-	// API has no limit.
+	// per process, so the limit is per process too.
 	maxConcurrentUploadChunks = 4
 	// maxConcurrentUploadChunksPerUser keeps one user from holding all slots.
 	// Two slots let a caller upload two files in parallel. Each system key and bot is a

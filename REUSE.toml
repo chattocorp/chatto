@@ -50,7 +50,6 @@ path = [
   "proto/chatto/auth/**",
   "proto/chatto/development/**",
   "proto/chatto/discovery/**",
-  "proto/chatto/operator/**",
   "proto/chatto/realtime/**",
   "proto/chatto/search/**",
 ]

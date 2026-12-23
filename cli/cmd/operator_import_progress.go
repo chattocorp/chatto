@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/google/uuid"
 )
 
@@ -49,6 +48,9 @@ func progressPath(binding string) (string, error) {
 
 // Legacy journals carry the namespace for permanent receipts. Never silently
 // create a different namespace when the user requested a resume.
+// Used only to locate journals from before the public API migration.
+const legacySocketPath = "/tmp/chatto/operator.sock"
+
 func destinationProgress(path, socket, binding string, legacy func(string) string) (*importProgress, error) {
 	if socket != "" {
 		old := legacy(socket)
@@ -62,7 +64,7 @@ func destinationProgress(path, socket, binding string, legacy func(string) strin
 		return readProgress(path, binding, old)
 	}
 	if path == "" {
-		for _, candidate := range []string{(config.OperatorAPIConfig{}).SocketPathOrDefault(), strings.TrimSpace(os.Getenv("CHATTO_OPERATOR_API_SOCKET_PATH"))} {
+		for _, candidate := range []string{legacySocketPath, strings.TrimSpace(os.Getenv("CHATTO_OPERATOR_API_SOCKET_PATH"))} {
 			if candidate == "" {
 				continue
 			}

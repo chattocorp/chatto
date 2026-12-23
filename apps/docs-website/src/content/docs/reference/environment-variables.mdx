@@ -234,19 +234,12 @@ See [Enabling Search](/guides/operations/search/) for a complete setup guide, an
   Write a Go CPU profile covering process startup through core boot to this path. Useful for local projection replay benchmarking; disabled when empty.
 </EnvVar>
 
-## Operator API
+## CLI access
 
 The [CLI](/guides/operations/operator-cli/) reads `CHATTO_SERVER_URL` and
 `CHATTO_API_KEY` from its environment. Keep the bearer key out of the server
-environment. The socket settings below apply only to legacy clients.
-
-<EnvVar name="CHATTO_OPERATOR_API_ENABLED" toml="operator_api.enabled" default="false">
-  Enable the local root-equivalent Operator API Unix socket for legacy clients. The public web listener never serves this API.
-</EnvVar>
-
-<EnvVar name="CHATTO_OPERATOR_API_SOCKET_PATH" toml="operator_api.socket_path" default="/tmp/chatto/operator.sock">
-  Unix socket path for older CLI versions. The socket mode is fixed at `0600`. The current [Docker CLI](/guides/deployment/docker-compose/#container-and-operator-details) uses the public listener.
-</EnvVar>
+environment. Configure [system keys](/guides/operations/security/#system-api-keys)
+on the server with their hashes and allowed address ranges.
 
 ## Core
 

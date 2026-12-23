@@ -43,6 +43,8 @@ func CheckConfig(path string) error {
 	return nil
 }
 
+const retiredOperatorAdvice = "record the old socket path for unfinished imports, remove this setting and configure a system key for CLI access"
+
 // Retired settings are listed even when absent from the schema so operators get
 // migration instructions instead of a generic unknown-name message.
 var deprecatedTOML = map[string]string{
@@ -53,7 +55,8 @@ var deprecatedTOML = map[string]string{
 	"auth.providers[].provider_options": "remove this unused setting; use documented auth.providers fields",
 	"bootstrap.instance":                "use bootstrap.server",
 	"bootstrap.users[].instance_role":   "use bootstrap.users[].server_role",
-	"operator_api.socket_mode":          "remove this setting; the socket always uses mode 0600",
+
+	"operator_api": retiredOperatorAdvice,
 }
 
 func configFields(t reflect.Type) map[string]reflect.StructField {
@@ -131,11 +134,14 @@ func checkEnvNames(environ []string) []string {
 	names := map[string]bool{"CHATTO_SERVER_URL": true, "CHATTO_API_KEY": true, systemKeysEnv: true, "CHATTO_BOOTSTRAP_SERVER_NAME": true, "CHATTO_BOOTSTRAP_SERVER_ROOMS": true}
 	taggedEnvNames(reflect.TypeFor[ChattoConfig](), names)
 	deprecated := map[string]string{
-		"CHATTO_LIMITS_MAX_USERS":         "use CHATTO_CORE_ACCOUNTS_MAX_USERS",
-		"CHATTO_VIDEO_MAX_UPLOAD_SIZE":    "set CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE to the desired limit for all files and remove CHATTO_VIDEO_MAX_UPLOAD_SIZE",
-		"CHATTO_LIVEKIT_INSTANCE_ID":      "use CHATTO_LIVEKIT_SERVER_ID",
-		"CHATTO_LIVEKIT_WEBHOOK_URL":      "remove this unused setting; configure webhook.urls in LiveKit",
-		"CHATTO_OPERATOR_API_SOCKET_MODE": "remove this setting; the socket always uses mode 0600",
+		"CHATTO_LIMITS_MAX_USERS":      "use CHATTO_CORE_ACCOUNTS_MAX_USERS",
+		"CHATTO_VIDEO_MAX_UPLOAD_SIZE": "set CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE to the desired limit for all files and remove CHATTO_VIDEO_MAX_UPLOAD_SIZE",
+		"CHATTO_LIVEKIT_INSTANCE_ID":   "use CHATTO_LIVEKIT_SERVER_ID",
+		"CHATTO_LIVEKIT_WEBHOOK_URL":   "remove this unused setting; configure webhook.urls in LiveKit",
+
+		"CHATTO_OPERATOR_API_ENABLED":     retiredOperatorAdvice,
+		"CHATTO_OPERATOR_API_SOCKET_MODE": retiredOperatorAdvice,
+		"CHATTO_OPERATOR_API_SOCKET_PATH": retiredOperatorAdvice,
 	}
 	for _, field := range []string{"ENABLED", "LABEL", "ISSUER_URL", "CLIENT_ID", "CLIENT_SECRET"} {
 		deprecated["CHATTO_AUTH_OIDC_"+field] = "use CHATTO_AUTH_PROVIDERS_<index>_<field>; indexes start at 0"

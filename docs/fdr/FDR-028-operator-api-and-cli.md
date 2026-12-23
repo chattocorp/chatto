@@ -1,4 +1,4 @@
-# FDR-028: Operator API & CLI
+# FDR-028: Operator CLI
 
 **Status:** Active
 **Last reviewed:** 2026-12-23
@@ -7,21 +7,12 @@
 
 The CLI uses public ConnectRPC per [ADR-135](../adr/ADR-135-public-api-principals.md).
 Set `CHATTO_SERVER_URL` and supply `CHATTO_API_KEY` through the environment.
-Commands preserve their output and prompts. Older clients can still use the
-optional socket. Decisions 2 and 3 describe that legacy transport only.
-
-The Operator API gives server operators local, root-equivalent user administration, channel room management, attachment upload, and historical message import outside the in-app RBAC model. It exists for bootstrap, recovery, and scripted operations where no suitable user session exists yet or where an action should be attributed to Chatto's system actor rather than a human account.
+Commands preserve their output and prompts. The server no longer opens an Operator socket.
 
 ## Behavior
 
-- Operators opt in with the top-level `operator_api` configuration section. The Operator API is disabled by default.
-- When enabled, Chatto serves `chatto.operator.v1` on a Unix socket. The default path is `/tmp/chatto/operator.sock`; the socket mode is fixed at `0600`.
-- The operator socket serves only the Operator API. It does not serve `chatto.api.v1` or `chatto.admin.v1`.
-- The public web listener does not serve `chatto.operator.v1`.
-- There are no operator bearer tokens, CIDR allow-lists, sessions, cookies, or CORS policy in this local-socket model. Socket filesystem permissions are the access boundary.
-- The server refuses to start if the operator socket parent directory is not private to the Chatto process user or if an existing operator socket has a mode other than `0600`. A stale existing socket with mode `0600` may be removed and replaced.
-- Operator actions are attributed to the system actor. They are not tied to a Chatto user account, cookie session, bearer session, or RBAC role.
-- The user-administration surface lives in `chatto.operator.v1.OperatorUserService`. Operators can create, list, and look up users by ID, login, or verified email.
+- Configure a system key for provisioning, recovery and imports. The server checks its verifier, source address and procedure before dispatch. It records the configured name on writes. Mapped historical actors retain their identities.
+- Use `chatto.admin.v1.AdminUserService` to create, list and look up users by ID, login or verified email.
 - Operators can update login and display name, set passwords, delete users, add verified email addresses, assign and revoke roles, and clear a user's username-change cooldown.
 - Operators can list, link, and unlink external sign-in identities for an
   existing human account. Lists include stale links, their issuer and subject,
@@ -92,35 +83,11 @@ The Operator API gives server operators local, root-equivalent user administrati
 
 ## Design Decisions
 
-### 1. Top-level `operator_api` configuration
+### 1–5. Public transport and migration
 
-**Decision:** Operator API configuration lives under `operator_api`, with environment variables prefixed `CHATTO_OPERATOR_API_`.
-**Why:** This names the capability being exposed: local root-equivalent operator control. It avoids overloading public Admin API terminology, which is user-authenticated and RBAC-gated.
-**Tradeoff:** Operators see one more top-level config section. The separation is worth the clarity because this surface has a different threat model than user authentication or public admin UI settings.
-
-### 2. Unix socket instead of TCP tokens
-
-**Decision:** The initial Operator API transport is a Unix socket, not a TCP listener with bearer tokens.
-**Why:** Operator commands must mutate state inside the already-running Chatto process, especially when embedded NATS is in use. A Unix socket avoids a second store writer, avoids accidental public network exposure, and avoids plaintext root tokens in config or environment variables.
-**Tradeoff:** Remote automation must run on the host/container or deliberately share the socket with a trusted sidecar/container. A future TCP mode would need a separate design review.
-
-### 3. Dedicated protobuf package
-
-**Decision:** Root-equivalent operator RPCs live in `chatto.operator.v1`, separate from public `chatto.admin.v1`.
-**Why:** Public Admin API calls use user authentication and RBAC. Operator calls bypass RBAC by design and should not share a service surface with public clients.
-**Tradeoff:** Some protobuf shapes overlap with admin-member UI data, but the service boundary is explicit and transport mounting can enforce it mechanically.
-
-### 4. Socket mode is strict
-
-**Decision:** Chatto verifies the socket mode at startup and refuses to boot when an existing socket has a different mode than configured.
-**Why:** Silent chmod of a pre-existing socket can hide packaging or deployment mistakes around a root-equivalent control surface.
-**Tradeoff:** Operators must fix stale or incorrectly provisioned socket files instead of relying on Chatto to repair them automatically.
-
-### 5. Docker-first default path
-
-**Decision:** The default socket path is `/tmp/chatto/operator.sock`, not `/run` or `/var/run`.
-**Why:** Many self-hosters run Chatto in Docker, where `/tmp` is writable without extra packaging setup and `docker exec chatto chatto ...` works without mounting host runtime directories.
-**Tradeoff:** System packages should override the path to `/run/chatto/operator.sock` when that is more idiomatic for their service manager.
+**Decision:** ADR-135 supersedes the local configuration, socket, access and deployment decisions. Use the public listener and the key rules in [FDR-071](FDR-071-system-api-keys.md).
+**Why:** One API serves local recovery, remote provisioning and import clients.
+**Tradeoff:** Access to the host alone no longer authenticates a CLI command. Restore the listener and configure a key before recovery. The server ignores retired socket settings and warns at startup. The CLI uses the old path only to identify import journals. It changes the binding after a successful authenticated check and before any write. Validation alone leaves it unchanged.
 
 ### 6. Development data uses ordinary domain operations
 
@@ -141,18 +108,18 @@ fixture remains separate so its workload stays comparable.
 ### 8. Channel creation and import scripts
 
 **Decision:** Channel creation accepts room fields and returns the created room ID. Import scripts keep their own mapping from source IDs to Chatto IDs and use channel lookup to recover from an uncertain response.
-**Why:** Source identity and retry policy belong to each import script. The Operator API provides room creation and lookup without storing external source keys.
+**Why:** Source identity and retry policy belong to each import script. The CLI provides room creation and lookup without storing external source keys.
 **Tradeoff:** A script must resolve name matches when recovering an ID after a lost response. A repeated create request with the same name returns a conflict.
 
 ### 9. Operator channel membership
 
-**Decision:** The local Operator API adds explicit channel members through the existing membership operation as the system actor. A repeat for a current member returns the member without another join fact.
+**Decision:** The CLI adds explicit channel members through the existing membership operation as the system actor. A repeat for a current member returns the member without another join fact.
 **Why:** Import scripts must make mapped users members before they can refer to them as historical room participants. Membership is already a set in Chatto, so no import source key is needed.
 **Tradeoff:** The operation keeps normal room limits: it cannot add explicit members to archived, universal, or DM rooms, and it cannot bypass an active room suspension.
 
-### 10. Local attachment upload
+### 10. Attachment upload
 
-**Decision:** The Operator API uses the existing chunked asset lifecycle with a private upload-session marker. The operator can upload for an existing author in an active channel without a user session, room membership, or RBAC permission. The asset belongs to the author and the creation fact records the system actor. Public upload calls cannot use private sessions.
+**Decision:** The CLI uses the existing chunked asset lifecycle with a private upload-session marker. The operator can upload for an existing author in an active channel without a user session, room membership, or RBAC permission. The asset belongs to the author and the creation fact records the system actor. Account credentials cannot use private sessions.
 **Why:** An import script needs an asset ID before it creates a historical message. Reusing the upload lifecycle preserves configured size limits, checksums, media processing, storage, and cleanup.
 **Tradeoff:** An interrupted upload may leave temporary chunks until session cleanup. A lost completion response may leave an unattached asset until the pending-asset window expires. A new command run may create another asset; the script owns retry decisions.
 
@@ -181,8 +148,6 @@ issuer migration still needs explicit subject mappings and a separate design.
 **Tradeoff:** Reaction ordering uses import time. All replicas must understand historical reaction attribution and suppression before import starts. Earlier binaries must not serve imported reaction state; they would attribute it to the system actor.
 
 ## Permissions
-
-Operator API access is not gated by Chatto RBAC permissions. It is gated by local operating-system access to the configured Unix socket. Treat socket access as root-equivalent Chatto authority.
 
 The current CLI uses the authority of the supplied key. System keys follow
 [FDR-071](FDR-071-system-api-keys.md). Account keys retain account permissions.

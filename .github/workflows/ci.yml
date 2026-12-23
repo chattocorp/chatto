@@ -671,7 +671,7 @@ jobs:
         if: env.RUN_PROTO_CHECKS == 'true'
         run: mise lint-proto
 
-      - name: Check storage, internal, and Operator protobuf breaking changes
+      - name: Check storage and internal protobuf breaking changes
         if: env.RUN_PROTO_CHECKS == 'true' && github.event_name == 'pull_request'
         run: |
           base_ref="${GITHUB_BASE_REF}"

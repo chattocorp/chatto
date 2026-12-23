@@ -1,12 +1,10 @@
 # Operator API migration inventory
 
 Baseline `63fab2268a`. [ADR-135](../adr/ADR-135-public-api-principals.md) defines the target.
-The public contracts now cover all production rows. The CLI and consumers now use public ConnectRPC. Socket removal remains separate. The table classifies each change
+The public contracts now cover all production rows. The CLI and consumers now use public ConnectRPC. The server no longer mounts the socket or Operator services. The table classifies each change
 against the baseline. The [system key guide](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
 lists the enabled procedures.
-The [source contracts](../../proto/chatto/operator/v1/), [handlers](../../cli/internal/connectapi/)
-and [CLI](../../cli/cmd/) define 29 production operations, one development operation
-and one retired declaration. Each row below is a separate acceptance test.
+The last socket implementation at `8f12cc9fd7` had 29 production operations, one development operation and one retired declaration. Each row below is a separate acceptance test.
 
 Targets use `chatto.admin.v1` unless marked **API** (`chatto.api.v1`).
 Reuse means an existing contract now accepts the system principal.
@@ -22,7 +20,7 @@ redacted moderation audit view. Keep the action and payload redaction rules.
 
 ## OperatorUserService (16)
 
-[Source](../../proto/chatto/operator/v1/users.proto) ·
+[Source](https://github.com/chattocorp/chatto/blob/63fab2268a/proto/chatto/operator/v1/users.proto) ·
 [AdminUserService](../../proto/chatto/admin/v1/members.proto) ·
 [UserService](../../proto/chatto/api/v1/user_service.proto).
 Targets without a service name use AdminUserService. CLI paths omit the `chatto` prefix.
@@ -48,7 +46,7 @@ Targets without a service name use AdminUserService. CLI paths omit the `chatto`
 
 ## OperatorRoomService (4)
 
-[Source](../../proto/chatto/operator/v1/rooms.proto) ·
+[Source](https://github.com/chattocorp/chatto/blob/63fab2268a/proto/chatto/operator/v1/rooms.proto) ·
 [RoomDirectoryService](../../proto/chatto/api/v1/room_directory.proto) ·
 [RoomService](../../proto/chatto/api/v1/rooms.proto).
 The directory returns viewer state. System listings have no viewer.
@@ -62,7 +60,7 @@ The directory returns viewer state. System listings have no viewer.
 
 ## OperatorAssetService (4)
 
-[Source](../../proto/chatto/operator/v1/assets.proto) ·
+[Source](https://github.com/chattocorp/chatto/blob/63fab2268a/proto/chatto/operator/v1/assets.proto) ·
 [AssetUploadService](../../proto/chatto/api/v1/asset_uploads.proto).
 `asset upload` uses all four **API** AssetUploadService operations. CHIEF uses create, chunk and complete.
 Bind the room, mapped owner, system upload context and historical mode at creation.
@@ -78,7 +76,7 @@ cannot continue a system upload by ID, even as the mapped author.
 
 ## OperatorMessageService (5)
 
-[Source](../../proto/chatto/operator/v1/messages.proto). All five are new
+[Source](https://github.com/chattocorp/chatto/blob/63fab2268a/proto/chatto/operator/v1/messages.proto). All five are new
 AdminImportService methods of the same name. Interactive posting and reaction
 commands have different delivery and attribution rules.
 
@@ -92,10 +90,10 @@ commands have different delivery and attribution rules.
 
 ## Other declarations (2)
 
-| Service                                                               | RPC           | Disposition                                                                                                                                                                                                                      |
-| --------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OperatorSeedService](../../proto/chatto/operator/v1/seed.proto)      | SeedData      | Use `chatto.development.v1.DevelopmentSeedService`. Require system authentication for CLI access. Preserve deterministic fixtures, avatar and notification options, manifest and test harness. Assert absence in release builds. |
-| [OperatorImportService](../../proto/chatto/operator/v1/imports.proto) | ImportArchive | Retire the deprecated declaration. No handler exists. Keep archive reading, validation, omission consent and recovery in the CLI.                                                                                                |
+| Service                                                                                                              | RPC           | Disposition                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OperatorSeedService](https://github.com/chattocorp/chatto/blob/63fab2268a/proto/chatto/operator/v1/seed.proto)      | SeedData      | Use `chatto.development.v1.DevelopmentSeedService`. Require system authentication for CLI access. Preserve deterministic fixtures, avatar and notification options, manifest and test harness. Assert absence in release builds. |
+| [OperatorImportService](https://github.com/chattocorp/chatto/blob/63fab2268a/proto/chatto/operator/v1/imports.proto) | ImportArchive | Retire the deprecated declaration. No handler exists. Keep archive reading, validation, omission consent and recovery in the CLI.                                                                                                |
 
 ## Consumer checklist
 
@@ -109,7 +107,7 @@ commands have different delivery and attribution rules.
 
 ## Cutover tests
 
-1. Compare both transports on equivalent fixtures. Compare status codes, CLI JSON,
+1. Compare public behavior with the pre-cutover fixtures. Compare status codes, CLI JSON,
    target IDs through mappings, actor, resulting facts and read models. Include
    missing targets, invalid input and denied access. Verify search and page
    boundaries with deactivated users, bots and archived channels.
@@ -121,7 +119,7 @@ commands have different delivery and attribution rules.
 3. Exercise bootstrap before any human exists, password-disabled identity recovery,
    remote CLI access and credential denial. Keep password prompts, stdin/file input
    and destructive confirmation. Verify secrets stay out of output and logs.
-4. Before removal, migrate scripts, containers, development tasks, end-to-end
+4. Keep the migration guide current for scripts, containers, development tasks, end-to-end
    fixtures and generated clients. Publish the command and configuration mapping.
    Test a supported upgrade with existing bot keys, data and an interrupted import.
    Ensure old clients fail clearly and no socket or operator route remains.

@@ -1,4 +1,4 @@
-"""Import Slack records through Chatto's local operator Connect API.
+"""Import Slack records through Chatto's public ConnectRPC API.
 
 Optional file downloads are managed by slack_files. A durable pending record precedes every message mutation;
 uncertain message responses can be retried within the server's collision window.
@@ -715,7 +715,7 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
         if any((r["name"] not in {"general", "announcements"} and not r.get("universal"))
                or r.get("archived") for r in rooms.values()):
             raise ApplyError("Import requires a blank instance: channels other than the bootstrap defaults found.")
-        # Bootstrap account provenance is not exposed by the operator API.
+        # Bootstrap account provenance is not exposed by the admin API.
         # Treat the initial users and default channels as bootstrap state.
         journal.data["baseline"] = {"users": sorted(by_id), "rooms": sorted(rooms)}
         journal.persist()

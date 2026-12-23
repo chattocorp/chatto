@@ -45,9 +45,8 @@ mapped uploads and historical imports. The CLI uses these methods on the public 
 - System channel creation uses the first group by default and creates no
   membership for the system. Private creation requires an account. System
   member additions respect suspensions and the selected history boundary.
-- System uploads require a mapped author. Only system credentials or the local
-  Operator API can continue them. Completion issues no asset tickets.
-- Historical writes share permanent operation receipts with the socket.
+- System uploads require a mapped author. Only system keys can continue them, including after key rotation. Completion issues no asset tickets.
+- Historical writes honor permanent receipts from earlier socket imports.
   Changing the key used to authenticate a retry does not change its result.
   The separate single-message retry window lasts 30 minutes.
 

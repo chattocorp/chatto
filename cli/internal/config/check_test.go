@@ -178,3 +178,28 @@ func TestCheckEnvNamesOnlyCountsKnownFields(t *testing.T) {
 		t.Fatal("unknown field masked an index gap")
 	}
 }
+
+func TestRetiredOperatorSettings(t *testing.T) {
+	for _, source := range []string{"TOML", "CHATTO_OPERATOR_API_ENABLED", "CHATTO_OPERATOR_API_SOCKET_PATH", "CHATTO_OPERATOR_API_SOCKET_MODE"} {
+		t.Run(source, func(t *testing.T) {
+			validCheckEnvironment(t)
+			path := filepath.Join(t.TempDir(), "chatto.toml")
+			data := ""
+			if source == "TOML" {
+				data = "[operator_api]\nenabled=true\nsocket_path='private-sentinel'\nsocket_mode='0600'"
+			} else {
+				t.Setenv(source, "private-sentinel")
+			}
+			if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := ReadServerConfig(path)
+			if err != nil || !cfg.HasRetiredOperatorSettings() || len(cfg.SystemAPIKeys) != 0 {
+				t.Fatalf("expected ignored settings with a warning, error %v", err)
+			}
+			if err := CheckConfig(path); err == nil || !strings.Contains(err.Error(), retiredOperatorAdvice) || strings.Contains(err.Error(), "private-sentinel") {
+				t.Fatalf("expected safe migration advice, got %v", err)
+			}
+		})
+	}
+}

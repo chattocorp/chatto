@@ -17,7 +17,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1/authv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
 	searchv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/search/v1"
 )
 
@@ -241,26 +240,6 @@ func (a *API) publicHandlerOptions(readMaxBytes int) []connect.HandlerOption {
 		return options
 	}
 	return append(options, connect.WithInterceptors(connect.UnaryInterceptorFunc(personalKeyInterceptor), a.realtimeConsistencyInterceptor()))
-}
-
-// OperatorHandlers returns the local, root-equivalent operator API surface.
-// These handlers must only be mounted on the operator Unix socket.
-func (a *API) OperatorHandlers() []Handler {
-	options := HandlerOptionsForWebserver(a.config.Webserver)
-	assetOptions := handlerOptionsWithReadMax(assetUploadRequestMaxBytes(), a.config.Webserver)
-	// Allow a bounded avatar payload, including JSON's base64 overhead.
-	userOptions := handlerOptionsWithReadMax(core.MaxHistoricalAvatarBytes*4/3+MaxRequestMessageBytes, a.config.Webserver)
-	userPath, userHandler := operatorv1connect.NewOperatorUserServiceHandler(&operatorUserService{api: a}, userOptions...)
-	roomPath, roomHandler := operatorv1connect.NewOperatorRoomServiceHandler(&operatorRoomService{api: a}, options...)
-	assetPath, assetHandler := operatorv1connect.NewOperatorAssetServiceHandler(&operatorAssetService{api: a}, assetOptions...)
-	messagePath, messageHandler := operatorv1connect.NewOperatorMessageServiceHandler(&operatorMessageService{api: a}, options...)
-	handlers := []Handler{
-		{ServicePath: userPath, Handler: userHandler, AuthPolicy: AuthPolicyPublic},
-		{ServicePath: roomPath, Handler: roomHandler, AuthPolicy: AuthPolicyPublic},
-		{ServicePath: assetPath, Handler: assetHandler, AuthPolicy: AuthPolicyPublic},
-		{ServicePath: messagePath, Handler: messageHandler, AuthPolicy: AuthPolicyPublic},
-	}
-	return append(handlers, a.operatorSeedHandlers()...)
 }
 
 func uploadRequestMaxBytes(maxUploadSize int64) int {

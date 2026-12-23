@@ -25,9 +25,8 @@ methods.
 | Admin ConnectRPC API  | `/api/connect/chatto.admin.v1.*`   | Permission-gated administrative tools.                  |
 | Realtime WebSocket    | `/api/realtime`                    | Snapshots, public events, and short-gap resume.         |
 | MCP                   | `/mcp`, when enabled               | Agent tool discovery and user-scoped operations.        |
-| Operator API          | Unix socket                        | Legacy clients only.          |
 
-Do not expose the Operator API over a network.
+The [CLI](/guides/operations/operator-cli/) uses the public and admin services. [System keys](/guides/operations/security/#system-api-keys) work only on selected RPCs.
 
 ## Role Metadata and Permission Decisions
 

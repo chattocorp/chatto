@@ -6,7 +6,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
-func TestOperatorRoomPageKeepsDistinctMatchingIDs(t *testing.T) {
+func TestAdminRoomPageKeepsDistinctMatchingIDs(t *testing.T) {
 	rooms := []*readmodel.Room{
 		{Id: "R2", Name: "same", Archived: true},
 		{Id: "R1", Name: "same"},

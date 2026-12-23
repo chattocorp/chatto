@@ -73,7 +73,7 @@ can migrate before deployment.
 | `bootstrap.instance` | Use `bootstrap.server`. |
 | `bootstrap.users[].instance_role` | Use `bootstrap.users[].server_role`. |
 | `CHATTO_AUTH_OIDC_*` | Use the [indexed provider variables](/reference/environment-variables/#authentication). |
-| `operator_api.socket_mode`, `CHATTO_OPERATOR_API_SOCKET_MODE` | Remove the setting. The socket always uses mode `0600`. |
+| `[operator_api]`, `CHATTO_OPERATOR_API_*` | Record the old path for unfinished imports. Remove these settings and [configure a system key](/guides/operations/operator-cli/#migrate-scripts) for CLI recovery. |
 | `livekit.webhook_url`, `CHATTO_LIVEKIT_WEBHOOK_URL` | Remove the unused setting. Set `webhook.urls` in LiveKit. |
 | `auth.providers[].provider_options` | Remove the unused setting. Use documented provider fields. |
 

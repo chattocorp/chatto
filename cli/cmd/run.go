@@ -102,6 +102,9 @@ func runServer(configPath string) {
 	}
 
 	configureLogging(cfg.General)
+	if cfg.HasRetiredOperatorSettings() {
+		log.Warn("Chatto ignores retired Operator API settings. Record the old socket path for unfinished imports, remove the settings and configure a system key for CLI access.")
+	}
 	if cfg.Video.MaxUploadSize > 0 {
 		log.Warn("video.max_upload_size / CHATTO_VIDEO_MAX_UPLOAD_SIZE is deprecated; the larger upload limit now applies to all files. Set core.assets.max_upload_size / CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE and remove the video size setting")
 	}

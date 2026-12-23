@@ -37,8 +37,12 @@ keys cannot satisfy a fresh sign-in check. Treat a system key as root access.
 Replace `chatto operator user list` with `chatto user list`. Remove
 `operator` in the same way for room, asset, message and import commands.
 Remove the old socket and configuration flags. The CLI reads only the two
-environment variables above. Older binaries can still use the optional private
-socket while you migrate. Disable that listener when you no longer need it.
+environment variables above. The server no longer opens a Unix socket.
+Before you upgrade, record the old socket path for unfinished imports.
+Use the new binary to generate a [system key](/guides/operations/security/#system-api-keys).
+Configure the hash and allowed addresses before starting the new server.
+Remove `[operator_api]` and all `CHATTO_OPERATOR_API_*` settings.
+Update scripts and the server together. Test access with `chatto user list`. Disable that listener when you no longer need it.
 
 ## Import a portable archive
 

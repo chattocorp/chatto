@@ -107,7 +107,7 @@ disallowed addresses.
 - Test system access to a restricted target and denial to ordinary callers
   against the same fixture. Verify audit attribution and domain rejection.
   A leaked key from an allowed network can expose the whole server.
-- Ship principal support, personal keys, system keys, administrative gaps,
-  imports and CLI migration in that order. Keep the socket until parity.
-  Removal breaks socket clients. Publish migration instructions before that
-  release. No change to stored history or existing bot keys is required.
+- After parity and consumer migration, retire the socket in the same release
+  as the CLI migration. This approved breaking change has no overlap release.
+  Publish the [migration steps](../../apps/docs-website/src/content/docs/guides/operations/operator-cli.mdx#migrate-scripts)
+  before release. Preserve stored history, import receipts and existing bot keys.

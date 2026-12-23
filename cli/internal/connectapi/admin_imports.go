@@ -2,11 +2,13 @@ package connectapi
 
 import (
 	"context"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type adminImportService struct{ api *API }
@@ -248,4 +250,15 @@ func (s *adminImportService) ImportReactionChanges(ctx context.Context, req *con
 		return nil, err
 	}
 	return connect.NewResponse(&adminv1.ImportReactionChangesResponse{}), nil
+}
+
+func historicalTime(t *timestamppb.Timestamp) (*time.Time, error) {
+	if t == nil {
+		return nil, nil
+	}
+	if t.CheckValid() != nil {
+		return nil, invalidArgument("invalid occurred_at")
+	}
+	v := t.AsTime()
+	return &v, nil
 }

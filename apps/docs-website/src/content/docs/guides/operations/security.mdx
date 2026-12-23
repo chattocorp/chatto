@@ -20,7 +20,7 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
   inject scripts through your proxy.
 - Protect `chatto.toml`, the environment variables, the NATS data directory,
   the search index, and your backups.
-- Keep the operator socket private to the Chatto process.
+- Limit each system key to the client addresses that need it.
 
 ## Accounts and sessions
 
@@ -260,7 +260,6 @@ Treat each key as a root credential.
 
 Other methods and transports reject system keys. A system key requires a
 working HTTP listener. The CLI uses `CHATTO_SERVER_URL` and `CHATTO_API_KEY`.
-Only older clients need the optional Unix socket.
 
 Creating the first account ends the setup offer. If a create response is lost,
 look up the login before retrying. Do not retry an uncertain account deletion
@@ -305,12 +304,6 @@ To rotate, deploy both entries with distinct names on all replicas. Switch
 clients, remove the old entry and restart all replicas. For a lost or exposed
 secret, remove its entry immediately and restart every replica. Restore the
 listener and proxy configuration before you use a replacement key.
-
-## Operator API
-
-The operator API gives root-level access to accounts. It is off by default. When
-you enable it, it listens only on a Unix socket with mode `0600`, never on the
-web port. File system permissions control access to it.
 
 <LinkCard
   title="Operator CLI"

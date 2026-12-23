@@ -10,8 +10,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	api "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
-	op "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
@@ -22,15 +20,11 @@ func TestAdminParity(t *testing.T) {
 	cfg := config.ChattoConfig{SystemAPIKeys: []config.SystemAPIKey{{Name: "provision", KeyHash: hash, AllowedCIDRs: []string{"127.0.0.1/32"}}}}
 	cfg.Auth.Providers = []config.AuthProviderConfig{{ID: "hub", Type: config.AuthProviderTypeOpenIDConnect, IssuerURL: "https://id.example"}}
 	s, ts := setupConnectTestServerWithConfig(t, cfg)
-	ot := newOperatorAPITestServer(t, s)
-	legacy := operatorv1connect.NewOperatorUserServiceClient(ot.Client(), ot.URL+connectAPIPrefix)
 	base := ts.URL + connectAPIPrefix
 	members := adminv1connect.NewAdminUserServiceClient(ts.Client(), base)
 	policy, err := members.GetLoginPolicy(ctx, systemRequest(key, &admin.GetLoginPolicyRequest{}))
 	require.NoError(t, err)
-	old, err := legacy.GetLoginPolicy(ctx, connect.NewRequest(&op.GetLoginPolicyRequest{}))
-	require.NoError(t, err)
-	require.Equal(t, old.Msg.MaxLoginLength, policy.Msg.MaxLoginLength)
+	require.Equal(t, uint32(s.core.LoginLengthLimit()), policy.Msg.MaxLoginLength)
 	const email = "create@example.org"
 	created, err := members.CreateUser(ctx, systemRequest(key, &admin.CreateUserRequest{Login: "provisioned", VerifiedEmail: email, RoleNames: []string{core.RoleAdmin}}))
 	require.NoError(t, err)
@@ -52,9 +46,7 @@ func TestAdminParity(t *testing.T) {
 	}
 	found, err := members.GetMember(ctx, systemRequest(key, &admin.GetMemberRequest{Target: &admin.GetMemberRequest_VerifiedEmail{VerifiedEmail: second}}))
 	require.NoError(t, err)
-	socket, err := legacy.GetUser(ctx, connect.NewRequest(&op.GetUserRequest{Email: second}))
-	require.NoError(t, err)
-	require.Equal(t, socket.Msg.Member.User.Id, found.Msg.Member.User.Id)
+	require.Equal(t, id, found.Msg.Member.User.Id)
 	profiles := apiv1connect.NewUserServiceClient(ts.Client(), base)
 	edited, err := profiles.UpdateUserProfile(ctx, systemRequest(key, &api.UpdateUserProfileRequest{UserId: id, DisplayName: new("Provisioned"), Login: new("ignored"), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"display_name"}}}))
 	require.NoError(t, err)
@@ -99,6 +91,27 @@ func TestAdminParity(t *testing.T) {
 		_, err = rooms.AddMember(ctx, systemRequest(key, &api.AddMemberRequest{RoomId: roomID, UserId: id}))
 		require.NoError(t, err)
 	}
+	for _, bad := range []*api.AddMemberRequest{{RoomId: roomID}, {UserId: id}} {
+		_, err = rooms.AddMember(ctx, systemRequest(key, bad))
+		require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	}
+	uploads := apiv1connect.NewAssetUploadServiceClient(ts.Client(), base)
+	for _, bad := range []*api.CreateUploadRequest{
+		{RoomId: roomID, ImportContext: &api.ImportUploadContext{}},
+		{ImportContext: &api.ImportUploadContext{AuthorId: id}},
+	} {
+		_, err = uploads.CreateUpload(ctx, systemRequest(key, bad))
+		require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	}
+	upload, err := uploads.CreateUpload(ctx, systemRequest(key, &api.CreateUploadRequest{
+		RoomId: roomID, ImportContext: &api.ImportUploadContext{AuthorId: id}, Filename: "empty.txt",
+		Sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+	}))
+	require.NoError(t, err)
+	completed, err := uploads.CompleteUpload(ctx, systemRequest(key, &api.CompleteUploadRequest{UploadId: upload.Msg.Upload.UploadId}))
+	require.NoError(t, err)
+	require.NotEmpty(t, completed.Msg.Asset.Id)
+	require.Nil(t, completed.Msg.Asset.AssetUrl)
 	_, err = members.DeleteUser(ctx, systemRequest(key, &admin.DeleteUserRequest{UserId: other.Msg.Member.User.Id}))
 	require.NoError(t, err)
 }

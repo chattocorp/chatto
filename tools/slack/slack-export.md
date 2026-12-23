@@ -189,7 +189,7 @@ server owner automatically. Use `--bot-owner` to choose an active human when
 multiple owners exist or to override the default. Imported
 bots have no credentials. Private channels and unavailable files remain
 unsupported. The CLI streams events and files to
-individual Operator APIs. There is no total archive size or record-count limit;
+individual public RPCs. There is no total archive size or record-count limit;
 one JSON record is limited to 1 MiB. Shared files are supported. See the
 [current import limits](../../schema/interchange/README.md) before loading it.
 Channel and username decorations belong to `chatto import`.

@@ -26,7 +26,7 @@ commits, or PRs; those need a separate user instruction.
   to check exposed surfaces. Use the [glossary](../../../docs/GLOSSARY.md)
   for terms and relevant ADRs for intentional design choices.
 - For a full audit, cover integration, admin, auth, discovery, and realtime
-  contracts. Keep the local Operator API in a separate section if reviewed.
+  contracts. Check which procedures accept system keys.
   For a focused request, limit the audit and state what was not checked.
 - Check relevant callers, tests, and docs to confirm findings. The frontend
   shows one use of the API; it does not define the full requirement.
