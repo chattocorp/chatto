@@ -19,6 +19,7 @@ export type OAuthPopupResponse = {
   state: string;
   code?: string;
   error?: string;
+  /** Untrusted server text. Never display or log it directly. */
   errorDescription?: string;
   /** The `iss` parameter of the callback: the server that sent the response. */
   iss?: string;
@@ -56,11 +57,23 @@ export function oauthPopupResponseFromURL(url: URL): OAuthPopupResponse | null {
   };
 }
 
+/** Details for failed popup attempts. Handle unknown or absent codes with a fallback. */
+export type OAuthErrorCode =
+  | 'access-denied'
+  | 'authorization-failed'
+  | 'issuer-mismatch'
+  | 'invalid-callback'
+  | 'timeout'
+  | 'discovery-failed'
+  | 'request-failed'
+  | 'exchange-failed';
+
 /** Typed popup outcomes distinguish a deliberate close from a failed sign-in. */
 export class OAuthPopupError extends Error {
   constructor(
     message: string,
-    readonly reason: 'failed' | 'blocked' | 'cancelled' = 'failed'
+    readonly reason: 'failed' | 'blocked' | 'cancelled' = 'failed',
+    readonly code?: OAuthErrorCode
   ) {
     super(message);
     this.name = 'OAuthPopupError';
@@ -93,9 +106,19 @@ export function requireAuthorizationCode(
   serverOrigin: string
 ): string {
   if (!isExpectedOAuthIssuer(response.iss, serverOrigin))
-    throw new OAuthPopupError('A different server sent the sign-in response.');
-  if (response.error) throw new OAuthPopupError(response.errorDescription || response.error);
-  if (!response.code) throw new OAuthPopupError('The server did not return an authorization code.');
+    throw new OAuthPopupError(
+      'A different server sent the sign-in response. Check serverUrl against webserver.url.',
+      'failed',
+      'issuer-mismatch'
+    );
+  // Never propagate an error description or an arbitrary error value into diagnostics.
+  if (response.error && !response.code) {
+    if (response.error === 'access_denied')
+      throw new OAuthPopupError('Access was denied.', 'failed', 'access-denied');
+    throw new OAuthPopupError('Authorization failed.', 'failed', 'authorization-failed');
+  }
+  if (!response.code || response.error)
+    throw new OAuthPopupError('Invalid authorization response.', 'failed', 'invalid-callback');
   return response.code;
 }
 
@@ -168,12 +191,16 @@ function waitForPopupResponse(
       resolve(response);
     };
 
-    const fail = (message: string, reason: 'failed' | 'cancelled' = 'failed') => {
+    const fail = (
+      message: string,
+      reason: 'failed' | 'cancelled' = 'failed',
+      code?: OAuthErrorCode
+    ) => {
       if (settled) return;
       settled = true;
       cleanup();
       void closeAuthorizationWindow(authorizationWindow);
-      reject(new OAuthPopupError(message, reason));
+      reject(new OAuthPopupError(message, reason, code));
     };
 
     const handleWindowMessage = (event: MessageEvent) => {
@@ -221,7 +248,7 @@ function waitForPopupResponse(
           }
         }, POPUP_POLL_INTERVAL_MS);
     const timeout = window.setTimeout(
-      () => fail('The sign-in attempt timed out.'),
+      () => fail('The sign-in attempt timed out.', 'failed', 'timeout'),
       POPUP_TIMEOUT_MS
     );
   });
