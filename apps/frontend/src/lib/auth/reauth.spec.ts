@@ -671,7 +671,9 @@ describe('browser controller', () => {
     getPublicServerInfoMock.mockRejectedValueOnce(new Error('discovery failed'));
 
     const { startRemoteReauthentication } = await import('./reauth');
-    await expect(startRemoteReauthentication(remote)).rejects.toThrow('discovery failed');
+    await expect(startRemoteReauthentication(remote)).rejects.toMatchObject({
+      code: 'discovery-failed'
+    });
 
     expect(popup.close).toHaveBeenCalledOnce();
   });

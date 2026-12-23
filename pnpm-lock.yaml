@@ -517,6 +517,22 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  examples/web-app:
+    dependencies:
+      '@chatto/client':
+        specifier: workspace:*
+        version: link:../../packages/chatto-client
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.3.5
+        version: 8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
+
   experimental/chatto-gpuix:
     dependencies:
       '@chatto/client':
