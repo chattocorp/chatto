@@ -3,11 +3,11 @@ package core
 import (
 	"fmt"
 	"iter"
-	"maps"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // RoomMembershipProjection is the first event-sourced projection (ADR-033).
@@ -15,9 +15,8 @@ import (
 // from the EVT stream and maintains the current set of room
 // memberships in memory.
 //
-// Two indices are kept so both "who's in this room?" and "what rooms is
-// this user in?" are O(1) hash lookups. They stay in sync — neither
-// drifts independently.
+// The table indexes answer both "who's in this room?" and "what rooms is
+// this user in?" with one hash lookup.
 //
 // Room kind ("channel" or "dm") is intentionally NOT tracked here. The
 // subject scheme is `evt.room.{roomID}.{eventType}` — kind is a property
@@ -31,24 +30,80 @@ import (
 // RoomDirectoryProjection supplies through roomKind.
 type RoomMembershipProjection struct {
 	events.MemoryProjection
-	// byRoom maps each member to their exclusive history cutoff. Zero permits
-	// earlier conversations.
-	byRoom map[string]map[string]uint64
-	// byUser: user ID → set of room IDs that user is in. Mirror of
-	// byRoom, kept in sync.
-	byUser map[string]map[string]struct{}
+	members roomMembers
 	// roomKind resolves a room's kind from the room catalog. When nil, every
 	// UserLeftRoom removes the member.
 	roomKind func(roomID string) (evtv1.RoomKind, bool)
 }
 
+type roomMemberKey struct {
+	room roomHandle
+	user userHandle
+}
+
+type roomMember struct {
+	roomMemberKey
+	// historyCutoff is the exclusive history cutoff. Zero permits earlier
+	// conversations.
+	historyCutoff uint64
+}
+
+// roomMembers stores memberships by interned room and user IDs. Its methods
+// take and return ID strings.
+type roomMembers struct {
+	rooms  projectionIDTable[roomIDKind]
+	users  projectionIDTable[userIDKind]
+	rows   *table.Table[roomMemberKey, roomMember]
+	byRoom *table.Index[roomHandle, roomMember]
+	byUser *table.Index[userHandle, roomMember]
+}
+
+func newRoomMembers() roomMembers {
+	rows := table.New(func(m roomMember) roomMemberKey { return m.roomMemberKey })
+	return roomMembers{
+		rows:   rows,
+		byRoom: table.NewIndex(rows, func(m roomMember) (roomHandle, bool) { return m.room, true }),
+		byUser: table.NewIndex(rows, func(m roomMember) (userHandle, bool) { return m.user, true }),
+	}
+}
+
+func (r *roomMembers) insert(roomID, userID string, cutoff uint64) bool {
+	key := roomMemberKey{r.rooms.Intern(roomID), r.users.Intern(userID)}
+	return r.rows.Insert(roomMember{roomMemberKey: key, historyCutoff: cutoff})
+}
+
+// key returns the zero key, which names no membership, for an unknown ID.
+func (r *roomMembers) key(roomID, userID string) roomMemberKey {
+	room, _ := r.rooms.Lookup(roomID)
+	user, _ := r.users.Lookup(userID)
+	return roomMemberKey{room, user}
+}
+
+func (r *roomMembers) get(roomID, userID string) (roomMember, bool) {
+	return r.rows.Get(r.key(roomID, userID))
+}
+
+func (r *roomMembers) countIn(roomID string) int {
+	room, _ := r.rooms.Lookup(roomID)
+	return r.byRoom.Count(room)
+}
+
+// in iterates over the user IDs and memberships of a room.
+func (r *roomMembers) in(roomID string) iter.Seq2[string, roomMember] {
+	return func(yield func(string, roomMember) bool) {
+		room, _ := r.rooms.Lookup(roomID)
+		for m := range r.byRoom.Find(room) {
+			if !yield(r.users.Resolve(m.user), m) {
+				return
+			}
+		}
+	}
+}
+
 // NewRoomMembershipProjection returns an empty projection. Call Run on a
 // Projector wrapping it to populate from the stream.
 func NewRoomMembershipProjection() *RoomMembershipProjection {
-	return &RoomMembershipProjection{
-		byRoom: make(map[string]map[string]uint64),
-		byUser: make(map[string]map[string]struct{}),
-	}
+	return &RoomMembershipProjection{members: newRoomMembers()}
 }
 
 // Subjects implements evtstream.Projection. Room membership is a room-derived
@@ -119,83 +174,37 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, _ uint64) error {
 	return nil
 }
 
-// addLocked inserts a (room, user) membership. Caller holds p.Lock.
-// Idempotent.
+// addLocked inserts a membership. A repeated join keeps the first cutoff.
+// Caller holds p.Lock.
 func (p *RoomMembershipProjection) addLocked(roomID, userID string, cutoff uint64) {
-	users, ok := p.byRoom[roomID]
-	if !ok {
-		users = make(map[string]uint64)
-		p.byRoom[roomID] = users
-	}
-	if _, exists := users[userID]; exists {
-		return
-	}
-	users[userID] = cutoff
-
-	rooms, ok := p.byUser[userID]
-	if !ok {
-		rooms = make(map[string]struct{})
-		p.byUser[userID] = rooms
-	}
-	rooms[roomID] = struct{}{}
+	p.members.insert(roomID, userID, cutoff)
 }
 
-// dropRoomLocked removes a room entirely from the projection — used
-// when a RoomDeleted event arrives. All members of the room have
-// their entry for this room cleared from byUser. Caller holds
-// p.Lock. Idempotent.
+// dropRoomLocked removes every membership of a deleted room. Caller holds
+// p.Lock.
 func (p *RoomMembershipProjection) dropRoomLocked(roomID string) {
-	users := p.byRoom[roomID]
-	if users == nil {
-		return
+	for _, m := range p.members.in(roomID) {
+		p.members.rows.Delete(m.roomMemberKey)
 	}
-	for u := range users {
-		if rooms, ok := p.byUser[u]; ok {
-			delete(rooms, roomID)
-			if len(rooms) == 0 {
-				delete(p.byUser, u)
-			}
-		}
-	}
-	delete(p.byRoom, roomID)
 }
 
-// removeLocked deletes a (room, user) membership. Caller holds
-// p.Lock. Idempotent.
+// removeLocked deletes a membership, if present. Caller holds p.Lock.
 func (p *RoomMembershipProjection) removeLocked(roomID, userID string) {
-	if users, ok := p.byRoom[roomID]; ok {
-		delete(users, userID)
-		if len(users) == 0 {
-			delete(p.byRoom, roomID)
-		}
-	}
-	if rooms, ok := p.byUser[userID]; ok {
-		delete(rooms, roomID)
-		if len(rooms) == 0 {
-			delete(p.byUser, userID)
-		}
-	}
+	p.members.rows.Delete(p.members.key(roomID, userID))
 }
 
 // IsMember reports whether the user is a member of the room.
 func (p *RoomMembershipProjection) IsMember(roomID, userID string) bool {
-	p.RLock()
-	defer p.RUnlock()
-	users, ok := p.byRoom[roomID]
-	if !ok {
-		return false
-	}
-	_, ok = users[userID]
-	return ok
+	_, member := p.historyAccess(roomID, userID)
+	return member
 }
 
 // isSoleMember checks the last membership without copying the member list.
 func (p *RoomMembershipProjection) isSoleMember(roomID, userID string) bool {
 	p.RLock()
 	defer p.RUnlock()
-	members := p.byRoom[roomID]
-	_, present := members[userID]
-	return present && len(members) == 1
+	_, present := p.members.get(roomID, userID)
+	return present && p.members.countIn(roomID) == 1
 }
 
 // historyCutoff returns the current membership's exclusive EVT lower bound.
@@ -208,8 +217,8 @@ func (p *RoomMembershipProjection) historyCutoff(roomID, userID string) uint64 {
 func (p *RoomMembershipProjection) historyAccess(roomID, userID string) (uint64, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	cutoff, member := p.byRoom[roomID][userID]
-	return cutoff, member
+	m, member := p.members.get(roomID, userID)
+	return m.historyCutoff, member
 }
 
 // countMembers checks the viewer and counts the same membership without
@@ -217,9 +226,14 @@ func (p *RoomMembershipProjection) historyAccess(roomID, userID string) (uint64,
 func (p *RoomMembershipProjection) countMembers(roomID, viewerID string, count func(iter.Seq[string]) int) (int, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	members := p.byRoom[roomID]
-	_, joined := members[viewerID]
-	return count(maps.Keys(members)), joined
+	_, joined := p.members.get(roomID, viewerID)
+	return count(func(yield func(string) bool) {
+		for memberID := range p.members.in(roomID) {
+			if !yield(memberID) {
+				return
+			}
+		}
+	}), joined
 }
 
 // Members returns the user IDs of the room's current members. The returned
@@ -227,10 +241,9 @@ func (p *RoomMembershipProjection) countMembers(roomID, viewerID string, count f
 func (p *RoomMembershipProjection) Members(roomID string) []string {
 	p.RLock()
 	defer p.RUnlock()
-	users := p.byRoom[roomID]
-	out := make([]string, 0, len(users))
-	for u := range users {
-		out = append(out, u)
+	out := make([]string, 0, p.members.countIn(roomID))
+	for memberID := range p.members.in(roomID) {
+		out = append(out, memberID)
 	}
 	return out
 }
@@ -240,10 +253,10 @@ func (p *RoomMembershipProjection) Members(roomID string) []string {
 func (p *RoomMembershipProjection) Rooms(userID string) []string {
 	p.RLock()
 	defer p.RUnlock()
-	rooms := p.byUser[userID]
-	out := make([]string, 0, len(rooms))
-	for r := range rooms {
-		out = append(out, r)
+	user, _ := p.members.users.Lookup(userID)
+	out := make([]string, 0, p.members.byUser.Count(user))
+	for m := range p.members.byUser.Find(user) {
+		out = append(out, p.members.rooms.Resolve(m.room))
 	}
 	return out
 }
@@ -253,9 +266,5 @@ func (p *RoomMembershipProjection) Rooms(userID string) []string {
 func (p *RoomMembershipProjection) Stats() (rooms int, memberships int) {
 	p.RLock()
 	defer p.RUnlock()
-	rooms = len(p.byRoom)
-	for _, users := range p.byRoom {
-		memberships += len(users)
-	}
-	return rooms, memberships
+	return p.members.byRoom.Len(), p.members.rows.Len()
 }

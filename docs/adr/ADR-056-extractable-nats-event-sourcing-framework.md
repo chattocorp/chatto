@@ -57,6 +57,9 @@ Framework-owned responsibilities are:
 
 - optional ID interning and compact string storage through the standard-library-only
   `intern` subpackage; applications retain table scope, sharing, and lifetime;
+- optional in-memory tables with secondary indexes through the
+  standard-library-only `table` subpackage
+  ([ADR-137](ADR-137-indexed-tables-for-projections.md));
 - opaque-byte event-log reads, OCC-guarded publishing with an explicit
   unguarded path for state-independent facts, and atomic append mechanics,
   including duplicate-aware results and optional per-record broker TTL;

@@ -19,7 +19,7 @@ func (p *NotificationProjection) dueAlertOccurrences(now time.Time) []*notificat
 	defer p.Unlock()
 	p.pruneExpiredLocked(now)
 	var result []*notificationv1.NotificationOccurrence
-	for _, row := range p.rows.byID {
+	for row := range p.rows.byID.All() {
 		if row.alertDue(now) {
 			result = append(result, p.rows.occurrence(row))
 		}
@@ -30,7 +30,7 @@ func (p *NotificationProjection) dueAlertOccurrences(now time.Time) []*notificat
 // alertDue reports, without an allocation, the same result as
 // NotificationAlertPending plus an expired NotificationAlertDeadline on the
 // occurrence that notificationRows.occurrence builds for the row.
-func (r *notificationRow) alertDue(now time.Time) bool {
+func (r notificationRow) alertDue(now time.Time) bool {
 	// occurrence takes read and alert state from flags, also for full rows.
 	if !r.has(notificationRowHasAlertExpiry) || r.has(notificationRowRead) || r.has(notificationRowAlertResolved) {
 		return false

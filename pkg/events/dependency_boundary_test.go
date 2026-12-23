@@ -43,6 +43,22 @@ func TestPackageDependenciesArePortable(t *testing.T) {
 	}
 }
 
+// The utility subpackages must not depend on this package, NATS, or any other
+// module, so applications can use them without these dependencies.
+func TestUtilityPackagesImportOnlyStandardLibrary(t *testing.T) {
+	for _, directory := range []string{"intern", "table"} {
+		imported, err := build.Default.ImportDir(directory, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, importPath := range imported.Imports {
+			if !isStandardLibraryImport(importPath, directory) {
+				t.Errorf("%s imports non-standard-library package %q", directory, importPath)
+			}
+		}
+	}
+}
+
 func isApprovedFrameworkImport(importPath string) bool {
 	return importPath == "github.com/jellydator/ttlcache/v3" ||
 		strings.HasPrefix(importPath, "github.com/jellydator/ttlcache/v3/") ||
