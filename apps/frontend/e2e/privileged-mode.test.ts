@@ -33,9 +33,17 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
   await enable.click();
   const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
   await expect(dialog).toContainText('Choose the roles to activate for 15 minutes.');
-  await expect(dialog.getByRole('button', { name: 'Enable privileged mode' })).toBeDisabled();
+  const owner = dialog.getByRole('checkbox', { name: 'Owner owner', exact: true });
+  const confirm = dialog.getByRole('button', { name: 'Enable privileged mode' });
+  await expect(owner).toBeChecked();
+  await expect(confirm).toBeEnabled();
   await dialog.getByText('owner', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).not.toBeVisible();
+  await enable.click();
+  await expect(owner).toBeChecked();
+  await confirm.click();
 
   const disable = page.getByRole('button', { name: 'Disable privileged mode' });
   await expect(disable).toBeVisible();
@@ -52,7 +60,6 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
   await expect(roomHeading).toHaveAttribute('data-privileged-mode-mount', 'original');
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -97,7 +104,6 @@ test('Moderation follows effective permission on direct access and mode changes'
   expect(suspensionRequests).toHaveLength(0);
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -115,7 +121,6 @@ test('Moderation follows effective permission on direct access and mode changes'
   await expect(emptySuspensions).not.toBeVisible();
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -158,7 +163,6 @@ test('owner sees restricted rooms only while privileged mode is active', async (
   await expect(restrictedRoom).not.toBeVisible();
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
