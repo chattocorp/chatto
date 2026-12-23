@@ -1830,7 +1830,7 @@ func TestRealtimePrincipalRevalidation(t *testing.T) {
 }
 
 func TestRealtimePersonalKeyRevocation(t *testing.T) {
-	for _, reason := range []string{"revocation", "expiry", "sign out everywhere", "role removed"} {
+	for _, reason := range []string{"revocation", "expiry", "sign out everywhere", "role removed", "validation timeout"} {
 		t.Run(reason, func(t *testing.T) {
 			env := setupWebSocketTestServer(t)
 			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "personal-rt", "Realtime", "password123")
@@ -1843,6 +1843,10 @@ func TestRealtimePersonalKeyRevocation(t *testing.T) {
 				expiry = time.Now().Add(2 * time.Second)
 			}
 			var roles []string
+			if reason == "validation timeout" {
+				env.httpServer.realtimeCredentialCheckEvery = 100 * time.Millisecond
+				env.httpServer.realtimePersonalCheckTimeout = time.Nanosecond
+			}
 			if reason == "role removed" {
 				env.httpServer.realtimeCredentialCheckEvery = 25 * time.Millisecond
 				require.NoError(t, env.core.AssignOwnerRole(env.ctx, user.Id))
@@ -1857,6 +1861,12 @@ func TestRealtimePersonalKeyRevocation(t *testing.T) {
 			switch reason {
 			case "revocation":
 				require.NoError(t, env.core.RevokePersonalKey(env.ctx, user.Id, k.ID))
+			case "validation timeout":
+				frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+				require.True(t, ok)
+				require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_TEMPORARILY_UNAVAILABLE, frame.GetClose().GetCode())
+				require.True(t, frame.GetClose().GetReconnect())
+				return
 			case "role removed":
 				require.NoError(t, env.core.RevokeServerRole(env.ctx, core.SystemActorID, user.Id, core.RoleOwner))
 				for {

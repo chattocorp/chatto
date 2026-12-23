@@ -284,7 +284,7 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 					terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
 					return
 				case <-ticker.C:
-					selectionChanged, err := s.revalidateRealtimeCredential(ctx)
+					selectionChanged, err := s.periodicRealtimeCredentialCheck(ctx, credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey)
 					if err == nil {
 						if selectionChanged {
 							// Another connection ended or changed this session’s activation.
@@ -830,6 +830,25 @@ func (s *HTTPServer) watchRealtimeAccountAccess(ctx context.Context, userID stri
 		return nil, nil, err
 	}
 	return invalidated, stop, nil
+}
+
+// A stalled projection also stalls the revocation watch. Bound the time
+// the socket can keep delivering events during a strict freshness check.
+func (s *HTTPServer) periodicRealtimeCredentialCheck(ctx context.Context, personal bool) (bool, error) {
+	if !personal {
+		return s.revalidateRealtimeCredential(ctx)
+	}
+	timeout := s.realtimePersonalCheckTimeout
+	if timeout <= 0 {
+		timeout = 5 * time.Second
+	}
+	checkCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	changed, err := s.revalidateRealtimeCredential(checkCtx)
+	if checkCtx.Err() != nil {
+		return false, checkCtx.Err()
+	}
+	return changed, err
 }
 
 // revalidateRealtimeCredential checks the credential that authorized the socket and
