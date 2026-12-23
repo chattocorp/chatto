@@ -417,23 +417,35 @@ func TestEstimatedBytesMatchesHeap(t *testing.T) {
 		return int64(stats.HeapAlloc)
 	}
 	for _, count := range []int{5000, 11_000, 100_000} {
+		// Earlier tests can leave garbage that the runtime frees at any time.
+		// Many copies make the sample large compared with it.
+		models := make([]*model, 1+200_000/count)
 		before := heap()
-		m := newModel()
-		m.want = nil
+		for i := range models {
+			models[i] = newModel()
+			models[i].want = nil
+		}
 		check := func(state string) {
 			t.Helper()
-			used, estimate := heap()-before, m.rows.EstimatedBytes()
+			used, estimate := heap()-before, int64(0)
+			for _, m := range models {
+				estimate += m.rows.EstimatedBytes()
+			}
 			if diff := float64(estimate-used) / float64(used); math.Abs(diff) > 0.1 {
 				t.Errorf("%d rows, %s: estimate = %d bytes, heap = %d bytes, difference %+.0f%%", count, state, estimate, used, 100*diff)
 			}
 		}
-		for id := range count {
-			m.rows.Put(row{id: id, group: id % 500, value: id / 3})
+		for _, m := range models {
+			for id := range count {
+				m.rows.Put(row{id: id, group: id % 500, value: id / 3})
+			}
 		}
 		check("filled")
-		for id := range count {
-			if id%10 != 0 {
-				m.rows.Delete(id)
+		for _, m := range models {
+			for id := range count {
+				if id%10 != 0 {
+					m.rows.Delete(id)
+				}
 			}
 		}
 		check("after deletion")
