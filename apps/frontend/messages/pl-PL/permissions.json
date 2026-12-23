@@ -29,6 +29,8 @@
       "user_invite": "Twórz własne kody zaproszeń i zarządzaj nimi.",
       "user_manage_accounts": "Twórz użytkowników, edytuj tożsamość konta, resetuj hasła, dołączaj zweryfikowane e-maile i usuwaj czasy odnowienia logowania",
       "user_manage_permissions": "Edytuj bezpośrednie zastąpienia uprawnień poszczególnych użytkowników",
+      "emoji_create": "Przesyłaj własne emoji",
+      "emoji_manage": "Zarządzaj wszystkimi własnymi emoji",
       "bot_create": "Tworzenie kont botów",
       "bot_manage": "Wyświetlać wszystkie konta botów i zarządzać nimi",
       "call_start": "Rozpoczynanie rozmowy (wymaga też call.join)",

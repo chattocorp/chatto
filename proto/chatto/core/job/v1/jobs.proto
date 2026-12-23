@@ -1,6 +1,7 @@
 syntax = "proto3";
 package chatto.core.job.v1;
 
+import "chatto/core/evt/v1/emoji_events.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1;jobv1";
@@ -30,4 +31,10 @@ message MediaJob {
 // MP4 under an ID derived from this ID, so the job is idempotent.
 message LinkPreviewMediaJob {
   string asset_id = 1;
+}
+
+// Delayed comparison with the committed catalogue. Contains no image data.
+message EmojiUploadCheck {
+  string emoji_id = 1;
+  chatto.core.evt.v1.CustomEmojiImages images = 2;
 }

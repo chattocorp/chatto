@@ -9,6 +9,18 @@
     "tone_dark": "Mörk",
     "search_placeholder": "Sök efter emojis...",
     "no_results": "Inga emojis hittades",
-    "recently_used": "Senast använda"
+    "custom": "Egna emojier",
+    "recently_used": "Senast använda",
+    "add": "Lägg till emoji",
+    "manage": "Hantera serverns emojier",
+    "replace": "Ersätt bild",
+    "name": "Namn",
+    "taken": "Namnet används redan",
+    "choose": "Välj, släpp eller klistra in en bild",
+    "crop": "Beskär",
+    "zoom": "Zoom",
+    "sample": "Hej!",
+    "remove": "Ta bort :{name}:?",
+    "wait": "Försök igen om {seconds} s"
   }
 }

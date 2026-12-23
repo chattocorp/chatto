@@ -206,7 +206,7 @@ service MyAccountService {
   // every 30 seconds; liveness expires after 60 seconds without a refresh.
   // Accounts with a saved OFFLINE choice may refresh without public presence signals.
   rpc RefreshPresence(RefreshPresenceRequest) returns (RefreshPresenceResponse);
-  // Sets the current user's complete custom status. Emoji and text are required.
+  // Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
   // Omit expires_at for no expiry, or supply a future time.
   rpc SetCustomStatus(SetCustomStatusRequest) returns (SetCustomStatusResponse);
   // Deletes the current user's custom status. The call is idempotent and returns

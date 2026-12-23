@@ -21,6 +21,7 @@ vi.mock('$lib/navigation', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',
     connection: {

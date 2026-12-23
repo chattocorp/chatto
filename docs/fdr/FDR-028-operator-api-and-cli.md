@@ -5,7 +5,7 @@
 
 ## Overview
 
-The CLI uses public ConnectRPC per [ADR-135](../adr/ADR-135-public-api-principals.md).
+The CLI uses public ConnectRPC per [ADR-138](../adr/ADR-138-public-api-principals.md).
 Set `CHATTO_SERVER_URL` and supply `CHATTO_API_KEY` through the environment.
 Commands preserve their output and prompts. The server no longer opens an Operator socket.
 
@@ -85,7 +85,7 @@ Commands preserve their output and prompts. The server no longer opens an Operat
 
 ### 1–5. Public transport and migration
 
-**Decision:** ADR-135 supersedes the local configuration, socket, access and deployment decisions. Use the public listener and the key rules in [FDR-071](FDR-071-system-api-keys.md).
+**Decision:** ADR-138 supersedes the local configuration, socket, access and deployment decisions. Use the public listener and the key rules in [FDR-072](FDR-072-system-api-keys.md).
 **Why:** One API serves local recovery, remote provisioning and import clients.
 **Tradeoff:** Access to the host alone no longer authenticates a CLI command. Restore the listener and configure a key before recovery. The server ignores retired socket settings and warns at startup. The CLI uses the old path only to identify import journals. It changes the binding after a successful authenticated check and before any write. Validation alone leaves it unchanged.
 
@@ -150,10 +150,10 @@ issuer migration still needs explicit subject mappings and a separate design.
 ## Permissions
 
 The current CLI uses the authority of the supplied key. System keys follow
-[FDR-071](FDR-071-system-api-keys.md). Account keys retain account permissions.
+[FDR-072](FDR-072-system-api-keys.md). Account keys retain account permissions.
 In Docker, pass both CLI variables only to the client process.
 
 ## Related
 
-- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), ADR-042 (protobuf-first public API), ADR-044 (ConnectRPC service conventions), ADR-085 (user-scoped MCP integration), [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF)
+- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), ADR-042 (protobuf-first public API), ADR-044 (ConnectRPC service conventions), ADR-085 (user-scoped MCP integration), [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF)
 - **FDRs:** FDR-018 (Account Lifecycle), FDR-021 (Admin Dashboard & System Monitoring), FDR-023 (Authentication & Sessions), FDR-043 (Model Context Protocol Integration), [FDR-053](FDR-053-history-import-export.md) (History Import and Export)

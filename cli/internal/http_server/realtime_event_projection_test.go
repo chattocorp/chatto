@@ -621,3 +621,12 @@ func TestPendingInviteesChangedRedaction(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomEmojiDeletedRealtimeName(t *testing.T) {
+	deleted := &evtv1.CustomEmojiDeletedEvent{EmojiId: "E1", Name: "PartyCheck"}
+	source := &evtv1.Event{Event: &evtv1.Event_CustomEmojiDeleted{CustomEmojiDeleted: deleted}}
+	got := projectRealtimeEvent("viewer", source).GetCustomEmojiDeleted()
+	if got.GetCustomEmojiId() != "E1" || got.GetName() != "PartyCheck" {
+		t.Fatalf("unexpected deletion: %v", got)
+	}
+}

@@ -100,6 +100,7 @@
     },
     "permission_categories": {
       "admin": "Administration",
+      "emoji": "Egna emojier",
       "bot": "Botar",
       "message": "Meddelanden",
       "role": "Roller",
@@ -138,6 +139,8 @@
       "user_invite": "Skapa och hantera dina egna inbjudningskoder.",
       "user_manage_accounts": "Låter ett konto skapa konton, ändra kontoidentitet, återställa lösenord, lägga till verifierade e-postadresser och rensa inloggningsspärrar för andra medlemmar. Den tillåter också att lägga till ett konto i ett rum eller ta bort det med raden Gick med.",
       "user_manage_permissions": "Låter ett konto ändra behörighetsinställningarna för en enskild medlem eller bot direkt, utanför roller. Den behövs också för att se en persons effektiva behörigheter.",
+      "emoji_create": "Ladda upp egna emojier",
+      "emoji_manage": "Byt ut eller ta bort alla medlemmars emojier.",
       "bot_create": "Människor skapar botar som de själva äger. Botar skapar botar åt sin mänskliga ägare. Nya botar börjar utan tilldelade behörigheter.",
       "bot_manage": "Hantera alla botar, inklusive deras nycklar och ägare. Detta omfattar att utfärda nycklar för botar med fler behörigheter än det anropande kontot. Ge bara denna behörighet om du vill delegera den befogenheten.",
       "call_start": "Låter ett konto starta ett samtal i ett rum eller direktmeddelande. Det behöver också call.join för att delta i samtalet.",

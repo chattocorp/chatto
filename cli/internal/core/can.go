@@ -147,6 +147,7 @@ var adminPermissions = []Permission{
 	PermUserManagePermissions,
 	PermAdminUsersView,
 	PermAdminAuditView,
+	PermEmojiManage,
 	PermBotManage,
 }
 

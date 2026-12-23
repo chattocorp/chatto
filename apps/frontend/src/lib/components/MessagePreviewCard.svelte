@@ -272,7 +272,11 @@ preview on screen.
           scrollClass={compact ? 'max-h-12' : 'max-h-32'}
         >
           <div class="px-3 py-2.5 text-sm leading-relaxed pointer-fine:select-text">
-            <MessageContent body={bodyMarkdown} viewerLogin={store?.currentUser.user?.login} />
+            <MessageContent
+              emojiSource={store ?? null}
+              body={bodyMarkdown}
+              viewerLogin={store?.currentUser.user?.login}
+            />
           </div>
         </ScrollFader>
       {/if}

@@ -108,6 +108,8 @@
       "upgrade": "Aby uzyskać pełną obsługę, poproś administratora serwera o aktualizację do wersji {version} lub nowszej.",
       "background_jobs_title": "Zadania w tle są niedostępne",
       "background_jobs_description": "Ten serwer nie może wyświetlać ani ponawiać zadań w tle w ustawieniach serwera.",
+      "custom_status_title": "Status osobisty",
+      "custom_status_description": "Ta aplikacja nie może wyświetlać ani zapisywać statusów osobistych na tym serwerze.",
       "shield_role_selection_title": "Wybór ról w trybie uprzywilejowanym",
       "shield_role_selection_description": "Ten serwer aktywuje wszystkie dostępne uprawnienia jednocześnie."
     },

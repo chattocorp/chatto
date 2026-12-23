@@ -106,6 +106,8 @@
       "upgrade": "Tam destek için sunucu yöneticisinden {version} veya daha yeni bir sürüme yükseltmesini isteyin.",
       "background_jobs_title": "Arka plan işleri kullanılamıyor",
       "background_jobs_description": "Bu sunucu, sunucu ayarlarında arka plan işlerini gösteremez veya yeniden deneyemez.",
+      "custom_status_title": "Kişisel durum",
+      "custom_status_description": "Bu uygulama bu sunucuda kişisel durumları gösteremez veya kaydedemez.",
       "shield_role_selection_title": "Ayrıcalıklı modda rol seçimi",
       "shield_role_selection_description": "Bu sunucu kullanılabilir tüm ayrıcalıkları aynı anda etkinleştirir."
     },

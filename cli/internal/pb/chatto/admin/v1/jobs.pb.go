@@ -149,7 +149,7 @@ type Job struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Stable opaque job ID, preserved across manual retries.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup,
+	// Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check,
 	// message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email.
 	// Clients can encounter future types.
 	Type string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`

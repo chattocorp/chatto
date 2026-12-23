@@ -143,7 +143,7 @@ requires one scoped label, such as `api-breaking-change:realtime`, for each
 public package whose Buf check can be skipped. Checks for all other public
 packages still run. Storage and other internal protobuf checks, including the
 persisted packages under `chatto/core`, always run.
-ADR-135 retired the separate `chatto.operator.v1` package. CLI operations follow the tiers of the public services they call.
+ADR-138 retired the separate `chatto.operator.v1` package. CLI operations follow the tiers of the public services they call.
 
 Chatto can graduate these experimental packages to a compatibility guarantee
 before or at 1.0 when the main service boundaries and semantic conventions have

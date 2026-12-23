@@ -9,6 +9,8 @@ surface-specific sizing and menu semantics.
   import type { Snippet } from 'svelte';
 
   import { m } from '$lib/i18n/messages';
+  import { recentChoices, usePickerSource } from '$lib/emojiChoices';
+  import EmojiChoiceImage from '$lib/components/EmojiChoiceImage.svelte';
   import { getRecentEmojis } from '$lib/state/recentEmojis.svelte';
   import { MenuItem, MenuSection } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
@@ -43,7 +45,10 @@ surface-specific sizing and menu semantics.
 
   const isSheet = $derived(presentation === 'sheet');
   const recentEmojis = $derived(getRecentEmojis(action.serverId));
-  const quickReactions = $derived(recentEmojis.quickReactions);
+  const source = usePickerSource();
+  const quickReactions = $derived(
+    recentChoices(recentEmojis.quickReactions, source(action.serverId))
+  );
 
   async function handleReaction(emoji: string) {
     await action.toggleReaction(emoji);
@@ -123,7 +128,8 @@ surface-specific sizing and menu semantics.
 </script>
 
 {#snippet reactionButtons()}
-  {#each quickReactions as emoji (emoji)}
+  {#each quickReactions as entry (entry.name)}
+    {@const emoji = entry.name}
     <button
       class={[
         'flex h-10 w-10 cursor-pointer items-center justify-center',
@@ -135,7 +141,10 @@ surface-specific sizing and menu semantics.
       aria-label={m('room.message.actions.react_with', { emoji })}
       role={isSheet ? undefined : 'menuitem'}
     >
-      {emoji}
+      {#if entry.custom}<EmojiChoiceImage
+          custom={entry.custom}
+          name={entry.name}
+        />{:else}{emoji}{/if}
     </button>
   {/each}
   {#if onOpenEmojiPicker}

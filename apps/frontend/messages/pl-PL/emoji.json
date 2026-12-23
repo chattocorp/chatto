@@ -9,6 +9,18 @@
     "tone_dark": "Ciemny",
     "search_placeholder": "Wyszukaj emoji...",
     "no_results": "Nie znaleziono emoji",
-    "recently_used": "Ostatnio używane"
+    "custom": "Własne emoji",
+    "recently_used": "Ostatnio używane",
+    "add": "Dodaj emoji",
+    "manage": "Zarządzaj emoji serwera",
+    "replace": "Zastąp obraz",
+    "name": "Nazwa",
+    "taken": "Nazwa jest zajęta",
+    "choose": "Wybierz, upuść lub wklej obraz",
+    "crop": "Przytnij",
+    "zoom": "Powiększenie",
+    "sample": "Cześć!",
+    "remove": "Usunąć :{name}:?",
+    "wait": "Spróbuj za {seconds} s"
   }
 }

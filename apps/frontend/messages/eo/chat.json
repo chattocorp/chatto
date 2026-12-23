@@ -106,6 +106,8 @@
       "upgrade": "Por plena subteno, petu la servilan administranton ĝisdatigi al {version} aŭ pli nova versio.",
       "background_jobs_title": "Fonaj taskoj ne disponeblas",
       "background_jobs_description": "Ĉi tiu servilo ne povas montri aŭ reprovi fonajn taskojn en la servilaj agordoj.",
+      "custom_status_title": "Persona stato",
+      "custom_status_description": "Ĉi tiu aplikaĵo ne povas montri aŭ konservi personajn statojn en ĉi tiu servilo.",
       "shield_role_selection_title": "Elekto de roloj en privilegia reĝimo",
       "shield_role_selection_description": "Ĉi tiu servilo aktivigas ĉiujn disponeblajn privilegiojn samtempe."
     },

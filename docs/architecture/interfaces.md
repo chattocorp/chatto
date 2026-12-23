@@ -28,7 +28,7 @@ the services mounted by `Handlers()`
 
 System API keys use the same listener. The [system key policy](../../cli/internal/http_server/system_keys.go)
 requires a configured verifier, client CIDR and an exact procedure match before
-dispatch. [FDR-071](../fdr/FDR-071-system-api-keys.md) lists the supported operations.
+dispatch. [FDR-072](../fdr/FDR-072-system-api-keys.md) lists the supported operations.
 Anonymous services and reflection reject these credentials. The public administration and import services use the same domain models as the CLI.
 The CLI uses this listener. Only builds with `bootstrap` or `test_endpoints`
 mount `chatto.development.v1.DevelopmentSeedService` for system keys.
@@ -101,6 +101,7 @@ MCP:
 
 Assets:
 
+- `GET /assets/emoji/{id}/{version}` serves a current custom emoji image or still without authentication.
 - `GET /assets/server/{path}`: public server assets and their transforms.
 - `GET /assets/remote/{preset}/{signature}?url={source}`: signed remote images
   (ADR-128).

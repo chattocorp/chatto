@@ -106,6 +106,8 @@
       "upgrade": "Be serveradministratören att uppgradera till {version} eller senare för fullt stöd.",
       "background_jobs_title": "Bakgrundsjobb är inte tillgängliga",
       "background_jobs_description": "Den här servern kan inte visa eller försöka igen med bakgrundsjobb i serverinställningarna.",
+      "custom_status_title": "Personlig status",
+      "custom_status_description": "Den här appen kan inte visa eller spara personliga statusar på den här servern.",
       "shield_role_selection_title": "Rollval i privilegierat läge",
       "shield_role_selection_description": "Den här servern aktiverar alla tillgängliga rättigheter samtidigt."
     },

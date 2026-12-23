@@ -52,6 +52,10 @@
       "name": "Anmälningar",
       "description": "Anmäl meddelanden till serverns moderatorer."
     },
+    "customEmoji": {
+      "name": "Egna emojier",
+      "description": "Ladda upp egna emojier"
+    },
     "roomGroupLayout": {
       "name": "Layout för rumsgrupp",
       "description": "Ordna alla rum och länkar i en grupp du hanterar."

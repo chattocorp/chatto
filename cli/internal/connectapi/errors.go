@@ -51,6 +51,7 @@ var connectErrorCodes = []struct {
 		core.ErrLoginAlreadyTaken,
 		core.ErrEmailAlreadyVerified,
 		core.ErrExternalIdentityAlreadyClaimed,
+		core.ErrEmojiNameTaken,
 		core.ErrRoleAlreadyExists,
 		core.ErrNeighborAlreadyExists,
 	}},

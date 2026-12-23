@@ -70,6 +70,12 @@ const categories = [
         description: 'Read-only effective permissions for bot and human accounts.'
       },
       {
+        name: 'CustomEmojiService',
+        slug: 'custom-emojis',
+        title: 'Custom Emoji',
+        description: 'List and manage server emoji and their images.'
+      },
+      {
         name: 'BotService',
         slug: 'bots',
         title: 'Bots',

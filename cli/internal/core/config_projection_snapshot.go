@@ -18,6 +18,9 @@ func (p *ConfigProjection) Snapshot() ([]byte, error) {
 	p.RLock()
 	defer p.RUnlock()
 	snapshot := &projectionv1.ConfigProjectionSnapshot{RegistrationAdmission: p.server.registrationAdmission, ServerName: p.server.serverName, Description: p.server.description, WelcomeMessage: p.server.welcomeMessage, Motd: p.server.motd, Logo: cloneAssetRecord(p.server.logo), Banner: cloneAssetRecord(p.server.banner)}
+	for _, id := range p.server.emojis.ids {
+		snapshot.CustomEmojis = append(snapshot.CustomEmojis, p.server.emojis.rows[id])
+	}
 	if p.server.blockedUsernames != nil {
 		value := *p.server.blockedUsernames
 		snapshot.BlockedUsernames = &value
@@ -69,6 +72,12 @@ func (p *ConfigProjection) Restore(data []byte) error {
 	if snapshot.BlockedUsernames != nil {
 		value := snapshot.GetBlockedUsernames()
 		server.blockedUsernames = &value
+	}
+	for _, row := range snapshot.GetCustomEmojis() {
+		if err := server.emojis.validateInsert(row); err != nil {
+			return err
+		}
+		server.emojis.insert(row)
 	}
 	for _, row := range snapshot.GetNeighbors() {
 		if row.GetId() == "" || row.GetOrigin() == "" || row.GetRevision() == "" {

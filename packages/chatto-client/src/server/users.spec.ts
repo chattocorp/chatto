@@ -167,7 +167,7 @@ describe('connection user store', () => {
       profile.user!.customStatus = new DirectoryMember({
         user: {
           customStatus: {
-            emoji: '☕',
+            emojiRef: { value: { case: 'unicode', value: '☕' } },
             text: 'Away',
             expiresAt: Timestamp.fromDate(new Date(Date.now() + 1000))
           }

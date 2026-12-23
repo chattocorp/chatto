@@ -1,6 +1,6 @@
 # Operator API migration inventory
 
-Baseline `63fab2268a`. [ADR-135](../adr/ADR-135-public-api-principals.md) defines the target.
+Baseline `63fab2268a`. [ADR-138](../adr/ADR-138-public-api-principals.md) defines the target.
 The public contracts now cover all production rows. The CLI and consumers now use public ConnectRPC. The server no longer mounts the socket or Operator services. The table classifies each change
 against the baseline. The [system key guide](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
 lists the enabled procedures.
@@ -14,7 +14,7 @@ access on reused methods. Initially allow only system keys for new administrativ
 commands, sensitive selectors and historical inputs. A user with the owner role
 cannot supply those inputs. Reject them before lookup or mutation.
 
-[System key coverage](../fdr/FDR-071-system-api-keys.md) expands per procedure.
+[System key coverage](../fdr/FDR-072-system-api-keys.md) expands per procedure.
 Before adding moderation methods, preserve the configured key name in the
 redacted moderation audit view. Keep the action and payload redaction rules.
 

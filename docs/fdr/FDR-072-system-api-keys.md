@@ -1,4 +1,4 @@
-# FDR-071: System API Keys
+# FDR-072: System API Keys
 
 **Status:** Active
 **Last reviewed:** 2026-12-23
@@ -70,5 +70,5 @@ Only configured keys from allowed addresses can act as the system. Personal and 
 
 ## Related
 
-- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), ADR-045, ADR-085, ADR-087
+- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), ADR-045, ADR-085, ADR-087
 - **FDRs:** FDR-028, FDR-053, FDR-070

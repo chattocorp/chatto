@@ -52,6 +52,10 @@
       "name": "举报",
       "description": "向服务器管理员举报消息。"
     },
+    "customEmoji": {
+      "name": "自定义表情",
+      "description": "上传自定义表情"
+    },
     "roomGroupLayout": {
       "name": "房间组布局",
       "description": "排列你管理的组中的所有房间和链接。"

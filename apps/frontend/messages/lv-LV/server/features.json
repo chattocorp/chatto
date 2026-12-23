@@ -52,6 +52,10 @@
       "name": "Ziņojumi",
       "description": "Ziņojiet par ziņām servera moderatoriem."
     },
+    "customEmoji": {
+      "name": "Pielāgotas emocijzīmes",
+      "description": "Augšupielādēt pielāgotas emocijzīmes"
+    },
     "roomGroupLayout": {
       "name": "Istabu grupas izkārtojums",
       "description": "Sakārtojiet visas istabas un saites jūsu pārvaldītajā grupā."

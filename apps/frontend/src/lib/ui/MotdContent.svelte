@@ -1,14 +1,18 @@
 <script lang="ts">
+  import { userPreferences } from '$lib/state/userPreferences.svelte';
+  import { emojiImages, type EmojiSource } from '$lib/markdownCustomEmojis';
   import { m } from '$lib/i18n/messages';
   import type { Attachment } from 'svelte/attachments';
   import MarkdownHtml from './MarkdownHtml.svelte';
 
   let {
     motd,
+    emojiSource,
     onclick,
     enhanceLink
   }: {
     motd: string;
+    emojiSource?: EmojiSource;
     onclick: () => void;
     /** Optional owner-supplied link enhancement, such as Chatto link pills. */
     enhanceLink?: Attachment<HTMLAnchorElement>;
@@ -17,7 +21,9 @@
   const firstLine = $derived(motd.split(/\r?\n/).find((line) => line.trim()) ?? '');
   const html = $derived.by(() => {
     const body = firstLine;
-    return import('$lib/markdown').then(({ renderInlineMarkdown }) => renderInlineMarkdown(body));
+    return import('$lib/markdown').then(({ renderInlineMarkdown }) =>
+      renderInlineMarkdown(body, { customEmojis: true })
+    );
   });
 </script>
 
@@ -45,7 +51,11 @@
       {#await html}
         {firstLine}
       {:then html}
-        <MarkdownHtml {html} {enhanceLink} />
+        <MarkdownHtml
+          {html}
+          emojiImage={emojiImages(emojiSource, userPreferences.reducedMotion)}
+          {enhanceLink}
+        />
       {:catch}
         {firstLine}
       {/await}

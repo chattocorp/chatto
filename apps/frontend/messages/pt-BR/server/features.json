@@ -52,6 +52,10 @@
       "name": "Denúncias",
       "description": "Denuncie mensagens à moderação do servidor."
     },
+    "customEmoji": {
+      "name": "Emojis personalizados",
+      "description": "Enviar emojis personalizados"
+    },
     "roomGroupLayout": {
       "name": "Layout do grupo de salas",
       "description": "Organize todas as salas e links de um grupo que você gerencia."

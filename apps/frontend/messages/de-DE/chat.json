@@ -106,6 +106,8 @@
       "upgrade": "Bitte den Serveradministrator, für volle Unterstützung auf {version} oder neuer zu aktualisieren.",
       "background_jobs_title": "Hintergrundaufträge sind nicht verfügbar",
       "background_jobs_description": "Dieser Server kann Hintergrundaufträge in den Servereinstellungen weder anzeigen noch wiederholen.",
+      "custom_status_title": "Persönlicher Status",
+      "custom_status_description": "Auf diesem Server kann die App persönliche Statusmeldungen weder anzeigen noch speichern.",
       "shield_role_selection_title": "Rollenauswahl im privilegierten Modus",
       "shield_role_selection_description": "Dieser Server aktiviert alle verfügbaren Berechtigungen gemeinsam."
     },

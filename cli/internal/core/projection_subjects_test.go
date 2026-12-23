@@ -66,6 +66,7 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 			want: []string{
 				evtstream.ConfigSubjectFilter(),
 				evtstream.UserEventTypeFilter(evtstream.EventUserServerPreferencesChanged),
+				evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested),
 				evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
 			},
 		},

@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "buf/validate/validate.proto";
+
+// A stable emoji selection. Reactions and Markdown use names instead.
+message EmojiRef {
+  oneof value {
+    option (buf.validate.oneof).required = true;
+
+    // One complete Unicode emoji.
+    string unicode = 1 [(buf.validate.field).string = {min_len: 1, max_len: 16}];
+    // Stable server emoji ID. Reusing the name does not change this selection.
+    string custom_emoji_id = 2 [(buf.validate.field).string.min_len = 1];
+  }
+}

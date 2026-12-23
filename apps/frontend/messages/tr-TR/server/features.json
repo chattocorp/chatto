@@ -52,6 +52,10 @@
       "name": "Şikâyetler",
       "description": "Mesajları sunucunun moderatörlerine bildirin."
     },
+    "customEmoji": {
+      "name": "Özel emojiler",
+      "description": "Özel emoji yükle"
+    },
     "roomGroupLayout": {
       "name": "Oda grubu düzeni",
       "description": "Yönettiğiniz bir gruptaki tüm odaları ve bağlantıları sıralayın."

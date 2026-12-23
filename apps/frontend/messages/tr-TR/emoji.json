@@ -9,6 +9,18 @@
     "tone_dark": "Koyu",
     "search_placeholder": "Emoji ara...",
     "no_results": "Hiçbir emoji bulunamadı",
-    "recently_used": "Son kullanılanlar"
+    "custom": "Özel emojiler",
+    "recently_used": "Son kullanılanlar",
+    "add": "Emoji ekle",
+    "manage": "Sunucu emojilerini yönet",
+    "replace": "Görseli değiştir",
+    "name": "Ad",
+    "taken": "Ad zaten kullanımda",
+    "choose": "Görsel seçin, bırakın veya yapıştırın",
+    "crop": "Kırp",
+    "zoom": "Yakınlaştır",
+    "sample": "Merhaba!",
+    "remove": ":{name}: silinsin mi?",
+    "wait": "{seconds} sn sonra tekrar deneyin"
   }
 }

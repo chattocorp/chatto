@@ -52,6 +52,10 @@
       "name": "Segnalazioni",
       "description": "Segnala messaggi ai moderatori del server."
     },
+    "customEmoji": {
+      "name": "Emoji personalizzate",
+      "description": "Carica emoji personalizzate"
+    },
     "roomGroupLayout": {
       "name": "Disposizione del gruppo di stanze",
       "description": "Ordina tutte le stanze e i link di un gruppo che gestisci."

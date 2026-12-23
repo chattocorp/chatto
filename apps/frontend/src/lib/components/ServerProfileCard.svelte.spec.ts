@@ -209,3 +209,53 @@ describe('ServerProfileCard public images', () => {
     });
   });
 });
+
+it('keeps descriptions plain and resolves only the profile’s own shortcodes', async () => {
+  const fetchImage = vi.fn(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal('fetch', fetchImage);
+  const description = '**Hello** cat:Kitty: :kITTy:';
+  const value = profile({ iconUrl: null, bannerUrl: null, description });
+  const view = render(ServerProfileCard, { origin: 'https://chat.example', profile: value });
+  expect(fetchImage).not.toHaveBeenCalled();
+  const imageUrl = 'https://chat.example/assets/emoji/id/version';
+  await view.rerender({ profile: { ...value, customEmojis: [{ name: 'Kitty', imageUrl }] } });
+  await expect.poll(() => fetchImage.mock.calls.length).toBe(1);
+  expect(fetchImage).toHaveBeenCalledWith(
+    imageUrl,
+    expect.objectContaining({ credentials: 'omit' })
+  );
+  const text = view.container.querySelector('[data-testid="server-card-description"] bdi')!;
+  await expect.poll(() => text.textContent).toBe(description);
+  expect(text.querySelector('strong')).toBeNull();
+});
+
+it('uses discovery only for matching text and follows the completed server catalogue', async () => {
+  const { profileEmojis, publicEmojiImages } = await import('$lib/markdownCustomEmojis');
+  const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+  const origin = 'https://chat.example';
+  const discovery = profile({
+    description: ':CatMeow:',
+    customEmojis: [{ name: 'CatMeow', imageUrl: origin + '/assets/emoji/id/old' }]
+  });
+  const byName = new Map<string, InstanceType<typeof CustomEmoji>>();
+  const store = {
+    connection: { connectBaseUrl: origin + '/api/connect' },
+    serverInfo: { discovery, description: discovery.description, welcomeMessage: null },
+    customEmojis: { byName, status: 'loading' as 'loading' | 'complete' },
+    isAuthenticated: false
+  };
+  const lookup = () => publicEmojiImages(profileEmojis(store, 'description'), false)?.('catmeow');
+  expect(lookup()).toEqual({ name: 'CatMeow', url: origin + '/assets/emoji/id/old' });
+  store.serverInfo.description = 'New :CatMeow:';
+  expect(lookup()).toBeUndefined();
+  store.isAuthenticated = true;
+  byName.set(
+    'catmeow',
+    new CustomEmoji({ display: { name: 'CatMeow', imageUrl: '/assets/emoji/id/new' } })
+  );
+  expect(lookup()).toEqual({ name: 'CatMeow', url: origin + '/assets/emoji/id/new' });
+  store.serverInfo.description = discovery.description;
+  store.customEmojis.status = 'complete';
+  byName.clear();
+  expect(lookup()).toBeUndefined();
+});

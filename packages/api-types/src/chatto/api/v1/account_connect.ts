@@ -200,7 +200,7 @@ export const MyAccountService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Sets the current user's complete custom status. Emoji and text are required.
+     * Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
      * Omit expires_at for no expiry, or supply a future time.
      *
      * @generated from rpc chatto.api.v1.MyAccountService.SetCustomStatus

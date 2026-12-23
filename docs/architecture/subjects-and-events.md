@@ -43,7 +43,7 @@ type has an `evt.{aggregateType}.>` filter.
 - `asset`: `{assetId}`. Room scope is in `AssetCreatedEvent`, not in the subject.
 - `group`: `{groupId}`.
 - `layout`: singleton `default`.
-- `config`: `server`, a user ID, or another configurable subject.
+- `config`: `server` (including custom emoji), a user ID, or another configurable subject.
 - `user`: `{userId}`.
 - `rbac`: `server`, `dm`, or a room or group ID.
 - `reports`: one aggregate per canonical message in the [private message inbox](../../cli/internal/core/message_reports.go). The audit view hides the message ID in the subject. Private submissions reference body events. They contain no message text or file bytes.

@@ -29,6 +29,8 @@
       "user_invite": "Skapa och hantera dina egna inbjudningskoder.",
       "user_manage_accounts": "Skapa användare, redigera kontoidentitet, återställ lösenord, bifoga verifierade e-postmeddelanden och rensa nedkylningar för inloggning",
       "user_manage_permissions": "Redigera direkta åsidosättningar av behörigheter per användare",
+      "emoji_create": "Ladda upp egna emojier",
+      "emoji_manage": "Hantera alla egna emojier",
       "bot_create": "Skapa botkonton",
       "bot_manage": "Visa och hantera alla botkonton",
       "call_start": "Starta ett samtal (kräver även call.join)",

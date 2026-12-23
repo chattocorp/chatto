@@ -3,15 +3,14 @@ syntax = "proto3";
 package chatto.api.v1;
 
 import "buf/validate/validate.proto";
+import "chatto/api/v1/emoji.proto";
 import "google/protobuf/timestamp.proto";
 
 // Custom status shown on a user profile, separate from presence.
 message CustomUserStatus {
-  // Short emoji marker displayed with the status.
-  string emoji = 1 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 16
-  }];
+  reserved 1;
+  reserved "emoji";
+
   // User-written status text.
   string text = 2 [(buf.validate.field).string = {
     min_len: 1
@@ -19,18 +18,22 @@ message CustomUserStatus {
   }];
   // Optional time after which clients should stop showing the status.
   google.protobuf.Timestamp expires_at = 3;
+  // Keep the ID after deletion. Hide the missing image and retain the text.
+  EmojiRef emoji_ref = 4 [(buf.validate.field).required = true];
 }
 
-// Request to replace the current user's complete custom status. Emoji and text
-// are required. Omitted expires_at removes any previous expiry. Use
-// DeleteCustomStatus to clear the status.
+// Replace the complete status. Omit expires_at to remove expiry.
+// Use DeleteCustomStatus to clear the status.
 message SetCustomStatusRequest {
-  // Short emoji marker displayed with the status.
-  string emoji = 1;
+  reserved 1;
+  reserved "emoji";
+
   // User-written status text.
   string text = 2;
   // Optional future time after which clients should stop showing the status.
   google.protobuf.Timestamp expires_at = 3;
+  // Choose Unicode or an existing custom emoji available for selection.
+  EmojiRef emoji_ref = 4 [(buf.validate.field).required = true];
 }
 
 // Result of setting the current user's complete custom status.

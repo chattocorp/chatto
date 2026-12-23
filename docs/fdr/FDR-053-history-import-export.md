@@ -5,7 +5,7 @@
 
 ## Overview
 
-**Planned migration (FDR-071).** Run `chatto import PATH` with a system
+**Planned migration (FDR-072).** Run `chatto import PATH` with a system
 key over public ConnectRPC. Keep local validation, progress files, recovery
 and historical delivery rules. Only the transport and credential change.
 
@@ -146,7 +146,7 @@ archive size or record-count limit. One JSON record is limited to 1 MiB.
 
 ## Related
 
-- **ADRs:** [ADR-135](../adr/ADR-135-public-api-principals.md), [ADR-119](../adr/ADR-119-portable-history-interchange.md), ADR-042
+- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), [ADR-119](../adr/ADR-119-portable-history-interchange.md), ADR-042
 - **FDRs:** FDR-002 (Replies & Threads), FDR-004 (Message Editing & Deletion),
   FDR-005 (Reactions), FDR-018 (Account Lifecycle), FDR-019 (Room Lifecycle),
   FDR-028 (Operator CLI), FDR-040 (Backup and Restore)

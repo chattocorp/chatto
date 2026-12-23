@@ -107,6 +107,8 @@
       "upgrade": "Lai iegūtu pilnu atbalstu, lūdziet servera administratoram atjaunināt uz {version} vai jaunāku versiju.",
       "background_jobs_title": "Fona uzdevumi nav pieejami",
       "background_jobs_description": "Šis serveris servera iestatījumos nevar parādīt vai atkārtot fona uzdevumus.",
+      "custom_status_title": "Personiskais statuss",
+      "custom_status_description": "Šajā serverī lietotne nevar parādīt vai saglabāt personiskos statusus.",
       "shield_role_selection_title": "Lomu izvēle privileģētajā režīmā",
       "shield_role_selection_description": "Šis serveris aktivizē visas pieejamās privilēģijas vienlaikus."
     },

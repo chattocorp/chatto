@@ -226,3 +226,40 @@ describe('EmojiAutocomplete', () => {
     });
   });
 });
+
+it('plays only the highlighted animation, respects reduced motion and inserts the registered name', async () => {
+  const { userPreferences } = await import('$lib/state/userPreferences.svelte');
+  const motion = vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(false);
+  const url = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  const custom = { id: 'id', imageUrl: url + '#animated', stillUrl: url + '#still' };
+  const results = searchEmojis('partycat', 2, [
+    { name: 'PartyCat', emoji: ':PartyCat:', tags: [], custom },
+    { name: 'PartyCatTwo', emoji: ':PartyCatTwo:', tags: [], custom: { ...custom, id: 'two' } }
+  ]);
+  const onSelect = vi.fn();
+  const view = render(EmojiAutocomplete, {
+    query: 'partycat',
+    results,
+    onSelect,
+    onClose: vi.fn()
+  });
+  try {
+    const images = () =>
+      Array.from(view.container.querySelectorAll('img'), (img) => img.src.split('#')[1]);
+    await expect.poll(images).toEqual(['animated', 'still']);
+    view.component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await expect.poll(images).toEqual(['still', 'animated']);
+    await view.rerender({ results: [...results] });
+    expect(images()).toEqual(['still', 'animated']);
+    await view.rerender({ results: [...results].reverse() });
+    expect(images()).toEqual(['animated', 'still']);
+    await view.rerender({ results });
+    motion.mockReturnValue(true);
+    view.component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await expect.poll(images).toEqual(['still', 'still']);
+    view.component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(onSelect).toHaveBeenCalledWith(':PartyCat:', 'PartyCat', 'Enter');
+  } finally {
+    motion.mockRestore();
+  }
+});

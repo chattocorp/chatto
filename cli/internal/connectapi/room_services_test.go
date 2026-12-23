@@ -1900,14 +1900,14 @@ func TestMyAccountServiceSetAndDeleteCustomStatus(t *testing.T) {
 	expiresAt := timestamppb.New(time.Now().Add(time.Hour).UTC())
 
 	setResp, err := env.account.SetCustomStatus(ctx, connect.NewRequest(&apiv1.SetCustomStatusRequest{
-		Emoji:     "🌿",
+		EmojiRef:  &apiv1.EmojiRef{Value: &apiv1.EmojiRef_Unicode{Unicode: "🌿"}},
 		Text:      "In focus mode",
 		ExpiresAt: expiresAt,
 	}))
 	if err != nil {
 		t.Fatalf("SetCustomStatus: %v", err)
 	}
-	if got := setResp.Msg.GetStatus(); got.GetEmoji() != "🌿" || got.GetText() != "In focus mode" {
+	if got := setResp.Msg.GetStatus(); got.GetEmojiRef().GetUnicode() != "🌿" || got.GetText() != "In focus mode" {
 		t.Fatalf("status = %+v, want focus status", got)
 	}
 	if got := setResp.Msg.GetStatus().GetExpiresAt(); got == nil || !got.AsTime().Equal(expiresAt.AsTime()) {
@@ -1923,22 +1923,28 @@ func TestMyAccountServiceSetAndDeleteCustomStatus(t *testing.T) {
 	}
 
 	_, err = env.account.SetCustomStatus(ctx, connect.NewRequest(&apiv1.SetCustomStatusRequest{
-		Emoji: "🌿",
-		Text:  "   ",
+		EmojiRef: &apiv1.EmojiRef{Value: &apiv1.EmojiRef_Unicode{Unicode: "🌿"}},
+		Text:     "   ",
 	}))
 	if errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("SetCustomStatus blank text error = %v, want InvalidArgument", err)
 	}
 
 	_, err = env.account.SetCustomStatus(ctx, connect.NewRequest(&apiv1.SetCustomStatusRequest{
-		Emoji: "e",
-		Text:  "Invalid emoji",
+		EmojiRef: &apiv1.EmojiRef{Value: &apiv1.EmojiRef_Unicode{Unicode: "e"}},
+		Text:     "Invalid emoji",
 	}))
 	if errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("SetCustomStatus invalid emoji error = %v, want InvalidArgument", err)
 	}
 
-	for _, request := range []*apiv1.SetCustomStatusRequest{{}, {Emoji: "🌿"}, {Text: "Incomplete"}} {
+	for _, request := range []*apiv1.SetCustomStatusRequest{
+		{},
+		{EmojiRef: &apiv1.EmojiRef{Value: &apiv1.EmojiRef_Unicode{Unicode: "🌿"}}},
+		{Text: "Incomplete"},
+		{EmojiRef: &apiv1.EmojiRef{}, Text: "Missing choice"},
+		{EmojiRef: &apiv1.EmojiRef{Value: &apiv1.EmojiRef_CustomEmojiId{}}, Text: "Empty ID"},
+	} {
 		_, err := env.account.SetCustomStatus(ctx, connect.NewRequest(request))
 		requireConnectCode(t, err, connect.CodeInvalidArgument)
 	}
@@ -1946,12 +1952,12 @@ func TestMyAccountServiceSetAndDeleteCustomStatus(t *testing.T) {
 	requireConnectCode(t, err, connect.CodeUnauthenticated)
 
 	replaced, err := env.account.SetCustomStatus(ctx, connect.NewRequest(&apiv1.SetCustomStatusRequest{
-		Emoji: "☕", Text: "On a break",
+		EmojiRef: &apiv1.EmojiRef{Value: &apiv1.EmojiRef_Unicode{Unicode: "☕"}}, Text: "On a break",
 	}))
 	if err != nil {
 		t.Fatalf("SetCustomStatus replacement: %v", err)
 	}
-	if got := replaced.Msg.GetStatus(); got.GetEmoji() != "☕" || got.GetText() != "On a break" || got.GetExpiresAt() != nil {
+	if got := replaced.Msg.GetStatus(); got.GetEmojiRef().GetUnicode() != "☕" || got.GetText() != "On a break" || got.GetExpiresAt() != nil {
 		t.Fatalf("replacement must replace text and emoji and remove expiry: %+v", got)
 	}
 	stored, err = env.core.GetUser(ctx, env.viewer.Id)

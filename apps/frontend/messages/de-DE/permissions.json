@@ -29,6 +29,8 @@
       "user_invite": "Eigene Einladungscodes erstellen und verwalten.",
       "user_manage_accounts": "Benutzer erstellen, Kontoidentität bearbeiten, Passwörter zurücksetzen, verifizierte E-Mails hinzufügen und Login-Sperren zurücksetzen",
       "user_manage_permissions": "Direkte benutzerbezogene Berechtigungsüberschreibungen bearbeiten",
+      "emoji_create": "Eigene Emoji hochladen",
+      "emoji_manage": "Alle eigenen Emoji des Servers verwalten",
       "bot_create": "Bot-Konten erstellen",
       "bot_manage": "Alle Bot-Konten ansehen und verwalten",
       "call_start": "Einen Anruf starten (erfordert auch call.join)",

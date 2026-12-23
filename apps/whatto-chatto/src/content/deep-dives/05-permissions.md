@@ -45,7 +45,7 @@ The entitlement is not always in effect. In an interactive session, the owner ov
 
 Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
 
-A personal API key has its own selection of protected roles (ADR-135 and FDR-070). A key with a protected role must have an expiry. The owner override requires an explicit selection of `owner`. If the user loses a selected role, the key loses it too. A later assignment does not restore it.
+A personal API key has its own selection of protected roles (ADR-138 and FDR-070). A key with a protected role must have an expiry. The owner override requires an explicit selection of `owner`. If the user loses a selected role, the key loses it too. A later assignment does not restore it.
 
 ## Private rooms, direct messages, and the permission to read
 
@@ -100,7 +100,7 @@ For permissions, all DMs share one scope named Direct messages. A DM check uses 
 
 For a user, membership alone does not permit message reads. The user also needs `message.read` (ADR-080). This permission gates timelines, search, attachments, message notifications, typing indicators, and live delivery of message events. A new server gives it to `everyone` at server scope.
 
-A system key has no user or room membership. It can read a specific message by ID in a private room or DM through `GetMessage` or `BatchGetMessages` (FDR-071). The response omits viewer state and asset tickets.
+A system key has no user or room membership. It can read a specific message by ID in a private room or DM through `GetMessage` or `BatchGetMessages` (FDR-072). The response omits viewer state and asset tickets.
 
 Reading and writing stay separate. `message.read` does not permit a user to post, and `message.post` does not permit a user to read.
 

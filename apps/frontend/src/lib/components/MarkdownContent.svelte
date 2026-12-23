@@ -16,13 +16,16 @@ renderer. The plain text shows while the renderer loads or if it fails.
 </script>
 
 <script lang="ts">
+  import type { EmojiSource } from '$lib/markdownCustomEmojis';
   import type { TimeFormatSettings } from '$lib/utils/formatTime';
 
   let {
     source,
+    emojiSource,
     timestampSettings
   }: {
     source: string;
+    emojiSource?: EmojiSource | null;
     /** Viewer preferences for embedded timestamps. */
     timestampSettings?: TimeFormatSettings;
   } = $props();
@@ -31,7 +34,7 @@ renderer. The plain text shows while the renderer loads or if it fails.
 {#await loadMessageContent()}
   <p class="whitespace-pre-line">{source}</p>
 {:then { default: MessageContent }}
-  <MessageContent body={source} {timestampSettings} />
+  <MessageContent body={source} {emojiSource} {timestampSettings} />
 {:catch}
   <p class="whitespace-pre-line">{source}</p>
 {/await}

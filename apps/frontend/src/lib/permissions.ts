@@ -34,6 +34,7 @@ export type PermissionMetadata = PermissionDefinition & PermissionText;
 const PERMISSION_CATEGORY_LABELS: Record<PermissionCategory, () => string> = {
   call: () => m('rbac.permission_categories.call'),
   admin: () => m('rbac.permission_categories.admin'),
+  emoji: () => m('rbac.permission_categories.emoji'),
   bot: () => m('rbac.permission_categories.bot'),
   message: () => m('rbac.permission_categories.message'),
   role: () => m('rbac.permission_categories.role'),
@@ -180,6 +181,14 @@ const PERMISSION_TEXT: Record<string, PermissionText> = {
   'user.manage-permissions': {
     description: () => m('permissions.descriptions.user_manage_permissions'),
     help: () => m('rbac.permission_help.user_manage_permissions')
+  },
+  'emoji.create': {
+    description: () => m('permissions.descriptions.emoji_create'),
+    help: () => m('rbac.permission_help.emoji_create')
+  },
+  'emoji.manage': {
+    description: () => m('permissions.descriptions.emoji_manage'),
+    help: () => m('rbac.permission_help.emoji_manage')
   },
   'bot.create': {
     description: () => m('permissions.descriptions.bot_create'),

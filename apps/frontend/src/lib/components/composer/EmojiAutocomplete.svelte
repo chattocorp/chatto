@@ -11,6 +11,7 @@ Shows matching emojis when typing :shortcode in chat input.
 - `onClose` - Callback to close the popup
 -->
 <script lang="ts">
+  import EmojiChoiceImage from '../EmojiChoiceImage.svelte';
   import { emojiWithTone, emojiToName, type EmojiResult } from '$lib/emoji';
   import { emojiPreferences } from '$lib/state/emojiPreferences.svelte';
   import AutocompletePopup from './AutocompletePopup.svelte';
@@ -47,6 +48,10 @@ Shows matching emojis when typing :shortcode in chat input.
   }
 
   function handleSelect(result: EmojiResult, key: string) {
+    if (result.custom) {
+      onSelect(result.emoji, result.name, key);
+      return;
+    }
     // A match confirmed with Tab uses the saved tone and inserts at once.
     if (emojiToneBase(result.name) && key !== 'Tab') {
       previousKey = result.name;
@@ -84,14 +89,19 @@ Shows matching emojis when typing :shortcode in chat input.
     bind:this={searchPopup}
     {query}
     {items}
-    getKey={(r) => r.name}
+    getKey={(r) => (r.custom ? 'custom:' + r.custom.id : r.name)}
     initialSelectedKey={previousKey}
     onSelect={handleSelect}
     {onClose}
   >
-    {#snippet item({ item: result })}
-      {@const choice = emojiWithTone(result.name, emojiPreferences.tone)}
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center text-xl">{choice.emoji}</span>
+    {#snippet item({ item: result, selected })}
+      <span aria-hidden="true" class="flex h-6 w-6 shrink-0 items-center justify-center text-xl"
+        >{#if result.custom}<EmojiChoiceImage
+            custom={result.custom}
+            name={result.name}
+            {selected}
+          />{:else}{emojiWithTone(result.name, emojiPreferences.tone).emoji}{/if}</span
+      >
       <span class="min-w-0 truncate text-sm text-text"
         >:{emojiToName(result.emoji) ?? result.name}:</span
       >

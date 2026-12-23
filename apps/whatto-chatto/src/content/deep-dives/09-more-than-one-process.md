@@ -67,7 +67,7 @@ For sessions, ADR-127 sets a limit for the delay. After a strict check accepts a
 
 Only a "valid" answer can be old. If the projection says that the credential is not valid, the replica runs the strict check before it rejects. Thus, the worst case has a limit: a replica that is behind can accept a revoked session credential for 60 seconds at most.
 
-Personal and bot API keys do not use that window (ADR-135). On each request, the replica waits for current account and credential data. If it cannot establish that its data is current, the request fails.
+Personal and bot API keys do not use that window (ADR-138). On each request, the replica waits for current account and credential data. If it cannot establish that its data is current, the request fails.
 
 ## Read the code
 

@@ -563,6 +563,8 @@
       "link_preview_media": "Link preview GIF conversion",
       "neighborhood_refresh": "Neighborhood refresh",
       "message_body_erasure": "Message body erasure",
+      "emoji_cleanup": "Emoji cleanup",
+      "emoji_upload_check": "Emoji upload check",
       "branding_cleanup": "Server logo and banner cleanup",
       "asset_cleanup": "File cleanup",
       "call_key_cleanup": "Call key deletion",

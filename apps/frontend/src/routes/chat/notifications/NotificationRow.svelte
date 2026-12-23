@@ -10,12 +10,14 @@
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
 
+  let failedImage = $state<string>();
   let {
     summary,
     summaryAccounts,
     actor,
     signalKind,
     reactionEmoji = null,
+    reactionImage,
     roomName,
     roomFormat,
     roomIsPrivate = false,
@@ -37,6 +39,7 @@
     signalKind: NotificationSignalKind | undefined;
     /** Rendered reaction emoji for the cause badge of a reaction group. */
     reactionEmoji?: string | null;
+    reactionImage?: string;
     roomName: string | null;
     roomFormat?: RoomFormat;
     /** Private rooms and conversations use distinct icons. */
@@ -115,7 +118,13 @@
     <span class="shrink-0 self-start">
       <ActivityAvatar {actor} {server} size="sm">
         {#snippet badge()}
-          {#if reactionEmoji}
+          {#if reactionImage && failedImage !== reactionImage}<img
+              onerror={() => (failedImage = reactionImage)}
+              src={reactionImage}
+              alt=""
+              class="size-full object-contain outline-none"
+              referrerpolicy="no-referrer"
+            />{:else if reactionEmoji}
             <!-- Centre the 12px glyph, not its advance width (which can include trailing space).
                  The half-pixel baseline offset balances the visible glyph inside the 16px circle.
                  Keep its coordinate direction fixed when the surrounding layout is RTL. -->

@@ -256,5 +256,6 @@ The startup screen in `app.html` paints before the stylesheet loads, so it canno
 
 ## Related
 
+- **Proposed design:** [FDR-071](FDR-071-custom-emoji.md) and [ADR-135](../adr/ADR-135-custom-emoji-catalogue.md) (custom emoji in status).
 - **ADRs:** ADR-007 (per-user encryption with crypto-shredding), ADR-021 (dual asset storage), ADR-065 (runtime JSON client internationalization), ADR-087 (request-time authorization with aggregate OCC), ADR-089 (server content view), ADR-091 (semantic realtime events), ADR-101 (shared client user profiles)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-008 (File Attachments & Video Processing), FDR-011 (User Presence), FDR-018 (Account Lifecycle), FDR-038 (Bot Accounts), FDR-045 (Realtime Event Stream)

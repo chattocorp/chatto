@@ -587,6 +587,8 @@
       "link_preview_media": "Перетворення GIF у попередньому перегляді посилань",
       "neighborhood_refresh": "Оновлення сусідства",
       "message_body_erasure": "Стирання вмісту повідомлень",
+      "emoji_cleanup": "Очищення емодзі",
+      "emoji_upload_check": "Перевірка завантажених емодзі",
       "branding_cleanup": "Очищення логотипів і банерів сервера",
       "asset_cleanup": "Очищення файлів",
       "call_key_cleanup": "Видалення ключів дзвінків",

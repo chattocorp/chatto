@@ -192,6 +192,7 @@ vi.mock('$lib/navigation', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'origin',
     store: mocks.store,

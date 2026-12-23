@@ -9,6 +9,18 @@
     "tone_dark": "Dunkel",
     "search_placeholder": "Emojis suchen...",
     "no_results": "Keine Emojis gefunden",
-    "recently_used": "Zuletzt verwendet"
+    "custom": "Eigene Emoji",
+    "recently_used": "Zuletzt verwendet",
+    "add": "Emoji hinzufügen",
+    "manage": "Server-Emoji verwalten",
+    "replace": "Bild ersetzen",
+    "name": "Name",
+    "taken": "Name bereits vergeben",
+    "choose": "Bild auswählen, ablegen oder einfügen",
+    "crop": "Zuschneiden",
+    "zoom": "Zoom",
+    "sample": "Hallo!",
+    "remove": ":{name}: löschen?",
+    "wait": "In {seconds} s erneut versuchen"
   }
 }

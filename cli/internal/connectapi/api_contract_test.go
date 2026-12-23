@@ -14,6 +14,10 @@ import (
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+
+	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -23,8 +27,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1/authv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
 )
 
 func TestAPIHandlers(t *testing.T) {
@@ -45,6 +47,7 @@ func TestAPIHandlers(t *testing.T) {
 		"/" + apiv1connect.AssetServiceName + "/",
 		"/" + apiv1connect.AssetUploadServiceName + "/",
 		"/" + apiv1connect.ApiKeyServiceName + "/",
+		"/" + apiv1connect.CustomEmojiServiceName + "/",
 		"/" + apiv1connect.BotServiceName + "/",
 		"/" + adminv1connect.AdminServerServiceName + "/",
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/",
@@ -126,6 +129,7 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 		"/" + apiv1connect.AssetServiceName + "/":                    AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.AssetUploadServiceName + "/":              AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.ApiKeyServiceName + "/":                   AuthPolicyAuthenticatedUser,
+		"/" + apiv1connect.CustomEmojiServiceName + "/":              AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.BotServiceName + "/":                      AuthPolicyAuthenticatedUser,
 		"/" + adminv1connect.AdminServerServiceName + "/":            AuthPolicyAuthenticatedUser,
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/":    AuthPolicyPublic,
@@ -291,6 +295,23 @@ func TestPrivateHandlersRequireAuth(t *testing.T) {
 		RoomId: "room",
 		Body:   "hello",
 	}))
+	requireConnectCode(t, err, connect.CodeUnauthenticated)
+}
+
+func TestCustomEmojiJSONUploadLimit(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	mux := http.NewServeMux()
+	for _, handler := range env.api.Handlers() {
+		if handler.ServicePath == "/"+apiv1connect.CustomEmojiServiceName+"/" {
+			mux.Handle(handler.ServicePath, handler.Handler)
+		}
+	}
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	client := apiv1connect.NewCustomEmojiServiceClient(server.Client(), server.URL, connect.WithProtoJSON())
+	// The full decoded allowance must reach authentication even after base64 encoding.
+	upload := &apiv1.CustomEmojiUpload{Source: &apiv1.ImageUpload{Image: make([]byte, assets.MaxEmojiUploadBytes)}}
+	_, err := client.CreateCustomEmoji(env.ctx, connect.NewRequest(&apiv1.CreateCustomEmojiRequest{Name: "PartyCheck", Image: upload}))
 	requireConnectCode(t, err, connect.CodeUnauthenticated)
 }
 

@@ -116,6 +116,17 @@ Saved choice visible only to the authenticated account itself.
 | `status` | [`PresenceStatus`](#chatto-api-v1-PresenceStatus) | Saved choice, independent of liveness. OFFLINE means "Appear Offline"; DO_NOT_DISTURB suppresses alerts even while disconnected. |
 | `revision` | `string` | Opaque revision required when replacing this choice. |
 
+<a id="chatto-api-v1-EmojiRef"></a>
+
+### EmojiRef
+
+A stable emoji selection. Reactions and Markdown use names instead.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `value.unicode` | `string` | One complete Unicode emoji. |
+| `value.custom_emoji_id` | `string` | Stable server emoji ID. Reusing the name does not change this selection. |
+
 <a id="chatto-api-v1-CustomUserStatus"></a>
 
 ### CustomUserStatus
@@ -124,9 +135,9 @@ Custom status shown on a user profile, separate from presence.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Short emoji marker displayed with the status. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional time after which clients should stop showing the status. |
+| `emoji_ref` | [`EmojiRef`](#chatto-api-v1-EmojiRef) | Keep the ID after deletion. Hide the missing image and retain the text. |
 
 <a id="chatto-api-v1-BotInfo"></a>
 
@@ -390,7 +401,7 @@ user has reacted with the same emoji.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Emoji or reaction key. |
+| `emoji` | `string` | Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key. |
 | `count` | `int32` | Number of users who reacted with this emoji. |
 | `has_reacted` | `bool` | True when the current user reacted with this emoji. |
 | `preview_user_ids` | `repeated string` | Preview of up to five user IDs that reacted with this emoji. |
@@ -1291,6 +1302,60 @@ Safe summary of one recorded outbound webhook failure.
 | `http_status` | `uint32` | Zero if no HTTP response was received. |
 | `completed_at` | `google.protobuf.Timestamp` | Time the retained failure was recorded. |
 | `source_event_id` | `string` | Source message ID associated with this delivery. |
+
+<a id="chatto-api-v1-CustomEmoji"></a>
+
+### CustomEmoji
+
+Server emoji visible to a signed-in caller. Actions are caller-specific hints.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable across image replacement. Registering a released name allocates a new ID. |
+| `display` | [`CustomEmojiDisplay`](#chatto-api-v1-CustomEmojiDisplay) | Current name and image URLs. |
+| `creator_id` | `optional string` | Absent after deletion of the human or bot account. |
+| `created_at` | `google.protobuf.Timestamp` | Original registration time. |
+| `selection_availability` | [`CustomEmojiSelectionAvailability`](#chatto-api-v1-CustomEmojiSelectionAvailability) | Controls new selections and name matching. Existing status IDs still display. |
+| `replace_image_availability` | optional [`CustomEmojiReplaceImageAvailability`](#chatto-api-v1-CustomEmojiReplaceImageAvailability) | Check upload throttling separately. |
+| `delete_availability` | optional [`CustomEmojiDeleteAvailability`](#chatto-api-v1-CustomEmojiDeleteAvailability) | Independent of the permission to register new names. |
+
+<a id="chatto-api-v1-CustomEmojiCrop"></a>
+
+### CustomEmojiCrop
+
+Square in oriented source pixels, relative to the upper left. Must fit every composited frame.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `left` | `uint32` | Horizontal offset in pixels. |
+| `top` | `uint32` | Vertical offset in pixels. |
+| `side` | `uint32` | Positive length of each side in pixels. |
+
+<a id="chatto-api-v1-CustomEmojiDisplay"></a>
+
+### CustomEmojiDisplay
+
+Any field here can be returned before sign-in. URLs change on replacement. Never use a URL as the emoji ID.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Registered spelling without colons. |
+| `image_url` | `string` | Cacheable public PNG or animated GIF. |
+| `still_url` | `optional string` | Public first-frame PNG for animations. Absent for static images. |
+
+<a id="chatto-api-v1-CustomEmojiUpload"></a>
+
+### CustomEmojiUpload
+
+Upload PNG, JPEG, static WebP or GIF. At most 2 MiB, 2048 pixels per side,
+100 frames and 16 million full-canvas pixels. Output must fit 256 pixels
+per side and 256 KiB. Larger outputs retry once at 128 pixels per side.
+Creation and replacement share 10 attempts per minute per account.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `source` | [`ImageUpload`](#chatto-api-v1-ImageUpload) | Required image bytes. The filename and media type do not establish format. |
+| `crop` | [`CustomEmojiCrop`](#chatto-api-v1-CustomEmojiCrop) | Omit to fit and pad with transparency. Smaller images are never enlarged. |
 
 <a id="chatto-api-v1-FollowedThread"></a>
 
@@ -2250,7 +2315,7 @@ are never returned. Requires effective server.manage.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Stable opaque job ID, preserved across manual retries. |
-| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
+| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
 | `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
 | `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
 | `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |
@@ -2828,6 +2893,42 @@ Upload lifecycle state for a room-scoped attachment upload.
 | `ASSET_UPLOAD_STATUS_OPEN` | `1` | The upload accepts more chunks. |
 | `ASSET_UPLOAD_STATUS_COMPLETED` | `2` | The upload has been completed and produced an attachment asset. |
 | `ASSET_UPLOAD_STATUS_CANCELLED` | `3` | The upload was cancelled or expired. |
+
+<a id="chatto-api-v1-CustomEmojiDeleteAvailability"></a>
+
+### CustomEmojiDeleteAvailability
+
+Deletion rights for this emoji. No upload limit applies.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CUSTOM_EMOJI_DELETE_AVAILABILITY_UNSPECIFIED` | `0` | No usable decision. |
+| `CUSTOM_EMOJI_DELETE_AVAILABILITY_ALLOWED` | `1` | The caller owns or manages this emoji. |
+| `CUSTOM_EMOJI_DELETE_AVAILABILITY_PERMISSION_DENIED` | `2` | The caller lacks management rights. |
+
+<a id="chatto-api-v1-CustomEmojiReplaceImageAvailability"></a>
+
+### CustomEmojiReplaceImageAvailability
+
+Image replacement rights for this emoji. Upload limits apply separately.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_UNSPECIFIED` | `0` | No usable decision. |
+| `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_ALLOWED` | `1` | The caller owns or manages this emoji. |
+| `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_PERMISSION_DENIED` | `2` | The caller lacks management rights. |
+
+<a id="chatto-api-v1-CustomEmojiSelectionAvailability"></a>
+
+### CustomEmojiSelectionAvailability
+
+Only ALLOWED permits selection. Management rights are independent.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CUSTOM_EMOJI_SELECTION_AVAILABILITY_UNSPECIFIED` | `0` | No value description provided. |
+| `CUSTOM_EMOJI_SELECTION_AVAILABILITY_ALLOWED` | `1` | No value description provided. |
+| `CUSTOM_EMOJI_SELECTION_AVAILABILITY_BUILTIN_CONFLICT` | `2` | A built-in name or alias now takes precedence. |
 
 <a id="chatto-api-v1-ThreadOrder"></a>
 

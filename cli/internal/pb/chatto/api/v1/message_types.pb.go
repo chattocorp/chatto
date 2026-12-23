@@ -519,7 +519,7 @@ func (x *MessageAttachment) GetDescription() string {
 // user has reacted with the same emoji.
 type MessageReaction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Emoji or reaction key.
+	// Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key.
 	Emoji string `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
 	// Number of users who reacted with this emoji.
 	Count int32 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`

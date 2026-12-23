@@ -78,9 +78,9 @@ A service is a thin transport layer. The operation itself, with its permission c
 
 ## Who makes the request?
 
-The CLI uses the same ConnectRPC services as other clients (ADR-135). Chatto distinguishes a person, a bot and the system. A person can use a session or a personal API key. The `ApiKeyService` manages keys for people and bots.
+The CLI uses the same ConnectRPC services as other clients (ADR-138). Chatto distinguishes a person, a bot and the system. A person can use a session or a personal API key. The `ApiKeyService` manages keys for people and bots.
 
-A system key has no account. The server checks its configured address ranges and permits only specific methods. On those methods, the system bypasses permission checks. Rules such as keeping the last sign-in method still apply. The server records the configured key name on writes (FDR-071).
+A system key has no account. The server checks its configured address ranges and permits only specific methods. On those methods, the system bypasses permission checks. Rules such as keeping the last sign-in method still apply. The server records the configured key name on writes (FDR-072).
 
 ## Packages and promises
 
@@ -100,7 +100,7 @@ A machine checks this. For each pull request, CI compares the `.proto` files wit
 
 ## Different versions of client and server
 
-A self-hosted server can be older or newer than the app that connects to it. The server reports its version through `ServerDiscoveryService.GetServer`. Each client keeps its own minimum server version, and it compares the two before it connects (FDR-031). The server does not decide which clients it accepts, because it cannot know the clients of the future.
+A self-hosted server can be older or newer than the app that connects to it. The server reports its version through `ServerDiscoveryService.GetServer`. Each client decides which server versions it supports (FDR-031). The bundled app checks two limits. The lower limit lets it connect. The higher limit is the oldest version that supports all features. Between the two limits, Server information lists the affected features and the version that each one needs. The server does not decide which clients it accepts, because it cannot know the clients of the future.
 
 Additive evolution makes this possible. An older client ignores new fields. A newer client finds that a field is absent and uses a fallback.
 

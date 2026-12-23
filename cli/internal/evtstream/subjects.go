@@ -150,6 +150,9 @@ const (
 	EventServerRegistrationAdmissionChanged     = "server_registration_admission_changed"
 	EventServerMotdChanged                      = "server_motd_changed"
 	EventServerBlockedUsernamesChanged          = "server_blocked_usernames_changed"
+	EventCustomEmojiCreated                     = "custom_emoji_created"
+	EventCustomEmojiImageReplaced               = "custom_emoji_image_replaced"
+	EventCustomEmojiDeleted                     = "custom_emoji_deleted"
 	EventServerLogoSet                          = "server_logo_set"
 	EventServerLogoCleared                      = "server_logo_cleared"
 	EventServerBannerSet                        = "server_banner_set"
@@ -401,6 +404,12 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventServerMotdChanged
 	case *evtv1.Event_ServerBlockedUsernamesChanged:
 		return EventServerBlockedUsernamesChanged
+	case *evtv1.Event_CustomEmojiCreated:
+		return EventCustomEmojiCreated
+	case *evtv1.Event_CustomEmojiImageReplaced:
+		return EventCustomEmojiImageReplaced
+	case *evtv1.Event_CustomEmojiDeleted:
+		return EventCustomEmojiDeleted
 	case *evtv1.Event_ServerLogoSet:
 		return EventServerLogoSet
 	case *evtv1.Event_ServerLogoCleared:

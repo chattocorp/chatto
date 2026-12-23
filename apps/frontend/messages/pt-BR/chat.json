@@ -106,6 +106,8 @@
       "upgrade": "Para obter suporte completo, peça ao administrador do servidor para atualizar para {version} ou posterior.",
       "background_jobs_title": "As tarefas em segundo plano não estão disponíveis",
       "background_jobs_description": "Este servidor não pode mostrar nem tentar novamente tarefas em segundo plano nas configurações do servidor.",
+      "custom_status_title": "Status pessoal",
+      "custom_status_description": "Este aplicativo não consegue exibir nem salvar status pessoais neste servidor.",
       "shield_role_selection_title": "Seleção de funções no modo privilegiado",
       "shield_role_selection_description": "Este servidor ativa todos os privilégios disponíveis ao mesmo tempo."
     },

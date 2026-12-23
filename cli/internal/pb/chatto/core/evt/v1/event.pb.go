@@ -216,6 +216,9 @@ type Event struct {
 	//	*Event_BotOutboundWebhookConfigured
 	//	*Event_BotOutboundWebhookUpdated
 	//	*Event_BotOutboundWebhookRevoked
+	//	*Event_CustomEmojiCreated
+	//	*Event_CustomEmojiImageReplaced
+	//	*Event_CustomEmojiDeleted
 	//	*Event_ReactionAdded
 	//	*Event_ReactionRemoved
 	Event         isEvent_Event `protobuf_oneof:"event"`
@@ -1687,6 +1690,33 @@ func (x *Event) GetBotOutboundWebhookRevoked() *BotOutboundWebhookRevokedEvent {
 	return nil
 }
 
+func (x *Event) GetCustomEmojiCreated() *CustomEmojiCreatedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_CustomEmojiCreated); ok {
+			return x.CustomEmojiCreated
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetCustomEmojiImageReplaced() *CustomEmojiImageReplacedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_CustomEmojiImageReplaced); ok {
+			return x.CustomEmojiImageReplaced
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetCustomEmojiDeleted() *CustomEmojiDeletedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_CustomEmojiDeleted); ok {
+			return x.CustomEmojiDeleted
+		}
+	}
+	return nil
+}
+
 func (x *Event) GetReactionAdded() *ReactionAddedEvent {
 	if x != nil {
 		if x, ok := x.Event.(*Event_ReactionAdded); ok {
@@ -2376,6 +2406,18 @@ type Event_BotOutboundWebhookRevoked struct {
 	BotOutboundWebhookRevoked *BotOutboundWebhookRevokedEvent `protobuf:"bytes,944,opt,name=bot_outbound_webhook_revoked,json=botOutboundWebhookRevoked,proto3,oneof"`
 }
 
+type Event_CustomEmojiCreated struct {
+	CustomEmojiCreated *CustomEmojiCreatedEvent `protobuf:"bytes,960,opt,name=custom_emoji_created,json=customEmojiCreated,proto3,oneof"`
+}
+
+type Event_CustomEmojiImageReplaced struct {
+	CustomEmojiImageReplaced *CustomEmojiImageReplacedEvent `protobuf:"bytes,961,opt,name=custom_emoji_image_replaced,json=customEmojiImageReplaced,proto3,oneof"`
+}
+
+type Event_CustomEmojiDeleted struct {
+	CustomEmojiDeleted *CustomEmojiDeletedEvent `protobuf:"bytes,962,opt,name=custom_emoji_deleted,json=customEmojiDeleted,proto3,oneof"`
+}
+
 type Event_ReactionAdded struct {
 	// ----- Reactions (1050-1059) — durable legacy-tag exception -----
 	// Reaction events are stored on EVT today. They kept the legacy
@@ -2696,6 +2738,12 @@ func (*Event_BotOutboundWebhookUpdated) isEvent_Event() {}
 
 func (*Event_BotOutboundWebhookRevoked) isEvent_Event() {}
 
+func (*Event_CustomEmojiCreated) isEvent_Event() {}
+
+func (*Event_CustomEmojiImageReplaced) isEvent_Event() {}
+
+func (*Event_CustomEmojiDeleted) isEvent_Event() {}
+
 func (*Event_ReactionAdded) isEvent_Event() {}
 
 func (*Event_ReactionRemoved) isEvent_Event() {}
@@ -2704,7 +2752,7 @@ var File_chatto_core_evt_v1_event_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"\xf6\x87\x01\n" +
+	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/emoji_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"\xaf\x8a\x01\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -2865,7 +2913,10 @@ const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\x12invitation_revoked\x18\xa4\a \x01(\v2*.chatto.core.evt.v1.InvitationRevokedEventH\x00R\x11invitationRevoked\x12\x7f\n" +
 	"\x1fbot_outbound_webhook_configured\x18\xac\a \x01(\v25.chatto.core.evt.v1.BotOutboundWebhookConfiguredEventH\x00R\x1cbotOutboundWebhookConfigured\x12v\n" +
 	"\x1cbot_outbound_webhook_updated\x18\xaf\a \x01(\v22.chatto.core.evt.v1.BotOutboundWebhookUpdatedEventH\x00R\x19botOutboundWebhookUpdated\x12v\n" +
-	"\x1cbot_outbound_webhook_revoked\x18\xb0\a \x01(\v22.chatto.core.evt.v1.BotOutboundWebhookRevokedEventH\x00R\x19botOutboundWebhookRevoked\x12P\n" +
+	"\x1cbot_outbound_webhook_revoked\x18\xb0\a \x01(\v22.chatto.core.evt.v1.BotOutboundWebhookRevokedEventH\x00R\x19botOutboundWebhookRevoked\x12`\n" +
+	"\x14custom_emoji_created\x18\xc0\a \x01(\v2+.chatto.core.evt.v1.CustomEmojiCreatedEventH\x00R\x12customEmojiCreated\x12s\n" +
+	"\x1bcustom_emoji_image_replaced\x18\xc1\a \x01(\v21.chatto.core.evt.v1.CustomEmojiImageReplacedEventH\x00R\x18customEmojiImageReplaced\x12`\n" +
+	"\x14custom_emoji_deleted\x18\xc2\a \x01(\v2+.chatto.core.evt.v1.CustomEmojiDeletedEventH\x00R\x12customEmojiDeleted\x12P\n" +
 	"\x0ereaction_added\x18\x9a\b \x01(\v2&.chatto.core.evt.v1.ReactionAddedEventH\x00R\rreactionAdded\x12V\n" +
 	"\x10reaction_removed\x18\x9b\b \x01(\v2(.chatto.core.evt.v1.ReactionRemovedEventH\x00R\x0freactionRemovedB\a\n" +
 	"\x05eventJ\x06\b\xf4\x03\x10\xf5\x03J\x06\b\xe8\a\x10\xe9\aJ\x06\b\xf2\a\x10\xf8\aJ\x06\b\x86\b\x10\x89\bJ\x06\b\x90\b\x10\x92\bJ\x06\b\xa4\b\x10\xa5\bJ\x06\b\xae\b\x10\xaf\bJ\x06\b\xb8\b\x10\xb9\bJ\x06\b\xc2\b\x10\xc4\bJ\x06\b\xcc\b\x10\xce\bJ\x06\b\xd6\b\x10\xd8\bJ\x06\b\xe1\b\x10\xe3\bJ\x06\b\xea\b\x10\xeb\bJ\x06\b\xf4\b\x10\xf5\bJ\x06\b\xb0\t\x10\xb1\tJ\x06\b\xa9F\x10\xaaFR\x15server_config_changedR\x0econfig_updatedR\fuser_createdR\fuser_deletedR\x14user_profile_updatedR\x1fserver_user_preferences_updatedR\x1anotification_level_changedR\x15thread_follow_changedR\x0eserver_createdR\x0eserver_updatedR\x0eserver_deletedR\x0fmessage_updatedR\x0fmessage_deletedR\vuser_typingR\x1avideo_processing_completedR\x10presence_changedR\x14mention_notificationR\x1fnew_direct_message_notificationR\x17call_participant_joinedR\x15call_participant_leftR\x14notification_createdR\x16notification_dismissedR\x13room_marked_as_readR\x16mention_status_clearedR\x13room_groups_updatedR\x12session_terminatedR\theartbeatR\vsequence_idB\xd6\x01\n" +
@@ -3043,8 +3094,11 @@ var file_chatto_core_evt_v1_event_proto_goTypes = []any{
 	(*BotOutboundWebhookConfiguredEvent)(nil),           // 154: chatto.core.evt.v1.BotOutboundWebhookConfiguredEvent
 	(*BotOutboundWebhookUpdatedEvent)(nil),              // 155: chatto.core.evt.v1.BotOutboundWebhookUpdatedEvent
 	(*BotOutboundWebhookRevokedEvent)(nil),              // 156: chatto.core.evt.v1.BotOutboundWebhookRevokedEvent
-	(*ReactionAddedEvent)(nil),                          // 157: chatto.core.evt.v1.ReactionAddedEvent
-	(*ReactionRemovedEvent)(nil),                        // 158: chatto.core.evt.v1.ReactionRemovedEvent
+	(*CustomEmojiCreatedEvent)(nil),                     // 157: chatto.core.evt.v1.CustomEmojiCreatedEvent
+	(*CustomEmojiImageReplacedEvent)(nil),               // 158: chatto.core.evt.v1.CustomEmojiImageReplacedEvent
+	(*CustomEmojiDeletedEvent)(nil),                     // 159: chatto.core.evt.v1.CustomEmojiDeletedEvent
+	(*ReactionAddedEvent)(nil),                          // 160: chatto.core.evt.v1.ReactionAddedEvent
+	(*ReactionRemovedEvent)(nil),                        // 161: chatto.core.evt.v1.ReactionRemovedEvent
 }
 var file_chatto_core_evt_v1_event_proto_depIdxs = []int32{
 	1,   // 0: chatto.core.evt.v1.Event.created_at:type_name -> google.protobuf.Timestamp
@@ -3203,13 +3257,16 @@ var file_chatto_core_evt_v1_event_proto_depIdxs = []int32{
 	154, // 153: chatto.core.evt.v1.Event.bot_outbound_webhook_configured:type_name -> chatto.core.evt.v1.BotOutboundWebhookConfiguredEvent
 	155, // 154: chatto.core.evt.v1.Event.bot_outbound_webhook_updated:type_name -> chatto.core.evt.v1.BotOutboundWebhookUpdatedEvent
 	156, // 155: chatto.core.evt.v1.Event.bot_outbound_webhook_revoked:type_name -> chatto.core.evt.v1.BotOutboundWebhookRevokedEvent
-	157, // 156: chatto.core.evt.v1.Event.reaction_added:type_name -> chatto.core.evt.v1.ReactionAddedEvent
-	158, // 157: chatto.core.evt.v1.Event.reaction_removed:type_name -> chatto.core.evt.v1.ReactionRemovedEvent
-	158, // [158:158] is the sub-list for method output_type
-	158, // [158:158] is the sub-list for method input_type
-	158, // [158:158] is the sub-list for extension type_name
-	158, // [158:158] is the sub-list for extension extendee
-	0,   // [0:158] is the sub-list for field type_name
+	157, // 156: chatto.core.evt.v1.Event.custom_emoji_created:type_name -> chatto.core.evt.v1.CustomEmojiCreatedEvent
+	158, // 157: chatto.core.evt.v1.Event.custom_emoji_image_replaced:type_name -> chatto.core.evt.v1.CustomEmojiImageReplacedEvent
+	159, // 158: chatto.core.evt.v1.Event.custom_emoji_deleted:type_name -> chatto.core.evt.v1.CustomEmojiDeletedEvent
+	160, // 159: chatto.core.evt.v1.Event.reaction_added:type_name -> chatto.core.evt.v1.ReactionAddedEvent
+	161, // 160: chatto.core.evt.v1.Event.reaction_removed:type_name -> chatto.core.evt.v1.ReactionRemovedEvent
+	161, // [161:161] is the sub-list for method output_type
+	161, // [161:161] is the sub-list for method input_type
+	161, // [161:161] is the sub-list for extension type_name
+	161, // [161:161] is the sub-list for extension extendee
+	0,   // [0:161] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_event_proto_init() }
@@ -3218,6 +3275,7 @@ func file_chatto_core_evt_v1_event_proto_init() {
 		return
 	}
 	file_chatto_core_evt_v1_auth_events_proto_init()
+	file_chatto_core_evt_v1_emoji_events_proto_init()
 	file_chatto_core_evt_v1_setup_events_proto_init()
 	file_chatto_core_evt_v1_import_events_proto_init()
 	file_chatto_core_evt_v1_authorization_events_proto_init()
@@ -3389,6 +3447,9 @@ func file_chatto_core_evt_v1_event_proto_init() {
 		(*Event_BotOutboundWebhookConfigured)(nil),
 		(*Event_BotOutboundWebhookUpdated)(nil),
 		(*Event_BotOutboundWebhookRevoked)(nil),
+		(*Event_CustomEmojiCreated)(nil),
+		(*Event_CustomEmojiImageReplaced)(nil),
+		(*Event_CustomEmojiDeleted)(nil),
 		(*Event_ReactionAdded)(nil),
 		(*Event_ReactionRemoved)(nil),
 	}

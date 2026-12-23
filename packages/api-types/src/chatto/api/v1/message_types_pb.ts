@@ -447,7 +447,7 @@ export class MessageAttachment extends Message$1<MessageAttachment> {
  */
 export class MessageReaction extends Message$1<MessageReaction> {
   /**
-   * Emoji or reaction key.
+   * Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key.
    *
    * @generated from field: string emoji = 1;
    */
