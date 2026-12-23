@@ -1,0 +1,198 @@
+---
+title: Build a web app with Chatto
+description: Run a standalone TypeScript app, sign in with OAuth and show live room data.
+---
+
+Use [Room Finder](https://github.com/chattocorp/chatto/tree/main/examples/web-app)
+as a starter. It runs on its own origin and uses `@chatto/client` to sign in
+and read the rooms available to the signed-in user. Chatto still hosts
+registration and consent in a popup.
+
+## Run the starter
+
+Use a Chatto checkout that includes `examples/web-app`. You need Git,
+mise and a browser that allows popups. The example uses the client from
+the checkout. If you move it outside the workspace, replace `workspace:*`
+with a published version that exports `@chatto/client/auth/browser`.
+
+From the repository root, start the development server and complete setup.
+Use the full stack for email registration.
+
+```sh
+mise dev-full
+```
+
+In a second terminal at the repository root, start the app.
+
+```sh
+mise x -- pnpm --filter @chatto/example-web-app dev
+```
+
+Open the exact address Vite prints. Choose **Sign in**, a provider button,
+or **Create account** if registration is available. Approve access and
+check that the directory appears. Create a visible room in Chatto. It should
+appear without a reload. Reload the app to check session restoration.
+
+If the popup shows JSON, read the error description there. Chatto cannot
+send an error to an unverified callback. Check the addresses below first.
+
+## Configure the two origins
+
+Set `APP_ORIGIN` to the app's public origin and `CHATTO_URL` to the Chatto
+server's public origin. Use different origins, without paths. These are
+public settings. Do not put secrets in them.
+
+- A local HTTP app needs a loopback Chatto server that can reach the app.
+  Inside a container, loopback usually refers to the container itself.
+- For a remote server, use a public HTTPS app origin. Chatto must be able
+  to fetch its client metadata. Use the same host and port throughout.
+  `localhost` and `127.0.0.1` are different hosts.
+
+Room Finder generates `/client.json` from the app origin. For your own app,
+serve a document like this with HTTP 200 and `Content-Type: application/json`,
+without a redirect.
+
+```json
+{
+  "client_id": "https://rooms.example.com/client.json",
+  "client_name": "My rooms",
+  "client_uri": "https://rooms.example.com/",
+  "redirect_uris": ["https://rooms.example.com/callback.html"],
+  "application_type": "web",
+  "token_endpoint_auth_method": "none",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"]
+}
+```
+
+## Handle the popup
+
+Serve `/callback.html` as a separate page. Run this module there before
+any app startup. It launches the authorization page and later delivers the
+result to the opener. Keep the client in the main window only.
+
+```ts
+import { completeBrowserAuthCallback } from '@chatto/client/auth/browserCallback';
+
+try {
+  const result = await completeBrowserAuthCallback();
+  if (result === 'complete') document.body.textContent = 'You can close this window.';
+} catch {
+  document.body.textContent = 'Close this window and try again.';
+}
+```
+
+## Show live data in your own page
+
+Add these elements to the main page and load the following TypeScript
+through your bundler. Replace the server address with your Chatto origin.
+
+```html
+<button id="login">Sign in</button>
+<button id="cancel" hidden>Cancel</button>
+<button id="logout" hidden>Sign out</button>
+<p id="status" role="status"></p>
+<p id="notice" role="alert"></p>
+```
+
+```ts
+import { createClient } from '@chatto/client';
+import { createBrowserAuth, OAuthPopupError } from '@chatto/client/auth/browser';
+import { RoomKind } from '@chatto/client/api/roomDirectory';
+import { effect } from '@chatto/client/reactivity';
+
+const client = createClient({ storage: 'device' });
+const auth = createBrowserAuth(client, {
+  serverUrl: 'https://chat.example.com',
+  clientId: location.origin + '/client.json',
+  redirectUri: location.origin + '/callback.html'
+});
+client.start();
+
+const login = document.querySelector<HTMLButtonElement>('#login')!;
+const cancel = document.querySelector<HTMLButtonElement>('#cancel')!;
+const logout = document.querySelector<HTMLButtonElement>('#logout')!;
+const notice = document.querySelector('#notice')!;
+const status = document.querySelector('#status')!;
+
+login.onclick = async () => {
+  notice.textContent = '';
+  try {
+    await auth.signIn();
+  } catch (error) {
+    if (error instanceof OAuthPopupError && error.reason === 'cancelled') return;
+    notice.textContent = 'Could not sign in. Try again.';
+  }
+};
+cancel.onclick = () => auth.cancel();
+logout.onclick = async () => {
+  try {
+    const { revoked } = await auth.signOut();
+    notice.textContent = revoked ? '' : 'Signed out locally. Server logout unconfirmed.';
+  } catch {
+    notice.textContent = 'Could not sign out. Try again.';
+  }
+};
+
+effect(() => {
+  login.hidden = auth.signingIn || auth.status === 'restoring' || !!auth.server;
+  cancel.hidden = !auth.signingIn;
+  logout.hidden = auth.status === 'signed-out' || auth.signingIn;
+  logout.disabled = auth.signingOut;
+  const server = auth.server;
+  if (!server) {
+    status.textContent = auth.status;
+    return;
+  }
+  const channels = server.roomList.rooms.filter(
+    room => room.type === RoomKind.CHANNEL && !room.isConversation
+  );
+  status.textContent = server.roomList.isLoading
+    ? 'Loading rooms…'
+    : 'Available rooms: ' + channels.length;
+});
+```
+
+Call `signIn()` directly from the click. An earlier `await` can cause the
+browser to block the popup. To add provider buttons, read
+`(await auth.discover()).authProviders` before the click and pass
+`{ providerId: provider.id }` to `signIn`. Use `signUp()` for direct
+registration when discovery reports `directRegistrationEnabled`.
+
+Read `auth.server` inside the effect. It becomes available after viewer
+verification and changes when the session changes. For an app that unmounts
+this view, call the cleanup function returned by `effect`. Dispose the
+controller and close the client when the app no longer needs them.
+
+## Deploy and troubleshoot
+
+Build the starter with your public origins, then serve
+`examples/web-app/dist/` at the root of your app host.
+
+```sh
+APP_ORIGIN=https://rooms.example.com CHATTO_URL=https://chat.example.com mise x -- pnpm --filter @chatto/example-web-app build
+```
+
+The app host, Chatto and the selected provider receive the browser's IP
+address. Chatto fetches the metadata from the app host. Disable query logging
+on the callback route. Use a dedicated origin because scripts on that origin
+can read bearer credentials in local storage. Omit `storage: 'device'` to
+keep sessions in memory only.
+
+Check `OAuthPopupError.reason` for `blocked` or `cancelled`. For `failed`,
+use the optional `code`. Provide a fallback for other failures.
+
+| Code | What to check |
+| --- | --- |
+| `discovery-failed` | Check the Chatto origin and connectivity. |
+| `request-failed` | Check the discovered authorization endpoint and browser support for PKCE. |
+| `access-denied` | Let the user decide whether to try again. |
+| `authorization-failed` | Check the sign-in options on the server. |
+| `issuer-mismatch` | Match the configured server origin to Chatto's public URL. |
+| `invalid-callback` | Check that the response contains one authorization result. |
+| `timeout` | The opener waited five minutes. Check the popup and callback route. |
+| `exchange-failed` | Check connectivity and the exact callback URL. Start a new sign-in. |
+
+Never log callback URLs, authorization codes, state, verifiers or credentials.
+See the [client README](https://github.com/chattocorp/chatto/blob/main/packages/chatto-client/README.md#sign-in-from-a-web-app)
+for the full session lifecycle.
