@@ -37,9 +37,7 @@ event handles and has special memory limits. Do not add a query language,
 joins, or transactions to the package.
 
 Room membership, room invitations, and Notifications use the table first.
-Threads keeps follow choices in a table and indexes current follows by thread
-and by user. A room check scans the user's current follows to avoid a third
-index.
+Other projections move in separate changes.
 
 ### Measurements
 
@@ -76,6 +74,11 @@ records, with 7,651 current memberships and 47,826 current notifications.
 - The copy had no room invitations and no call notifications. Only the
   synthetic histories cover these: 40 random room histories and 30 random
   notification histories gave the same snapshot bytes and read results.
+
+With 10,989 active follows on the production copy, the Threads projection
+retained 9.94 MB with indexes by thread and by user, down from 10.04 MB with
+separate maps. In a stress test with 200 users and 5,000 active follows each,
+the table needed about 16% more memory than the maps (80 MB versus 69 MB).
 
 ## Alternatives
 
