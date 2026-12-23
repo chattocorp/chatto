@@ -23,7 +23,8 @@ func personalKeyInterceptor(next connect.UnaryFunc) connect.UnaryFunc {
 	return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 		if cred, ok := authctx.CredentialForContext(ctx); ok && cred.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
 			switch req.Spec().Procedure {
-			case apiv1connect.MyAccountServiceChangePasswordProcedure,
+			case apiv1connect.PushNotificationServiceSubscribeProcedure,
+				apiv1connect.MyAccountServiceChangePasswordProcedure,
 				apiv1connect.MyAccountServiceRequestEmailVerificationProcedure,
 				apiv1connect.MyAccountServiceConfirmEmailVerificationProcedure,
 				apiv1connect.MyAccountServiceSetPrimaryEmailProcedure,

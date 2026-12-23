@@ -238,13 +238,21 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 		}()
 	}
 
+	checkPersonalKey := func() <-chan struct{} {
+		revoked, changed := s.core.PersonalKeyAccess(credential)
+		if revoked == nil {
+			terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
+		} else if changed {
+			terminateRealtimeForPrivilegedModeExpiry(cancel, writeFrame, closePrivilegedModeExpired)
+			return nil
+		}
+		return revoked
+	}
 	if credentialOK && (credential.Kind.IsSession() || credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey) {
 		var keyRevoked <-chan struct{}
 		if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
-			var active bool
-			keyRevoked, active = s.core.PersonalKeyAccess(credential)
-			if !active {
-				terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
+			keyRevoked = checkPersonalKey()
+			if keyRevoked == nil {
 				return
 			}
 		}
@@ -287,6 +295,12 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 						continue
 					}
 					if !errors.Is(err, core.ErrNotAuthenticated) {
+						if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
+							cancel()
+							writeClose(realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_TEMPORARILY_UNAVAILABLE, "authentication service temporarily unavailable", true, time.Second)
+							_ = conn.Close()
+							return
+						}
 						// Transient storage failures do not log out a valid user. The
 						// next interval retries the independent validation.
 						continue
@@ -553,11 +567,8 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 				}
 				continue
 			}
-			if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
-				if _, active := s.core.PersonalKeyAccess(credential); !active {
-					terminateRealtimeForCredentialRevocation(cancel, writeFrame, func() { _ = conn.Close() })
-					return
-				}
+			if credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey && checkPersonalKey() == nil {
+				return
 			}
 			if privilegedModeDeadlineTimer != nil && !time.Now().Before(credential.PrivilegedModeExpiresAt) {
 				// Fan-out evaluated this session with privileged mode active. Never
@@ -871,7 +882,7 @@ func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, er
 		}
 		return changed(validated.PrivilegedModeExpiresAt, validated.PrivilegedRoles), nil
 	case authctx.RuntimeCredentialKindPersonalAPIKey:
-		return false, s.core.RevalidatePersonalKey(ctx, credential)
+		return s.core.RevalidatePersonalKey(ctx, credential)
 	case authctx.RuntimeCredentialKindBotAPIKey:
 		// WatchBotAPIKeyInvalidated handles bot key revocation.
 		return false, nil

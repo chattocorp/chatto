@@ -48,7 +48,7 @@ password or keeping an interactive session open.
 
 Clients discover support through `personalApiKeys`. Only a signed-in human
 can list or revoke their keys. Create keys directly on the issuing server.
-A key cannot change passwords, verify email, link sign-in methods or delete
+A key cannot change passwords, verify email, link sign-in methods, register push subscriptions or delete
 the current account. Calls do not retain protected role selections. System-only operations remain unavailable even with owner selected.
 
 ## Related

@@ -1830,7 +1830,7 @@ func TestRealtimePrincipalRevalidation(t *testing.T) {
 }
 
 func TestRealtimePersonalKeyRevocation(t *testing.T) {
-	for _, reason := range []string{"revocation", "expiry", "sign out everywhere"} {
+	for _, reason := range []string{"revocation", "expiry", "sign out everywhere", "role removed"} {
 		t.Run(reason, func(t *testing.T) {
 			env := setupWebSocketTestServer(t)
 			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "personal-rt", "Realtime", "password123")
@@ -1842,7 +1842,14 @@ func TestRealtimePersonalKeyRevocation(t *testing.T) {
 			if reason == "expiry" {
 				expiry = time.Now().Add(2 * time.Second)
 			}
-			k, secret, err := env.core.CreatePersonalKey(session, user.Id, "Realtime", expiry, nil)
+			var roles []string
+			if reason == "role removed" {
+				env.httpServer.realtimeCredentialCheckEvery = 25 * time.Millisecond
+				require.NoError(t, env.core.AssignOwnerRole(env.ctx, user.Id))
+				expiry = time.Now().Add(time.Hour)
+				roles = []string{core.RoleOwner}
+			}
+			k, secret, err := env.core.CreatePersonalKey(session, user.Id, "Realtime", expiry, roles)
 			require.NoError(t, err)
 			conn := env.dialRealtime(t)
 			subscribeRealtime(t, conn, secret, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
@@ -1850,6 +1857,17 @@ func TestRealtimePersonalKeyRevocation(t *testing.T) {
 			switch reason {
 			case "revocation":
 				require.NoError(t, env.core.RevokePersonalKey(env.ctx, user.Id, k.ID))
+			case "role removed":
+				require.NoError(t, env.core.RevokeServerRole(env.ctx, core.SystemActorID, user.Id, core.RoleOwner))
+				for {
+					frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+					require.True(t, ok)
+					if closed := frame.GetClose(); closed != nil {
+						require.True(t, closed.GetReconnect())
+						require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_PRIVILEGED_MODE_EXPIRED, closed.GetCode())
+						return
+					}
+				}
 			case "sign out everywhere":
 				require.NoError(t, env.core.RevokeUserSessions(env.ctx, user.Id))
 			}

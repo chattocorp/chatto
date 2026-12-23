@@ -282,23 +282,24 @@ func (c *ChattoCore) ValidatePersonalKey(ctx context.Context, token string) (*re
 }
 
 // PersonalKeyAccess checks the current projection before delivery. A closed
-// channel or missing record means that the connection must end.
-func (c *ChattoCore) PersonalKeyAccess(cred authctx.RuntimeCredential) (<-chan struct{}, bool) {
+// channel or missing record ends access. Changed roles require a reconnect.
+func (c *ChattoCore) PersonalKeyAccess(cred authctx.RuntimeCredential) (revoked <-chan struct{}, rolesChanged bool) {
 	k := c.userModel.auth.Projection().personalKey(cred.UserID, cred.Handle)
-	if k == nil || !slices.Equal(c.personalRoles(k), cred.PrivilegedRoles) {
+	if k == nil {
 		return nil, false
 	}
-	return k.revoked, true
+	return k.revoked, !slices.Equal(c.personalRoles(k), cred.PrivilegedRoles)
 }
 
 // RevalidatePersonalKey makes a strict check after registering the watch and
 // on each periodic credential check, including idle sockets.
-func (c *ChattoCore) RevalidatePersonalKey(ctx context.Context, cred authctx.RuntimeCredential) error {
+func (c *ChattoCore) RevalidatePersonalKey(ctx context.Context, cred authctx.RuntimeCredential) (rolesChanged bool, err error) {
 	if err := c.waitPersonalKeys(ctx, cred.UserID); err != nil {
-		return err
+		return false, err
 	}
-	if _, ok := c.PersonalKeyAccess(cred); !ok {
-		return ErrNotAuthenticated
+	revoked, changed := c.PersonalKeyAccess(cred)
+	if revoked == nil {
+		return false, ErrNotAuthenticated
 	}
-	return nil
+	return changed, nil
 }

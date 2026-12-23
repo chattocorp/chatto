@@ -8,6 +8,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"connectrpc.com/connect"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
@@ -238,6 +239,9 @@ func (s *adminUserManagementService) DeleteUser(ctx context.Context, req *connec
 	}
 	if req.Msg.GetUserId() == "" {
 		return nil, invalidArgument("user_id is required")
+	}
+	if cred, ok := authctx.CredentialForContext(ctx); ok && cred.Kind == authctx.RuntimeCredentialKindPersonalAPIKey && req.Msg.GetUserId() == caller.UserID {
+		return nil, sessionRequired()
 	}
 	canDelete, err := s.api.core.CanDeleteUser(ctx, caller.UserID, req.Msg.GetUserId())
 	if err != nil {
