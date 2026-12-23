@@ -10,8 +10,6 @@
       "action": "Kustuta roll"
     },
     "role_form": {
-      "save": "Salvesta",
-      "saving": "Salvestamine...",
       "name": "Nimi",
       "name_placeholder": "nt moderaator",
       "name_description": "Ainult väiketähed. Pärast loomist ei saa muuta.",

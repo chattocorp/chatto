@@ -10,8 +10,6 @@
       "action": "Forigi Rolon"
     },
     "role_form": {
-      "save": "Konservu",
-      "saving": "Konservante...",
       "name": "Nomo",
       "name_placeholder": "ekz., moderiganto",
       "name_description": "Nur minuskloj. Ne povas esti ŝanĝita post kreado.",

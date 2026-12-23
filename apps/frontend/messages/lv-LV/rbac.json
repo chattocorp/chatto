@@ -10,8 +10,6 @@
       "action": "Dzēst lomu"
     },
     "role_form": {
-      "save": "Saglabāt",
-      "saving": "Notiek saglabāšana...",
       "name": "Vārds",
       "name_placeholder": "piemēram, moderators",
       "name_description": "Tikai mazie burti. Pēc izveides to nevar mainīt.",

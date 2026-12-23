@@ -10,8 +10,6 @@
       "action": "Rolle löschen"
     },
     "role_form": {
-      "save": "Speichern",
-      "saving": "Wird gespeichert...",
       "name": "Name",
       "name_placeholder": "z. B. moderator",
       "name_description": "Nur Kleinbuchstaben. Kann nach der Erstellung nicht geändert werden.",

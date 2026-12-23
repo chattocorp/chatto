@@ -10,8 +10,6 @@
       "action": "Διαγραφή ρόλου"
     },
     "role_form": {
-      "save": "Αποθήκευση",
-      "saving": "Αποθήκευση...",
       "name": "Όνομα",
       "name_placeholder": "π.χ. moderator",
       "name_description": "Μόνο πεζά γράμματα. Δεν αλλάζει μετά τη δημιουργία.",

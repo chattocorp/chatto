@@ -10,8 +10,6 @@
       "action": "Eliminar Rol"
     },
     "role_form": {
-      "save": "Guardar",
-      "saving": "Guardando...",
       "name": "Nombre",
       "name_placeholder": "p. ej., moderador",
       "name_description": "Sólo letras minúsculas. No se puede cambiar después de la creación.",

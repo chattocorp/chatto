@@ -10,8 +10,6 @@
       "action": "刪除角色"
     },
     "role_form": {
-      "save": "儲存",
-      "saving": "正在儲存...",
       "name": "名稱",
       "name_placeholder": "例如 moderator",
       "name_description": "只能使用小寫字母。建立後無法變更。",

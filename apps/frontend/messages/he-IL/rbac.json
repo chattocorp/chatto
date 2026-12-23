@@ -10,8 +10,6 @@
       "action": "מחק תפקיד"
     },
     "role_form": {
-      "save": "שמור",
-      "saving": "שומר...",
       "name": "שם",
       "name_placeholder": "למשל, מנחה",
       "name_description": "אותיות קטנות בלבד. לא ניתן לשנות לאחר היצירה.",

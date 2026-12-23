@@ -10,8 +10,6 @@
       "action": "Elimina ruolo"
     },
     "role_form": {
-      "save": "Salva",
-      "saving": "Salvataggio...",
       "name": "Nome",
       "name_placeholder": "ad esempio, moderatore",
       "name_description": "Solo lettere minuscole. Non può essere modificato dopo la creazione.",

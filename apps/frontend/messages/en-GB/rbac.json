@@ -10,8 +10,6 @@
       "action": "Delete role"
     },
     "role_form": {
-      "save": "Save",
-      "saving": "Saving...",
       "name": "Name",
       "name_placeholder": "e.g., moderator",
       "name_description": "Lowercase letters only. Cannot be changed after creation.",
