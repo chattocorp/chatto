@@ -53,11 +53,27 @@ data structures without the ID text, one membership needed 106 bytes in the
 maps, 44 bytes in a table with interned IDs, and 133 bytes in a table with
 string keys. Notifications already used compact rows with interned IDs.
 
-The data is synthetic and comes from one Apple M4 Max. The base is commit
-`f075b4ab73`. For 40 random room histories and 30 random notification
-histories, both versions gave the same snapshot bytes and read results, and the
-new version restored the snapshots of the base. The check on a copy of real
-data that ADR-110 requires is not done.
+The data in the table above is synthetic and comes from one Apple M4 Max. The
+base is commit `f075b4ab73`.
+
+We also compared both versions on a copy of the largest production server, as
+ADR-110 requires. The copy had 233,587 EVT records and 106,644 notification
+records, with 7,651 current memberships and 47,826 current notifications.
+
+| Measurement on the production copy | Separate maps   | Table           |
+| ---------------------------------- | --------------- | --------------- |
+| Memberships, retained heap         | 1.35 MB         | 0.93 MB         |
+| Notifications, retained heap       | 13.0 MB         | 13.2 MB         |
+| Scan of notifications for alerts   | 0.50 to 0.77 ms | 0.33 to 0.36 ms |
+
+- Snapshot bytes and a digest of the read results were the same. The digest
+  also covered eight points of a notification replay in which the clock
+  followed the events.
+- Each version restored the snapshots of the other. This covers an upgrade and
+  a rollback.
+- The copy had no room invitations and no call notifications. Only the
+  synthetic histories cover these: 40 random room histories and 30 random
+  notification histories gave the same snapshot bytes and read results.
 
 ## Alternatives
 
