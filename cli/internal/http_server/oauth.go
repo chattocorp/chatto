@@ -3,6 +3,10 @@ package http_server
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -339,6 +343,7 @@ func (s *HTTPServer) setupOAuthRoutes() {
 		}
 
 		c.JSON(http.StatusOK, gin.H{
+			"requestId":      oauthConsentRequestID(pendingOAuthAuthorizeToken(sessions.Default(c))),
 			"redirectUri":    params.RedirectURI,
 			"redirectOrigin": redirectOrigin,
 			"clientId":       params.ClientID,
@@ -360,6 +365,9 @@ func (s *HTTPServer) setupOAuthRoutes() {
 			return
 		}
 
+		if !consentMatchesPendingRequest(c) {
+			return
+		}
 		params, err := s.consumePendingOAuthAuthorize(c.Request.Context(), sessions.Default(c))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "No pending authorization request"})
@@ -394,6 +402,9 @@ func (s *HTTPServer) setupOAuthRoutes() {
 			return
 		}
 
+		if !consentMatchesPendingRequest(c) {
+			return
+		}
 		session := sessions.Default(c)
 		params, err := s.consumePendingOAuthAuthorize(c.Request.Context(), session)
 		if err != nil {
@@ -418,6 +429,33 @@ func (s *HTTPServer) setupOAuthRoutes() {
 		}
 		c.JSON(http.StatusOK, gin.H{"redirectUrl": redirectURL})
 	})
+}
+
+// oauthConsentRequestID names one pending authorization request for the consent
+// page. It is derived from the session handle and does not reveal it.
+func oauthConsentRequestID(token string) string {
+	sum := sha256.Sum256([]byte("chatto oauth consent request\x00" + token))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+// consentMatchesPendingRequest checks that a decision is for the request that
+// the consent page showed. Another authorization request in the same browser
+// replaces the pending one, and the person has not seen that one.
+func consentMatchesPendingRequest(c *gin.Context) bool {
+	var decision struct {
+		RequestID string `json:"requestId"`
+	}
+	_ = json.NewDecoder(c.Request.Body).Decode(&decision)
+	token := pendingOAuthAuthorizeToken(sessions.Default(c))
+	if token == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "No pending authorization request"})
+		return false
+	}
+	if subtle.ConstantTimeCompare([]byte(decision.RequestID), []byte(oauthConsentRequestID(token))) == 1 {
+		return true
+	}
+	c.JSON(http.StatusConflict, gin.H{"error": "This is no longer the current authorization request. Go back to the app and start again."})
+	return false
 }
 
 func newStandardRefreshRequestID() (string, error) {
