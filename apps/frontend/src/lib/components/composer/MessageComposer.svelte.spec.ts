@@ -4704,7 +4704,12 @@ describe('MessageComposer', () => {
         })
       );
       expect(roomUnread.setRoomUnread).toHaveBeenCalledWith(roomId, false);
-      expect(roomStateMock.scrollState.requestScrollToBottom).toHaveBeenCalledOnce();
+      const { requestScrollToBottom } = roomStateMock.scrollState;
+      expect(requestScrollToBottom).toHaveBeenCalledOnce();
+      // The scroll request can clear a historical window, so the event must follow it.
+      expect(requestScrollToBottom.mock.invocationCallOrder[0]).toBeLessThan(
+        onMessageSent.mock.invocationCallOrder[0]
+      );
     });
 
     it('sends a new thread root through the normal message success callback', async () => {

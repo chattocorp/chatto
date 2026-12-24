@@ -923,6 +923,7 @@ describe('EventList jump completion', () => {
 
   it('leaves a historical window when the viewer posts a message', async () => {
     let composer: ComposerContext | undefined;
+    const onCancelJump = vi.fn();
     const onJumpToPresent = vi.fn(async () => true);
     const onPresentRequested = vi.fn();
     const rendered = render(EventListTestHarness, {
@@ -932,6 +933,7 @@ describe('EventList jump completion', () => {
         needsLatestWindow: true,
         onJumpToPresent,
         onPresentRequested,
+        onCancelJump,
         onComposerReady: (context: ComposerContext) => (composer = context)
       }
     });
@@ -950,6 +952,8 @@ describe('EventList jump completion', () => {
     composer!.scrollState.requestScrollToBottom();
     await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
     expect(onJumpToPresent).toHaveBeenCalledOnce();
+    // A jump that is still loading must not replace the window with the post.
+    expect(onCancelJump).toHaveBeenCalledOnce();
     scrollToBottom.mockRestore();
   });
 

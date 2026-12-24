@@ -13,6 +13,7 @@ import { TIMEOUTS } from './constants';
 import * as routes from './routes';
 
 const GET_ROOM_EVENTS_AROUND_ROUTE = '**/api/connect/chatto.api.v1.RoomService/GetRoomEventsAround';
+const GET_THREAD_EVENTS_ROUTE = '**/api/connect/chatto.api.v1.ThreadService/GetThreadEvents';
 const ASSET_FILE_ROUTE = '**/assets/files/**';
 
 type DeferredRequest = {
@@ -339,6 +340,29 @@ test.describe('jump to message', () => {
       timeout: TIMEOUTS.UI_STANDARD
     });
     await expect(thread.locator('p', { hasText: targetBody })).not.toBeInViewport();
+
+    // Reply from the older window. The composer must stay mounted and focused
+    // while the thread reads its latest window.
+    await thread
+      .locator('[role="article"]', { hasText: replyBody })
+      .getByTestId('reply-attribution')
+      .click({ position: { x: 8, y: 8 } });
+    await expect(thread.locator('p', { hasText: targetBody })).toBeInViewport({
+      timeout: TIMEOUTS.REALTIME_EVENT
+    });
+    const latestWindow = await deferNextResponse(page, GET_THREAD_EVENTS_ROUTE);
+    const input = thread.locator('[contenteditable="true"]');
+    const posted = `Reply from history - ${stamp}`;
+    await input.fill(posted);
+    const editor = await input.elementHandle();
+    await input.press('Control+Enter');
+    await latestWindow.waitUntilBlocked();
+    expect(await editor!.evaluate((element) => element.isConnected)).toBe(true);
+    await expect(input).toBeFocused();
+    latestWindow.release();
+    await expect(thread.locator('p', { hasText: posted })).toBeInViewport({
+      timeout: TIMEOUTS.COMPLEX_OPERATION
+    });
   });
 
   test('jump to message works for nearby messages already in DOM', async ({

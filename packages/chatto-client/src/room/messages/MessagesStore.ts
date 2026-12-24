@@ -1297,6 +1297,19 @@ export class MessagesStore {
       return result;
     } catch (error) {
       if (this.isStale(thisLoad) || !acceptResult()) return skippedRefreshResult();
+      if (!anchorEventId && anchor && isConnectCode(error, Code.NotFound)) {
+        // The event at the top of the host's view is gone. Read around the next message.
+        const index = this.events.findIndex((event) => event.id === anchor);
+        const next = this.events
+          .slice(index + 1)
+          .find(
+            (event) =>
+              this.source.isContinuityEvent(event) &&
+              isMessagePostedEvent(event.event) &&
+              !event.event.deletedAt
+          );
+        if (next) return this.refreshCurrentWindow(next.id, false, minimumCursor, acceptResult);
+      }
       if (isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound)) {
         return skippedRefreshResult();
       }
@@ -1721,11 +1734,15 @@ export class MessagesStore {
     );
   }
 
+  /** Replace the window with the latest one. A thread keeps its root row during the read. */
   private async resetAndFetchLatest(): Promise<boolean> {
     const thisLoad = batch(() => {
+      // Untracked: a host can create the store inside a reactive read.
+      const root = this.#eventsSignal.peek().find((event) => !this.source.isContinuityEvent(event));
       const thisLoad = this.startLoad();
       this.#pendingAuthoritativeLoadId = thisLoad;
       this.resetState();
+      if (root) this.addEvent(root);
       this.isInitialLoading = true;
       return thisLoad;
     });

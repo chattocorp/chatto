@@ -240,9 +240,13 @@
 
   // A failed reconnect reload keeps its retained rows visible. A missing thread
   // root or lost read access shows the empty message: a retry cannot fix them.
+  // A thread keeps its root row for the composer while it loads another window.
+  const hasLoadedRows = $derived(
+    virtualItems.length > 0 && events.some((event) => event.id !== permalinkThreadRootEventId)
+  );
   const showLoadRetry = $derived(
     !!loadError &&
-      virtualItems.length === 0 &&
+      !hasLoadedRows &&
       !isConnectCode(loadError, Code.NotFound) &&
       !isConnectCode(loadError, Code.PermissionDenied)
   );
@@ -349,11 +353,14 @@
   // message is far below its rows, behind a gap.
   scrollState.setScrollHandler(() => {
     if (destroyed) return;
+    onJumpToPresent?.();
     if (needsLatestWindow) {
-      onJumpToPresent?.();
       loadPresent();
       return;
     }
+    // A pending jump must not replace the window that shows the post.
+    jumpState.reset();
+    messageStore.cancelPendingHistoricalJump();
     viewport.requestBottom();
     void tick().then(() => {
       if (!destroyed) void requestBottomScroll();
@@ -676,9 +683,9 @@
   }
 
   // Report user-driven scroll signals (wheel, touch, pointer, and keys). The
-  // controller detects a scroll up only shortly after one, so virtua's internal scroll adjustments (re-measurement, $fixScrollJump),
-  // composer-resize-driven scrollTop writes, and browser scroll clamping during
-  // layout shifts never get misread as the user scrolling up.
+  // controller detects a scroll up only shortly after one, so virtua's internal
+  // adjustments (re-measurement, $fixScrollJump), composer-resize-driven scrollTop
+  // writes, and browser clamping during layout shifts never look like one.
   function markUserScrollIntent() {
     viewport.markUserScrollIntent();
   }
@@ -728,6 +735,11 @@
     if (distance !== null) viewport.reconcileAfterTabResume(distance);
   });
 
+  /** Whether the rows overflow the viewport enough to scroll. */
+  function overflows(list: VirtualizerHandle): boolean {
+    return list.getScrollSize() > list.getViewportSize() + 50;
+  }
+
   /**
    * Load the next page at each edge of the window that the viewport is near.
    * Scroll events start this. A page can add only hidden rows, or leave the
@@ -744,7 +756,7 @@
     // An underfilled window loads older pages in loadOlderIfTimelineNeedsBackfill.
     if (
       virtualizerHandle.getScrollOffset() < threshold &&
-      virtualizerHandle.getScrollSize() > viewportSize + 50 &&
+      overflows(virtualizerHandle) &&
       !isLoadingMore &&
       !hasReachedStart
     ) {
@@ -801,9 +813,7 @@
     await nextFrame();
     await nextFrame();
     if (destroyed || !needsLatestWindow || !virtualizerHandle) return;
-    if (virtualizerHandle.getScrollSize() <= virtualizerHandle.getViewportSize() + 50) {
-      loadPagesNearEdges();
-    }
+    if (!overflows(virtualizerHandle)) loadPagesNearEdges();
   }
 
   const canBackfill = () =>
@@ -829,12 +839,12 @@
       await nextFrame();
       if (!canBackfill() || !virtualizerHandle || virtualItems.length === 0) return;
 
-      const underfilled =
-        virtualizerHandle.getScrollSize() <= virtualizerHandle.getViewportSize() + 50;
       const lacksInitialRoomMessages =
         permalinkThreadRootEventId === null &&
         messageEventCount < INITIAL_ROOM_MESSAGE_BACKFILL_TARGET;
-      if (underfilled || lacksInitialRoomMessages) progressed = await loadOlder(messageStore);
+      if (!overflows(virtualizerHandle) || lacksInitialRoomMessages) {
+        progressed = await loadOlder(messageStore);
+      }
     } finally {
       underfilledBackfillInFlight = false;
       // The reactive check can run before this guard clears. Continue after a

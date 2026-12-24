@@ -2180,6 +2180,20 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it('refreshes around the next message when the host anchor is gone', async () => {
+    const { store, getRoomEventsAround } = await historicalRoomStore();
+    store.ingestEvent(threadMessageEvent('m11'));
+    store.setAnchor('m10');
+    getRoomEventsAround.mockRejectedValueOnce(new ConnectError('gone', Code.NotFound));
+
+    await expect(store.refreshCurrentWindow(null)).resolves.toMatchObject({ refreshed: true });
+
+    expect(getRoomEventsAround).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eventId: 'm11' })
+    );
+    store.dispose();
+  });
+
   it('becomes current when a refresh replaces a historical window without an anchor', async () => {
     const { store, getRoomEvents } = await historicalRoomStore();
     getRoomEvents.mockResolvedValueOnce({
@@ -5134,6 +5148,34 @@ describe('MessagesStore — load errors and current windows', () => {
     await settle();
     expect(store.isCurrent).toBe(true);
     expect(store.loadError).toBeNull();
+    store.dispose();
+  });
+
+  it('keeps the thread root and a new reply while it leaves a historical window', async () => {
+    const latest = deferred<EventConnectionPage>();
+    const { store } = threadStore(
+      vi
+        .fn<RoomTimelineAPI['getThreadEvents']>()
+        .mockResolvedValueOnce(threadPage('t1', 'r80'))
+        .mockReturnValueOnce(latest.promise),
+      {
+        getThreadEventsAround: vi.fn(async () => ({
+          ...threadPage('t1', 'r10'),
+          hasNewer: true
+        }))
+      }
+    );
+    await settle();
+    await store.jumpToMessage('r10');
+
+    const loading = store.jumpToLatest();
+    store.ingestEvent(threadMessageEvent('r90', 't1'));
+    expect(store.threadEvents.map((event) => event.id)).toEqual(['t1', 'r90']);
+
+    // The read started before the reply, so its page does not contain it.
+    latest.resolve(threadPage('t1', 'r80'));
+    await loading;
+    expect(store.threadEvents.map((event) => event.id)).toEqual(['t1', 'r80', 'r90']);
     store.dispose();
   });
 

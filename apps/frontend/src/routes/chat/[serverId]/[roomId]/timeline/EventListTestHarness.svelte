@@ -36,6 +36,7 @@
     readPending = false,
     onJumpToPresent,
     onPresentRequested,
+    onCancelJump,
     highlightRequest = null,
     hasReachedStart = false,
     recoveryViewport = null,
@@ -80,6 +81,7 @@
     readPending?: boolean;
     onJumpToPresent?: () => Promise<boolean>;
     onPresentRequested?: () => void;
+    onCancelJump?: () => void;
     highlightRequest?: PendingHighlight | null;
     hasReachedStart?: boolean;
     recoveryViewport?: { eventId: string; offset: number } | null;
@@ -215,7 +217,7 @@
       return !!onLoadNewer;
     },
     loadNewer: (accept: () => boolean) => onLoadNewer?.(accept),
-    cancelPendingHistoricalJump: () => {},
+    cancelPendingHistoricalJump: () => onCancelJump?.(),
     jumpToLatest: async () => (await onJumpToPresent?.()) ?? false,
     get recoveryAnchor() {
       onStoreRead?.();
