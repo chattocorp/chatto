@@ -60,9 +60,9 @@ func TestOAuthClientAccessDeniedWatchersAreClientTargetedAndRaceFree(t *testing.
 
 	stopBravo()
 	projection.RLock()
-	_, retained := projection.accessDeniedWatchersByClient[bravo]
+	retained := projection.watchers.bySubject.Count(bravo)
 	projection.RUnlock()
-	if retained {
+	if retained != 0 {
 		t.Fatal("cancelled client watcher remained registered")
 	}
 

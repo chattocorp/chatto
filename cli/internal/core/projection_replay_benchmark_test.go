@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"runtime/pprof"
@@ -209,8 +210,20 @@ func BenchmarkProjectionRetainedHeap(b *testing.B) {
 }
 
 // TestProjectionEstimatesMatchHeap fails if an estimate omits state that uses
-// much memory.
+// much memory. It measures in a new process that runs only this test. In a
+// shared process, state that earlier tests release later changes the result.
 func TestProjectionEstimatesMatchHeap(t *testing.T) {
+	const childEnv = "CHATTO_TEST_HEAP_CHILD"
+	if os.Getenv(childEnv) == "" {
+		command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestProjectionEstimatesMatchHeap$", "-test.v")
+		command.Env = append(os.Environ(), childEnv+"=1")
+		output, err := command.CombinedOutput()
+		if err != nil || !strings.Contains(string(output), "--- PASS: TestProjectionEstimatesMatchHeap") {
+			t.Fatalf("heap comparison failed: %v\n%s", err, output)
+		}
+		return
+	}
+
 	heap := func() int64 {
 		var stats runtime.MemStats
 		runtime.GC()
@@ -218,7 +231,6 @@ func TestProjectionEstimatesMatchHeap(t *testing.T) {
 		runtime.ReadMemStats(&stats)
 		return int64(stats.HeapAlloc)
 	}
-	// The sample is large, so that garbage from earlier tests does not matter.
 	fixture := newProjectionBenchmarkFixture(t, 60_000)
 	before := heap()
 	targets, err := replayProjectionBenchmarkFixture(fixture, "infallible_content_view")
