@@ -637,23 +637,15 @@
   }
 
   /**
-   * Show the latest messages and follow them. A historical window is replaced:
-   * its rows are behind a gap. The auto-scroll effect above then waits for the
-   * latest window and a mounted virtualizer.
+   * Show the latest messages and follow them. When the store must read them
+   * first, the auto-scroll effect above waits for the window.
    */
   function goToPresent() {
     onJumpToPresent?.();
     jumpState.reset();
-    if (needsLatestWindow) {
-      viewport.prepareJumpToPresent();
-      void messageStore.jumpToLatest();
-      return;
-    }
     clearTimelineViewport(messageStore);
-    // Cancel a pending jump without replacing the retained rows or
-    // interrupting a pending read of the latest window.
-    messageStore.cancelPendingHistoricalJump();
     viewport.requestBottom();
+    messageStore.showLatest();
     void tick().then(() => {
       if (!destroyed) void requestBottomScroll();
     });

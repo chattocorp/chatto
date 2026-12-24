@@ -118,7 +118,10 @@ export class TimelineViewportController {
    * the short virtualizer-correction lock.
    */
   requestBottom(): void {
+    this.cancelBottomScroll();
     this.#unreadLanding = 'idle';
+    this.initialScrollDone = false;
+    this.#previousOffset = null;
     this.followBottom();
     // A scroll correction after the click is not part of an earlier gesture.
     this.#userScrollIntentAt = 0;
@@ -134,13 +137,6 @@ export class TimelineViewportController {
 
   settleJump(distanceFromBottom: number): void {
     if (distanceFromBottom < NEAR_BOTTOM_PX) this.followBottom();
-  }
-
-  prepareJumpToPresent(): void {
-    this.cancelBottomScroll();
-    this.requestBottom();
-    this.initialScrollDone = false;
-    this.#previousOffset = null;
   }
 
   markUserScrollIntent(now = Date.now()): void {

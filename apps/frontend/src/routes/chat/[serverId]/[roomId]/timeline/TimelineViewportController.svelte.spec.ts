@@ -19,8 +19,7 @@ describe('TimelineViewportController', () => {
   it.each([
     ['user scroll intent', (c: TimelineViewportController) => c.markUserScrollIntent()],
     ['jump', (c: TimelineViewportController) => c.beginJump()],
-    ['composer post', (c: TimelineViewportController) => c.requestBottom()],
-    ['jump to present', (c: TimelineViewportController) => c.prepareJumpToPresent()]
+    ['bottom request', (c: TimelineViewportController) => c.requestBottom()]
   ])('cancels the unread separator landing after %s', (_name, action) => {
     const controller = new TimelineViewportController();
     controller.enterRoom('R1');
@@ -242,8 +241,6 @@ describe('TimelineViewportController', () => {
     controller.stopFollowingBottom();
     controller.requestBottom();
     expect(controller.shouldScrollToBottom).toBe(true);
-
-    controller.prepareJumpToPresent();
     expect(controller.initialScrollDone).toBe(false);
   });
 
@@ -253,7 +250,7 @@ describe('TimelineViewportController', () => {
     controller.markUserScrollIntent(1_000);
     const list = { scrollSize: 1_000, viewportSize: 300, firstVisibleAt: null };
     controller.observeScroll({ ...list, offset: 500, now: 1_010 });
-    controller.prepareJumpToPresent();
+    controller.requestBottom();
     const token = controller.beginBottomScroll();
     // Replacing the list clamps its old offset before the first scroll frame.
     controller.observeScroll({ ...list, offset: 0, now: 1_200 });

@@ -1284,6 +1284,80 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it.each([false, true])(
+    'shows the latest window during an anchored recovery read (with a post: %s)',
+    async (withPost) => {
+      const around = deferred<EventConnectionPage>();
+      const latest = {
+        ...pageFromEvent(threadMessageEvent('latest')),
+        hasOlder: false,
+        hasNewer: false
+      };
+      const store = new MessagesStore(
+        new FakeQueryClient() as unknown as ServerConnection,
+        () => null,
+        { roomId: 'room-1' },
+        fakeTimelineAPI({
+          getRoomEvents: vi.fn(async () => latest),
+          getRoomEventsAround: vi.fn(() => around.promise)
+        })
+      );
+      await settle();
+      store.setAnchor('latest');
+      store.resetProjectionState();
+      const hydrating = store.hydrateRealtimeProjection('cursor', () => true);
+
+      // The host clears its position before it asks for the latest window.
+      store.clearAnchor();
+      store.showLatest();
+      if (withPost) store.ingestEvent(threadMessageEvent('posted'));
+      around.resolve({ ...pageFromEvent(threadMessageEvent('old')), hasNewer: true });
+      await hydrating;
+      await vi.waitFor(() => expect(store.isCurrent).toBe(true));
+
+      expect(store.rootEvents.map((event) => event.id)).toEqual(
+        withPost ? ['latest', 'posted'] : ['latest']
+      );
+      store.dispose();
+    }
+  );
+
+  it('keeps a pending latest read and cancels a jump when it shows the latest window', async () => {
+    const latest = deferred<EventConnectionPage>();
+    const around = deferred<EventConnectionPage>();
+    const getRoomEvents = vi.fn(() => latest.promise);
+    const store = new MessagesStore(
+      new FakeQueryClient() as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      fakeTimelineAPI({ getRoomEvents, getRoomEventsAround: vi.fn(() => around.promise) })
+    );
+    const jumping = store.jumpToMessage('old');
+    store.showLatest();
+    around.resolve({ ...pageFromEvent(threadMessageEvent('old')), hasNewer: true });
+    expect(await jumping).toEqual({ status: 'superseded' });
+    latest.resolve({ ...pageFromEvent(threadMessageEvent('latest')), hasOlder: false });
+    await vi.waitFor(() => expect(store.isCurrent).toBe(true));
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['latest']);
+    expect(getRoomEvents).toHaveBeenCalledOnce();
+    store.dispose();
+  });
+
+  it('stops loading the author of a message that a shared read reports as missing', async () => {
+    const store = new MessagesStore(
+      new FakeQueryClient() as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      fakeTimelineAPI()
+    );
+    await settle();
+    store.ingestEvent({ ...threadMessageEvent('m1'), actorResolution: 'loading' });
+    store.captureMessageReconciliation(new Set(['m1']))('m1', null, true);
+    expect(store.events[0]?.actorResolution).toBeUndefined();
+    expect(store.events[0]?.event).toMatchObject({ body: null });
+    store.dispose();
+  });
+
   it('treats a discarded permission-reset response as a retryable read', async () => {
     const getRoomEvents = vi
       .fn<RoomTimelineAPI['getRoomEvents']>()

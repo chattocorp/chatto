@@ -377,7 +377,7 @@ export class MessagesStore {
   }
   readonly #disposedSignal = signal(false);
   /** The read of the latest authoritative load; see {@link refreshCurrentWindow}. */
-  #authoritativeRead: { loadId: number; read: Promise<boolean> } | null = null;
+  #authoritativeRead: { loadId: number; read: Promise<boolean>; anchored: boolean } | null = null;
 
   readonly #loadErrorSignal = signal<unknown>(null);
   /**
@@ -790,15 +790,11 @@ export class MessagesStore {
       this.isInitialLoading = this.events.length === 0;
       return thisLoad;
     });
+    const anchorEventId = this.recoveryAnchor?.eventId;
     return this.trackAuthoritativeRead(
       thisLoad,
-      this.fetchCurrent(
-        thisLoad,
-        minimumCursor,
-        acceptResult,
-        this.recoveryAnchor?.eventId,
-        replaceWindow
-      )
+      this.fetchCurrent(thisLoad, minimumCursor, acceptResult, anchorEventId, replaceWindow),
+      anchorEventId !== undefined
     );
   }
 
@@ -1158,7 +1154,25 @@ export class MessagesStore {
     }
   }
 
-  /** Leave a historical window: forget the anchor and load the latest window. */
+  /**
+   * Show the latest window: forget the anchor and cancel a pending jump. This
+   * reads the window again only when the retained window is historical, or when
+   * a pending read around an anchor can make it historical. Otherwise the
+   * retained rows and a pending read of the latest window stay.
+   */
+  showLatest(): void {
+    const pending = this.#authoritativeRead;
+    const anchoredReadPending =
+      pending?.anchored === true && pending.loadId === this.#pendingAuthoritativeLoadId;
+    if (this.#needsLatestWindow || anchoredReadPending) {
+      void this.jumpToLatest();
+      return;
+    }
+    this.clearAnchor();
+    this.cancelPendingHistoricalJump();
+  }
+
+  /** Forget the anchor and load the latest window, also when the window is already current. */
   jumpToLatest(): Promise<boolean> {
     this.clearAnchor();
     this.#supersedeJump();
@@ -1323,6 +1337,8 @@ export class MessagesStore {
       if (e.id !== messageEventId && evt.echoOfEventId !== messageEventId) return e;
       return {
         ...e,
+        // No later read replaces a tombstone, so its author must not stay loading.
+        actorResolution: e.actorResolution === 'loading' ? undefined : e.actorResolution,
         event: { ...evt, body: null, attachments: [], linkPreview: null, deletedAt }
       };
     });
@@ -1633,9 +1649,16 @@ export class MessagesStore {
     return loaded;
   }
 
-  /** Record the read of the pending authoritative load `loadId`. */
-  private trackAuthoritativeRead(loadId: number, read: Promise<boolean>): Promise<boolean> {
-    this.#authoritativeRead = { loadId, read };
+  /**
+   * Record the read of the pending authoritative load `loadId`. An `anchored`
+   * read is around an event, so its window can be historical.
+   */
+  private trackAuthoritativeRead(
+    loadId: number,
+    read: Promise<boolean>,
+    anchored = false
+  ): Promise<boolean> {
+    this.#authoritativeRead = { loadId, read, anchored };
     return read;
   }
 
