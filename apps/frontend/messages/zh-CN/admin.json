@@ -133,7 +133,6 @@
       "consequence_profile": "个人资料、头像和用户名将被删除。用户名之后会重新开放使用。",
       "consequence_sessions": "对方将在所有位置退出登录。",
       "confirm_label": "输入 {login} 以确认",
-      "submit": "永久删除账号",
       "deleting": "正在删除...",
       "failed": "无法删除该账号。",
       "success": "该账号已删除。"
@@ -530,7 +529,7 @@
       "never": "永不",
       "revoke": "撤销",
       "revoked": "已撤销邀请码",
-      "revoke_title": "撤销邀请码？",
+      "revoke_title": "撤销邀请码",
       "revoke_description": "此邀请码将立即停止允许创建新账号。",
       "status": {
         "active": "有效",
@@ -543,7 +542,7 @@
       "load_failed": "无法加载任务。",
       "retry_failed": "无法重试此任务。",
       "delete_failed": "无法删除此任务。",
-      "delete_title": "删除此任务？",
+      "delete_title": "删除任务",
       "delete_message": "此任务的工作将被放弃。你以后无法重试。",
       "webhook": "Webhook 投递",
       "media": "媒体处理",

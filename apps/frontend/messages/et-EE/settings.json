@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Enne teenusepakkuja ühenduse katkestamist logige uuesti sisse.",
         "disconnect_modal": {
           "title": "Katkesta teenusepakkuja ühendus",
-          "body": "Kas katkestada {provider} ühendus selle kontoga?",
-          "action": "Katkesta ühendus"
+          "body": "Kas katkestada {provider} ühendus selle kontoga?"
         },
         "disconnect_blocked_modal": {
           "title": "Pakkuja ühendust ei saa katkestada",
           "body": "Enne pakkuja {provider} lahtiühendamist seadistage mõni muu selle serveri toetatud sisselogimisviis."
         },
         "fresh_auth_modal": {
-          "title": "Kas siduda {provider}?",
+          "title": "Seo {provider}",
           "body": "Pärast sidumist saate teenuse {provider} kaudu Chattosse sisse logida. Jätkamiseks sisestage oma praegune Chatto parool.",
           "password": "Chatto parool"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Kinnitage parool",
-          "body": "Enne {provider} ühenduse katkestamist sisestage oma praegune parool.",
-          "action": "Katkesta ühendus"
+          "body": "Enne {provider} ühenduse katkestamist sisestage oma praegune parool."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Looge robot, kui integratsioon vajab oma identiteeti ja õigusi.",
       "create_permission_required": "Saate olemasolevaid roboteid hallata, kuid teil pole õigust uut luua.",
       "create": "Loo robot",
-      "create_title": "Looge roboti konto",
       "create_failed": "Boti loomine ebaõnnestus",
       "created": "Bot loodud",
       "username": "Kasutajanimi",
@@ -671,7 +668,6 @@
         "resume": "Jätka",
         "revoke": "Tühista veebihaak",
         "revoked": "Veebihaak tühistatud.",
-        "revoke_title": "Tühistada väljaminev veebihaak?",
         "revoke_description": "See tühistab veebihaagi jäädavalt ja katkestab ootel korduskatsed.",
         "limit": "Oled jõudnud 20 väljamineva veebihaagi piirini.",
         "history": "Hiljutised tõrked",

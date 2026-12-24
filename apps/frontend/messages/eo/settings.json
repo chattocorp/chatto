@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Ensalutu denove antaŭ ol malkonekti ĉi tiun provizanton.",
         "disconnect_modal": {
           "title": "Malkonekti provizanton",
-          "body": "Ĉu malkonekti {provider} de ĉi tiu konto?",
-          "action": "Malkonekti"
+          "body": "Ĉu malkonekti {provider} de ĉi tiu konto?"
         },
         "disconnect_blocked_modal": {
           "title": "Provizanto ne povas esti malkonektita",
           "body": "Agordu alian ensalutmetodon subtenatan de ĉi tiu servilo antaŭ ol malkonekti {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Ĉu ligi {provider}?",
+          "title": "Ligi {provider}",
           "body": "Post la ligado vi povos ensaluti en Chatto per {provider}. Enigu vian nunan pasvorton de Chatto por daŭrigi.",
           "password": "Pasvorto de Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Konfirmu pasvorton",
-          "body": "Enigu vian nunan pasvorton antaŭ malkonekti {provider}.",
-          "action": "Malkonekti"
+          "body": "Enigu vian nunan pasvorton antaŭ malkonekti {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Krei roboton kiam integriĝo bezonas sian propran identecon kaj permesojn.",
       "create_permission_required": "Vi povas administri ekzistantajn robotojn, sed vi ne havas permeson krei novan.",
       "create": "Krei Bot",
-      "create_title": "Krei Bot-Konton",
       "create_failed": "Malsukcesis krei bot",
       "created": "Bot kreita",
       "username": "Uzantnomo",
@@ -671,7 +668,6 @@
         "resume": "Rekomenci",
         "revoke": "Revoki rethokon",
         "revoked": "Rethoko revokita.",
-        "revoke_title": "Revoki eliran rethokon?",
         "revoke_description": "Tio definitive revokas ĉi tiun rethokon kaj nuligas ĝiajn atendajn reprovojn.",
         "limit": "Vi atingis la limon de 20 eliraj rethokoj.",
         "history": "Lastatempaj malsukcesoj",

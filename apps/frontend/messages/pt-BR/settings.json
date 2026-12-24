@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Faça login novamente antes de desconectar este provedor.",
         "disconnect_modal": {
           "title": "Desconectar provedor",
-          "body": "Desconectar {provider} desta conta?",
-          "action": "Desconectar"
+          "body": "Desconectar {provider} desta conta?"
         },
         "disconnect_blocked_modal": {
           "title": "Provedor não pode ser desconectado",
           "body": "Configure outro método de login compatível com este servidor antes de desconectar {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Vincular {provider}?",
+          "title": "Vincular {provider}",
           "body": "Após vincular {provider}, você poderá usar esse serviço para entrar no Chatto. Digite sua senha atual do Chatto para continuar.",
           "password": "Senha do Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Confirmar senha",
-          "body": "Digite sua senha atual antes de desconectar {provider}.",
-          "action": "Desconectar"
+          "body": "Digite sua senha atual antes de desconectar {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Crie um bot quando uma integração precisar de identidade e permissões próprias.",
       "create_permission_required": "Você pode gerenciar bots existentes, mas não tem permissão para criar um novo.",
       "create": "Criar bot",
-      "create_title": "Criar conta de bot",
       "create_failed": "Falha ao criar o bot",
       "created": "Bot criado",
       "username": "Nome de usuário",
@@ -671,7 +668,6 @@
         "resume": "Retomar",
         "revoke": "Revogar webhook",
         "revoked": "Webhook revogado.",
-        "revoke_title": "Revogar o webhook de saída?",
         "revoke_description": "Isso revoga permanentemente este webhook e cancela as tentativas pendentes.",
         "limit": "Você atingiu o limite de 20 webhooks de saída.",
         "history": "Falhas recentes",

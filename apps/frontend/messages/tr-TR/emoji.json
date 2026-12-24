@@ -21,6 +21,7 @@
     "zoom": "Yakınlaştır",
     "sample": "Merhaba!",
     "remove": ":{name}: silinsin mi?",
+    "delete": "Emojiyi sil",
     "wait": "{seconds} sn sonra tekrar deneyin"
   }
 }

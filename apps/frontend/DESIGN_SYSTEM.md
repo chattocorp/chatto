@@ -409,6 +409,11 @@ Use the standard dialog family for focused tasks:
 - Use `FormDialog` when a dialog collects input and submits one form.
 - Use `Dialog` for information, custom content, or two or more action paths.
 
+Name the action in the title, without a question mark, such as "Delete bot".
+Use the same words on the button that commits the action. A different label is
+correct when it adds information, such as "Send anyway". Edit dialogs end with
+"Save".
+
 All three components own responsive presentation. Below 768 px, task
 dialogs become full-width bottom sheets only when a coarse pointer is available.
 Mouse windows retain centred dialogs that fit the viewport. Sheets have a drag handle, `rounded-lg` top

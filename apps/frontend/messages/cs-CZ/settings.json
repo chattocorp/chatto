@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Před odpojením tohoto poskytovatele se znovu přihlaste.",
         "disconnect_modal": {
           "title": "Odpojit poskytovatele",
-          "body": "Odpojit {provider} od tohoto účtu?",
-          "action": "Odpojit"
+          "body": "Odpojit {provider} od tohoto účtu?"
         },
         "disconnect_blocked_modal": {
           "title": "Poskytovatele nelze odpojit",
           "body": "Před odpojením poskytovatele {provider} nastavte jiný způsob přihlášení podporovaný tímto serverem."
         },
         "fresh_auth_modal": {
-          "title": "Propojit {provider}?",
+          "title": "Propojit {provider}",
           "body": "Po propojení se můžete přes {provider} přihlásit do Chatto. Pro pokračování zadejte své současné heslo do Chatto.",
           "password": "Heslo do Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Potvrďte heslo",
-          "body": "Před odpojením {provider} zadejte své aktuální heslo.",
-          "action": "Odpojit"
+          "body": "Před odpojením {provider} zadejte své aktuální heslo."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Vytvořte robota, když integrace potřebuje vlastní identitu a oprávnění.",
       "create_permission_required": "Můžete spravovat existující roboty, ale nemáte oprávnění vytvořit nového.",
       "create": "Vytvořit robota",
-      "create_title": "Vytvořit účet robota",
       "create_failed": "Nepodařilo se vytvořit robota",
       "created": "Robot vytvořen",
       "username": "Uživatelské jméno",
@@ -671,7 +668,6 @@
         "resume": "Obnovit",
         "revoke": "Zrušit webhook",
         "revoked": "Webhook zrušen.",
-        "revoke_title": "Zrušit odchozí webhook?",
         "revoke_description": "Tím se webhook trvale zruší a jeho čekající opakované pokusy se zruší.",
         "limit": "Dosáhl jsi limitu 20 odchozích webhooků.",
         "history": "Nedávná selhání",

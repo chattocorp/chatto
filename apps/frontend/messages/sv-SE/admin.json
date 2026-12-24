@@ -133,7 +133,6 @@
       "consequence_profile": "Profil, avatar och användarnamn tas bort. Användarnamnet blir tillgängligt igen.",
       "consequence_sessions": "Personen loggas ut överallt.",
       "confirm_label": "Skriv {login} för att bekräfta",
-      "submit": "Ta bort kontot permanent",
       "deleting": "Tar bort...",
       "failed": "Kontot kunde inte tas bort.",
       "success": "Kontot har tagits bort."
@@ -542,7 +541,7 @@
       "never": "Aldrig",
       "revoke": "Återkalla",
       "revoked": "Inbjudningskod återkallad",
-      "revoke_title": "Återkalla kod?",
+      "revoke_title": "Återkalla kod",
       "revoke_description": "Den här koden slutar omedelbart att tillåta nya konton.",
       "status": {
         "active": "Aktiv",
@@ -555,7 +554,7 @@
       "load_failed": "Det gick inte att läsa in jobb.",
       "retry_failed": "Det gick inte att försöka med jobbet igen.",
       "delete_failed": "Det gick inte att ta bort jobbet.",
-      "delete_title": "Ta bort det här jobbet?",
+      "delete_title": "Ta bort jobb",
       "delete_message": "Jobbets arbete överges. Du kan inte försöka igen senare.",
       "webhook": "Webhook-leverans",
       "media": "Mediebearbetning",

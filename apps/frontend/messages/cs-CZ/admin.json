@@ -133,7 +133,6 @@
       "consequence_profile": "Profil, avatar a uživatelské jméno budou odstraněny. Uživatelské jméno se poté opět uvolní.",
       "consequence_sessions": "Osoba bude všude odhlášena.",
       "confirm_label": "Potvrďte zadáním {login}",
-      "submit": "Trvale odstranit účet",
       "deleting": "Odstraňuje se...",
       "failed": "Účet se nepodařilo odstranit.",
       "success": "Účet byl odstraněn."
@@ -566,7 +565,7 @@
       "never": "Nikdy",
       "revoke": "Odvolat",
       "revoked": "Kód pozvánky zrušen",
-      "revoke_title": "Zrušit kód?",
+      "revoke_title": "Zrušit kód",
       "revoke_description": "Tento kód okamžitě přestane umožňovat vytváření nových účtů.",
       "status": {
         "active": "Aktivní",
@@ -579,7 +578,7 @@
       "load_failed": "Úlohy se nepodařilo načíst.",
       "retry_failed": "Tuto úlohu se nepodařilo zopakovat.",
       "delete_failed": "Tuto úlohu se nepodařilo smazat.",
-      "delete_title": "Smazat tuto úlohu?",
+      "delete_title": "Smazat úlohu",
       "delete_message": "Práce této úlohy bude zahozena. Později ji nemůžete zopakovat.",
       "webhook": "Doručení webhooku",
       "media": "Zpracování médií",

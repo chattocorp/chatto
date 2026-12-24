@@ -846,7 +846,7 @@ test.describe('Identity Editing', () => {
         page.waitForResponse((response) =>
           response.url().endsWith('/chatto.admin.v1.AdminUserService/DeleteUser')
         ),
-        page.getByRole('button', { name: 'Permanently delete account', exact: true }).click()
+        page.getByRole('button', { name: 'Delete member', exact: true }).click()
       ]);
       expect(response.ok()).toBe(true);
 

@@ -218,7 +218,7 @@
 {#if jobToDelete}
   <ConfirmDialog
     title={m('admin.jobs.delete_title')}
-    actionLabel={m('common.delete')}
+    actionLabel={m('admin.jobs.delete_title')}
     actionIcon="iconify icon-[uil--trash-alt]"
     onconfirm={confirmDelete}
     onclose={() => (jobToDelete = null)}

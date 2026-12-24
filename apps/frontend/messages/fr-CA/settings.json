@@ -529,23 +529,21 @@
         "disconnect_failed": "Échec de la déconnexion du fournisseur de connexion",
         "disconnect_fresh_auth_required": "Reconnectez-vous avant de déconnecter ce fournisseur.",
         "disconnect_modal": {
-          "title": "Débrancher le fournisseur",
-          "body": "Déconnecter {provider} de ce compte ?",
-          "action": "Déconnecter"
+          "title": "Déconnecter le fournisseur",
+          "body": "Déconnecter {provider} de ce compte ?"
         },
         "disconnect_blocked_modal": {
           "title": "Le fournisseur ne peut pas être débranché",
           "body": "Configurez une autre méthode de connexion prise en charge par ce serveur avant de déconnecter {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Lier {provider}?",
+          "title": "Lier {provider}",
           "body": "Une fois le lien établi, vous pourrez utiliser {provider} pour vous connecter à Chatto. Entrez votre mot de passe Chatto actuel pour continuer.",
           "password": "Mot de passe Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Confirmer le mot de passe",
-          "body": "Entrez votre mot de passe actuel avant de déconnecter le {provider}.",
-          "action": "Déconnecter"
+          "body": "Entrez votre mot de passe actuel avant de déconnecter le {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Créez un bot lorsqu'une intégration a besoin de sa propre identité et de ses propres autorisations.",
       "create_permission_required": "Vous pouvez gérer les bots existants, mais vous n’avez pas l’autorisation d’en créer un nouveau.",
       "create": "Créer un robot",
-      "create_title": "Créer un compte de robot",
       "create_failed": "Échec de la création du bot",
       "created": "Bot créé",
       "username": "Nom d'utilisateur",
@@ -671,7 +668,6 @@
         "resume": "Reprendre",
         "revoke": "Révoquer le webhook",
         "revoked": "Webhook révoqué.",
-        "revoke_title": "Révoquer le webhook sortant ?",
         "revoke_description": "Cette action révoque définitivement ce webhook et annule ses tentatives en attente.",
         "limit": "Tu as atteint la limite de 20 webhooks sortants.",
         "history": "Échecs récents",

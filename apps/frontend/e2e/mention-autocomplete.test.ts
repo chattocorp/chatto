@@ -76,7 +76,7 @@ test.describe('Mention autocomplete', () => {
     await roomPage.sendButton.click();
 
     const postedMessage = page.locator('[role="article"]', { hasText: messageText });
-    await expect(page.getByRole('dialog', { name: 'Send mention?' })).toBeVisible({
+    await expect(page.getByRole('dialog', { name: 'Send mention' })).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
     expect(createMessageRequests).toBe(0);

@@ -133,7 +133,6 @@
       "consequence_profile": "Profiel, avatar en gebruikersnaam worden verwijderd. De gebruikersnaam komt daarna weer beschikbaar.",
       "consequence_sessions": "De persoon wordt overal afgemeld.",
       "confirm_label": "Typ {login} om te bevestigen",
-      "submit": "Account definitief verwijderen",
       "deleting": "Wordt verwijderd...",
       "failed": "Het account kon niet worden verwijderd.",
       "success": "Het account is verwijderd."
@@ -542,7 +541,7 @@
       "never": "Nooit",
       "revoke": "Intrekken",
       "revoked": "Uitnodigingscode ingetrokken",
-      "revoke_title": "Code intrekken?",
+      "revoke_title": "Code intrekken",
       "revoke_description": "Deze code geeft onmiddellijk geen toegang meer voor nieuwe accounts.",
       "status": {
         "active": "Actief",
@@ -555,7 +554,7 @@
       "load_failed": "Taken konden niet worden geladen.",
       "retry_failed": "Deze taak kon niet opnieuw worden geprobeerd.",
       "delete_failed": "Deze taak kon niet worden verwijderd.",
-      "delete_title": "Deze taak verwijderen?",
+      "delete_title": "Taak verwijderen",
       "delete_message": "Het werk van deze taak wordt opgegeven. Je kunt de taak later niet opnieuw proberen.",
       "webhook": "Webhookbezorging",
       "media": "Mediaverwerking",

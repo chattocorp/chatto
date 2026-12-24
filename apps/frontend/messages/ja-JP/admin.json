@@ -133,7 +133,6 @@
       "consequence_profile": "プロフィール、アバター、ユーザー名が削除されます。ユーザー名はその後再度利用できるようになります。",
       "consequence_sessions": "すべてのデバイスからサインアウトされます。",
       "confirm_label": "確認するには {login} と入力してください",
-      "submit": "アカウントを完全に削除",
       "deleting": "削除中...",
       "failed": "アカウントを削除できませんでした。",
       "success": "アカウントを削除しました。"
@@ -530,7 +529,7 @@
       "never": "なし",
       "revoke": "取り消す",
       "revoked": "招待コードを無効にしました",
-      "revoke_title": "コードを無効にしますか？",
+      "revoke_title": "コードを取り消す",
       "revoke_description": "このコードでは直ちに新しいアカウントを作成できなくなります。",
       "status": {
         "active": "有効",
@@ -543,7 +542,7 @@
       "load_failed": "ジョブを読み込めませんでした。",
       "retry_failed": "このジョブを再試行できませんでした。",
       "delete_failed": "このジョブを削除できませんでした。",
-      "delete_title": "このジョブを削除しますか？",
+      "delete_title": "ジョブを削除",
       "delete_message": "このジョブの処理は破棄されます。後で再試行することはできません。",
       "webhook": "Webhook 配信",
       "media": "メディア処理",

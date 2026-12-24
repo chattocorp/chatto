@@ -483,10 +483,10 @@ describe('ModalContainer message mutation modals', () => {
     );
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete message');
 
     await vi.waitFor(() => {
-      expect(findButton(container, 'Delete').getAttribute('aria-busy')).toBe('true');
+      expect(findButton(container, 'Delete message').getAttribute('aria-busy')).toBe('true');
     });
 
     const replacementModal = {
@@ -498,7 +498,7 @@ describe('ModalContainer message mutation modals', () => {
     setModal(replacementModal);
 
     await vi.waitFor(() => {
-      expect(findButton(container, 'Delete').hasAttribute('aria-busy')).toBe(false);
+      expect(findButton(container, 'Delete message').hasAttribute('aria-busy')).toBe(false);
     });
 
     finishDelete?.();
@@ -519,7 +519,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete message');
 
     await vi.waitFor(() => {
       expect(mocks.deleteMessage).toHaveBeenCalledWith('room-1', 'event-1');
@@ -545,7 +545,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete attachment');
 
     await vi.waitFor(() => {
       expect(mocks.deleteAttachment).toHaveBeenCalledWith('room-1', 'event-1', 'attachment-1');
@@ -570,7 +570,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete link preview');
 
     await vi.waitFor(() => {
       expect(mocks.deleteLinkPreview).toHaveBeenCalledWith(
@@ -601,7 +601,7 @@ describe('ModalContainer message mutation modals', () => {
 
     try {
       const { container } = render(ModalContainer);
-      clickButton(container, 'Delete');
+      clickButton(container, 'Delete message');
 
       await vi.waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
       expect(mocks.applyLocalMessageMutation).not.toHaveBeenCalled();

@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Logg på igjen før du kobler fra denne leverandøren.",
         "disconnect_modal": {
           "title": "Koble fra leverandøren",
-          "body": "Vil du koble {provider} fra denne kontoen?",
-          "action": "Koble fra"
+          "body": "Vil du koble {provider} fra denne kontoen?"
         },
         "disconnect_blocked_modal": {
           "title": "Leverandøren kan ikke kobles fra",
           "body": "Sett opp en annen påloggingsmetode som denne serveren støtter, før du kobler fra {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Koble til {provider}?",
+          "title": "Koble til {provider}",
           "body": "Når du har koblet til {provider}, kan du bruke tjenesten til å logge inn på Chatto. Skriv inn det nåværende Chatto-passordet ditt for å fortsette.",
           "password": "Chatto-passord"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Bekreft passord",
-          "body": "Skriv inn ditt nåværende passord før du kobler fra {provider}.",
-          "action": "Koble fra"
+          "body": "Skriv inn ditt nåværende passord før du kobler fra {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Opprett en bot når en integrasjon trenger sin egen identitet og tillatelser.",
       "create_permission_required": "Du kan administrere eksisterende boter, men du har ikke tillatelse til å opprette en ny.",
       "create": "Opprett bot",
-      "create_title": "Opprett bot-konto",
       "create_failed": "Kunne ikke opprette bot",
       "created": "Bote opprettet",
       "username": "Brukernavn",
@@ -671,7 +668,6 @@
         "resume": "Gjenoppta",
         "revoke": "Tilbakekall webhook",
         "revoked": "Webhook tilbakekalt.",
-        "revoke_title": "Tilbakekalle utgående webhook?",
         "revoke_description": "Dette tilbakekaller webhooken permanent og avbryter ventende nye forsøk.",
         "limit": "Du har nådd grensen på 20 utgående webhooks.",
         "history": "Nylige feil",

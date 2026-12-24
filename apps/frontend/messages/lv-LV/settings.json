@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Pirms šī pakalpojumu sniedzēja atvienošanas pierakstieties vēlreiz.",
         "disconnect_modal": {
           "title": "Atvienot pakalpojumu sniedzēju",
-          "body": "Vai atvienot {provider} no šī konta?",
-          "action": "Atvienot"
+          "body": "Vai atvienot {provider} no šī konta?"
         },
         "disconnect_blocked_modal": {
           "title": "Pakalpojumu sniedzēju nevar atvienot",
           "body": "Pirms atvienojat {provider}, iestatiet citu šī servera atbalstītu pierakstīšanās metodi."
         },
         "fresh_auth_modal": {
-          "title": "Saistīt {provider}?",
+          "title": "Saistīt {provider}",
           "body": "Pēc saistīšanas varēsiet izmantot {provider}, lai pierakstītos Chatto. Lai turpinātu, ievadiet savu pašreizējo Chatto paroli.",
           "password": "Chatto parole"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Apstipriniet paroli",
-          "body": "Pirms {provider} atvienošanas ievadiet savu pašreizējo paroli.",
-          "action": "Atvienot"
+          "body": "Pirms {provider} atvienošanas ievadiet savu pašreizējo paroli."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Izveidojiet robotu, ja integrācijai ir nepieciešama sava identitāte un atļaujas.",
       "create_permission_required": "Varat pārvaldīt esošos robotus, taču jums nav atļaujas izveidot jaunu.",
       "create": "Izveidot robotu",
-      "create_title": "Izveidojiet robotprogrammatūras kontu",
       "create_failed": "Neizdevās izveidot robotu",
       "created": "Bots izveidots",
       "username": "Lietotājvārds",
@@ -671,7 +668,6 @@
         "resume": "Atsākt",
         "revoke": "Atsaukt tīmekļa aizķeri",
         "revoked": "Tīmekļa aizķere atsaukta.",
-        "revoke_title": "Atsaukt izejošo tīmekļa aizķeri?",
         "revoke_description": "Tas neatgriezeniski atsauks šo tīmekļa aizķeri un atcels gaidošos atkārtotos mēģinājumus.",
         "limit": "Ir sasniegts 20 izejošo tīmekļa aizķeru ierobežojums.",
         "history": "Nesenās kļūmes",

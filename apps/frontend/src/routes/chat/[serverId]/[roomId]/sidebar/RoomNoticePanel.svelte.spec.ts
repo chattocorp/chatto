@@ -216,14 +216,14 @@ describe('RoomNoticePanel', () => {
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect.poll(() => document.querySelectorAll('dialog[open]').length).toBe(1);
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
-    const confirmation = page.getByRole('dialog', { name: 'Clear room notice?', exact: true });
+    const confirmation = page.getByRole('dialog', { name: 'Clear room notice', exact: true });
     await expect.element(confirmation).toHaveTextContent('immediately removes the active notice');
     expect(handlers.clearNotice).not.toHaveBeenCalled();
     await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect.element(confirmation).not.toBeInTheDocument();
     expect(handlers.clearNotice).not.toHaveBeenCalled();
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
-    await confirmation.getByRole('button', { name: 'Clear', exact: true }).click();
+    await confirmation.getByRole('button', { name: 'Clear notice', exact: true }).click();
     await vi.waitFor(() => expect(handlers.clearNotice).toHaveBeenCalledTimes(1));
     expect(receivedRequest(handlers.clearNotice)).toMatchObject({ expectedVersion: 'v1' });
     await expect.element(page.getByRole('alert')).toHaveTextContent('Network error');

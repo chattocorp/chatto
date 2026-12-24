@@ -133,7 +133,6 @@
       "consequence_profile": "O perfil, o avatar e o nome de utilizador são eliminados. O nome de utilizador volta a ficar disponível.",
       "consequence_sessions": "A pessoa tem a sessão terminada em todo o lado.",
       "confirm_label": "Escreva {login} para confirmar",
-      "submit": "Eliminar a conta definitivamente",
       "deleting": "A eliminar...",
       "failed": "Falha ao eliminar a conta.",
       "success": "A conta foi eliminada."
@@ -542,7 +541,7 @@
       "never": "Nunca",
       "revoke": "Revogar",
       "revoked": "Código de convite revogado",
-      "revoke_title": "Revogar código?",
+      "revoke_title": "Revogar código",
       "revoke_description": "Este código deixará de permitir novas contas imediatamente.",
       "status": {
         "active": "Ativa",
@@ -555,7 +554,7 @@
       "load_failed": "Não foi possível carregar as tarefas.",
       "retry_failed": "Não foi possível repetir esta tarefa.",
       "delete_failed": "Não foi possível apagar esta tarefa.",
-      "delete_title": "Apagar esta tarefa?",
+      "delete_title": "Eliminar tarefa",
       "delete_message": "O trabalho desta tarefa é abandonado. Não é possível repeti-la mais tarde.",
       "webhook": "Envio de webhook",
       "media": "Processamento de multimédia",

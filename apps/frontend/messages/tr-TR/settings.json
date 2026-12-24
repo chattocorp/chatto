@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Bu sağlayıcının bağlantısını kesmeden önce tekrar oturum açın.",
         "disconnect_modal": {
           "title": "Sağlayıcının bağlantısını kes",
-          "body": "{provider} kullanıcısının bu hesapla bağlantısı kesilsin mi?",
-          "action": "Bağlantıyı kes"
+          "body": "{provider} kullanıcısının bu hesapla bağlantısı kesilsin mi?"
         },
         "disconnect_blocked_modal": {
           "title": "Sağlayıcının bağlantısı kesilemez",
           "body": "{provider} bağlantısını kesmeden önce bu sunucunun desteklediği başka bir oturum açma yöntemi ayarlayın."
         },
         "fresh_auth_modal": {
-          "title": "{provider} bağlansın mı?",
+          "title": "{provider} bağla",
           "body": "Bağlantı kurulduktan sonra Chatto’da oturum açmak için {provider} kullanabilirsiniz. Devam etmek için mevcut Chatto şifrenizi girin.",
           "password": "Chatto şifresi"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Şifreyi onayla",
-          "body": "{provider} bağlantısını kesmeden önce mevcut şifrenizi girin.",
-          "action": "Bağlantıyı kes"
+          "body": "{provider} bağlantısını kesmeden önce mevcut şifrenizi girin."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Entegrasyonun kendi kimliğine ve izinlerine ihtiyacı olduğunda bir bot oluşturun.",
       "create_permission_required": "Mevcut botları yönetebilirsiniz, ancak yeni bir bot oluşturma izniniz yok.",
       "create": "Bot Oluştur",
-      "create_title": "Bot Hesabı Oluştur",
       "create_failed": "Bot oluşturulamadı",
       "created": "Bot oluşturuldu",
       "username": "Kullanıcı adı",
@@ -671,7 +668,6 @@
         "resume": "Devam ettir",
         "revoke": "Webhook’u iptal et",
         "revoked": "Webhook iptal edildi.",
-        "revoke_title": "Giden webhook iptal edilsin mi?",
         "revoke_description": "Bu işlem webhook’u kalıcı olarak iptal eder ve bekleyen yeniden denemeleri durdurur.",
         "limit": "20 giden webhook sınırına ulaştın.",
         "history": "Son hatalar",

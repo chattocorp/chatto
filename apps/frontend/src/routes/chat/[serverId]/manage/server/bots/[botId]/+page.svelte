@@ -335,7 +335,7 @@ owner reassignment, deactivation, and deletion actions.
 <ConfirmDialog
   bind:visible={deleteVisible}
   title={m('settings.bots.delete_title')}
-  actionLabel={m('common.delete')}
+  actionLabel={m('settings.bots.delete_title')}
   actionIcon="iconify icon-[uil--trash-alt]"
   loading={deleteLoading}
   onconfirm={deleteBot}

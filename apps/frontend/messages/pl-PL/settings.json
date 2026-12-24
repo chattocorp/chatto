@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Zaloguj się ponownie przed odłączeniem tego dostawcy.",
         "disconnect_modal": {
           "title": "Odłącz dostawcę",
-          "body": "Odłączyć {provider} od tego konta?",
-          "action": "Rozłącz"
+          "body": "Odłączyć {provider} od tego konta?"
         },
         "disconnect_blocked_modal": {
           "title": "Nie można odłączyć dostawcy",
           "body": "Przed odłączeniem dostawcy {provider} skonfiguruj inną metodę logowania obsługiwaną przez ten serwer."
         },
         "fresh_auth_modal": {
-          "title": "Połączyć z {provider}?",
+          "title": "Połącz z {provider}",
           "body": "Po połączeniu możesz logować się do Chatto przez {provider}. Aby kontynuować, wpisz swoje obecne hasło do Chatto.",
           "password": "Hasło do Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Potwierdź hasło",
-          "body": "Wprowadź swoje aktualne hasło przed odłączeniem {provider}.",
-          "action": "Rozłącz"
+          "body": "Wprowadź swoje aktualne hasło przed odłączeniem {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Utwórz bota, gdy integracja wymaga własnej tożsamości i uprawnień.",
       "create_permission_required": "Możesz zarządzać istniejącymi botami, ale nie masz uprawnień do utworzenia nowego.",
       "create": "Utwórz bota",
-      "create_title": "Utwórz konto bota",
       "create_failed": "Nie udało się utworzyć bota",
       "created": "Bot został utworzony",
       "username": "Nazwa użytkownika",
@@ -671,7 +668,6 @@
         "resume": "Wznów",
         "revoke": "Unieważnij webhook",
         "revoked": "Unieważniono webhook.",
-        "revoke_title": "Unieważnić wychodzący webhook?",
         "revoke_description": "Spowoduje to trwałe unieważnienie webhooka i anulowanie oczekujących ponownych prób.",
         "limit": "Osiągnięto limit 20 wychodzących webhooków.",
         "history": "Ostatnie błędy",

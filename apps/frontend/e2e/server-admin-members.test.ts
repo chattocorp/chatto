@@ -351,7 +351,7 @@ test.describe('Server Admin Members', () => {
       const confirmInput = page.locator('#member-delete-confirm');
       await expect(confirmInput).toBeVisible();
       await expect(page.locator('#member-delete-password')).toHaveCount(0);
-      const submit = page.getByRole('button', { name: 'Permanently delete account' });
+      const submit = page.getByRole('button', { name: 'Delete member' });
       await expect(submit).toBeDisabled();
 
       await confirmInput.fill(target.login.slice(0, -1));

@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Sign in again before disconnecting this provider.",
         "disconnect_modal": {
           "title": "Disconnect provider",
-          "body": "Disconnect {provider} from this account?",
-          "action": "Disconnect"
+          "body": "Disconnect {provider} from this account?"
         },
         "disconnect_blocked_modal": {
           "title": "Provider cannot be disconnected",
           "body": "Set up another sign-in method supported by this server before disconnecting {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Link {provider}?",
+          "title": "Link {provider}",
           "body": "Once linked, you can use {provider} to sign in to Chatto. Enter your current Chatto password to continue.",
           "password": "Chatto password"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Confirm password",
-          "body": "Enter your current password before disconnecting {provider}.",
-          "action": "Disconnect"
+          "body": "Enter your current password before disconnecting {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Create a bot when an integration needs its own identity and permissions.",
       "create_permission_required": "You can manage existing bots, but you do not have permission to create one.",
       "create": "Create bot",
-      "create_title": "Create bot account",
       "create_failed": "Failed to create bot",
       "created": "Bot created",
       "username": "Username",
@@ -671,7 +668,6 @@
         "resume": "Resume",
         "revoke": "Revoke webhook",
         "revoked": "Webhook revoked.",
-        "revoke_title": "Revoke outbound webhook?",
         "revoke_description": "This permanently revokes this webhook and cancels its pending retries.",
         "limit": "You have reached the limit of 20 outbound webhooks.",
         "history": "Recent failures",
