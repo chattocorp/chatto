@@ -110,24 +110,14 @@ function threadMessageEvent(id: string, threadRootEventId: string | null = null)
   };
 }
 
-function deletedTimelineEvent(
-  messageEventId: string,
-  deletedAt = '2026-05-27T00:00:02Z'
-): RoomTimelineEvent {
-  return new RoomTimelineEvent({
-    id: messageEventId,
-    event: {
-      case: 'messagePosted',
-      value: new RoomMessagePosted({
-        message: new Message({
-          id: messageEventId,
-          roomId: 'room-1',
-          deletedAt: Timestamp.fromDate(new Date(deletedAt))
-        })
-      })
-    }
-  });
-}
+const messageAuthor = {
+  id: 'u1',
+  login: 'author',
+  displayName: 'Author',
+  deleted: false,
+  avatarUrl: null,
+  presenceStatus: 0
+};
 
 function messageWithReaction(id: string, emoji: string) {
   const event = threadMessageEvent(id);
@@ -2490,7 +2480,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
     await settle();
 
     const loading = store.ensureEvent('preview');
-    store.upsertRoomProjectionEvent('room-1', deletedTimelineEvent('preview'), undefined);
+    store.applyMessageRetraction('preview', '2026-05-27T00:00:02.000Z');
     pendingRead.resolve(threadMessageEvent('preview'));
     await loading;
 
@@ -2514,7 +2504,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.events = [threadMessageEvent('main') as never];
     const refreshing = store.refreshCurrentWindow('main');
 
-    store.upsertRoomProjectionEvent('room-1', deletedTimelineEvent('main'), undefined);
+    store.applyMessageRetraction('main', '2026-05-27T00:00:02.000Z');
     pendingRead.resolve(pageFromEvent(threadMessageEvent('main')));
     await refreshing;
 
@@ -2546,25 +2536,8 @@ describe('MessagesStore — room lifecycle ownership', () => {
     await store.ensureEvent('echo');
     await store.ensureEvent('retained');
 
-    store.upsertRoomProjectionEvent('room-1', deletedTimelineEvent('original'), undefined);
-    store.upsertRoomProjectionEvent(
-      'room-1',
-      new RoomTimelineEvent({
-        id: 'retained',
-        event: {
-          case: 'messagePosted',
-          value: new RoomMessagePosted({
-            message: new Message({
-              id: 'retained',
-              roomId: 'room-1',
-              deletedAt: Timestamp.fromDate(new Date('2026-05-27T00:00:03Z'))
-            })
-          })
-        }
-      }),
-      undefined,
-      true
-    );
+    store.applyMessageRetraction('original', '2026-05-27T00:00:02.000Z');
+    store.applyMessageRetraction('retained', '2026-05-27T00:00:03.000Z');
 
     expect(store.getEventById('echo')?.event).toMatchObject({
       body: null,
@@ -2614,7 +2587,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
-  it('applies authoritative message projection updates without refetching', async () => {
+  it('applies a shared message read without refetching', async () => {
     const fake = new FakeQueryClient({
       room: {
         events: {
@@ -2657,26 +2630,11 @@ describe('MessagesStore — room lifecycle ownership', () => {
     await settle();
     fake.queryMock.mockClear();
 
-    store.upsertRoomProjectionEvent(
-      'room-1',
-      new RoomTimelineEvent({
-        id: 'm1',
-        createdAt: Timestamp.fromDate(new Date('2026-05-27T00:00:00Z')),
-        actorId: 'u1',
-        event: {
-          case: 'messagePosted',
-          value: new RoomMessagePosted({
-            message: new Message({
-              id: 'm1',
-              roomId: 'room-1',
-              actorId: 'u1',
-              body: 'after',
-              updatedAt: Timestamp.fromDate(new Date('2026-05-27T00:00:01Z'))
-            })
-          })
-        }
-      }),
-      undefined
+    const row = threadMessageEvent('m1');
+    store.captureMessageReconciliation(new Set(['m1']))(
+      'm1',
+      { ...row, event: { ...row.event, body: 'after', updatedAt: '2026-05-27T00:00:01.000Z' } },
+      false
     );
 
     expect(store.rootEvents[0].event).toMatchObject({
@@ -2687,7 +2645,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
-  it('confirms local deletion from an authoritative deleted projection row', async () => {
+  it('confirms local deletion from the realtime retraction', async () => {
     const fake = new FakeQueryClient({
       room: {
         events: {
@@ -2740,11 +2698,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
       )
     ).toBe(true);
 
-    store.upsertRoomProjectionEvent(
-      'room-1',
-      deletedTimelineEvent('m1', '2026-05-27T00:00:01Z'),
-      undefined
-    );
+    store.applyMessageRetraction('m1', '2026-05-27T00:00:01.000Z');
 
     expect(store.rootEvents[0].event).toMatchObject({
       body: null,
@@ -3158,11 +3112,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
     await settle();
     fake.queryMock.mockClear();
 
-    store.upsertRoomProjectionEvent(
-      'room-1',
-      deletedTimelineEvent('echo', '2026-05-27T00:00:02Z'),
-      undefined
-    );
+    store.applyMessageRetraction('echo', '2026-05-27T00:00:02.000Z');
 
     expect(store.rootEvents.map((event) => event.id)).toEqual(['root']);
     expect(fake.queryMock).not.toHaveBeenCalled();
@@ -3212,11 +3162,7 @@ describe('MessagesStore — room lifecycle ownership', () => {
     await settle();
     fake.queryMock.mockClear();
 
-    store.upsertRoomProjectionEvent(
-      'room-1',
-      deletedTimelineEvent('reply', '2026-05-27T00:00:02Z'),
-      undefined
-    );
+    store.applyMessageRetraction('reply', '2026-05-27T00:00:02.000Z');
 
     expect(store.rootEvents[0].event).toMatchObject({
       body: null,
@@ -3654,158 +3600,81 @@ describe('MessagesStore — room lifecycle ownership', () => {
     { isBot: false, thread: true },
     { isBot: true, thread: true }
   ])('resolves a pending realtime author ($isBot, thread: $thread)', async ({ isBot, thread }) => {
-    const pending = deferred<TimelineEventView>();
     const store = new MessagesStore(
       new FakeQueryClient() as unknown as ServerConnection,
       () => null,
       thread ? { roomId: 'room-1', threadRootEventId: 'root' } : { roomId: 'room-1' },
-      fakeTimelineAPI({ getMessage: vi.fn(() => pending.promise) })
+      fakeTimelineAPI()
     );
     await settle();
-    store.ingestEvent({
-      ...threadMessageEvent('m3', thread ? 'root' : null),
-      actorResolution: 'loading'
-    });
-    const refreshing = store.refreshPostedMessage('m3');
+    const posted = threadMessageEvent('m3', thread ? 'root' : null);
+    store.ingestEvent({ ...posted, actorResolution: 'loading' });
+    const apply = store.captureMessageReconciliation(new Set(['m3']));
     expect(store.events[0]).toMatchObject({ actor: null, actorResolution: 'loading' });
-    const actor = {
-      id: 'u1',
-      login: 'author',
-      displayName: 'Author',
-      deleted: false,
-      isBot,
-      avatarUrl: null,
-      presenceStatus: 0
-    };
-    pending.resolve({ ...threadMessageEvent('m3', thread ? 'root' : null), actor });
-    await refreshing;
+    apply('m3', { ...posted, actor: { ...messageAuthor, isBot } }, true);
+    expect(store.events).toHaveLength(1);
     expect(store.events[0]?.actor).toMatchObject({ id: 'u1', isBot });
     expect(store.events[0]?.actorResolution).toBeUndefined();
     store.dispose();
   });
 
-  it.each(['failure', 'missing', 'deleted-success', 'deleted-failure'])(
-    'ends author loading safely after %s',
-    async (result) => {
-      const pending = deferred<TimelineEventView | null>();
-      const store = new MessagesStore(
-        new FakeQueryClient() as unknown as ServerConnection,
-        () => null,
-        { roomId: 'room-1' },
-        fakeTimelineAPI({ getMessage: vi.fn(() => pending.promise) })
-      );
-      await settle();
-      store.ingestEvent({ ...threadMessageEvent('m3'), actorResolution: 'loading' });
-      const refreshing = store.refreshPostedMessage('m3');
-      const deleted = result.startsWith('deleted');
-      if (deleted) {
-        store.scrubUserReferences('u1');
-        expect(store.events[0]?.actorResolution).toBe('deleted');
-      }
-      if (result.endsWith('failure'))
-        pending.reject(new ConnectError('Unavailable', Code.Unavailable));
-      else if (result === 'missing') pending.resolve(null);
-      else
-        pending.resolve({
-          ...threadMessageEvent('m3'),
-          actor: {
-            id: 'u1',
-            login: 'stale',
-            displayName: 'Stale author',
-            deleted: false,
-            avatarUrl: null,
-            presenceStatus: 0
-          }
-        });
-      await refreshing;
-      expect(store.events[0]).toMatchObject({
-        actor: null,
-        actorResolution: deleted ? 'deleted' : 'unavailable'
-      });
-      // The content of a deleted author is discarded, also when a late read returns it.
-      expect(store.events[0]?.event).toMatchObject({
-        body: deleted ? null : threadMessageEvent('m3').event.body
-      });
-      store.dispose();
-    }
-  );
+  it('keeps a deleted author private when a late shared read returns it', async () => {
+    const store = new MessagesStore(
+      new FakeQueryClient() as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      fakeTimelineAPI()
+    );
+    await settle();
+    const posted = threadMessageEvent('m3');
+    store.ingestEvent({ ...posted, actorResolution: 'loading' });
+    const apply = store.captureMessageReconciliation(new Set(['m3']));
+    store.scrubUserReferences('u1');
+    apply('m3', { ...posted, actor: messageAuthor }, true);
+    expect(store.events[0]).toMatchObject({
+      actor: null,
+      actorResolution: 'deleted',
+      event: { body: null }
+    });
+    store.dispose();
+  });
 
   it.each([false, true])(
-    'preserves a newer author response during message hydration (in place: %s)',
+    'preserves a newer author response during a shared read (in place: %s)',
     async (inPlace) => {
-      const pending = deferred<TimelineEventView>();
       const store = new MessagesStore(
         new FakeQueryClient() as unknown as ServerConnection,
         () => null,
         { roomId: 'room-1' },
-        fakeTimelineAPI({ getMessage: vi.fn(() => pending.promise) })
+        fakeTimelineAPI()
       );
       await settle();
       const event = { ...threadMessageEvent('m3'), actorResolution: 'loading' as const };
       store.ingestEvent(event);
-      const refreshing = store.refreshPostedMessage('m3');
-      const newer = {
-        ...event,
-        actorResolution: undefined,
-        actor: {
-          id: 'u1',
-          login: 'current',
-          displayName: 'Current author',
-          deleted: false,
-          avatarUrl: null,
-          presenceStatus: 0
-        }
-      };
+      const apply = store.captureMessageReconciliation(new Set(['m3']));
+      const newer = { ...event, actorResolution: undefined, actor: messageAuthor };
       if (inPlace) {
         store.events[0].actor = newer.actor;
         store.events[0].actorResolution = undefined;
       } else store.events = [newer];
-      pending.resolve({ ...newer, actor: { ...newer.actor, displayName: 'Old author' } });
-      await refreshing;
-      expect(store.events[0]?.actor?.displayName).toBe('Current author');
+      apply('m3', { ...newer, actor: { ...messageAuthor, displayName: 'Old author' } }, true);
+      expect(store.events[0]?.actor?.displayName).toBe('Author');
       store.dispose();
     }
   );
 
-  it('hydrates one realtime post before its timeline window is reconciled', async () => {
-    const posted = threadMessageEvent('m3');
-    const getMessage = vi.fn(async () => posted);
-    const timeline = fakeTimelineAPI({ getMessage });
+  it('inserts an unloaded row from a shared read only for a new post', async () => {
     const store = new MessagesStore(
       new FakeQueryClient() as unknown as ServerConnection,
       () => null,
       { roomId: 'room-1' },
-      timeline
+      fakeTimelineAPI()
     );
-
     await settle();
-
-    expect(await store.refreshPostedMessage('m3')).toBe(true);
-    await settle();
-
-    expect(getMessage).toHaveBeenCalledWith({ roomId: 'room-1', eventId: 'm3' });
+    const apply = store.captureMessageReconciliation(new Set(['m3', 'm4']));
+    apply('m3', threadMessageEvent('m3'), true);
+    apply('m4', threadMessageEvent('m4'), false);
     expect(store.rootEvents.map((event) => event.id)).toEqual(['m3']);
-    store.dispose();
-  });
-
-  it('discards a posted-message read from a superseded projection generation', async () => {
-    const pending = deferred<ReturnType<typeof threadMessageEvent>>();
-    const timeline = fakeTimelineAPI({ getMessage: vi.fn(() => pending.promise) });
-    const store = new MessagesStore(
-      new FakeQueryClient() as unknown as ServerConnection,
-      () => null,
-      { roomId: 'room-1' },
-      timeline
-    );
-    let current = true;
-
-    await settle();
-    const refreshing = store.refreshPostedMessage('m3', 'opaque-cursor', () => current);
-    current = false;
-    pending.resolve(threadMessageEvent('m3'));
-
-    expect(await refreshing).toBe(false);
-    expect(store.events).toEqual([]);
     store.dispose();
   });
 
@@ -4043,46 +3912,34 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
-  it.each(['reconciliation', 'refresh'] as const)(
-    'updates the thread deadline when %s replaces a live preview',
-    async (path) => {
-      const preview = threadMessageEvent('reply', 'root');
-      const deadline = '2026-10-15T12:00:30.000Z';
-      const hydrated = {
-        ...preview,
-        event: { ...preview.event, threadSlowModeNextPostAt: deadline }
-      };
-      const timeline = fakeTimelineAPI({
+  it('updates the thread deadline when a shared read replaces a live preview', async () => {
+    const preview = threadMessageEvent('reply', 'root');
+    const deadline = '2026-10-15T12:00:30.000Z';
+    const store = new MessagesStore(
+      new FakeQueryClient() as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1', threadRootEventId: 'root' },
+      fakeTimelineAPI({
         getThreadEvents: vi.fn(async () => ({
           events: [],
           hasOlder: false,
           hasNewer: false,
           threadSlowModeNextPostAt: null
-        })),
-        getMessage: vi.fn(async () => hydrated)
-      });
-      const store = new MessagesStore(
-        new FakeQueryClient() as unknown as ServerConnection,
-        () => null,
-        { roomId: 'room-1', threadRootEventId: 'root' },
-        timeline
-      );
-      try {
-        await settle();
-        store.ingestEvent(preview);
-        expect(store.threadSlowModeNextPostAt).toBeNull();
-        if (path === 'reconciliation') {
-          store.captureMessageReconciliation(new Set(['reply']))('reply', hydrated, true);
-        } else {
-          await store.refreshPostedMessage('reply');
-        }
-        expect(store.events.filter((row) => row.id === 'reply')).toHaveLength(1);
-        expect(store.threadSlowModeNextPostAt).toBe(deadline);
-      } finally {
-        store.dispose();
-      }
-    }
-  );
+        }))
+      })
+    );
+    await settle();
+    store.ingestEvent(preview);
+    expect(store.threadSlowModeNextPostAt).toBeNull();
+    store.captureMessageReconciliation(new Set(['reply']))(
+      'reply',
+      { ...preview, event: { ...preview.event, threadSlowModeNextPostAt: deadline } },
+      true
+    );
+    expect(store.events.filter((row) => row.id === 'reply')).toHaveLength(1);
+    expect(store.threadSlowModeNextPostAt).toBe(deadline);
+    store.dispose();
+  });
 
   it('keeps thread deadlines independent and clears them on access loss', async () => {
     const fake = new FakeQueryClient();
@@ -4112,23 +3969,11 @@ describe('MessagesStore — room lifecycle ownership', () => {
     expect(b.threadSlowModeNextPostAt).toBeNull();
     a.ingestEvent(threadMessageEvent('preview', 'a') as never);
     expect(a.threadSlowModeNextPostAt).toBe(deadlines.a);
-    a.upsertRoomProjectionEvent(
-      'room-1',
-      new RoomTimelineEvent({
-        id: 'other-reply',
-        event: {
-          case: 'messagePosted',
-          value: new RoomMessagePosted({
-            message: new Message({
-              id: 'other-reply',
-              roomId: 'room-1',
-              threadRootEventId: 'b',
-              viewerState: { canReplyInThread: true }
-            })
-          })
-        }
-      }),
-      undefined
+    const otherReply = threadMessageEvent('other-reply', 'b');
+    a.captureMessageReconciliation(new Set(['other-reply']))(
+      'other-reply',
+      { ...otherReply, event: { ...otherReply.event, threadSlowModeNextPostAt: null } },
+      true
     );
     expect(a.threadSlowModeNextPostAt).toBe(deadlines.a);
     deadlines.a = null;
@@ -4943,7 +4788,7 @@ describe('MessagesStore — thread lifecycle ownership', () => {
     });
     expect(store.refreshAnchorForMessageMutation('echo1')).toBe('reply1');
 
-    store.removeRoomProjectionEvent('room-1', 'echo1');
+    store.applyMessageRetraction('echo1', '2026-05-27T00:00:03.000Z');
 
     expect(store.threadEvents.find((event) => event.id === 'reply1')?.event).toMatchObject({
       channelEchoEventId: null
@@ -5042,11 +4887,7 @@ describe('MessagesStore — reactive updates', () => {
     const store = roomWithMessage();
     await settle();
     const { runs, stop } = observeEvents(store);
-    store.upsertRoomProjectionEvent(
-      'room-1',
-      deletedTimelineEvent('m1', '2026-05-27T00:00:02Z'),
-      undefined
-    );
+    store.applyMessageRetraction('m1', '2026-05-27T00:00:02.000Z');
     expect(runs.at(-1)?.[0]).toMatch(/^m1:∅:/);
     stop();
     store.dispose();

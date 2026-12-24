@@ -9,17 +9,18 @@ import {
 } from '../../timeline/timelineEvents.js';
 import {
   createRoomTimelineAPI,
-  roomTimelineEventToView,
   type EventConnectionPage,
   type RoomTimelineAPI
 } from '../../api/roomTimeline.js';
 import { isRootRoomEvent } from './filters.js';
-import type {
-  RoomTimelineEvent,
-  RoomTimelineIncludes
-} from '@chatto/api-types/api/v1/room_timeline_pb';
 import type { ServerConnection } from '../../server/serverConnection.js';
-import { Code, ConnectError, isConnectCode, StaleResponseError } from '../../api/connect.js';
+import {
+  Code,
+  ConnectError,
+  isConnectCode,
+  isDeniedOrMissing,
+  StaleResponseError
+} from '../../api/connect.js';
 import { MessageTimelineSource } from './MessageTimelineSource.js';
 import { OptimisticMutationRegistry } from '../../util/optimisticMutations.js';
 import {
@@ -693,7 +694,7 @@ export class MessagesStore {
         this.previewEvents.set(key, event);
       })
       .catch((error: unknown) => {
-        if (isConnectCode(error, Code.NotFound) || isConnectCode(error, Code.PermissionDenied)) {
+        if (isDeniedOrMissing(error)) {
           // An unavailable target stays absent until the preview cache is reset.
           if (this.#previewGeneration !== previewGeneration || this.roomId !== roomId) return;
           this.previewEvents.set(key, null);
@@ -858,65 +859,6 @@ export class MessagesStore {
     }
   }
 
-  /** Apply one authoritative current timeline row from the projection stream. */
-  upsertRoomProjectionEvent(
-    roomId: string,
-    event: RoomTimelineEvent,
-    includes: RoomTimelineIncludes | undefined,
-    retainDeletedRow = false,
-    insertIfMissing = true
-  ): void {
-    if (this.roomId !== roomId) return;
-    this.isInitialLoading = false;
-    const projectedMessage =
-      event.event.case === 'messagePosted' ? event.event.value.message : null;
-    if (projectedMessage?.deletedAt) {
-      const deletedAt = projectedMessage.deletedAt.toDate().toISOString();
-      if (retainDeletedRow) this.applyRetainedDeletion(event.id, deletedAt);
-      else this.applyDeletion(event.id, deletedAt);
-      return;
-    }
-    const view = roomTimelineEventToView(event, includes?.users ?? {});
-    if (!view) return;
-    const projected = this.unmaskEvents([view])[0];
-    if (!projected) return;
-    this.applyThreadDeadlineFromMessage(projected);
-
-    const existingIndex = this.events.findIndex((candidate) => candidate.id === projected.id);
-    if (existingIndex === -1) {
-      if (!insertIfMissing) return;
-      this.ingestEvent(projected);
-      return;
-    }
-    this.clearOptimisticVersionForEvent(projected.id);
-    this.events = this.source.sort(this.events.with(existingIndex, projected));
-  }
-
-  private applyRetainedDeletion(messageEventId: string, deletedAt: string): void {
-    this.invalidatePendingPreviewFetches();
-    this.messageTombstones.set(messageEventId, deletedAt);
-    const index = this.events.findIndex((event) => event.id === messageEventId);
-    const current = this.events[index];
-    if (current) {
-      const event = this.applyPrivacyBoundaries(current);
-      if (event) this.events = this.events.with(index, event);
-    }
-    this.applyPrivacyBoundariesToPreviews();
-  }
-
-  /** Remove one projection-only row, such as a disabled channel echo. */
-  removeRoomProjectionEvent(roomId: string, eventId: string): void {
-    if (this.roomId !== roomId) return;
-    this.invalidatePendingPreviewFetches();
-    this.removedMessageEventIds.add(eventId);
-    this.clearChannelEchoLink(eventId);
-    this.previewEvents.delete(this.previewKey(eventId));
-    const index = this.events.findIndex((event) => event.id === eventId);
-    if (index === -1) return;
-    this.events = this.events.toSpliced(index, 1);
-    this.seenIds.delete(eventId);
-  }
-
   /**
    * Route an already-renderable event into the store. Used for historical
    * pages and read-your-writes after mutations that return the posted event.
@@ -994,14 +936,20 @@ export class MessagesStore {
     }
   }
 
-  /** A message that can anchor the read before a trimmed window. */
-  #isTrimAnchor(event: TimelineEventView): boolean {
+  /** A message of this timeline that a read can use as its center. */
+  #isReadAnchor(event: TimelineEventView): boolean {
     return (
-      isRootRoomEvent(event) &&
+      (this.scope === 'room' ? isRootRoomEvent(event) : this.source.isContinuityEvent(event)) &&
       isMessagePostedEvent(event.event) &&
       !event.event.echoOfEventId &&
       !event.event.deletedAt
     );
+  }
+
+  /** The next loaded message that can replace `eventId` as an anchor when that message is gone. */
+  #nextReadAnchor(eventId: string): TimelineEventView | undefined {
+    const index = this.events.findIndex((event) => event.id === eventId);
+    return this.events.slice(index + 1).find((event) => this.#isReadAnchor(event));
   }
 
   /** The trim anchor while the window still holds it; a replaced window forgets it. */
@@ -1038,8 +986,7 @@ export class MessagesStore {
         return { ...page, events };
       } catch (error) {
         if (this.isStale(loadId)) return null;
-        const index = this.events.findIndex((event) => event.id === anchor);
-        const next = this.events.slice(index + 1).find((event) => this.#isTrimAnchor(event));
+        const next = this.#nextReadAnchor(anchor);
         if (!isConnectCode(error, Code.NotFound) || !next || attempt >= TRIM_ANCHOR_ATTEMPTS) {
           throw error;
         }
@@ -1067,7 +1014,7 @@ export class MessagesStore {
       return;
     }
     let start = events.length - FOLLOWING_WINDOW_RETAINED;
-    while (start > 0 && !this.#isTrimAnchor(events[start]!)) start--;
+    while (start > 0 && !this.#isReadAnchor(events[start]!)) start--;
     if (start === 0) return;
 
     const kept = events.slice(start);
@@ -1299,81 +1246,16 @@ export class MessagesStore {
       if (this.isStale(thisLoad) || !acceptResult()) return skippedRefreshResult();
       if (!anchorEventId && anchor && isConnectCode(error, Code.NotFound)) {
         // The event at the top of the host's view is gone. Read around the next message.
-        const index = this.events.findIndex((event) => event.id === anchor);
-        const next = this.events
-          .slice(index + 1)
-          .find(
-            (event) =>
-              this.source.isContinuityEvent(event) &&
-              isMessagePostedEvent(event.event) &&
-              !event.event.deletedAt
-          );
+        const next = this.#nextReadAnchor(anchor);
         if (next) return this.refreshCurrentWindow(next.id, false, minimumCursor, acceptResult);
       }
-      if (isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound)) {
+      if (isDeniedOrMissing(error)) {
         return skippedRefreshResult();
       }
       console.error('MessagesStore: refreshCurrentWindow failed:', error);
       if (minimumCursor) throw error;
       return skippedRefreshResult();
     }
-  }
-
-  /**
-   * Read and ingest one newly posted message before the wider cursor window is
-   * reconciled. This keeps realtime delivery responsive without treating the
-   * canonical event as a second message-resource shape. The result reports
-   * whether the caller still accepts the result and can reconcile the timeline.
-   */
-  async refreshPostedMessage(
-    eventId: string,
-    minimumCursor?: string,
-    acceptResult: () => boolean = () => true
-  ): Promise<boolean> {
-    if (!eventId) return false;
-
-    const previous = this.events.find((event) => event.id === eventId);
-    const previousFingerprint = previous ? eventFingerprint(previous) : null;
-    try {
-      const event = await this.roomTimeline.getMessage({
-        roomId: this.roomId,
-        eventId,
-        minimumCursor
-      });
-      if (!acceptResult()) return false;
-      if (event) {
-        const currentIndex = this.events.findIndex((candidate) => candidate.id === eventId);
-        const current = this.events[currentIndex];
-        const hydrated = this.applyPrivacyBoundaries(event);
-        if (hydrated && !current) this.ingestEvent(hydrated);
-        else if (hydrated && current && eventFingerprint(current) === previousFingerprint) {
-          // Replace the temporary row. Ordinary ingestion deduplicates event IDs.
-          // A newer local change or resource response takes precedence over this read.
-          this.applyThreadDeadlineFromMessage(hydrated);
-          this.clearOptimisticVersionForEvent(eventId);
-          this.events = this.source.sort(this.events.with(currentIndex, hydrated));
-        }
-      } else this.markAuthorUnavailable(eventId);
-      return true;
-    } catch (error) {
-      if (!acceptResult()) return false;
-      this.markAuthorUnavailable(eventId);
-      if (isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound)) {
-        return true;
-      }
-      console.error('MessagesStore: refreshPostedMessage failed:', error);
-      if (minimumCursor) throw error;
-      return true;
-    }
-  }
-
-  /** End a failed author load without changing resolved or deleted identities. */
-  private markAuthorUnavailable(eventId: string): void {
-    this.events = this.events.map((event) =>
-      event.id === eventId && event.actorResolution === 'loading'
-        ? { ...event, actorResolution: 'unavailable' }
-        : event
-    );
   }
 
   private onMessagePosted(spaceEvent: TimelineEventView, eventData: MessagePostedPayload): void {
@@ -1803,8 +1685,7 @@ export class MessagesStore {
       return true;
     } catch (error: unknown) {
       if (this.isStale(thisLoad) || !acceptResult()) return false;
-      const accessLost =
-        isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound);
+      const accessLost = isDeniedOrMissing(error);
       if (!(error instanceof StaleResponseError) && !accessLost) {
         console.error('MessagesStore: fetchCurrent failed:', error);
       }

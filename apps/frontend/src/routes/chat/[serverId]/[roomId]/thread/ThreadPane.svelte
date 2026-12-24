@@ -8,7 +8,7 @@
   import { createPanelReveal } from '$lib/dom/panelReveal';
   import { fromInlineEndOffset } from '$lib/i18n/direction';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { Code, isConnectCode } from '@chatto/client/api/connect';
+  import { isDeniedOrMissing } from '@chatto/client/api/connect';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { m } from '$lib/i18n/messages';
   import type { ThreadPanePresentation } from '$lib/state/userPreferences.svelte';
@@ -101,11 +101,7 @@
   const rootMessage = $derived(isMessagePostedEvent(rootEntry?.event) ? rootEntry.event : null);
   // A root tombstone still identifies the thread. A reply alone does not.
   // A jump can be loading while the current root and draft are still usable.
-  const threadAvailable = $derived(
-    !!rootMessage &&
-      !isConnectCode(store.loadError, Code.NotFound) &&
-      !isConnectCode(store.loadError, Code.PermissionDenied)
-  );
+  const threadAvailable = $derived(!!rootMessage && !isDeniedOrMissing(store.loadError));
 
   $effect(() => {
     if (!threadAvailable || !stores.currentUser.user) return;
