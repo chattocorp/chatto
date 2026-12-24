@@ -63,7 +63,6 @@ thread IDs can change while the pane stays mounted.
   import { threadParticipantIds } from '../thread/threadParticipants';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { ReadThroughTracker, type TimelineReadPosition } from './readThroughTracker';
-  import { clearTimelineViewport } from '$lib/state/room/timelineViewport';
 
   let {
     roomId,
@@ -257,9 +256,15 @@ thread IDs can change while the pane stays mounted.
     // Release its pending target so EventList can scroll to the new message.
     const pending = highlight;
     if (pending && pending.eventId !== eventId) onHighlightComplete?.(pending);
-    // An explicit target takes precedence over the position saved for recovery.
-    clearTimelineViewport(messageStore);
-    return jumpState.show(messageStore, eventId);
+    // An explicit target takes precedence over a pending recovery. The store
+    // keeps the reading position, so a failed jump returns to it.
+    messageStore.completeRecovery();
+    const status = await jumpState.show(messageStore, eventId);
+    // HighlightJump reports the failure of its own request.
+    if (status === 'missing' && highlight?.eventId !== eventId && serverScope.isCurrent()) {
+      toast.error(m('room.jump_failed'));
+    }
+    return status === 'shown' || status === 'loaded';
   });
 
   // Projection v2 folds retractions and crypto-erasure into the authoritative
@@ -376,7 +381,6 @@ thread IDs can change while the pane stays mounted.
       {messageStore}
       {events}
       showStartMarker={!isThread && !hasLimitedMessageAccess}
-      filterThreadReplies={!isThread}
       emptyMessage={m(
         isThread
           ? 'room.thread.not_found'
@@ -393,7 +397,6 @@ thread IDs can change while the pane stays mounted.
         if (highlight) onHighlightComplete?.(highlight);
       }}
       onReadPosition={handleReadPosition}
-      pendingHighlightId={highlight?.eventId ?? null}
       highlightRequest={highlight}
       onScrollToEventComplete={(landed, eventId, request) => {
         // Completion names the request that started the scroll. A later click

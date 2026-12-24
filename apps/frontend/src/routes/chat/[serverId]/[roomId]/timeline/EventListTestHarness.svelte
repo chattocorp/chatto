@@ -36,7 +36,6 @@
     readPending = false,
     onJumpToPresent,
     onPresentRequested,
-    pendingHighlightId = null,
     highlightRequest = null,
     hasReachedStart = false,
     recoveryViewport = null,
@@ -48,7 +47,8 @@
     onSetAnchor,
     onClearAnchor,
     onLoadNewer,
-    onLoadMore
+    onLoadMore,
+    rowsInThread = false
   }: {
     eventIds: string[];
     roomId?: string;
@@ -80,7 +80,6 @@
     readPending?: boolean;
     onJumpToPresent?: () => Promise<boolean>;
     onPresentRequested?: () => void;
-    pendingHighlightId?: string | null;
     highlightRequest?: PendingHighlight | null;
     hasReachedStart?: boolean;
     recoveryViewport?: { eventId: string; offset: number } | null;
@@ -96,6 +95,8 @@
     onLoadNewer?: MessagesStore['loadNewer'];
     /** Supplies an older page for pagination tests. */
     onLoadMore?: () => Promise<void>;
+    /** Give each row after the first the first row as its thread root. */
+    rowsInThread?: boolean;
   } = $props();
 
   const composerContext = createComposerContext();
@@ -112,7 +113,7 @@
       const kind = eventKinds[id] ?? eventKind;
       const base = {
         id,
-        createdAt: eventDates[id] ?? `2026-06-17T10:47:${String(index).padStart(2, '0')}Z`,
+        createdAt: eventDates[id] ?? new Date(Date.UTC(2026, 5, 17, 10, 47, index)).toISOString(),
         actorId: `user-${id}`,
         actor: {
           id: `user-${id}`,
@@ -163,7 +164,7 @@
           reactions: [],
           updatedAt: null,
           inReplyTo: null,
-          threadRootEventId: null,
+          threadRootEventId: rowsInThread && index > 0 ? eventIds[0] : null,
           echoOfEventId: null,
           echoFromThreadRootEventId: null,
           channelEchoEventId: null,
@@ -206,7 +207,9 @@
       return hasReachedStart;
     },
     loadMore: async () => {
+      const before = timelineRows.peek();
       await onLoadMore?.();
+      return timelineRows.peek() !== before;
     },
     get canLoadNewer() {
       return !!onLoadNewer;
@@ -236,8 +239,10 @@
       changed: false
     })
   });
-  composerContext.jumpState.setJumpHandler((id) =>
-    composerContext.jumpState.show(messageStore as unknown as MessagesStore, id)
+  composerContext.jumpState.setJumpHandler(
+    async (id) =>
+      (await composerContext.jumpState.show(messageStore as unknown as MessagesStore, id)) !==
+      'missing'
   );
   // Keep the recovery offset where the room view keeps it.
   untrack(() => {
@@ -254,7 +259,6 @@
   {permalinkThreadRootEventId}
   messageStore={messageStore as never}
   {events}
-  {pendingHighlightId}
   {highlightRequest}
   {unreadAfterEventId}
   onScrollToEventComplete={onComplete}

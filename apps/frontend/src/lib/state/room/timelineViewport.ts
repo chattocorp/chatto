@@ -37,7 +37,7 @@ export function recoveryViewport(store: MessagesStore): TimelineViewport | null 
 }
 
 /** Wait for the next animation frame, or the next task outside a browser. */
-function nextFrame(): Promise<void> {
+export function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 0);
@@ -60,15 +60,17 @@ export function isLoadingOlder(store: MessagesStore): boolean {
 /**
  * Load the next older page, then wait one frame so a virtualized list can
  * settle before the next page. {@link isLoadingOlder} stays true until then.
+ * Resolves to whether the window moved; see {@link MessagesStore.loadMore}.
  */
-export async function loadOlder(store: MessagesStore): Promise<void> {
-  if (settling.has(store) || store.isLoadingMore) return;
+export async function loadOlder(store: MessagesStore): Promise<boolean> {
+  if (settling.has(store) || store.isLoadingMore) return false;
   // Mark before the read, so the flag stays true from the first prepended
   // row until the list settled.
   settling.add(store);
   try {
-    await store.loadMore();
+    const progressed = await store.loadMore();
     await nextFrame();
+    return progressed;
   } finally {
     settling.delete(store);
   }

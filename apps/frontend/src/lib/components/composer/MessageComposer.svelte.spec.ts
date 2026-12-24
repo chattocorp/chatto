@@ -96,7 +96,6 @@ const roomStateMock = vi.hoisted(() => ({
     setFinder: vi.fn()
   },
   scrollState: {
-    scrollRequestCounter: 0,
     requestScrollToBottom: vi.fn()
   }
 }));

@@ -33,22 +33,21 @@ describe('findReadPosition', () => {
   const items = [group, eventRow(root), unread, eventRow(reply), eventRow(echo)];
   const createdAtMs = Date.parse(date);
 
-  it('skips separators, membership groups, echoes and hidden replies in the room', () => {
-    expect(findReadPosition(items, 4, true, true)).toEqual({
-      eventId: root.id,
+  it('skips separators, membership groups and echoes', () => {
+    expect(findReadPosition(items, 4, true)).toEqual({
+      eventId: reply.id,
       createdAtMs,
       latest: true
     });
-    expect(findReadPosition(items, 0, true, false)).toBeNull();
+    expect(findReadPosition(items, 0, false)).toBeNull();
   });
 
-  it('counts replies in the thread but stops at the last visible row', () => {
-    expect(findReadPosition(items, 4, false, false)).toEqual({
-      eventId: reply.id,
+  it('stops at the last visible row', () => {
+    expect(findReadPosition(items, 2, false)).toEqual({
+      eventId: root.id,
       createdAtMs,
       latest: false
     });
-    expect(findReadPosition(items, 2, false, false)?.eventId).toBe(root.id);
   });
 });
 

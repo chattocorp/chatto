@@ -131,10 +131,15 @@ export class LastEditableMessageContext {
 // ---------------------------------------------------------------------------
 
 export class ScrollState {
-  scrollRequestCounter = $state(0);
+  private scrollToBottom: (() => void) | null = null;
+
+  /** The mounted event list registers how it shows the latest message. */
+  setScrollHandler(fn: () => void) {
+    this.scrollToBottom = fn;
+  }
 
   requestScrollToBottom() {
-    this.scrollRequestCounter++;
+    this.scrollToBottom?.();
   }
 }
 
