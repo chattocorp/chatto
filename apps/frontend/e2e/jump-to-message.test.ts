@@ -168,6 +168,76 @@ test.describe('jump to message', () => {
     await expect(page.getByText(scene.messages[60].body)).not.toBeVisible();
   });
 
+  test('posting from an older window shows the posted message', async ({
+    page,
+    chatPage,
+    roomPage
+  }) => {
+    const scene = await seedData(page.request, { seed: 42, users: 1, rooms: 1, messages: 121 });
+    await loginSeededUser(page.request, scene.users[0]);
+    await chatPage.goto();
+    await chatPage.enterRoom(scene.rooms[0].name);
+    await gotoMessageAndWaitForTarget(
+      page,
+      scene.rooms[0].id,
+      scene.messages[0].id,
+      scene.messages[0].body
+    );
+    await expect(page.getByTestId('jump-to-present')).toBeVisible();
+
+    const posted = `Posted from history - ${Date.now()}`;
+    await roomPage.sendMessage(posted);
+
+    await expect(page.locator('p', { hasText: posted })).toBeInViewport({
+      timeout: TIMEOUTS.COMPLEX_OPERATION
+    });
+    await expect(page.locator('p', { hasText: scene.messages[120].body })).toBeVisible();
+    await expect(page.getByTestId('jump-to-present')).not.toBeVisible();
+  });
+
+  test('a failed reply jump keeps the reading position', async ({
+    page,
+    chatPage,
+    roomPage: _roomPage
+  }) => {
+    const scene = await seedData(page.request, { seed: 42, users: 1, rooms: 1, messages: 80 });
+    await loginSeededUser(page.request, scene.users[0]);
+    const roomId = scene.rooms[0].id;
+    await chatPage.goto();
+    await chatPage.enterRoom(scene.rooms[0].name);
+    const replyBody = `Reply to an unavailable target - ${Date.now()}`;
+    await postReplyViaConnect(page, roomId, replyBody, scene.messages[0].id);
+    // Later messages keep the reply away from the bottom that the timeline follows.
+    await postMessagesViaConnect(
+      page,
+      roomId,
+      Array.from({ length: 25 }, (_, index) => `Later message ${index}`)
+    );
+    await page.reload();
+    await expect(page.getByText('Later message 24')).toBeVisible({
+      timeout: TIMEOUTS.REALTIME_EVENT
+    });
+
+    await page.route(GET_ROOM_EVENTS_AROUND_ROUTE, (route) =>
+      route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'not_found', message: 'not found' })
+      })
+    );
+    const reply = page.locator('[role="article"]', { hasText: replyBody });
+    await page.getByTestId('messages-container').first().hover();
+    await expect(async () => {
+      await page.mouse.wheel(0, -200);
+      await expect(reply).toBeInViewport({ timeout: 200 });
+    }).toPass({ timeout: TIMEOUTS.COMPLEX_OPERATION });
+
+    await clickReplyAttributionJump(page, replyBody);
+
+    await expect(page.getByText('Could not jump to that message.')).toBeVisible();
+    await expect(reply).toBeInViewport();
+  });
+
   test('Jump to Present returns to latest messages', async ({
     page,
     chatPage,
