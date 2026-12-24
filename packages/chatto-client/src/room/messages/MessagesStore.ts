@@ -1,5 +1,6 @@
 import { ReactiveMap, ReactiveSet, batch, computed, signal } from '../../reactivity/index.js';
 import {
+  isMessagePostedEvent,
   TimelineEventKind,
   timelineEventKind,
   type MessagePostedPayload,
@@ -19,7 +20,6 @@ import type {
 } from '@chatto/api-types/api/v1/room_timeline_pb';
 import type { ServerConnection } from '../../server/serverConnection.js';
 import { Code, ConnectError, isConnectCode, StaleResponseError } from '../../api/connect.js';
-import { getActorId, unmask } from './helpers.js';
 import { MessageTimelineSource } from './MessageTimelineSource.js';
 import { OptimisticMutationRegistry } from '../../util/optimisticMutations.js';
 import {
@@ -89,7 +89,7 @@ export type JumpResult =
 
 /** The result of {@link MessagesStore.loadNewer}. */
 export type LoadNewerResult =
-  /** A newer page was read. `hasNewer` is false at the latest event. */
+  /** A newer page was read. `hasNewer` tells whether another read can continue after it. */
   | { status: 'loaded'; hasNewer: boolean }
   /** The read failed; nothing changed. */
   | { status: 'failed' }
@@ -157,12 +157,6 @@ function skippedRefreshResult(): RefreshCurrentWindowResult {
   return { hasOlder: false, hasNewer: false, refreshed: false, changed: false };
 }
 
-function isMessagePostedPayload(
-  event: TimelineEventView['event'] | null | undefined
-): event is MessagePostedPayload {
-  return timelineEventKind(event) === TimelineEventKind.MessagePosted;
-}
-
 /**
  * Remove the data of a deleted account from one timeline row. A message that
  * the account posted becomes a tombstone at `deletedAt`: the server deleted
@@ -187,7 +181,7 @@ function scrubUserFromEvent(
   if (payload.kind === TimelineEventKind.UserLeftRoom && payload.removedBy?.id === userId) {
     return { ...event, event: { ...payload, removedBy: null } };
   }
-  if (!isMessagePostedPayload(payload)) {
+  if (!isMessagePostedEvent(payload)) {
     return scrubActor ? { ...event, actor: null, actorResolution: 'deleted' } : event;
   }
   if (scrubActor && !payload.deletedAt) {
@@ -279,8 +273,9 @@ export class MessagesStore {
     this.#hasReachedStartSignal.set(value);
   }
   /**
-   * The anchor that a reset kept. The replacement window loads around it; the
-   * host restores its view there and then calls {@link completeRecovery}.
+   * The anchor that a reset or a failed jump kept. After a reset, the
+   * replacement window loads around it. The host restores its view there and
+   * then calls {@link completeRecovery}.
    * Only the event ID is kept, never message content. Reactive.
    */
   readonly #recoveryAnchorSignal = signal<TimelineAnchor | null>(null);
@@ -304,6 +299,13 @@ export class MessagesStore {
   clearAnchor(): void {
     this.#anchor = null;
     this.#recoveryAnchorSignal.set(null);
+  }
+
+  /** Ask the host to return its view to the anchor, unless it already recovers one. */
+  #recoverAnchor(): void {
+    if (!this.recoveryAnchor && this.#anchor) {
+      this.#recoveryAnchorSignal.set({ eventId: this.#anchor });
+    }
   }
 
   /** The host restored its view at the {@link recoveryAnchor}. */
@@ -494,29 +496,9 @@ export class MessagesStore {
    * rendered room timeline contains the echo wrapper event.
    */
   refreshAnchorForMessageMutation(messageEventId: string): string | null {
-    for (const event of this.events) {
-      if (event.id === messageEventId) return event.id;
-      const payload = event.event;
-      if (isMessagePostedPayload(payload) && payload.echoOfEventId === messageEventId) {
-        return event.id;
-      }
-      if (isMessagePostedPayload(payload) && payload.channelEchoEventId === messageEventId) {
-        return event.id;
-      }
+    for (const event of [...this.events, ...this.previewEvents.values()]) {
+      if (event && this.isLinkedToMessage(event, messageEventId)) return event.id;
     }
-
-    for (const event of this.previewEvents.values()) {
-      if (!event) continue;
-      if (event.id === messageEventId) return event.id;
-      const payload = event.event;
-      if (isMessagePostedPayload(payload) && payload.echoOfEventId === messageEventId) {
-        return event.id;
-      }
-      if (isMessagePostedPayload(payload) && payload.channelEchoEventId === messageEventId) {
-        return event.id;
-      }
-    }
-
     return null;
   }
 
@@ -537,13 +519,8 @@ export class MessagesStore {
   relatedMessageIds(messageEventId: string): string[] {
     const ids = new Set<string>();
     for (const row of [...this.events, ...this.previewEvents.values()]) {
-      if (!row || !isMessagePostedPayload(row.event)) continue;
-      if (
-        row.id !== messageEventId &&
-        row.event.echoOfEventId !== messageEventId &&
-        row.event.channelEchoEventId !== messageEventId
-      )
-        continue;
+      if (!row || !isMessagePostedEvent(row.event)) continue;
+      if (!this.isLinkedToMessage(row, messageEventId)) continue;
       ids.add(row.id);
       if (row.event.threadRootEventId) ids.add(row.event.threadRootEventId);
       if (row.event.echoOfEventId) ids.add(row.event.echoOfEventId);
@@ -562,7 +539,7 @@ export class MessagesStore {
     const capture = (rows: Iterable<TimelineEventView | null>) => {
       const summaries = new Map<string, string>();
       for (const row of rows) {
-        if (row && isMessagePostedPayload(row.event) && row.event.threadExists) {
+        if (row && isMessagePostedEvent(row.event) && row.event.threadExists) {
           summaries.set(row.id, JSON.stringify(threadSummary(row.event)));
         }
       }
@@ -575,11 +552,11 @@ export class MessagesStore {
       callbacks.set(rootId, (event) => {
         if (this.isStale(loadId) || this.#projectionAccessRevoked || event.id !== rootId) return;
         const root = this.unmaskEvents([event])[0];
-        if (!root || !isMessagePostedPayload(root.event)) return;
+        if (!root || !isMessagePostedEvent(root.event)) return;
         const summary = threadSummary(root.event);
         const apply = (row: TimelineEventView, before: string | undefined): TimelineEventView =>
           row.id === rootId &&
-          isMessagePostedPayload(row.event) &&
+          isMessagePostedEvent(row.event) &&
           JSON.stringify(threadSummary(row.event)) === before
             ? { ...row, event: { ...row.event, ...summary } }
             : row;
@@ -679,7 +656,7 @@ export class MessagesStore {
     clearOptimisticThreadFollowForEvent(this.optimisticThreadFollows, threadRootEventId);
     const idx = this.events.findIndex((e) => e.id === threadRootEventId);
     const rootEvent = this.events[idx];
-    if (!rootEvent || !isMessagePostedPayload(rootEvent.event)) return;
+    if (!rootEvent || !isMessagePostedEvent(rootEvent.event)) return;
     if (rootEvent.event.viewerIsFollowingThread === isFollowing) return;
 
     this.events = this.events.with(idx, {
@@ -759,11 +736,16 @@ export class MessagesStore {
     clearOptimisticThreadFollowForEvent(this.optimisticThreadFollows, eventId);
   }
 
-  /** Supersede a historical jump when this room crosses a route boundary. */
-  cancelPendingHistoricalJump(): void {
+  /** Discard a pending jump and every pending read of a page after this window. */
+  #supersedeJump(): void {
     this.#jumpId++;
     this.#windowId++;
     this.#pendingJumpId = null;
+  }
+
+  /** Supersede a historical jump when this room crosses a route boundary. */
+  cancelPendingHistoricalJump(): void {
+    this.#supersedeJump();
     if (this.#pendingAuthoritativeLoadId === null) this.isInitialLoading = false;
   }
 
@@ -785,13 +767,9 @@ export class MessagesStore {
   /** Purge retained rows without starting a read outside a realtime boundary. */
   resetProjectionState(): void {
     batch(() => {
-      if (!this.recoveryAnchor && this.#anchor) {
-        this.#recoveryAnchorSignal.set({ eventId: this.#anchor });
-      }
+      this.#recoverAnchor();
       const thisLoad = this.startLoad();
-      this.#jumpId++;
-      this.#windowId++;
-      this.#pendingJumpId = null;
+      this.#supersedeJump();
       this.#pendingAuthoritativeLoadId = thisLoad;
       this.resetState();
       this.isInitialLoading = true;
@@ -834,10 +812,7 @@ export class MessagesStore {
     batch(() => {
       this.clearAnchor();
       this.startLoad();
-      this.#jumpId++;
-      this.#windowId++;
-      this.#pendingJumpId = null;
-      this.#pendingAuthoritativeLoadId = null;
+      this.#supersedeJump();
       this.#projectionAccessRevoked = true;
       this.resetState();
       this.isInitialLoading = false;
@@ -951,7 +926,6 @@ export class MessagesStore {
     if (!sanitisedEvent) return;
     spaceEvent = sanitisedEvent;
     const eventData = spaceEvent.event;
-    const kind = timelineEventKind(eventData);
 
     if (isRoomDeletedPayload(eventData)) {
       if (eventData.roomId === this.roomId) this.resetState();
@@ -961,28 +935,21 @@ export class MessagesStore {
     // From here on, only events scoped to this room are interesting.
     if (eventData.roomId !== this.roomId) return;
 
-    if (isMessagePostedPayload(eventData)) {
+    if (isMessagePostedEvent(eventData)) {
       this.onMessagePosted(spaceEvent, eventData);
       return;
     }
 
-    if (
-      kind === TimelineEventKind.RoomInvitationCreated ||
-      kind === TimelineEventKind.UserJoinedRoom ||
-      kind === TimelineEventKind.UserLeftRoom ||
-      kind === TimelineEventKind.RoomUpdated ||
-      kind === TimelineEventKind.RoomArchived ||
-      kind === TimelineEventKind.RoomUnarchived ||
-      kind === TimelineEventKind.RoomCreated ||
-      kind === TimelineEventKind.RoomThreadingModeChanged ||
-      kind === TimelineEventKind.CallStarted ||
-      kind === TimelineEventKind.CallEnded
-    ) {
-      this.onSystemEvent(spaceEvent);
-    }
+    if (timelineEventKind(eventData) !== null) this.onSystemEvent(spaceEvent);
   }
 
-  async loadMore(): Promise<void> {
+  /**
+   * Read the next older page. Resolves to whether the page was applied: it
+   * added rows, moved the cursor, or reached the start. False means that the
+   * window did not move, for example because the read failed or another load
+   * superseded it, so an immediate repeat would not help.
+   */
+  async loadMore(): Promise<boolean> {
     const source = this.source;
     const trimAnchor = this.#currentTrimAnchor();
     if (
@@ -991,7 +958,7 @@ export class MessagesStore {
       this.hasReachedStart ||
       (!trimAnchor && !this.oldestCursor)
     )
-      return;
+      return false;
 
     const before = trimAnchor ? undefined : this.oldestCursor;
     const loadId = this.#loadId;
@@ -1006,33 +973,20 @@ export class MessagesStore {
       // this page was in flight. Never let an older
       // authorization context reinstall plaintext or overwrite new cursors.
       if (!page || this.isStale(loadId) || this.#projectionAccessRevoked) {
-        return;
+        return false;
       }
       // The read gave a cursor for the start of the trimmed window.
       if (trimAnchor) this.#trimAnchor = null;
 
-      const olderEvents = this.unmaskEvents(page.events);
-      if (olderEvents.length === 0) {
-        if (page.startCursor) {
-          this.oldestCursor = page.startCursor;
-        }
-        if (!page.hasOlder || !page.startCursor || page.startCursor === before) {
-          this.hasReachedStart = true;
-        }
-      } else {
-        if (page.startCursor) {
-          this.oldestCursor = page.startCursor;
-        }
-        const added = this.prependEvents(olderEvents);
-        if (source.scope === 'thread') this.events = source.sort(this.events);
-        if (added === 0 && (!page.hasOlder || !page.startCursor || page.startCursor === before)) {
-          this.hasReachedStart = true;
-        }
-      }
-
-      if (!page.hasOlder) this.hasReachedStart = true;
+      if (page.startCursor) this.oldestCursor = page.startCursor;
+      const added = this.prependEvents(this.unmaskEvents(page.events));
+      if (source.scope === 'thread') this.events = source.sort(this.events);
+      const cursorMoved = !!page.startCursor && page.startCursor !== before;
+      if (!page.hasOlder || (added === 0 && !cursorMoved)) this.hasReachedStart = true;
+      return true;
     } catch (error) {
       console.error('MessagesStore: loadMore failed:', error);
+      return false;
     } finally {
       if (!this.isStale(loadId)) {
         this.isLoadingMore = false;
@@ -1044,7 +998,7 @@ export class MessagesStore {
   #isTrimAnchor(event: TimelineEventView): boolean {
     return (
       isRootRoomEvent(event) &&
-      isMessagePostedPayload(event.event) &&
+      isMessagePostedEvent(event.event) &&
       !event.event.echoOfEventId &&
       !event.event.deletedAt
     );
@@ -1120,7 +1074,7 @@ export class MessagesStore {
     const dropped = events.slice(0, start);
     const replyTargets = new Set<string>();
     for (const event of kept) {
-      if (isMessagePostedPayload(event.event) && event.event.inReplyTo) {
+      if (isMessagePostedEvent(event.event) && event.event.inReplyTo) {
         replyTargets.add(event.event.inReplyTo);
       }
     }
@@ -1136,26 +1090,19 @@ export class MessagesStore {
     });
   }
 
-  async refetchAll(): Promise<void> {
-    const snapshot = [...this.source.eventsFrom(this.events)];
-    for (const event of snapshot) {
-      await this.refetchOne(event.id);
-    }
-  }
-
   private roomWindowMessageCount(): number {
-    return this.rootEvents.filter((event) => isMessagePostedPayload(event.event)).length;
+    return this.rootEvents.filter((event) => isMessagePostedEvent(event.event)).length;
   }
 
   private async backfillInitialRoomWindow(thisLoad: number): Promise<void> {
     while (
       !this.isStale(thisLoad) &&
-      this.scope === 'room' &&
       !this.hasReachedStart &&
       this.oldestCursor &&
       this.roomWindowMessageCount() < INITIAL_ROOM_MESSAGE_BACKFILL_TARGET
     ) {
-      await this.loadMore();
+      // Without progress the next read would fail too. Show the loaded rows.
+      if (!(await this.loadMore())) return;
     }
   }
 
@@ -1183,16 +1130,13 @@ export class MessagesStore {
       if (this.#windowId !== windowId) return { status: 'superseded' };
       if (!accept()) return { status: 'declined' };
 
-      const newer = this.unmaskEvents(page.events);
-      if (newer.length > 0) {
-        if (page.endCursor) {
-          this.newestCursor = page.endCursor;
-        }
-        this.appendMany(newer);
-      }
+      // A page can have a cursor but no rows, when every event in it is hidden.
+      const cursorMoved = !!page.endCursor && page.endCursor !== this.newestCursor;
+      if (page.endCursor) this.newestCursor = page.endCursor;
+      this.appendMany(this.unmaskEvents(page.events));
 
       if (!page.hasNewer) this.#needsLatestWindow = false;
-      return { status: 'loaded', hasNewer: newer.length > 0 && page.hasNewer };
+      return { status: 'loaded', hasNewer: page.hasNewer && cursorMoved };
     } catch (error) {
       console.error('MessagesStore: loadNewer failed:', error);
       return this.#windowId === windowId ? { status: 'failed' } : { status: 'superseded' };
@@ -1201,7 +1145,9 @@ export class MessagesStore {
 
   /**
    * Show a message: when the window does not contain it, replace the window
-   * with the page around it. See {@link JumpResult}.
+   * with the page around it. See {@link JumpResult}. When the message cannot be
+   * loaded, the window stays and {@link recoveryAnchor} returns the host to the
+   * event that it reported with {@link setAnchor}.
    */
   async jumpToMessage(eventId: string): Promise<JumpResult> {
     const source = this.source;
@@ -1233,13 +1179,14 @@ export class MessagesStore {
       });
       if (!parsed.some((event) => event.id === eventId)) {
         if (this.events.some((event) => event.id === eventId)) return { status: 'shown' };
+        this.#recoverAnchor();
         return { status: 'missing' };
       }
 
       // This replacement becomes the authoritative room window. Cancel any
       // older latest-page load before installing it.
       this.startLoad();
-      this.#pendingAuthoritativeLoadId = null;
+      this.clearAnchor();
       for (const event of parsed) this.clearOptimisticVersionForEvent(event.id);
       this.events = [...parsed];
       this.applyThreadDeadlineFromSnapshot(around.threadSlowModeNextPostAt, deadlineBeforeFetch);
@@ -1254,6 +1201,7 @@ export class MessagesStore {
       if (this.#jumpId !== jumpId) return { status: 'superseded' };
       if (this.events.some((event) => event.id === eventId)) return { status: 'shown' };
       console.error('MessagesStore: jumpToMessage failed:', error);
+      this.#recoverAnchor();
       return { status: 'missing' };
     } finally {
       if (this.#jumpId === jumpId) {
@@ -1266,9 +1214,7 @@ export class MessagesStore {
   /** Leave a historical window: forget the anchor and load the latest window. */
   jumpToLatest(): Promise<boolean> {
     this.clearAnchor();
-    this.#jumpId++;
-    this.#windowId++;
-    this.#pendingJumpId = null;
+    this.#supersedeJump();
     return this.resetAndFetchLatest();
   }
 
@@ -1276,7 +1222,9 @@ export class MessagesStore {
    * Refresh the currently displayed message window from projected state without
    * clearing the buffer. Used after tab wake / reconnect when the client may
    * have missed subscription events. While a read that replaces the window is
-   * pending, the refresh waits for it; see {@link isCurrent}.
+   * pending, the refresh waits for it; see {@link isCurrent}. Without
+   * `anchorEventId`, it reads the latest page, but a historical window with a
+   * host anchor stays in place and reads around that anchor.
    */
   async refreshCurrentWindow(
     anchorEventId?: string | null,
@@ -1300,17 +1248,8 @@ export class MessagesStore {
     const thisLoad = this.startLoad();
     const deadlineBeforeFetch = this.#threadSlowModeDeadline.get();
     const existingBeforeFetch = snapshotEventFingerprints(this.events);
-    const anchor = anchorEventId ?? null;
+    const anchor = anchorEventId ?? (this.#needsLatestWindow ? this.#anchor : null);
     const forwardCursor = forward && anchor ? (this.newestCursor ?? null) : null;
-    const mode = forwardCursor
-      ? 'forward'
-      : anchor
-        ? source.scope === 'thread'
-          ? 'thread-around'
-          : 'around'
-        : source.scope === 'thread'
-          ? 'thread-latest'
-          : 'latest';
     debugLog('[room-refresh] store refresh started', {
       roomId: source.roomId,
       scope: source.scope,
@@ -1322,7 +1261,7 @@ export class MessagesStore {
       const page = forwardCursor
         ? await source.fetchPage({ limit: PAGE_SIZE, after: forwardCursor, minimumCursor })
         : anchor
-          ? await source.fetchAround(anchor, PAGE_SIZE, undefined, minimumCursor)
+          ? await source.fetchAround(anchor, PAGE_SIZE, minimumCursor)
           : await source.fetchPage({ limit: PAGE_SIZE, minimumCursor });
       if (this.isStale(thisLoad) || !acceptResult()) {
         return skippedRefreshResult();
@@ -1330,11 +1269,17 @@ export class MessagesStore {
       const changed = this.replaceWithSnapshotAndUpdateCursors(page, existingBeforeFetch, {
         deadlineBeforeFetch,
         preserveExistingWindow:
-          source.scope === 'room' || anchor === null || anchor !== source.threadRootEventId,
+          source.scope === 'room' || !anchorEventId || anchorEventId !== source.threadRootEventId,
         latestSnapshot: anchor === null,
         forwardSnapshot: forwardCursor !== null,
         reconciledEventId: forwardCursor === null ? anchor : null
       });
+      if (anchor === null && this.#needsLatestWindow && this.loadError === null) {
+        // The latest page joined or replaced the historical window. Discard a
+        // pending read of the page after the old window.
+        this.#windowId++;
+        this.#needsLatestWindow = false;
+      }
       const result = {
         hasOlder: page.hasOlder,
         hasNewer: page.hasNewer,
@@ -1344,7 +1289,7 @@ export class MessagesStore {
       debugLog('[room-refresh] store refresh finished', {
         roomId: source.roomId,
         scope: source.scope,
-        mode,
+        forward: forwardCursor !== null,
         anchorEventId: anchor,
         result,
         eventCount: this.events.length
@@ -1352,6 +1297,19 @@ export class MessagesStore {
       return result;
     } catch (error) {
       if (this.isStale(thisLoad) || !acceptResult()) return skippedRefreshResult();
+      if (!anchorEventId && anchor && isConnectCode(error, Code.NotFound)) {
+        // The event at the top of the host's view is gone. Read around the next message.
+        const index = this.events.findIndex((event) => event.id === anchor);
+        const next = this.events
+          .slice(index + 1)
+          .find(
+            (event) =>
+              this.source.isContinuityEvent(event) &&
+              isMessagePostedEvent(event.event) &&
+              !event.event.deletedAt
+          );
+        if (next) return this.refreshCurrentWindow(next.id, false, minimumCursor, acceptResult);
+      }
       if (isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound)) {
         return skippedRefreshResult();
       }
@@ -1453,26 +1411,6 @@ export class MessagesStore {
     }
   }
 
-  private async fetchEventById(
-    eventId: string,
-    threadRootEventId?: string | null
-  ): Promise<TimelineEventView | null> {
-    const page = await this.source.fetchAround(eventId, 1, threadRootEventId ?? null);
-    if (!page) return null;
-    return this.unmaskEvents(page.events).find((event) => event.id === eventId) ?? null;
-  }
-
-  private async refetchOne(eventId: string): Promise<void> {
-    const updated = await this.fetchEventById(
-      eventId,
-      this.scope === 'thread' && eventId !== this.threadRootEventId ? this.threadRootEventId : null
-    );
-    if (!updated) return;
-    this.clearOptimisticVersionForEvent(updated.id);
-    const idx = this.events.findIndex((e) => e.id === eventId);
-    if (idx !== -1) this.events = this.events.with(idx, updated);
-  }
-
   /**
    * Apply a deletion locally. Direct echo retractions hide only the echo
    * artifact; original-message retractions tombstone the original and any
@@ -1487,7 +1425,7 @@ export class MessagesStore {
     const targetIndex = this.events.findIndex((e) => e.id === messageEventId);
     const target = targetIndex === -1 ? null : this.events[targetIndex];
     const targetPayload = target?.event;
-    if (isMessagePostedPayload(targetPayload) && targetPayload.echoOfEventId) {
+    if (isMessagePostedEvent(targetPayload) && targetPayload.echoOfEventId) {
       this.removedMessageEventIds.add(messageEventId);
       this.events = this.events.toSpliced(targetIndex, 1);
       this.seenIds.delete(messageEventId);
@@ -1499,7 +1437,7 @@ export class MessagesStore {
 
     this.updateEvents((e) => {
       const evt = e.event;
-      if (!isMessagePostedPayload(evt)) return e;
+      if (!isMessagePostedEvent(evt)) return e;
       if (e.id !== messageEventId && evt.echoOfEventId !== messageEventId) return e;
       return {
         ...e,
@@ -1513,13 +1451,13 @@ export class MessagesStore {
   private applyChannelEchoLink(originalEventId: string, echoEventId: string): void {
     this.updateEvents((e) => {
       const evt = e.event;
-      if (e.id !== originalEventId || !isMessagePostedPayload(evt)) return e;
+      if (e.id !== originalEventId || !isMessagePostedEvent(evt)) return e;
       return { ...e, event: { ...evt, channelEchoEventId: echoEventId } };
     });
 
     const previewKey = this.previewKey(originalEventId);
     const preview = this.previewEvents.get(previewKey);
-    if (isMessagePostedPayload(preview?.event)) {
+    if (isMessagePostedEvent(preview?.event)) {
       this.previewEvents.set(previewKey, {
         ...preview,
         event: { ...preview.event, channelEchoEventId: echoEventId }
@@ -1530,12 +1468,12 @@ export class MessagesStore {
   private clearChannelEchoLink(echoEventId: string): void {
     this.updateEvents((e) => {
       const evt = e.event;
-      if (!isMessagePostedPayload(evt) || evt.channelEchoEventId !== echoEventId) return e;
+      if (!isMessagePostedEvent(evt) || evt.channelEchoEventId !== echoEventId) return e;
       return { ...e, event: { ...evt, channelEchoEventId: null } };
     });
 
     for (const [key, preview] of this.previewEvents) {
-      if (!isMessagePostedPayload(preview?.event)) continue;
+      if (!isMessagePostedEvent(preview?.event)) continue;
       if (preview.event.channelEchoEventId !== echoEventId) continue;
       this.previewEvents.set(key, {
         ...preview,
@@ -1578,7 +1516,7 @@ export class MessagesStore {
   private applyThreadDeadlineFromMessage(view: TimelineEventView): void {
     if (
       this.scope === 'thread' &&
-      isMessagePostedPayload(view.event) &&
+      isMessagePostedEvent(view.event) &&
       (view.event.threadRootEventId === this.threadRootEventId ||
         view.id === this.threadRootEventId) &&
       view.event.threadSlowModeNextPostAt !== undefined
@@ -1636,7 +1574,7 @@ export class MessagesStore {
     if (this.removedMessageEventIds.has(event.id)) return null;
     event = this.scrubKnownUserReferences(event);
     const payload = event.event;
-    if (!isMessagePostedPayload(payload)) return event;
+    if (!isMessagePostedEvent(payload)) return event;
 
     const deletedAt =
       this.messageTombstones.get(event.id) ??
@@ -1658,7 +1596,7 @@ export class MessagesStore {
   }
 
   private unmaskEvents(events: readonly TimelineEventView[]): TimelineEventView[] {
-    return unmask(events).flatMap((event) => {
+    return events.flatMap((event) => {
       const sanitised = this.applyPrivacyBoundaries(event);
       return sanitised ? [sanitised] : [];
     });
@@ -1791,16 +1729,20 @@ export class MessagesStore {
     if (event.id === eventId) return true;
     const payload = event.event;
     return (
-      isMessagePostedPayload(payload) &&
+      isMessagePostedEvent(payload) &&
       (payload.echoOfEventId === eventId || payload.channelEchoEventId === eventId)
     );
   }
 
+  /** Replace the window with the latest one. A thread keeps its root row during the read. */
   private async resetAndFetchLatest(): Promise<boolean> {
     const thisLoad = batch(() => {
+      // Untracked: a host can create the store inside a reactive read.
+      const root = this.#eventsSignal.peek().find((event) => !this.source.isContinuityEvent(event));
       const thisLoad = this.startLoad();
       this.#pendingAuthoritativeLoadId = thisLoad;
       this.resetState();
+      if (root) this.addEvent(root);
       this.isInitialLoading = true;
       return thisLoad;
     });
@@ -1832,7 +1774,7 @@ export class MessagesStore {
       let page;
       try {
         page = anchorEventId
-          ? await source.fetchAround(anchorEventId, PAGE_SIZE, undefined, minimumCursor)
+          ? await source.fetchAround(anchorEventId, PAGE_SIZE, minimumCursor)
           : await source.fetchPage({ limit: PAGE_SIZE, minimumCursor });
       } catch (error) {
         if (!anchorEventId || !isConnectCode(error, Code.NotFound)) throw error;
@@ -1840,21 +1782,13 @@ export class MessagesStore {
         page = await source.fetchPage({ limit: PAGE_SIZE, minimumCursor });
       }
       if (this.isStale(thisLoad) || !acceptResult()) return false;
-      if (source.scope === 'room') {
-        this.replaceWithSnapshotAndUpdateCursors(page, existingBeforeFetch, {
-          deadlineBeforeFetch,
-          preserveExistingWindow: !replaceWindow
-        });
-        this.hasReachedStart = !page.hasOlder;
-        if (!minimumCursor) await this.backfillInitialRoomWindow(thisLoad);
-      } else {
-        // Merge with any subscription events that arrived during the
-        // in-flight query (e.g. the user's own reply or a fast cross-user
-        // reply). Overwriting would drop them.
-        this.replaceWithSnapshotAndUpdateCursors(page, existingBeforeFetch, {
-          deadlineBeforeFetch
-        });
-      }
+      // Keep live events that arrived during the read, such as the viewer's own reply.
+      this.replaceWithSnapshotAndUpdateCursors(page, existingBeforeFetch, {
+        deadlineBeforeFetch,
+        preserveExistingWindow: source.scope === 'room' && !replaceWindow
+      });
+      this.hasReachedStart = !page.hasOlder;
+      if (source.scope === 'room' && !minimumCursor) await this.backfillInitialRoomWindow(thisLoad);
       if (this.isStale(thisLoad) || !acceptResult()) return false;
       this.#pendingAuthoritativeLoadId = null;
       // A concurrent historical jump still owns its loading state.
@@ -1869,33 +1803,27 @@ export class MessagesStore {
       return true;
     } catch (error: unknown) {
       if (this.isStale(thisLoad) || !acceptResult()) return false;
-      if (
-        !(error instanceof StaleResponseError) &&
-        !isConnectCode(error, Code.PermissionDenied) &&
-        !isConnectCode(error, Code.NotFound)
-      ) {
+      const accessLost =
+        isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound);
+      if (!(error instanceof StaleResponseError) && !accessLost) {
         console.error('MessagesStore: fetchCurrent failed:', error);
       }
       batch(() => {
         this.#pendingAuthoritativeLoadId = null;
         this.isInitialLoading = false;
-        const accessLost =
-          isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound);
         if (accessLost && minimumCursor) {
           this.clearForAccessRevocation();
           return;
         }
-        if (accessLost) this.clearAnchor();
+        if (accessLost) {
+          // The server denied the content, so also drop a retained thread root.
+          this.clearAnchor();
+          this.resetState();
+        }
         this.#loadErrorSignal.set(error);
         this.#needsLatestWindow = true;
       });
-      if (
-        minimumCursor &&
-        !isConnectCode(error, Code.PermissionDenied) &&
-        !isConnectCode(error, Code.NotFound)
-      ) {
-        throw error;
-      }
+      if (minimumCursor && !accessLost) throw error;
       return false;
     }
   }
@@ -1910,12 +1838,11 @@ export class MessagesStore {
   ): void {
     const rootIdx = this.events.findIndex((e) => e.id === eventData.threadRootEventId);
     const rootEvent = this.events[rootIdx];
-    if (!rootEvent || !isMessagePostedPayload(rootEvent.event)) return;
+    if (!rootEvent || !isMessagePostedEvent(rootEvent.event)) return;
 
-    const actorId = getActorId(spaceEvent.actor);
+    const actorId = spaceEvent.actor?.id;
     const existingParticipants = rootEvent.event.threadParticipants;
-    const isNewParticipant =
-      !!actorId && !existingParticipants.some((p) => getActorId(p) === actorId);
+    const isNewParticipant = !!actorId && !existingParticipants.some((p) => p.id === actorId);
 
     const isFirstReply = rootEvent.event.replyCount === 0;
     const currentUserId = this.getCurrentUserId();

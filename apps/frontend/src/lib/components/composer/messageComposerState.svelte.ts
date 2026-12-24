@@ -613,13 +613,15 @@ export class MessageComposerState {
       this.#resetEditor();
       this.attachments.clear();
       this.linkPreviews.clear();
+      // Request the scroll before the store gets the event. In a historical window
+      // the request clears the rows and reloads, and the store keeps later events.
+      this.#dependencies.context.scrollState.requestScrollToBottom();
       const callbacks = this.#dependencies.getCallbacks();
       if (post.threadRootEventId && callbacks.onThreadMessageSent) {
         callbacks.onThreadMessageSent(post.threadRootEventId, event);
       } else {
         callbacks.onMessageSent?.(event);
       }
-      this.#dependencies.context.scrollState.requestScrollToBottom();
       this.#dependencies.context.replyState.cancelReply();
       // Submission clears loading after this callback. Wait for that before
       // restoring the caret, for example after a send from the focused Send button.

@@ -6,16 +6,14 @@ import type { VirtualItem } from './virtualItems';
 export function findReadPosition(
   items: readonly VirtualItem[],
   startIndex: number,
-  filterThreadReplies: boolean,
   latest: boolean
 ): TimelineReadPosition | null {
   for (let i = startIndex; i >= 0; i--) {
     const item = items[i];
     if (item.type !== 'event') continue;
     const payload = item.event.event;
-    // The server anchors a read on messages of this timeline and ignores echoes.
+    // The server ignores echoes as read anchors.
     if (!isMessagePostedEvent(payload) || payload.echoOfEventId != null) continue;
-    if (filterThreadReplies && payload.threadRootEventId !== null) continue;
     return { eventId: item.event.id, createdAtMs: Date.parse(item.event.createdAt), latest };
   }
   return null;

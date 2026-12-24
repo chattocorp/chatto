@@ -213,16 +213,18 @@ describe('TimelineViewportController', () => {
   it('fences bottom convergence by operation, room, and user intent', () => {
     const controller = new TimelineViewportController();
     controller.enterRoom('R1');
-    const first = controller.beginBottomScroll('R1');
-    const second = controller.beginBottomScroll('R1');
+    const first = controller.beginBottomScroll();
+    const second = controller.beginBottomScroll();
 
-    expect(controller.canContinueBottomScroll(first, 'R1', true)).toBe(false);
-    expect(controller.canContinueBottomScroll(second, 'R1', true)).toBe(true);
-    expect(controller.canContinueBottomScroll(second, 'R2', true)).toBe(false);
+    expect(controller.canContinueBottomScroll(first)).toBe(false);
+    expect(controller.canContinueBottomScroll(second)).toBe(true);
+    controller.enterRoom('R2');
+    expect(controller.canContinueBottomScroll(second)).toBe(false);
 
+    const third = controller.beginBottomScroll();
     controller.markUserScrollIntent(1_000);
-    expect(controller.canContinueBottomScroll(second, 'R1', true)).toBe(false);
-    controller.completeBottomScroll(second);
+    expect(controller.canContinueBottomScroll(third)).toBe(false);
+    controller.completeBottomScroll(third);
     expect(controller.initialScrollDone).toBe(false);
   });
 
@@ -252,10 +254,10 @@ describe('TimelineViewportController', () => {
     const list = { scrollSize: 1_000, viewportSize: 300, firstVisibleAt: null };
     controller.observeScroll({ ...list, offset: 500, now: 1_010 });
     controller.prepareJumpToPresent();
-    const token = controller.beginBottomScroll('R1');
+    const token = controller.beginBottomScroll();
     // Replacing the list clamps its old offset before the first scroll frame.
     controller.observeScroll({ ...list, offset: 0, now: 1_200 });
-    expect(controller.canContinueBottomScroll(token, 'R1', true)).toBe(true);
+    expect(controller.canContinueBottomScroll(token)).toBe(true);
   });
 
   it('does not follow the bottom of a page with newer messages still missing', () => {
@@ -274,7 +276,7 @@ describe('TimelineViewportController', () => {
   it('detects bottom drift after a hidden tab resumes', () => {
     const controller = new TimelineViewportController();
     controller.enterRoom('R1');
-    const token = controller.beginBottomScroll('R1');
+    const token = controller.beginBottomScroll();
     controller.completeBottomScroll(token);
 
     controller.reconcileAfterTabResume(100);

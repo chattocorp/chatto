@@ -40,7 +40,7 @@ const { mocks } = vi.hoisted(() => {
       refreshCurrentWindow: vi.fn(),
       restoreLatestWindow: vi.fn(),
       cancelPendingHistoricalJump: vi.fn(),
-      clearAnchor: vi.fn(),
+      completeRecovery: vi.fn(),
       setThreadRootFollowState: vi.fn(),
       loadMore: vi.fn(),
       removeTypingUser: vi.fn(),
@@ -230,10 +230,9 @@ vi.mock('$lib/state/room', () => ({
           store: { jumpToMessage: (eventId: string) => Promise<{ status: string } | undefined> },
           eventId: string
         ) => {
-          const result = await store.jumpToMessage(eventId);
-          const shown = result?.status === 'shown' || result?.status === 'loaded';
-          jumpState.scrollToEventId = shown ? eventId : null;
-          return shown;
+          const status = (await store.jumpToMessage(eventId))?.status ?? 'missing';
+          jumpState.scrollToEventId = status === 'missing' ? null : eventId;
+          return status;
         },
         reset: mocks.resetJumpState
       };
@@ -370,7 +369,7 @@ describe('ThreadPane', () => {
               jumpToMessage: mocks.storeJumpToMessage,
               restoreLatestWindow: mocks.restoreLatestWindow,
               cancelPendingHistoricalJump: mocks.cancelPendingHistoricalJump,
-              clearAnchor: mocks.clearAnchor,
+              completeRecovery: mocks.completeRecovery,
               setThreadRootFollowState: mocks.setThreadRootFollowState,
               loadMore: mocks.loadMore
             })
@@ -1184,7 +1183,8 @@ describe('ThreadPane', () => {
     await expect(mocks.jumpState!.jumpToMessage('older-reply')).resolves.toBe(false);
 
     expect(mocks.storeJumpToMessage).toHaveBeenCalledWith('older-reply');
-    expect(mocks.clearAnchor).toHaveBeenCalledOnce();
+    expect(mocks.completeRecovery).toHaveBeenCalledOnce();
+    expect(getToasts().some((toast) => toast.tone === 'error')).toBe(true);
   });
 
   it('marks a highlighted notification read only after the thread scroll completes', async () => {

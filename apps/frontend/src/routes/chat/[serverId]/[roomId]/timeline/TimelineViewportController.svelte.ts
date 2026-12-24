@@ -1,8 +1,3 @@
-export type BottomScrollToken = {
-  operationId: number;
-  roomId: string;
-};
-
 export type TimelineScrollObservation = {
   offset: number;
   scrollSize: number;
@@ -22,7 +17,7 @@ const SCROLL_UP_LOCK_MS = 150;
 /**
  * Owns timeline viewport intent independently of DOM and Virtua operations.
  *
- * Components report explicit input transitions and use bottom-scroll tokens
+ * Components report explicit input transitions and use bottom-scroll operation IDs
  * to fence async DOM work. Browser measurements, timers, and scrolling remain
  * at the component boundary.
  */
@@ -237,30 +232,18 @@ export class TimelineViewportController {
     if (distanceFromBottom > 50) this.stopFollowingBottom();
   }
 
-  beginBottomScroll(roomId: string): BottomScrollToken {
-    return {
-      operationId: ++this.#bottomScrollOperation,
-      roomId
-    };
+  /** Start a bottom scroll that supersedes earlier ones. Returns its operation ID. */
+  beginBottomScroll(): number {
+    return ++this.#bottomScrollOperation;
   }
 
-  canContinueBottomScroll(
-    token: BottomScrollToken,
-    currentRoomId: string,
-    canScrollToBottom: boolean
-  ): boolean {
-    return (
-      token.operationId === this.#bottomScrollOperation &&
-      token.roomId === currentRoomId &&
-      canScrollToBottom &&
-      this.shouldScrollToBottom
-    );
+  /** False once user input, a jump, a room change, or a newer scroll superseded the operation. */
+  canContinueBottomScroll(operation: number): boolean {
+    return operation === this.#bottomScrollOperation && this.shouldScrollToBottom;
   }
 
-  completeBottomScroll(token: BottomScrollToken): void {
-    if (token.operationId === this.#bottomScrollOperation) {
-      this.initialScrollDone = true;
-    }
+  completeBottomScroll(operation: number): void {
+    if (operation === this.#bottomScrollOperation) this.initialScrollDone = true;
   }
 
   cancelBottomScroll(): void {

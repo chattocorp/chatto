@@ -2092,6 +2092,136 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it('shows the loaded rows when a backfill page fails, and does not retry at once', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const getRoomEvents = vi
+      .fn<RoomTimelineAPI['getRoomEvents']>()
+      .mockResolvedValueOnce({
+        ...pageFromEvent(threadMessageEvent('m2')),
+        startCursor: 'before-m2',
+        hasOlder: true
+      })
+      // The success after the failures ends the loop if the store does retry.
+      .mockRejectedValueOnce(new ConnectError('offline', Code.Internal))
+      .mockResolvedValue(pageFromEvent(threadMessageEvent('m1')));
+    const store = new MessagesStore(
+      new FakeQueryClient() as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      fakeTimelineAPI({ getRoomEvents })
+    );
+    await vi.waitFor(() => expect(store.isInitialLoading).toBe(false));
+
+    expect(getRoomEvents).toHaveBeenCalledTimes(2);
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['m2']);
+    expect(store.isCurrent).toBe(true);
+    // The page can still be read later.
+    await expect(store.loadMore()).resolves.toBe(true);
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['m1', 'm2']);
+    store.dispose();
+    consoleError.mockRestore();
+  });
+
+  /** A room store that a jump left on the historical window of `m10`. */
+  async function historicalRoomStore(overrides: Partial<RoomTimelineAPI> = {}) {
+    const latest = { ...pageFromEvent(threadMessageEvent('m90')), hasOlder: false };
+    const getRoomEvents = vi.fn<RoomTimelineAPI['getRoomEvents']>().mockResolvedValue(latest);
+    const getRoomEventsAround = vi.fn<RoomTimelineAPI['getRoomEventsAround']>().mockResolvedValue({
+      ...pageFromEvent(threadMessageEvent('m10')),
+      startCursor: 'before-m10',
+      endCursor: 'after-m10',
+      hasOlder: true,
+      hasNewer: true
+    });
+    const store = new MessagesStore(
+      new FakeQueryClient() as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      fakeTimelineAPI({ getRoomEvents, getRoomEventsAround, ...overrides })
+    );
+    await settle();
+    await store.jumpToMessage('m10');
+    expect(store.needsLatestWindow).toBe(true);
+    return { store, getRoomEvents, getRoomEventsAround };
+  }
+
+  it('moves past a newer page whose events are all hidden', async () => {
+    const { store, getRoomEvents } = await historicalRoomStore();
+    getRoomEvents.mockResolvedValueOnce({
+      events: [],
+      endCursor: 'after-hidden',
+      hasOlder: true,
+      hasNewer: true
+    });
+
+    await expect(store.loadNewer()).resolves.toEqual({ status: 'loaded', hasNewer: true });
+    await expect(store.loadNewer()).resolves.toEqual({ status: 'loaded', hasNewer: false });
+
+    expect(getRoomEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({ after: 'after-hidden' })
+    );
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['m10', 'm90']);
+    store.dispose();
+  });
+
+  it('refreshes a historical window around the event that the host shows', async () => {
+    const { store, getRoomEvents, getRoomEventsAround } = await historicalRoomStore();
+    getRoomEvents.mockClear();
+    store.setAnchor('m10');
+
+    await store.refreshCurrentWindow(null);
+
+    expect(getRoomEvents).not.toHaveBeenCalled();
+    expect(getRoomEventsAround).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eventId: 'm10' })
+    );
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['m10']);
+    expect(store.needsLatestWindow).toBe(true);
+    store.dispose();
+  });
+
+  it('refreshes around the next message when the host anchor is gone', async () => {
+    const { store, getRoomEventsAround } = await historicalRoomStore();
+    store.ingestEvent(threadMessageEvent('m11'));
+    store.setAnchor('m10');
+    getRoomEventsAround.mockRejectedValueOnce(new ConnectError('gone', Code.NotFound));
+
+    await expect(store.refreshCurrentWindow(null)).resolves.toMatchObject({ refreshed: true });
+
+    expect(getRoomEventsAround).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eventId: 'm11' })
+    );
+    store.dispose();
+  });
+
+  it('becomes current when a refresh replaces a historical window without an anchor', async () => {
+    const { store, getRoomEvents } = await historicalRoomStore();
+    getRoomEvents.mockResolvedValueOnce({
+      ...pageFromEvent(threadMessageEvent('m90')),
+      hasOlder: true
+    });
+
+    await store.refreshCurrentWindow(null);
+
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['m90']);
+    expect(store.isCurrent).toBe(true);
+    store.dispose();
+  });
+
+  it('returns the host to its anchor after a failed jump', async () => {
+    const { store, getRoomEventsAround } = await historicalRoomStore();
+    // A completed jump replaces the anchor of the earlier window.
+    expect(store.recoveryAnchor).toBeNull();
+    store.setAnchor('m10');
+    getRoomEventsAround.mockResolvedValueOnce({ events: [], hasOlder: false, hasNewer: false });
+
+    await expect(store.jumpToMessage('gone')).resolves.toEqual({ status: 'missing' });
+
+    expect(store.recoveryAnchor).toEqual({ eventId: 'm10' });
+    expect(store.rootEvents.map((event) => event.id)).toEqual(['m10']);
+    store.dispose();
+  });
+
   it('serves already-loaded events by id without querying the timeline API', async () => {
     const loaded = threadMessageEvent('m1');
     const fake = new FakeQueryClient(
@@ -5020,6 +5150,59 @@ describe('MessagesStore — load errors and current windows', () => {
     expect(store.loadError).toBeNull();
     store.dispose();
   });
+
+  it('keeps the thread root and a new reply while it leaves a historical window', async () => {
+    const latest = deferred<EventConnectionPage>();
+    const { store } = threadStore(
+      vi
+        .fn<RoomTimelineAPI['getThreadEvents']>()
+        .mockResolvedValueOnce(threadPage('t1', 'r80'))
+        .mockReturnValueOnce(latest.promise),
+      {
+        getThreadEventsAround: vi.fn(async () => ({
+          ...threadPage('t1', 'r10'),
+          hasNewer: true
+        }))
+      }
+    );
+    await settle();
+    await store.jumpToMessage('r10');
+
+    const loading = store.jumpToLatest();
+    store.ingestEvent(threadMessageEvent('r90', 't1'));
+    expect(store.threadEvents.map((event) => event.id)).toEqual(['t1', 'r90']);
+
+    // The read started before the reply, so its page does not contain it.
+    latest.resolve(threadPage('t1', 'r80'));
+    await loading;
+    expect(store.threadEvents.map((event) => event.id)).toEqual(['t1', 'r80', 'r90']);
+    store.dispose();
+  });
+
+  it.each([Code.PermissionDenied, Code.NotFound])(
+    'drops the thread root when the latest read fails with code %s',
+    async (code) => {
+      const { store } = threadStore(
+        vi
+          .fn<RoomTimelineAPI['getThreadEvents']>()
+          .mockResolvedValueOnce(threadPage('t1', 'r80'))
+          .mockRejectedValueOnce(new ConnectError('', code)),
+        {
+          getThreadEventsAround: vi.fn(async () => ({
+            ...threadPage('t1', 'r10'),
+            hasNewer: true
+          }))
+        }
+      );
+      await settle();
+      await store.jumpToMessage('r10');
+
+      await store.jumpToLatest();
+      expect(store.threadEvents).toEqual([]);
+      expect(store.loadError).toBeInstanceOf(ConnectError);
+      store.dispose();
+    }
+  );
 
   it('tracks a historical window independently of a pending jump or reload', async () => {
     const around = deferred<EventConnectionPage>();

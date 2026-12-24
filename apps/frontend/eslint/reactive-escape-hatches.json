@@ -228,8 +228,8 @@
     "untrack": 3
   },
   "src/routes/chat/[serverId]/[roomId]/timeline/EventList.svelte": {
-    "effect": 8,
-    "untrack": 6
+    "effect": 5,
+    "untrack": 5
   },
   "src/routes/chat/[serverId]/[roomId]/timeline/EventListTestHarness.svelte": {
     "effect": 2,

@@ -47,6 +47,13 @@ describe('room message event filters', () => {
     ).toBe(true);
   });
 
+  it('keeps channel echoes and omits thread replies in the room timeline', () => {
+    const reply = event(messagePayload({ threadRootEventId: 'root-1' }));
+    const echo = event(messagePayload({ echoOfEventId: 'reply-1' }));
+    expect(isRootRoomEvent(reply)).toBe(false);
+    expect(isRootRoomEvent(echo)).toBe(true);
+  });
+
   it.each([TimelineEventKind.CallStarted, TimelineEventKind.CallEnded])(
     'keeps %s in the room timeline',
     (kind) => {

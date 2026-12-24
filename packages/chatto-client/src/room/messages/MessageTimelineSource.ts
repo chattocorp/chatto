@@ -38,10 +38,6 @@ export class MessageTimelineSource {
     );
   }
 
-  eventsFrom(events: TimelineEventView[]): TimelineEventView[] {
-    return this.scope === 'room' ? this.rootEventsFrom(events) : this.threadEventsFrom(events);
-  }
-
   /**
    * Parsed `createdAt` per event object. Event views are replaced, not
    * mutated, so an object's timestamp never changes. Entries go away with
@@ -100,13 +96,12 @@ export class MessageTimelineSource {
   fetchAround(
     eventId: string,
     limit: number,
-    threadRootEventId: string | null = this.threadRootEventId,
     minimumCursor?: string
   ): Promise<EventConnectionPage> {
-    return threadRootEventId !== null
+    return this.threadRootEventId !== null
       ? this.api.getThreadEventsAround({
           roomId: this.roomId,
-          threadRootEventId,
+          threadRootEventId: this.threadRootEventId,
           eventId,
           limit,
           minimumCursor

@@ -45,7 +45,7 @@ describe('MessageTimelineSource', () => {
     await source.fetchAround('older', 25);
 
     expect(source).toMatchObject({ scope: 'room', roomId: 'room-1' });
-    expect(source.eventsFrom([newer, reply, older])).toEqual([newer, older]);
+    expect(source.rootEventsFrom([newer, reply, older])).toEqual([newer, older]);
     expect(source.sort([newer, older])).toEqual([older, newer]);
     expect(api.getRoomEvents).toHaveBeenCalledWith({
       roomId: 'room-1',
@@ -74,7 +74,7 @@ describe('MessageTimelineSource', () => {
       roomId: 'room-1',
       threadRootEventId: 'root'
     });
-    expect(source.eventsFrom([firstReply, otherReply, root])).toEqual([firstReply, root]);
+    expect(source.threadEventsFrom([firstReply, otherReply, root])).toEqual([firstReply, root]);
     expect(source.sort([firstReply, root])).toEqual([root, firstReply]);
     expect(api.getThreadEvents).toHaveBeenCalledWith({
       roomId: 'room-1',
@@ -88,20 +88,6 @@ describe('MessageTimelineSource', () => {
       eventId: 'first-reply',
       limit: 25
     });
-  });
-
-  it('can deliberately use the room lookup for an off-window thread preview', async () => {
-    const api = timelineApi();
-    const source = MessageTimelineSource.thread(api, 'room-1', 'root');
-
-    await source.fetchAround('preview', 1, null);
-
-    expect(api.getRoomEventsAround).toHaveBeenCalledWith({
-      roomId: 'room-1',
-      eventId: 'preview',
-      limit: 1
-    });
-    expect(api.getThreadEventsAround).not.toHaveBeenCalled();
   });
 
   it('keeps APIs isolated between server-owned sources', async () => {

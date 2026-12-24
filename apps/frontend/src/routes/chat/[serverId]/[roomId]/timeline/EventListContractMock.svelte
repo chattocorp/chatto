@@ -12,7 +12,6 @@
     showStartMarker = true,
     showTombstones = false,
     emptyMessage = '',
-    pendingHighlightId = null,
     highlightRequest = null,
     onJumpToPresent,
     onOpenThread,
@@ -26,7 +25,6 @@
     showStartMarker?: boolean;
     showTombstones?: boolean;
     emptyMessage?: string;
-    pendingHighlightId?: string | null;
     onReachedBottom?: () => void;
     onScrollToEventComplete?: (
       landed: boolean,
@@ -41,6 +39,7 @@
 
   const isLoading = $derived(messageStore?.isInitialLoading ?? false);
   const { jumpState } = getComposerContext();
+  const pendingHighlightId = $derived(highlightRequest?.eventId ?? null);
 </script>
 
 <output data-testid="event-list-show-tombstones">{showTombstones}</output>
