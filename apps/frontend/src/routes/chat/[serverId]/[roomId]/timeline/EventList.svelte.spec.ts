@@ -465,6 +465,18 @@ describe('EventList jump completion', () => {
     await expect.element(page.getByText('msg-retained', { exact: true })).toBeVisible();
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
+  it('shows the retry below a retained thread root after a failed read', async () => {
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['msg-root'],
+        permalinkThreadRootEventId: 'msg-root',
+        scrollToEventId: null,
+        loadError: new ConnectError('offline', Code.Unavailable)
+      }
+    });
+    await expect.element(page.getByText('msg-root', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: m('common.retry') })).toBeVisible();
+  });
   it.each([Code.NotFound, Code.PermissionDenied])(
     'shows the empty message without a retry for code %s',
     async (code) => {

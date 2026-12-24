@@ -5179,6 +5179,31 @@ describe('MessagesStore — load errors and current windows', () => {
     store.dispose();
   });
 
+  it.each([Code.PermissionDenied, Code.NotFound])(
+    'drops the thread root when the latest read fails with code %s',
+    async (code) => {
+      const { store } = threadStore(
+        vi
+          .fn<RoomTimelineAPI['getThreadEvents']>()
+          .mockResolvedValueOnce(threadPage('t1', 'r80'))
+          .mockRejectedValueOnce(new ConnectError('', code)),
+        {
+          getThreadEventsAround: vi.fn(async () => ({
+            ...threadPage('t1', 'r10'),
+            hasNewer: true
+          }))
+        }
+      );
+      await settle();
+      await store.jumpToMessage('r10');
+
+      await store.jumpToLatest();
+      expect(store.threadEvents).toEqual([]);
+      expect(store.loadError).toBeInstanceOf(ConnectError);
+      store.dispose();
+    }
+  );
+
   it('tracks a historical window independently of a pending jump or reload', async () => {
     const around = deferred<EventConnectionPage>();
     const reload = deferred<EventConnectionPage>();

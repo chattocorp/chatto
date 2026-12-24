@@ -1815,7 +1815,11 @@ export class MessagesStore {
           this.clearForAccessRevocation();
           return;
         }
-        if (accessLost) this.clearAnchor();
+        if (accessLost) {
+          // The server denied the content, so also drop a retained thread root.
+          this.clearAnchor();
+          this.resetState();
+        }
         this.#loadErrorSignal.set(error);
         this.#needsLatestWindow = true;
       });

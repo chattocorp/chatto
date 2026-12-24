@@ -240,7 +240,7 @@
 
   // A failed reconnect reload keeps its retained rows visible. A missing thread
   // root or lost read access shows the empty message: a retry cannot fix them.
-  // A thread keeps its root row for the composer while it loads another window.
+  // A thread can keep only its root row, which then shows above the retry.
   const hasLoadedRows = $derived(
     virtualItems.length > 0 && events.some((event) => event.id !== permalinkThreadRootEventId)
   );
@@ -952,18 +952,11 @@
       {#if isLoading}
         <!-- Sits at the bottom, where the newest messages will appear. -->
         <LoadingDots class="py-4" label={m('room.timeline.loading')} />
-      {:else if showLoadRetry}
-        <!-- A failed read left no window; see retryLoad. -->
-        <LoadRetry
-          onretry={retryLoad}
-          message={loadErrorMessage(loadError, m('room.timeline.load_failed'))}
-          autoRetry={isNetworkError(loadError)}
-        />
-      {:else if virtualItems.length === 0}
+      {:else if virtualItems.length === 0 && !showLoadRetry}
         <div class="flex flex-1 items-center justify-center">
           <div class="py-4 text-sm text-muted">{emptyMessage}</div>
         </div>
-      {:else}
+      {:else if virtualItems.length > 0}
         <Virtualizer
           bind:this={virtualizerHandle}
           data={virtualItems}
@@ -995,6 +988,14 @@
             />
           {/snippet}
         </Virtualizer>
+      {/if}
+      {#if showLoadRetry && !isLoading}
+        <!-- A failed read left no window, or only the thread root; see retryLoad. -->
+        <LoadRetry
+          onretry={retryLoad}
+          message={loadErrorMessage(loadError, m('room.timeline.load_failed'))}
+          autoRetry={isNetworkError(loadError)}
+        />
       {/if}
     </div>
   </ScrollFader>
