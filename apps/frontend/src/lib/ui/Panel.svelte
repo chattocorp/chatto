@@ -19,6 +19,7 @@ their frames.
     actions,
     compactActions = false,
     noPadding = false,
+    optionRows = false,
     fillHeight = false
   }: {
     title?: string;
@@ -33,6 +34,11 @@ their frames.
     /** Use the natural title width and keep actions end-aligned, even if they wrap. */
     compactActions?: boolean;
     noPadding?: boolean;
+    /**
+     * For content that is only a `ChoiceGroup` or `Checkbox` rows. Reduces the
+     * inset so that the indicators and labels align with the panel icon and title.
+     */
+    optionRows?: boolean;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;
   } = $props();
@@ -85,7 +91,7 @@ their frames.
     <div
       class={[
         'panel-inset',
-        noPadding ? 'panel-inset-flush' : 'p-5',
+        noPadding ? 'panel-inset-flush' : optionRows ? 'panel-inset-options' : 'p-5',
         fillHeight && 'flex min-h-0 flex-1 flex-col'
       ]}
     >
