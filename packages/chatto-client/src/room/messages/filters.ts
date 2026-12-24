@@ -1,7 +1,6 @@
 import {
   isMessagePostedEvent,
   timelineEventKind,
-  TimelineEventKind,
   type TimelineEventView
 } from '../../timeline/timelineEvents.js';
 
@@ -12,22 +11,7 @@ export function isRootRoomEvent(event: TimelineEventView): boolean {
     // Echoes are root-level; thread replies (threadRootEventId set) are not.
     return !!eventData.echoOfEventId || !eventData.threadRootEventId;
   }
-  switch (timelineEventKind(eventData)) {
-    case TimelineEventKind.RoomInvitationCreated:
-    case TimelineEventKind.UserJoinedRoom:
-    case TimelineEventKind.UserLeftRoom:
-    case TimelineEventKind.RoomUpdated:
-    case TimelineEventKind.RoomDeleted:
-    case TimelineEventKind.RoomArchived:
-    case TimelineEventKind.RoomUnarchived:
-    case TimelineEventKind.RoomCreated:
-    case TimelineEventKind.RoomThreadingModeChanged:
-    case TimelineEventKind.CallStarted:
-    case TimelineEventKind.CallEnded:
-      return true;
-    default:
-      return false;
-  }
+  return timelineEventKind(eventData) !== null;
 }
 
 export function isThreadEvent(
