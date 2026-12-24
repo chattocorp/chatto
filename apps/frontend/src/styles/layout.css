@@ -83,6 +83,13 @@
   @apply inset-content;
 }
 
+/* Inset for a panel that contains only option rows. With the row's own border
+ * and padding, its indicator starts below the panel icon and its label below
+ * the panel title. Flat page sections below 768px use their normal gutter. */
+@utility panel-inset-options {
+  padding: calc(var(--spacing) * 2 - 1px);
+}
+
 /* Edge-to-edge panel content is clipped to the work plane's outer radius.
  * Nested table viewports become square so controls, notices, and table headers
  * meet at a clean internal boundary instead of stacking rounded corners.

@@ -541,6 +541,9 @@ Follow these defaults:
   assistive technology with the field component's `labelHidden` option.
 - Use the default padded `Panel` for forms, prose, summaries, and grouped
   controls. Use `noPadding` when the child owns its work-plane treatment.
+- Use `optionRows` when the only content is a `ChoiceGroup` or `Checkbox` rows.
+  The smaller inset puts the indicators below the panel icon and the labels
+  below the panel title. Keep the default padding when the panel has other content.
   `DataTable` rows are flush and use dividers. A `selectable-list` keeps its
   standard `p-1` inset and `gap-1` so separately rounded rows have clear boundaries.
 - Render loading, error, and empty states inside the panel whose content they
@@ -943,7 +946,7 @@ and the hover shimmer on server and accent artwork.
 | Utility              | Use                                                                                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `control-frame`      | Border and corners of inputs, segmented tracks, and progress rails.                                                                                            |
-| `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle.                                                                                        |
+| `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle. `option-description` supplies the help or error text below the label.                  |
 | `shell-surface`      | User card and call participant cards.                                                                                                                          |
 | `shell-action`       | Standalone native buttons in the bottom row, such as Start call. Uses the shell surface and the 48 px minimum height of the composer and user card.            |
 | `chat-input-surface` | Composer and sidebar search fields; the same `shell-surface` as the user card.                                                                                 |
