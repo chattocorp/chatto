@@ -37,7 +37,7 @@ it('shows the shared image error when a selected PNG cannot be decoded', async (
   const file = new File(['invalid'], 'broken.png', { type: 'image/png' });
   await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, file);
   await expect.element(page.getByText('Please select an image file')).toBeVisible();
-  await expect.element(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect.element(page.getByRole('button', { name: 'Add emoji', exact: true })).toBeDisabled();
 });
 
 it('keeps the original GIF through name corrections, cropping and a rate limit', async () => {
@@ -56,15 +56,15 @@ it('keeps the original GIF through name corrections, cropping and a rate limit',
   await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, image());
   const name = page.getByRole('textbox');
   await expect.element(name).toHaveValue('Heart');
-  const save = page.getByRole('button', { name: 'Save', exact: true });
-  await expect.element(save).toBeDisabled();
+  const add = page.getByRole('button', { name: 'Add emoji', exact: true });
+  await expect.element(add).toBeDisabled();
   await name.fill('PARTY');
-  await expect.element(save).toBeDisabled();
+  await expect.element(add).toBeDisabled();
   await name.fill('PartyCat');
   await page.getByText('Crop', { exact: true }).click();
-  await save.click();
+  await add.click();
   await expect.element(page.getByText('Try again in 6 s')).toBeVisible();
-  await save.click();
+  await add.click();
   await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
   expect(create).toHaveBeenLastCalledWith('PartyCat', {
     source: {

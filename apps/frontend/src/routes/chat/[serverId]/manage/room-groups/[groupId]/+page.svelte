@@ -94,6 +94,7 @@
 {#if confirm}<ConfirmDialog
     title={m('room.management.delete_group')}
     actionLabel={m('room.management.delete_group')}
+    actionIcon="iconify icon-[uil--trash-alt]"
     loading={deleting}
     onconfirm={remove}
     onclose={() => (confirm = false)}

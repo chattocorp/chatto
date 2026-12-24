@@ -447,14 +447,16 @@ their intended order.
 
 Use `secondary` for Cancel, `action` for the recommended path, and a semantic
 tone such as `danger` only when the action has that meaning. Use an
-action-specific icon on the committing action. Do not add an icon to Cancel
-by default. The primary slot does not enable Enter activation: use a native
+action-specific icon on the committing action: a trash can to delete, a plus
+sign to create or add, and an archive box to archive. Do not add an icon to
+Cancel by default. The primary slot does not enable Enter activation: use a native
 submit button or `Button`'s `defaultAction` where appropriate. Reserve `footer`
 and `footerDetails` for specialized viewer controls. The prop types prevent
 combining a custom footer with semantic actions. `footerDetails` requires `footer`.
 
-Use the `sm` baseline size for short confirmations, `md` for ordinary custom
-dialogs, and `lg` for dense content such as screen selection. Footer actions
+Use the `sm` baseline size for short confirmations and for forms with a few
+plain fields. Use `md` for forms with previews, uploads or longer content and
+for ordinary custom dialogs, and `lg` for dense content such as screen selection. Footer actions
 can make each size wider on desktop. Keep the desktop viewport gutter. Do not add a
 feature-specific width to a task dialog. Use `xl` only for a media viewer or a
 browsing grid that grows with its content, such as the server directory in the

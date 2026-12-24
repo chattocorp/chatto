@@ -148,7 +148,9 @@
 <FormDialog
   bind:visible={createVisible}
   title={labels.create}
+  size="sm"
   submitLabel={labels.create}
+  submitIcon="iconify icon-[uil--plus]"
   loading={createLoading}
   disabled={!normalizedName}
   onsubmit={createCredential}

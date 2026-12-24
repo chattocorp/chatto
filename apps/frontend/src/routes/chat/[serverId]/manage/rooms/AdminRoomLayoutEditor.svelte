@@ -183,6 +183,7 @@
   <ConfirmDialog
     title={m('room.management.delete_group')}
     actionLabel={m('room.management.delete_group')}
+    actionIcon="iconify icon-[uil--trash-alt]"
     loading={saving}
     onconfirm={deleteGroup}
     onclose={() => (deleting = undefined)}

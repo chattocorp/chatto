@@ -53,6 +53,7 @@
 <FormDialog
   visible
   title={m('admin.member_delete.title')}
+  size="sm"
   submitLabel={m('admin.member_delete.submit')}
   submitTone="danger"
   submitIcon="iconify icon-[uil--trash-alt]"

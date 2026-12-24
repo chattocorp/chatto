@@ -132,6 +132,8 @@
 <FormDialog
   visible
   title={replace ? m('emoji.replace') : m('emoji.add')}
+  submitLabel={replace ? undefined : m('emoji.add')}
+  submitIcon={replace ? undefined : 'iconify icon-[uil--plus]'}
   loading={busy}
   disabled={!photo || !!nameError || (!replace && !name)}
   {error}
