@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chatto.chat/schema/genui/v1/document.schema.json",
+  "description": "GenUI v1. Also apply the document limits and semantic rules in README.md.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "root": {
+      "$ref": "#/$defs/component"
+    }
+  },
+  "required": ["version", "root"],
+  "additionalProperties": false,
+  "$defs": {
+    "component": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/layout"
+        },
+        {
+          "$ref": "#/$defs/text"
+        },
+        {
+          "$ref": "#/$defs/button"
+        },
+        {
+          "$ref": "#/$defs/meter"
+        },
+        {
+          "$ref": "#/$defs/divider"
+        }
+      ]
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": ["stack", "row"]
+        },
+        "gap": {
+          "enum": ["none", "small", "medium", "large"],
+          "default": "medium"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 99,
+          "items": {
+            "$ref": "#/$defs/component"
+          }
+        }
+      },
+      "required": ["type", "children"],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "variant": {
+          "enum": ["body", "heading", "muted", "code"],
+          "default": "body"
+        }
+      },
+      "required": ["type", "text"],
+      "additionalProperties": false
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "[^\\x00-\\x20\\x7f-\\xa0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u3000\ufeff]"
+    },
+    "button": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "button"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "variant": {
+          "enum": ["default", "primary", "danger"],
+          "default": "default"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": ["type", "label", "action"],
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Unique within this document, including disabled buttons."
+        },
+        "data": {
+          "type": "object",
+          "description": "Opaque application data. Visible to recipients."
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "meter": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "meter"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Must not exceed max."
+        },
+        "max": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": ["type", "label", "value", "max"],
+      "additionalProperties": false
+    },
+    "divider": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "divider"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    }
+  }
+}

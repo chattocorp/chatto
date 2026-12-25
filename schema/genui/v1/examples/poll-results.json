@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "text",
+        "variant": "heading",
+        "text": "Where should we have lunch?"
+      },
+      {
+        "type": "meter",
+        "label": "Pizza",
+        "value": 6,
+        "max": 10
+      },
+      {
+        "type": "meter",
+        "label": "Sushi",
+        "value": 3,
+        "max": 10
+      },
+      {
+        "type": "meter",
+        "label": "Burgers",
+        "value": 1,
+        "max": 10
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "text",
+        "variant": "muted",
+        "text": "You voted for Pizza · 10 votes"
+      }
+    ]
+  }
+}

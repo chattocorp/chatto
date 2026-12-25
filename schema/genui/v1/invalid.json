@@ -1,0 +1,194 @@
+{
+  "version": {
+    "version": 2,
+    "root": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "text",
+          "variant": "heading",
+          "text": "Where should we have lunch?"
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "button",
+              "label": "Pizza",
+              "action": {
+                "id": "vote-pizza",
+                "data": {
+                  "vote": "pizza"
+                }
+              }
+            },
+            {
+              "type": "button",
+              "label": "Sushi",
+              "action": {
+                "id": "vote-sushi",
+                "data": {
+                  "vote": "sushi"
+                }
+              }
+            },
+            {
+              "type": "button",
+              "label": "Burgers",
+              "action": {
+                "id": "vote-burgers",
+                "data": {
+                  "vote": "burgers"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "unknown": {
+    "version": 1,
+    "root": {
+      "type": "image"
+    }
+  },
+  "extra": {
+    "version": 1,
+    "root": {
+      "type": "text",
+      "variant": "heading",
+      "text": "Where should we have lunch?",
+      "html": true
+    }
+  },
+  "empty": {
+    "version": 1,
+    "root": {
+      "type": "stack",
+      "children": []
+    }
+  },
+  "gap": {
+    "version": 1,
+    "root": {
+      "type": "row",
+      "gap": 2,
+      "children": [
+        {
+          "type": "text",
+          "variant": "heading",
+          "text": "Where should we have lunch?"
+        }
+      ]
+    }
+  },
+  "label": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "   ",
+      "action": {
+        "id": "vote-pizza",
+        "data": {
+          "vote": "pizza"
+        }
+      }
+    }
+  },
+  "duplicate": {
+    "version": 1,
+    "root": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "button",
+          "label": "Pizza",
+          "action": {
+            "id": "vote-pizza",
+            "data": {
+              "vote": "pizza"
+            }
+          }
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "button",
+              "label": "Pizza",
+              "action": {
+                "id": "vote-pizza",
+                "data": {
+                  "vote": "pizza"
+                }
+              },
+              "disabled": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "missingAction": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "Go"
+    }
+  },
+  "actionData": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "Pizza",
+      "action": {
+        "id": "a",
+        "data": []
+      }
+    }
+  },
+  "actionId": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "Pizza",
+      "action": {
+        "id": ""
+      }
+    }
+  },
+  "meter": {
+    "version": 1,
+    "root": {
+      "type": "meter",
+      "label": "Votes",
+      "value": 2,
+      "max": 1
+    }
+  },
+  "zeroMax": {
+    "version": 1,
+    "root": {
+      "type": "meter",
+      "label": "Results",
+      "max": 0,
+      "value": 0
+    }
+  },
+  "variant": {
+    "version": 1,
+    "root": {
+      "type": "text",
+      "variant": "html",
+      "text": "Where should we have lunch?"
+    }
+  },
+  "emptyText": {
+    "version": 1,
+    "root": {
+      "type": "text",
+      "text": ""
+    }
+  }
+}
