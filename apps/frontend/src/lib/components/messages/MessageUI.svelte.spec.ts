@@ -69,6 +69,7 @@ it.each([true, false])(
       expect(group.checkVisibility()).toBe(true);
       const style = getComputedStyle(group);
       expect(style.borderTopStyle).toBe('solid');
+      expect(style.borderTopColor).not.toBe(style.backgroundColor);
       expect(parseFloat(style.borderTopWidth)).toBeGreaterThan(0);
       expect(parseFloat(style.paddingInlineStart)).toBeGreaterThan(0);
     }

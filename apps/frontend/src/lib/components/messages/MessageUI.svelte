@@ -133,7 +133,7 @@
 
 <div
   bind:this={region}
-  class="my-1 max-w-prose min-w-0 panel-shell p-3"
+  class="my-1 max-w-prose min-w-0 panel-shell border-message-border p-3"
   hidden={display.status === 'removed' || (display.status === 'loading' && !onlyContent)}
   role="group"
   aria-label={m('room.genui.label')}

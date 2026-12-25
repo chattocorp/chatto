@@ -64,7 +64,7 @@
       </Button>
     </div>
   {:else if item.type === 'divider'}
-    <div class="w-full [&>div]:my-1"><Divider /></div>
+    <div class="w-full [&>div]:my-1 [&>div]:bg-message-border"><Divider /></div>
   {:else if item.type === 'meter'}
     <div
       class="min-w-0 grow basis-auto space-y-1 text-sm"
@@ -78,7 +78,7 @@
         <bdi>{item.label}</bdi>
         <bdi class="text-muted tabular-nums">{item.value}</bdi>
       </div>
-      <div class="h-2 overflow-hidden rounded-full bg-border">
+      <div class="h-2 overflow-hidden rounded-full bg-message-surface">
         <div
           class="h-full rounded-full bg-(--color-button-action)"
           style:width={100 * (item.value / item.max) + '%'}
