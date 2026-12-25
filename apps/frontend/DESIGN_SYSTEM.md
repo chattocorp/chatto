@@ -1291,11 +1291,14 @@ error:
 
 - A click, the context-menu key and Shift+F10 use the trigger element.
 - A right-click uses the pointer position.
-- A long press on touch opens a sheet.
 
-`userMenuTrigger` handles all of these inputs except the click. Handle the click
-on the element, or use `UserMenuState`, which has a method for it. The action
-menu of an entity link has the same rule, but a click opens the entity.
+`userMenuTrigger` handles the menu keys and the native `contextmenu` event. Handle
+the click on the element. By default, it has no long-press timer, so on touch it
+opens a menu only when the browser sends `contextmenu`. Names and avatars in the
+timeline use this default. `UserMenuState` has methods for the click and for the
+other inputs. Its `trigger` method sets `longPress`, so a long press on touch
+opens a sheet. The action menu of an entity link has the same placement rule, but
+a click opens the entity.
 
 These rules apply to a floating surface that has an `onclose` callback:
 
