@@ -28,7 +28,7 @@
     "group_settings": "Налаштування для {group}",
     "server_actions": "Дії для {server}",
     "room_actions": "Дії для #{room}",
-    "open_group_settings": "Керувати групою",
+    "open_group_settings": "Налаштування групи",
     "open_room_settings": "Відкрити налаштування кімнати",
     "activity_now": "зараз",
     "show_older_conversations": "Показати старі ({count})",

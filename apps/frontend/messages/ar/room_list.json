@@ -28,7 +28,7 @@
     "group_settings": "إعدادات {group}",
     "server_actions": "إجراءات {server}",
     "room_actions": "إجراءات #{room}",
-    "open_group_settings": "إدارة المجموعة",
+    "open_group_settings": "إعدادات المجموعة",
     "open_room_settings": "فتح إعدادات الغرفة",
     "activity_now": "الآن",
     "show_older_conversations": "أظهر الأقدم ({count})",

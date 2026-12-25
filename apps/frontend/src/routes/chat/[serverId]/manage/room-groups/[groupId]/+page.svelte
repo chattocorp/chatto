@@ -82,7 +82,7 @@
   {/key}
 {/if}
 
-<Panel title={m('room.management.delete_group')}>
+<Panel title={m('room.management.delete_group')} icon="iconify icon-[uil--trash-alt]">
   <p bind:this={deleteHint} tabindex="-1" class="mb-4 text-sm text-muted">
     {m('admin.layout.delete_hint')}
   </p>

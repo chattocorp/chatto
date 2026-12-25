@@ -145,7 +145,7 @@ export class ServerAdminRoomsPage {
   async renameGroup(currentName: string, newName: string): Promise<void> {
     await this.openLayout(currentName);
     await this.page
-      .getByRole('navigation', { name: 'Manage group' })
+      .getByRole('navigation', { name: 'Group settings' })
       .getByRole('link', { name: 'General', exact: true })
       .click();
     await expect(this.page.locator('#room-group-settings-name')).toBeVisible();

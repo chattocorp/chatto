@@ -28,7 +28,7 @@
     "group_settings": "Agordoj por {group}",
     "server_actions": "Agoj por {server}",
     "room_actions": "Agoj por #{room}",
-    "open_group_settings": "Administri grupon",
+    "open_group_settings": "Agordoj de grupo",
     "open_room_settings": "Malfermi agordojn de ĉambro",
     "activity_now": "nun",
     "show_older_conversations": "Montri pli malnovajn ({count})",

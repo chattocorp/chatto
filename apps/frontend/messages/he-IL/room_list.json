@@ -28,7 +28,7 @@
     "group_settings": "הגדרות עבור {group}",
     "server_actions": "פעולות עבור {server}",
     "room_actions": "פעולות עבור #{room}",
-    "open_group_settings": "נהל קבוצה",
+    "open_group_settings": "הגדרות הקבוצה",
     "open_room_settings": "פתח את הגדרות החדר",
     "activity_now": "עכשיו",
     "show_older_conversations": "הצג ישנות יותר ({count})",

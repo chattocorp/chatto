@@ -2569,7 +2569,7 @@ describe('RoomList', () => {
     );
 
     const settings = Array.from(document.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Manage group'
+      (button) => button.textContent?.trim() === 'Group settings'
     );
     await expect.element(settings ?? null).toBeInTheDocument();
     expect(document.querySelectorAll('[role=menuitem]')).toHaveLength(1);

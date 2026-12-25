@@ -176,8 +176,6 @@
       "delete_role_failed": "Impossibile eliminare il ruolo"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Concessioni e negazioni di autorizzazioni di ruolo per gruppo",
-      "room_permissions_subtitle": "Autorizzazioni di sostituzione per stanza (stratificate sopra il gruppo della stanza)",
       "back_to_rooms": "Torniamo alle stanze",
       "group_permissions_hint": "Imposta i permessi dei ruoli per tutte le stanze di questo gruppo. Sostituiscono i valori predefiniti del server. Ogni stanza può sostituire queste impostazioni.",
       "room_permissions_hint": "Queste impostazioni valgono solo in questa stanza. Sostituiscono le impostazioni del gruppo di stanze e del server per lo stesso ruolo o utente. Per consentire un’azione qui solo ad alcuni ruoli, imposta Nega per everyone e Consenti per quei ruoli.",

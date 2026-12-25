@@ -28,7 +28,7 @@
     "group_settings": "Innstillinger for {group}",
     "server_actions": "Handlinger for {server}",
     "room_actions": "Handlinger for #{room}",
-    "open_group_settings": "Administrer gruppe",
+    "open_group_settings": "Gruppeinnstillinger",
     "open_room_settings": "Åpne rominnstillinger",
     "activity_now": "nå",
     "show_older_conversations": "Vis eldre ({count})",

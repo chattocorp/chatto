@@ -176,8 +176,6 @@
       "delete_role_failed": "Det gick inte att ta bort rollen"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Beviljande och avslag på behörigheter per grupp",
-      "room_permissions_subtitle": "Åsidosättningsbehörigheter per rum (lagrat ovanpå rummets grupp)",
       "back_to_rooms": "Tillbaka till rummen",
       "group_permissions_hint": "Ange rollbehörigheter för alla rum i den här gruppen. De ersätter serverns standardvärden. Enskilda rum kan åsidosätta dessa inställningar.",
       "room_permissions_hint": "De här inställningarna gäller bara i det här rummet. De ersätter inställningarna för rumsgruppen och servern för samma roll eller användare. Om bara vissa roller ska kunna göra något här väljer du Neka för everyone och Tillåt för de rollerna.",
