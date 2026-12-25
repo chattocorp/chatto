@@ -29,7 +29,6 @@ func TestMessageUIService(t *testing.T) {
 	view, err := env.messages.GetMessageUI(ctx, read)
 	require.NoError(t, err)
 	require.Equal(t, doc.Json, view.Msg.View.Document.Json)
-	require.Equal(t, api.MessageUIInteraction_MESSAGE_UI_INTERACTION_UNAVAILABLE, view.Msg.View.Interaction)
 	batch, err := env.messages.BatchGetMessageUIs(ctx, connect.NewRequest(&api.BatchGetMessageUIsRequest{RoomId: room, EventIds: []string{"absent", id}}))
 	require.NoError(t, err)
 	require.Len(t, batch.Msg.Views, 1)
@@ -50,4 +49,36 @@ func TestMessageUIService(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, msg.Msg.Message.HasUi)
 	require.Equal(t, "fallback", msg.Msg.Message.GetBody())
+}
+
+func TestMessageUIActionSubmissionWithoutListener(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	room := env.createJoinedRoom("ui-click").Id
+	ctx := withCaller(env.ctx, env.viewer)
+	require.NoError(t, env.core.GrantRoomPermission(ctx, core.SystemActorID, room, core.RoleEveryone, core.PermGenUIPublish))
+	post, err := env.messages.CreateMessage(ctx, connect.NewRequest(&api.CreateMessageRequest{
+		RoomId: room, Body: "Vote", Ui: &api.GenUIDocument{Json: `{"version":1,"root":{"type":"button","label":"A","action":{"id":"a"}}}`},
+	}))
+	require.NoError(t, err)
+	id := post.Msg.Message.Id
+	view, err := env.messages.GetMessageUI(ctx, connect.NewRequest(&api.GetMessageUIRequest{RoomId: room, EventId: id}))
+	require.NoError(t, err)
+	submit := connect.NewRequest(&api.SubmitMessageUIActionRequest{RoomId: room, EventId: id, ActionId: "a", ViewId: view.Msg.View.GetViewId()})
+	_, err = env.messages.SubmitMessageUIAction(env.ctx, submit)
+	require.Equal(t, connect.CodeUnauthenticated, errorCode(err))
+	_, err = env.messages.SubmitMessageUIAction(ctx, submit)
+	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
+	submit.Msg.IdempotencyKey = "c6a5a14b-c5d3-40c1-b40a-9bea3ae72518"
+	sent, err := env.messages.SubmitMessageUIAction(ctx, submit)
+	require.NoError(t, err)
+	require.NotEmpty(t, sent.Msg.InteractionId)
+	submit.Msg.ViewId = "stale"
+	_, err = env.messages.SubmitMessageUIAction(ctx, submit)
+	require.Equal(t, connect.CodeFailedPrecondition, errorCode(err))
+	_, err = env.messages.DeleteMessageUI(ctx, connect.NewRequest(&api.DeleteMessageUIRequest{RoomId: room, EventId: id}))
+	require.NoError(t, err)
+	submit.Msg.ViewId = view.Msg.View.GetViewId()
+	_, err = env.messages.SubmitMessageUIAction(ctx, submit)
+	require.Equal(t, connect.CodeNotFound, errorCode(err))
+	require.Equal(t, connect.CodeUnavailable, errorCode(core.ErrUIActionDelivery))
 }

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BatchGetMessageUIsRequest, BatchGetMessageUIsResponse, DeleteMessageUIRequest, DeleteMessageUIResponse, GetMessageUIPublicationRequest, GetMessageUIPublicationResponse, GetMessageUIRequest, GetMessageUIResponse, SetMessageUIRequest, SetMessageUIResponse } from "./message_ui_pb.js";
+import { BatchGetMessageUIsRequest, BatchGetMessageUIsResponse, DeleteMessageUIRequest, DeleteMessageUIResponse, GetMessageUIPublicationRequest, GetMessageUIPublicationResponse, GetMessageUIRequest, GetMessageUIResponse, SetMessageUIRequest, SetMessageUIResponse, SubmitMessageUIActionRequest, SubmitMessageUIActionResponse } from "./message_ui_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 import { AddReactionRequest, AddReactionResponse, ListReactionUsersRequest, ListReactionUsersResponse, RemoveReactionRequest, RemoveReactionResponse } from "./reactions_pb.js";
 import { FetchLinkPreviewRequest, FetchLinkPreviewResponse } from "./link_previews_pb.js";
@@ -17,6 +17,17 @@ import { BatchGetMessagesRequest, BatchGetMessagesResponse, CreateMessageRequest
 export const MessageService = {
   typeName: "chatto.api.v1.MessageService",
   methods: {
+    /**
+     * Send a transient interaction to the author. Never retry automatically.
+     *
+     * @generated from rpc chatto.api.v1.MessageService.SubmitMessageUIAction
+     */
+    submitMessageUIAction: {
+      name: "SubmitMessageUIAction",
+      I: SubmitMessageUIActionRequest,
+      O: SubmitMessageUIActionResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Read only your effective view. Missing attachments return NOT_FOUND.
      *

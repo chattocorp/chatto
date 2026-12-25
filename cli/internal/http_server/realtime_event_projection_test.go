@@ -454,6 +454,7 @@ func TestRealtimeEventCatalogueIsDedicatedAndExhaustivelyMapped(t *testing.T) {
 		t.Fatal("event catalogue descriptor is missing")
 	}
 	pubsubSourceNames := map[string]string{
+		"message_ui_interaction_requested":   "message_ui_interaction_requested",
 		"message_ui_changed":                 "message_ui_changed",
 		"viewer_presence_preference_changed": "viewer_presence_preference_changed",
 		"thread_viewer_state_changed":        "thread_viewer_state_changed",

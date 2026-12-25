@@ -96,8 +96,32 @@ Each change selects `shared` or `userId` and supplies `replace` or `clear`.
 Changes commit together. The encrypted snapshot can hold up to 128
 personal entries and 256 KiB in total. Cleared entries can reserve a place
 until the shared view changes. Clear all views to pause publication.
-`DeleteMessageUI` permanently removes the attachment. Controls stay disabled
-until action delivery is available.
+`DeleteMessageUI` permanently removes the attachment. In an archived room,
+keep all controls disabled.
+
+### Submit a button click
+
+A member who can read the message can call `SubmitMessageUIAction` with
+`roomId`, `eventId`, `viewId`, `actionId` and a fresh UUID as
+`idempotencyKey`. Send only these identifiers. Chatto obtains the actor
+from authentication and the action data from the reader's current document.
+No additional permission is required. Only enable a button when the room
+is active and the button is enabled.
+
+A successful response supplies an `interactionId`. Even an offline application
+can miss a successful submission. Wait for the application's updated view
+before showing a confirmed result. End the pending state when the request
+finishes or times out.
+
+- On `FAILED_PRECONDITION`, reload the view. The action may be stale,
+  missing or disabled. Never move a submission to a replacement view.
+- On loss of access or removal, discard the view. On `RESOURCE_EXHAUSTED`,
+  respect the retry delay. Limits apply per actor and per author.
+- On timeout or `UNAVAILABLE`, the result is unknown. Do not retry
+  automatically. A deliberate retry of the same activation uses the same
+  UUID and can deliver again. A new click requires a new UUID.
+- Older servers can return `UNIMPLEMENTED`. Keep the fallback text and
+  disable submission.
 
 ## Authentication Choices
 

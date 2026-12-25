@@ -126,9 +126,8 @@ original and the requested context. Check these on publication, targeting,
 reads, subscriptions, delivery and actions. Targeting grants no access. Check membership and visibility before adding a personal view. An author may refresh or clear an existing override after its reader leaves. It stays inaccessible until access returns.
 Require scoped `genui.publish` for humans and bots. Bots also need an
 explicit grant within the owner's current authority. Posting also requires the ordinary post grants.
-Require `genui.interact` for clicks. Neither grant implies the other or
-message access. Require explicit grants on fresh and upgraded servers.
-Do not grant either permission to everyone by default (ADR-113).
+Only publishers need the explicit GenUI grant (ADR-113). A reader who can
+access the message can submit an enabled action in an active room.
 Suspend delivery and actions on lost producer authority.
 
 Resolve the effective view on the server. Never send the map to a client.
@@ -143,21 +142,38 @@ views after reconnect, including cursor resume. Discard reads started
 before a newer invalidation or session change. Purge client state on access
 loss. Exclude views from search, previews, notifications and shared caches.
 
-Recheck the current effective control and producer availability at dispatch.
-Reject disabled, absent or stale controls. Resolve action data from the
-authorized document and actor identity from authentication. Route through
-Chatto only. Give each submission a retry identity. The bot must deduplicate
-repeated delivery and enforce poll rules. A transport acknowledgement
-does not confirm a vote. Never automatically resubmit an uncertain action.
+### Deliver a click to the author
 
-Tie readiness to the active producer connection and the instance. Require the
-producer to confirm or replace current state before enabling actions on a new
-connection. Losing that connection invalidates its confirmations. The
-[action protocol](https://github.com/chattocorp/chatto/issues/4273) must
-define how replicas verify the live connection and reject old confirmations.
-Never restore readiness from a backup. Apply the same rule after an ordinary
-restart and a backup restore. Authorized readers can see retained views
-with controls disabled until reconciliation.
+`SubmitMessageUIAction` accepts a room, original or echo ID, effective view
+ID, action ID and fresh UUID per activation. Authenticate the actor. Resolve
+the original, its author and the reader's current document. Reject stale,
+missing or disabled controls. Rate-limit the actor before loading the view
+and limit valid submissions per author. Do not accept client-supplied data.
+
+Derive an opaque interaction ID with a server HMAC over the actor, UUID,
+room, original message, view and action. An exact retry on another replica
+gets the same ID while the server secret is unchanged. Each attempt repeats
+validation and can publish again. Changing any bound field changes the ID.
+Keep no claim or click history. Applications deduplicate by ID and enforce
+their own rules for distinct clicks.
+
+Send a cursorless `MessageUIInteractionRequested` event to the author's
+authorized realtime sessions, including human accounts. The envelope carries
+the actor and time. Include the action data and exact accepted view so an
+application can reconstruct the context even after a replacement. This sends
+up to 32 KiB of document plus action data in plaintext inside the trusted
+NATS Core transport. Never log the payload. Keep it out of EVT, notifications,
+search and webhooks. Recheck both accounts' access, the original attachment,
+the active room and publication authority at delivery. Dispatch determines
+which view was valid. A subsequent replacement cannot change the event.
+
+Publication is best effort. There is no readiness check, application
+acknowledgement, offline queue or replay. A successful RPC can reach zero
+listeners. Timeouts leave the outcome unknown. Never retry automatically
+or transfer a click to another view. Retained controls can still be clicked
+after restart. Applications must reject actions they cannot safely handle.
+
+### Recovery
 
 Ordinary cache loss triggers an authorized read. For missing or corrupt
 runtime state, show fallback text. Only an authorized producer can explicitly
@@ -205,9 +221,6 @@ must cover these failure sequences before rollout.
 
 Keep public changes additive under ADR-045. A client or server without
 GenUI support must never silently claim that it published interactive UI.
-
-Human authors can publish without a callback connection. All controls stay
-disabled until the action protocol supports a ready handler for the author.
 
 ## Related
 

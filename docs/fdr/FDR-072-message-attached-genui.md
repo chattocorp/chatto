@@ -34,9 +34,12 @@ decides who can vote and what results each person can see.
   If the view changed, the client refreshes it and asks the user to review
   the new choices. If the result is uncertain, it says so. It never silently
   repeats a vote or claims success from a button press alone.
-- When the bot goes offline, the last available view remains readable with
-  controls disabled. The bot must confirm the poll is still current before
-  voting resumes. A bot that lost its votes must leave that poll unavailable.
+- A click sends the author the actor identity, action and exact view the
+  actor used. All connected author sessions can receive it. A human or bot
+  account can be the author or the reader.
+- If the application is offline, a click can have no effect. Chatto does
+  not replay it on reconnect. A successful submission never confirms a vote.
+  The application decides how to handle repeated clicks and updates the UI.
 - If Chatto cannot recover a view safely, the message text remains and the
   controls are unavailable. Older clients show the ordinary text. No one
   needs to contact a third-party website to see or use the controls.
@@ -74,13 +77,10 @@ restore the original choices.
   also need posting permission. Bots need explicit grants within their owner's
   current authority. Only the author can replace views. Permanent removal
   prevents reattachment. Publishing does not grant access to personal results.
-- Controls stay disabled until a handler for the author is ready.
+- In an active room, members who can read the message can use the enabled
+  controls in their current view. An archived room is read-only.
 - Reading follows the message's current access rules. A personal view cannot
   open a restricted thread. On loss of access the client removes the view.
-- Operators must grant publication to the author and interaction to the intended
-  participants on both new and upgraded servers.
-- Acting also requires `genui.interact`. Readers without it can see the view
-  with controls disabled. Neither new permission grants message access.
 - A moderator with effective `message.manage` can remove the attachment
   while the room is active.
   This authority does not let the moderator act as the bot.
@@ -89,4 +89,4 @@ restore the original choices.
 
 - **ADRs:** ADR-139
 - **FDRs:** FDR-003, FDR-004, FDR-038, FDR-039, FDR-052, FDR-069
-- **Issue:** [GenUI identity, audience and retention](https://github.com/chattocorp/chatto/issues/4271)
+- **Issues:** [Action delivery](https://github.com/chattocorp/chatto/issues/4273) and [GenUI identity, audience and retention](https://github.com/chattocorp/chatto/issues/4271)

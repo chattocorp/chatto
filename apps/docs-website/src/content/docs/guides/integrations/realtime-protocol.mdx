@@ -186,6 +186,23 @@ These notices have no cursor. Refresh visible views after every reconnect,
 even after a successful resume. Ignore responses started before a newer
 read, removal, invalidation or session change. View IDs are opaque.
 
+## Receive a button click
+
+Listen for `MessageUIInteractionRequested` on the original author's realtime
+connection. Human and bot accounts work the same way. All authorized sessions
+of the author can receive the event. It has no cursor and no offline replay.
+
+The envelope supplies `actorId` and `createdAt`. The payload supplies
+`interactionId`, `roomId`, the original `messageEventId`, `viewId`,
+`actionId`, optional `dataJson`, and the complete accepted `document`.
+The document can contain a reader's private data. Keep it out of logs.
+A replacement after the click does not change this event.
+
+Deduplicate on `interactionId` across sessions and retries. The envelope ID
+identifies only one delivery attempt. Enforce application rules separately,
+such as one vote per account. Use `SetMessageUI` to show the result.
+No reply frame or application acknowledgement is required.
+
 ## Refresh presence and typing
 
 Call `MyAccountService.RefreshPresence` every 30 seconds while your client is

@@ -293,6 +293,8 @@ func projectRealtimePubSubEvent(source *pubsubv1.PubSubEvent) *realtimev1.Realti
 		target.Event = &realtimev1.RealtimeEvent_ThreadViewerStateChanged{ThreadViewerStateChanged: e.ThreadViewerStateChanged}
 	case *pubsubv1.PubSubEvent_ViewerPresencePreferenceChanged:
 		target.Event = &realtimev1.RealtimeEvent_ViewerPresencePreferenceChanged{ViewerPresencePreferenceChanged: e.ViewerPresencePreferenceChanged}
+	case *pubsubv1.PubSubEvent_MessageUiInteractionRequested:
+		target.Event = &realtimev1.RealtimeEvent_MessageUiInteractionRequested{MessageUiInteractionRequested: e.MessageUiInteractionRequested}
 	case *pubsubv1.PubSubEvent_MessageUiChanged:
 		target.Event = &realtimev1.RealtimeEvent_MessageUiChanged{MessageUiChanged: e.MessageUiChanged}
 	case *pubsubv1.PubSubEvent_UserTyping:

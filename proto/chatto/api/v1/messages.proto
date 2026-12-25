@@ -260,6 +260,8 @@ message BatchGetMessagesResponse {
 
 // Creates messages in room and thread timelines.
 service MessageService {
+  // Send a transient interaction to the author. Never retry automatically.
+  rpc SubmitMessageUIAction(SubmitMessageUIActionRequest) returns (SubmitMessageUIActionResponse);
   // Read only your effective view. Missing attachments return NOT_FOUND.
   rpc GetMessageUI(GetMessageUIRequest) returns (GetMessageUIResponse);
   // Read up to 20 effective views. Omit inaccessible or missing messages.

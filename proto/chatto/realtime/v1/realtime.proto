@@ -184,6 +184,7 @@ message RealtimeEvent {
     CustomEmojiDeletedEvent custom_emoji_deleted = 79;
     MessageUIChangedEvent message_ui_changed = 80;
     MessageUIAttachmentChangedEvent message_ui_attachment_changed = 81;
+    MessageUIInteractionRequestedEvent message_ui_interaction_requested = 82;
   }
 }
 

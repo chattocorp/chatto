@@ -2079,6 +2079,8 @@ export class ServerStateStore {
 
   private invalidateRealtimeEvent(event: RealtimeEvent): void {
     const payload = event.event;
+    // Only application listeners consume private clicks. Never cache their documents.
+    if (payload.case === 'messageUiInteractionRequested') return;
     const rawValue = payload.value as
       { eventId?: string; messageEventId?: string; roomId?: string; userId?: string } | undefined;
     const roomId = rawValue?.roomId ?? '';

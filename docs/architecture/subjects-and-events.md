@@ -96,6 +96,8 @@ Publishers derive these subjects in
 Both carry only a message and room reference. Attachment and permanent
 removal use durable room facts. View changes have no replay cursor.
 
+- [`live.sync.user.{userId}.message_ui_interaction`](../../cli/internal/core/message_ui_action.go) carries a private, cursorless activation with the accepted view and action data to the original author.
+
 ## NATS service subjects
 
 Queue group `svc.chatto_ext.search.v1`. Payloads are `chatto.search.v1`

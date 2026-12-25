@@ -20,6 +20,42 @@ Shared message and enum definitions are documented in [Shared Types And Enums](/
 
 Creates messages in room and thread timelines.
 
+<a id="chatto-api-v1-MessageService-SubmitMessageUIAction"></a>
+
+### SubmitMessageUIAction
+
+Send a transient interaction to the author. Never retry automatically.
+
+```http
+POST /api/connect/chatto.api.v1.MessageService/SubmitMessageUIAction
+```
+
+<a id="chatto-api-v1-SubmitMessageUIActionRequest"></a>
+
+#### Input: SubmitMessageUIActionRequest
+
+Activate one enabled button in the caller's current view.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room containing the message. |
+| `event_id` | `string` | Original message or echo ID. |
+| `view_id` | `string` | Opaque ID returned with the displayed document. |
+| `action_id` | `string` | Unique button action in that document. |
+| `idempotency_key` | `string` | Fresh UUID per activation. Exact retries may deliver again with the same interaction ID. |
+
+
+<a id="chatto-api-v1-SubmitMessageUIActionResponse"></a>
+
+#### Result: SubmitMessageUIActionResponse
+
+Best-effort publication. The author may be offline.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `interaction_id` | `string` | Stable across exact retries. This does not confirm application processing. |
+
+
 <a id="chatto-api-v1-MessageService-GetMessageUI"></a>
 
 ### GetMessageUI

@@ -23,7 +23,7 @@ func uiPublication(p core.UIPublication) *api.MessageUIPublication {
 }
 
 func effectiveView(v core.UIView) *api.MessageUI {
-	result := &api.MessageUI{EventId: v.EventID, Interaction: api.MessageUIInteraction_MESSAGE_UI_INTERACTION_UNAVAILABLE}
+	result := &api.MessageUI{EventId: v.EventID}
 	if v.ID != "" {
 		result.ViewId = new(v.ID)
 		result.Document = &api.GenUIDocument{Json: v.Document}
@@ -99,4 +99,20 @@ func (s *messageService) DeleteMessageUI(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 	return connect.NewResponse(&api.DeleteMessageUIResponse{}), nil
+}
+
+func (s *messageService) SubmitMessageUIAction(ctx context.Context, req *connect.Request[api.SubmitMessageUIActionRequest]) (*connect.Response[api.SubmitMessageUIActionResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m := req.Msg
+	id, err := s.api.core.SubmitMessageUIAction(ctx, caller.UserID, core.UIActionInput{
+		RoomID: m.RoomId, EventID: m.EventId, ViewID: m.ViewId,
+		ActionID: m.ActionId, IdempotencyKey: m.IdempotencyKey,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&api.SubmitMessageUIActionResponse{InteractionId: id}), nil
 }

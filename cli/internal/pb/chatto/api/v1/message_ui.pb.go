@@ -80,63 +80,6 @@ func (MessageUIPublicationState) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{0}
 }
 
-// Only ALLOWED enables interaction. No action handler is available in v1 yet.
-type MessageUIInteraction int32
-
-const (
-	// Unknown. Keep controls disabled.
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_UNSPECIFIED MessageUIInteraction = 0
-	// A ready handler can receive actions from this reader.
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_ALLOWED MessageUIInteraction = 1
-	// The reader cannot submit actions.
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_PERMISSION_DENIED MessageUIInteraction = 2
-	// No ready handler. Keep controls disabled.
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_UNAVAILABLE MessageUIInteraction = 3
-)
-
-// Enum value maps for MessageUIInteraction.
-var (
-	MessageUIInteraction_name = map[int32]string{
-		0: "MESSAGE_UI_INTERACTION_UNSPECIFIED",
-		1: "MESSAGE_UI_INTERACTION_ALLOWED",
-		2: "MESSAGE_UI_INTERACTION_PERMISSION_DENIED",
-		3: "MESSAGE_UI_INTERACTION_UNAVAILABLE",
-	}
-	MessageUIInteraction_value = map[string]int32{
-		"MESSAGE_UI_INTERACTION_UNSPECIFIED":       0,
-		"MESSAGE_UI_INTERACTION_ALLOWED":           1,
-		"MESSAGE_UI_INTERACTION_PERMISSION_DENIED": 2,
-		"MESSAGE_UI_INTERACTION_UNAVAILABLE":       3,
-	}
-)
-
-func (x MessageUIInteraction) Enum() *MessageUIInteraction {
-	p := new(MessageUIInteraction)
-	*p = x
-	return p
-}
-
-func (x MessageUIInteraction) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (MessageUIInteraction) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_api_v1_message_ui_proto_enumTypes[1].Descriptor()
-}
-
-func (MessageUIInteraction) Type() protoreflect.EnumType {
-	return &file_chatto_api_v1_message_ui_proto_enumTypes[1]
-}
-
-func (x MessageUIInteraction) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use MessageUIInteraction.Descriptor instead.
-func (MessageUIInteraction) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{1}
-}
-
 // A complete GenUI v1 document. No partial rendering or patches.
 type GenUIDocument struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -246,9 +189,7 @@ type MessageUI struct {
 	// Present only with a document. Opaque, scoped to this effective view.
 	ViewId *string `protobuf:"bytes,2,opt,name=view_id,json=viewId,proto3,oneof" json:"view_id,omitempty"`
 	// The complete effective document. Absent when only fallback text is available.
-	Document *GenUIDocument `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
-	// Whether the reader can activate controls.
-	Interaction   MessageUIInteraction `protobuf:"varint,4,opt,name=interaction,proto3,enum=chatto.api.v1.MessageUIInteraction" json:"interaction,omitempty"`
+	Document      *GenUIDocument `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -302,13 +243,6 @@ func (x *MessageUI) GetDocument() *GenUIDocument {
 		return x.Document
 	}
 	return nil
-}
-
-func (x *MessageUI) GetInteraction() MessageUIInteraction {
-	if x != nil {
-		return x.Interaction
-	}
-	return MessageUIInteraction_MESSAGE_UI_INTERACTION_UNSPECIFIED
 }
 
 // One complete replacement or explicit clear. Select exactly one audience.
@@ -960,6 +894,134 @@ func (*DeleteMessageUIResponse) Descriptor() ([]byte, []int) {
 	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{13}
 }
 
+// Activate one enabled button in the caller's current view.
+type SubmitMessageUIActionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message or echo ID.
+	EventId string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// Opaque ID returned with the displayed document.
+	ViewId string `protobuf:"bytes,3,opt,name=view_id,json=viewId,proto3" json:"view_id,omitempty"`
+	// Unique button action in that document.
+	ActionId string `protobuf:"bytes,4,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	// Fresh UUID per activation. Exact retries may deliver again with the same interaction ID.
+	IdempotencyKey string `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SubmitMessageUIActionRequest) Reset() {
+	*x = SubmitMessageUIActionRequest{}
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitMessageUIActionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitMessageUIActionRequest) ProtoMessage() {}
+
+func (x *SubmitMessageUIActionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitMessageUIActionRequest.ProtoReflect.Descriptor instead.
+func (*SubmitMessageUIActionRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SubmitMessageUIActionRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *SubmitMessageUIActionRequest) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+func (x *SubmitMessageUIActionRequest) GetViewId() string {
+	if x != nil {
+		return x.ViewId
+	}
+	return ""
+}
+
+func (x *SubmitMessageUIActionRequest) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *SubmitMessageUIActionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// Best-effort publication. The author may be offline.
+type SubmitMessageUIActionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable across exact retries. This does not confirm application processing.
+	InteractionId string `protobuf:"bytes,1,opt,name=interaction_id,json=interactionId,proto3" json:"interaction_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitMessageUIActionResponse) Reset() {
+	*x = SubmitMessageUIActionResponse{}
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitMessageUIActionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitMessageUIActionResponse) ProtoMessage() {}
+
+func (x *SubmitMessageUIActionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitMessageUIActionResponse.ProtoReflect.Descriptor instead.
+func (*SubmitMessageUIActionResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SubmitMessageUIActionResponse) GetInteractionId() string {
+	if x != nil {
+		return x.InteractionId
+	}
+	return ""
+}
+
 var File_chatto_api_v1_message_ui_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
@@ -970,12 +1032,11 @@ const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
 	"\x14MessageUIPublication\x12\x1f\n" +
 	"\brevision\x18\x01 \x01(\tH\x00R\brevision\x88\x01\x01\x12>\n" +
 	"\x05state\x18\x02 \x01(\x0e2(.chatto.api.v1.MessageUIPublicationStateR\x05stateB\v\n" +
-	"\t_revision\"\xd1\x01\n" +
+	"\t_revision\"\x8a\x01\n" +
 	"\tMessageUI\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1c\n" +
 	"\aview_id\x18\x02 \x01(\tH\x00R\x06viewId\x88\x01\x01\x128\n" +
-	"\bdocument\x18\x03 \x01(\v2\x1c.chatto.api.v1.GenUIDocumentR\bdocument\x12E\n" +
-	"\vinteraction\x18\x04 \x01(\x0e2#.chatto.api.v1.MessageUIInteractionR\vinteractionB\n" +
+	"\bdocument\x18\x03 \x01(\v2\x1c.chatto.api.v1.GenUIDocumentR\bdocumentB\n" +
 	"\n" +
 	"\b_view_id\"\xf8\x01\n" +
 	"\x0fMessageUIChange\x120\n" +
@@ -1011,17 +1072,21 @@ const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
 	"\x16DeleteMessageUIRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
 	"\bevent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aeventId\"\x19\n" +
-	"\x17DeleteMessageUIResponse*\xcd\x01\n" +
+	"\x17DeleteMessageUIResponse\"\xfa\x01\n" +
+	"\x1cSubmitMessageUIActionRequest\x12 \n" +
+	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
+	"\bevent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aeventId\x12#\n" +
+	"\aview_id\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01(\x80\x01R\x06viewId\x129\n" +
+	"\taction_id\x18\x04 \x01(\tB\x1c\xbaH\x19r\x172\x15^[a-zA-Z0-9_-]{1,64}$R\bactionId\x124\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tB\v\xbaH\br\x06\x98\x01$\xb0\x01\x01R\x0eidempotencyKey\"F\n" +
+	"\x1dSubmitMessageUIActionResponse\x12%\n" +
+	"\x0einteraction_id\x18\x01 \x01(\tR\rinteractionId*\xcd\x01\n" +
 	"\x19MessageUIPublicationState\x12,\n" +
 	"(MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED\x10\x00\x12*\n" +
 	"&MESSAGE_UI_PUBLICATION_STATE_AVAILABLE\x10\x01\x12,\n" +
 	"(MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE\x10\x02\x12(\n" +
-	"$MESSAGE_UI_PUBLICATION_STATE_REMOVED\x10\x03*\xb8\x01\n" +
-	"\x14MessageUIInteraction\x12&\n" +
-	"\"MESSAGE_UI_INTERACTION_UNSPECIFIED\x10\x00\x12\"\n" +
-	"\x1eMESSAGE_UI_INTERACTION_ALLOWED\x10\x01\x12,\n" +
-	"(MESSAGE_UI_INTERACTION_PERMISSION_DENIED\x10\x02\x12&\n" +
-	"\"MESSAGE_UI_INTERACTION_UNAVAILABLE\x10\x03B\xbb\x01\n" +
+	"$MESSAGE_UI_PUBLICATION_STATE_REMOVED\x10\x03B\xbb\x01\n" +
 	"\x11com.chatto.api.v1B\x0eMessageUiProtoP\x01Z@github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1;apiv1\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3"
 
 var (
@@ -1036,44 +1101,44 @@ func file_chatto_api_v1_message_ui_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_message_ui_proto_rawDescData
 }
 
-var file_chatto_api_v1_message_ui_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chatto_api_v1_message_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_chatto_api_v1_message_ui_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_chatto_api_v1_message_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_api_v1_message_ui_proto_goTypes = []any{
 	(MessageUIPublicationState)(0),          // 0: chatto.api.v1.MessageUIPublicationState
-	(MessageUIInteraction)(0),               // 1: chatto.api.v1.MessageUIInteraction
-	(*GenUIDocument)(nil),                   // 2: chatto.api.v1.GenUIDocument
-	(*MessageUIPublication)(nil),            // 3: chatto.api.v1.MessageUIPublication
-	(*MessageUI)(nil),                       // 4: chatto.api.v1.MessageUI
-	(*MessageUIChange)(nil),                 // 5: chatto.api.v1.MessageUIChange
-	(*GetMessageUIRequest)(nil),             // 6: chatto.api.v1.GetMessageUIRequest
-	(*GetMessageUIResponse)(nil),            // 7: chatto.api.v1.GetMessageUIResponse
-	(*BatchGetMessageUIsRequest)(nil),       // 8: chatto.api.v1.BatchGetMessageUIsRequest
-	(*BatchGetMessageUIsResponse)(nil),      // 9: chatto.api.v1.BatchGetMessageUIsResponse
-	(*GetMessageUIPublicationRequest)(nil),  // 10: chatto.api.v1.GetMessageUIPublicationRequest
-	(*GetMessageUIPublicationResponse)(nil), // 11: chatto.api.v1.GetMessageUIPublicationResponse
-	(*SetMessageUIRequest)(nil),             // 12: chatto.api.v1.SetMessageUIRequest
-	(*SetMessageUIResponse)(nil),            // 13: chatto.api.v1.SetMessageUIResponse
-	(*DeleteMessageUIRequest)(nil),          // 14: chatto.api.v1.DeleteMessageUIRequest
-	(*DeleteMessageUIResponse)(nil),         // 15: chatto.api.v1.DeleteMessageUIResponse
-	(*emptypb.Empty)(nil),                   // 16: google.protobuf.Empty
+	(*GenUIDocument)(nil),                   // 1: chatto.api.v1.GenUIDocument
+	(*MessageUIPublication)(nil),            // 2: chatto.api.v1.MessageUIPublication
+	(*MessageUI)(nil),                       // 3: chatto.api.v1.MessageUI
+	(*MessageUIChange)(nil),                 // 4: chatto.api.v1.MessageUIChange
+	(*GetMessageUIRequest)(nil),             // 5: chatto.api.v1.GetMessageUIRequest
+	(*GetMessageUIResponse)(nil),            // 6: chatto.api.v1.GetMessageUIResponse
+	(*BatchGetMessageUIsRequest)(nil),       // 7: chatto.api.v1.BatchGetMessageUIsRequest
+	(*BatchGetMessageUIsResponse)(nil),      // 8: chatto.api.v1.BatchGetMessageUIsResponse
+	(*GetMessageUIPublicationRequest)(nil),  // 9: chatto.api.v1.GetMessageUIPublicationRequest
+	(*GetMessageUIPublicationResponse)(nil), // 10: chatto.api.v1.GetMessageUIPublicationResponse
+	(*SetMessageUIRequest)(nil),             // 11: chatto.api.v1.SetMessageUIRequest
+	(*SetMessageUIResponse)(nil),            // 12: chatto.api.v1.SetMessageUIResponse
+	(*DeleteMessageUIRequest)(nil),          // 13: chatto.api.v1.DeleteMessageUIRequest
+	(*DeleteMessageUIResponse)(nil),         // 14: chatto.api.v1.DeleteMessageUIResponse
+	(*SubmitMessageUIActionRequest)(nil),    // 15: chatto.api.v1.SubmitMessageUIActionRequest
+	(*SubmitMessageUIActionResponse)(nil),   // 16: chatto.api.v1.SubmitMessageUIActionResponse
+	(*emptypb.Empty)(nil),                   // 17: google.protobuf.Empty
 }
 var file_chatto_api_v1_message_ui_proto_depIdxs = []int32{
 	0,  // 0: chatto.api.v1.MessageUIPublication.state:type_name -> chatto.api.v1.MessageUIPublicationState
-	2,  // 1: chatto.api.v1.MessageUI.document:type_name -> chatto.api.v1.GenUIDocument
-	1,  // 2: chatto.api.v1.MessageUI.interaction:type_name -> chatto.api.v1.MessageUIInteraction
-	16, // 3: chatto.api.v1.MessageUIChange.shared:type_name -> google.protobuf.Empty
-	2,  // 4: chatto.api.v1.MessageUIChange.replace:type_name -> chatto.api.v1.GenUIDocument
-	16, // 5: chatto.api.v1.MessageUIChange.clear:type_name -> google.protobuf.Empty
-	4,  // 6: chatto.api.v1.GetMessageUIResponse.view:type_name -> chatto.api.v1.MessageUI
-	4,  // 7: chatto.api.v1.BatchGetMessageUIsResponse.views:type_name -> chatto.api.v1.MessageUI
-	3,  // 8: chatto.api.v1.GetMessageUIPublicationResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
-	5,  // 9: chatto.api.v1.SetMessageUIRequest.changes:type_name -> chatto.api.v1.MessageUIChange
-	3,  // 10: chatto.api.v1.SetMessageUIResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	1,  // 1: chatto.api.v1.MessageUI.document:type_name -> chatto.api.v1.GenUIDocument
+	17, // 2: chatto.api.v1.MessageUIChange.shared:type_name -> google.protobuf.Empty
+	1,  // 3: chatto.api.v1.MessageUIChange.replace:type_name -> chatto.api.v1.GenUIDocument
+	17, // 4: chatto.api.v1.MessageUIChange.clear:type_name -> google.protobuf.Empty
+	3,  // 5: chatto.api.v1.GetMessageUIResponse.view:type_name -> chatto.api.v1.MessageUI
+	3,  // 6: chatto.api.v1.BatchGetMessageUIsResponse.views:type_name -> chatto.api.v1.MessageUI
+	2,  // 7: chatto.api.v1.GetMessageUIPublicationResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
+	4,  // 8: chatto.api.v1.SetMessageUIRequest.changes:type_name -> chatto.api.v1.MessageUIChange
+	2,  // 9: chatto.api.v1.SetMessageUIResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_message_ui_proto_init() }
@@ -1095,8 +1160,8 @@ func file_chatto_api_v1_message_ui_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_message_ui_proto_rawDesc), len(file_chatto_api_v1_message_ui_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   14,
+			NumEnums:      1,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

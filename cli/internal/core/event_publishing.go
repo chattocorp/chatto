@@ -109,6 +109,8 @@ func (publication pubsubEventPublication) subject() (string, error) {
 		}
 		var eventType string
 		switch publication.event.GetEvent().(type) {
+		case *pubsubv1.PubSubEvent_MessageUiInteractionRequested:
+			eventType = "message_ui_interaction"
 		case *pubsubv1.PubSubEvent_MessageUiChanged:
 			eventType = "message_ui"
 		case *pubsubv1.PubSubEvent_ViewerPresencePreferenceChanged:

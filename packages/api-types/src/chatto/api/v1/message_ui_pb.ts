@@ -49,48 +49,6 @@ proto3.util.setEnumType(MessageUIPublicationState, "chatto.api.v1.MessageUIPubli
 ]);
 
 /**
- * Only ALLOWED enables interaction. No action handler is available in v1 yet.
- *
- * @generated from enum chatto.api.v1.MessageUIInteraction
- */
-export enum MessageUIInteraction {
-  /**
-   * Unknown. Keep controls disabled.
-   *
-   * @generated from enum value: MESSAGE_UI_INTERACTION_UNSPECIFIED = 0;
-   */
-  MESSAGE_UI_INTERACTION_UNSPECIFIED = 0,
-
-  /**
-   * A ready handler can receive actions from this reader.
-   *
-   * @generated from enum value: MESSAGE_UI_INTERACTION_ALLOWED = 1;
-   */
-  MESSAGE_UI_INTERACTION_ALLOWED = 1,
-
-  /**
-   * The reader cannot submit actions.
-   *
-   * @generated from enum value: MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2;
-   */
-  MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2,
-
-  /**
-   * No ready handler. Keep controls disabled.
-   *
-   * @generated from enum value: MESSAGE_UI_INTERACTION_UNAVAILABLE = 3;
-   */
-  MESSAGE_UI_INTERACTION_UNAVAILABLE = 3,
-}
-// Retrieve enum metadata with: proto3.getEnumType(MessageUIInteraction)
-proto3.util.setEnumType(MessageUIInteraction, "chatto.api.v1.MessageUIInteraction", [
-  { no: 0, name: "MESSAGE_UI_INTERACTION_UNSPECIFIED" },
-  { no: 1, name: "MESSAGE_UI_INTERACTION_ALLOWED" },
-  { no: 2, name: "MESSAGE_UI_INTERACTION_PERMISSION_DENIED" },
-  { no: 3, name: "MESSAGE_UI_INTERACTION_UNAVAILABLE" },
-]);
-
-/**
  * A complete GenUI v1 document. No partial rendering or patches.
  *
  * @generated from message chatto.api.v1.GenUIDocument
@@ -207,13 +165,6 @@ export class MessageUI extends Message<MessageUI> {
    */
   document?: GenUIDocument;
 
-  /**
-   * Whether the reader can activate controls.
-   *
-   * @generated from field: chatto.api.v1.MessageUIInteraction interaction = 4;
-   */
-  interaction = MessageUIInteraction.MESSAGE_UI_INTERACTION_UNSPECIFIED;
-
   constructor(data?: PartialMessage<MessageUI>) {
     super();
     proto3.util.initPartial(data, this);
@@ -225,7 +176,6 @@ export class MessageUI extends Message<MessageUI> {
     { no: 1, name: "event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "view_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 3, name: "document", kind: "message", T: GenUIDocument },
-    { no: 4, name: "interaction", kind: "enum", T: proto3.getEnumType(MessageUIInteraction) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUI {
@@ -781,5 +731,119 @@ export class DeleteMessageUIResponse extends Message<DeleteMessageUIResponse> {
 
   static equals(a: DeleteMessageUIResponse | PlainMessage<DeleteMessageUIResponse> | undefined, b: DeleteMessageUIResponse | PlainMessage<DeleteMessageUIResponse> | undefined): boolean {
     return proto3.util.equals(DeleteMessageUIResponse, a, b);
+  }
+}
+
+/**
+ * Activate one enabled button in the caller's current view.
+ *
+ * @generated from message chatto.api.v1.SubmitMessageUIActionRequest
+ */
+export class SubmitMessageUIActionRequest extends Message<SubmitMessageUIActionRequest> {
+  /**
+   * Room containing the message.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Original message or echo ID.
+   *
+   * @generated from field: string event_id = 2;
+   */
+  eventId = "";
+
+  /**
+   * Opaque ID returned with the displayed document.
+   *
+   * @generated from field: string view_id = 3;
+   */
+  viewId = "";
+
+  /**
+   * Unique button action in that document.
+   *
+   * @generated from field: string action_id = 4;
+   */
+  actionId = "";
+
+  /**
+   * Fresh UUID per activation. Exact retries may deliver again with the same interaction ID.
+   *
+   * @generated from field: string idempotency_key = 5;
+   */
+  idempotencyKey = "";
+
+  constructor(data?: PartialMessage<SubmitMessageUIActionRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.SubmitMessageUIActionRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "view_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubmitMessageUIActionRequest {
+    return new SubmitMessageUIActionRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SubmitMessageUIActionRequest {
+    return new SubmitMessageUIActionRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SubmitMessageUIActionRequest {
+    return new SubmitMessageUIActionRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SubmitMessageUIActionRequest | PlainMessage<SubmitMessageUIActionRequest> | undefined, b: SubmitMessageUIActionRequest | PlainMessage<SubmitMessageUIActionRequest> | undefined): boolean {
+    return proto3.util.equals(SubmitMessageUIActionRequest, a, b);
+  }
+}
+
+/**
+ * Best-effort publication. The author may be offline.
+ *
+ * @generated from message chatto.api.v1.SubmitMessageUIActionResponse
+ */
+export class SubmitMessageUIActionResponse extends Message<SubmitMessageUIActionResponse> {
+  /**
+   * Stable across exact retries. This does not confirm application processing.
+   *
+   * @generated from field: string interaction_id = 1;
+   */
+  interactionId = "";
+
+  constructor(data?: PartialMessage<SubmitMessageUIActionResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.SubmitMessageUIActionResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "interaction_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubmitMessageUIActionResponse {
+    return new SubmitMessageUIActionResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SubmitMessageUIActionResponse {
+    return new SubmitMessageUIActionResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SubmitMessageUIActionResponse {
+    return new SubmitMessageUIActionResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SubmitMessageUIActionResponse | PlainMessage<SubmitMessageUIActionResponse> | undefined, b: SubmitMessageUIActionResponse | PlainMessage<SubmitMessageUIActionResponse> | undefined): boolean {
+    return proto3.util.equals(SubmitMessageUIActionResponse, a, b);
   }
 }

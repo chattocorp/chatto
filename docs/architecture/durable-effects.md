@@ -70,6 +70,8 @@ job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 
 ## Known gaps
 
+- [Message UI interactions](../../cli/internal/core/message_ui_action.go) have no durable job or replay. Disconnects can lose clicks. The application deduplicates retries by interaction ID.
+
 Follow-up work is tracked in
 [#1377](https://github.com/chattocorp/chatto/issues/1377).
 

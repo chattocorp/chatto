@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// MessageServiceSubmitMessageUIActionProcedure is the fully-qualified name of the MessageService's
+	// SubmitMessageUIAction RPC.
+	MessageServiceSubmitMessageUIActionProcedure = "/chatto.api.v1.MessageService/SubmitMessageUIAction"
 	// MessageServiceGetMessageUIProcedure is the fully-qualified name of the MessageService's
 	// GetMessageUI RPC.
 	MessageServiceGetMessageUIProcedure = "/chatto.api.v1.MessageService/GetMessageUI"
@@ -88,6 +91,8 @@ const (
 
 // MessageServiceClient is a client for the chatto.api.v1.MessageService service.
 type MessageServiceClient interface {
+	// Send a transient interaction to the author. Never retry automatically.
+	SubmitMessageUIAction(context.Context, *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error)
 	// Read only your effective view. Missing attachments return NOT_FOUND.
 	GetMessageUI(context.Context, *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error)
 	// Read up to 20 effective views. Omit inaccessible or missing messages.
@@ -174,6 +179,12 @@ func NewMessageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 	baseURL = strings.TrimRight(baseURL, "/")
 	messageServiceMethods := v1.File_chatto_api_v1_messages_proto.Services().ByName("MessageService").Methods()
 	return &messageServiceClient{
+		submitMessageUIAction: connect.NewClient[v1.SubmitMessageUIActionRequest, v1.SubmitMessageUIActionResponse](
+			httpClient,
+			baseURL+MessageServiceSubmitMessageUIActionProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("SubmitMessageUIAction")),
+			connect.WithClientOptions(opts...),
+		),
 		getMessageUI: connect.NewClient[v1.GetMessageUIRequest, v1.GetMessageUIResponse](
 			httpClient,
 			baseURL+MessageServiceGetMessageUIProcedure,
@@ -281,6 +292,7 @@ func NewMessageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // messageServiceClient implements MessageServiceClient.
 type messageServiceClient struct {
+	submitMessageUIAction    *connect.Client[v1.SubmitMessageUIActionRequest, v1.SubmitMessageUIActionResponse]
 	getMessageUI             *connect.Client[v1.GetMessageUIRequest, v1.GetMessageUIResponse]
 	batchGetMessageUIs       *connect.Client[v1.BatchGetMessageUIsRequest, v1.BatchGetMessageUIsResponse]
 	getMessageUIPublication  *connect.Client[v1.GetMessageUIPublicationRequest, v1.GetMessageUIPublicationResponse]
@@ -298,6 +310,11 @@ type messageServiceClient struct {
 	batchGetMessages         *connect.Client[v1.BatchGetMessagesRequest, v1.BatchGetMessagesResponse]
 	addReaction              *connect.Client[v1.AddReactionRequest, v1.AddReactionResponse]
 	removeReaction           *connect.Client[v1.RemoveReactionRequest, v1.RemoveReactionResponse]
+}
+
+// SubmitMessageUIAction calls chatto.api.v1.MessageService.SubmitMessageUIAction.
+func (c *messageServiceClient) SubmitMessageUIAction(ctx context.Context, req *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error) {
+	return c.submitMessageUIAction.CallUnary(ctx, req)
 }
 
 // GetMessageUI calls chatto.api.v1.MessageService.GetMessageUI.
@@ -387,6 +404,8 @@ func (c *messageServiceClient) RemoveReaction(ctx context.Context, req *connect.
 
 // MessageServiceHandler is an implementation of the chatto.api.v1.MessageService service.
 type MessageServiceHandler interface {
+	// Send a transient interaction to the author. Never retry automatically.
+	SubmitMessageUIAction(context.Context, *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error)
 	// Read only your effective view. Missing attachments return NOT_FOUND.
 	GetMessageUI(context.Context, *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error)
 	// Read up to 20 effective views. Omit inaccessible or missing messages.
@@ -469,6 +488,12 @@ type MessageServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	messageServiceMethods := v1.File_chatto_api_v1_messages_proto.Services().ByName("MessageService").Methods()
+	messageServiceSubmitMessageUIActionHandler := connect.NewUnaryHandler(
+		MessageServiceSubmitMessageUIActionProcedure,
+		svc.SubmitMessageUIAction,
+		connect.WithSchema(messageServiceMethods.ByName("SubmitMessageUIAction")),
+		connect.WithHandlerOptions(opts...),
+	)
 	messageServiceGetMessageUIHandler := connect.NewUnaryHandler(
 		MessageServiceGetMessageUIProcedure,
 		svc.GetMessageUI,
@@ -573,6 +598,8 @@ func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.Handler
 	)
 	return "/chatto.api.v1.MessageService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case MessageServiceSubmitMessageUIActionProcedure:
+			messageServiceSubmitMessageUIActionHandler.ServeHTTP(w, r)
 		case MessageServiceGetMessageUIProcedure:
 			messageServiceGetMessageUIHandler.ServeHTTP(w, r)
 		case MessageServiceBatchGetMessageUIsProcedure:
@@ -615,6 +642,10 @@ func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.Handler
 
 // UnimplementedMessageServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedMessageServiceHandler struct{}
+
+func (UnimplementedMessageServiceHandler) SubmitMessageUIAction(context.Context, *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.SubmitMessageUIAction is not implemented"))
+}
 
 func (UnimplementedMessageServiceHandler) GetMessageUI(context.Context, *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.GetMessageUI is not implemented"))

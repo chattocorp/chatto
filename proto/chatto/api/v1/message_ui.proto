@@ -31,18 +31,6 @@ enum MessageUIPublicationState {
   MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
 }
 
-// Only ALLOWED enables interaction. No action handler is available in v1 yet.
-enum MessageUIInteraction {
-  // Unknown. Keep controls disabled.
-  MESSAGE_UI_INTERACTION_UNSPECIFIED = 0;
-  // A ready handler can receive actions from this reader.
-  MESSAGE_UI_INTERACTION_ALLOWED = 1;
-  // The reader cannot submit actions.
-  MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2;
-  // No ready handler. Keep controls disabled.
-  MESSAGE_UI_INTERACTION_UNAVAILABLE = 3;
-}
-
 // Current effective view. An empty view means use the fallback text.
 message MessageUI {
   // Canonical original message ID, including for an echo.
@@ -51,8 +39,6 @@ message MessageUI {
   optional string view_id = 2;
   // The complete effective document. Absent when only fallback text is available.
   GenUIDocument document = 3;
-  // Whether the reader can activate controls.
-  MessageUIInteraction interaction = 4;
 }
 
 // One complete replacement or explicit clear. Select exactly one audience.
@@ -145,3 +131,23 @@ message DeleteMessageUIRequest {
 
 // Result of DeleteMessageUI.
 message DeleteMessageUIResponse {}
+
+// Activate one enabled button in the caller's current view.
+message SubmitMessageUIActionRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Opaque ID returned with the displayed document.
+  string view_id = 3 [(buf.validate.field).string = {min_len: 1 max_bytes: 128}];
+  // Unique button action in that document.
+  string action_id = 4 [(buf.validate.field).string.pattern = "^[a-zA-Z0-9_-]{1,64}$"];
+  // Fresh UUID per activation. Exact retries may deliver again with the same interaction ID.
+  string idempotency_key = 5 [(buf.validate.field).string = {len: 36 uuid: true}];
+}
+
+// Best-effort publication. The author may be offline.
+message SubmitMessageUIActionResponse {
+  // Stable across exact retries. This does not confirm application processing.
+  string interaction_id = 1;
+}

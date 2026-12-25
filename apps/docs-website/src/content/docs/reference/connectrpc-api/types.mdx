@@ -1397,7 +1397,6 @@ Current effective view. An empty view means use the fallback text.
 | `event_id` | `string` | Canonical original message ID, including for an echo. |
 | `view_id` | `optional string` | Present only with a document. Opaque, scoped to this effective view. |
 | `document` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | The complete effective document. Absent when only fallback text is available. |
-| `interaction` | [`MessageUIInteraction`](#chatto-api-v1-MessageUIInteraction) | Whether the reader can activate controls. |
 
 <a id="chatto-api-v1-MessageUIChange"></a>
 
@@ -2890,19 +2889,6 @@ Current availability of message search on this server.
 | `MESSAGE_SEARCH_STATE_READY` | `4` | Search is ready to answer queries. |
 | `MESSAGE_SEARCH_STATE_DEGRADED` | `5` | Search can answer queries but has a known non-fatal limitation. |
 | `MESSAGE_SEARCH_STATE_UNAVAILABLE` | `6` | Search is enabled but no provider can currently answer. |
-
-<a id="chatto-api-v1-MessageUIInteraction"></a>
-
-### MessageUIInteraction
-
-Only ALLOWED enables interaction. No action handler is available in v1 yet.
-
-| Name | Number | Description |
-| --- | --- | --- |
-| `MESSAGE_UI_INTERACTION_UNSPECIFIED` | `0` | Unknown. Keep controls disabled. |
-| `MESSAGE_UI_INTERACTION_ALLOWED` | `1` | A ready handler can receive actions from this reader. |
-| `MESSAGE_UI_INTERACTION_PERMISSION_DENIED` | `2` | The reader cannot submit actions. |
-| `MESSAGE_UI_INTERACTION_UNAVAILABLE` | `3` | No ready handler. Keep controls disabled. |
 
 <a id="chatto-api-v1-MessageUIPublicationState"></a>
 

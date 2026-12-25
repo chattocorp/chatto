@@ -350,6 +350,14 @@ func (s *MyEventsModel) typingSenderVisible(ctx context.Context, senderID string
 // prepareUIChange checks the producer once, before taking the fan-out lock.
 // For a personal notice, keep roomID empty so routing stays user-scoped.
 func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) bool {
+	if click := d.event.GetMessageUiInteractionRequested(); click != nil {
+		author, kind, err := s.core.interactionParties(ctx, d.event.ActorId, click.RoomId, click.MessageEventId)
+		if err != nil || author != d.targetUserID {
+			return false
+		}
+		d.kind = kind
+		return true
+	}
 	change := d.event.GetMessageUiChanged()
 	if change == nil {
 		return true
@@ -373,6 +381,21 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 // typingSenderVisible.
 func (s *MyEventsModel) filterPreparedPubSubEvent(ctx context.Context, userID string, memberRooms map[string]struct{}, delivery pubSubDelivery) (EventEnvelope, bool) {
 	event := delivery.event
+	if click := event.GetMessageUiInteractionRequested(); click != nil {
+		if userID != delivery.targetUserID {
+			return nil, false
+		}
+		if _, ok := memberRooms[click.RoomId]; !ok {
+			return nil, false
+		}
+		if allowed, err := s.core.CanReadMessage(ctx, userID, delivery.kind, click.RoomId, click.MessageEventId); err != nil || !allowed {
+			return nil, false
+		}
+		if s.core.requireUIPublisher(ctx, userID, delivery.kind, click.RoomId) != nil {
+			return nil, false
+		}
+		return NewPubSubEventEnvelope(event), true
+	}
 	if change := event.GetMessageUiChanged(); change != nil {
 		if delivery.targetUserID != "" && delivery.targetUserID != userID {
 			return nil, false
@@ -596,6 +619,8 @@ func pubSubSubjectPayloadScope(subject string, event *pubsubv1.PubSubEvent) (Roo
 		}
 		var eventType string
 		switch event.GetEvent().(type) {
+		case *pubsubv1.PubSubEvent_MessageUiInteractionRequested:
+			eventType = "message_ui_interaction"
 		case *pubsubv1.PubSubEvent_MessageUiChanged:
 			eventType = "message_ui"
 		case *pubsubv1.PubSubEvent_ViewerPresencePreferenceChanged:
