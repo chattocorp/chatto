@@ -272,6 +272,8 @@ export class MessagesStore {
   }
   set hasReachedStart(value) {
     this.#hasReachedStartSignal.set(value);
+    // No older page is missing.
+    if (value) this.#olderPageErrorSignal.set(null);
   }
   /**
    * The anchor that a reset or a failed jump kept. After a reset, the
@@ -391,6 +393,28 @@ export class MessagesStore {
    */
   get loadError(): unknown {
     return this.#loadErrorSignal.get();
+  }
+
+  readonly #olderPageErrorSignal = signal<unknown>(null);
+  /**
+   * The error of the latest failed {@link loadMore}, or null. It stays during
+   * another attempt. It clears when its page is no longer the next one: that
+   * page loaded, or the edge of the window changed. Reactive.
+   */
+  get olderPageError(): unknown {
+    return this.#olderPageErrorSignal.get();
+  }
+
+  readonly #newerPageErrorSignal = signal<unknown>(null);
+  /** The error of the latest failed {@link loadNewer}, or null; see {@link olderPageError}. */
+  get newerPageError(): unknown {
+    return this.#newerPageErrorSignal.get();
+  }
+
+  /** Page errors belong to the edges of one window. */
+  #clearPageErrors(): void {
+    this.#olderPageErrorSignal.set(null);
+    this.#newerPageErrorSignal.set(null);
   }
 
   /**
@@ -913,17 +937,23 @@ export class MessagesStore {
       if (!page || this.isStale(loadId) || this.#projectionAccessRevoked) {
         return false;
       }
-      // The read gave a cursor for the start of the trimmed window.
-      if (trimAnchor) this.#trimAnchor = null;
+      // Observers see one change: a thread first prepends, then sorts its root back.
+      batch(() => {
+        this.#olderPageErrorSignal.set(null);
+        // The read gave a cursor for the start of the trimmed window.
+        if (trimAnchor) this.#trimAnchor = null;
 
-      if (page.startCursor) this.oldestCursor = page.startCursor;
-      const added = this.prependEvents(this.unmaskEvents(page.events));
-      if (source.scope === 'thread') this.events = source.sort(this.events);
-      const cursorMoved = !!page.startCursor && page.startCursor !== before;
-      if (!page.hasOlder || (added === 0 && !cursorMoved)) this.hasReachedStart = true;
+        if (page.startCursor) this.oldestCursor = page.startCursor;
+        const added = this.prependEvents(this.unmaskEvents(page.events));
+        if (source.scope === 'thread') this.events = source.sort(this.events);
+        const cursorMoved = !!page.startCursor && page.startCursor !== before;
+        if (!page.hasOlder || (added === 0 && !cursorMoved)) this.hasReachedStart = true;
+      });
       return true;
     } catch (error) {
+      if (this.isStale(loadId) || error instanceof StaleResponseError) return false;
       console.error('MessagesStore: loadMore failed:', error);
+      this.#olderPageErrorSignal.set(error);
       return false;
     } finally {
       if (!this.isStale(loadId)) {
@@ -1029,6 +1059,7 @@ export class MessagesStore {
       this.events = kept;
       this.oldestCursor = undefined;
       this.hasReachedStart = false;
+      this.#olderPageErrorSignal.set(null);
       this.#trimAnchor = kept[0]!.id;
     });
   }
@@ -1073,6 +1104,7 @@ export class MessagesStore {
       if (this.#windowId !== windowId) return { status: 'superseded' };
       if (!accept()) return { status: 'declined' };
 
+      this.#newerPageErrorSignal.set(null);
       // A page can have a cursor but no rows, when every event in it is hidden.
       const cursorMoved = !!page.endCursor && page.endCursor !== this.newestCursor;
       if (page.endCursor) this.newestCursor = page.endCursor;
@@ -1081,8 +1113,12 @@ export class MessagesStore {
       if (!page.hasNewer) this.#needsLatestWindow = false;
       return { status: 'loaded', hasNewer: page.hasNewer && cursorMoved };
     } catch (error) {
+      if (this.#windowId !== windowId || error instanceof StaleResponseError) {
+        return { status: 'superseded' };
+      }
       console.error('MessagesStore: loadNewer failed:', error);
-      return this.#windowId === windowId ? { status: 'failed' } : { status: 'superseded' };
+      this.#newerPageErrorSignal.set(error);
+      return { status: 'failed' };
     }
   }
 
@@ -1139,6 +1175,7 @@ export class MessagesStore {
       this.hasReachedStart = !hasOlder;
       this.#needsLatestWindow = hasNewer;
       this.#loadErrorSignal.set(null);
+      this.#clearPageErrors();
       return { status: 'loaded', hasNewer, hasOlder };
     } catch (error) {
       if (this.#jumpId !== jumpId) return { status: 'superseded' };
@@ -1235,11 +1272,13 @@ export class MessagesStore {
         forwardSnapshot: forwardCursor !== null,
         reconciledEventId: forwardCursor === null ? anchor : null
       });
+      if (forwardCursor !== null) this.#newerPageErrorSignal.set(null);
       if (anchor === null && this.#needsLatestWindow && this.loadError === null) {
         // The latest page joined or replaced the historical window. Discard a
         // pending read of the page after the old window.
         this.#windowId++;
         this.#needsLatestWindow = false;
+        this.#newerPageErrorSignal.set(null);
       }
       const result = {
         hasOlder: page.hasOlder,
@@ -1440,6 +1479,7 @@ export class MessagesStore {
       this.seenIds = new Set();
       this.#needsLatestWindow = false;
       this.#loadErrorSignal.set(null);
+      this.#clearPageErrors();
       this.previewEvents.clear();
       this.invalidatePendingPreviewFetches();
       this.optimisticReactions.clearAll();
@@ -1607,6 +1647,7 @@ export class MessagesStore {
       this.hasReachedStart =
         previousHasReachedStart || (continuesWindow && !(connection.hasOlder ?? false));
     } else {
+      this.#clearPageErrors();
       this.oldestCursor = connection.startCursor ?? undefined;
       this.newestCursor = connection.endCursor ?? undefined;
       this.hasReachedStart = !(connection.hasOlder ?? false);

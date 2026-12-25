@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
@@ -441,6 +441,41 @@ describe('EventList jump completion', () => {
 
     await rendered.rerender({ eventIds: [], scrollToEventId: null, loadError: new Error('') });
     await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load messages.');
+  });
+  it('shows a failed older page with a retry above the rows', async () => {
+    // The virtualizer mock renders one row.
+    setVirtualizerForcedRenderedIndex(0);
+    onTestFinished(() => setVirtualizerForcedRenderedIndex(null));
+    const onLoadMore = vi.fn(async () => {});
+    const props = { eventIds: ['msg-a'], scrollToEventId: null, onLoadMore };
+    const rendered = render(EventListTestHarness, {
+      props: { ...props, olderPageError: new Error('') }
+    });
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load messages.');
+    expect(onLoadMore).not.toHaveBeenCalled();
+    await page.getByRole('button', { name: m('common.retry') }).click();
+    expect(onLoadMore).toHaveBeenCalledOnce();
+
+    await rendered.rerender({ ...props, olderPageError: null });
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  });
+  it('shows a failed newer page with a retry only in a historical window', async () => {
+    const onLoadNewer = vi.fn(async () => ({ status: 'failed' as const }));
+    const props = {
+      eventIds: ['msg-a'],
+      scrollToEventId: null,
+      hasReachedStart: true,
+      newerPageError: new ConnectError('offline', Code.Unavailable),
+      onLoadNewer
+    };
+    const rendered = render(EventListTestHarness, { props: { ...props, needsLatestWindow: true } });
+    await expect.element(page.getByRole('alert')).toHaveTextContent(m('common.error.network'));
+    expect(onLoadNewer).not.toHaveBeenCalled();
+    await page.getByRole('button', { name: m('common.retry') }).click();
+    expect(onLoadNewer).toHaveBeenCalledOnce();
+
+    await rendered.rerender({ ...props, needsLatestWindow: false });
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
   it('clears the anchor of its store when it unmounts', async () => {
     // A closed thread pane relies on this to show the latest replies next time.
