@@ -105,6 +105,11 @@ export class RoomMembersStore {
     this.#mentions.invalidate({ retainResults: true });
     this.#mentions.resume();
   }
+  /** Membership can arrive before the corresponding shared profile. */
+  needsProfile(id: string): boolean {
+    return (this.#projected ?? this.#memberIds).includes(id) || this.#mentions.ids.includes(id);
+  }
+
   #listRequested = false;
   /** A full list was requested, independently of bounded mention searches. Survives recovery. */
   get hasRequestedList(): boolean {

@@ -72,7 +72,9 @@ export type RoomStoreAccess = Pick<
 
 /** What {@link RoomStores} needs from its server. */
 export type RoomStoresOptions = {
-  onOpen?: (roomId: string) => void;
+  /** Acquire room access on first use or retry a failed lookup. */
+  onUse?: (roomId: string, first: boolean) => void;
+  /** The last store, including any threads, left the cache. */
   onEvict?: (roomId: string) => void;
   serverId: string;
   connection: ServerConnection;
@@ -135,7 +137,7 @@ export class RoomStores {
   }
 
   #entry(roomId: string): RoomEntry {
-    if (!this.#rooms[roomId]) this.#options.onOpen?.(roomId);
+    this.#options.onUse?.(roomId, !this.#rooms[roomId]);
     return (this.#rooms[roomId] ??= { threads: Object.create(null) });
   }
 

@@ -845,6 +845,11 @@ export class MessagesStore {
     });
   }
 
+  /** Whether access loss cleared this timeline and a new grant must reload it. */
+  get needsAccessRestore(): boolean {
+    return this.#projectionAccessRevoked;
+  }
+
   /** Reload an open thread only when it was previously scrubbed for access loss. */
   restoreAfterAccessGrant(): void {
     if (!this.#projectionAccessRevoked) return;

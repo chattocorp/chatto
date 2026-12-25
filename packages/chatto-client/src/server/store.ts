@@ -45,7 +45,7 @@ import { RealtimeProjectionUpdate, type ProjectionHandler } from '../realtime/ev
 import type { ServerConnection } from './serverConnection.js';
 import type { ServerRegistration } from './catalog.js';
 import type { ServerSession } from './sessions.js';
-import { ReactiveMap, ReactiveSet, batch, computed, signal } from '../reactivity/index.js';
+import { ReactiveMap, ReactiveSet, batch, computed, signal, untrack } from '../reactivity/index.js';
 import { ServerProjectionStore } from './projection.js';
 import { clearUserStores, getUserStore } from './users.js';
 import {
@@ -145,6 +145,8 @@ export class ServerStateStore {
   readonly #runtime: ProjectionDemand;
   readonly #emojiDemand: Demand;
   readonly #requestedRooms = new Set<string>();
+  readonly #failedRoomReads = new Set<string>();
+  readonly #readingProfiles = new Set<string>();
   readonly customEmojis: CustomEmojiStore;
   readonly mentionRoles: MentionRolesStore;
   readonly projection: ServerProjectionStore;
@@ -208,11 +210,7 @@ export class ServerStateStore {
     if (this.#onDemand && update.resource && update.resource.case !== 'server') return;
     const applied = this.ingestProjectionEvent(update);
     const event = update.event;
-    if (
-      event?.event.case === 'presenceChanged' &&
-      event.actorId &&
-      this.needsProfile(event.actorId)
-    ) {
+    if (event?.event.case === 'presenceChanged' && event.actorId) {
       this.presence.set(event.actorId, event.event.value.status);
     }
     if (applied) this.#events.update.emit(update);
@@ -587,12 +585,16 @@ export class ServerStateStore {
     );
     this.mentionRoles = new MentionRolesStore(roleAPI, () => this.isAuthenticated);
     this.#rooms = new RoomStores({
-      onOpen: (id) => {
+      onUse: (id, first) => {
+        if (!this.#onDemand || (!this.#failedRoomReads.delete(id) && !first)) return;
         this.#requestedRooms.delete(id);
-        if (this.#directory.generation === undefined && this.#latestEventCursor)
-          this.refreshRealtimeResource('rooms', this.#latestEventCursor, new Set([id]), true);
+        untrack(() => {
+          if (this.#latestEventCursor && !this.#directory.ready && !this.projection.rooms.has(id))
+            this.refreshRealtimeResource('rooms', this.#latestEventCursor, new Set([id]), true);
+        });
       },
       onEvict: (id) => {
+        this.#failedRoomReads.delete(id);
         if (this.#directory.generation === undefined) this.projection.rooms.delete(id);
       },
       serverId: this.serverId,
@@ -1433,8 +1435,8 @@ export class ServerStateStore {
   async ensureRoomAvailable(roomId: string): Promise<void> {
     const generation = this.#realtimeProjectionGeneration;
     if (!this.projection.rooms.get(roomId)?.room) {
-      if (this.#directory.generation === undefined) {
-        this.#requestedRooms.add(roomId);
+      if (this.#onDemand && !this.#rooms.loaded(roomId)) this.#requestedRooms.add(roomId);
+      if (this.#directory.generation === undefined || this.#directory.error) {
         this.refreshRealtimeResource('rooms', this.#latestEventCursor, new Set([roomId]), true);
       } else this.refreshRealtimeResource('rooms');
     }
@@ -1668,6 +1670,7 @@ export class ServerStateStore {
         this.#calls.reset();
         this.#runtime.reset();
         this.#requestedRooms.clear();
+        this.#failedRoomReads.clear();
       }
       this.customEmojis.reset(update.retainView && !update.privacyReset);
       for (const store of this.#rooms.all('pendingInvitees')) store.reset(update.privacyReset);
@@ -1945,7 +1948,13 @@ export class ServerStateStore {
         (grant) => grant.permission === 'message.read' && grant.granted
       );
       // Snapshot catch-up owns the first full-access timeline read.
-      if (!previous && canReadAllMessages && (this.#realtimeSnapshotPending || this.#onDemand))
+      if (
+        !previous &&
+        canReadAllMessages &&
+        (this.#realtimeSnapshotPending ||
+          (this.#onDemand &&
+            !this.#rooms.timelines(roomId).some((timeline) => timeline.needsAccessRestore)))
+      )
         continue;
       if (previous && messageAccess(previous) === messageAccess(next)) {
         const bypassesSlowMode = (room: RoomWithViewerState) =>
@@ -2169,7 +2178,11 @@ export class ServerStateStore {
       })
       .then(async (resources) => {
         this.requireCurrentRealtimeProjection(generation);
-        if (demand === undefined || demand !== this.resourceGeneration(family)) return false;
+        if (demand === undefined || demand !== this.resourceGeneration(family)) {
+          // A destination can change scope while loading. Let the queued
+          // replacement determine whether the read succeeded.
+          return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
+        }
         batch(() => {
           for (const resource of resources) {
             this.publishProjectionUpdate(
@@ -2187,7 +2200,12 @@ export class ServerStateStore {
       })
       .catch((error) => {
         if (generation !== this.#realtimeProjectionGeneration) return false;
-        if (demand !== this.resourceGeneration(family)) return false;
+        if (demand !== this.resourceGeneration(family))
+          return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
+        if (roomIds && this.#onDemand) {
+          for (const id of roomIds) if (this.#rooms.loaded(id)) this.#failedRoomReads.add(id);
+          if (optional) console.error('Room access read failed. The next use will retry.');
+        }
         if (this.#onDemand && !roomIds) this.projectionDemand(family)?.finish(family, error);
         if (family === 'notifications' && this.notifications.onDemand) {
           this.notifications.loading = false;
@@ -2246,7 +2264,10 @@ export class ServerStateStore {
       !this.#onDemand ||
       this.#loadUserDirectory ||
       id === this.realtimeViewerId() ||
-      this.projection.users.has(id)
+      this.projection.users.has(id) ||
+      this.#pendingUserRefreshIds.has(id) ||
+      this.#readingProfiles.has(id) ||
+      this.#rooms.all('members').some((store) => store.needsProfile(id))
     );
   }
 
@@ -2279,7 +2300,10 @@ export class ServerStateStore {
         this.#pendingUserRefreshCursor = undefined;
         failedGeneration = readGeneration;
         const presenceReadVersion = this.presence.version;
-        const resources = await this.#realtimeResources.readUsers(ids, cursor);
+        for (const id of ids) this.#readingProfiles.add(id);
+        const resources = await this.#realtimeResources
+          .readUsers(ids, cursor)
+          .finally(() => this.#readingProfiles.clear());
         this.requireCurrentRealtimeProjection(readGeneration);
         batch(() => {
           for (const resource of resources) {

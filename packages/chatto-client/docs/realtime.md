@@ -241,7 +241,10 @@ and threads. It checks them again after catch-up and permission changes.
 An omitted room loses access. Directory release leaves these rows in the
 projection until eviction and hides them from `roomList`. After a warm
 snapshot the client also refreshes retained files, pins and notices.
-Profiles and presence follow cached users. A snapshot fallback rechecks
+A failed initial access lookup retries when a caller uses the room again.
+Profile reads follow cached users, active reads and loaded member lists.
+The client records presence events even while a profile is loading.
+A snapshot fallback rechecks
 cached accounts for deletions. The complete user directory remains opt-in.
 
 For queued projection reads, the first retain and realtime hints share the refresh queue. A hint
