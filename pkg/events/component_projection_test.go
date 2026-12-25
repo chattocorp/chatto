@@ -117,6 +117,10 @@ func TestComponentizedProjectionPreparationFailureIsAtomic(t *testing.T) {
 	if failureSeq != 7 {
 		t.Fatalf("failure sequence = %d, want 7", failureSeq)
 	}
+	// A reader can enter as soon as applyEvent releases the barrier.
+	if readErr := projector.WithReadBarrier(func(uint64) error { return nil }); !errors.Is(readErr, err) {
+		t.Fatalf("read after failed preparation = %v, want failure wrapping %v", readErr, err)
+	}
 	if first.Value() != 0 || second.Value() != 0 {
 		t.Fatalf("component values = (%d, %d), want unchanged", first.Value(), second.Value())
 	}

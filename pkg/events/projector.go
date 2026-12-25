@@ -996,20 +996,16 @@ func validateConsumerIdentity(name, description string) error {
 	return nil
 }
 
-// Run starts the consumer + apply loop once. Blocks until ctx is cancelled.
-// Returns ErrProjectorAlreadyStarted for a repeated or concurrent call, and
-// the context's error on shutdown. On exit it stops consumption and attempts
-// to delete only its own ephemeral consumer. Cleanup failure does not replace
-// the run error; inactivity expiry remains the fallback after a crash or loss
-// of the NATS connection. Any other error from restore, consumer setup, or
-// event application moves the projector into its failed state before Run
-// returns, so readiness cannot stay healthy after an incomplete startup.
+// Run starts the consumer and applies events until ctx ends or the projector
+// fails. A repeated or concurrent call returns ErrProjectorAlreadyStarted.
+// On shutdown Run returns an error that matches ctx.Err(). Any other error,
+// including a client timeout while ctx is active, marks the projector as
+// failed and wakes waiters before Run returns.
+//
+// On exit Run stops consumption and attempts to delete only its own
+// ephemeral consumer. Cleanup failure does not replace the run error.
+// Inactivity expiry remains the fallback after a crash or connection loss.
 func (p *Projector) Run(ctx context.Context) (runErr error) {
-	defer func() {
-		if runErr != nil && !errors.Is(runErr, ErrProjectorAlreadyStarted) && !errors.Is(runErr, context.Canceled) && !errors.Is(runErr, context.DeadlineExceeded) {
-			p.fail(0, runErr)
-		}
-	}()
 	startedAt := time.Now()
 	p.mu.Lock()
 	if p.started {
@@ -1021,6 +1017,12 @@ func (p *Projector) Run(ctx context.Context) (runErr error) {
 		p.startupStartedAt = startedAt
 	}
 	p.mu.Unlock()
+
+	defer func() {
+		if runErr != nil && !errors.Is(runErr, ctx.Err()) {
+			p.fail(0, runErr)
+		}
+	}()
 
 	target, err := p.currentTarget(ctx)
 	if err != nil {
@@ -1353,23 +1355,28 @@ func (p *Projector) handleMessage(msg jetstream.Msg) {
 		return
 	}
 
-	failureSeq, err := p.applyEvent(event, msg.Subject(), seq)
-	if err != nil {
+	if _, err := p.applyEvent(event, msg.Subject(), seq); err != nil {
 		p.logger.Error("Projection Apply failed",
 			"subject", msg.Subject(),
 			"seq", seq,
 			"event_id", event.diagnosticID(),
 			"error", err)
-		p.fail(failureSeq, err)
 		return
 	}
 
 	p.maybeCompleteStartup(time.Now())
 }
 
-func (p *Projector) applyEvent(event decodedEvent, subject string, seq uint64) (uint64, error) {
+func (p *Projector) applyEvent(event decodedEvent, subject string, seq uint64) (failureSeq uint64, err error) {
 	p.applyMu.Lock()
 	defer p.applyMu.Unlock()
+	// Apply can change state before it fails. Record the failure before
+	// readers can see that state with the previous sequence.
+	defer func() {
+		if err != nil {
+			p.fail(failureSeq, err)
+		}
+	}()
 	if p.hasFailed() || p.shouldSkipRestored(seq) {
 		// A failure recorded while this event waited for the barrier stops
 		// application, as the check in handleMessage does.

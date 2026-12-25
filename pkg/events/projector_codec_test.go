@@ -82,6 +82,37 @@ func (p *codecTestProjection) Restore(snapshot []byte) error {
 
 func (*codecTestProjection) SnapshotContractID() string { return "codec-test-v1" }
 
+type failingSnapshotProjection struct{ codecTestProjection }
+
+func (p *failingSnapshotProjection) Apply(event codecTestEvent, seq uint64) error {
+	if err := p.codecTestProjection.Apply(event, seq); err != nil {
+		return err
+	}
+	if seq == 2 {
+		return errors.New("failed after changing state")
+	}
+	return nil
+}
+
+func TestProjectorRejectsSnapshotAfterPartialApply(t *testing.T) {
+	js, stream := setupTestStream(t)
+	ctx := testContext(t)
+	const subject = "evt.codec.C.created"
+	for _, data := range []string{"one:alpha", "two:beta"} {
+		if _, err := js.Publish(ctx, subject, []byte(data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	projection := &failingSnapshotProjection{codecTestProjection{subject: subject}}
+	p := must(NewDecodedProjector(js, stream, projection, decodeCodecTestEvent, ProjectorOptions{}))
+	if err := p.Run(ctx); !errors.Is(err, ErrProjectionFailed) || p.LastSeq() != 1 {
+		t.Fatalf("Run = %v, last sequence = %d, want failure after sequence 1", err, p.LastSeq())
+	}
+	if snapshot, err := p.CaptureSnapshot(ctx); err != p.Err() {
+		t.Fatalf("CaptureSnapshot = %+v, %v, want projector failure %v", snapshot, err, p.Err())
+	}
+}
+
 type mismatchedCodecSnapshotSource struct{}
 
 func (mismatchedCodecSnapshotSource) LoadProjectionSnapshot(context.Context, ProjectionSnapshotLoadRequest) (ProjectionSnapshot, error) {
