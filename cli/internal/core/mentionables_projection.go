@@ -206,7 +206,7 @@ func (s mentionableLoginSource) resolve(resolver *unwrappedDEKResolver) (string,
 	}
 	dek, err := resolver.Resolve(context.Background(), s.key, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
 	if err != nil {
-		return "", fmt.Errorf("resolve mentionable user PII key: %w", err)
+		return "", events.Retryable(fmt.Errorf("resolve mentionable user PII key: %w", err))
 	}
 	if dek == nil || len(dek.key) == 0 {
 		return "", fmt.Errorf("empty mentionable user PII key")
