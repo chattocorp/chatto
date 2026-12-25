@@ -150,6 +150,7 @@ func projectionReadDigest(t *testing.T, p *coreProjections, now time.Time) map[s
 	add("rbac", rbac.ListRoles(), rbac.Decisions(), rbac.Assignments(), rbac.GetRoleUsers("reviewer"))
 	add("room_invitations", invitations.all())
 	add("mentionables", mentionableHandles(p.mentionables.Projection()))
+	add("room_directory", rooms.Bans.deletedUsers)
 	for _, roomID := range h.rooms {
 		room, ok := rooms.Catalog.Get(roomID)
 		members := rooms.Membership.Members(roomID)

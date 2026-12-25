@@ -1055,8 +1055,11 @@ type RoomDirectoryProjectionSnapshot struct {
 	Memberships     []*RoomMembershipSnapshot `protobuf:"bytes,2,rep,name=memberships,proto3" json:"memberships,omitempty"`
 	Bans            []*RoomBanSnapshot        `protobuf:"bytes,3,rep,name=bans,proto3" json:"bans,omitempty"`
 	CatalogSequence uint64                    `protobuf:"varint,4,opt,name=catalog_sequence,json=catalogSequence,proto3" json:"catalog_sequence,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Sorted IDs of all deleted accounts. None of them has a row in bans.
+	// Suspensions that commit after the account deletion are ignored.
+	DeletedUserIds []string `protobuf:"bytes,5,rep,name=deleted_user_ids,json=deletedUserIds,proto3" json:"deleted_user_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RoomDirectoryProjectionSnapshot) Reset() {
@@ -1115,6 +1118,13 @@ func (x *RoomDirectoryProjectionSnapshot) GetCatalogSequence() uint64 {
 		return x.CatalogSequence
 	}
 	return 0
+}
+
+func (x *RoomDirectoryProjectionSnapshot) GetDeletedUserIds() []string {
+	if x != nil {
+		return x.DeletedUserIds
+	}
+	return nil
 }
 
 type RoomMembershipSnapshot struct {
@@ -5507,12 +5517,13 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\x10highest_sequence\x18\x01 \x01(\x04R\x0fhighestSequence\x12-\n" +
 	"\x12compatibility_mode\x18\x02 \x01(\bR\x11compatibilityMode\x12\x1b\n" +
 	"\tevent_ids\x18\x03 \x03(\tR\beventIds\x12'\n" +
-	"\x0freplay_complete\x18\x04 \x01(\bR\x0ereplayComplete\"\xa0\x02\n" +
+	"\x0freplay_complete\x18\x04 \x01(\bR\x0ereplayComplete\"\xca\x02\n" +
 	"\x1fRoomDirectoryProjectionSnapshot\x12=\n" +
 	"\x05rooms\x18\x01 \x03(\v2'.chatto.core.projection.v1.RoomSnapshotR\x05rooms\x12S\n" +
 	"\vmemberships\x18\x02 \x03(\v21.chatto.core.projection.v1.RoomMembershipSnapshotR\vmemberships\x12>\n" +
 	"\x04bans\x18\x03 \x03(\v2*.chatto.core.projection.v1.RoomBanSnapshotR\x04bans\x12)\n" +
-	"\x10catalog_sequence\x18\x04 \x01(\x04R\x0fcatalogSequence\"\x88\x02\n" +
+	"\x10catalog_sequence\x18\x04 \x01(\x04R\x0fcatalogSequence\x12(\n" +
+	"\x10deleted_user_ids\x18\x05 \x03(\tR\x0edeletedUserIds\"\x88\x02\n" +
 	"\x16RoomMembershipSnapshot\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x19\n" +
 	"\buser_ids\x18\x02 \x03(\tR\auserIds\x12u\n" +

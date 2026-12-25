@@ -80,7 +80,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
 		{reactionSnapshotContractID, "v3", &projectionv1.ReactionProjectionSnapshot{}},
 		{roomInvitationSnapshotContractID, "v1", &projectionv1.RoomInvitationProjectionSnapshot{}},
-		{roomDirectorySnapshotContractID, "v5", &projectionv1.RoomDirectoryProjectionSnapshot{}},
+		{roomDirectorySnapshotContractID, "v6", &projectionv1.RoomDirectoryProjectionSnapshot{}},
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v14", &projectionv1.RoomTimelineProjectionSnapshot{}},
 		{threadSnapshotContractID, "v3", &projectionv1.ThreadProjectionSnapshot{}},
@@ -340,6 +340,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Membership.addLocked("R2", "U2", 40)
 			expires := now.Add(time.Hour)
 			p.Bans.rows.Put(RoomBan{EventID: "B1", RoomID: "R1", UserID: "U2", ModeratorID: "U1", Reason: "spam", CreatedAt: now, ExpiresAt: &expires})
+			p.Bans.deletedUsers["U3"] = struct{}{}
 		}},
 		{"server_config", func() snapshotProjection { return NewConfigProjection() }, func(raw snapshotProjection) {
 			p := raw.(*ConfigProjection)
@@ -472,7 +473,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	}
 
 	expectedContractPrefix := map[string]string{
-		"room_directory": "v5-", "server_config": "v4-", "room_group_layout": "v2-",
+		"room_directory": "v6-", "server_config": "v4-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
 		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v5-",

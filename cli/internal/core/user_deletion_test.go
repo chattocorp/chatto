@@ -482,3 +482,27 @@ func TestDeletedAccountKeepsNoLateSettings(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, settings)
 }
+
+func TestDeleteUserForgetsRoomSuspension(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	moderator, err := core.CreateUser(ctx, SystemActorID, "suspending", "Suspending", "password123")
+	require.NoError(t, err)
+	user, err := core.CreateUser(ctx, SystemActorID, "suspended", "Suspended", "password123")
+	require.NoError(t, err)
+	room, err := core.CreateRoom(ctx, moderator.Id, KindChannel, "", "suspension-room", "")
+	require.NoError(t, err)
+	_, err = core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	_, err = core.roomMemberships.BanMember(ctx, moderator.Id, KindChannel, room.Id, user.Id, "private reason", nil)
+	require.NoError(t, err)
+	bans, err := core.roomMemberships.ListActiveRoomBans(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, bans, 1)
+
+	require.NoError(t, core.DeleteUser(ctx, user.Id, user.Id))
+
+	bans, err = core.roomMemberships.ListActiveRoomBans(ctx, nil)
+	require.NoError(t, err)
+	require.Empty(t, bans)
+}

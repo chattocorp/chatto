@@ -185,6 +185,7 @@ current room state after a snapshot fallback.
 **Decision:** Server-admin includes a Moderation page listing active room suspensions with target, room, moderator, reason, creation time, and optional expiry. Lifting one prompts for a moderator reason and appends `RoomMemberUnbannedEvent`.
 **Why:** Operators need a way to inspect and lift active suspensions without reading the event log.
 **Tradeoff:** The page lists active suspensions only. Historical moderation audit remains in the durable event log.
+When an account is deleted, its suspensions and their reasons leave the page, server memory, and new projection snapshots. The event log keeps the original suspension event (FDR-018).
 
 ### 10. Universal rooms derive membership from join eligibility
 

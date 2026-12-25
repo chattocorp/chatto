@@ -143,6 +143,9 @@ message RoomDirectoryProjectionSnapshot {
   repeated RoomMembershipSnapshot memberships = 2;
   repeated RoomBanSnapshot bans = 3;
   uint64 catalog_sequence = 4;
+  // Sorted IDs of all deleted accounts. None of them has a row in bans.
+  // Suspensions that commit after the account deletion are ignored.
+  repeated string deleted_user_ids = 5;
 }
 
 message RoomMembershipSnapshot {
