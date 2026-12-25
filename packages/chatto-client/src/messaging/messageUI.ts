@@ -29,33 +29,33 @@ export interface GenUIInteraction extends MessageUITarget {
   view: GenUIView;
   action: GenUIAction;
 }
-export type Publication =
+export type MessageUIPublicationStatus =
   | { status: 'available'; revision: string }
   | { status: 'unavailable'; revision?: string }
   | { status: 'removed' | 'unsupported' };
 export type MessageUIState =
-  | { status: 'available'; view: GenUIView }
+  | { status: 'available'; view: GenUIView; refreshing?: boolean }
   | { status: 'unavailable' | 'removed' | 'unsupported' | 'loading' }
   | { status: 'error'; error: unknown };
 /** Omit userId for shared. A null document explicitly clears that audience. */
-export interface ViewChange {
+export interface MessageUIViewChange {
   userId?: string;
   document: GenUIDocument | null;
 }
-export interface UpdateOptions extends RequestOptions {
+export interface MessageUIUpdateOptions extends RequestOptions {
   /** Omit to read the current revision. Null requires an absent snapshot. */
   expectedRevision?: string | null;
 }
 export interface UIMessageOptions extends RequestOptions {
   ui?: GenUIDocument;
 }
-export interface MessageResult {
+export interface CreateMessageResult {
   id: string;
-  publication?: Publication;
+  publication?: MessageUIPublicationStatus;
 }
-export interface PostResult {
+export interface PostMessageResult {
   ids: string[];
-  publication?: Publication;
+  publication?: MessageUIPublicationStatus;
 }
 export type Messages = Client<typeof MessageService>;
 
@@ -65,7 +65,7 @@ export function encodeDocument(document: GenUIDocument) {
   return { json: JSON.stringify(result.document) };
 }
 
-export function publication(p?: MessageUIPublication): Publication {
+export function publication(p?: MessageUIPublication): MessageUIPublicationStatus {
   if (!p) return { status: 'unsupported' };
   if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_REMOVED) return { status: 'removed' };
   if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_AVAILABLE && p.revision)
@@ -147,9 +147,9 @@ export class MessageUIHandle {
     this.#messages = messages;
     this.#target = { roomId, eventId: messageId };
     const scope = generation?.();
-    this.#check = (signal?: AbortSignal) => {
+    this.#check = (signal?: AbortSignal, mutationSucceeded = false) => {
       signal?.throwIfAborted();
-      if (scope !== generation?.()) throw new StaleResponseError(false);
+      if (scope !== generation?.()) throw new StaleResponseError(mutationSucceeded);
     };
     this.#refresh = refresh;
   }
@@ -169,7 +169,9 @@ export class MessageUIHandle {
     }
   }
   /** Author-only metadata. A missing attachment returns undefined. */
-  async getPublication({ signal }: RequestOptions = {}): Promise<Publication | undefined> {
+  async getPublication({ signal }: RequestOptions = {}): Promise<
+    MessageUIPublicationStatus | undefined
+  > {
     this.#check(signal);
     try {
       const result = await this.#messages.getMessageUIPublication(this.#target, {
@@ -188,9 +190,9 @@ export class MessageUIHandle {
   }
   /** Replace or clear audiences atomically. Never retry a conflict. */
   async update(
-    changes: readonly ViewChange[],
-    { expectedRevision, signal }: UpdateOptions = {}
-  ): Promise<Publication> {
+    changes: readonly MessageUIViewChange[],
+    { expectedRevision, signal }: MessageUIUpdateOptions = {}
+  ): Promise<MessageUIPublicationStatus> {
     this.#check(signal);
     const encoded = changes.map((change) => {
       const { userId, document } = change;
@@ -223,36 +225,35 @@ export class MessageUIHandle {
         { signal, timeoutMs: 10000 }
       );
     } catch (error) {
-      this.#check(signal);
       if (error instanceof ConnectError && error.code === Code.Unimplemented)
         return { status: 'unsupported' };
       throw error;
     }
-    this.#check(signal);
+    this.#check(undefined, true);
     this.#refresh?.();
     return publication(result.publication);
   }
   /** Replace the shared view or attach it for the first time. */
-  setShared(document: GenUIDocument, options?: UpdateOptions) {
+  setShared(document: GenUIDocument, options?: MessageUIUpdateOptions) {
     return this.update([{ document }], options);
   }
   /** Replace the full document for one reader. */
-  setPersonal(userId: string, document: GenUIDocument, options?: UpdateOptions) {
+  setPersonal(userId: string, document: GenUIDocument, options?: MessageUIUpdateOptions) {
     return this.update([{ userId, document }], options);
   }
   /** Clear the shared view without detaching the UI. */
-  clearShared(options?: UpdateOptions) {
+  clearShared(options?: MessageUIUpdateOptions) {
     return this.update([{ document: null }], options);
   }
   /** Restore the shared view for this reader. */
-  clearPersonal(userId: string, options?: UpdateOptions) {
+  clearPersonal(userId: string, options?: MessageUIUpdateOptions) {
     return this.update([{ userId, document: null }], options);
   }
   /** Permanently detach UI, including all personal views. */
   async remove({ signal }: RequestOptions = {}) {
     this.#check(signal);
     await this.#messages.deleteMessageUI(this.#target, { signal, timeoutMs: 10000 });
-    this.#check(signal);
+    this.#check(undefined, true);
     this.#refresh?.();
   }
   /** Submit the exact rendered view. A successful response only confirms publication. */
@@ -270,7 +271,7 @@ export class MessageUIHandle {
         { ...this.#target, viewId: view.id, actionId, idempotencyKey },
         { signal, timeoutMs: 10000 }
       );
-      this.#check(signal);
+      this.#check(undefined, true);
       if (!interactionId) throw new Error('Missing interaction ID');
       return { interactionId };
     } catch (error) {

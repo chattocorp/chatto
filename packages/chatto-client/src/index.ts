@@ -76,12 +76,12 @@ export {
   type GenUIView,
   type GenUIInteraction,
   type MessageUITarget,
-  type Publication,
+  type MessageUIPublicationStatus,
   type MessageUIState,
-  type ViewChange,
-  type UpdateOptions,
+  type MessageUIViewChange,
+  type MessageUIUpdateOptions,
   type UIMessageOptions,
-  type MessageResult,
-  type PostResult
+  type CreateMessageResult,
+  type PostMessageResult
 } from './messaging/messageUI.js';
 export type { LiveMessageUIHandle } from './server/messageUIViews.js';

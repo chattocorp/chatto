@@ -26,6 +26,8 @@ function key({ roomId, messageId }: MessageUITarget) {
 }
 
 export interface LiveMessageUIHandle extends MessageUIHandle {
+  /** Request a fresh read for current subscribers, including after a failure. */
+  refresh(): void;
   /** Emits current state immediately. The last unsubscribe releases the private view. */
   subscribe(listener: (state: MessageUIState) => void): () => void;
 }
@@ -35,13 +37,15 @@ export class MessageUIViews {
   readonly #queue = new Set<Entry>();
   readonly #server: Server;
   #epoch = 0;
-  constructor(server: Server) {
+  constructor(server: Server, fixedToken: boolean) {
     this.#server = server;
-    server.onReset(({ privacy }) => (privacy ? this.clear() : this.refresh()));
+    server.onReset(({ privacy }) =>
+      privacy && !fixedToken ? this.clear() : this.refresh(privacy)
+    );
     server.onSessionEnded(() => this.clear());
-    server.onAuthorityChanged(() => this.refresh());
-    server.onPermissionsChanged(() => this.refresh());
-    server.onUserDeleted(() => this.refresh());
+    server.onAuthorityChanged(() => this.refresh(true));
+    server.onPermissionsChanged(() => this.refresh(true));
+    server.onUserDeleted(() => this.refresh(true));
     server.onRoomAccessLost(({ roomId }) => this.clear(roomId));
     server.onRoomAccessRestored((roomId) => {
       for (const item of this.#mounted.values()) {
@@ -77,11 +81,13 @@ export class MessageUIViews {
     const id = key(target);
     const epoch = this.#epoch;
     const current = () => this.#epoch;
-    const handle = new MessageUIHandle(server.service(MessageService), target, current, () => {
+    const refresh = () => {
       const item = this.#mounted.get(id);
       if (item && epoch === current()) this.#load(item);
-    });
+    };
+    const handle = new MessageUIHandle(server.service(MessageService), target, current, refresh);
     return Object.assign(handle, {
+      refresh,
       subscribe: (listener: (state: MessageUIState) => void) => {
         if (epoch !== current() || server.closed || server.sessionEnded)
           throw new StaleResponseError(false);
@@ -127,17 +133,20 @@ export class MessageUIViews {
     this.#queue.delete(item);
     item.state.set({ status: 'removed' });
   }
-  refresh(roomId?: string) {
+  refresh(discard = false) {
     for (const item of this.#mounted.values()) {
-      if (roomId === undefined || item.roomId === roomId) this.#load(item);
+      this.#load(item, discard);
     }
   }
-  #load(item: Entry) {
+  #load(item: Entry, discard = false) {
     if (item.suspended) return;
     item.version++;
     if (!this.#queue.size) queueMicrotask(() => this.#flush());
     this.#queue.add(item);
-    item.state.set({ status: 'loading' });
+    const previous = item.state.peek();
+    if (!discard && previous.status === 'available') {
+      if (!previous.refreshing) item.state.set({ ...previous, refreshing: true });
+    } else item.state.set({ status: 'loading' });
   }
   #flush() {
     const rooms = new Map<string, Entry[]>();

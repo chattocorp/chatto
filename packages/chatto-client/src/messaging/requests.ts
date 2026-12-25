@@ -13,8 +13,8 @@ import {
   MessageUIHandle,
   type MessageUITarget,
   type UIMessageOptions,
-  type MessageResult,
-  type PostResult
+  type CreateMessageResult,
+  type PostMessageResult
 } from './messageUI.js';
 import type { ServiceType } from '@bufbuild/protobuf';
 import type { Client } from '@connectrpc/connect';
@@ -236,7 +236,7 @@ export class MessagingRequests {
     destination: Destination,
     body: string,
     { signal, ...options }: UIMessageOptions & { inReplyTo?: string; idempotencyKey?: string } = {}
-  ): Promise<MessageResult> {
+  ): Promise<CreateMessageResult> {
     return this.prepareMessage(destination, body, options).send({ signal });
   }
 
@@ -249,7 +249,7 @@ export class MessagingRequests {
       idempotencyKey,
       ui
     }: Pick<UIMessageOptions, 'ui'> & { inReplyTo?: string; idempotencyKey?: string } = {}
-  ): MessageSendOperation<MessageResult> {
+  ): MessageSendOperation<CreateMessageResult> {
     if (ui !== undefined && (!body.trim() || Array.from(body).length > MESSAGE_CHUNK_LENGTH))
       throw new RangeError('GenUI needs one nonblank message of at most 8000 characters');
     const generation = this.#dataGeneration?.();
@@ -285,7 +285,7 @@ export class MessagingRequests {
     destination: Destination,
     body: string,
     options: UIMessageOptions = {}
-  ): Promise<PostResult> {
+  ): Promise<PostMessageResult> {
     if (options.ui !== undefined) {
       const { id, publication } = await this.createMessage(destination, body, options);
       return { ids: [id], publication };
@@ -304,7 +304,11 @@ export class MessagingRequests {
   }
 
   /** Post in the message's thread with a reference to the message; see {@link postMessage}. */
-  reply(message: ChattoMessage, body: string, options: UIMessageOptions = {}): Promise<PostResult> {
+  reply(
+    message: ChattoMessage,
+    body: string,
+    options: UIMessageOptions = {}
+  ): Promise<PostMessageResult> {
     return this.postMessage(replyDestination(message), body, options);
   }
 

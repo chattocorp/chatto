@@ -96,7 +96,9 @@ function jsonValue(v: unknown, depth = 0): boolean {
   return (
     object(v) &&
     (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null) &&
-    Object.entries(v).every(([key, child]) => key.isWellFormed() && jsonValue(child, depth + 1))
+    Object.entries(v).every(
+      ([key, child]) => key.isWellFormed() && (child === undefined || jsonValue(child, depth + 1))
+    )
   );
 }
 

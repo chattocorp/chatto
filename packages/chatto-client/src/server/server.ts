@@ -17,7 +17,7 @@ import {
   type GenUIInteraction,
   type MessageUITarget,
   type UIMessageOptions,
-  type PostResult
+  type PostMessageResult
 } from '../messaging/messageUI.js';
 import { MessageUIViews, type LiveMessageUIHandle } from './messageUIViews.js';
 import type { ServiceType } from '@bufbuild/protobuf';
@@ -144,7 +144,7 @@ export interface MessageContext {
    * Reply in the message's thread, with a reference to the message. Returns
    * the IDs of the new messages; see `postMessage`.
    */
-  reply(body: string, options?: Pick<UIMessageOptions, 'ui'>): Promise<PostResult>;
+  reply(body: string, options?: Pick<UIMessageOptions, 'ui'>): Promise<PostMessageResult>;
   /** Read the message's thread; see `readThread`. */
   readThread(options?: Omit<ThreadReadOptions, 'signal'>): Promise<ThreadRead>;
   /** Refresh the typing indicator in the message's thread once. */
@@ -230,7 +230,7 @@ export class Server extends ServerStateStore {
       // a privacy reset, even when the reset happens between request attempts.
       () => (context.fixedToken ? 0 : this.connection.dataGeneration)
     );
-    this.#uiViews = new MessageUIViews(this);
+    this.#uiViews = new MessageUIViews(this, context.fixedToken);
     this.#disposeBusSubscription = effectRoot(() => this.#subscribeToBus());
     this.onDispose(() => this.#release());
   }
@@ -787,7 +787,7 @@ export class Server extends ServerStateStore {
     });
     // A queued private activation belongs only to the session that received it.
     const stopPrivacy = this.onReset(({ privacy }) => {
-      if (privacy)
+      if (privacy && !this.#serverContext.fixedToken)
         inbox.queue = inbox.queue.filter(
           (event) => event.event.case !== 'messageUiInteractionRequested'
         );

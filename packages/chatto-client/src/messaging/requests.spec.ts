@@ -11,7 +11,7 @@ import { AssetService } from '@chatto/api-types/api/v1/attachments_connect';
 import type { BatchGetAssetsRequest } from '@chatto/api-types/api/v1/attachments_pb';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
-import { ui } from '../index.js';
+import { MessageUIHandle, ui, validateGenUI } from '../index.js';
 import {
   MessageUIPublicationState as State,
   type SetMessageUIRequest
@@ -734,6 +734,42 @@ describe('message UI requests', () => {
       [['userId', 'clear']],
       [['shared', 'clear']]
     ]);
+  });
+
+  test('omits undefined optional properties in ordinary JSON objects', () => {
+    expect(
+      validateGenUI(ui.document(ui.button('Soup', { id: 'soup' }, { disabled: undefined })))
+    ).toMatchObject({ ok: true });
+  });
+
+  test('reports a committed mutation when its result crosses a session boundary', async () => {
+    let generation = 0;
+    const transport = createRouterTransport((router) =>
+      router.service(MessageService, {
+        setMessageUI() {
+          generation++;
+          return { publication: published };
+        },
+        deleteMessageUI() {
+          generation++;
+          return {};
+        },
+        submitMessageUIAction() {
+          generation++;
+          return { interactionId: 'i' };
+        }
+      })
+    );
+    const handle = () =>
+      new MessageUIHandle(createClient(MessageService, transport), target, () => generation);
+    const committed = { mutationSucceeded: true };
+    await expect(handle().setShared(doc, { expectedRevision: 'v' })).rejects.toMatchObject(
+      committed
+    );
+    await expect(handle().remove()).rejects.toMatchObject(committed);
+    await expect(handle().submit({ id: 'v', document: doc }, 'button')).rejects.toMatchObject(
+      committed
+    );
   });
 
   test('never publishes a missing personal target as shared', async () => {

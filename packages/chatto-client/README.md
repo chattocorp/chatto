@@ -189,7 +189,11 @@ export function mount(
 Call the returned function on unmount. Use `await handle.get()` for a single
 read. The subscription emits `loading`, `available`, `unavailable`, `removed`,
 `unsupported` or `error` with the original error. Drop old controls on any
-non-available state. Recreate handles after a privacy reset.
+non-available state. On an ordinary refresh, the previous view stays available
+with `refreshing: true`. Preserve focus when the view stays the same. Offer
+`handle.refresh()` to retry a failed subscription read.
+For renewable sessions, use `server.onReset` to remount with new handles when
+`privacy` is true. Fixed API-key handles survive snapshot resets.
 
 Disable actions in archived rooms and respect disabled buttons. Catch
 submission failures in the activation handler. A stale action refreshes

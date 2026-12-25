@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { ui, type MessageUIState } from '../index.js';
+import { emptyServerSession } from './sessions.js';
 import { Timestamp } from '@bufbuild/protobuf';
 import {
   BatchGetMessageUIsResponse,
@@ -566,7 +567,8 @@ describe('GenUI', () => {
           status: 400,
           headers: { 'Content-Type': 'application/json' }
         });
-      if (!url.endsWith('/BatchGetMessageUIs')) return new Response(null, { status: 404 });
+      if (!url.endsWith('/BatchGetMessageUIs'))
+        return new Response(new Uint8Array(), { headers: { 'Content-Type': 'application/proto' } });
       const { eventIds: ids } = BatchGetMessageUIsRequest.fromBinary(
         new Uint8Array(init.body as ArrayBuffer)
       );
@@ -616,6 +618,11 @@ describe('GenUI', () => {
     duplicate();
     setStatus('connecting');
     setStatus('connected');
+    expect(states.at(-1)).toMatchObject({
+      status: 'available',
+      refreshing: true,
+      view: { id: 'new' }
+    });
     await vi.waitFor(() => expect(calls[2]?.ids).toEqual(['reply']));
     calls[2]!.answer('after');
     await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'after' } }));
@@ -676,24 +683,74 @@ describe('GenUI', () => {
     stop();
   });
 
-  it('drops queued private interactions on privacy reset', async () => {
-    const { connection: server, emit } = await connection();
-    emit(click());
+  it('keeps API-key subscriptions through the first snapshot and allows manual retry', async () => {
+    const server = client.connect({ serverUrl: 'https://chat.example', apiKey: 'key' });
+    const handle = server.messageUI(target);
+    const listener = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ code: 'internal', message: 'failed' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        })
+    );
+    const stop = handle.subscribe(listener);
     server.realtimeProjectionHandler(
       new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
     );
-    const onInteraction = vi.fn();
-    const onMessage = vi.fn();
-    const running = server.run({ onInteraction, onMessage });
-    emit(dmEvent());
-    await vi.waitFor(() => expect(onMessage).toHaveBeenCalledOnce());
-    expect(onInteraction).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'error' }))
+    );
+    const calls = batchServer();
+    handle.refresh();
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('ready');
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'available' }))
+    );
+    stop();
+  });
+
+  it('keeps queued clicks and the active API-key handler through resyncs', async () => {
+    const { connection: server, emit } = await connection();
+    const resync = () =>
+      server.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
+      );
+    emit(click());
+    resync();
+    const handled = vi.fn();
+    const running = server.run({
+      async onInteraction(ctx) {
+        resync();
+        await ctx.ui.setPersonal(ctx.interaction.actorId, doc, { expectedRevision: 'v' });
+        handled();
+      }
+    });
+    await vi.waitFor(() => expect(handled).toHaveBeenCalledOnce());
     server.close();
     await running;
   });
 
-  it('discards in-flight reads and invalidates handles on privacy reset', async () => {
-    const { connection: server } = await connection();
+  it('discards in-flight reads and invalidates renewable handles on privacy reset', async () => {
+    client.registry.addServer(
+      {
+        id: 'renewable',
+        url: 'https://chat.example',
+        name: 'chat',
+        iconUrl: null,
+        addedAt: Date.now()
+      },
+      {
+        ...emptyServerSession(),
+        token: 'renewable',
+        refreshToken: 'renew',
+        accessTokenExpiresAt: Date.now() + 3600000,
+        refreshTokenExpiresAt: Date.now() + 7200000
+      }
+    );
+    const server = client.registry.getStore('renewable');
     const calls = batchServer();
     const handle = server.messageUI(target);
     const listener = vi.fn();
