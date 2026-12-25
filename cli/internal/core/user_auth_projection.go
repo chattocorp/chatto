@@ -146,7 +146,7 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_OauthScopedConsentGranted:
 		p.applyOAuthScopedConsentGranted(e.OauthScopedConsentGranted)
 	case *evtv1.Event_UserAccountDeleted:
-		p.applyAccountDeleted(e.UserAccountDeleted, seq)
+		p.revokeUserAuthLocked(e.UserAccountDeleted.GetUserId(), seq)
 	case *evtv1.Event_UserAccountDeactivationChanged:
 		if value := e.UserAccountDeactivationChanged; value != nil && value.GetUserId() != "" {
 			u := p.ensureUserLocked(value.GetUserId())
@@ -166,9 +166,9 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 			}
 		}
 	case *evtv1.Event_UserKeyShreddingRequested:
-		p.applyKeyShredded(e.UserKeyShreddingRequested.GetUserId(), seq)
+		p.revokeUserAuthLocked(e.UserKeyShreddingRequested.GetUserId(), seq)
 	case *evtv1.Event_UserKeyShredded:
-		p.applyKeyShredded(e.UserKeyShredded.GetUserId(), seq)
+		p.revokeUserAuthLocked(e.UserKeyShredded.GetUserId(), seq)
 	}
 	return nil
 }
@@ -302,24 +302,7 @@ func (p *UserAuthProjection) applyOAuthScopedConsentGranted(e *evtv1.OAuthScoped
 	u.oauthConsent[key] = struct{}{}
 }
 
-func (p *UserAuthProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent, seq uint64) {
-	if e == nil || e.GetUserId() == "" {
-		return
-	}
-	u := p.ensureUserLocked(e.GetUserId())
-	u.deleted = true
-	u.authGeneration = seq
-	u.passwordHash = nil
-	u.externalIdentities = nil
-	u.oauthConsent = make(map[string]struct{})
-	u.botAPIKeys = make(map[string]projectedBotAPIKey)
-	u.botAPIKeyCreatedAt = time.Time{}
-	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
-	p.botAPIKeyWatchers.end(e.GetUserId())
-	p.identityClaims.byUser.DeleteAll(e.GetUserId())
-}
-
-func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
+func (p *UserAuthProjection) revokeUserAuthLocked(userID string, seq uint64) {
 	if userID == "" {
 		return
 	}
@@ -705,10 +688,4 @@ func (p *UserAuthProjection) VerifiedAccountIDs() []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func (p *UserAuthProjection) IdentityCount() int {
-	p.RLock()
-	defer p.RUnlock()
-	return p.identityClaims.Len()
 }
