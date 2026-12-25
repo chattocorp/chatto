@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/nats-io/nats.go/jetstream"
 

@@ -86,7 +86,7 @@ validation can still suppress it.
 
 **Why:** A provider can reject a valid subscription because the server has incorrect VAPID settings. Removing it would prevent delivery after the operator corrects the settings.
 
-**Tradeoff:** A provider can reject one request for each new alert until the problem is fixed. Loss of temporary retry state can cause another request for the same alert.
+**Tradeoff:** A provider can reject one request for each new alert until the problem is fixed. Loss of temporary retry state can cause another request for the same alert. To limit log volume, regular 401 and 403 responses appear only at debug level. Operators can also use a manual test to see the status.
 
 ### 5. Native notification state is presentation-only
 

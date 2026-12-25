@@ -310,7 +310,7 @@ content-free signal coordinate through this entire grace period.
 The `chatto-notification-alert-delivery-v1` durable pull consumer filters
 `notifications.signalled` and queues a `notification_alert` job
 ([ADR-123](ADR-123-durable-background-jobs.md)).
-It waits for the notification projection through the delivered stream
+The job waits for the notification projection through the delivered stream
 sequence, reloads current occurrence state, and revalidates policy, visibility,
 exact reaction/target existence, DND, and push subscription ownership.
 

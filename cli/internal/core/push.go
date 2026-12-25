@@ -380,17 +380,17 @@ func (c *ChattoCore) PushSubscriptionCurrentForUser(ctx context.Context, userID 
 	return c.pushSubscriptionRevisionOwnedByUser(ctx, userID, endpoint, subscription.revision)
 }
 
-// The bucket assigns revisions across all subscriptions. A marker never
-// contains an endpoint, a credential or a plaintext notification identifier.
-func pushRejectionKey(occurrence *notificationv1.NotificationOccurrence, sub PushSubscriptionRecord) string {
-	h := sha256.Sum256([]byte(occurrence.GetRecipientId() + "\x00" + occurrence.GetId() + "\x00" + strconv.FormatUint(sub.revision, 10)))
-	return "push_rejected." + hex.EncodeToString(h[:])
+// Keep owner scopes separate without exposing identifiers in cache keys.
+func (c *ChattoCore) pushRejectionKey(occurrence *notificationv1.NotificationOccurrence, sub PushSubscriptionRecord) string {
+	return "push_rejected." + c.runtimeTokenHash("push_rejected.recipient", occurrence.GetRecipientId()) + "." +
+		c.runtimeTokenHash("push_rejected.occurrence", occurrence.GetId()) + "." +
+		c.runtimeTokenHash("push_rejected.revision", strconv.FormatUint(sub.revision, 10))
 }
 
 // PushAlertRejected is a best-effort retry filter. A cache outage can
 // duplicate a request but must never prevent an otherwise eligible send.
 func (c *ChattoCore) PushAlertRejected(ctx context.Context, occurrence *notificationv1.NotificationOccurrence, sub PushSubscriptionRecord) bool {
-	_, err := c.storage.memoryCacheKV.Get(ctx, pushRejectionKey(occurrence, sub))
+	_, err := c.storage.memoryCacheKV.Get(ctx, c.pushRejectionKey(occurrence, sub))
 	return err == nil
 }
 
@@ -401,7 +401,7 @@ func (c *ChattoCore) RememberPushRejection(ctx context.Context, occurrence *noti
 	if ttl < time.Second {
 		return
 	}
-	_, err := c.storage.memoryCacheKV.Create(ctx, pushRejectionKey(occurrence, sub), nil, jetstream.KeyTTL(ttl))
+	_, err := c.storage.memoryCacheKV.Create(ctx, c.pushRejectionKey(occurrence, sub), nil, jetstream.KeyTTL(ttl))
 	if err != nil && !jetstreamutil.IsSequenceConflict(err) {
 		c.logger.Warn("Failed to cache push rejection")
 	}
