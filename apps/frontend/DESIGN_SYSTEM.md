@@ -571,6 +571,8 @@ Follow these defaults:
   forms and document-like pages should remain content-sized.
 - Do not nest `Panel` components. Use `surface-box` for compact structure
   inside a panel, and place page-level `Hint` notices above the affected panel.
+- A boxed `Hint` shows its tone with the background, border and icon. The text
+  keeps the normal text colour. Use the `title` property for a heading.
 
 Panel titles are structural navigation, not decorative headings. Do not omit
 them merely because the page header already names the overall feature: the

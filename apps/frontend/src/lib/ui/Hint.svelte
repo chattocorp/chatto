@@ -10,9 +10,12 @@ For hard errors use the danger tone or a dedicated error component
 (`FormError`). For toast-style transient feedback use `toast.*` from
 `$lib/ui/toast`.
 
-The `tone` prop tints the background, border, and text. The default tone is
-`info`, which uses the muted surface color so it sits quietly at the top of
-a page without competing with primary content.
+The `tone` prop tints the background, border, and icon. The text keeps the
+normal text color, so that it stays easy to read. The default tone is `info`,
+which uses the muted surface color so it sits quietly at the top of a page
+without competing with primary content.
+
+Use `title` for a short heading above the text.
 
 ```svelte
 <Hint>Room overrides take precedence over space-level role configuration.</Hint>
@@ -20,6 +23,8 @@ a page without competing with primary content.
 <Hint tone="warning" icon="icon-[uil--exclamation-triangle]">
   Changes here apply immediately to all members.
 </Hint>
+
+<Hint tone="danger" title="Invalid link">Request a new link.</Hint>
 ```
 -->
 <script lang="ts">
@@ -30,12 +35,15 @@ a page without competing with primary content.
   let {
     children,
     tone = 'info',
+    title,
     icon,
     plain = false
   }: {
     children: Snippet;
     /** Tint of the hint. Defaults to a muted info style. */
     tone?: Tone;
+    /** Short heading above the text. */
+    title?: string;
     /**
      * Iconify class name (e.g. `'icon-[uil--info-circle]'`). Defaults to a sensible
      * icon per tone. Pass `null` to suppress the icon.
@@ -50,12 +58,12 @@ a page without competing with primary content.
 
   const toneStyles: Record<Tone, string> = {
     info: 'border-border bg-surface text-muted',
-    warning: 'border-warning/30 bg-warning/10 text-warning',
-    success: 'border-success/30 bg-success/10 text-success',
-    danger: 'border-danger/30 bg-danger/10 text-danger'
+    warning: 'border-warning/30 bg-warning/10 text-text',
+    success: 'border-success/30 bg-success/10 text-text',
+    danger: 'border-danger/30 bg-danger/10 text-text'
   };
 
-  const plainToneStyles: Record<Tone, string> = {
+  const iconStyles: Record<Tone, string> = {
     info: 'text-muted',
     warning: 'text-warning',
     success: 'text-success',
@@ -75,18 +83,22 @@ a page without competing with primary content.
 <div
   class={[
     'flex items-start',
-    plain
-      ? ['gap-2 text-sm', plainToneStyles[tone]]
-      : ['gap-3 rounded-lg border p-4', toneStyles[tone]]
+    plain ? ['gap-2 text-sm', iconStyles[tone]] : ['gap-3 rounded-lg border p-4', toneStyles[tone]]
   ]}
 >
   {#if resolvedIcon}
     <span
       aria-hidden="true"
-      class={['iconify mt-0.5 shrink-0', plain ? 'text-base' : 'text-lg', resolvedIcon]}
+      class={[
+        'iconify mt-0.5 shrink-0',
+        plain ? 'text-base' : 'text-lg',
+        iconStyles[tone],
+        resolvedIcon
+      ]}
     ></span>
   {/if}
   <div class="min-w-0 flex-1">
+    {#if title}<p class="mb-1 font-semibold text-text-top">{title}</p>{/if}
     {@render children()}
   </div>
 </div>

@@ -45,11 +45,8 @@
 
 <AuthLayout title={m('auth.forgot_password.title')}>
   {#if submitted}
-    <Hint tone="success">
-      <p class="mb-2 font-medium">{m('auth.forgot_password.submitted_title')}</p>
-      <p class="text-sm">
-        {m('auth.forgot_password.submitted_text')}
-      </p>
+    <Hint tone="success" title={m('auth.forgot_password.submitted_title')}>
+      <p>{m('auth.forgot_password.submitted_text')}</p>
       <p class="mt-2 text-sm text-muted">{m('auth.forgot_password.spam_hint')}</p>
     </Hint>
 

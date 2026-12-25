@@ -152,16 +152,21 @@ blocks notifications. Desktop hosts show their native notification controls.
       {#if !store.serverInfo.pushNotificationsEnabled}
         <Hint>{m('settings.notifications.push.server_unconfigured')}</Hint>
       {:else if capability === 'ios_home_screen_required'}
-        <Hint icon="icon-[uil--mobile-android]">
-          <p class="font-medium">{m('settings.notifications.push.ios_home_screen_title')}</p>
-          <p>{m('settings.notifications.push.ios_home_screen_description')}</p>
+        <Hint
+          icon="icon-[uil--mobile-android]"
+          title={m('settings.notifications.push.ios_home_screen_title')}
+        >
+          {m('settings.notifications.push.ios_home_screen_description')}
         </Hint>
       {:else if capability !== 'supported'}
         <Hint>{m('settings.notifications.push.not_supported')}</Hint>
       {:else if permission === 'denied'}
-        <Hint tone="warning" icon="icon-[uil--bell-slash]">
-          <p class="font-medium">{m('settings.notifications.push.blocked_title')}</p>
-          <p>{m('settings.notifications.push.blocked_description')}</p>
+        <Hint
+          tone="warning"
+          icon="icon-[uil--bell-slash]"
+          title={m('settings.notifications.push.blocked_title')}
+        >
+          {m('settings.notifications.push.blocked_description')}
         </Hint>
       {:else}
         <Checkbox

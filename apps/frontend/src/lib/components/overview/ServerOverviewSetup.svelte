@@ -49,7 +49,7 @@ profile is complete.
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <h2 class="font-semibold text-text-top">{m('chat.overview.setup.title')}</h2>
-          <p class="text-text">
+          <p>
             {m('chat.overview.setup.missing', {
               items: new Intl.ListFormat(getReactiveLocale(), { type: 'conjunction' }).format(
                 missing.map((item) => labels[item]())
