@@ -152,6 +152,22 @@ To turn universal on or off, a person needs `room.manage` for the room and
 `server.manage`. `room.manage` alone, for the room or its room group, does not
 permit it. Other room settings, such as the name, need only `room.manage`.
 
+## Choose default rooms
+
+Open a public channel's settings. Under **Visibility**, select **Default room**
+and save. You need both `room.manage` for the room and `server.manage`.
+On a fresh server, **general** is a default room. An upgrade leaves existing
+rooms unchanged.
+
+New people join active default rooms if `room.join` allows it when Chatto
+creates the account. Roles assigned later do not trigger a join. Bots and
+existing accounts do not join automatically. Members can leave at any time.
+Turning the setting off does not remove members.
+
+A server can have up to 50 default rooms. Archived rooms and rooms with
+Universal enabled keep their setting and count towards the limit. Turn off
+Universal to see the Default room setting again.
+
 ## Let members create rooms
 
 Allow `room.create` in a room group to let members create rooms there. Members

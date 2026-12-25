@@ -28,6 +28,10 @@
       "name": "Se déconnecter de tous les appareils",
       "description": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
     },
+    "defaultRooms": {
+      "name": "Salon par défaut",
+      "description": "Les nouveaux membres autorisés rejoignent automatiquement le salon. Ils peuvent le quitter à tout moment."
+    },
     "roomFormats": {
       "name": "Format du salon",
       "description": "Choisissez comment le salon est organisé."

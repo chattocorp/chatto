@@ -28,6 +28,10 @@
       "name": "Esci da tutti i dispositivi",
       "description": "Uscirai da questo server su questo dispositivo e su tutti gli altri dispositivi e app."
     },
+    "defaultRooms": {
+      "name": "Stanza predefinita",
+      "description": "I nuovi membri autorizzati entrano automaticamente. Possono uscire in qualsiasi momento."
+    },
     "roomFormats": {
       "name": "Formato della stanza",
       "description": "Scegli come è organizzata la stanza."

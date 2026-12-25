@@ -851,6 +851,7 @@ Public room metadata returned by room commands.
 | `show_membership_events` | `optional bool` | Whether clients show room invitations, joins and departures. Absence on older servers means true. Membership state and event delivery are not affected. |
 | `private` | `bool` | True when a channel does not permit self-service joins. This value is fixed at creation. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of this channel. Direct-message rooms report UNSPECIFIED. |
+| `default_room` | `optional bool` | Eligible new human members join this channel at account creation unless it is universal. Absent on servers without default room support. |
 
 <a id="chatto-api-v1-RoomNotice"></a>
 

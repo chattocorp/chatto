@@ -236,6 +236,8 @@
         "membership_events_description": "Tio validas ankaŭ por la historio de la ĉambro. Kaŝi la agadon ne forigas ĝin.",
         "membership_events_unavailable": "Ĝisdatigu ĉi tiun servilon por ŝanĝi la montradon de membra agado.",
         "visibility_subtitle": "Elektu, kiu estas membro de ĉi tiu ĉambro.",
+        "default_room": "Defaŭlta ĉambro",
+        "default_description": "Novaj membroj kun aliro aŭtomate aliĝas. Ili povas foriri iam ajn.",
         "universal_description": "Ĉiu membro, kiu povas aliĝi al ĉi tiu ĉambro, estas aŭtomate membro.",
         "universal_server_permission": "Nur tiuj, kiuj rajtas administri la servilon, povas ŝanĝi ĉi tiun agordon.",
         "visibility_help": "Uzu universalan ĉambron por novaĵoj, kiujn ĉiuj membroj devas ricevi, ekzemple anoncoj. Membroj ne povas forlasi universalan ĉambron, sed ili povas silentigi ĝin. Se vi malŝaltas la universalan reĝimon, la membroj, kiuj aliĝis antaŭe, restas en la ĉambro.",

@@ -25,6 +25,7 @@ export function applyRoomSettingsResponse(
     ...('name' in patch && { name: updated.name }),
     ...('description' in patch && { description: updated.description || null }),
     ...('universal' in patch && { isUniversal: updated.universal }),
+    ...('defaultRoom' in patch && { defaultRoom: updated.defaultRoom }),
     ...('slowModeSeconds' in patch && { slowModeSeconds: updated.slowModeSeconds }),
     ...('threadSlowModeSeconds' in patch && {
       threadSlowModeSeconds: updated.threadSlowModeSeconds

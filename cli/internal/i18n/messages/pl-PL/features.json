@@ -28,6 +28,10 @@
       "name": "Wyloguj się ze wszystkich urządzeń",
       "description": "Wylogujesz się z tego serwera na tym urządzeniu oraz na wszystkich innych urządzeniach i w aplikacjach."
     },
+    "defaultRooms": {
+      "name": "Pokój domyślny",
+      "description": "Nowi członkowie z dostępem dołączają automatycznie. Mogą wyjść w każdej chwili."
+    },
     "roomFormats": {
       "name": "Format pokoju",
       "description": "Wybierz sposób organizacji pokoju."

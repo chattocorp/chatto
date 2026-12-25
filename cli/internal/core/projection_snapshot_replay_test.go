@@ -300,6 +300,7 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	room(&evtv1.RoomUpdatedEvent{RoomId: "R1", Name: "channel", Purpose: new("discussion")})
 	room(&evtv1.RoomSlowModeChangedEvent{RoomId: "R1", SlowModeSeconds: 15, ThreadSlowModeSeconds: new(uint32(0))})
 	room(&evtv1.RoomThreadingModeChangedEvent{RoomId: "R1", ThreadingMode: evtv1.RoomThreadingMode_ROOM_THREADING_MODE_ENABLED})
+	room(&evtv1.RoomDefaultChangedEvent{RoomId: "R1", DefaultRoom: true})
 	room(&evtv1.RoomMembershipEventsVisibilityChangedEvent{RoomId: "R1", ShowMembershipEvents: true})
 	room(&evtv1.RoomNoticeChangedEvent{RoomId: "R1", Body: "Notice", Announced: true})
 	room(&evtv1.UserJoinedRoomEvent{RoomId: "R1"})

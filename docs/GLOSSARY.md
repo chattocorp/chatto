@@ -123,6 +123,8 @@ another address does not change the selection. See
 
 **Room notice** — One current Markdown notice for a channel room's members. A correction preserves device-local dismissals; explicit republishing makes the notice appear again. See [FDR-054](fdr/FDR-054-room-notices.md).
 
+**Default room** — A public channel that eligible people join automatically when Chatto creates their account. They can leave at any time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+
 **Universal room** — Channel room that behaves as joined for every server member currently eligible to join it, without writing per-user membership events. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Private room** — Channel room that people cannot join on their own. It stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. It is not secret from people who manage it or edit permissions. By default, members can read conversations started after their invitation or, for a direct manager add, after they join. A current member with full history access can share earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).

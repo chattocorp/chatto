@@ -236,6 +236,8 @@
         "membership_events_description": "See kehtib ka ruumi ajaloo kohta. Tegevuse peitmine ei kustuta seda.",
         "membership_events_unavailable": "Liikmete tegevuse kuvamise muutmiseks uuenda seda serverit.",
         "visibility_subtitle": "Valige, kes on selle ruumi liige.",
+        "default_room": "Vaiketuba",
+        "default_description": "Uued juurdepääsuga liikmed liituvad automaatselt. Nad saavad igal ajal lahkuda.",
         "universal_description": "Iga liige, kes saab selle ruumiga liituda, on automaatselt selle liige.",
         "universal_server_permission": "Seda seadet saavad muuta ainult need, kellel on õigus serverit hallata.",
         "visibility_help": "Kasutage universaalset tuba uudiste jaoks, mis peavad jõudma kõigi liikmeteni, näiteks teadaanded. Liikmed ei saa universaalsest toast lahkuda, kuid nad saavad selle vaigistada. Kui lülitate universaalsuse välja, jäävad varem liitunud liikmed ruumi.",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // DefaultGlobalRoom describes a channel that ships with a fresh
@@ -13,6 +14,7 @@ type DefaultGlobalRoom struct {
 	Name        string
 	Description string
 	Universal   bool
+	DefaultRoom bool
 }
 
 // DefaultGlobalRooms is the list of channel rooms seeded on a fresh
@@ -22,7 +24,7 @@ type DefaultGlobalRoom struct {
 // admins and owners.
 var DefaultGlobalRooms = []DefaultGlobalRoom{
 	{Name: AnnouncementsRoomName, Description: "Announcements and news", Universal: true},
-	{Name: "general", Description: "General discussion"},
+	{Name: "general", Description: "General discussion", DefaultRoom: true},
 }
 
 // SeedDefaultRooms creates the default channel rooms
@@ -45,6 +47,9 @@ func (c *ChattoCore) SeedDefaultRooms(ctx context.Context) error {
 
 	for _, r := range DefaultGlobalRooms {
 		options := []CreateRoomOption{WithUniversalRoom(r.Universal)}
+		if r.DefaultRoom {
+			options = append(options, func(o *createRoomOptions) { o.defaultRoom = true })
+		}
 		if r.Name == AnnouncementsRoomName {
 			options = append(options, WithAnnouncementsRoomDefaults())
 		}
@@ -57,4 +62,27 @@ func (c *ChattoCore) SeedDefaultRooms(ctx context.Context) error {
 		c.logger.Info("Seeded default channel room", "name", r.Name)
 	}
 	return nil
+}
+
+// Bound the extra events written atomically with account creation.
+const maxDefaultRooms = 50
+
+func (c *ChattoCore) defaultJoins(ctx context.Context, userID string) ([]string, error) {
+	ctx = withPrivilegedModeEvaluation(ctx, userID, false)
+	var joined []string
+	err := c.authorizeAtStableRoomInputs(ctx, func() error {
+		joined = joined[:0]
+		for _, id := range c.roomModel.directory.Projection().Catalog.defaultRoomIDs(true) {
+			ok, err := c.authorization.canJoinRoomAt(ctx, userID, KindChannel, id)
+			if err != nil {
+				return err
+			}
+			if ok {
+				joined = append(joined, id)
+			}
+		}
+		return nil
+	})
+	slices.Sort(joined)
+	return joined, err
 }

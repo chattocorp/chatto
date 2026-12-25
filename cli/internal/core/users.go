@@ -16,6 +16,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/pkg/events"
 )
 
 // ============================================================================
@@ -373,7 +374,7 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 		}
 		return nil
 	}
-	_, err = c.appendUserBatchWithMentionableCompose(ctx, userID, maxUserMutationRetries, func() ([]evtstream.BatchEntry, error) {
+	compose := func() ([]evtstream.BatchEntry, error) {
 		if err := check(); err != nil {
 			return nil, err
 		}
@@ -399,6 +400,27 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 			return append(slices.Clone(entries), *invitationEntry), nil
 		}
 		return entries, nil
+	}
+	// The whole-stream guard retries this decision with the account, so neither
+	// concurrent room edits nor a later leave can produce a delayed join.
+	var joined []string
+	var lastJoin string
+	seq, err := c.appendUserBatchWithMentionableCompose(ctx, userID, maxUserMutationRetries, func() ([]evtstream.BatchEntry, error) {
+		batch, err := compose()
+		if err != nil || isBot || options.importReceipt != nil || options.initialDeactivated {
+			return batch, err
+		}
+		joined, err = c.defaultJoins(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		batch = slices.Clip(batch)
+		for _, id := range joined {
+			event := newEvent(userID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: id}}})
+			lastJoin = evtstream.RoomAggregate(id).SubjectFor(event)
+			batch = append(batch, evtstream.BatchEntry{Subject: lastJoin, Event: event})
+		}
+		return batch, nil
 	})
 	if err != nil {
 		if options.setup != nil && errors.Is(err, ErrSetupUnavailable) {
@@ -408,6 +430,14 @@ func (c *ChattoCore) createUserWithOptions(ctx context.Context, actorID string, 
 		return nil, err
 	}
 	cleanupEncryptionKey = false
+	if len(joined) > 0 {
+		if err := c.roomModel.waitForDirectoryAndTimeline(ctx, events.SubjectPosition(lastJoin, seq)); err != nil {
+			return nil, err
+		}
+		for _, id := range joined {
+			c.roomMemberships.initializeRoomReadMarker(ctx, KindChannel, userID, id)
+		}
+	}
 	if options.botAPIKeyOut != nil {
 		*options.botAPIKeyOut = botAPIKey
 	}

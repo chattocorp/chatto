@@ -236,6 +236,8 @@
         "membership_events_description": "Bu ayar oda geçmişi için de geçerlidir. Etkinliği gizlemek onu silmez.",
         "membership_events_unavailable": "Üye etkinliğinin gösterimini değiştirmek için bu sunucuyu güncelleyin.",
         "visibility_subtitle": "Bu odanın üyelerini seçin.",
+        "default_room": "Varsayılan oda",
+        "default_description": "Erişim izni olan yeni üyeler otomatik olarak katılır. İstedikleri zaman ayrılabilirler.",
         "universal_description": "Bu odaya katılabilen her üye otomatik olarak odanın üyesidir.",
         "universal_server_permission": "Yalnızca sunucuyu yönetme izni olanlar bu ayarı değiştirebilir.",
         "visibility_help": "Tüm üyelerin alması gereken haberler, örneğin duyurular için evrensel oda kullanın. Üyeler evrensel bir odadan ayrılamaz, ancak odayı sessize alabilir. Evrensel seçeneğini kapatırsanız, daha önce katılan üyeler odada kalır.",

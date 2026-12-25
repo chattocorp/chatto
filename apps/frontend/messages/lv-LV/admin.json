@@ -236,6 +236,8 @@
         "membership_events_description": "Tas attiecas arī uz telpas vēsturi. Paslēpjot aktivitātes, tās netiek izdzēstas.",
         "membership_events_unavailable": "Atjauniniet šo serveri, lai mainītu dalībnieku aktivitātes attēlojumu.",
         "visibility_subtitle": "Izvēlieties, kas ir šīs istabas dalībnieki.",
+        "default_room": "Noklusējuma istaba",
+        "default_description": "Jauni dalībnieki ar piekļuvi pievienojas automātiski. Viņi var iziet jebkurā laikā.",
         "universal_description": "Katrs dalībnieks, kurš var pievienoties šai istabai, automātiski ir tās dalībnieks.",
         "universal_server_permission": "Šo iestatījumu var mainīt tikai tie, kam ir tiesības pārvaldīt serveri.",
         "visibility_help": "Izmantojiet universālu istabu ziņām, kas jāsaņem visiem dalībniekiem, piemēram, paziņojumiem. Dalībnieki nevar pamest universālu istabu, taču viņi to var apklusināt. Ja izslēgsiet universālo režīmu, dalībnieki, kuri pievienojās iepriekš, paliks istabā.",

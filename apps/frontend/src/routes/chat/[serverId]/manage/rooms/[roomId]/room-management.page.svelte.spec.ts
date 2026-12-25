@@ -136,6 +136,7 @@ function managedRoom(
     threadSlowModeSeconds: number;
     threadingMode: RoomThreadingMode;
     showMembershipEvents: boolean;
+    defaultRoom: boolean;
     canManageRoom: boolean;
     canManagePermissions: boolean;
   }> = {}
@@ -151,6 +152,7 @@ function managedRoom(
     threadSlowModeSeconds: overrides.threadSlowModeSeconds,
     threadingMode: overrides.threadingMode ?? RoomThreadingMode.ENABLED,
     showMembershipEvents: overrides.showMembershipEvents,
+    defaultRoom: overrides.defaultRoom,
     canManageRoom: overrides.canManageRoom ?? true,
     canManagePermissions: overrides.canManagePermissions ?? true
   };
@@ -202,6 +204,7 @@ type RoomPatch = {
   threadSlowModeSeconds?: number;
   threadingMode?: RoomThreadingMode;
   showMembershipEvents?: boolean;
+  defaultRoom?: boolean;
 };
 
 /**
@@ -222,6 +225,7 @@ function serveRoom(initial: ReturnType<typeof managedRoom>) {
       ...(input.name !== undefined && { name: input.name }),
       ...(input.description !== undefined && { description: input.description }),
       ...(input.universal !== undefined && { isUniversal: input.universal }),
+      ...(input.defaultRoom !== undefined && { defaultRoom: input.defaultRoom }),
       ...(input.slowModeSeconds !== undefined && { slowModeSeconds: input.slowModeSeconds }),
       ...(input.threadSlowModeSeconds !== undefined && {
         threadSlowModeSeconds: input.threadSlowModeSeconds
@@ -240,6 +244,7 @@ function serveRoom(initial: ReturnType<typeof managedRoom>) {
       threadSlowModeSeconds: stored.threadSlowModeSeconds,
       threadingMode: stored.threadingMode,
       showMembershipEvents: stored.showMembershipEvents,
+      defaultRoom: stored.defaultRoom,
       archived: stored.archived
     };
     if (!holdNext) return Promise.resolve(response);
@@ -891,6 +896,23 @@ describe('room management page identity and realtime authority', () => {
     );
     await vi.waitFor(() => expect(mocks.success).toHaveBeenCalledWith('Room updated'));
     const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    expect(checkbox.disabled).toBe(true);
+  });
+
+  it('saves only the default room setting and respects server management permission', async () => {
+    serveRoom(managedRoom('general', { defaultRoom: false }));
+    const { container } = renderSections('general');
+    await settle();
+    const checkbox = container.querySelector('#room-settings-default') as HTMLInputElement;
+    checkbox.click();
+    submitSection(container, '#room-settings-default');
+    await vi.waitFor(() =>
+      expect(mocks.updateRoom).toHaveBeenCalledWith({ roomId: 'shared-room', defaultRoom: true })
+    );
+    await settle();
+    server.permissions.canManageServer = false;
+    flushSync();
     expect(checkbox.checked).toBe(true);
     expect(checkbox.disabled).toBe(true);
   });

@@ -28,6 +28,10 @@
       "name": "Sair de todos os dispositivos",
       "description": "Você sairá deste servidor neste dispositivo e em todos os outros dispositivos e aplicativos."
     },
+    "defaultRooms": {
+      "name": "Sala padrão",
+      "description": "Novos membros com acesso entram automaticamente. Podem sair a qualquer momento."
+    },
     "roomFormats": {
       "name": "Formato da sala",
       "description": "Escolha como a sala é organizada."

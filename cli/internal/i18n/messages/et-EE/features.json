@@ -28,6 +28,10 @@
       "name": "Logi kõigist seadmetest välja",
       "description": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     },
+    "defaultRooms": {
+      "name": "Vaiketuba",
+      "description": "Uued juurdepääsuga liikmed liituvad automaatselt. Nad saavad igal ajal lahkuda."
+    },
     "roomFormats": {
       "name": "Ruumi vorming",
       "description": "Vali, kuidas ruum on korraldatud."

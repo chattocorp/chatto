@@ -42,6 +42,8 @@ export type PublicRoom = {
   threadingMode: RoomThreadingMode;
   /** Undefined on older servers; clients then show membership activity. */
   showMembershipEvents?: boolean;
+  /** New people join automatically. Absent on older servers. */
+  defaultRoom?: boolean;
   /** Channel room format. Absent for direct messages and older servers. */
   format?: RoomFormat;
 };
@@ -87,6 +89,7 @@ function publicRoom(room: Room | undefined): PublicRoom | null {
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(room.kind, room.threadingMode),
     showMembershipEvents: room.showMembershipEvents,
+    defaultRoom: room.defaultRoom,
     format: room.format || undefined
   };
 }
@@ -198,6 +201,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       format?: RoomFormat;
       /** Controls join/leave rows only; membership events still arrive. */
       showMembershipEvents?: boolean;
+      defaultRoom?: boolean;
     }): Promise<PublicRoom | null> {
       try {
         const response = await rooms.updateRoom({
@@ -209,6 +213,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
           threadSlowModeSeconds: input.threadSlowModeSeconds,
           threadingMode: input.threadingMode,
           showMembershipEvents: input.showMembershipEvents,
+          defaultRoom: input.defaultRoom,
           format: input.format,
           updateMask: updateMask(input, [
             'name',
@@ -218,6 +223,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
             'threadSlowModeSeconds',
             'threadingMode',
             'showMembershipEvents',
+            'defaultRoom',
             'format'
           ])
         });
