@@ -35,6 +35,8 @@ decides who can vote and what results each person can see.
 - If Chatto cannot recover a view safely, the message text remains and the
   controls are unavailable. Older clients show the ordinary text. No one
   needs to contact a third-party website to see or use the controls.
+- The prototype supports at most 128 personal results per message. Large
+  views or reserved places for cleared views can reduce this number.
 - If the bot cannot update a view because the poll has reached capacity,
   the last display remains. An update failure does not tell the voter
   whether the bot recorded their vote.
@@ -68,6 +70,8 @@ restore the original choices.
   owner's current authority. Only the authoring bot can publish replacements.
 - Reading follows the message's current access rules. A personal view cannot
   open a restricted thread. On loss of access the client removes the view.
+- Operators must grant publication to the bot and interaction to the intended
+  participants on both new and upgraded servers.
 - Acting also requires `genui.interact`. Readers without it can see the view
   with controls disabled. Neither new permission grants message access.
 - A moderator with effective `message.manage` can remove the attachment.

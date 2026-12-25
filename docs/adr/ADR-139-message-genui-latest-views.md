@@ -78,7 +78,8 @@ audience and revision outside the document.
    and current availability. It never writes the first document again.
    A crash between commits leaves a readable message with unavailable UI.
    Report this partial outcome so the bot can recover the same instance.
-3. Replace or clear one audience at a time. Read the current snapshot from
+3. Replace or clear one or more audiences in a single update. Poll Bot can
+   update all voters together. Read the current snapshot from
    the leader. Require the producer's expected revision and use KV
    compare-and-set. On conflict, refresh and recompute from current bot
    state. Do not retry an obsolete render against a newer revision.
@@ -90,10 +91,12 @@ audience and revision outside the document.
 Give every snapshot a fresh opaque revision and each replaced view a fresh
 opaque ID. Bind a click to the canonical message, effective view ID and
 action ID. A change to Alice's view must not invalidate Bob's unchanged
-button. When a clear exposes a previous shared form, issue a fresh effective
-identity for that transition so an old click cannot become valid again.
-For example, rotate the shared view ID on a personal clear. This also
-invalidates other outstanding clicks on that shared view.
+button. When a clear exposes a previous shared form, store a fresh ID
+for that viewer in place of the personal document. Use it as that viewer's
+effective ID for the shared form. Count the marker toward both limits.
+Discard it when the shared view changes or disappears. The new shared ID
+then invalidates all previous clicks. A clear without a shared view needs
+no such marker.
 Never compare IDs numerically.
 
 ### Access, delivery and recovery
@@ -104,15 +107,18 @@ reads, subscriptions, delivery and actions. Targeting grants no access.
 Require the bot's explicit scoped `genui.publish` permission within its
 owner's current authority. Posting also requires the ordinary post grants.
 Require `genui.interact` for clicks. Neither grant implies the other or
-message access. Use explicit grants without automatic upgrade grants
-(ADR-113). Suspend delivery and actions on lost producer authority.
+message access. Require explicit grants on fresh and upgraded servers.
+Do not grant either permission to everyone by default (ADR-113).
+Suspend delivery and actions on lost producer authority.
 
 Resolve the effective view on the server. Never send the map to a client.
-Read after timeline selection, outside the projection barrier. Send
-content-free invalidations from committed KV changes (ADR-012 and ADR-091).
-Compare view identities to
-notify only the affected viewer for a personal replacement. After a
-watch gap, refresh all authorized mounted views. Refresh all mounted
+Read after timeline selection, outside the projection barrier. After the
+conditional write commits, the writer sends content-free `live.sync`
+invalidations (ADR-012 and ADR-091). Notify only each affected reader
+of a personal change. A shared change can invalidate all authorized readers.
+If the writer crashes before sending, displays can remain stale until the
+next notice, reload, reconnect or rejected click. Revalidate at dispatch
+even if no notice arrived. Refresh all mounted
 views after reconnect, including cursor resume. Discard reads started
 before a newer invalidation or session change. Purge client state on access
 loss. Exclude views from search, previews, notifications and shared caches.
@@ -124,25 +130,34 @@ Chatto only. Give each submission a retry identity. The bot must deduplicate
 repeated delivery and enforce poll rules. A transport acknowledgement
 does not confirm a vote. Never automatically resubmit an uncertain action.
 
-Disconnect disables actions. Require the bot to reconcile with its own
-state before resuming after a lost connection or restore. Ordinary cache
-loss triggers an authorized read. For missing or corrupt runtime state,
-show fallback text. Only an authorized producer can explicitly recover by
-publishing a complete, reconciled snapshot with new identities, conditional
-on the observed state. If required keys or votes are lost, leave the UI
-unavailable. On backup restore keep restored views unavailable until
-reconciliation. Never use an old snapshot as proof of current authority.
+Tie readiness to the active bot connection and the instance. Require the
+bot to confirm or replace current state before enabling actions on a new
+connection. Losing that connection invalidates its confirmations. The
+[action protocol](https://github.com/chattocorp/chatto/issues/4273) must
+define how replicas verify the live connection and reject old confirmations.
+Never restore readiness from a backup. Apply the same rule after an ordinary
+restart and a backup restore. Authorized readers can see retained views
+with controls disabled until reconciliation.
+
+Ordinary cache loss triggers an authorized read. For missing or corrupt
+runtime state, show fallback text. Only an authorized producer can explicitly
+recover by publishing a complete, reconciled snapshot with new identities,
+conditional on the observed state. If required keys or votes are lost,
+leave the UI unavailable. Never use an old snapshot as proof of authority.
 
 ### Privacy and cleanup
 
-Views have no independent expiry. Retain them only while the attachment
-and accounts remain eligible. A text edit keeps the instance. Retraction,
-attachment removal, room deletion, bot deletion or key erasure immediately
-stops access to affected content. Revoke a departed viewer's access and
-erase their private data. Preserve a blocked override if that account
-could regain access, until the producer reconciles or explicitly clears it. Count these markers
-toward the same limits.
-Never retain a private document just to prevent fallback.
+Views have no independent expiry. A text edit keeps the instance.
+Retraction, attachment removal, room deletion, bot deletion or key erasure
+immediately stops access to affected content. Loss of membership or read
+access stops delivery and evicts the client copy. Keep the encrypted override
+until the bot clears it or the message is removed. Recheck access on return.
+This avoids scanning every encrypted record when a user leaves.
+
+Account deletion blocks reads immediately. At the account's erasure deadline,
+shredding the viewer's key makes the private document unreadable, including
+in backups. Drop the deleted account's entry on the next snapshot write
+or on message cleanup. Never reuse a deleted account identity.
 
 Use durable, idempotent cleanup for deletion. Recheck eligibility after
 writing and sweep orphaned records to cover a crash between a racing
@@ -154,7 +169,8 @@ storage implementation.
 
 ## Consequences
 
-The [implementation](https://github.com/chattocorp/chatto/issues/4271)
+The [message API](https://github.com/chattocorp/chatto/issues/4272) and
+[action delivery](https://github.com/chattocorp/chatto/issues/4273)
 must cover these failure sequences before rollout.
 
 | Test                                                                         | Required outcome                                                       |
@@ -168,3 +184,8 @@ must cover these failure sequences before rollout.
 
 Keep public changes additive under ADR-045. A client or server without
 GenUI support must never silently claim that it published interactive UI.
+
+## Related
+
+- [GenUI identity, audience and retention](https://github.com/chattocorp/chatto/issues/4271)
+- [Runtime storage](ADR-036-runtime-state-kv-boundary.md), [timeline reads](ADR-090-hydrate-room-timeline-payloads-from-evt.md), [post retries](ADR-117-message-post-idempotency.md)
