@@ -1,7 +1,7 @@
 # FDR-038: Bot Accounts
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-19
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -583,13 +583,13 @@ editor only when the server version is 0.5.0-beta.9 or later.
   permissions), ADR-083 (action-limited bot incoming webhooks), ADR-085
   (user-scoped MCP integration), ADR-087 (request-time authorization with
   aggregate OCC), ADR-089 (server content view), ADR-091 (semantic realtime
-  events)
+  events), ADR-139 (planned message GenUI)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-002 (Replies & Threads), FDR-006
   (@Mentions), FDR-007 (Direct Messages), FDR-012 (Notifications), FDR-018
   (Account Lifecycle), FDR-022 (User Profile), FDR-023 (Authentication &
   Sessions), FDR-025 (User Search & Member Directory), FDR-039 (Message Access
   & Interactions), FDR-043 (Model Context Protocol Integration), FDR-045
-  (Realtime Event Stream)
+  (Realtime Event Stream), FDR-072 (Message-Attached GenUI)
 
 ## Open Questions
 
