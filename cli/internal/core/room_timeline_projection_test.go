@@ -1465,3 +1465,95 @@ func TestRoomTimeline_LastPostedMessageTimesVisibility(t *testing.T) {
 		})
 	}
 }
+
+// LatestPinEventID returns the opaque identity of the latest durable pin fact
+// for a room. Unpinning does not move this marker backwards.
+func (p *RoomTimelineProjection) LatestPinEventID(roomID string) string {
+	p.RLock()
+	defer p.RUnlock()
+	return p.latestPinByRoom[roomID].PinEventID
+}
+
+// PinnedMessages returns one room's active pins in newest-pin-first order.
+func (p *RoomTimelineProjection) PinnedMessages(roomID string) []PinnedMessageState {
+	pins, _ := p.PinnedMessagesWithLatest(roomID)
+	return pins
+}
+
+// RoomEvents returns up to `limit` entries from a room's timeline in
+// newest-first order, optionally bounded by an exclusive
+// stream-sequence cursor (beforeStreamSeq == 0 means "from the
+// newest"). It returns detached compact references that callers can inspect
+// without holding the projection lock.
+//
+// Entries are the room-visible timeline; folded state such as edits, reactions,
+// thread replies, asset processing, and directly hidden echoes is excluded.
+func (p *RoomTimelineProjection) RoomEvents(roomID string, limit int, beforeStreamSeq uint64) []*TimelineEntry {
+	if limit <= 0 {
+		return nil
+	}
+	p.RLock()
+	defer p.RUnlock()
+	entryIndexes := p.byRoom[roomID]
+	if len(entryIndexes) == 0 {
+		return nil
+	}
+	out := make([]*TimelineEntry, 0, limit)
+	for i := len(entryIndexes) - 1; i >= 0 && len(out) < limit; i-- {
+		e := p.entryAtLocked(int(entryIndexes[i]))
+		if e == nil {
+			continue
+		}
+		if beforeStreamSeq > 0 && e.StreamSeq >= beforeStreamSeq {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+// RoomEventCount returns the total number of non-hidden visible timeline
+// entries in the room.
+func (p *RoomTimelineProjection) RoomEventCount(roomID string) int {
+	return p.VisibleRoomEventCount(roomID)
+}
+
+// VisibleRoomEventCount returns the total number of room-visible timeline
+// entries in the room. Hidden echoes may still be present in the room slice and
+// are excluded by the visible timeline readers.
+func (p *RoomTimelineProjection) VisibleRoomEventCount(roomID string) int {
+	p.RLock()
+	defer p.RUnlock()
+	n := 0
+	for _, idx := range p.byRoom[roomID] {
+		entry := p.entryAtLocked(int(idx))
+		if !p.visibleEntryLocked(entry, nil) {
+			continue
+		}
+		n++
+	}
+	return n
+}
+
+// Stats returns aggregate counts useful for import/rollout diagnostics.
+func (p *RoomTimelineProjection) Stats() (rooms int, entries int, messagePosts int) {
+	p.RLock()
+	defer p.RUnlock()
+	rooms = len(p.byRoom)
+	for _, roomEntries := range p.byRoom {
+		entries += len(roomEntries)
+	}
+	for _, roomEntries := range p.messagePostsByRoom {
+		messagePosts += len(roomEntries)
+	}
+	return rooms, entries, messagePosts
+}
+
+// MessageDeletedAt returns when the message first became unavailable through
+// retraction or account key shredding. Echoes inherit the original message's
+// timestamp.
+func (p *RoomTimelineProjection) MessageDeletedAt(eventID string) (time.Time, bool) {
+	p.RLock()
+	defer p.RUnlock()
+	return p.messageTombstonedAtLocked(eventID)
+}

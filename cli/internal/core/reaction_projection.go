@@ -193,10 +193,6 @@ func (p *ReactionProjection) reactionsForMessageLocked(messageEventID string) []
 	return p.byMessage[p.canonicalMessageLocked(message)]
 }
 
-func (p *ReactionProjection) HasReaction(messageEventID, emoji, userID string) bool {
-	return p.ReactionMutationSnapshot(messageEventID, emoji, userID).Exists
-}
-
 func (p *ReactionProjection) ReactionMutationSnapshot(messageEventID, emoji, userID string) ReactionMutationSnapshot {
 	p.RLock()
 	defer p.RUnlock()
@@ -237,17 +233,6 @@ func (p *ReactionProjection) ReactionsBatch(messageEventIDs []string) map[string
 		}
 	}
 	return result
-}
-
-// Stats returns aggregate counts useful for import/rollout diagnostics.
-func (p *ReactionProjection) Stats() (messages int, activeReactions int) {
-	p.RLock()
-	defer p.RUnlock()
-	messages = len(p.byMessage)
-	for _, reactions := range p.byMessage {
-		activeReactions += len(reactions)
-	}
-	return messages, activeReactions
 }
 
 // reactionSummariesLocked groups reactions by emoji. Groups are ordered by

@@ -689,9 +689,3 @@ func (p *UserAuthProjection) VerifiedAccountIDs() []string {
 	sort.Strings(out)
 	return out
 }
-
-func (p *UserAuthProjection) IdentityCount() int {
-	p.RLock()
-	defer p.RUnlock()
-	return p.identityClaims.Len()
-}

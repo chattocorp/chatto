@@ -799,3 +799,39 @@ func TestUserProjectionBotOwnerFollowsCurrentProfile(t *testing.T) {
 		})
 	}
 }
+
+func (p *UserProjection) Get(userID string) (*readmodel.User, bool) {
+	user, ok, _ := p.GetContext(context.Background(), userID)
+	return user, ok
+}
+
+func (p *UserProjection) GetReferences(userIDs []string) []*readmodel.User {
+	users, _ := p.GetReferencesContext(context.Background(), userIDs)
+	return users
+}
+
+func (p *UserProjection) GetByLogin(login string) (*readmodel.User, bool) {
+	user, ok, _ := p.GetByLoginContext(context.Background(), login)
+	return user, ok
+}
+
+func (p *UserProjection) GetByEmail(email string) (*readmodel.User, bool) {
+	user, ok, _ := p.GetByEmailContext(context.Background(), email)
+	return user, ok
+}
+
+func (p *UserProjection) VerifiedEmails(userID string) []VerifiedEmail {
+	emails, _ := p.VerifiedEmailsContext(context.Background(), userID)
+	return emails
+}
+
+func (p *UserProjection) Users() []*readmodel.User {
+	users, _ := p.UsersContext(context.Background())
+	return users
+}
+
+func (p *UserAuthProjection) IdentityCount() int {
+	p.RLock()
+	defer p.RUnlock()
+	return p.identityClaims.Len()
+}

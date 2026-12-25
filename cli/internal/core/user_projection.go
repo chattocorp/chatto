@@ -843,11 +843,6 @@ func (p *UserProjection) GetContext(ctx context.Context, userID string) (*readmo
 	return p.hydrateUserSnapshot(WithDEKRequestCache(ctx), snapshot, time.Now())
 }
 
-func (p *UserProjection) Get(userID string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetContext(context.Background(), userID)
-	return user, ok
-}
-
 func (p *UserProjection) GetReferenceContext(ctx context.Context, userID string) (*readmodel.User, bool, error) {
 	p.RLock()
 	snapshot := p.userSnapshotLocked(userID, p.users[userID])
@@ -955,11 +950,6 @@ func (p *UserProjection) GetReferencesContext(ctx context.Context, userIDs []str
 	return users, nil
 }
 
-func (p *UserProjection) GetReferences(userIDs []string) []*readmodel.User {
-	users, _ := p.GetReferencesContext(context.Background(), userIDs)
-	return users
-}
-
 func (p *UserProjection) GetByLoginContext(ctx context.Context, login string) (*readmodel.User, bool, error) {
 	lookupHash := userPIILookupHash(login)
 	p.RLock()
@@ -976,11 +966,6 @@ func (p *UserProjection) GetByLoginContext(ctx context.Context, login string) (*
 		return nil, false, nil
 	}
 	return user, true, nil
-}
-
-func (p *UserProjection) GetByLogin(login string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByLoginContext(context.Background(), login)
-	return user, ok
 }
 
 func (p *UserProjection) GetByEmailContext(ctx context.Context, email string) (*readmodel.User, bool, error) {
@@ -1010,11 +995,6 @@ func (p *UserProjection) GetByEmailContext(ctx context.Context, email string) (*
 		}
 	}
 	return nil, false, nil
-}
-
-func (p *UserProjection) GetByEmail(email string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByEmailContext(context.Background(), email)
-	return user, ok
 }
 
 func (p *UserProjection) LoginExists(login string) bool {
@@ -1171,11 +1151,6 @@ func (p *UserProjection) primaryVerifiedEmailEventID(userID string) string {
 	return u.primaryVerifiedEmailEventID
 }
 
-func (p *UserProjection) VerifiedEmails(userID string) []VerifiedEmail {
-	emails, _ := p.VerifiedEmailsContext(context.Background(), userID)
-	return emails
-}
-
 func (p *UserProjection) HasVerifiedEmail(userID string) bool {
 	p.RLock()
 	defer p.RUnlock()
@@ -1221,11 +1196,6 @@ func (p *UserProjection) UsersContext(ctx context.Context) ([]*readmodel.User, e
 		}
 		return user, nil
 	})
-}
-
-func (p *UserProjection) Users() []*readmodel.User {
-	users, _ := p.UsersContext(context.Background())
-	return users
 }
 
 func (p *UserProjection) verifiedEmailOwners() []string {

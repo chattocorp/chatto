@@ -260,11 +260,3 @@ func (p *RoomMembershipProjection) Rooms(userID string) []string {
 	}
 	return out
 }
-
-// Stats returns counts useful for diagnostics. Intended for admin/dev
-// endpoints rather than hot paths.
-func (p *RoomMembershipProjection) Stats() (rooms int, memberships int) {
-	p.RLock()
-	defer p.RUnlock()
-	return p.members.byRoom.Len(), p.members.rows.Len()
-}
