@@ -401,7 +401,7 @@
 
 <ConfirmDialog
   bind:visible={revokeVisible}
-  title={m('settings.bots.outbound.revoke_title')}
+  title={m('settings.bots.outbound.revoke')}
   actionLabel={m('settings.bots.outbound.revoke')}
   onconfirm={revoke}
   onclose={() => (revokeVisible = false)}

@@ -704,7 +704,7 @@
   <ConfirmDialog
     visible
     title={m('settings.account.sso.disconnect_modal.title')}
-    actionLabel={m('settings.account.sso.disconnect_modal.action')}
+    actionLabel={m('settings.account.sso.disconnect_modal.title')}
     actionIcon="iconify icon-[uil--link-broken]"
     loading={disconnectingSubjectHash === disconnectTarget.subjectHash}
     onconfirm={confirmDisconnectIdentity}
@@ -722,7 +722,7 @@
     visible
     title={m('settings.account.sso.disconnect_fresh_auth_modal.title')}
     size="sm"
-    submitLabel={m('settings.account.sso.disconnect_fresh_auth_modal.action')}
+    submitLabel={m('settings.account.sso.disconnect_modal.title')}
     submitIcon="iconify icon-[uil--link-broken]"
     loading={disconnectingSubjectHash === freshAuthTarget.subjectHash}
     disabled={!disconnectCurrentPassword || disconnectingSubjectHash !== ''}

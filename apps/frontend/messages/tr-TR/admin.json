@@ -133,7 +133,6 @@
       "consequence_profile": "Profil, avatar ve kullanıcı adı silinir. Kullanıcı adı daha sonra yeniden kullanılabilir olur.",
       "consequence_sessions": "Kişi her yerden çıkış yapar.",
       "confirm_label": "Onaylamak için {login} yazın",
-      "submit": "Hesabı kalıcı olarak sil",
       "deleting": "Siliniyor...",
       "failed": "Hesap silinemedi.",
       "success": "Hesap silindi."
@@ -542,7 +541,7 @@
       "never": "Asla",
       "revoke": "İptal et",
       "revoked": "Davet kodu iptal edildi",
-      "revoke_title": "Kod iptal edilsin mi?",
+      "revoke_title": "Kodu iptal et",
       "revoke_description": "Bu kod yeni hesaplara izin vermeyi hemen durduracak.",
       "status": {
         "active": "Etkin",
@@ -555,7 +554,7 @@
       "load_failed": "İşler yüklenemedi.",
       "retry_failed": "Bu iş yeniden denenemedi.",
       "delete_failed": "Bu iş silinemedi.",
-      "delete_title": "Bu iş silinsin mi?",
+      "delete_title": "İşi sil",
       "delete_message": "Bu işin çalışması bırakılır. Daha sonra yeniden deneyemezsiniz.",
       "webhook": "Webhook teslimi",
       "media": "Medya işleme",

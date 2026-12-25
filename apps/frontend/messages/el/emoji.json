@@ -21,6 +21,7 @@
     "zoom": "Μεγέθυνση",
     "sample": "Γεια!",
     "remove": "Διαγραφή :{name}:;",
+    "delete": "Διαγραφή emoji",
     "wait": "Δοκιμάστε σε {seconds} δ."
   }
 }

@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Melde dich erneut an, bevor du diesen Anbieter trennst.",
         "disconnect_modal": {
           "title": "Anbieter trennen",
-          "body": "{provider} von diesem Konto trennen?",
-          "action": "Trennen"
+          "body": "{provider} von diesem Konto trennen?"
         },
         "disconnect_blocked_modal": {
           "title": "Anbieter kann nicht getrennt werden",
           "body": "Richte eine weitere von diesem Server unterstützte Anmeldemethode ein, bevor du {provider} trennst."
         },
         "fresh_auth_modal": {
-          "title": "{provider} verknüpfen?",
+          "title": "{provider} verknüpfen",
           "body": "Nach der Verknüpfung kannst du dich mit {provider} bei Chatto anmelden. Gib dein aktuelles Chatto-Passwort ein, um fortzufahren.",
           "password": "Chatto-Passwort"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Passwort bestätigen",
-          "body": "Gib dein aktuelles Passwort ein, bevor du {provider} trennst.",
-          "action": "Trennen"
+          "body": "Gib dein aktuelles Passwort ein, bevor du {provider} trennst."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Erstelle einen Bot, wenn eine Integration eine eigene Identität und eigene Berechtigungen braucht.",
       "create_permission_required": "Du kannst vorhandene Bots verwalten, darfst aber keine neuen erstellen.",
       "create": "Bot erstellen",
-      "create_title": "Bot-Konto erstellen",
       "create_failed": "Bot konnte nicht erstellt werden",
       "created": "Bot erstellt",
       "username": "Benutzername",
@@ -671,7 +668,6 @@
         "resume": "Fortsetzen",
         "revoke": "Webhook widerrufen",
         "revoked": "Webhook widerrufen.",
-        "revoke_title": "Ausgehenden Webhook widerrufen?",
         "revoke_description": "Dieser Webhook wird dauerhaft widerrufen. Ausstehende Wiederholungen werden abgebrochen.",
         "limit": "Du hast das Limit von 20 ausgehenden Webhooks erreicht.",
         "history": "Letzte Fehler",

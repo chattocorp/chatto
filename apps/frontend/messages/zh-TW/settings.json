@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "請重新登入後再中斷此供應商的連結。",
         "disconnect_modal": {
           "title": "中斷供應商連結",
-          "body": "要中斷 {provider} 與此帳號的連結嗎？",
-          "action": "中斷連結"
+          "body": "要中斷 {provider} 與此帳號的連結嗎？"
         },
         "disconnect_blocked_modal": {
           "title": "無法中斷供應商連結",
           "body": "中斷與 {provider} 的連結前，請先設定此伺服器支援的其他登入方式。"
         },
         "fresh_auth_modal": {
-          "title": "連結 {provider}？",
+          "title": "連結 {provider}",
           "body": "連結後，你可以使用 {provider} 登入 Chatto。請輸入你目前的 Chatto 密碼以繼續。",
           "password": "Chatto 密碼"
         },
         "disconnect_fresh_auth_modal": {
           "title": "確認密碼",
-          "body": "中斷 {provider} 的連結前，請輸入目前密碼。",
-          "action": "中斷連結"
+          "body": "中斷 {provider} 的連結前，請輸入目前密碼。"
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "當整合需要自己的身分和權限時創建機器人。",
       "create_permission_required": "你可以管理現有機器人，但沒有建立新機器人的權限。",
       "create": "創建機器人",
-      "create_title": "建立機器人帳號",
       "create_failed": "創建機器人失敗",
       "created": "機器人已建立",
       "username": "使用者名稱",
@@ -671,7 +668,6 @@
         "resume": "恢復",
         "revoke": "撤銷 Webhook",
         "revoked": "Webhook 已撤銷。",
-        "revoke_title": "撤銷傳出 Webhook？",
         "revoke_description": "這將永久撤銷此 Webhook 並取消其待處理的重試。",
         "limit": "已達到 20 個傳出 Webhook 的上限。",
         "history": "最近的失敗",

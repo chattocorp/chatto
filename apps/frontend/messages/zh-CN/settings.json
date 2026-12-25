@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "解除与此提供商的关联前请重新登录。",
         "disconnect_modal": {
           "title": "解除提供商关联",
-          "body": "要解除 {provider} 与此账号的关联吗？",
-          "action": "解除关联"
+          "body": "要解除 {provider} 与此账号的关联吗？"
         },
         "disconnect_blocked_modal": {
           "title": "无法解除提供商关联",
           "body": "解除与 {provider} 的关联前，请先设置此服务器支持的其他登录方式。"
         },
         "fresh_auth_modal": {
-          "title": "关联 {provider}？",
+          "title": "关联 {provider}",
           "body": "关联后，你可以使用 {provider} 登录 Chatto。请输入你当前的 Chatto 密码以继续。",
           "password": "Chatto 密码"
         },
         "disconnect_fresh_auth_modal": {
           "title": "确认密码",
-          "body": "解除与 {provider} 的关联前，请输入当前密码。",
-          "action": "解除关联"
+          "body": "解除与 {provider} 的关联前，请输入当前密码。"
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "当集成需要自己的身份和权限时创建机器人。",
       "create_permission_required": "你可以管理现有机器人，但没有创建新机器人的权限。",
       "create": "创建机器人",
-      "create_title": "创建机器人帐户",
       "create_failed": "创建机器人失败",
       "created": "机器人已创建",
       "username": "用户名",
@@ -671,7 +668,6 @@
         "resume": "恢复",
         "revoke": "撤销 Webhook",
         "revoked": "Webhook 已撤销。",
-        "revoke_title": "撤销出站 Webhook？",
         "revoke_description": "这将永久撤销此 Webhook 并取消其待处理的重试。",
         "limit": "已达到 20 个出站 Webhook 的上限。",
         "history": "最近的失败",

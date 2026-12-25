@@ -14,7 +14,7 @@
     "esc_to_cancel": "キャンセルします",
     "editing": "メッセージを編集中",
     "send_anyway": "とにかく送信する",
-    "role_mention_confirm_title": "メンションを送信しますか?",
+    "role_mention_confirm_title": "メンションを送信",
     "role_mention_confirm_body": "このメッセージには、複数の人に通知する可能性のあるメンションが含まれています。",
     "link_url": "リンク URL",
     "open_link": "リンクを開く",

@@ -319,7 +319,7 @@ polls the cache briefly after a change. See FDR-042.
 {#if deleteTarget}
   <ConfirmDialog
     title={m('admin.neighbors.delete_title')}
-    actionLabel={m('admin.neighbors.delete')}
+    actionLabel={m('admin.neighbors.delete_title')}
     actionIcon="iconify icon-[uil--trash-alt]"
     loading={deleteMutationState.isPending}
     onconfirm={() => deleteTarget && deleteMutationState.mutate(deleteTarget)}

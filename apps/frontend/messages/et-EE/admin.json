@@ -133,7 +133,6 @@
       "consequence_profile": "Profiil, avatar ja kasutajanimi kustutatakse. Kasutajanimi muutub hiljem taas vabaks.",
       "consequence_sessions": "Isik logitakse kõikjal välja.",
       "confirm_label": "Kinnitamiseks kirjuta {login}",
-      "submit": "Kustuta konto jäädavalt",
       "deleting": "Kustutamine...",
       "failed": "Konto kustutamine ebaõnnestus.",
       "success": "Konto kustutati."
@@ -542,7 +541,7 @@
       "never": "Mitte kunagi",
       "revoke": "Tühista",
       "revoked": "Kutsekood tühistatud",
-      "revoke_title": "Tühistada kood?",
+      "revoke_title": "Tühista kood",
       "revoke_description": "See kood ei luba enam kohe uusi kontosid luua.",
       "status": {
         "active": "Aktiivne",
@@ -555,7 +554,7 @@
       "load_failed": "Töid ei saanud laadida.",
       "retry_failed": "Seda tööd ei saanud uuesti proovida.",
       "delete_failed": "Seda tööd ei saanud kustutada.",
-      "delete_title": "Kas kustutada see töö?",
+      "delete_title": "Kustuta töö",
       "delete_message": "Selle töö tegevus jäetakse pooleli. Te ei saa seda hiljem uuesti proovida.",
       "webhook": "Veebikonksu edastamine",
       "media": "Meedia töötlemine",

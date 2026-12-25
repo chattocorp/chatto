@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Logga in igen innan du kopplar bort den här leverantören.",
         "disconnect_modal": {
           "title": "Koppla bort leverantör",
-          "body": "Vill du koppla bort {provider} från det här kontot?",
-          "action": "Koppla bort"
+          "body": "Vill du koppla bort {provider} från det här kontot?"
         },
         "disconnect_blocked_modal": {
           "title": "Leverantören kan inte kopplas bort",
           "body": "Konfigurera en annan inloggningsmetod som den här servern stöder innan du kopplar bort {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Länka {provider}?",
+          "title": "Länka {provider}",
           "body": "När du har länkat {provider} kan du använda tjänsten för att logga in på Chatto. Ange ditt nuvarande Chatto-lösenord för att fortsätta.",
           "password": "Chatto-lösenord"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Bekräfta lösenord",
-          "body": "Ange ditt nuvarande lösenord innan du kopplar från {provider}.",
-          "action": "Koppla bort"
+          "body": "Ange ditt nuvarande lösenord innan du kopplar från {provider}."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Skapa en bot när en integration behöver sin egen identitet och behörigheter.",
       "create_permission_required": "Du kan hantera befintliga bottar, men du har inte behörighet att skapa en ny.",
       "create": "Skapa bot",
-      "create_title": "Skapa botkonto",
       "create_failed": "Det gick inte att skapa bot",
       "created": "Botten skapad",
       "username": "Användarnamn",
@@ -671,7 +668,6 @@
         "resume": "Återuppta",
         "revoke": "Återkalla webhook",
         "revoked": "Webhook återkallad.",
-        "revoke_title": "Återkalla utgående webhook?",
         "revoke_description": "Detta återkallar webhooken permanent och avbryter väntande återförsök.",
         "limit": "Du har nått gränsen på 20 utgående webhooks.",
         "history": "Senaste fel",

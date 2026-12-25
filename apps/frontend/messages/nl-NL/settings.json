@@ -530,22 +530,20 @@
         "disconnect_fresh_auth_required": "Meld u opnieuw aan voordat u de verbinding met deze provider verbreekt.",
         "disconnect_modal": {
           "title": "Verbinding met provider verbreken",
-          "body": "{provider} ontkoppelen van dit account?",
-          "action": "Verbinding verbreken"
+          "body": "{provider} ontkoppelen van dit account?"
         },
         "disconnect_blocked_modal": {
           "title": "Provider kan de verbinding niet verbreken",
           "body": "Stel een andere inlogmethode in die door deze server wordt ondersteund voordat u {provider} loskoppelt."
         },
         "fresh_auth_modal": {
-          "title": "{provider} koppelen?",
+          "title": "{provider} koppelen",
           "body": "Na het koppelen kun je met {provider} inloggen bij Chatto. Voer je huidige Chatto-wachtwoord in om door te gaan.",
           "password": "Chatto-wachtwoord"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Bevestig wachtwoord",
-          "body": "Voer uw huidige wachtwoord in voordat u de verbinding met {provider} verbreekt.",
-          "action": "Verbinding verbreken"
+          "body": "Voer uw huidige wachtwoord in voordat u de verbinding met {provider} verbreekt."
         }
       },
       "delete_modal": {
@@ -571,7 +569,6 @@
       "empty_body": "Maak een bot wanneer een integratie een eigen identiteit en rechten nodig heeft.",
       "create_permission_required": "Je kunt bestaande bots beheren, maar je hebt geen toestemming om een nieuwe te maken.",
       "create": "Bot maken",
-      "create_title": "Bot-account maken",
       "create_failed": "Kan geen bot maken",
       "created": "Bot gemaakt",
       "username": "Gebruikersnaam",
@@ -671,7 +668,6 @@
         "resume": "Hervatten",
         "revoke": "Webhook intrekken",
         "revoked": "Webhook ingetrokken.",
-        "revoke_title": "Uitgaande webhook intrekken?",
         "revoke_description": "Dit trekt deze webhook definitief in en annuleert de resterende herhaalpogingen.",
         "limit": "Je hebt de limiet van 20 uitgaande webhooks bereikt.",
         "history": "Recente fouten",

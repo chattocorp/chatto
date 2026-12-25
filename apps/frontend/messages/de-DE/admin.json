@@ -133,7 +133,6 @@
       "consequence_profile": "Profil, Avatar und Benutzername werden gelöscht. Der Benutzername wird danach wieder freigegeben.",
       "consequence_sessions": "Die Person wird überall abgemeldet.",
       "confirm_label": "Tippe {login} zur Bestätigung",
-      "submit": "Konto endgültig löschen",
       "deleting": "Wird gelöscht...",
       "failed": "Das Konto konnte nicht gelöscht werden.",
       "success": "Das Konto wurde gelöscht."
@@ -542,7 +541,7 @@
       "never": "Nie",
       "revoke": "Widerrufen",
       "revoked": "Einladungscode widerrufen",
-      "revoke_title": "Code widerrufen?",
+      "revoke_title": "Code widerrufen",
       "revoke_description": "Dieser Code erlaubt ab sofort keine neuen Konten mehr.",
       "status": {
         "active": "Aktiv",
@@ -555,7 +554,7 @@
       "load_failed": "Aufträge konnten nicht geladen werden.",
       "retry_failed": "Dieser Auftrag konnte nicht wiederholt werden.",
       "delete_failed": "Dieser Auftrag konnte nicht gelöscht werden.",
-      "delete_title": "Diesen Auftrag löschen?",
+      "delete_title": "Auftrag löschen",
       "delete_message": "Die Arbeit dieses Auftrags wird verworfen. Du kannst ihn später nicht wiederholen.",
       "webhook": "Webhook-Zustellung",
       "media": "Medienverarbeitung",

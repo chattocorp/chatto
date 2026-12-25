@@ -264,7 +264,7 @@
   <ConfirmDialog
     visible={canAccess(revokeTarget)}
     title={m('admin.invitations.revoke_title')}
-    actionLabel={m('admin.invitations.revoke')}
+    actionLabel={m('admin.invitations.revoke_title')}
     loading={revokeMutation.isPending}
     onconfirm={() => revokeTarget && revokeMutation.mutate(revokeTarget)}
     onclose={() => (revokeTarget = null)}

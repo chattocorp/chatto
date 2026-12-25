@@ -133,7 +133,6 @@
       "consequence_profile": "Profils, avatārs un lietotājvārds tiks dzēsts. Lietotājvārds vēlāk atkal kļūs pieejams.",
       "consequence_sessions": "Persona tiks izrakstīta visur.",
       "confirm_label": "Ierakstiet {login}, lai apstiprinātu",
-      "submit": "Pastāvīgi dzēst kontu",
       "deleting": "Notiek dzēšana...",
       "failed": "Kontu neizdevās izdzēst.",
       "success": "Konts tika izdzēsts."
@@ -554,7 +553,7 @@
       "never": "Nekad",
       "revoke": "Atsaukt",
       "revoked": "Uzaicinājuma kods atsaukts",
-      "revoke_title": "Atsaukt kodu?",
+      "revoke_title": "Atsaukt kodu",
       "revoke_description": "Šis kods nekavējoties pārtrauks atļaut jaunus kontus.",
       "status": {
         "active": "Aktīva",
@@ -567,7 +566,7 @@
       "load_failed": "Neizdevās ielādēt uzdevumus.",
       "retry_failed": "Neizdevās atkārtot šo uzdevumu.",
       "delete_failed": "Neizdevās dzēst šo uzdevumu.",
-      "delete_title": "Vai dzēst šo uzdevumu?",
+      "delete_title": "Dzēst uzdevumu",
       "delete_message": "Šī uzdevuma darbs tiek atmests. Vēlāk jūs to nevarēsiet atkārtot.",
       "webhook": "Tīmekļa aizķeres piegāde",
       "media": "Multivides apstrāde",

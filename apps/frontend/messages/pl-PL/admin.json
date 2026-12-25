@@ -133,7 +133,6 @@
       "consequence_profile": "Profil, awatar i nazwa użytkownika zostaną usunięte. Nazwa użytkownika stanie się ponownie dostępna.",
       "consequence_sessions": "Osoba zostanie wylogowana wszędzie.",
       "confirm_label": "Wpisz {login}, aby potwierdzić",
-      "submit": "Trwale usuń konto",
       "deleting": "Usuwanie...",
       "failed": "Nie udało się usunąć konta.",
       "success": "Konto zostało usunięte."
@@ -566,7 +565,7 @@
       "never": "Nigdy",
       "revoke": "Unieważnij",
       "revoked": "Unieważniono kod zaproszenia",
-      "revoke_title": "Unieważnić kod?",
+      "revoke_title": "Unieważnij kod",
       "revoke_description": "Ten kod natychmiast przestanie umożliwiać tworzenie kont.",
       "status": {
         "active": "Aktywny",
@@ -579,7 +578,7 @@
       "load_failed": "Nie udało się wczytać zadań.",
       "retry_failed": "Nie udało się ponowić tego zadania.",
       "delete_failed": "Nie udało się usunąć tego zadania.",
-      "delete_title": "Usunąć to zadanie?",
+      "delete_title": "Usuń zadanie",
       "delete_message": "Praca tego zadania zostanie porzucona. Nie możesz go później ponowić.",
       "webhook": "Dostarczenie webhooka",
       "media": "Przetwarzanie multimediów",

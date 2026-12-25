@@ -133,7 +133,6 @@
       "consequence_profile": "個人檔案、頭像和使用者名稱將被刪除。使用者名稱之後會再次開放使用。",
       "consequence_sessions": "對方將在所有地方登出。",
       "confirm_label": "輸入 {login} 以確認",
-      "submit": "永久刪除帳號",
       "deleting": "正在刪除...",
       "failed": "無法刪除帳號。",
       "success": "帳號已刪除。"
@@ -530,7 +529,7 @@
       "never": "永不",
       "revoke": "撤銷",
       "revoked": "已撤銷邀請碼",
-      "revoke_title": "撤銷邀請碼？",
+      "revoke_title": "撤銷邀請碼",
       "revoke_description": "此邀請碼將立即停止允許建立新帳號。",
       "status": {
         "active": "有效",
@@ -543,7 +542,7 @@
       "load_failed": "無法載入工作。",
       "retry_failed": "無法重試此工作。",
       "delete_failed": "無法刪除此工作。",
-      "delete_title": "要刪除此工作嗎？",
+      "delete_title": "刪除工作",
       "delete_message": "此工作的作業將被捨棄。你之後無法重試。",
       "webhook": "Webhook 傳送",
       "media": "媒體處理",

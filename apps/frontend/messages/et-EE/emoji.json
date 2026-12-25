@@ -21,6 +21,7 @@
     "zoom": "Suum",
     "sample": "Tere!",
     "remove": "Kustuta :{name}:?",
+    "delete": "Kustuta emoji",
     "wait": "Proovi {seconds} s pärast uuesti"
   }
 }

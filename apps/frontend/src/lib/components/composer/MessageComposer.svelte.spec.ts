@@ -4980,7 +4980,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       await expect
         .element(getByText('This message contains a mention that may notify multiple people.'))
         .toBeInTheDocument();
@@ -5009,7 +5009,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@mods hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5032,7 +5032,7 @@ describe('MessageComposer', () => {
         roles: [{ name: 'mods', isSystem: false, position: 10, pingable: false }]
       });
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5046,7 +5046,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@mods hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5076,7 +5076,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all with attachment');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
 
       await userEvent.click(getByRole('button', { name: 'Cancel' }));
@@ -5098,7 +5098,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all will retry');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());

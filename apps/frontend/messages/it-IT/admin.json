@@ -133,7 +133,6 @@
       "consequence_profile": "Profilo, avatar e nome utente vengono eliminati. Il nome utente torna disponibile in seguito.",
       "consequence_sessions": "L'accesso viene terminato ovunque.",
       "confirm_label": "Digita {login} per confermare",
-      "submit": "Elimina definitivamente l'account",
       "deleting": "Eliminazione...",
       "failed": "Impossibile eliminare l'account.",
       "success": "L'account è stato eliminato."
@@ -542,7 +541,7 @@
       "never": "Mai",
       "revoke": "Revoca",
       "revoked": "Codice di invito revocato",
-      "revoke_title": "Revocare il codice?",
+      "revoke_title": "Revoca codice",
       "revoke_description": "Questo codice smetterà immediatamente di consentire nuovi account.",
       "status": {
         "active": "Attivo",
@@ -555,7 +554,7 @@
       "load_failed": "Impossibile caricare le attività.",
       "retry_failed": "Impossibile riprovare questa attività.",
       "delete_failed": "Impossibile eliminare questa attività.",
-      "delete_title": "Eliminare questa attività?",
+      "delete_title": "Elimina attività",
       "delete_message": "Il lavoro di questa attività viene abbandonato. Non potrai riprovarla in seguito.",
       "webhook": "Invio webhook",
       "media": "Elaborazione multimediale",
