@@ -811,10 +811,16 @@ func (p *RoomTimelineProjection) PinnedMessagesWithLatest(roomID string) ([]Pinn
 func (p *RoomTimelineProjection) PinnedMessage(roomID, messageEventID string) (PinnedMessageState, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	pin, ok := p.pinnedMessagesByRoom[roomID][messageEventID]
+	return p.pinnedMessageLocked(roomID, messageEventID)
+}
+
+// pinnedMessageLocked omits the pin of a message that was retracted or whose
+// author's key was shredded.
+func (p *RoomTimelineProjection) pinnedMessageLocked(roomID, messageEventID string) (PinnedMessageState, bool) {
 	if _, retracted := p.retractedFlags[messageEventID]; retracted {
 		return PinnedMessageState{}, false
 	}
+	pin, ok := p.pinnedMessagesByRoom[roomID][messageEventID]
 	return pin, ok
 }
 
@@ -1480,7 +1486,7 @@ func (p *RoomTimelineProjection) MessageHydrationState(eventID string) RoomTimel
 	if entry, ok := p.entryByEventIDLocked(eventID); ok && entry != nil {
 		roomID = entry.RoomID
 	}
-	_, pinned := p.pinnedMessagesByRoom[roomID][canonicalEventID]
+	_, pinned := p.pinnedMessageLocked(roomID, canonicalEventID)
 	return RoomTimelineMessageHydrationState{
 		DeletedAt:          deletedAt,
 		HasDeletedAt:       hasDeletedAt,

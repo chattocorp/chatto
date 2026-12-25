@@ -340,6 +340,17 @@ func (p *UserProjection) ensureUserLocked(userID string) *projectedUser {
 	return u
 }
 
+// profileLocked returns the row that a profile fact changes. It returns nil
+// after account deletion or key shredding. A fact that commits late must not
+// bring personal data back into memory and snapshots.
+func (p *UserProjection) profileLocked(userID string) *projectedUser {
+	u := p.ensureUserLocked(userID)
+	if u.deleted || u.shredded {
+		return nil
+	}
+	return u
+}
+
 func (p *UserProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
 	if u := p.users[e.GetUserId()]; u != nil && u.shredded {
 		return
@@ -409,7 +420,10 @@ func (p *UserProjection) applyLoginChanged(eventID string, e *evtv1.UserLoginCha
 
 func (p *UserProjection) applyLoginChangedWithLogin(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
 	loginHash := userPIILookupHash(login)
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId(), CreatedAt: envelopeCreatedAt}
 	}
@@ -425,7 +439,10 @@ func (p *UserProjection) applyDisplayNameChanged(eventID string, e *evtv1.UserDi
 	if e == nil || e.GetUserId() == "" || e.GetEncryptedDisplayName() == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId()}
 	}
@@ -438,7 +455,10 @@ func (p *UserProjection) applyBioChanged(eventID string, e *evtv1.UserBioChanged
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	u.bio = newProjectedUserPII(eventID, evtstream.EventUserBioChanged, "bio", e.GetEncryptedBio())
 }
 
@@ -446,7 +466,10 @@ func (p *UserProjection) applyAvatarSet(e *evtv1.UserAvatarSetEvent) {
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if e.GetAvatar() == nil {
 		return
 	}
@@ -457,7 +480,10 @@ func (p *UserProjection) applyAssetCreated(e *evtv1.AssetCreatedEvent) {
 	if e == nil || e.GetAsset() == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	p.replaceAvatarLocked(u, proto.Clone(e.GetAsset()).(*evtv1.AssetRecord))
 }
 
@@ -497,7 +523,10 @@ func (p *UserProjection) applyVerifiedEmailAdded(eventID string, e *evtv1.UserVe
 
 func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evtv1.UserVerifiedEmailAddedEvent, envelopeCreatedAt *timestamppb.Timestamp, email string) {
 	hash := emailHash(email)
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	previous, replacesExisting := u.verifiedEmail[hash]
 	verifiedAt := time.Now()
 	if envelopeCreatedAt != nil {
@@ -517,7 +546,10 @@ func (p *UserProjection) applyPrimaryEmailChanged(e *evtv1.UserPrimaryEmailChang
 	if e == nil || e.GetUserId() == "" || e.GetVerifiedEmailEventId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	for _, email := range u.verifiedEmail {
 		if email.pii != nil && email.pii.eventID == e.GetVerifiedEmailEventId() {
 			u.primaryVerifiedEmailEventID = e.GetVerifiedEmailEventId()
@@ -530,7 +562,10 @@ func (p *UserProjection) applyServerPreferencesChanged(e *evtv1.UserServerPrefer
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if e.GetPreferences() == nil {
 		u.preferences = nil
 		return
@@ -542,7 +577,10 @@ func (p *UserProjection) applyLoginCooldownStarted(e *evtv1.UserLoginCooldownSta
 	if e == nil || e.GetUserId() == "" || envelopeCreatedAt == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	u.loginChanged = envelopeCreatedAt.AsTime()
 }
 
@@ -558,7 +596,10 @@ func (p *UserProjection) applyCustomStatusSet(e *evtv1.UserCustomStatusSetEvent)
 	if e == nil || e.GetUserId() == "" || e.GetStatus() == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId()}
 	}

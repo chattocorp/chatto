@@ -84,7 +84,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v14", &projectionv1.RoomTimelineProjectionSnapshot{}},
 		{threadSnapshotContractID, "v3", &projectionv1.ThreadProjectionSnapshot{}},
-		{userSnapshotContractID, "v4", &projectionv1.UserProfileProjectionSnapshot{}},
+		{userSnapshotContractID, "v5", &projectionv1.UserProfileProjectionSnapshot{}},
 	}
 	for _, tt := range tests {
 		require.Equal(t, snapshotContractID(tt.semantics, tt.message), tt.contract)
@@ -99,6 +99,7 @@ func TestPrivacyBoundaryProjectionContractsRejectPreRequestSnapshots(t *testing.
 	}{
 		{userSnapshotContractID, snapshotContractID("v2", &projectionv1.UserProfileProjectionSnapshot{})},
 		{userSnapshotContractID, snapshotContractID("v3", &projectionv1.UserProfileProjectionSnapshot{})},
+		{userSnapshotContractID, snapshotContractID("v4", &projectionv1.UserProfileProjectionSnapshot{})},
 		{mentionablesSnapshotContractID, snapshotContractID("v1", &projectionv1.MentionablesProjectionSnapshot{})},
 		{roomTimelineSnapshotContractID, snapshotContractID("v13", &projectionv1.RoomTimelineProjectionSnapshot{})},
 		{roomTimelineSnapshotContractID, snapshotContractID("v12", &projectionv1.RoomTimelineProjectionSnapshot{})},
@@ -443,7 +444,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
 		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
-		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v4-",
+		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v5-",
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

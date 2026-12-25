@@ -2,6 +2,12 @@ package core
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
 func TestChattoCore_DeleteUser(t *testing.T) {
@@ -370,4 +376,89 @@ func TestChattoCore_DeleteUser_KeepsDMMembership(t *testing.T) {
 	if !isMember {
 		t.Fatal("deleted account should stay a DM participant")
 	}
+}
+
+// A profile fact can commit after the account ended, if its writer checked the
+// account before. It must not bring personal data back.
+func TestUserProjectionIgnoresProfileFactsAfterAccountEnd(t *testing.T) {
+	encrypted := func() *evtv1.EncryptedUserString {
+		return &evtv1.EncryptedUserString{EncryptedValue: []byte("late"), Nonce: []byte("nonce")}
+	}
+	ends := map[string]*evtv1.Event{
+		"deleted":             {Id: "end", Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}}},
+		"shredding requested": {Id: "end", Event: &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "U1"}}},
+		"shredded":            {Id: "end", Event: &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: "U1"}}},
+	}
+	facts := map[string]func(p *UserProjection){
+		"login": func(p *UserProjection) {
+			p.applyLoginChangedWithLogin("late", &evtv1.UserLoginChangedEvent{UserId: "U1", EncryptedLogin: encrypted()}, timestamppb.Now(), "late")
+		},
+		"display name": func(p *UserProjection) {
+			p.applyDisplayNameChanged("late", &evtv1.UserDisplayNameChangedEvent{UserId: "U1", EncryptedDisplayName: encrypted()})
+		},
+		"bio": func(p *UserProjection) {
+			p.applyBioChanged("late", &evtv1.UserBioChangedEvent{UserId: "U1", EncryptedBio: encrypted()})
+		},
+		"legacy avatar": func(p *UserProjection) {
+			p.applyAvatarSet(&evtv1.UserAvatarSetEvent{UserId: "U1", Avatar: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_Nats{Nats: &evtv1.NATSAsset{Key: "late"}}}})
+		},
+		"avatar": func(p *UserProjection) {
+			p.applyAssetCreated(&evtv1.AssetCreatedEvent{UserId: "U1", Asset: &evtv1.AssetRecord{Id: "late"}})
+		},
+		"verified email": func(p *UserProjection) {
+			p.applyVerifiedEmailAddedWithEmail("late", &evtv1.UserVerifiedEmailAddedEvent{UserId: "U1", EncryptedEmail: encrypted()}, timestamppb.Now(), "late@example.test")
+		},
+		"preferences": func(p *UserProjection) {
+			p.applyServerPreferencesChanged(&evtv1.UserServerPreferencesChangedEvent{UserId: "U1", Preferences: &evtv1.ServerUserPreferences{Timezone: new("Europe/Berlin")}})
+		},
+		"login cooldown": func(p *UserProjection) {
+			p.applyLoginCooldownStarted(&evtv1.UserLoginCooldownStartedEvent{UserId: "U1"}, timestamppb.Now())
+		},
+		"custom status": func(p *UserProjection) {
+			p.applyCustomStatusSet(&evtv1.UserCustomStatusSetEvent{UserId: "U1", Status: &evtv1.CustomUserStatus{Text: "late"}})
+		},
+	}
+	for endName, end := range ends {
+		for factName, apply := range facts {
+			t.Run(endName+"/"+factName, func(t *testing.T) {
+				p := newUserProjectionWithDEKResolver(nil)
+				require.NoError(t, p.Apply(end, 1))
+				before, err := p.Snapshot()
+				require.NoError(t, err)
+
+				apply(p)
+
+				after, err := p.Snapshot()
+				require.NoError(t, err)
+				require.Equal(t, before, after)
+				require.False(t, p.IsPublicAvatarAsset("late"))
+				require.False(t, p.LoginExists("late"))
+				require.False(t, p.EmailClaimed("late@example.test"))
+				require.NoError(t, newUserProjectionWithDEKResolver(nil).Restore(after))
+			})
+		}
+	}
+}
+
+func TestAppendUserProfileEventRejectsDeletedAccount(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, err := core.CreateUser(ctx, SystemActorID, "late-profile", "Late Profile", "password123")
+	require.NoError(t, err)
+	status := func() *evtv1.Event {
+		return newEvent(user.Id, &evtv1.Event{Event: &evtv1.Event_UserCustomStatusSet{UserCustomStatusSet: &evtv1.UserCustomStatusSetEvent{
+			UserId: user.Id, Status: &evtv1.CustomUserStatus{Emoji: "🌿", Text: "late"},
+		}}})
+	}
+	filter := evtstream.UserAggregate(user.Id).AllEventsFilter()
+	require.NoError(t, core.appendUserProfileEvent(ctx, user.Id, status()))
+	require.NoError(t, core.DeleteUser(ctx, user.Id, user.Id))
+	before, err := core.EventPublisher.LastSubjectSeq(ctx, filter)
+	require.NoError(t, err)
+
+	require.ErrorIs(t, core.appendUserProfileEvent(ctx, user.Id, status()), ErrNotFound)
+
+	after, err := core.EventPublisher.LastSubjectSeq(ctx, filter)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
 }
