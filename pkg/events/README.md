@@ -148,6 +148,15 @@ if err := projector.WaitForStartup(ctx); err != nil {
 If a client request times out and `Run` returns while its context is still
 active, the projector fails. `Err` and pending waits report the failure.
 
+An event can need a service that gives no answer for a short time, for example
+a key store. Return `Retryable(err)` from `Prepare`, or from `Apply` before its
+first change. The projector then tries the same event again, with pauses of up
+to two seconds. It applies no later event before it, so state stays behind but
+correct, and `WithReadBarrier` works between attempts. If the event still fails
+after one minute, the projector fails. During the pauses, `Status` reports the
+operation `retry`. Startup and live batches are not retried. Do not mark an
+error that a new attempt cannot correct, such as an invalid event.
+
 `ProjectorOptions` configures the projector at construction. Invalid options
 make the constructor return an error. The optional consumer identity gives
 each consumer a readable name and description metadata. Use static labels

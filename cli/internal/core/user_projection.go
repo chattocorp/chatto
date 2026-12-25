@@ -656,7 +656,8 @@ func (p *UserProjection) userPIIStringLocked(ctx context.Context, eventID, userI
 		if errors.Is(err, encryption.ErrKeyNotFound) {
 			return "", false, nil
 		}
-		return "", false, fmt.Errorf("resolve user PII lookup key: %w", err)
+		// The login or email claim needs the key. Prepare changed nothing yet.
+		return "", false, events.Retryable(fmt.Errorf("resolve user PII lookup key: %w", err))
 	}
 	if dek == nil || len(dek.key) == 0 {
 		return "", false, nil

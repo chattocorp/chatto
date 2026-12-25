@@ -28,7 +28,7 @@ Three terms describe the structure (ADR-088):
 
 Chatto has one large componentized projection, the Server Content View (ADR-089). It holds the state that apps can read: rooms, timelines, threads, reactions, calls, assets, users, roles, and more. ADR-089 is partially superseded: the timeline no longer keeps full messages, as a later section explains.
 
-The important part is the apply barrier. For each event, the projector takes an exclusive lock. Each component first prepares its change and does not touch live state. If one preparation fails, the projector discards all of them and marks itself as failed. If all succeed, the projector commits the changes, advances its sequence number, and releases the lock.
+The important part is the apply barrier. For each event, the projector takes an exclusive lock. Each component first prepares its change and does not touch live state. If one preparation fails, the projector discards all of them and marks itself as failed. There is one exception: when the key store does not answer, the projector tries the same event again for up to one minute before it fails. If all succeed, the projector commits the changes, advances its sequence number, and releases the lock.
 
 Thus all components always show the same position in the log. A reader never sees a new message in a room that does not exist yet in the room directory.
 

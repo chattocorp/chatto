@@ -110,7 +110,7 @@ func TestComponentizedProjectionPreparationFailureIsAtomic(t *testing.T) {
 		ProjectorOptions{},
 	))
 
-	failureSeq, err := projector.applyEvent(typedDecodedEvent[int]{event: 2, id: "event"}, "evt.test.changed", 7)
+	failureSeq, err := projector.applyEvent(t.Context(), typedDecodedEvent[int]{event: 2, id: "event"}, "evt.test.changed", 7)
 	if err == nil {
 		t.Fatal("applyEvent succeeded despite component preparation failure")
 	}
@@ -173,7 +173,7 @@ func TestComponentizedProjectionCommitAndReadShareBarrier(t *testing.T) {
 
 	applied := make(chan error, 1)
 	go func() {
-		_, err := projector.applyEvent(typedDecodedEvent[int]{event: 3, id: "event"}, "evt.test.changed", 11)
+		_, err := projector.applyEvent(t.Context(), typedDecodedEvent[int]{event: 3, id: "event"}, "evt.test.changed", 11)
 		applied <- err
 	}()
 	<-prepared
