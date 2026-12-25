@@ -3,12 +3,13 @@
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
   import { m } from '$lib/i18n/messages';
+  import SwitchCallDialog from './SwitchCallDialog.svelte';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
   import { idleState } from '$lib/state/idle.svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { getVoiceCallJoinErrorMessage } from '$lib/state/server/voiceCall.svelte';
-  import { ConfirmDialog, PulseIcon } from '$lib/ui';
+  import { PulseIcon } from '$lib/ui';
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
 
@@ -91,13 +92,5 @@
 </div>
 
 {#if confirmSwitch && canJoin && !joined}
-  <ConfirmDialog
-    title={m('voice.switch_call')}
-    actionLabel={m('voice.switch_call')}
-    tone="warning"
-    onconfirm={join}
-    onclose={() => (confirmSwitch = false)}
-  >
-    {m('voice.switch_call_confirm')}
-  </ConfirmDialog>
+  <SwitchCallDialog onconfirm={join} onclose={() => (confirmSwitch = false)} />
 {/if}

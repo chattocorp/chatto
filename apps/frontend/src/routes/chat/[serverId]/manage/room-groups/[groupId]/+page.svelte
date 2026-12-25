@@ -4,7 +4,8 @@
   import { createAdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
   import { Code, isConnectCode } from '@chatto/client/api/connect';
   import { m } from '$lib/i18n/messages';
-  import { ConfirmDialog, Panel } from '$lib/ui';
+  import DeleteRoomGroupDialog from '../DeleteRoomGroupDialog.svelte';
+  import { Panel } from '$lib/ui';
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { errorMessage } from '$lib/utils/errorMessage';
@@ -91,12 +92,9 @@
     onclick={() => (confirm = true)}>{m('room.management.delete_group')}</Button
   >
 </Panel>
-{#if confirm}<ConfirmDialog
-    title={m('room.management.delete_group')}
-    actionLabel={m('room.management.delete_group')}
-    actionIcon="iconify icon-[uil--trash-alt]"
+{#if confirm}<DeleteRoomGroupDialog
+    name={detail.group.name}
     loading={deleting}
     onconfirm={remove}
     onclose={() => (confirm = false)}
-    >{m('room.management.delete_group_prompt', { name: detail.group.name })}</ConfirmDialog
-  >{/if}
+  />{/if}
