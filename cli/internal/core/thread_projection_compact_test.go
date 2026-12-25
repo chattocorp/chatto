@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
@@ -162,6 +163,7 @@ func TestThreadProjection_AnyRoomFollow(t *testing.T) {
 func TestThreadProjectionSnapshotRestoreRejectsInconsistentReplies(t *testing.T) {
 	source := NewThreadProjection()
 	applyAll(t, source, []*evtv1.Event{
+		roomCreatedTimelineEvent("ROOM", "R1", "one", 1),
 		postedEvent(postedOpts{envelopeID: "ROOT", roomID: "R1", actorID: "U1", at: 1}),
 		postedEvent(postedOpts{envelopeID: "REPLY", roomID: "R1", actorID: "U2", inThread: "ROOT", at: 2}),
 	})
@@ -174,12 +176,25 @@ func TestThreadProjectionSnapshotRestoreRejectsInconsistentReplies(t *testing.T)
 		mutate func(*projectionv1.ThreadProjectionSnapshot)
 		want   string
 	}{
-		{"missing reply row", func(s *projectionv1.ThreadProjectionSnapshot) { s.Replies = nil }, "has no matching reply"},
-		{"reply outside timelines", func(s *projectionv1.ThreadProjectionSnapshot) {
-			s.Replies = append(s.Replies, &projectionv1.ThreadReplySnapshot{EventId: "OTHER", ThreadRootEventId: "ROOT"})
-		}, "outside thread timelines"},
-		{"reply with another root", func(s *projectionv1.ThreadProjectionSnapshot) { s.Replies[0].ThreadRootEventId = "ROOT-2" }, "has no matching reply"},
-		{"repeated reply", func(s *projectionv1.ThreadProjectionSnapshot) { s.Replies = append(s.Replies, s.Replies[0]) }, "repeats reply"},
+		{"missing owner", func(s *projectionv1.ThreadProjectionSnapshot) {
+			s.Threads[0].RoomId = ""
+		}, "incomplete thread identity"},
+		{"wrong owner", func(s *projectionv1.ThreadProjectionSnapshot) {
+			s.Threads[0].RoomId = "R2"
+		}, "inconsistent root"},
+		{"wrong reply root", func(s *projectionv1.ThreadProjectionSnapshot) {
+			s.Threads[0].RootEventId = "OTHER"
+		}, "inconsistent reply"},
+		{"repeated reply", func(s *projectionv1.ThreadProjectionSnapshot) {
+			s.Threads = append(s.Threads, &projectionv1.ThreadSnapshot{RootEventId: "OTHER", RoomId: "R1", Entries: s.Threads[0].Entries})
+		}, "repeats timeline entry"},
+		{"invalid timestamp", func(s *projectionv1.ThreadProjectionSnapshot) {
+			s.Threads[0].Entries[0].CreatedAt = &timestamppb.Timestamp{Nanos: -1}
+		}, "timestamp"},
+		{"unordered replies", func(s *projectionv1.ThreadProjectionSnapshot) {
+			thread := s.Threads[0]
+			thread.Entries = append(thread.Entries, &projectionv1.ThreadTimelineEntrySnapshot{EventId: "OTHER", StreamSequence: 1})
+		}, "unordered replies"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var snapshot projectionv1.ThreadProjectionSnapshot
@@ -201,5 +216,28 @@ func TestThreadProjectionSnapshotRestoreRejectsInconsistentReplies(t *testing.T)
 				t.Fatalf("failed restore changed state: follow=%q replies=%d", got, target.ReplyCount("ROOT"))
 			}
 		})
+	}
+}
+
+// A badge lookup can exhaust one room without finding an unread reply.
+// Keep the queried room known even when the user has no follows there.
+func BenchmarkThreadAnyRoomFollow(b *testing.B) {
+	for _, count := range []int{100, 5_000, 50_000} {
+		p := NewThreadProjection()
+		for i := range count {
+			p.setThreadFollowStateLocked("user", fmt.Sprintf("room%d", i%100), fmt.Sprintf("root%d", i), ThreadFollowStateFollowing, uint64(i+1))
+		}
+		p.principalIDs.Intern("empty")
+		p.CompleteStartupReplay()
+		for _, room := range []string{"empty", "room0"} {
+			b.Run(fmt.Sprintf("%d/%s", count, room), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					if p.anyRoomFollow("user", room, func(eventHandle, uint64) bool { return false }) {
+						b.Fatal("unexpected match")
+					}
+				}
+			})
+		}
 	}
 }

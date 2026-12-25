@@ -191,8 +191,8 @@ func TestThreadProjectionSnapshotRoundTripAndTailReplay(t *testing.T) {
 }
 
 func TestThreadProjectionSnapshotContractID(t *testing.T) {
-	if got := NewThreadProjection().SnapshotContractID(); !strings.HasPrefix(got, "v3-") {
-		t.Fatalf("SnapshotContractID() = %q, want v3 schema contract", got)
+	if got := NewThreadProjection().SnapshotContractID(); !strings.HasPrefix(got, "v4-") {
+		t.Fatalf("SnapshotContractID() = %q, want v4 schema contract", got)
 	}
 }
 
@@ -792,7 +792,7 @@ func TestThreadProjection_InteractionRequiresMatchingRoom(t *testing.T) {
 	require.False(t, ok)
 }
 
-func TestThreadProjection_RoomDeletionClearsInteractionState(t *testing.T) {
+func TestThreadProjection_RoomDeletionClearsThreadState(t *testing.T) {
 	p := NewThreadProjection()
 	deleted := roomDeletedEvent("R1")
 	deleted.Id = "DELETE"
@@ -801,9 +801,25 @@ func TestThreadProjection_RoomDeletionClearsInteractionState(t *testing.T) {
 		roomCreatedTimelineEvent("ROOM-2", "R2", "two", 2),
 		postedEvent(postedOpts{envelopeID: "ROOT-1", roomID: "R1", actorID: "AUTHOR", at: 3}),
 		postedEvent(postedOpts{envelopeID: "ROOT-2", roomID: "R2", actorID: "AUTHOR", at: 4}),
+		threadCreatedEvent("EMPTY", "R1", "EMPTY-ROOT", "AUTHOR", 5),
+		postedEvent(postedOpts{envelopeID: "REPLY", roomID: "R1", actorID: "MEMBER", inThread: "ROOT-1", at: 6}),
+		postedEvent(postedOpts{envelopeID: "OTHER", roomID: "R2", actorID: "MEMBER", inThread: "ROOT-2", at: 7}),
+		threadFollowSnapshotTestEvent("FOLLOW", "R1", "ROOT-1", "MEMBER", true),
+		threadFollowSnapshotTestEvent("OPT-OUT", "R1", "ROOT-1", "AUTHOR", false),
+		threadFollowSnapshotTestEvent("KEEP", "R2", "ROOT-2", "MEMBER", true),
 		deleted,
 	})
 
+	require.Equal(t, []threadFollowRef{{roomID: "R2", threadRootEventID: "ROOT-2"}}, p.FollowedThreadsForUser("MEMBER"))
+	require.Empty(t, p.ThreadFollowers("R1", "ROOT-1"))
+	require.Equal(t, ThreadFollowStateNone, p.FollowState("AUTHOR", "R1", "ROOT-1"))
+	require.False(t, p.ThreadExists("EMPTY-ROOT"))
+	require.False(t, p.ThreadExists("ROOT-1"))
+	require.Empty(t, p.ThreadEvents("ROOT-1"))
+	require.Empty(t, p.ParticipantIDs("ROOT-1", ""))
+	require.False(t, p.ThreadMetadata("ROOT-1", "").Exists)
+	require.Equal(t, []string{"MEMBER"}, p.ParticipantIDs("ROOT-2", ""))
+	require.Len(t, p.replyRoots, 1)
 	require.False(t, p.HasInteraction("AUTHOR", "R1", "ROOT-1"))
 	_, ok := p.ThreadRootForMessage("R1", "ROOT-1")
 	require.False(t, ok)
@@ -818,4 +834,56 @@ func TestThreadProjection_RoomDeletionClearsInteractionState(t *testing.T) {
 	require.NoError(t, restored.Restore(snapshot))
 	require.False(t, restored.HasInteraction("AUTHOR", "R1", "ROOT-1"))
 	require.True(t, restored.HasInteraction("AUTHOR", "R2", "ROOT-2"))
+}
+
+// These counts are used by projection tests and the replay digest.
+func (p *ThreadProjection) ReplyCount(rootID string) int {
+	return p.ThreadMetadata(rootID, "").ReplyCount
+}
+
+func (p *ThreadProjection) ThreadCount() int {
+	p.RLock()
+	defer p.RUnlock()
+	return len(p.byThread)
+}
+
+func (p *ThreadProjection) Stats() (threads, entries, replies int) {
+	p.RLock()
+	defer p.RUnlock()
+	for _, rows := range p.byThread {
+		entries += len(rows)
+	}
+	return len(p.byThread), entries, len(p.replyRoots)
+}
+
+func TestThreadProjectionRoomDeletionAfterRestore(t *testing.T) {
+	for _, kind := range []evtv1.RoomKind{evtv1.RoomKind_ROOM_KIND_DM, evtv1.RoomKind_ROOM_KIND_UNSPECIFIED} {
+		t.Run(kind.String(), func(t *testing.T) {
+			p := NewThreadProjection()
+			applyAll(t, p, []*evtv1.Event{
+				roomCreatedEvent("R", "", "", kind),
+				joinedEvent("JOIN", "R", "USER", 2),
+				postedEvent(postedOpts{envelopeID: "ROOT", roomID: "R", actorID: "AUTHOR", at: 3}),
+				postedEvent(postedOpts{envelopeID: "REPLY", roomID: "R", actorID: "USER", inThread: "ROOT", at: 4}),
+				retractedEvent("REMOVE", "REPLY", "R", "USER", "", 5),
+				threadFollowSnapshotTestEvent("FOLLOW", "R", "ROOT", "USER", true),
+			})
+			data, err := p.Snapshot()
+			require.NoError(t, err)
+			restored := NewThreadProjection()
+			require.NoError(t, restored.Restore(data))
+			match := func(eventHandle, uint64) bool { return true }
+			require.True(t, restored.anyRoomFollow("USER", "R", match))
+			require.True(t, restored.ThreadExists("ROOT"))
+			require.NoError(t, restored.Apply(roomDeletedEvent("R"), 7))
+			require.False(t, restored.anyRoomFollow("USER", "R", match))
+			require.False(t, restored.ThreadExists("ROOT"))
+			require.Empty(t, restored.dmRooms)
+			require.Empty(t, restored.replyRoots)
+			require.Empty(t, restored.interactions)
+			require.Zero(t, restored.follows.Len())
+			_, ok := restored.ThreadRootForMessage("R", "REPLY")
+			require.False(t, ok)
+		})
+	}
 }

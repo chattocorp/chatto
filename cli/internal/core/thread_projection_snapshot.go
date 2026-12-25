@@ -2,14 +2,15 @@ package core
 
 import (
 	"fmt"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 	"sort"
+
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-var threadSnapshotContractID = snapshotContractID("v3", &projectionv1.ThreadProjectionSnapshot{})
+var threadSnapshotContractID = snapshotContractID("v4", &projectionv1.ThreadProjectionSnapshot{})
 
 func (*ThreadProjection) SnapshotContractID() string {
 	return threadSnapshotContractID
@@ -28,32 +29,24 @@ func (p *ThreadProjection) Snapshot() ([]byte, error) {
 	}
 
 	for _, root := range sortedHandleKeys(p.eventIDs, p.byThread) {
-		thread := &projectionv1.ThreadSnapshot{RootEventId: p.eventIDs.Resolve(root)}
+		thread := &projectionv1.ThreadSnapshot{
+			RootEventId: p.eventIDs.Resolve(root),
+			RoomId:      p.principalIDs.Resolve(p.summaryByThread[root].room),
+		}
 		for _, entry := range p.byThread[root] {
-			thread.Entries = append(thread.Entries, &projectionv1.ThreadTimelineEntrySnapshot{
+			row := &projectionv1.ThreadTimelineEntrySnapshot{
 				EventId:        p.eventIDs.Resolve(entry.event),
 				StreamSequence: entry.streamSeq,
-			})
-		}
-		snapshot.Threads = append(snapshot.Threads, thread)
-	}
-
-	// Replies are ordered by reply ID, independent of their threads.
-	for root, entries := range p.byThread {
-		for _, entry := range entries {
-			row := &projectionv1.ThreadReplySnapshot{
-				EventId:           p.eventIDs.Resolve(entry.event),
-				ThreadRootEventId: p.eventIDs.Resolve(root),
-				ActorId:           p.principalIDs.Resolve(entry.actor),
-				Retracted:         entry.retracted,
+				ActorId:        p.principalIDs.Resolve(entry.actor),
+				Retracted:      entry.retracted,
 			}
 			if entry.createdAt != 0 {
 				row.CreatedAt = timestamppb.New(projectionTime(entry.createdAt))
 			}
-			snapshot.Replies = append(snapshot.Replies, row)
+			thread.Entries = append(thread.Entries, row)
 		}
+		snapshot.Threads = append(snapshot.Threads, thread)
 	}
-	sort.Slice(snapshot.Replies, func(i, j int) bool { return snapshot.Replies[i].GetEventId() < snapshot.Replies[j].GetEventId() })
 
 	for f := range p.follows.All() {
 		snapshot.Follows = append(snapshot.Follows, &projectionv1.ThreadFollowSnapshot{
@@ -182,82 +175,53 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 		p.messageRefs.set(handle, threadMessageRef{room: p.principalIDs.Intern(roomID), root: p.eventIDs.Intern(rootID)})
 	}
 
+	if err := insertUniqueIDs(p.shreddedUsers, snapshot.GetShreddedUserIds(),
+		"Thread projection snapshot has empty shredded user id", "Thread projection snapshot repeats shredded user"); err != nil {
+		return err
+	}
 	for _, thread := range snapshot.GetThreads() {
 		rootID := thread.GetRootEventId()
-		if rootID == "" {
-			return fmt.Errorf("Thread projection snapshot has empty thread root")
+		if rootID == "" || thread.GetRoomId() == "" {
+			return fmt.Errorf("Thread projection snapshot has incomplete thread identity")
 		}
 		root := p.eventIDs.Intern(rootID)
 		if _, exists := p.byThread[root]; exists {
 			return fmt.Errorf("Thread projection snapshot repeats thread %q", rootID)
 		}
+		summary := p.ensureThreadLocked(root, thread.GetRoomId())
+		if ref, ok := p.messageRefs.get(root); ok && (ref.room != summary.room || ref.root != root) {
+			return fmt.Errorf("Thread projection snapshot has inconsistent root %q", rootID)
+		}
 		entries := make([]threadEntry, 0, len(thread.GetEntries()))
-		for _, entry := range thread.GetEntries() {
-			if entry.GetEventId() == "" || entry.GetStreamSequence() == 0 {
+		for _, row := range thread.GetEntries() {
+			if row.GetEventId() == "" || row.GetStreamSequence() == 0 {
 				return fmt.Errorf("Thread projection snapshot has invalid entry in thread %q", rootID)
 			}
-			entries = append(entries, threadEntry{event: p.eventIDs.Intern(entry.GetEventId()), streamSeq: entry.GetStreamSequence()})
+			entry := threadEntry{
+				event:     p.eventIDs.Intern(row.GetEventId()),
+				streamSeq: row.GetStreamSequence(),
+				actor:     p.principalIDs.Intern(row.GetActorId()),
+				retracted: row.GetRetracted(),
+			}
+			if !insertUnique(p.replyRoots, entry.event, root) {
+				return fmt.Errorf("Thread projection snapshot repeats timeline entry %q", row.GetEventId())
+			}
+			if ref, ok := p.messageRefs.get(entry.event); ok && (ref.room != summary.room || ref.root != root) {
+				return fmt.Errorf("Thread projection snapshot has inconsistent reply %q", row.GetEventId())
+			}
+			if len(entries) > 0 && entry.streamSeq <= entries[len(entries)-1].streamSeq {
+				return fmt.Errorf("Thread projection snapshot has unordered replies in thread %q", rootID)
+			}
+			if at := row.GetCreatedAt(); at != nil {
+				if err := at.CheckValid(); err != nil {
+					return fmt.Errorf("Thread projection snapshot reply %q timestamp: %w", row.GetEventId(), err)
+				}
+				entry.createdAt = projectionUnixNanos(at.AsTime())
+			}
+			entries = append(entries, entry)
+			p.applyReplyToSummaryLocked(summary, entry)
 		}
 		p.byThread[root] = entries
-	}
-
-	// Each timeline entry needs exactly one reply row with the same root. The
-	// row supplies the entry's author, time, and visibility.
-	type entryLocation struct {
-		root  eventHandle
-		index int
-	}
-	locations := make(map[eventHandle]entryLocation)
-	for root, entries := range p.byThread {
-		for i, entry := range entries {
-			if !insertUnique(locations, entry.event, entryLocation{root: root, index: i}) {
-				return fmt.Errorf("Thread projection snapshot repeats timeline entry %q", p.eventIDs.Resolve(entry.event))
-			}
-		}
-		p.summaryByThread[root] = &threadSummary{}
-	}
-	for _, row := range snapshot.GetReplies() {
-		replyID := row.GetEventId()
-		rootID := row.GetThreadRootEventId()
-		if replyID == "" || rootID == "" {
-			return fmt.Errorf("Thread projection snapshot has invalid reply mapping")
-		}
-		handle := p.eventIDs.Intern(replyID)
-		if _, exists := p.replyRoots[handle]; exists {
-			return fmt.Errorf("Thread projection snapshot repeats reply %q", replyID)
-		}
-		location, ok := locations[handle]
-		if !ok {
-			return fmt.Errorf("Thread projection snapshot contains replies outside thread timelines")
-		}
-		if location.root != p.eventIDs.Intern(rootID) {
-			return fmt.Errorf("Thread projection snapshot entry %q has no matching reply", replyID)
-		}
-		entry := &p.byThread[location.root][location.index]
-		entry.actor = p.principalIDs.Intern(row.GetActorId())
-		entry.retracted = row.GetRetracted()
-		if row.GetCreatedAt() != nil {
-			if err := row.GetCreatedAt().CheckValid(); err != nil {
-				return fmt.Errorf("Thread projection snapshot reply %q timestamp: %w", replyID, err)
-			}
-			entry.createdAt = projectionUnixNanos(row.GetCreatedAt().AsTime())
-		}
-		p.replyRoots[handle] = location.root
-	}
-	if len(p.replyRoots) != len(locations) {
-		for handle := range locations {
-			if _, ok := p.replyRoots[handle]; !ok {
-				return fmt.Errorf("Thread projection snapshot entry %q has no matching reply", p.eventIDs.Resolve(handle))
-			}
-		}
-	}
-
-	if err := insertUniqueIDs(p.shreddedUsers, snapshot.GetShreddedUserIds(),
-		"Thread projection snapshot has empty shredded user id", "Thread projection snapshot repeats shredded user"); err != nil {
-		return err
-	}
-	for root := range p.summaryByThread {
-		p.recomputeSummaryLocked(root)
 	}
 
 	for _, follow := range snapshot.GetFollows() {

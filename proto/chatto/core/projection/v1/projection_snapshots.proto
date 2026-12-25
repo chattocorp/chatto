@@ -79,7 +79,6 @@ message ProjectionSnapshotCohortPart {
 // deterministic key order by the codec.
 message ThreadProjectionSnapshot {
   repeated ThreadSnapshot threads = 1;
-  repeated ThreadReplySnapshot replies = 2;
   repeated ThreadFollowSnapshot follows = 3;
   repeated string shredded_user_ids = 4;
   ProjectionReplayGuardSnapshot replay_guard = 5;
@@ -92,17 +91,17 @@ message ThreadProjectionSnapshot {
 
 message ThreadSnapshot {
   string root_event_id = 1;
+  // Replies in EVT order. An explicitly created thread can have no replies.
   repeated ThreadTimelineEntrySnapshot entries = 2;
+  // The owner is required even if the root has no message mapping.
+  string room_id = 3;
 }
 
+// Each reply occurs once, under its thread root. Retractions keep their
+// original position but do not contribute to the visible summary.
 message ThreadTimelineEntrySnapshot {
   string event_id = 1;
   uint64 stream_sequence = 2;
-}
-
-message ThreadReplySnapshot {
-  string event_id = 1;
-  string thread_root_event_id = 2;
   string actor_id = 3;
   google.protobuf.Timestamp created_at = 4;
   bool retracted = 5;
