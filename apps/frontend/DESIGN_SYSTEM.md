@@ -1291,10 +1291,16 @@ These rules apply to a floating surface that has an `onclose` callback:
 - `"all"` also closes it on each scroll outside, with or without user input.
 - `"user"` ignores automatic scrolling. It closes the surface on a wheel or a
   scroll key outside, on navigation, and when a dialog opens over it. Keys in
-  the surface, or in the input that is its trigger, do not close it.
+  the surface, or in the input that is its trigger, do not close it. Space on
+  another trigger element is not a scroll key: it activates the trigger, which
+  can close the surface itself.
 - A surface with a trigger element follows that element. It stays above or below
-  the element while it fits there. It closes when the element is removed,
-  becomes inert or moves out of view.
+  the element while it fits there. It closes at once when the element is
+  removed or becomes inert.
+- The trigger element can be out of view when its surface opens, for example
+  after keyboard activation. The surface then opens inside the viewport and stays
+  open. After the element has been visible once, the surface closes when the
+  element moves out of view.
 - A surface at a point does not know its target. The owner must close it when the
   target disappears, for example when a message is deleted.
 - `ContextMenu` closes on Escape. A caller of `FloatingPopover` must handle
