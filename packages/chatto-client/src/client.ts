@@ -134,7 +134,7 @@ export class ChattoClient {
         realtime: this.realtime,
         keepRecent,
         discoverFeatures: options.discoverFeatures,
-        notifications: loading,
+        loading,
         loadUserDirectory: options.loadUserDirectory,
         userDirectoryStorage: options.userDirectoryStorage
       },
@@ -276,9 +276,9 @@ export function createClient(options: ClientOptions = {}): ChattoClient {
 }
 
 /**
- * Create a client that loads notifications while a consumer retains them.
+ * Load the room directory, calls, runtime settings, emoji catalogue and notifications on demand.
  * Call `server.notifications.retain()` and use the returned function to release.
- * All other resources currently load as they do with {@link createClient}.
+ * Use the same pattern with roomList, activeCalls, serverState and customEmojis.
  *
  * @experimental
  */

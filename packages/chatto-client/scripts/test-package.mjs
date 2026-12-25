@@ -94,6 +94,13 @@ import '@chatto/client/types/admin';
 import '@chatto/client/svelte';
 const client = createClient();
 const onDemand: typeof client = createOnDemandClient({ storage: 'memory' });
+const server = onDemand.server('local');
+if (server) {
+  for (const resource of [server.roomList, server.activeCalls, server.serverState, server.customEmojis, server.notifications]) {
+    const release: () => void = resource.retain();
+    release();
+  }
+}
 onDemand.close();
 const name: string = UserService.typeName;
 client.close();

@@ -228,12 +228,28 @@ means that events can be missing. A reset does not clear this history.
 `consumeEvents` and `run` report the gap with the next ready status.
 `onSnapshot` continues to report snapshot resets as they occur.
 
-With `createOnDemandClient()`, automatic notification reads require a
-consumer. The first retain and realtime hints share the refresh queue. A hint
+With `createOnDemandClient()`, the client keeps the profile, viewer and
+viewer roles current. It accepts the same protocol 4 snapshot and reset
+signals. It discards the optional snapshot rows and reads retained resources
+at the catch-up cursor. The room directory (rooms and groups), active calls,
+runtime configuration and MOTD, custom emoji catalogue, and notifications
+each have a `retain()` method. The client refreshes retained calls even when
+the only source of the initial calls was the snapshot.
+
+Without directory demand, the client uses `BatchGetRooms` for open rooms
+and threads. It checks them again after catch-up and permission changes.
+An omitted room loses access. Directory release leaves these rows in the
+projection until eviction and hides them from `roomList`. After a warm
+snapshot the client also refreshes retained files, pins and notices.
+Profiles and presence follow cached users. A snapshot fallback rechecks
+cached accounts for deletions. The complete user directory remains opt-in.
+
+For queued projection reads, the first retain and realtime hints share the refresh queue. A hint
 during a read schedules another read. A failed initial load sets the store
 error. A read required by an event still participates in cursor recovery.
 The last release invalidates outstanding results, including permission reads.
-This factory changes neither the subscription nor the other resource families.
+Emoji reads use the catalogue's own cancellation and retry logic. Servers
+without that RPC report `unsupported`.
 
 The bundled frontend selects `SNAPSHOT`. A cold snapshot resets its server
 projection. A warm replacement keeps the prior room and timeline view while

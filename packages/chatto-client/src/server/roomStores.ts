@@ -72,6 +72,8 @@ export type RoomStoreAccess = Pick<
 
 /** What {@link RoomStores} needs from its server. */
 export type RoomStoresOptions = {
+  onOpen?: (roomId: string) => void;
+  onEvict?: (roomId: string) => void;
   serverId: string;
   connection: ServerConnection;
   presence: ServerPresence;
@@ -133,6 +135,7 @@ export class RoomStores {
   }
 
   #entry(roomId: string): RoomEntry {
+    if (!this.#rooms[roomId]) this.#options.onOpen?.(roomId);
     return (this.#rooms[roomId] ??= { threads: Object.create(null) });
   }
 
@@ -204,7 +207,10 @@ export class RoomStores {
     const entry = this.#rooms[roomId];
     if (entry?.threads[threadRootEventId] !== store) return;
     delete entry.threads[threadRootEventId];
-    if (this.#isEmpty(entry)) delete this.#rooms[roomId];
+    if (this.#isEmpty(entry)) {
+      delete this.#rooms[roomId];
+      this.#options.onEvict?.(roomId);
+    }
   }
 
   #isEmpty(entry: RoomEntry): boolean {
@@ -235,7 +241,10 @@ export class RoomStores {
     entry.notice = undefined;
     entry.pendingInvitees?.dispose();
     entry.pendingInvitees = undefined;
-    if (this.#isEmpty(entry)) delete this.#rooms[roomId];
+    if (this.#isEmpty(entry)) {
+      delete this.#rooms[roomId];
+      this.#options.onEvict?.(roomId);
+    }
   }
 
   /** The file list of one room. It loads when a consumer calls its `retain()`. */

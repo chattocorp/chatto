@@ -1,5 +1,6 @@
+import { Demand } from './demand.js';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
-import { batch, ReactiveMap, ReactiveSet, signal, untrack } from '../reactivity/index.js';
+import { batch, ReactiveMap, ReactiveSet, signal } from '../reactivity/index.js';
 import {
   NotificationAttentionLevel,
   type NotificationAPI,
@@ -341,8 +342,7 @@ export class NotificationStore {
     this.#errorSignal.set(value);
   }
 
-  #disposed = false;
-  #consumers = 0;
+  readonly #demand: Demand;
   #generation = 0;
 
   constructor(
@@ -350,29 +350,24 @@ export class NotificationStore {
     private readonly onRetain?: () => void
   ) {
     this.#api = api;
+    this.#demand = new Demand(
+      onRetain &&
+        (() => {
+          this.loading = true;
+          onRetain();
+        }),
+      () => batch(() => this.#clearProjection(true))
+    );
   }
 
-  /** Keep the list and counts current until the returned function is called.
-   * Consumers share one load. The last release clears on-demand data. */
+  /** Keep the list and counts current until release. With createClient() this is a no-op. */
   retain(): () => void {
-    if (!this.onRetain || this.#disposed) return () => {};
-    if (++this.#consumers === 1) {
-      this.loading = true;
-      untrack(this.onRetain);
-    }
-    let released = false;
-    return () => {
-      if (released || this.#disposed) return;
-      released = true;
-      if (--this.#consumers === 0) {
-        batch(() => this.#clearProjection(true));
-      }
-    };
+    return this.#demand.retain();
   }
 
   /** End the subscription lifetime even if a consumer still holds this store. */
   dispose(): void {
-    this.#disposed = true;
+    this.#demand.dispose();
     if (this.onDemand) batch(() => this.#clearProjection(false));
   }
 
@@ -383,8 +378,7 @@ export class NotificationStore {
 
   /** Internal lifetime of automatic reads. A later retain cannot reuse an old response. */
   get demandGeneration(): number | undefined {
-    if (this.#disposed) return undefined;
-    return !this.onRetain || this.#consumers > 0 ? this.#generation : undefined;
+    return this.#demand.generation === undefined ? undefined : this.#generation;
   }
 
   get count() {

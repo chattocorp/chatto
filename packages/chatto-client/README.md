@@ -106,12 +106,19 @@ the server rejects the key or does not support this client, and, without
   `notifications.occurrences`, `projection.users`, and `rooms.messages(id)`
   for a paged, live room timeline.
 
-### Notification lifetime
+### Resource lifetimes
 
-`createClient()` keeps each server's notification list and counts current.
+`createClient()` keeps the standard projection current automatically.
 The experimental `createOnDemandClient()` takes the same options and returns
-the same client type. Only notifications load on demand so far. The two
-factories use the same realtime protocol.
+the same client type. Call `retain()` on each resource you need.
+
+| Retain on the server | Read                                                               |
+| -------------------- | ------------------------------------------------------------------ |
+| `roomList`           | `roomList.rooms` and `roomList.roomGroups`                         |
+| `activeCalls`        | `projection.activeCalls`                                           |
+| `serverState`        | `projection.serverState` (message of the day and runtime settings) |
+| `customEmojis`       | The custom emoji catalogue and its `status`                        |
+| `notifications`      | Notification occurrences and counts                                |
 
 ```ts
 import { createOnDemandClient } from '@chatto/client';
@@ -126,14 +133,23 @@ release();
 ```
 
 The first consumer starts a read at the latest realtime boundary, or waits
-for catch-up if there is no boundary yet. Consumers share the list and its
-updates across reconnects. The last release clears the list and counts and
-stops automatic reads. Calling the same release function again is safe.
+for catch-up if there is no boundary yet. Consumers share updates across reconnects.
+The last release clears the resource and stops automatic reads. Calling the same release function again is safe.
 A failed first read sets `error` without closing the connection. Call
 `server.notifications.fetch()` to retry immediately. Without a consumer, an
 explicit fetch loads the list once and automatic updates stay off. Reading a
 property never starts a request. With `createClient()`, releasing
 a consumer leaves automatic updates enabled.
+
+The server profile and viewer remain current. Opening a room or thread
+loads that room’s access state independently. You can release the room
+list and keep using the room. Check `roomList.hasLoaded` before treating
+an empty list as an empty server. Calls and runtime settings expose
+`loading` and `error` on their handles. A new retain after the last release
+retries a failed load. Use `loadUserDirectory` for a complete user directory.
+
+Both factories still receive a full snapshot on the wire. On-demand
+loading reduces follow-up reads and the amount of data kept in memory.
 
 ### Live timelines and room stores
 

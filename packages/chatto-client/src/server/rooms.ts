@@ -1,3 +1,4 @@
+import { ProjectionDemand } from './demand.js';
 import { computed } from '../reactivity/index.js';
 import { RoomKind } from '../api/roomDirectory.js';
 import type { RoomFormat } from '../api/rooms.js';
@@ -189,7 +190,7 @@ export class RoomListView {
   }
 
   readonly #roomsComputed = computed((): RoomListItem[] => {
-    if (!this.#readable) return [];
+    if (!this.#readable || !this.demand.ready) return [];
     const live = [...this.projection.rooms.values()].flatMap((entry) => {
       const room = entry.room ? mapDirectoryRoom(entry) : null;
       if (!room || room.archived) return [];
@@ -230,7 +231,7 @@ export class RoomListView {
   }
 
   readonly #roomGroupsComputed = computed((): RoomListGroup[] => {
-    if (!this.#readable) return [];
+    if (!this.#readable || !this.demand.ready) return [];
     return this.projection.roomGroups.map((group) => {
       const mapped = mapRoomGroup(group);
       return {
@@ -260,8 +261,22 @@ export class RoomListView {
 
   constructor(
     private readonly projection: ServerProjectionStore,
-    private readonly readiness: ProjectionReadiness
+    private readonly readiness: ProjectionReadiness,
+    private readonly demand = new ProjectionDemand([])
   ) {}
+
+  /** Keep rooms and groups current until release. A no-op with createClient(). */
+  retain() {
+    return this.demand.retain();
+  }
+  /** Most recent directory read failure, or null. */
+  get error() {
+    return this.demand.error;
+  }
+  /** Whether both rooms and groups are readable. */
+  get hasLoaded() {
+    return this.demand.ready && this.#readable;
+  }
 
   /** Rooms that are not archived. Reactive. */
   get rooms(): RoomListItem[] {
@@ -281,7 +296,7 @@ export class RoomListView {
 
   /** Whether the projection is not readable yet. Reactive. */
   get isLoading(): boolean {
-    return !this.#readable;
+    return this.demand.ready ? !this.#readable : this.demand.loading;
   }
 
   /** Whether the viewer is a member of the room. Reactive. */

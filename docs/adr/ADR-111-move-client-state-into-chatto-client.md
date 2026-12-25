@@ -145,6 +145,12 @@ the Vitest browser setup, and in Storybook.
   transports, and runtime belong to it alone. State that stays process-wide,
   such as the snapshot query cache and user stores, is keyed by server ID,
   and a server ID belongs to one client in a process.
+- Both client factories use one store and transport per server. The default
+  factory keeps the standard projection current. The experimental
+  `createOnDemandClient()` shares each optional resource across consumers
+  until the last release. The viewer and server profile remain current.
+  Open room and thread stores keep their own access rows. Releasing the
+  directory cannot revoke access to an open room.
 - Client options select the storage (`memory`, the default, or `device`), the
   origin server with its cookie session, and the live servers (`all`, the
   default, or one `selected` server). A process can have one client with

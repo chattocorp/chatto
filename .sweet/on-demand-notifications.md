@@ -2,4 +2,4 @@
 type: feature
 ---
 
-Apps that use `@chatto/client` can use the experimental `createOnDemandClient()` to load notifications only when needed. Call `server.notifications.retain()` to keep the list and counts current. Call the returned function to release them. Existing apps continue to load notifications automatically.
+Apps that use `@chatto/client` can use the experimental `createOnDemandClient()` to load the room list, active calls, runtime settings, custom emojis and notifications on demand. Call `retain()` on a resource and call the returned function to release it. Existing apps keep their automatic updates.
