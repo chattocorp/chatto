@@ -246,8 +246,8 @@ func TestRoomTimeline_Empty(t *testing.T) {
 	if got := p.RoomEvents("R1", 50, 0); len(got) != 0 {
 		t.Errorf("RoomEvents on empty = %d entries, want 0", len(got))
 	}
-	if got := p.RoomEventCount("R1"); got != 0 {
-		t.Errorf("RoomEventCount on empty = %d, want 0", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 0 {
+		t.Errorf("VisibleRoomEventCount on empty = %d, want 0", got)
 	}
 	if _, ok := p.Get("nope"); ok {
 		t.Error("Get on empty should return ok=false")
@@ -278,8 +278,8 @@ func TestRoomTimeline_AppendsVisibleEventKinds(t *testing.T) {
 		},
 	})
 
-	if got := p.RoomEventCount("R1"); got != 9 {
-		t.Errorf("RoomEventCount = %d, want 9 visible room entries", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 9 {
+		t.Errorf("VisibleRoomEventCount = %d, want 9 visible room entries", got)
 	}
 
 	// Newest-first ordering.
@@ -303,10 +303,10 @@ func TestRoomTimeline_RoomIsolation(t *testing.T) {
 		postedEvent(postedOpts{envelopeID: "ENV-C", eventID: "C", roomID: "R1", actorID: "U1", at: 3}),
 	})
 
-	if got := p.RoomEventCount("R1"); got != 2 {
+	if got := p.VisibleRoomEventCount("R1"); got != 2 {
 		t.Errorf("R1 count = %d, want 2", got)
 	}
-	if got := p.RoomEventCount("R2"); got != 1 {
+	if got := p.VisibleRoomEventCount("R2"); got != 1 {
 		t.Errorf("R2 count = %d, want 1", got)
 	}
 	r1 := p.RoomEvents("R1", 10, 0)
@@ -386,8 +386,8 @@ func TestRoomTimeline_RetainsOnlyVisibleEntriesAndMessagePostLookups(t *testing.
 	}) {
 		t.Fatalf("RoomEvents retained IDs = %v", got)
 	}
-	if got := p.RoomEventCount("R1"); got != 5 {
-		t.Fatalf("RoomEventCount = %d, want 5 visible entries", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 5 {
+		t.Fatalf("VisibleRoomEventCount = %d, want 5 visible entries", got)
 	}
 
 	for _, eventID := range []string{"ENV-CREATE", "ENV-ROOT", "ENV-REPLY", "ENV-ECHO", "ENV-CALL-STARTED", "ENV-CALL-ENDED"} {
@@ -542,8 +542,8 @@ func TestRoomTimeline_MessageBodyLifecycleRejectsLegacyLateBody(t *testing.T) {
 	if err := p.Apply(bodylessPostedEvent("ENV-M1", "R1", "U1", 2), 2); err != nil {
 		t.Fatalf("Apply post: %v", err)
 	}
-	if got := p.RoomEventCount("R1"); got != 1 {
-		t.Fatalf("RoomEventCount = %d, want 1 (body event stays private)", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 1 {
+		t.Fatalf("VisibleRoomEventCount = %d, want 1 (body event stays private)", got)
 	}
 	if _, ok := p.Get("ENV-BODY-1"); ok {
 		t.Fatal("private body event should not be returned by Get")
@@ -1078,9 +1078,6 @@ func TestRoomTimeline_DerivedVisibleTimelineSkipsFoldedEntries(t *testing.T) {
 		joinedEvent("ENV-JOIN-U2", "R1", "U2", 6),
 	})
 
-	if got := p.RoomEventCount("R1"); got != 2 {
-		t.Fatalf("RoomEventCount = %d, want 2 visible entries", got)
-	}
 	if got := p.VisibleRoomEventCount("R1"); got != 2 {
 		t.Fatalf("VisibleRoomEventCount = %d, want 2", got)
 	}
@@ -1100,9 +1097,6 @@ func TestRoomTimeline_CallLifecycleVisibility(t *testing.T) {
 		callEndedTimelineEvent("ENV-CALL-ENDED", "R1", "U1", "CALL1", 5),
 	})
 
-	if got := p.RoomEventCount("R1"); got != 3 {
-		t.Fatalf("RoomEventCount = %d, want 3 visible entries", got)
-	}
 	if got := p.VisibleRoomEventCount("R1"); got != 3 {
 		t.Fatalf("VisibleRoomEventCount = %d, want 3", got)
 	}
@@ -1229,8 +1223,8 @@ func TestRoomTimeline_Idempotency(t *testing.T) {
 	if err := p.Apply(e, 1); err != nil {
 		t.Fatalf("second Apply: %v", err)
 	}
-	if got := p.RoomEventCount("R1"); got != 1 {
-		t.Errorf("RoomEventCount after duplicate Apply = %d, want 1", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 1 {
+		t.Errorf("VisibleRoomEventCount after duplicate Apply = %d, want 1", got)
 	}
 }
 
@@ -1251,7 +1245,7 @@ func TestRoomTimeline_NonRoomEventsSkipped(t *testing.T) {
 	if err := p.Apply(stray, 1); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if got := p.RoomEventCount("R1"); got != 0 {
+	if got := p.VisibleRoomEventCount("R1"); got != 0 {
 		t.Errorf("non-room event should not land in any room timeline, got count=%d", got)
 	}
 }
@@ -1279,8 +1273,8 @@ func TestRoomTimeline_IgnoredRoomEventsDoNotRetainIdempotencyIDs(t *testing.T) {
 	if got := len(p.replayGuard.retainedEventIDs()); got != 0 {
 		t.Fatalf("appliedEventIDs after ignored events = %d, want 0", got)
 	}
-	if got := p.RoomEventCount("R1"); got != 0 {
-		t.Fatalf("RoomEventCount after ignored events = %d, want 0", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 0 {
+		t.Fatalf("VisibleRoomEventCount after ignored events = %d, want 0", got)
 	}
 	if got := p.eventIDs.Len(); got != 0 {
 		t.Fatalf("event IDs after ignored events = %d, want 0", got)
@@ -1311,8 +1305,8 @@ func TestRoomTimeline_HandledEventsRemainIdempotent(t *testing.T) {
 	if got := len(p.replayGuard.retainedEventIDs()); got != 1 {
 		t.Fatalf("appliedEventIDs after duplicate message = %d, want 1", got)
 	}
-	if got := p.RoomEventCount("R1"); got != 1 {
-		t.Fatalf("RoomEventCount after duplicate message = %d, want 1", got)
+	if got := p.VisibleRoomEventCount("R1"); got != 1 {
+		t.Fatalf("VisibleRoomEventCount after duplicate message = %d, want 1", got)
 	}
 	if !p.replayGuard.compatibilityMode {
 		t.Fatal("duplicate replay did not retain compatibility mode")
@@ -1480,14 +1474,7 @@ func (p *RoomTimelineProjection) PinnedMessages(roomID string) []PinnedMessageSt
 	return pins
 }
 
-// RoomEvents returns up to `limit` entries from a room's timeline in
-// newest-first order, optionally bounded by an exclusive
-// stream-sequence cursor (beforeStreamSeq == 0 means "from the
-// newest"). It returns detached compact references that callers can inspect
-// without holding the projection lock.
-//
-// Entries are the room-visible timeline; folded state such as edits, reactions,
-// thread replies, asset processing, and directly hidden echoes is excluded.
+// RoomEvents reads the raw room index, including hidden echoes, for tests.
 func (p *RoomTimelineProjection) RoomEvents(roomID string, limit int, beforeStreamSeq uint64) []*TimelineEntry {
 	if limit <= 0 {
 		return nil
@@ -1510,12 +1497,6 @@ func (p *RoomTimelineProjection) RoomEvents(roomID string, limit int, beforeStre
 		out = append(out, e)
 	}
 	return out
-}
-
-// RoomEventCount returns the total number of non-hidden visible timeline
-// entries in the room.
-func (p *RoomTimelineProjection) RoomEventCount(roomID string) int {
-	return p.VisibleRoomEventCount(roomID)
 }
 
 // VisibleRoomEventCount returns the total number of room-visible timeline

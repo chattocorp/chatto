@@ -136,7 +136,11 @@ func BenchmarkUserProjectionGetReferences(b *testing.B) {
 			for b.Loop() {
 				var count int
 				if method == "hydrate-profiles" {
-					count = len(p.GetReferences(userIDs))
+					users, err := p.GetReferencesContext(b.Context(), userIDs)
+					if err != nil {
+						b.Fatal(err)
+					}
+					count = len(users)
 				} else if method == "admin-metadata" {
 					count = len(p.ActiveDirectoryMetadata())
 				} else {
@@ -376,7 +380,8 @@ func TestUserProjection_AccountProfileAndLogin(t *testing.T) {
 	require.Equal(t, "Alice A.", got.GetDisplayName())
 	require.True(t, got.GetCreatedAt().AsTime().Equal(createdAt))
 
-	byLogin, ok := p.GetByLogin("alice")
+	byLogin, ok, err := p.GetByLoginContext(t.Context(), "alice")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byLogin.GetId())
 	require.Equal(t, 1, p.Count())
@@ -643,11 +648,13 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 		}},
 	}, 5))
 
-	emails := p.VerifiedEmails("U1")
+	emails, err := p.VerifiedEmailsContext(t.Context(), "U1")
+	require.NoError(t, err)
 	require.Len(t, emails, 1)
 	require.Equal(t, "Alice@Example.com", emails[0].Email)
 	require.True(t, emails[0].VerifiedAt.Equal(verifiedAt))
-	byEmail, ok := p.GetByEmail("alice@example.com")
+	byEmail, ok, err := p.GetByEmailContext(t.Context(), "alice@example.com")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byEmail.GetId())
 	byOIDC, ok, err := model.userByExternalIdentity(t.Context(), "https://issuer.example", "subject-1")
@@ -803,31 +810,6 @@ func TestUserProjectionBotOwnerFollowsCurrentProfile(t *testing.T) {
 func (p *UserProjection) Get(userID string) (*readmodel.User, bool) {
 	user, ok, _ := p.GetContext(context.Background(), userID)
 	return user, ok
-}
-
-func (p *UserProjection) GetReferences(userIDs []string) []*readmodel.User {
-	users, _ := p.GetReferencesContext(context.Background(), userIDs)
-	return users
-}
-
-func (p *UserProjection) GetByLogin(login string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByLoginContext(context.Background(), login)
-	return user, ok
-}
-
-func (p *UserProjection) GetByEmail(email string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByEmailContext(context.Background(), email)
-	return user, ok
-}
-
-func (p *UserProjection) VerifiedEmails(userID string) []VerifiedEmail {
-	emails, _ := p.VerifiedEmailsContext(context.Background(), userID)
-	return emails
-}
-
-func (p *UserProjection) Users() []*readmodel.User {
-	users, _ := p.UsersContext(context.Background())
-	return users
 }
 
 func (p *UserAuthProjection) IdentityCount() int {
