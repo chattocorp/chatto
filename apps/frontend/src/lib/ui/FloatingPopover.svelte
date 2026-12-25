@@ -24,8 +24,9 @@ Positioning modes (exactly one is required):
 
 When `anchor`, `position`, or the popover's rendered size change, the
 popover repositions reactively. With a live element and `onclose`, it
-follows the element, keeps its vertical side while it fits and closes
-when the trigger leaves the view after being visible.
+follows the element and clamps to the viewport edge instead of changing
+sides, except to keep an input visible. It closes when the trigger leaves
+the view after being visible.
 
 If `onclose` is provided, the popover dismisses itself when the user
 clicks/taps outside or, by default, scrolls a container that isn't part
@@ -185,23 +186,17 @@ handling because its dismissal contract varies between tooltips and menus.
     } else if (anchor) {
       const fitsBelow = anchor.bottom + GAP + height <= window.innerHeight - PADDING;
       const fitsAbove = anchor.top - GAP - height >= PADDING;
-      // A new post can make room below a menu that opened above the author.
-      // Keep that side until it no longer fits, so actions do not jump across the trigger.
-      const preferAbove =
-        previousPlacement && previousPlacement.trigger === target
-          ? previousPlacement.above
-          : anchorPlacement === 'top';
-      const above = fitsAbove && (preferAbove || !fitsBelow);
-      const maxTop = window.innerHeight - PADDING - height;
-      if (above) top = anchor.top - GAP - height;
-      else if (fitsBelow) top = anchor.bottom + GAP;
-      else top = maxTop;
-      // Keep the actions reachable even if the trigger starts offscreen.
-      top = Math.max(PADDING, Math.min(top, maxTop));
-      previousPlacement =
-        target instanceof HTMLElement && (above || fitsBelow)
-          ? { trigger: target, above }
-          : undefined;
+      // Keep commands on the same side as the trigger moves. A combobox
+      // must still be able to switch sides to keep its text input visible.
+      const previous = previousPlacement?.trigger === target ? previousPlacement?.above : undefined;
+      const preferAbove = previous ?? anchorPlacement === 'top';
+      const above =
+        previous !== undefined && !(target instanceof HTMLInputElement)
+          ? previous
+          : fitsAbove && (preferAbove || !fitsBelow);
+      top = above ? anchor.top - GAP - height : anchor.bottom + GAP;
+      top = Math.max(PADDING, Math.min(top, window.innerHeight - PADDING - height));
+      previousPlacement = target instanceof HTMLElement ? { trigger: target, above } : undefined;
       left = anchor.left;
       left = Math.max(PADDING, Math.min(left, window.innerWidth - PADDING - width));
     } else if (position) {

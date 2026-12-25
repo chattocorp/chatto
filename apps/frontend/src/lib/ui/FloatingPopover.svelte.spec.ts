@@ -91,30 +91,61 @@ it('keeps a stable position when its content is wider than the viewport', async 
   expect([...lefts]).toEqual(['8px']);
 });
 
-it('keeps a followed menu above its trigger while it fits on both sides', async () => {
+it.each(['button', 'input'] as const)(
+  'follows a %s to the top edge without covering an input',
+  async (tag) => {
+    const anchor = document.body.appendChild(document.createElement(tag));
+    anchor.style.cssText = 'position:fixed;left:40px;bottom:10px;width:30px;height:30px';
+    try {
+      const { container } = render(ContextMenu, {
+        props: {
+          anchor,
+          onclose: vi.fn(),
+          presentation: 'floating',
+          children: testSnippet('<div class="h-16">Actions</div>')
+        }
+      });
+      await tick();
+      const menu = container.querySelector<HTMLElement>('[popover]')!;
+      const bottom = () => parseFloat(menu.style.top) + menu.offsetHeight;
+      const gap = anchor.getBoundingClientRect().top - bottom();
+      expect(gap).toBeGreaterThan(0);
+      anchor.style.bottom = '50%';
+      await vi.waitFor(() =>
+        expect(bottom()).toBeCloseTo(anchor.getBoundingClientRect().top - gap)
+      );
+      anchor.style.bottom = 'auto';
+      anchor.style.top = '10px';
+      await vi.waitFor(() =>
+        expect(parseFloat(menu.style.top)).toBeCloseTo(
+          tag === 'input' ? anchor.getBoundingClientRect().bottom + gap : 8
+        )
+      );
+    } finally {
+      anchor.remove();
+    }
+  }
+);
+
+it('clamps a tall menu when neither side has room', async () => {
   const anchor = document.body.appendChild(document.createElement('button'));
-  anchor.style.cssText = 'position:fixed;left:40px;bottom:10px;width:30px;height:30px';
+  anchor.style.cssText = 'position:fixed;top:50%;left:40px;width:30px;height:30px';
   try {
-    const { container } = render(ContextMenu, {
+    const { container } = render(FloatingPopover, {
       props: {
         anchor,
         onclose: vi.fn(),
-        presentation: 'floating',
-        children: testSnippet('<div class="h-16">Actions</div>')
+        children: testSnippet('<div style="height:75vh">Actions</div>')
       }
     });
     await tick();
     const menu = container.querySelector<HTMLElement>('[popover]')!;
-    const bottom = () => parseFloat(menu.style.top) + menu.offsetHeight;
-    const gap = anchor.getBoundingClientRect().top - bottom();
-    expect(gap).toBeGreaterThan(0);
-    anchor.style.bottom = '50%';
-    await vi.waitFor(() => expect(bottom()).toBeCloseTo(anchor.getBoundingClientRect().top - gap));
-    anchor.style.bottom = 'auto';
-    anchor.style.top = '10px';
-    await vi.waitFor(() =>
-      expect(parseFloat(menu.style.top)).toBeCloseTo(anchor.getBoundingClientRect().bottom + gap)
-    );
+    const bottom = () => menu.getBoundingClientRect().bottom;
+    expect(bottom()).toBeCloseTo(window.innerHeight - 8);
+    anchor.style.top = '95%';
+    await observeVisibility(anchor);
+    await new Promise(requestAnimationFrame);
+    expect(bottom()).toBeCloseTo(window.innerHeight - 8);
   } finally {
     anchor.remove();
   }
