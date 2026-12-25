@@ -11,6 +11,7 @@ export type SystemGroupKind = 'join' | 'leave';
  */
 export type VirtualItem =
   | { type: 'start-marker'; key: string }
+  | { type: 'older-page-error'; key: string }
   | { type: 'day-separator'; key: string; label: string }
   | { type: 'unread-separator'; key: string }
   | { type: 'event'; key: string; event: TimelineEventView; isFirstInGroup: boolean }
@@ -38,6 +39,9 @@ function getSystemGroupKind({ event }: TimelineEventView): SystemGroupKind | nul
  * Inserts the start-of-conversation marker, day separators, and the unread
  * separator as their own items.
  *
+ * `olderPageFailed` puts a notice where the missing rows belong: before the
+ * first row, or after the root of the thread `threadRootEventId`.
+ *
  * Consecutive `UserJoinedRoomEvent` (or consecutive `UserLeftRoomEvent`)
  * are coalesced into a single `system-group` item. The grouping breaks
  * on: a different event kind, a day separator (timezone-aware via
@@ -47,7 +51,9 @@ export function buildVirtualItems(
   eventsWithMeta: EventWithMeta[],
   firstUnreadEventId: string | null,
   hasReachedStart: boolean,
-  showStartMarker = true
+  showStartMarker = true,
+  olderPageFailed = false,
+  threadRootEventId: string | null = null
 ): VirtualItem[] {
   const items: VirtualItem[] = [];
 
@@ -75,6 +81,12 @@ export function buildVirtualItems(
   if (showStartMarker && hasReachedStart && eventsWithMeta.length > 0) {
     items.push({ type: 'start-marker', key: 'start-marker' });
   }
+
+  const olderPageError: VirtualItem = { type: 'older-page-error', key: 'older-page-error' };
+  const showOlderPageError = olderPageFailed && !hasReachedStart;
+  const startsWithRoot =
+    threadRootEventId !== null && eventsWithMeta[0]?.event.id === threadRootEventId;
+  if (showOlderPageError && !startsWithRoot) items.push(olderPageError);
 
   for (const item of eventsWithMeta) {
     const { event, isFirstInGroup, showDaySeparator, dayLabel } = item;
@@ -117,6 +129,9 @@ export function buildVirtualItems(
       event,
       isFirstInGroup
     });
+    if (showOlderPageError && startsWithRoot && event.id === threadRootEventId) {
+      items.push(olderPageError);
+    }
   }
 
   flushGroup();

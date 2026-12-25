@@ -393,6 +393,27 @@ export class MessagesStore {
     return this.#loadErrorSignal.get();
   }
 
+  readonly #olderPageErrorSignal = signal<unknown>(null);
+  /**
+   * The error of the latest failed {@link loadMore}, or null. It stays during
+   * another attempt. A loaded page or a replaced window clears it. Reactive.
+   */
+  get olderPageError(): unknown {
+    return this.#olderPageErrorSignal.get();
+  }
+
+  readonly #newerPageErrorSignal = signal<unknown>(null);
+  /** The error of the latest failed {@link loadNewer}, or null; see {@link olderPageError}. */
+  get newerPageError(): unknown {
+    return this.#newerPageErrorSignal.get();
+  }
+
+  /** Page errors belong to the edges of one window. */
+  #clearPageErrors(): void {
+    this.#olderPageErrorSignal.set(null);
+    this.#newerPageErrorSignal.set(null);
+  }
+
   /**
    * True when the retained window is historical or its latest read failed.
    * A pending jump or reconnect read alone does not change this value.
@@ -913,6 +934,7 @@ export class MessagesStore {
       if (!page || this.isStale(loadId) || this.#projectionAccessRevoked) {
         return false;
       }
+      this.#olderPageErrorSignal.set(null);
       // The read gave a cursor for the start of the trimmed window.
       if (trimAnchor) this.#trimAnchor = null;
 
@@ -923,7 +945,9 @@ export class MessagesStore {
       if (!page.hasOlder || (added === 0 && !cursorMoved)) this.hasReachedStart = true;
       return true;
     } catch (error) {
+      if (this.isStale(loadId) || error instanceof StaleResponseError) return false;
       console.error('MessagesStore: loadMore failed:', error);
+      this.#olderPageErrorSignal.set(error);
       return false;
     } finally {
       if (!this.isStale(loadId)) {
@@ -1073,6 +1097,7 @@ export class MessagesStore {
       if (this.#windowId !== windowId) return { status: 'superseded' };
       if (!accept()) return { status: 'declined' };
 
+      this.#newerPageErrorSignal.set(null);
       // A page can have a cursor but no rows, when every event in it is hidden.
       const cursorMoved = !!page.endCursor && page.endCursor !== this.newestCursor;
       if (page.endCursor) this.newestCursor = page.endCursor;
@@ -1081,8 +1106,12 @@ export class MessagesStore {
       if (!page.hasNewer) this.#needsLatestWindow = false;
       return { status: 'loaded', hasNewer: page.hasNewer && cursorMoved };
     } catch (error) {
+      if (this.#windowId !== windowId || error instanceof StaleResponseError) {
+        return { status: 'superseded' };
+      }
       console.error('MessagesStore: loadNewer failed:', error);
-      return this.#windowId === windowId ? { status: 'failed' } : { status: 'superseded' };
+      this.#newerPageErrorSignal.set(error);
+      return { status: 'failed' };
     }
   }
 
@@ -1139,6 +1168,7 @@ export class MessagesStore {
       this.hasReachedStart = !hasOlder;
       this.#needsLatestWindow = hasNewer;
       this.#loadErrorSignal.set(null);
+      this.#clearPageErrors();
       return { status: 'loaded', hasNewer, hasOlder };
     } catch (error) {
       if (this.#jumpId !== jumpId) return { status: 'superseded' };
@@ -1240,6 +1270,7 @@ export class MessagesStore {
         // pending read of the page after the old window.
         this.#windowId++;
         this.#needsLatestWindow = false;
+        this.#newerPageErrorSignal.set(null);
       }
       const result = {
         hasOlder: page.hasOlder,
@@ -1440,6 +1471,7 @@ export class MessagesStore {
       this.seenIds = new Set();
       this.#needsLatestWindow = false;
       this.#loadErrorSignal.set(null);
+      this.#clearPageErrors();
       this.previewEvents.clear();
       this.invalidatePendingPreviewFetches();
       this.optimisticReactions.clearAll();
@@ -1607,6 +1639,7 @@ export class MessagesStore {
       this.hasReachedStart =
         previousHasReachedStart || (continuesWindow && !(connection.hasOlder ?? false));
     } else {
+      this.#clearPageErrors();
       this.oldestCursor = connection.startCursor ?? undefined;
       this.newestCursor = connection.endCursor ?? undefined;
       this.hasReachedStart = !(connection.hasOlder ?? false);

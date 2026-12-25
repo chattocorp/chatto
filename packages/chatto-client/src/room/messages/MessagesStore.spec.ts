@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { effect } from '../../reactivity/index.js';
 import type { ServerConnection } from '../../server/serverConnection.js';
 import {
@@ -2226,6 +2226,81 @@ describe('MessagesStore — room lifecycle ownership', () => {
     );
     expect(store.rootEvents.map((event) => event.id)).toEqual(['m10', 'm90']);
     store.dispose();
+  });
+
+  describe('page errors', () => {
+    const offline = new ConnectError('offline', Code.Unavailable);
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      vi.mocked(console.error).mockRestore();
+    });
+
+    /** A historical window whose next pages failed in both directions. */
+    async function failedPages() {
+      const context = await historicalRoomStore();
+      context.getRoomEvents.mockRejectedValueOnce(offline).mockRejectedValueOnce(offline);
+      await expect(context.store.loadMore()).resolves.toBe(false);
+      await expect(context.store.loadNewer()).resolves.toEqual({ status: 'failed' });
+      expect(context.store.olderPageError).toBe(offline);
+      expect(context.store.newerPageError).toBe(offline);
+      return context;
+    }
+
+    it('keeps the error of each edge until that page loads', async () => {
+      const { store, getRoomEvents } = await failedPages();
+      const older = deferred<Awaited<ReturnType<RoomTimelineAPI['getRoomEvents']>>>();
+      getRoomEvents.mockReturnValueOnce(older.promise);
+
+      const retry = store.loadMore();
+      expect(store.olderPageError).toBe(offline);
+      older.resolve(pageFromEvent(threadMessageEvent('m1')));
+      await expect(retry).resolves.toBe(true);
+      expect(store.olderPageError).toBeNull();
+      expect(store.newerPageError).toBe(offline);
+
+      await store.loadNewer();
+      expect(store.newerPageError).toBeNull();
+      store.dispose();
+    });
+
+    it.each([
+      ['a jump', (store: MessagesStore) => store.jumpToMessage('m20')],
+      ['the latest window', (store: MessagesStore) => store.jumpToLatest()],
+      ['a refresh', (store: MessagesStore) => store.refreshCurrentWindow(null)],
+      ['a reset', async (store: MessagesStore) => store.resetProjectionState()]
+    ])('clears both errors when %s replaces the window', async (_name, replace) => {
+      const { store, getRoomEvents, getRoomEventsAround } = await failedPages();
+      // A gap after the old window: a latest page that joins it keeps the older edge.
+      getRoomEvents.mockResolvedValue({
+        ...pageFromEvent(threadMessageEvent('m90')),
+        hasOlder: true
+      });
+      getRoomEventsAround.mockResolvedValue(pageFromEvent(threadMessageEvent('m20')));
+      await replace(store);
+      expect(store.olderPageError).toBeNull();
+      expect(store.newerPageError).toBeNull();
+      store.dispose();
+    });
+
+    it('ignores the failure of a page that a jump superseded', async () => {
+      const { store, getRoomEvents, getRoomEventsAround } = await historicalRoomStore();
+      getRoomEventsAround.mockResolvedValue(pageFromEvent(threadMessageEvent('m20')));
+      const older = deferred<never>();
+      const newer = deferred<never>();
+      getRoomEvents.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+      const pages = [store.loadMore(), store.loadNewer()] as const;
+      await store.jumpToMessage('m20');
+      older.reject(offline);
+      newer.reject(offline);
+
+      await expect(pages[0]).resolves.toBe(false);
+      await expect(pages[1]).resolves.toEqual({ status: 'superseded' });
+      expect(store.olderPageError).toBeNull();
+      expect(store.newerPageError).toBeNull();
+      store.dispose();
+    });
   });
 
   it('refreshes a historical window around the event that the host shows', async () => {

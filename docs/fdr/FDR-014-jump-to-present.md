@@ -18,6 +18,7 @@ When a user is reading older messages in a room — either because they scrolled
 - The button auto-dismisses when the user is back near the bottom (within ~50px). In jumped mode, it also dismisses if the user has scrolled all the way to the bottom and all newer messages have loaded.
 - When the user posts a message while the timeline shows a window around a historical message, the timeline loads the latest messages and shows the posted message.
 - When a jump to a message fails, the timeline shows an error and returns to the position from before the jump.
+- When a page of older or newer messages fails to load, the timeline shows an error with a "Try again" button at the edge where the messages are missing. In a thread, the error for older replies is below the first message. The messages that the reader sees do not move. If the cause is the network, the timeline also tries again automatically.
 - The button fades in and out smoothly to avoid flicker.
 - When the user opens a room or a thread with unread messages, the timeline shows the "New messages" separator at the top of the viewport. The button then shows, because the user is not at the latest messages. If all unread messages fit in the viewport, the timeline stays at the latest message. If the user opens the room or thread at a specific message, for example from a link, a search result, or a notification, the timeline shows that message instead.
 - The "New messages" separator sits above the first message from another user after the read position. System rows, such as joins, and the user's own messages do not start it.
@@ -75,8 +76,8 @@ When a user is reading older messages in a room — either because they scrolled
 
 ### 9. Continue to page at the edge of the window
 
-**Decision:** The timeline loads the next page when the viewport is near an edge of the loaded window. After a page changes the window, the timeline checks the edge again without a scroll. A window that is too short to scroll loads pages until its rows fill the viewport. Around a historical message, it loads older and newer messages. After a failed page, the timeline waits until the reader scrolls or the rows change.
-**Why:** A page can contain only hidden rows, such as membership events or deleted messages. Then the viewport stays at the edge and the browser sends no scroll event. Without the second check, the history appears to end.
+**Decision:** The timeline loads the next page when the viewport is near an edge of the loaded window. After a page changes the window, the timeline checks the edge again without a scroll. A window that is too short to scroll loads pages until its rows fill the viewport. Around a historical message, it loads older and newer messages. After a failed page, the timeline shows an error at that edge. It loads the page again when the reader scrolls near the edge or selects "Try again". After a network failure, it also tries again at an interval while the error is in the rendered part of the timeline.
+**Why:** A page can contain only hidden rows, such as membership events or deleted messages. Then the viewport stays at the edge and the browser sends no scroll event. Without the second check, the history appears to end. Without the error, a failed page also looks like the end of the history.
 **Tradeoff:** A long run of hidden rows causes several page requests in sequence.
 
 ## Related

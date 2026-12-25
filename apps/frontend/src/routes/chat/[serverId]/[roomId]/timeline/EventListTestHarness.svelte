@@ -32,6 +32,8 @@
     isLoading = false,
     isLoadingMore = false,
     loadError = null,
+    olderPageError = null,
+    newerPageError = null,
     needsLatestWindow = false,
     readPending = false,
     onJumpToPresent,
@@ -76,6 +78,8 @@
     isLoading?: boolean;
     isLoadingMore?: boolean;
     loadError?: unknown;
+    olderPageError?: unknown;
+    newerPageError?: unknown;
     needsLatestWindow?: boolean;
     /** A window read that keeps the existing rows visible. */
     readPending?: boolean;
@@ -181,8 +185,10 @@
 
   // Match Room's derived store selection so delayed work sees real owner disposal.
   const timelineRows = signal<TimelineEventView[]>([]);
+  const olderError = signal<unknown>(null);
   $effect.pre(() => {
     timelineRows.set(events);
+    olderError.set(olderPageError);
   });
   const messageStore = $derived({
     get events() {
@@ -201,6 +207,12 @@
     },
     get loadError() {
       return loadError;
+    },
+    get olderPageError() {
+      return olderError.get();
+    },
+    get newerPageError() {
+      return newerPageError;
     },
     get isLoadingMore() {
       return isLoadingMore;

@@ -226,7 +226,14 @@
 
   // Build flat array for the virtualizer (events + interleaved separators)
   let virtualItems = $derived(
-    buildVirtualItems(eventsWithMeta, effectiveUnreadAfterEventId, hasReachedStart, showStartMarker)
+    buildVirtualItems(
+      eventsWithMeta,
+      effectiveUnreadAfterEventId,
+      hasReachedStart,
+      showStartMarker,
+      !!messageStore.olderPageError,
+      permalinkThreadRootEventId
+    )
   );
 
   // `shift` describes a data change, not an in-flight request. A live append
@@ -241,6 +248,11 @@
     virtualItems.length > 0 && events.some((event) => event.id !== permalinkThreadRootEventId)
   );
   const showLoadRetry = $derived(!!loadError && !hasLoadedRows && !isDeniedOrMissing(loadError));
+
+  // The end of a historical window. A failed latest read has its own retry.
+  const newerPageError = $derived(
+    needsLatestWindow && !loadError && !isLoading ? messageStore.newerPageError : null
+  );
 
   // Register finder for up-arrow-to-edit (computed on-demand, not reactively)
   const lastEditableMessageCtx = composerContext.lastEditableMessage;
@@ -858,6 +870,7 @@
               {threadingMode}
               {isSystemGroupExpanded}
               {setSystemGroupExpanded}
+              onRetryOlderPage={() => pager.retryOlder()}
             />
           {/snippet}
         </Virtualizer>
@@ -868,6 +881,15 @@
           onretry={retryLoad}
           message={loadErrorMessage(loadError, m('room.timeline.load_failed'))}
           autoRetry={isNetworkError(loadError)}
+        />
+      {:else if newerPageError}
+        <!-- The padding keeps the notice clear of the Jump to Present button. -->
+        <LoadRetry
+          class="pb-16"
+          onretry={() => pager.retryNewer()}
+          message={loadErrorMessage(newerPageError, m('room.timeline.load_failed'))}
+          autoRetry={isNetworkError(newerPageError)}
+          retrying={pager.isLoadingNewer}
         />
       {/if}
     </div>
