@@ -1,3 +1,4 @@
+import '../../../app.css';
 import { userPreferences } from '$lib/state/userPreferences.svelte';
 import { render } from 'vitest-browser-svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,29 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('PaneSection', () => {
+  it('centres the disclosure icon above the icons and text symbols of its items', () => {
+    const { container } = render(PaneSection, {
+      label: 'Rooms',
+      persistKey: 'test:pane-section:alignment',
+      items: [{ id: 'general' }],
+      item: testSnippet(
+        `<div>
+          <span class="sidebar-item"><span class="iconify sidebar-icon icon-[uil--globe]"></span>Icon</span>
+          <span class="sidebar-item"><span class="sidebar-icon">#</span>Symbol</span>
+        </div>`
+      )
+    });
+    const boxes = Array.from(container.querySelectorAll('.sidebar-icon'), (icon) =>
+      icon.getBoundingClientRect()
+    );
+    expect(boxes).toHaveLength(3);
+    const [heading, ...items] = boxes;
+    for (const item of items) {
+      expect(item.left).toBeCloseTo(heading.left, 1);
+      expect(item.width).toBeCloseTo(heading.width, 1);
+    }
+  });
+
   it('shows untitled content without a disclosure or persistence key', async () => {
     const { container, rerender } = render(PaneSection, {
       items,
