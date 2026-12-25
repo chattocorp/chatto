@@ -14,7 +14,8 @@ decides who can vote and what results each person can see.
 
 - An author can first attach UI while the message is editable. After that
   window closes, the author can still change views for an ongoing poll.
-  Authors and moderators can permanently remove the attachment.
+  Authors and moderators can permanently remove the attachment. In an
+  archived room, no one can attach, update or remove views.
 
 - Alice mentions Poll Bot with a question and two options. The bot replies
   with the question as ordinary message text and buttons for Pizza and Sushi.
@@ -80,7 +81,8 @@ restore the original choices.
   participants on both new and upgraded servers.
 - Acting also requires `genui.interact`. Readers without it can see the view
   with controls disabled. Neither new permission grants message access.
-- A moderator with effective `message.manage` can remove the attachment.
+- A moderator with effective `message.manage` can remove the attachment
+  while the room is active.
   This authority does not let the moderator act as the bot.
 
 ## Related

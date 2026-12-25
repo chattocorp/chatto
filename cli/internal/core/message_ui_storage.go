@@ -66,7 +66,7 @@ func (r *uiRecord) open(ctx context.Context, c *ChattoCore, user, view string, b
 func uiKey(room, id string) string { return uiPrefix + room + "." + id }
 
 func uiUnavailable(err error) bool {
-	return errors.Is(err, encryption.ErrKeyNotFound) || errors.Is(err, encryption.ErrDecryptionFailed)
+	return errors.Is(err, encryption.ErrKeyNotFound) || errors.Is(err, encryption.ErrDecryptionFailed) || errors.Is(err, encryption.ErrInvalidNonceSize)
 }
 
 func (c *ChattoCore) loadUI(ctx context.Context, entry *TimelineEntry) (*uiRecord, error) {

@@ -6,9 +6,11 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	state "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 const voteUI = `{"version":1,"root":{"type":"text","text":"vote now"}}`
@@ -205,6 +207,29 @@ func TestMessageUIConcurrentWritersAndRecovery(t *testing.T) {
 	_, err = c.SetMessageUI(ctx, in.ActorID, in.RoomID, id, broken.Revision, []UIChange{{Document: voteUI}})
 	require.NoError(t, err)
 	require.True(t, publication().Available)
+	in.IdempotencyKey = ""
+	next, err := c.Messages().PostMessage(ctx, in)
+	require.NoError(t, err)
+	item, err := c.storage.runtimeStateKV.Get(ctx, uiKey(in.RoomID, id))
+	require.NoError(t, err)
+	var envelope state.MessageUIEnvelope
+	require.NoError(t, proto.Unmarshal(item.Value(), &envelope))
+	envelope.Nonce = []byte{1}
+	damaged, err := proto.Marshal(&envelope)
+	require.NoError(t, err)
+	_, err = c.storage.runtimeStateKV.Put(ctx, uiKey(in.RoomID, id), damaged)
+	require.NoError(t, err)
+	views, err := c.BatchGetMessageUIs(ctx, in.ActorID, in.RoomID, []string{id, next.Event.Id})
+	require.NoError(t, err)
+	require.Len(t, views, 2)
+	require.Empty(t, views[0].Document)
+	require.Equal(t, voteUI, views[1].Document)
+	broken = publication()
+	require.False(t, broken.Available)
+	require.NotEmpty(t, broken.Revision)
+	_, err = c.ArchiveRoom(ctx, SystemActorID, KindChannel, in.RoomID)
+	require.NoError(t, err)
+	require.ErrorIs(t, c.DeleteMessageUI(ctx, in.ActorID, in.RoomID, id), ErrRoomArchived)
 }
 
 func TestMessageUIBotDelegation(t *testing.T) {
