@@ -425,7 +425,7 @@
 
 @utility input {
   @apply min-h-10 w-full control-frame bg-input px-3 py-1.5 text-text;
-  @apply placeholder:text-muted/70;
+  @apply placeholder:text-muted/70 placeholder-shown:text-ellipsis;
   @apply transition-colors duration-100;
   @apply focus:border-action focus:outline-none;
   @apply aria-invalid:border-error;

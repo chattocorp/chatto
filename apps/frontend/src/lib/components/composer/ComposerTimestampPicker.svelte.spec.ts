@@ -4,6 +4,16 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ComposerTimestampPicker from './ComposerTimestampPicker.svelte';
 
+const inputCapabilities = vi.hoisted(() => ({
+  prefersTouchActions: vi.fn(() => false),
+  supportsHoverActions: vi.fn(() => true)
+}));
+
+vi.mock('$lib/utils/inputCapabilities', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$lib/utils/inputCapabilities')>()),
+  ...inputCapabilities
+}));
+
 const berlin = { effectiveTimezone: 'Europe/Berlin', effectiveHour12: undefined };
 
 async function openPicker() {
@@ -117,5 +127,46 @@ describe('timestamp picker clock', () => {
     // The value stays on the 24-hour clock, so the emitted token does not change.
     await page.getByRole('combobox', { name: 'Hour' }).selectOptions('14');
     await expect.element(page.getByRole('combobox', { name: 'Hour' })).toHaveValue('14');
+  });
+});
+
+describe('timestamp picker actions', () => {
+  afterEach(() => {
+    inputCapabilities.prefersTouchActions.mockReturnValue(false);
+    inputCapabilities.supportsHoverActions.mockReturnValue(true);
+  });
+
+  async function openActions() {
+    render(ComposerTimestampPicker, { props: { disabled: false, editorApi: null } });
+    await openPicker();
+    const insert = page.getByRole('button', { name: 'Insert', exact: true });
+    await expect.element(insert).toBeVisible();
+    const footer = insert.element().closest('footer')!;
+    return { footer, buttons: Array.from(footer.querySelectorAll('button')) };
+  }
+
+  it('shows Cancel before Insert in one row in the floating picker', async () => {
+    const { buttons } = await openActions();
+
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Cancel', 'Insert']);
+    const [cancel, insert] = buttons.map((button) => button.getBoundingClientRect());
+    expect(insert.top).toBe(cancel.top);
+  });
+
+  it('stacks full-width actions with Insert first in a touch sheet', async () => {
+    inputCapabilities.prefersTouchActions.mockReturnValue(true);
+    inputCapabilities.supportsHoverActions.mockReturnValue(false);
+    const { footer, buttons } = await openActions();
+
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Insert', 'Cancel']);
+    const [insert, cancel] = buttons;
+    expect(cancel.offsetTop).toBeGreaterThanOrEqual(insert.offsetTop + insert.offsetHeight);
+    const style = getComputedStyle(footer);
+    const contentWidth =
+      footer.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    for (const button of buttons) {
+      expect(button.offsetWidth).toBeCloseTo(contentWidth, 0);
+      expect(button.offsetHeight).toBeGreaterThanOrEqual(48);
+    }
   });
 });
