@@ -39,7 +39,7 @@ import { debugLog } from '../../util/debugLog.js';
 /** Messages requested per timeline page. */
 export const PAGE_SIZE = 50;
 /** Messages to backfill before an initial room window is considered filled. */
-export const INITIAL_ROOM_MESSAGE_BACKFILL_TARGET = 10;
+const INITIAL_ROOM_MESSAGE_BACKFILL_TARGET = 10;
 /**
  * A room window that follows the latest event drops its oldest rows when it
  * holds more events than this. Without a limit, a room that stays open for

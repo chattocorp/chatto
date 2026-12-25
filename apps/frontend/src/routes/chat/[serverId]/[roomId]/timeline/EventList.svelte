@@ -5,7 +5,6 @@
   import {
     clearTimelineViewport,
     isLoadingOlder,
-    loadOlder,
     nextFrame,
     recoveryViewport,
     setTimelineViewport
@@ -44,13 +43,13 @@
   import { loadErrorMessage } from '$lib/utils/errorMessage';
   import { isDeniedOrMissing, isNetworkError } from '@chatto/client/api/connect';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { INITIAL_ROOM_MESSAGE_BACKFILL_TARGET } from '@chatto/client/room/messages/MessagesStore';
   import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { useTabResumeCallback } from '$lib/hooks/useTabResumeCallback.svelte';
   import type { OpenThreadHandler, ThreadOpenOptions } from '../thread/threadOpenOptions';
   import { convergeAtBottom } from './bottomScrollConvergence';
   import { anchorBottomOnResize } from '$lib/dom/anchorBottomOnResize';
   import { visibleTombstoneEvents, visibleUnreadMarkerEventId } from './tombstoneVisibility';
+  import { TimelinePager } from './TimelinePager';
   import { NEAR_BOTTOM_PX, TimelineViewportController } from './TimelineViewportController.svelte';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { appState } from '$lib/state/globals.svelte';
@@ -215,9 +214,6 @@
   $effect(() => {
     if (actionOverlays.current && !actionOverlayEvent) untrack(() => actionOverlays.close());
   });
-  let messageEventCount = $derived(
-    filteredEvents.filter((event) => isMessagePostedEvent(event.event)).length
-  );
 
   // Apply message grouping and day separators
   let eventsWithMeta = $derived(computeEventMetadata(filteredEvents, userSettings, activeLocale));
@@ -260,10 +256,6 @@
     })
   );
 
-  // A new conversation or a replacement window can page immediately, even
-  // if the superseded request has not settled yet.
-  let forwardLoad: ReturnType<MessagesStore['loadNewer']> | undefined;
-
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.
   // A thread pane keeps this component when the user opens another thread.
@@ -280,7 +272,7 @@
     const newestId = needsLatestWindow ? null : (activityFilteredEvents.at(-1)?.id ?? null);
     untrack(() => {
       const entered = viewport.enterRoom(currentTimelineKey);
-      if (entered || loading) forwardLoad = undefined;
+      if (entered || loading) pager.reset();
       if (entered) {
         expandedSystemEventIds.clear();
         userInteractions.close();
@@ -709,137 +701,44 @@
     if (distance !== null) viewport.reconcileAfterTabResume(distance);
   });
 
-  /** Whether the rows overflow the viewport enough to scroll. */
-  function overflows(list: VirtualizerHandle): boolean {
-    return list.getScrollSize() > list.getViewportSize() + 50;
-  }
+  const pager = new TimelinePager({
+    get store() {
+      return messageStore;
+    },
+    get list() {
+      return virtualizerHandle;
+    },
+    get ready() {
+      return !isLoading && !isRecovering;
+    },
+    get allRowsHidden() {
+      return events.length > 0 && filteredEvents.length === 0;
+    },
+    onNewerPage: followIfAtBottom
+  });
+  onDestroy(() => pager.dispose());
 
-  /**
-   * Load the next page at each edge of the window that the viewport is near.
-   * Scroll events start this. A page can add only hidden rows, or leave the
-   * viewport at the edge, and then no scroll event follows. So each page that
-   * moved the window checks again. A failed page waits for the next scroll.
-   */
-  function loadPagesNearEdges(): void {
-    if (destroyed || !virtualizerHandle || isLoading || isRecovering) return;
+  /** Only resume following if the last newer page left the reader at the bottom. */
+  function followIfAtBottom() {
     const distance = distanceFromBottom();
-    if (distance === null) return;
-    const viewportSize = virtualizerHandle.getViewportSize();
-    const threshold = viewportSize * 3;
-
-    // An underfilled window loads older pages in loadOlderIfTimelineNeedsBackfill.
     if (
-      virtualizerHandle.getScrollOffset() < threshold &&
-      overflows(virtualizerHandle) &&
-      !isLoadingMore &&
-      !hasReachedStart
+      isCurrent &&
+      !scrollToEventId &&
+      !highlightRequest &&
+      distance !== null &&
+      distance < NEAR_BOTTOM_PX &&
+      !viewport.shouldScrollToBottom
     ) {
-      void loadOlderPage();
-    }
-    if (needsLatestWindow && !loadError && distance < threshold) void loadNewerAndMaybeFollow();
-  }
-
-  async function loadOlderPage(): Promise<void> {
-    if (!(await loadOlder(messageStore))) return;
-    // Virtua restores the scroll position after it measured the new rows.
-    await nextFrame();
-    loadPagesNearEdges();
-  }
-
-  /** Only resume following if the last page left the reader at the bottom. */
-  async function loadNewerAndMaybeFollow(): Promise<void> {
-    if (forwardLoad || !messageStore.canLoadNewer) return;
-    const store = messageStore;
-    const page = store.loadNewer(() => !destroyed && messageStore === store && needsLatestWindow);
-    forwardLoad = page;
-    const isActive = () => !destroyed && forwardLoad === page;
-    let hasNewer = false;
-    try {
-      const result = await page;
-      if (result.status !== 'loaded' || !isActive()) return;
-      await tick();
-      await nextFrame();
-      if (!isActive()) return;
-      hasNewer = result.hasNewer;
-
-      const distance = distanceFromBottom();
-      if (
-        isCurrent &&
-        !scrollToEventId &&
-        !highlightRequest &&
-        distance !== null &&
-        distance < NEAR_BOTTOM_PX &&
-        !viewport.shouldScrollToBottom
-      ) {
-        viewport.followBottom();
-        onReachedBottom?.();
-      }
-    } finally {
-      if (forwardLoad === page) forwardLoad = undefined;
-      if (hasNewer) loadPagesNearEdges();
-    }
-  }
-
-  /** A short historical window cannot scroll, so it loads its next page itself. */
-  async function fillShortHistoricalWindow(): Promise<void> {
-    await tick();
-    // Virtua measures a new list after the callbacks of its first frame.
-    await nextFrame();
-    await nextFrame();
-    if (destroyed || !needsLatestWindow || !virtualizerHandle) return;
-    if (!overflows(virtualizerHandle)) loadPagesNearEdges();
-  }
-
-  const canBackfill = () =>
-    !destroyed && isCurrent && !isRecovering && !isLoadingMore && !hasReachedStart;
-
-  let underfilledBackfillInFlight = false;
-
-  async function loadOlderIfTimelineNeedsBackfill(): Promise<void> {
-    if (!canBackfill() || underfilledBackfillInFlight) return;
-
-    underfilledBackfillInFlight = true;
-    let progressed = false;
-    try {
-      // A fetched page can consist entirely of hidden activity or tombstones. There is no
-      // Virtualizer in that state, but pagination still needs to walk backward
-      // until it finds visible history or reaches the beginning.
-      if (events.length > 0 && filteredEvents.length === 0) {
-        progressed = await loadOlder(messageStore);
-        return;
-      }
-
-      await tick();
-      await nextFrame();
-      if (!canBackfill() || !virtualizerHandle || virtualItems.length === 0) return;
-
-      const lacksInitialRoomMessages =
-        permalinkThreadRootEventId === null &&
-        messageEventCount < INITIAL_ROOM_MESSAGE_BACKFILL_TARGET;
-      if (!overflows(virtualizerHandle) || lacksInitialRoomMessages) {
-        progressed = await loadOlder(messageStore);
-      }
-    } finally {
-      underfilledBackfillInFlight = false;
-      // The reactive check can run before this guard clears. Continue after a
-      // moved window, but do not retry failed or declined loads without progress.
-      if (progressed) void loadOlderIfTimelineNeedsBackfill();
+      viewport.followBottom();
+      onReachedBottom?.();
     }
   }
 
   $effect(() => {
-    void virtualItems.length;
     void events.length;
-    void filteredEvents.length;
-    void messageEventCount;
-    void isLoading;
-    void isLoadingMore;
-    void hasReachedStart;
-    void isCurrent;
+    void virtualItems.length;
     void virtualizerHandle;
-
-    void loadOlderIfTimelineNeedsBackfill();
-    if (needsLatestWindow && !isLoading) void fillShortHistoricalWindow();
+    pager.fill();
   });
 
   // Handle scroll events from virtua to detect user intent and trigger pagination.
@@ -873,7 +772,7 @@
     );
     if (scrollResult.reachedBottom) onReachedBottom?.();
 
-    loadPagesNearEdges();
+    pager.handleScroll();
     reportReadPosition();
   }
 

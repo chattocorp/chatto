@@ -298,6 +298,9 @@ test.describe('jump to message', () => {
     page,
     roomPage
   }) => {
+    // The thread loads its older page within three viewport heights of the start.
+    // Keep the end of the latest page farther away, so the target stays unloaded.
+    await page.setViewportSize({ width: 1280, height: 500 });
     const scene = await seedData(page.request, { seed: 42, users: 1, rooms: 1, messages: 1 });
     await loginSeededUser(page.request, scene.users[0]);
     const roomId = scene.rooms[0].id;

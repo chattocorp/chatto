@@ -134,6 +134,48 @@ describe('EventList paging', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(calls);
   });
 
+  it('keeps a jump target visible when both pages of a short window arrive', async () => {
+    const older = Promise.withResolvers<void>();
+    const newer = Promise.withResolvers<void>();
+    const onComplete = vi.fn();
+    const onLoadMore = vi.fn(async () => {
+      await older.promise;
+      await view.rerender({ eventIds: [...ids('older', 40), 'target'], hasReachedStart: true });
+    });
+    const onLoadNewer = vi.fn(async () => {
+      await newer.promise;
+      await view.rerender({
+        eventIds: [...ids('older', 40), 'target', ...ids('newer', 40)],
+        needsLatestWindow: false
+      });
+      return { status: 'loaded' as const, hasNewer: false };
+    });
+    const { view, scroller } = renderTimeline({
+      eventIds: ['target'],
+      scrollToEventId: 'target',
+      needsLatestWindow: true,
+      onLoadMore,
+      onLoadNewer,
+      onComplete
+    });
+    view.container.style.height = '1200px';
+    await vi.waitFor(() => {
+      expect(onLoadMore).toHaveBeenCalledOnce();
+      expect(onLoadNewer).toHaveBeenCalledOnce();
+    });
+    older.resolve();
+    await nextFrame();
+    newer.resolve();
+    await vi.waitFor(() => expect(onComplete).toHaveBeenCalledWith(true, 'target', null));
+    await settle();
+
+    const target = view.container.querySelector('[data-event-id="target"]')!;
+    const row = target.getBoundingClientRect();
+    const visible = scroller.getBoundingClientRect();
+    expect(row.bottom).toBeGreaterThan(visible.top);
+    expect(row.top).toBeLessThan(visible.bottom);
+  });
+
   it('fills a historical window that is too short to scroll', async () => {
     let pages = 0;
     const onLoadNewer = vi.fn(async () => {
