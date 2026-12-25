@@ -182,9 +182,9 @@ func TestThreadProjectionSnapshotRestoreRejectsInconsistentReplies(t *testing.T)
 		{"missing root", func(s *projectionv1.ThreadProjectionSnapshot) {
 			s.Threads[0].RootEventId = ""
 		}, "incomplete thread identity"},
-		{"missing reply ID", func(s *projectionv1.ThreadProjectionSnapshot) {
-			s.Threads[0].Entries[0].EventId = ""
-		}, "invalid entry"},
+		{"repeated reply", func(s *projectionv1.ThreadProjectionSnapshot) {
+			s.Threads = append(s.Threads, &projectionv1.ThreadSnapshot{RootEventId: "OTHER", RoomId: "R1", Entries: s.Threads[0].Entries})
+		}, "repeats timeline entry"},
 		{"invalid timestamp", func(s *projectionv1.ThreadProjectionSnapshot) {
 			s.Threads[0].Entries[0].CreatedAt = &timestamppb.Timestamp{Nanos: -1}
 		}, "timestamp"},

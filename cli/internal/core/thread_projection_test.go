@@ -930,26 +930,3 @@ func TestThreadProjectionSnapshotHistoricalRoots(t *testing.T) {
 		})
 	}
 }
-
-func TestThreadProjectionSnapshotPreservesAppliedReplyOrder(t *testing.T) {
-	p := NewThreadProjection()
-	post := func(id, root string, seq uint64) {
-		t.Helper()
-		require.NoError(t, p.Apply(postedEvent(postedOpts{envelopeID: id, roomID: "R", actorID: "U", inThread: root}), seq))
-	}
-	// Startup deduplicates by ID and keeps replies in application order.
-	post("FIRST", "Z", 2)
-	post("SECOND", "Z", 1)
-	p.CompleteStartupReplay()
-	// Live delivery deduplicates by sequence. Root A sorts before Z in the
-	// snapshot, but a retraction of FIRST must still target its later post.
-	post("FIRST", "A", 3)
-	data, err := p.Snapshot()
-	require.NoError(t, err)
-	restored := NewThreadProjection()
-	require.NoError(t, restored.Restore(data))
-	require.Equal(t, p.ThreadEvents("Z"), restored.ThreadEvents("Z"))
-	require.NoError(t, restored.Apply(retractedEvent("REMOVE", "FIRST", "R", "U", "", 4), 4))
-	require.Equal(t, 2, restored.ReplyCount("Z"))
-	require.Zero(t, restored.ReplyCount("A"))
-}

@@ -203,7 +203,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 				actor:     p.principalIDs.Intern(row.GetActorId()),
 				retracted: row.GetRetracted(),
 			}
-			p.restoreReplyRoot(root, entry)
+			if !insertUnique(p.replyRoots, entry.event, root) {
+				return fmt.Errorf("Thread projection snapshot repeats timeline entry %q", row.GetEventId())
+			}
 			if at := row.GetCreatedAt(); at != nil {
 				if err := at.CheckValid(); err != nil {
 					return fmt.Errorf("Thread projection snapshot reply %q timestamp: %w", row.GetEventId(), err)
@@ -264,20 +266,6 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 	}
 	p.replayGuard = guard
 	return nil
-}
-
-// After startup the replay guard can accept a reused reply ID at a later
-// sequence. Apply keeps the last root. Snapshots group replies by root, so
-// compare sequences only when the same ID occurs under different roots.
-func (p *ThreadProjection) restoreReplyRoot(root eventHandle, entry threadEntry) {
-	if previous := p.replyRoots[entry.event]; previous != 0 && previous != root {
-		for _, other := range p.byThread[previous] {
-			if other.event == entry.event && other.streamSeq > entry.streamSeq {
-				return
-			}
-		}
-	}
-	p.replyRoots[entry.event] = root
 }
 
 func sortedMapKeys[V any](values map[string]V) []string {
