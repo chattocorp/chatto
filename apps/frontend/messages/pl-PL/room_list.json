@@ -32,7 +32,6 @@
     "open_room_settings": "Otwórz ustawienia pokoju",
     "activity_now": "teraz",
     "show_older_conversations": "Pokaż starsze ({count})",
-    "show_fewer_conversations": "Pokaż mniej",
-    "manage_group": "Zarządzaj grupą {group}"
+    "show_fewer_conversations": "Pokaż mniej"
   }
 }

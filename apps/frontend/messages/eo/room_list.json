@@ -32,7 +32,6 @@
     "open_room_settings": "Malfermi agordojn de ĉambro",
     "activity_now": "nun",
     "show_older_conversations": "Montri pli malnovajn ({count})",
-    "show_fewer_conversations": "Montri malpli",
-    "manage_group": "Administri {group}"
+    "show_fewer_conversations": "Montri malpli"
   }
 }

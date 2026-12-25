@@ -32,7 +32,6 @@
     "open_room_settings": "Otevřít nastavení místnosti",
     "activity_now": "teď",
     "show_older_conversations": "Zobrazit starší ({count})",
-    "show_fewer_conversations": "Zobrazit méně",
-    "manage_group": "Spravovat skupinu {group}"
+    "show_fewer_conversations": "Zobrazit méně"
   }
 }

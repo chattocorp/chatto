@@ -204,6 +204,31 @@ describe('RoomDirectory', () => {
     await expect.element(name).not.toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('distinguishes group settings links while keeping the same localised hint', async () => {
+    const { getByRole } = render(Harness, {
+      initialRooms: [],
+      roomGroups: ['Studio', 'Lobby'].map((name) => ({
+        ...directoryGroup(name, false),
+        viewerCanManageGroup: true
+      }))
+    });
+    try {
+      for (const [locale, label] of [
+        ['de-DE', 'Gruppeneinstellungen'],
+        ['ar', 'إعدادات المجموعة']
+      ] as const) {
+        await loadLocaleMessages(locale);
+        for (const group of ['Studio', 'Lobby']) {
+          await expect
+            .element(getByRole('link', { name: `${label}: ${group}`, exact: true }))
+            .toHaveAttribute('title', label);
+        }
+      }
+    } finally {
+      await loadLocaleMessages('en-GB');
+    }
+  });
+
   it('shows empty creatable groups except under Joined and proposes the search as the name', async () => {
     const createRoom = vi.fn().mockResolvedValue({ id: 'new-room' });
     createTestServerScope({
@@ -229,14 +254,14 @@ describe('RoomDirectory', () => {
         }
       ]
     });
-    await expect
-      .element(getByRole('link', { name: 'Manage Lobby' }))
-      .toHaveAttribute('href', '/chat/-/manage/room-groups/b');
+    const settings = getByRole('link', { name: 'Group settings: Lobby', exact: true });
+    await expect.element(settings).toHaveAttribute('title', 'Group settings');
+    await expect.element(settings).toHaveAttribute('href', '/chat/-/manage/room-groups/b');
     await expect.element(page.getByText('No rooms in this group yet.').first()).toBeVisible();
     await getByRole('textbox').fill('  board  ');
     await getByRole('radio', { name: 'Joined', exact: true }).click();
     await expect.element(getByRole('heading', { name: /Art/ })).not.toBeInTheDocument();
-    await expect.element(getByRole('link', { name: 'Manage Lobby' })).not.toBeInTheDocument();
+    await expect.element(settings).not.toBeInTheDocument();
     await expect.element(getByRole('button', { name: 'New room', exact: true })).toBeVisible();
     await expect.element(page.getByText('No rooms match “board”.')).toBeVisible();
     for (const name of ['Not joined', 'All']) {

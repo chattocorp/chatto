@@ -32,7 +32,6 @@
     "open_room_settings": "Åpne rominnstillinger",
     "activity_now": "nå",
     "show_older_conversations": "Vis eldre ({count})",
-    "show_fewer_conversations": "Vis færre",
-    "manage_group": "Administrer {group}"
+    "show_fewer_conversations": "Vis færre"
   }
 }

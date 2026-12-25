@@ -32,7 +32,6 @@
     "open_room_settings": "開啟聊天室設定",
     "activity_now": "現在",
     "show_older_conversations": "顯示較早的對話（{count}）",
-    "show_fewer_conversations": "收合",
-    "manage_group": "管理 {group}"
+    "show_fewer_conversations": "收合"
   }
 }
