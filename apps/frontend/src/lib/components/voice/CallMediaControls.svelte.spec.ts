@@ -431,12 +431,9 @@ it('disables a selected stream that ends while its menu is open', async () => {
 
 it('omits video actions from voice-only participant menus', async () => {
   const screen = renderCallPanelHarness({ scenario: 'voice' });
-  await expect
-    .poll(() => screen.container.querySelector('[data-testid="call-participant-menu-button"]'))
-    .not.toBeNull();
-  screen.container
-    .querySelector<HTMLButtonElement>('[data-testid="call-participant-menu-button"]')!
-    .click();
+  // The fixed-width stage can extend beyond the test viewport. Use a real
+  // click so the trigger is visible before its anchored menu opens.
+  await screen.getByTestId('call-participant-menu-button').first().click();
   await expect.poll(() => document.querySelector('[data-testid="copy-user-id"]')).not.toBeNull();
   expect(document.querySelector('[data-testid="call-menu-pip-button"]')).toBeNull();
 });
