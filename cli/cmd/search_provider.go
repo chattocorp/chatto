@@ -65,7 +65,7 @@ func runSearchProvider(configPath string) {
 		}()
 	}
 	if err := runSearchProviderUnit(ctx, cfg, unit, logger); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, runtimeLogError(err))
 		os.Exit(1)
 	}
 }

@@ -1,7 +1,7 @@
 # FDR-018: Account Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -11,6 +11,7 @@ This FDR covers human accounts from registration through deletion: signup, email
 
 ### Registration
 
+- Chatto creates a new active human account and its eligible default room memberships in one atomic write (FDR-019). It evaluates `room.join` before later role assignments. Bots and historical imports do not join. Reactivation does not repeat the joins.
 - On invite-only servers, a human user first supplies a single-use invitation code (FDR-036). The code is consumed only when account creation succeeds.
 - Direct registration starts with an email address. Chatto returns the same generic response whether the address is available or already claimed, so the registration endpoint does not disclose existing accounts.
 - Chatto sends a six-digit verification code to an available address. Verifying the code returns a short-lived completion token; it does not create an account.
@@ -113,6 +114,9 @@ This FDR covers human accounts from registration through deletion: signup, email
   PII; current actor hydration may disappear without exposing the deleted
   identity.
 - Historical room join and leave facts remain stored, but timeline messages omit deleted users from membership activity. Grouped activity includes only visible actors, and the row is hidden when none remain.
+- Deleting an account removes its room suspensions and their reasons from the
+  Moderation page, server memory, and new projection snapshots. The event log
+  keeps the original suspension event with its plaintext reason (FDR-019).
 - The deleted account leaves its channel rooms and calls, but stays a
   participant of its DMs. The other participant keeps the conversation and sees the account as a
   deleted user, not as a self-DM. See FDR-007.

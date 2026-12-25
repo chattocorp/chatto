@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/log"
+	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
@@ -68,7 +69,7 @@ type projectionRegistrar struct {
 // as ServerContentView, keeps its components in cohort storage. A
 // single-payload projection keeps its payload in single-generation storage.
 func (r *projectionRegistrar) projectorOptions(
-	projection events.SubjectProjection,
+	componentized bool,
 	key string,
 	name string,
 	identityResolver events.StreamIdentityResolver,
@@ -84,84 +85,74 @@ func (r *projectionRegistrar) projectorOptions(
 		return opts
 	}
 	var source events.ProjectionSnapshotSource = projectionSnapshotSource{repository: r.infra.snapshotRepository, outcome: &snapshotRestoreObservation{}}
-	if _, componentized := projection.(events.ComponentSnapshotProjection); componentized {
+	if componentized {
 		source = projectionSnapshotCohortSource{repository: r.infra.snapshotRepository, outcome: &snapshotRestoreObservation{}}
 	}
 	opts.Snapshots = &events.SnapshotOptions{Key: key, Source: source, ResolveStreamIdentity: identityResolver}
 	return opts
 }
 
-// register records a constructed projector for lifecycle, readiness,
-// diagnostics, and snapshot publication.
-func (r *projectionRegistrar) register(
-	projector *events.Projector,
-	projection events.SubjectProjection,
-	key string,
-	name string,
-	streamName string,
-	identityResolver events.StreamIdentityResolver,
+type projectionStream struct {
+	name     string
+	identity events.StreamIdentityResolver
+}
+
+// registerProjection opens a separate stream handle for each projector and
+// registers it for lifecycle, readiness, diagnostics, and snapshot publication.
+func registerProjection[P events.SubjectProjection](
+	r *projectionRegistrar,
+	source projectionStream,
+	newHandle func(jetstream.JetStream, jetstream.Stream, P, events.ProjectorOptions) (events.ProjectionHandle[P], error),
+	projection P,
+	key, name string,
 	estimate func() (int64, int64, []ProjectionAdminMetric),
 	snapshotPolicy projectionSnapshotPolicy,
-	opts events.ProjectorOptions,
-) {
-	_, componentSnapshots := projection.(events.ComponentSnapshotProjection)
+) (events.ProjectionHandle[P], error) {
+	stream, err := r.infra.js.Stream(r.ctx, source.name)
+	if err != nil {
+		return events.ProjectionHandle[P]{}, fmt.Errorf("open stream for %s: %w", name, err)
+	}
+	_, componentSnapshots := any(projection).(events.ComponentSnapshotProjection)
+	opts := r.projectorOptions(componentSnapshots, key, name, source.identity, snapshotPolicy)
+	handle, err := newHandle(r.infra.js, stream, projection, opts)
+	if err != nil {
+		return events.ProjectionHandle[P]{}, fmt.Errorf("construct %s projector: %w", key, err)
+	}
 	r.registrations = append(r.registrations, projectionRegistration{
 		key:                key,
 		name:               name,
-		projector:          projector,
+		projector:          handle.Projector(),
 		subjects:           slices.Clone(projection.Subjects()),
 		snapshotPolicy:     snapshotPolicy,
 		snapshotEnabled:    opts.Snapshots != nil,
 		snapshotOutcome:    snapshotOutcomeFromOptions(opts),
 		componentSnapshots: componentSnapshots,
-		streamName:         streamName,
-		identityResolver:   identityResolver,
+		streamName:         source.name,
+		identityResolver:   source.identity,
 		estimate:           estimate,
 	})
-}
-
-func registerProjection[T any, P evtstream.ProjectionPointer[T]](
-	r *projectionRegistrar,
-	projection P,
-	key string,
-	name string,
-	estimate func() (int64, int64, []ProjectionAdminMetric),
-	snapshotPolicy projectionSnapshotPolicy,
-) (events.ProjectionHandle[P], error) {
-	streamName := r.infra.storage.serverEvtStream.CachedInfo().Config.Name
-	stream, err := r.infra.js.Stream(r.ctx, streamName)
-	if err != nil {
-		return events.ProjectionHandle[P]{}, fmt.Errorf("open EVT stream for %s: %w", name, err)
-	}
-	opts := r.projectorOptions(projection, key, name, evtstream.IdentityFromInfo, snapshotPolicy)
-	handle, err := evtstream.NewProjectionHandle(r.infra.js, stream, projection, opts)
-	if err != nil {
-		return events.ProjectionHandle[P]{}, fmt.Errorf("construct %s projector: %w", key, err)
-	}
-	r.register(handle.Projector(), projection, key, name, streamName, evtstream.IdentityFromInfo, estimate, snapshotPolicy, opts)
 	return handle, nil
 }
 
-func registerPreparedProjection[T any, P evtstream.PreparedProjectionPointer[T]](
-	r *projectionRegistrar,
-	projection P,
-	key string,
-	name string,
-	estimate func() (int64, int64, []ProjectionAdminMetric),
-	snapshotPolicy projectionSnapshotPolicy,
-) (events.ProjectionHandle[P], error) {
-	streamName := r.infra.storage.serverEvtStream.CachedInfo().Config.Name
-	stream, err := r.infra.js.Stream(r.ctx, streamName)
-	if err != nil {
-		return events.ProjectionHandle[P]{}, fmt.Errorf("open EVT stream for %s: %w", name, err)
-	}
-	opts := r.projectorOptions(projection, key, name, evtstream.IdentityFromInfo, snapshotPolicy)
-	handle, err := evtstream.NewPreparedProjectionHandle(r.infra.js, stream, projection, opts)
-	if err != nil {
-		return events.ProjectionHandle[P]{}, fmt.Errorf("construct %s projector: %w", key, err)
-	}
-	r.register(handle.Projector(), projection, key, name, streamName, evtstream.IdentityFromInfo, estimate, snapshotPolicy, opts)
-	return handle, nil
+type contentModel[T any] interface {
+	evtstream.ProjectionPointer[T]
+	events.SnapshotComponentModel
+	adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric)
+}
+
+func infallibleComponent[T any, P contentModel[T]](key string, model P, target *events.ProjectionHandle[P]) serverContentComponent {
+	c := newInfallibleServerContentComponent(key, model, model.Apply)
+	c.bind = func(p *events.Projector) { *target = evtstream.BindProjectionHandle(model, p) }
+	return c
+}
+
+func preparedComponent[T any, P interface {
+	contentModel[T]
+	evtstream.PreparedProjection
+}](key string, model P, target *events.ProjectionHandle[P]) serverContentComponent {
+	c := newServerContentComponent(key, model, model)
+	c.bind = func(p *events.Projector) { *target = evtstream.BindProjectionHandle(model, p) }
+	return c
 }
 
 func initializeCoreProjections(
@@ -172,20 +163,16 @@ func initializeCoreProjections(
 	registrar := &projectionRegistrar{ctx: ctx, infra: infra, logger: logger}
 	projections := &coreProjections{}
 
-	roomDirectory := NewRoomDirectoryProjection()
-	roomInvitations := NewRoomInvitationProjection()
-	serverConfig := NewConfigProjection()
-	roomGroupLayout := NewRoomGroupLayoutProjection()
+	evt := projectionStream{infra.storage.serverEvtStream.CachedInfo().Config.Name, evtstream.IdentityFromInfo}
+	notificationLog := projectionStream{infra.storage.notificationStream.CachedInfo().Config.Name, notificationstream.IdentityFromInfo}
+
 	// The content components and the independent occurrence projection
 	// intern each message ID once per process.
 	eventIDs := newEventIDTable()
 	roomTimeline := newRoomTimelineProjection(eventIDs)
-	callState := NewCallStateProjection()
-	assets := NewAssetProjection()
 	threads := newThreadProjection(eventIDs)
-	reactions := newReactionProjection(eventIDs)
 	users := newUserProjectionWithDEKResolver(infra.dekResolver)
-	userAuth := users.AuthProjection()
+	userAuth := newUserAuthProjection()
 	contentKeys := NewContentKeyProjection()
 	// The content-key projection is the authority on shredded users for this
 	// replica, also after a snapshot restore. The resolver returns no key for
@@ -193,83 +180,60 @@ func initializeCoreProjections(
 	// frees the user's unwrapped keys.
 	infra.dekResolver.userRevoked = contentKeys.UserShredded
 	contentKeys.onUserKeysCleared = infra.dekResolver.ForgetUser
-	rbac := NewRBACProjection()
-	mentionables := newMentionablesProjectionWithDEKResolver(infra.dekResolver)
-	notificationDecisions := newNotificationSourceProjection(threads, roomTimeline)
-	contentComponents := []events.SnapshotComponentModel{
-		roomDirectory, roomInvitations, serverConfig, roomGroupLayout, roomTimeline, callState,
-		assets, threads, reactions, users, contentKeys, rbac, mentionables, notificationDecisions,
+
+	// This order determines the snapshot contract and the commit order.
+	// Notification decisions check for first replies and duplicate posts
+	// before Threads and Room Timeline apply the post.
+	components := []serverContentComponent{
+		infallibleComponent(projectionsnapshot.ProjectionNotificationDecisionsKey, newNotificationSourceProjection(threads, roomTimeline), &projections.notificationDecisions),
+		infallibleComponent(projectionsnapshot.ProjectionRoomInvitationsKey, NewRoomInvitationProjection(), &projections.roomInvitations),
+		preparedComponent(projectionsnapshot.ProjectionRoomDirectoryKey, NewRoomDirectoryProjection(), &projections.roomDirectory),
+		preparedComponent(projectionsnapshot.ProjectionServerConfigKey, NewConfigProjection(), &projections.serverConfig),
+		infallibleComponent(projectionsnapshot.ProjectionRoomGroupLayoutKey, NewRoomGroupLayoutProjection(), &projections.roomGroupLayout),
+		infallibleComponent(projectionsnapshot.ProjectionRoomTimelineKey, roomTimeline, &projections.roomTimeline),
+		infallibleComponent(projectionsnapshot.ProjectionCallStateKey, NewCallStateProjection(), &projections.callState),
+		infallibleComponent(projectionsnapshot.ProjectionAssetsKey, NewAssetProjection(), &projections.assets),
+		infallibleComponent(projectionsnapshot.ProjectionThreadsKey, threads, &projections.threads),
+		infallibleComponent(projectionsnapshot.ProjectionReactionsKey, newReactionProjection(eventIDs), &projections.reactions),
+		preparedComponent(projectionsnapshot.ProjectionUsersKey, users, &projections.users),
+		infallibleComponent(projectionsnapshot.ProjectionContentKeysKey, contentKeys, &projections.contentKeys),
+		infallibleComponent(projectionsnapshot.ProjectionRBACKey, NewRBACProjection(), &projections.rbac),
+		preparedComponent(projectionsnapshot.ProjectionMentionablesKey, newMentionablesProjectionWithDEKResolver(infra.dekResolver), &projections.mentionables),
 	}
-	contentView := newServerContentView(
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionNotificationDecisionsKey, notificationDecisions, notificationDecisions.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomInvitationsKey, roomInvitations, roomInvitations.Apply),
-		newServerContentComponent(projectionsnapshot.ProjectionRoomDirectoryKey, roomDirectory, roomDirectory),
-		newServerContentComponent(projectionsnapshot.ProjectionServerConfigKey, serverConfig, serverConfig),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomGroupLayoutKey, roomGroupLayout, roomGroupLayout.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRoomTimelineKey, roomTimeline, roomTimeline.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionCallStateKey, callState, callState.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionAssetsKey, assets, assets.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionThreadsKey, threads, threads.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionReactionsKey, reactions, reactions.Apply),
-		newServerContentComponent(projectionsnapshot.ProjectionUsersKey, users, users),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionContentKeysKey, contentKeys, contentKeys.Apply),
-		newInfallibleServerContentComponent(projectionsnapshot.ProjectionRBACKey, rbac, rbac.Apply),
-		newServerContentComponent(projectionsnapshot.ProjectionMentionablesKey, mentionables, mentionables),
-	)
-	contentHandle, err := registerPreparedProjection(
-		registrar, contentView, projectionsnapshot.ProjectionServerContentViewKey,
+	contentView := newServerContentView(components...)
+	models := make([]events.SnapshotComponentModel, len(components))
+	contentHandle, err := registerProjection(
+		registrar, evt, evtstream.NewPreparedProjectionHandle,
+		contentView, projectionsnapshot.ProjectionServerContentViewKey,
 		"Server Content View",
 		func() (int64, int64, []ProjectionAdminMetric) {
-			return contentView.adminProjectionEstimate(eventIDs, contentComponents...)
+			return contentView.adminProjectionEstimate(eventIDs, models...)
 		},
 		sharedSnapshots,
 	)
 	if err != nil {
 		return nil, err
 	}
-	contentView.bindProjector(contentHandle.Projector())
+	contentView.projector = contentHandle.Projector()
 	projections.contentView = contentView
-
-	projections.roomInvitations = evtstream.BindProjectionHandle(roomInvitations, contentView.projector)
-	projections.roomDirectory = evtstream.BindProjectionHandle(roomDirectory, contentView.projector)
-	projections.serverConfig = evtstream.BindProjectionHandle(serverConfig, contentView.projector)
-	projections.roomGroupLayout = evtstream.BindProjectionHandle(roomGroupLayout, contentView.projector)
-	projections.roomTimeline = evtstream.BindProjectionHandle(roomTimeline, contentView.projector)
-	projections.callState = evtstream.BindProjectionHandle(callState, contentView.projector)
-	projections.assets = evtstream.BindProjectionHandle(assets, contentView.projector)
-	projections.threads = evtstream.BindProjectionHandle(threads, contentView.projector)
-	projections.reactions = evtstream.BindProjectionHandle(reactions, contentView.projector)
-	projections.users = evtstream.BindProjectionHandle(users, contentView.projector)
-	projections.contentKeys = evtstream.BindProjectionHandle(contentKeys, contentView.projector)
-	projections.rbac = evtstream.BindProjectionHandle(rbac, contentView.projector)
-	projections.mentionables = evtstream.BindProjectionHandle(mentionables, contentView.projector)
-
-	projections.notificationDecisions = evtstream.BindProjectionHandle(notificationDecisions, contentView.projector)
+	for i, component := range components {
+		component.bind(contentView.projector)
+		models[i] = component.model
+	}
 
 	notifications := NewNotificationProjection(eventIDs)
-	notificationStreamName := infra.storage.notificationStream.CachedInfo().Config.Name
-	notificationProjectionStream, err := infra.js.Stream(ctx, notificationStreamName)
-	if err != nil {
-		return nil, fmt.Errorf("open notification stream for projection: %w", err)
-	}
-	notificationOpts := registrar.projectorOptions(
+	projections.notifications, err = registerProjection(
+		registrar, notificationLog, notificationstream.NewProjectionHandle,
 		notifications, projectionsnapshot.ProjectionNotificationsKey, "Notifications",
-		notificationstream.IdentityFromInfo, sharedSnapshots,
-	)
-	projections.notifications, err = notificationstream.NewProjectionHandle(
-		infra.js, notificationProjectionStream, notifications, notificationOpts,
+		notifications.adminProjectionEstimate, sharedSnapshots,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("construct %s projector: %w", projectionsnapshot.ProjectionNotificationsKey, err)
+		return nil, err
 	}
-	registrar.register(
-		projections.notifications.Projector(), notifications, projectionsnapshot.ProjectionNotificationsKey,
-		"Notifications", notificationStreamName, notificationstream.IdentityFromInfo,
-		notifications.adminProjectionEstimate, sharedSnapshots, notificationOpts,
-	)
 
 	projections.userAuth, err = registerProjection(
-		registrar, userAuth, "user_auth", "User Auth", userAuth.adminProjectionEstimate, coldReplayOnly,
+		registrar, evt, evtstream.NewProjectionHandle,
+		userAuth, "user_auth", "User Auth", userAuth.adminProjectionEstimate, coldReplayOnly,
 	)
 	if err != nil {
 		return nil, err
@@ -277,7 +241,8 @@ func initializeCoreProjections(
 
 	userDirectoryChanges := newUserDirectoryChangeProjection()
 	projections.userDirectoryChanges, err = registerProjection(
-		registrar, userDirectoryChanges, "user_directory_changes", "User Directory Changes",
+		registrar, evt, evtstream.NewProjectionHandle,
+		userDirectoryChanges, "user_directory_changes", "User Directory Changes",
 		userDirectoryChanges.adminProjectionEstimate, coldReplayOnly,
 	)
 	if err != nil {
@@ -285,18 +250,17 @@ func initializeCoreProjections(
 	}
 
 	reports := &ModerationProjection{}
-	projections.reports, err = registerProjection(registrar, reports, "moderation", "Moderation", reports.estimate, coldReplayOnly)
+	projections.reports, err = registerProjection(
+		registrar, evt, evtstream.NewProjectionHandle,
+		reports, "moderation", "Moderation", reports.estimate, coldReplayOnly,
+	)
 	if err != nil {
 		return nil, err
 	}
 	invitations := NewInvitationProjection()
 	projections.invitations, err = registerProjection(
-		registrar,
-		invitations,
-		"invitations",
-		"Invitations",
-		invitations.adminProjectionEstimate,
-		coldReplayOnly,
+		registrar, evt, evtstream.NewProjectionHandle,
+		invitations, "invitations", "Invitations", invitations.adminProjectionEstimate, coldReplayOnly,
 	)
 	if err != nil {
 		return nil, err
@@ -304,19 +268,18 @@ func initializeCoreProjections(
 
 	oauthClients := NewOAuthClientProjection()
 	projections.oauthClients, err = registerProjection(
-		registrar,
-		oauthClients,
-		"oauth_clients",
-		"OAuth Clients",
-		oauthClients.adminProjectionEstimate,
-		coldReplayOnly,
+		registrar, evt, evtstream.NewProjectionHandle,
+		oauthClients, "oauth_clients", "OAuth Clients", oauthClients.adminProjectionEstimate, coldReplayOnly,
 	)
 	if err != nil {
 		return nil, err
 	}
 
 	webhooks := newBotWebhookProjection()
-	projections.botWebhooks, err = registerProjection(registrar, webhooks, "bot_webhooks", "Bot Webhooks", webhooks.estimate, coldReplayOnly)
+	projections.botWebhooks, err = registerProjection(
+		registrar, evt, evtstream.NewProjectionHandle,
+		webhooks, "bot_webhooks", "Bot Webhooks", webhooks.estimate, coldReplayOnly,
+	)
 	if err != nil {
 		return nil, err
 	}

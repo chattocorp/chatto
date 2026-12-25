@@ -345,11 +345,11 @@
   noPadding
 >
   {#if isUniversal}
-    <div class="border-b border-border p-5">
+    <div class="border-b border-border panel-section">
       <Hint>{m('admin.rooms_admin.universal_members_description')}</Hint>
     </div>
   {:else if archived}
-    <div class="border-b border-border p-5">
+    <div class="border-b border-border panel-section">
       <Hint
         >{m(
           isConversation
@@ -360,7 +360,7 @@
     </div>
   {:else if canManageMembers}
     <form
-      class="flex flex-col items-end gap-3 border-b border-border p-5 sm:flex-row"
+      class="flex flex-col items-end gap-3 border-b border-border panel-section sm:flex-row"
       onsubmit={addSelectedMember}
     >
       <div class="w-full sm:max-w-md">
@@ -419,7 +419,7 @@
   {/if}
 
   {#if loadError}
-    <div class="border-b border-border p-5">
+    <div class="border-b border-border panel-section">
       <Hint tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <span
@@ -485,14 +485,16 @@
         </td>
         <td class="px-4 py-3 text-muted">@{member.login}</td>
         {#if canEditMembership}
-          <td class="px-4 py-3 text-end">
+          <td class="w-0 px-4 py-2 text-end">
             <Button
-              variant="danger-secondary"
-              size="sm"
+              size="icon"
+              label={m('admin.rooms_admin.remove_member')}
+              title={m('admin.rooms_admin.remove_member')}
+              variant="danger-ghost"
               disabled={!!addingUserId || !!removingUserId}
               onclick={() => (removeCandidate = member)}
             >
-              {m('admin.rooms_admin.remove_member')}
+              <span aria-hidden="true" class="iconify icon-[uil--user-minus]"></span>
             </Button>
           </td>
         {/if}

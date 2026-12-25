@@ -28,6 +28,10 @@
       "name": "登出所有裝置",
       "description": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
     },
+    "defaultRooms": {
+      "name": "預設房間",
+      "description": "有加入權限的新成員會自動加入，隨時可以退出。"
+    },
     "roomFormats": {
       "name": "房間形式",
       "description": "選擇房間的組織方式。"
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "房間邀請",
       "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"
+    },
+    "directUploads": {
+      "name": "直接上傳",
+      "description": "如果伺服器允許，可將大型檔案直接傳送至儲存服務供應商。"
     }
   }
 }

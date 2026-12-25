@@ -28,6 +28,10 @@
       "name": "Terminar sessão em todos os dispositivos",
       "description": "A sessão neste servidor será terminada neste dispositivo e em todos os outros dispositivos e aplicações."
     },
+    "defaultRooms": {
+      "name": "Sala predefinida",
+      "description": "Os novos membros com acesso entram automaticamente. Podem sair a qualquer momento."
+    },
     "roomFormats": {
       "name": "Formato da sala",
       "description": "Escolhe como a sala é organizada."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Convites para a sala",
       "description": "Consulte os convites pendentes e veja quem convidou quem no histórico da sala."
+    },
+    "directUploads": {
+      "name": "Carregamentos diretos",
+      "description": "Envie ficheiros grandes diretamente para o fornecedor de armazenamento, se o servidor o permitir."
     }
   }
 }

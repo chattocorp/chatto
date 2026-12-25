@@ -82,6 +82,7 @@ const (
 	EventRoomThreadingModeChanged = "room_threading_mode_changed"
 	// Keep the subject token used by previews so replay accepts their facts.
 	EventRoomFormatChanged                     = "room_mode_changed"
+	EventRoomDefaultChanged                    = "room_default_changed"
 	EventRoomMembershipEventsVisibilityChanged = "room_membership_events_visibility_changed"
 	EventRoomDeleted                           = "room_deleted"
 	EventUserJoinedRoom                        = "user_joined"
@@ -299,6 +300,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventRoomThreadingModeChanged
 	case *evtv1.Event_RoomFormatChanged:
 		return EventRoomFormatChanged
+	case *evtv1.Event_RoomDefaultChanged:
+		return EventRoomDefaultChanged
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return EventRoomMembershipEventsVisibilityChanged
 	case *evtv1.Event_RoomDeleted:

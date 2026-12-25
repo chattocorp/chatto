@@ -55,6 +55,25 @@ describe('ServerOverviewSetup', () => {
       .toHaveAttribute('href', expect.stringContaining('/chat/-/manage/server/general'));
   });
 
+  it('puts the link below the text when the notice is narrow', async () => {
+    await page.viewport(390, 844);
+    render(ServerOverviewSetup, {
+      serverId: 'origin',
+      serverSegment: '-',
+      missing: ['description', 'welcome_message']
+    });
+
+    const rect = (locator: ReturnType<typeof page.getByRole>) =>
+      locator.element().getBoundingClientRect();
+    const text = page.getByText('Still missing: description and welcome message.');
+    const link = page.getByRole('link', { name: 'Edit server profile' });
+    await expect.element(link).toBeVisible();
+    expect(rect(link).top).toBeGreaterThanOrEqual(rect(text).bottom);
+    expect(rect(page.getByRole('button', { name: 'Hide setup reminder' })).top).toBeLessThan(
+      rect(text).top
+    );
+  });
+
   it('hides the reminder on this device', async () => {
     render(ServerOverviewSetup, { serverId: 'origin', serverSegment: '-', missing: ['logo'] });
 

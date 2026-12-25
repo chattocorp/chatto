@@ -176,8 +176,6 @@
       "delete_role_failed": "Rolli kustutamine ebaõnnestus"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Grupipõhiste rollide lubade andmine ja keelamine",
-      "room_permissions_subtitle": "Ruumipõhised alistamise load (kihina ruumi rühma peal)",
       "back_to_rooms": "Tagasi tubadesse",
       "group_permissions_hint": "Määrake rollide õigused kõigile selle rühma tubadele. Need asendavad serveri vaikeseaded. Üksikud toad saavad need seaded üle kirjutada.",
       "room_permissions_hint": "Need seaded kehtivad ainult selles ruumis. Need asendavad sama rolli või kasutaja puhul ruumirühma ja serveri seaded. Kui soovite, et siin saaksid midagi teha ainult mõned rollid, määrake everyone jaoks Keela ja nende rollide jaoks Luba.",
@@ -238,6 +236,8 @@
         "membership_events_description": "See kehtib ka ruumi ajaloo kohta. Tegevuse peitmine ei kustuta seda.",
         "membership_events_unavailable": "Liikmete tegevuse kuvamise muutmiseks uuenda seda serverit.",
         "visibility_subtitle": "Valige, kes on selle ruumi liige.",
+        "default_room": "Vaiketuba",
+        "default_description": "Uued juurdepääsuga liikmed liituvad automaatselt. Nad saavad igal ajal lahkuda.",
         "universal_description": "Iga liige, kes saab selle ruumiga liituda, on automaatselt selle liige.",
         "universal_server_permission": "Seda seadet saavad muuta ainult need, kellel on õigus serverit hallata.",
         "visibility_help": "Kasutage universaalset tuba uudiste jaoks, mis peavad jõudma kõigi liikmeteni, näiteks teadaanded. Liikmed ei saa universaalsest toast lahkuda, kuid nad saavad selle vaigistada. Kui lülitate universaalsuse välja, jäävad varem liitunud liikmed ruumi.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Sõnumite sisu kustutamine",
       "emoji_cleanup": "Emojide puhastamine",
       "emoji_upload_check": "Üleslaaditud emojide kontroll",
+      "direct_upload_check": "Üleslaaditud failide kontroll",
       "branding_cleanup": "Serveri logode ja bännerite puhastus",
       "asset_cleanup": "Failide puhastamine",
       "call_key_cleanup": "Kõnevõtmete kustutamine",

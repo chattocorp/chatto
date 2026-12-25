@@ -7,7 +7,7 @@
 
 The Jobs page in server settings lets authorised users inspect background work,
 retry failed jobs, and delete failed jobs. It covers outbound webhooks, media processing, file
-cleanup, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account-key deletion, report-key deletion,
+cleanup, removal of abandoned direct uploads, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account-key deletion, report-key deletion,
 notification alerts, notification updates that failed at first, and transactional email.
 
 ## Behavior

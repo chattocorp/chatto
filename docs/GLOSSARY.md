@@ -28,7 +28,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Room invitation** — A request for an existing human server member to join a channel room in a room group. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. All current room members can see pending invitees and their invitation expiry. Only the sender and recipient can read the invitation. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
 
-**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group. With search text, it shows one ranked list of matching rooms instead. It has a membership filter, **Join**, **Join all**, a **New room** action where the viewer has `room.create` and a **Manage group** button where the viewer has `room.manage`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
+**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group. With search text, it shows one ranked list of matching rooms instead. It has a membership filter, **Join**, **Join all**, a **New room** action where the viewer has `room.create` and a **Group settings** button where the viewer has `room.manage`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Room View** — The main central area showing the current room: message list plus the composer at the bottom. Not "the chat area" — _Room View_ is the canonical name.
 
@@ -124,6 +124,8 @@ another address does not change the selection. See
 **Room Format** — The channel setting that determines how Chatto presents the room. Chat opens the timeline. Call opens the wide call pane and keeps the timeline available. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Room notice** — One current Markdown notice for a channel room's members. A correction preserves device-local dismissals; explicit republishing makes the notice appear again. See [FDR-054](fdr/FDR-054-room-notices.md).
+
+**Default room** — A public channel that eligible people join automatically when Chatto creates their account. They can leave at any time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Universal room** — Channel room that behaves as joined for every server member currently eligible to join it, without writing per-user membership events. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 

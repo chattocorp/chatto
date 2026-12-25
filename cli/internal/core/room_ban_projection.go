@@ -30,14 +30,16 @@ func (b RoomBan) roomUserKey() roomUserKey { return roomUserKey{b.RoomID, b.User
 type RoomBanProjection struct {
 	events.MemoryProjection
 	rows roomUserTable[RoomBan]
+	// deletedUsers has the ID of every deleted account.
+	deletedUsers map[string]struct{}
 }
 
 func NewRoomBanProjection() *RoomBanProjection {
-	return &RoomBanProjection{rows: newRoomUserTable[RoomBan]()}
+	return &RoomBanProjection{rows: newRoomUserTable[RoomBan](), deletedUsers: make(map[string]struct{})}
 }
 
 func (p *RoomBanProjection) Subjects() []string {
-	return []string{evtstream.RoomSubjectFilter()}
+	return []string{evtstream.RoomSubjectFilter(), evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)}
 }
 
 func (p *RoomBanProjection) Apply(event *evtv1.Event, _ uint64) error {
@@ -55,6 +57,11 @@ func (p *RoomBanProjection) Apply(event *evtv1.Event, _ uint64) error {
 		reason := banned.GetReason()
 		if roomID == "" || userID == "" || reason == "" {
 			return fmt.Errorf("RoomMemberBanned missing roomID, userID, or reason")
+		}
+		// A suspension uses another OCC position than account deletion, so
+		// it can commit after it.
+		if _, deleted := p.deletedUsers[userID]; deleted {
+			return nil
 		}
 		createdAt := time.Time{}
 		if ts := event.GetCreatedAt(); ts != nil {
@@ -78,6 +85,17 @@ func (p *RoomBanProjection) Apply(event *evtv1.Event, _ uint64) error {
 		p.rows.Delete(roomUserKey{e.RoomMemberUnbanned.GetRoomId(), e.RoomMemberUnbanned.GetUserId()})
 	case *evtv1.Event_RoomDeleted:
 		p.rows.byRoom.DeleteAll(e.RoomDeleted.GetRoomId())
+	case *evtv1.Event_UserAccountDeleted:
+		userID := e.UserAccountDeleted.GetUserId()
+		if userID == "" {
+			return nil
+		}
+		p.deletedUsers[userID] = struct{}{}
+		for ban := range p.rows.All() {
+			if ban.UserID == userID {
+				p.rows.Delete(ban.roomUserKey())
+			}
+		}
 	default:
 	}
 	return nil

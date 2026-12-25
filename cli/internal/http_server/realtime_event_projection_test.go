@@ -32,6 +32,16 @@ func TestRoomInvitationEventOmitsHistory(t *testing.T) {
 	}
 }
 
+func TestDefaultPublicMapping(t *testing.T) {
+	for _, show := range []bool{false, true} {
+		source := &evtv1.Event{Event: &evtv1.Event_RoomDefaultChanged{RoomDefaultChanged: &evtv1.RoomDefaultChangedEvent{RoomId: "room", DefaultRoom: show}}}
+		projected := projectRealtimeEvent("viewer", source)
+		if projected == nil || projected.GetRoomDefaultChanged().GetRoomId() != "room" || projected.GetRoomDefaultChanged().GetDefaultRoom() != show {
+			t.Fatalf("unexpected public setting: %v", projected)
+		}
+	}
+}
+
 func TestMembershipEventsVisibilityPublicMapping(t *testing.T) {
 	for _, show := range []bool{false, true} {
 		source := &evtv1.Event{Event: &evtv1.Event_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &evtv1.RoomMembershipEventsVisibilityChangedEvent{RoomId: "room", ShowMembershipEvents: show}}}

@@ -176,8 +176,6 @@
       "delete_role_failed": "Failed to delete role"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Per-group role permission grants and denials",
-      "room_permissions_subtitle": "Per-room override permissions (layered on top of the room's group)",
       "back_to_rooms": "Back to rooms",
       "group_permissions_hint": "Set role permissions for all rooms in this group. These override server defaults. Individual rooms can override these settings.",
       "room_permissions_hint": "These settings apply only in this room. They replace the room group and server settings for the same role or user. To let only some roles do something here, set Deny for everyone and Allow for those roles.",
@@ -238,6 +236,8 @@
         "membership_events_description": "This also applies to the room history. Hiding this activity does not delete it.",
         "membership_events_unavailable": "Update this server to change how membership activity is shown.",
         "visibility_subtitle": "Choose who is a member of this room.",
+        "default_room": "Default room",
+        "default_description": "New members who can join are added automatically. They can leave at any time.",
         "universal_description": "Every member who can join this room is a member automatically.",
         "universal_server_permission": "Only people who can manage the server can change this setting.",
         "visibility_help": "Use a Universal room for news that all members must get, such as announcements. Members cannot leave a Universal room, but they can mute it. If you turn Universal off, the members who joined before stay in the room.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Message body erasure",
       "emoji_cleanup": "Emoji cleanup",
       "emoji_upload_check": "Emoji upload check",
+      "direct_upload_check": "File upload check",
       "branding_cleanup": "Server logo and banner cleanup",
       "asset_cleanup": "File cleanup",
       "call_key_cleanup": "Call key deletion",

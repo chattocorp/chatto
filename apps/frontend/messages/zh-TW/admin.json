@@ -176,8 +176,6 @@
       "delete_role_failed": "無法刪除角色"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "各群組的角色權限允許與拒絕設定",
-      "room_permissions_subtitle": "各聊天室的覆寫權限（疊加於聊天室所屬群組之上）",
       "back_to_rooms": "返回聊天室",
       "group_permissions_hint": "設定此群組中所有房間的角色權限。這些設定會覆寫伺服器預設值。每個房間也可以覆寫這些設定。",
       "room_permissions_hint": "這些設定只在此聊天室中生效。對於同一角色或使用者，它們會取代聊天室群組和伺服器的設定。如果只想讓部分角色在這裡執行某項操作，請為 everyone 設定「拒絕」，並為這些角色設定「允許」。",
@@ -238,6 +236,8 @@
         "membership_events_description": "此設定也適用於房間歷史記錄。隱藏這些活動不會將其刪除。",
         "membership_events_unavailable": "更新此伺服器以變更成員活動的顯示方式。",
         "visibility_subtitle": "選擇誰是此聊天室的成員。",
+        "default_room": "預設房間",
+        "default_description": "有加入權限的新成員會自動加入，隨時可以退出。",
         "universal_description": "每位可以加入此聊天室的成員都會自動成為其成員。",
         "universal_server_permission": "只有具備伺服器管理權限的人才能變更此設定。",
         "visibility_help": "對於所有成員都必須收到的消息（例如公告），請使用全員聊天室。成員無法離開全員聊天室，但可以將其設為靜音。如果關閉全員模式，先前加入的成員仍會留在聊天室中。",
@@ -551,6 +551,7 @@
       "message_body_erasure": "清除訊息內文",
       "emoji_cleanup": "清理表情符號",
       "emoji_upload_check": "檢查上傳的表情符號",
+      "direct_upload_check": "檢查上傳的檔案",
       "branding_cleanup": "清理伺服器標誌和橫幅",
       "asset_cleanup": "檔案清理",
       "call_key_cleanup": "刪除通話金鑰",

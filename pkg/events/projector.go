@@ -21,6 +21,28 @@ import (
 // Projector.Err and ProjectorStatus.Err wrap it.
 var ErrProjectionFailed = errors.New("projection failed")
 
+// Retryable marks an error that Prepare or Apply returned because a service
+// that it reads, for example a key store, gave no usable answer. The projector
+// then tries the same event again, with longer and longer pauses, and fails
+// only when the event still cannot be applied after one minute. No later event
+// is applied before it, so the projection stays behind for that time.
+//
+// The projection must not have changed any state for the event. Prepare never
+// does. An Apply that returns a retryable error must return it before its
+// first change. Startup and live batches are not retried. Retryable returns
+// nil for a nil error.
+func Retryable(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &retryableError{err: err}
+}
+
+type retryableError struct{ err error }
+
+func (e *retryableError) Error() string { return e.err.Error() }
+func (e *retryableError) Unwrap() error { return e.err }
+
 // ErrProjectionSubjectNotConsumed is returned when a caller asks a projector
 // to wait for a subject outside the projection's declared filter set.
 var ErrProjectionSubjectNotConsumed = errors.New("projection does not consume subject")
@@ -88,6 +110,14 @@ const (
 	// reads the target message to make sure that the wait can end. Most waits
 	// end before this delay, so they do not read the stream at all.
 	projectionWaitValidationDelay = 100 * time.Millisecond
+	// projectionRetryLimit bounds how long the projector retries one event
+	// after a Retryable error. The projection serves state without that event
+	// and all later ones, for example a revoked permission, so the time must
+	// stay short.
+	projectionRetryLimit = time.Minute
+	// The pause between two attempts doubles from the first to the last value.
+	projectionRetryFirstPause = 100 * time.Millisecond
+	projectionRetryLastPause  = 2 * time.Second
 )
 
 // ProjectorOperation names the work that a projector does at one moment.
@@ -102,6 +132,9 @@ const (
 	ProjectorRestoring ProjectorOperation = "restore"
 	// ProjectorApplying means that one event is prepared and committed.
 	ProjectorApplying ProjectorOperation = "apply"
+	// ProjectorRetrying means that an event failed with a Retryable error and
+	// waits for its next attempt.
+	ProjectorRetrying ProjectorOperation = "retry"
 	// ProjectorApplyingStartupBatch means that a startup batch is applied.
 	ProjectorApplyingStartupBatch ProjectorOperation = "startup_batch"
 	// ProjectorApplyingLiveBatch means that a live batch is applied.
@@ -996,20 +1029,16 @@ func validateConsumerIdentity(name, description string) error {
 	return nil
 }
 
-// Run starts the consumer + apply loop once. Blocks until ctx is cancelled.
-// Returns ErrProjectorAlreadyStarted for a repeated or concurrent call, and
-// the context's error on shutdown. On exit it stops consumption and attempts
-// to delete only its own ephemeral consumer. Cleanup failure does not replace
-// the run error; inactivity expiry remains the fallback after a crash or loss
-// of the NATS connection. Any other error from restore, consumer setup, or
-// event application moves the projector into its failed state before Run
-// returns, so readiness cannot stay healthy after an incomplete startup.
+// Run starts the consumer and applies events until ctx ends or the projector
+// fails. A repeated or concurrent call returns ErrProjectorAlreadyStarted.
+// On shutdown Run returns an error that matches ctx.Err(). Any other error,
+// including a client timeout while ctx is active, marks the projector as
+// failed and wakes waiters before Run returns.
+//
+// On exit Run stops consumption and attempts to delete only its own
+// ephemeral consumer. Cleanup failure does not replace the run error.
+// Inactivity expiry remains the fallback after a crash or connection loss.
 func (p *Projector) Run(ctx context.Context) (runErr error) {
-	defer func() {
-		if runErr != nil && !errors.Is(runErr, ErrProjectorAlreadyStarted) && !errors.Is(runErr, context.Canceled) && !errors.Is(runErr, context.DeadlineExceeded) {
-			p.fail(0, runErr)
-		}
-	}()
 	startedAt := time.Now()
 	p.mu.Lock()
 	if p.started {
@@ -1021,6 +1050,12 @@ func (p *Projector) Run(ctx context.Context) (runErr error) {
 		p.startupStartedAt = startedAt
 	}
 	p.mu.Unlock()
+
+	defer func() {
+		if runErr != nil && !errors.Is(runErr, ctx.Err()) {
+			p.fail(0, runErr)
+		}
+	}()
 
 	target, err := p.currentTarget(ctx)
 	if err != nil {
@@ -1300,7 +1335,7 @@ func (p *Projector) consume(ctx context.Context, messages jetstream.MessagesCont
 			p.logger.Warn("Projection consumer error (auto-recovering)", "error", err)
 			continue
 		}
-		p.handleMessage(msg)
+		p.handleMessage(ctx, msg)
 	}
 }
 
@@ -1309,10 +1344,11 @@ func (p *Projector) consume(ctx context.Context, messages jetstream.MessagesCont
 // applyMu, so they also do not overlap the batch flushes that the Run
 // goroutine starts, such as the live batch timer and reconcileStartup.
 //
-// Errors from the projection's Apply mark the projector as failed. Waiters
-// for the failed sequence (or later) return ErrProjectionFailed instead of
-// reporting read-your-writes success against state that did not apply.
-func (p *Projector) handleMessage(msg jetstream.Msg) {
+// Errors from the projection's Apply mark the projector as failed, after the
+// retries that a Retryable error allows. Waiters for the failed sequence (or
+// later) return ErrProjectionFailed instead of reporting read-your-writes
+// success against state that did not apply.
+func (p *Projector) handleMessage(ctx context.Context, msg jetstream.Msg) {
 	p.mu.Lock()
 	failed := p.failedErr != nil
 	p.mu.Unlock()
@@ -1353,23 +1389,28 @@ func (p *Projector) handleMessage(msg jetstream.Msg) {
 		return
 	}
 
-	failureSeq, err := p.applyEvent(event, msg.Subject(), seq)
-	if err != nil {
+	if _, err := p.applyEvent(ctx, event, msg.Subject(), seq); err != nil {
 		p.logger.Error("Projection Apply failed",
 			"subject", msg.Subject(),
 			"seq", seq,
 			"event_id", event.diagnosticID(),
 			"error", err)
-		p.fail(failureSeq, err)
 		return
 	}
 
 	p.maybeCompleteStartup(time.Now())
 }
 
-func (p *Projector) applyEvent(event decodedEvent, subject string, seq uint64) (uint64, error) {
+func (p *Projector) applyEvent(ctx context.Context, event decodedEvent, subject string, seq uint64) (failureSeq uint64, err error) {
 	p.applyMu.Lock()
 	defer p.applyMu.Unlock()
+	// Apply can change state before it fails. Record the failure before
+	// readers can see that state with the previous sequence.
+	defer func() {
+		if err != nil {
+			p.fail(failureSeq, err)
+		}
+	}()
 	if p.hasFailed() || p.shouldSkipRestored(seq) {
 		// A failure recorded while this event waited for the barrier stops
 		// application, as the check in handleMessage does.
@@ -1413,10 +1454,12 @@ func (p *Projector) applyEvent(event decodedEvent, subject string, seq uint64) (
 		}
 		return 0, nil
 	}
-	p.startOperation(ProjectorApplying)
-	mutation, err := p.prepare(event, subject, seq)
+	mutation, stopped, err := p.prepareWithRetry(ctx, event, subject, seq)
 	if err != nil {
 		return seq, err
+	}
+	if stopped {
+		return 0, nil
 	}
 	if mutation != nil {
 		mutation.Commit()
@@ -1424,6 +1467,53 @@ func (p *Projector) applyEvent(event decodedEvent, subject string, seq uint64) (
 	p.countStartupMessages(1)
 	p.commitDone(seq)
 	return 0, nil
+}
+
+// prepareWithRetry prepares one event and repeats this after a Retryable error
+// until projectionRetryLimit. The caller must hold applyMu. prepareWithRetry
+// releases it during each pause, so that reads and snapshots continue on the
+// state before the event. The event stays delivered but not applied: startup
+// cannot complete without it. stopped is true when ctx ended or the projector
+// failed during a pause.
+func (p *Projector) prepareWithRetry(ctx context.Context, event decodedEvent, subject string, seq uint64) (mutation PreparedMutation, stopped bool, err error) {
+	var firstFailure time.Time
+	pause := projectionRetryFirstPause
+	for {
+		p.startOperation(ProjectorApplying)
+		mutation, err = p.prepare(event, subject, seq)
+		if err == nil {
+			if !firstFailure.IsZero() {
+				p.logger.Info("Projection continues after a temporary failure",
+					"seq", seq, "duration", time.Since(firstFailure))
+			}
+			return mutation, false, nil
+		}
+		if _, ok := errors.AsType[*retryableError](err); !ok {
+			return nil, false, err
+		}
+		if firstFailure.IsZero() {
+			firstFailure = time.Now()
+			p.logger.Warn("Projection waits for a temporary failure to end",
+				"subject", subject, "seq", seq, "event_id", event.diagnosticID(),
+				"limit", projectionRetryLimit, "error", err)
+		}
+		if time.Since(firstFailure) >= projectionRetryLimit {
+			return nil, false, fmt.Errorf("no success after retries for %s: %w", projectionRetryLimit, err)
+		}
+
+		p.startOperation(ProjectorRetrying)
+		p.applyMu.Unlock()
+		select {
+		case <-ctx.Done():
+		case <-time.After(pause):
+		}
+		p.applyMu.Lock()
+		if ctx.Err() != nil || p.hasFailed() {
+			p.endOperation()
+			return nil, true, nil
+		}
+		pause = min(2*pause, projectionRetryLastPause)
+	}
 }
 
 // flushStartupBatch applies the pending startup batch. On failure it returns

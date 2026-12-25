@@ -2,6 +2,7 @@ package events
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -135,6 +136,14 @@ func (l *EncodedEventLog) LastStreamSeq(ctx context.Context) (uint64, error) {
 // maxByteBoundedPageFetch caps the records that one fetch of a byte-bounded
 // SubjectRecordsAfterPage call transfers.
 const maxByteBoundedPageFetch = 64
+
+const (
+	// pageFetchTimeout bounds one fetch of a SubjectRecordsAfterPage call.
+	pageFetchTimeout = 10 * time.Second
+	// pageDrainCheckInterval is how long a fetch waits for the next message
+	// before it checks whether the remaining records were deleted.
+	pageDrainCheckInterval = 100 * time.Millisecond
+)
 
 // AppendEventually publishes a record without an OCC guard. Use it only when
 // neither the record nor the permission to write it depend on state that a
@@ -392,6 +401,8 @@ type SubjectRecordPage struct {
 // not fit, and More reports the rest. When the first record of a page has a
 // payload larger than maxBytes, the call returns ErrInvalidSubjectReadLimit.
 // More indicates that the page's point-in-time result had additional records.
+// A page with More set has at least one record. An incomplete read returns an
+// error, not a shorter page. Records deleted during the call can be missing.
 // Callers can pass LastSequence to the next request without exposing
 // JetStream consumer coordinates.
 func (l *EncodedEventLog) SubjectRecordsAfterPage(
@@ -430,13 +441,14 @@ func (l *EncodedEventLog) SubjectRecordsAfterPage(
 		return SubjectRecordPage{}, err
 	}
 	target := min(uint64(maxRecords), info.NumPending)
-	page := SubjectRecordPage{Records: make([]EncodedSubjectRecord, 0, target)}
-	var bytesRead, largest, previousBatch int
-	for uint64(len(page.Records)) < target && (maxBytes == 0 || bytesRead < maxBytes) {
-		// A fetch asks for no more records than were pending when the page
-		// started, so it normally returns at once. Records deleted since then
-		// make it wait for FetchMaxWait.
-		remaining := int(target - uint64(len(page.Records)))
+	read := subjectPageRead{
+		consumer: consumer,
+		maxBytes: maxBytes,
+		page:     SubjectRecordPage{Records: make([]EncodedSubjectRecord, 0, target)},
+	}
+	previousBatch := 0
+	for !read.full && !read.drained && uint64(len(read.page.Records)) < target && (maxBytes == 0 || read.bytes < maxBytes) {
+		remaining := int(target - uint64(len(read.page.Records)))
 		batchSize := remaining
 		if maxBytes > 0 {
 			// Size each fetch from the largest payload seen so far. The
@@ -446,70 +458,111 @@ func (l *EncodedEventLog) SubjectRecordsAfterPage(
 			// ones seen so far can make one fetch transfer at most
 			// maxByteBoundedPageFetch payloads beyond the remaining budget.
 			batchSize = 1
-			if largest > 0 {
-				batchSize = min(max((maxBytes-bytesRead)/largest, 1), 2*previousBatch, maxByteBoundedPageFetch, remaining)
+			if read.largest > 0 {
+				batchSize = min(max((maxBytes-read.bytes)/read.largest, 1), 2*previousBatch, maxByteBoundedPageFetch, remaining)
 			}
 			previousBatch = batchSize
 		}
-		msgs, err := consumer.Fetch(batchSize, jetstream.FetchMaxWait(10*time.Second))
-		if err != nil {
+		if err := read.fetch(ctx, batchSize); err != nil {
 			return SubjectRecordPage{}, err
-		}
-		fetched, full, err := appendPageRecords(&page, msgs, maxBytes, &bytesRead, &largest)
-		if err != nil {
-			return SubjectRecordPage{}, err
-		}
-		if full || fetched == 0 {
-			break
 		}
 	}
-	page.More = info.NumPending > uint64(len(page.Records))
-	return page, nil
+	read.page.More = !read.drained && info.NumPending > uint64(len(read.page.Records))
+	return read.page, nil
 }
 
-// appendPageRecords appends fetched records to page until the next payload
-// would exceed maxBytes. It returns the number of fetched messages and whether
-// the page is full. The consumer has already delivered every fetched message,
-// so the page must end at the first record that it cannot hold; the next page
-// reads that record again. A payload larger than maxBytes is an error when it
-// is the first record of the page, because no page can contain it. largest
-// tracks the largest payload size seen, counting an empty payload as one byte.
-func appendPageRecords(page *SubjectRecordPage, msgs jetstream.MessageBatch, maxBytes int, bytesRead, largest *int) (int, bool, error) {
-	fetched := 0
-	full := false
-	for msg := range msgs.Messages() {
-		fetched++
-		if full {
-			// Drain the batch so that its subscription ends.
-			continue
-		}
-		data := msg.Data()
-		if maxBytes > 0 && len(data) > maxBytes && len(page.Records) == 0 {
-			return fetched, true, fmt.Errorf("%w: record payload of %d bytes exceeds %d", ErrInvalidSubjectReadLimit, len(data), maxBytes)
-		}
-		*largest = max(*largest, len(data), 1)
-		if maxBytes > 0 && *bytesRead+len(data) > maxBytes {
-			full = true
-			continue
-		}
-		meta, err := msg.Metadata()
-		if err != nil {
-			return fetched, true, fmt.Errorf("message metadata: %w", err)
-		}
-		sequence := meta.Sequence.Stream
-		page.LastSequence = sequence
-		page.Records = append(page.Records, EncodedSubjectRecord{
-			Subject:  msg.Subject(),
-			Sequence: sequence,
-			ID:       msg.Headers().Get(jetstream.MsgIDHeader),
-			Data:     bytes.Clone(data),
-		})
-		*bytesRead += len(data)
+// subjectPageRead collects one page from a consumer that only this read uses.
+type subjectPageRead struct {
+	consumer jetstream.Consumer
+	maxBytes int
+	page     SubjectRecordPage
+	// bytes is the payload size of the page.
+	bytes int
+	// largest is the largest payload size seen. An empty payload counts as one byte.
+	largest int
+	// received counts the messages from the consumer.
+	received uint64
+	// full reports that the last message did not fit into the page.
+	full bool
+	// drained reports that the consumer has no more records.
+	drained bool
+}
+
+// fetch adds up to batch records to the page. The caller asks for no more
+// records than were pending when the page started, so all of them normally
+// arrive at once. If a record was deleted since then, for example to erase a
+// message body, the batch cannot fill. When no message arrives for
+// pageDrainCheckInterval, fetch thus asks the consumer whether it has records
+// left. A batch that ends early for another reason is an error, so that a
+// caller never takes a part of the history for all of it.
+func (r *subjectPageRead) fetch(ctx context.Context, batch int) error {
+	fetchCtx, cancel := context.WithTimeout(ctx, pageFetchTimeout)
+	defer cancel()
+	msgs, err := r.consumer.Fetch(batch, jetstream.FetchContext(fetchCtx))
+	if err != nil {
+		// Fetch hides an expired context behind an option error.
+		return cmp.Or(fetchCtx.Err(), err)
 	}
-	if err := msgs.Error(); err != nil && !errors.Is(err, jetstream.ErrNoMessages) {
-		return fetched, true, err
+	idle := time.NewTimer(pageDrainCheckInterval)
+	defer idle.Stop()
+	for fetched := 0; fetched < batch && !r.full; {
+		select {
+		case msg, open := <-msgs.Messages():
+			if !open {
+				return fmt.Errorf("subject record read ended after %d of %d records: %w", fetched, batch, cmp.Or(msgs.Error(), nats.ErrTimeout))
+			}
+			fetched++
+			if err := r.add(msg); err != nil {
+				return err
+			}
+		case <-idle.C:
+			info, err := r.consumer.Info(fetchCtx)
+			if err != nil {
+				return fmt.Errorf("check for remaining subject records: %w", err)
+			}
+			if info.NumPending == 0 && info.Delivered.Consumer == r.received {
+				r.drained = true
+				return nil
+			}
+		}
+		idle.Reset(pageDrainCheckInterval)
 	}
-	return fetched, full, nil
+	return nil
+}
+
+// add appends a message to the page. The consumer delivers each message only
+// once, so the page must end at the first record that it cannot
+// hold; the next page reads that record again. A payload larger than maxBytes
+// is an error when it is the first record of the page, because no page can
+// contain it.
+func (r *subjectPageRead) add(msg jetstream.Msg) error {
+	meta, err := msg.Metadata()
+	if err != nil {
+		return fmt.Errorf("message metadata: %w", err)
+	}
+	// Messages can get lost on the way, for example during a reconnect.
+	r.received++
+	if meta.Sequence.Consumer != r.received {
+		return fmt.Errorf("subject record read has a gap: received delivery %d, want %d", meta.Sequence.Consumer, r.received)
+	}
+	data := msg.Data()
+	if r.maxBytes > 0 && len(data) > r.maxBytes && len(r.page.Records) == 0 {
+		return fmt.Errorf("%w: record payload of %d bytes exceeds %d", ErrInvalidSubjectReadLimit, len(data), r.maxBytes)
+	}
+	r.largest = max(r.largest, len(data), 1)
+	if r.maxBytes > 0 && r.bytes+len(data) > r.maxBytes {
+		r.full = true
+		return nil
+	}
+	r.page.LastSequence = meta.Sequence.Stream
+	r.page.Records = append(r.page.Records, EncodedSubjectRecord{
+		Subject:  msg.Subject(),
+		Sequence: meta.Sequence.Stream,
+		ID:       msg.Headers().Get(jetstream.MsgIDHeader),
+		Data:     bytes.Clone(data),
+	})
+	r.bytes += len(data)
+	return nil
 }
 
 func (l *EncodedEventLog) lastSubjectSeq(ctx context.Context, subject string) (uint64, error) {

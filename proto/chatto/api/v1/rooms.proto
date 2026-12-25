@@ -71,6 +71,9 @@ message Room {
   bool private = 13;
   // Format of this channel. Direct-message rooms report UNSPECIFIED.
   RoomFormat format = 14;
+  // Eligible new human members join this channel at account creation unless
+  // it is universal. Absent on servers without default room support.
+  optional bool default_room = 15;
 }
 
 // Current member-only notice in a channel room.
@@ -187,11 +190,11 @@ message UpdateRoomRequest {
   // New threading policy. Direct-message rooms cannot set this field, and an
   // explicitly supplied UNSPECIFIED or unknown value is rejected.
   optional RoomThreadingMode threading_mode = 6;
-  // Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format.
+  // Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format, default_room.
   // Omit to infer populated fields; * selects all editable fields. An explicit
   // empty mask is invalid. Unselected values are ignored. Selected absent values
   // reset the field to its default, subject to field validation. A wildcard
-  // preserves format when the request omits its value.
+  // preserves format and default_room when the request omits their values.
   google.protobuf.FieldMask update_mask = 7;
   // Per-user interval within each thread. The root starts its author's timer.
   // Zero disables it. Updating this field does not change the root interval.
@@ -201,6 +204,10 @@ message UpdateRoomRequest {
   optional bool show_membership_events = 9;
   // New channel format. Selecting an absent value resets to CHAT.
   optional RoomFormat format = 10;
+  // Changes automatic membership for future accounts. Requires server.manage
+  // and room.manage. Up to 50 public channels can be default rooms.
+  // Universal membership takes precedence while enabled.
+  optional bool default_room = 11;
 }
 
 // Result of updating a room.
@@ -532,8 +539,8 @@ service RoomService {
   // Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Updates the selected fields together. The caller needs room.manage
-  // on the room. Turning Universal on or off also requires server.manage.
-  // A patch that leaves Universal unchanged needs no extra permission.
+  // on the room. Changing Universal or Default room also requires server.manage.
+  // A patch that leaves both unchanged needs no extra permission.
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   // Archives a room so it is hidden from active room lists. The caller must be
   // allowed to manage rooms.

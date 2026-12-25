@@ -81,6 +81,7 @@ func (s *roomService) UpdateRoom(ctx context.Context, req *connect.Request[apiv1
 		SlowModeSeconds:       req.Msg.SlowModeSeconds,
 		ThreadSlowModeSeconds: req.Msg.ThreadSlowModeSeconds,
 		ThreadingMode:         threadingMode,
+		DefaultRoom:           req.Msg.DefaultRoom,
 		ShowMembershipEvents:  req.Msg.ShowMembershipEvents,
 		Format:                format,
 	})
@@ -401,6 +402,7 @@ func apiRoom(room *readmodel.Room) *apiv1.Room {
 		SlowModeSeconds:       room.SlowModeSeconds,
 		ThreadSlowModeSeconds: new(core.EffectiveThreadSlowModeSeconds(room)),
 		ThreadingMode:         apiRoomThreadingMode(room),
+		DefaultRoom:           new(room.DefaultRoom),
 		ShowMembershipEvents:  new(room.ShowMembershipEvents),
 		Format:                APIRoomFormat(room.Format),
 	}

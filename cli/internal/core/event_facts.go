@@ -59,6 +59,8 @@ func roomIDOfEvent(event *evtv1.Event) string {
 		return e.RoomThreadingModeChanged.GetRoomId()
 	case *evtv1.Event_RoomFormatChanged:
 		return e.RoomFormatChanged.GetRoomId()
+	case *evtv1.Event_RoomDefaultChanged:
+		return e.RoomDefaultChanged.GetRoomId()
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return e.RoomMembershipEventsVisibilityChanged.GetRoomId()
 	case *evtv1.Event_UserJoinedRoom:
@@ -436,6 +438,7 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_RoomUniversalChanged,
 		*evtv1.Event_RoomSlowModeChanged,
 		*evtv1.Event_RoomFormatChanged,
+		*evtv1.Event_RoomDefaultChanged,
 		*evtv1.Event_RoomMembershipEventsVisibilityChanged,
 		*evtv1.Event_RoomMemberBanned, *evtv1.Event_RoomMemberUnbanned, *evtv1.Event_RoomMemberAdded,
 		*evtv1.Event_AssetCreated, *evtv1.Event_AssetDeleted, *evtv1.Event_AssetAttached,
@@ -475,6 +478,7 @@ func isDeliverableLiveEVTRoomEventType(eventType string) bool {
 		evtstream.EventRoomSlowModeChanged,
 		evtstream.EventRoomThreadingModeChanged,
 		evtstream.EventRoomFormatChanged,
+		evtstream.EventRoomDefaultChanged,
 		evtstream.EventRoomMembershipEventsVisibilityChanged,
 		evtstream.EventUserJoinedRoom,
 		evtstream.EventUserLeftRoom,
@@ -682,6 +686,7 @@ func eventNeedsRoomDirectoryProjection(event *evtv1.Event) bool {
 		*evtv1.Event_RoomThreadingModeChanged,
 		*evtv1.Event_RoomDeleted,
 		*evtv1.Event_RoomFormatChanged,
+		*evtv1.Event_RoomDefaultChanged,
 		*evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return true
 	default:

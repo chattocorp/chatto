@@ -423,6 +423,8 @@ test.describe('Route accessibility', () => {
     await message.locator.locator('.message-content-stack').click({ button: 'right' });
     const actionMenu = page.locator('[popover][role="menu"]');
     await expect(actionMenu).toBeVisible();
+    // Scan the lazy-loaded menu content, not its loading indicator.
+    await expect(actionMenu.getByRole('menuitem', { name: 'Copy message link' })).toBeVisible();
     await expectNoAccessibilityViolations(page, 'message action menu', '[popover]');
 
     await actionMenu.getByLabel('More reactions').first().click();

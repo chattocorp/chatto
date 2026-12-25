@@ -987,6 +987,55 @@ func TestSendResult(t *testing.T) {
 	})
 }
 
+type diagnosticClient struct {
+	status int
+	body   string
+}
+
+func (c diagnosticClient) Do(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: c.status, Body: io.NopCloser(strings.NewReader(c.body))}, nil
+}
+
+func TestPushDiagnostics(t *testing.T) {
+	for _, tt := range []struct {
+		host, provider string
+		status         int
+		body, reason   string
+	}{
+		{"web.push.apple.com", "apple", 403, `{"reason":"BadJwtToken","detail":"private"}`, "BadJwtToken"},
+		{"fcm.googleapis.com", "google", 403, `{"error":{"status":"PERMISSION_DENIED","message":"private"}}`, "PERMISSION_DENIED"},
+		{"updates.push.services.mozilla.com", "mozilla", 201, "private", ""},
+		{"web.push.apple.com.private.example", "unknown", 403, `{"reason":"BadJwtToken"}`, ""},
+		{"web.push.apple.com", "apple", 410, `{"reason":"private"}`, ""},
+		{"web.push.apple.com", "apple", 403, strings.Repeat(" ", 4096) + `{"reason":"BadJwtToken"}`, ""},
+	} {
+		t.Run(tt.host, func(t *testing.T) {
+			sender := newTestSender(t, diagnosticClient{tt.status, tt.body})
+			var logs strings.Builder
+			sender.logger = log.New(&logs)
+			sender.logger.SetFormatter(log.JSONFormatter)
+			sub := newTestPushSubscription(t, "https://"+tt.host+"/private")
+			payload := &Payload{Title: "private"}
+			sender.Send(t.Context(), sub, payload)
+			if logs.Len() != 0 {
+				t.Fatal("unexpected output at info level")
+			}
+			sender.logger.SetLevel(log.DebugLevel)
+			result := sender.Send(t.Context(), sub, payload)
+			var fields map[string]any
+			if err := json.Unmarshal([]byte(logs.String()), &fields); err != nil {
+				t.Fatal(err)
+			}
+			if fields["provider"] != tt.provider || fields["reason"] != tt.reason || fields["http_status"] != float64(tt.status) || fields["endpoint_hash"] != EndpointLogID(sub.Endpoint) {
+				t.Fatalf("unexpected diagnostics: %v", fields)
+			}
+			if strings.Contains(logs.String(), "private") || strings.Contains(logs.String(), tt.host) || (result.Error != nil && (strings.Contains(result.Error.Error(), "private") || (tt.reason != "" && strings.Contains(result.Error.Error(), tt.reason)))) {
+				t.Fatal("private data in log or provider detail in returned error")
+			}
+		})
+	}
+}
+
 func TestSend(t *testing.T) {
 	t.Run("rejects an unsafe endpoint before using the HTTP client", func(t *testing.T) {
 		client := &concurrencyTrackingHTTPClient{}

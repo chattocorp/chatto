@@ -176,8 +176,6 @@
       "delete_role_failed": "Falha ao excluir função"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Concessões e negações de permissão de função por grupo",
-      "room_permissions_subtitle": "Permissões de substituição por sala (colocadas no topo do grupo da sala)",
       "back_to_rooms": "Voltar às salas",
       "group_permissions_hint": "Defina as permissões dos cargos para todas as salas deste grupo. Elas substituem os padrões do servidor. Cada sala pode substituir essas configurações.",
       "room_permissions_hint": "Estas configurações valem apenas nesta sala. Elas substituem as configurações do grupo de salas e do servidor para a mesma função ou o mesmo usuário. Para que só algumas funções possam fazer algo aqui, defina Negar para everyone e Permitir para essas funções.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Isso também se aplica ao histórico da sala. Ocultar essa atividade não a exclui.",
         "membership_events_unavailable": "Atualize este servidor para alterar como a atividade dos membros é exibida.",
         "visibility_subtitle": "Escolha quem é membro desta sala.",
+        "default_room": "Sala padrão",
+        "default_description": "Novos membros com acesso entram automaticamente. Podem sair a qualquer momento.",
         "universal_description": "Todos os membros que podem entrar nesta sala são membros automaticamente.",
         "universal_server_permission": "Somente quem tem permissão para gerenciar o servidor pode alterar esta configuração.",
         "visibility_help": "Use uma sala universal para notícias que todos os membros precisam receber, como anúncios. Os membros não podem sair de uma sala universal, mas podem silenciá-la. Se você desativar a opção universal, os membros que entraram antes continuam na sala.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Eliminação do conteúdo das mensagens",
       "emoji_cleanup": "Limpeza de emojis",
       "emoji_upload_check": "Verificação de emojis enviados",
+      "direct_upload_check": "Verificação de arquivos enviados",
       "branding_cleanup": "Limpeza de logotipos e banners do servidor",
       "asset_cleanup": "Limpeza de arquivos",
       "call_key_cleanup": "Exclusão de chaves de chamada",

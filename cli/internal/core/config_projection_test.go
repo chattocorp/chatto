@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
 func newServerNameChangedEvent(name string) *evtv1.Event {
@@ -202,6 +204,59 @@ func TestConfigProjection_GroupNotificationPolicyAccountCleanupAndEstimate(t *te
 	require.NotNil(t, policyMetric)
 	require.Zero(t, policyMetric.Value)
 	require.Zero(t, policyMetric.Bytes)
+}
+
+// Settings use another OCC position than account deletion, so they can commit
+// after it. They must not bring the settings of the deleted account back.
+func TestConfigProjection_IgnoresSettingsAfterAccountDeletion(t *testing.T) {
+	const userID = "user-1"
+	modes := &evtv1.NotificationDeliveryModes{DirectMessages: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION.Enum()}
+	late := []*evtv1.Event{
+		{Event: &evtv1.Event_UserTimezoneChanged{UserTimezoneChanged: &evtv1.UserTimezoneChangedEvent{UserId: userID, Timezone: "Europe/Berlin"}}},
+		{Event: &evtv1.Event_UserTimezoneCleared{UserTimezoneCleared: &evtv1.UserTimezoneClearedEvent{UserId: userID}}},
+		{Event: &evtv1.Event_UserTimezoneSharingChanged{UserTimezoneSharingChanged: &evtv1.UserTimezoneSharingChangedEvent{UserId: userID, ShareTimezone: true}}},
+		{Event: &evtv1.Event_UserTimeFormatChanged{UserTimeFormatChanged: &evtv1.UserTimeFormatChangedEvent{UserId: userID, TimeFormat: evtv1.TimeFormat_TIME_FORMAT_24H}}},
+		{Event: &evtv1.Event_UserTimeFormatCleared{UserTimeFormatCleared: &evtv1.UserTimeFormatClearedEvent{UserId: userID}}},
+		{Event: &evtv1.Event_UserNotificationPolicyChanged{UserNotificationPolicyChanged: &evtv1.UserNotificationPolicyChangedEvent{UserId: userID, Overrides: modes}}},
+		{Event: &evtv1.Event_UserNotificationPolicyChanged{UserNotificationPolicyChanged: &evtv1.UserNotificationPolicyChangedEvent{UserId: userID, RoomId: new("room-1"), Overrides: modes}}},
+		{Event: &evtv1.Event_UserRoomGroupNotificationPolicyChanged{UserRoomGroupNotificationPolicyChanged: &evtv1.UserRoomGroupNotificationPolicyChangedEvent{UserId: userID, RoomGroupId: "group-1", Overrides: modes}}},
+		{Event: &evtv1.Event_UserServerPreferencesChanged{UserServerPreferencesChanged: &evtv1.UserServerPreferencesChangedEvent{UserId: userID, Preferences: &evtv1.ServerUserPreferences{Timezone: new("Europe/Berlin")}}}},
+	}
+	live := NewConfigProjection()
+	require.NoError(t, live.Apply(late[0], 1))
+	require.Contains(t, live.users, userID)
+	require.NoError(t, live.Apply(&evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: userID}}}, 2))
+	before, err := live.Snapshot()
+	require.NoError(t, err)
+	restored := NewConfigProjection()
+	require.NoError(t, restored.Restore(before))
+
+	for name, p := range map[string]*ConfigProjection{"live": live, "restored": restored} {
+		for i, event := range late {
+			require.NoError(t, p.Apply(event, uint64(i+3)))
+			require.Empty(t, p.users, "%s after %T", name, event.GetEvent())
+		}
+		after, err := p.Snapshot()
+		require.NoError(t, err)
+		require.Equal(t, before, after, name)
+	}
+}
+
+func TestConfigSnapshotRejectsInvalidDeletedUsers(t *testing.T) {
+	for name, snapshot := range map[string]*projectionv1.ConfigProjectionSnapshot{
+		"empty":         {DeletedUserIds: []string{""}},
+		"repeated":      {DeletedUserIds: []string{"user-1", "user-1"}},
+		"with settings": {DeletedUserIds: []string{"user-1"}, Users: []*projectionv1.UserConfigSnapshot{{UserId: "user-1"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			data, err := proto.Marshal(snapshot)
+			require.NoError(t, err)
+			p := NewConfigProjection()
+			require.Error(t, p.Restore(data))
+			require.Empty(t, p.users)
+			require.Empty(t, p.deletedUsers)
+		})
+	}
 }
 
 func TestConfigProjection_BrandingDoesNotCreateServerConfig(t *testing.T) {

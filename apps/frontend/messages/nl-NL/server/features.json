@@ -28,6 +28,10 @@
       "name": "Uitloggen op alle apparaten",
       "description": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
     },
+    "defaultRooms": {
+      "name": "Standaardruimte",
+      "description": "Nieuwe leden met toegang worden automatisch toegevoegd. Ze kunnen de ruimte altijd verlaten."
+    },
     "roomFormats": {
       "name": "Kamerindeling",
       "description": "Kies hoe de kamer is ingedeeld."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."
+    },
+    "directUploads": {
+      "name": "Directe uploads",
+      "description": "Stuur grote bestanden rechtstreeks naar de opslagprovider, als de server dat toestaat."
     }
   }
 }

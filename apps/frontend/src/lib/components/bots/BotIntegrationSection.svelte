@@ -34,7 +34,7 @@
     <div class="selectable-list" data-testid={testId}>
       {#each items as item (item.id)}
         <div
-          class="flex flex-col gap-4 selectable-list-item px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center"
+          class="flex flex-col gap-4 selectable-list-item px-5 py-4 max-md:px-3 sm:flex-row sm:flex-wrap sm:items-center"
         >
           <div class="min-w-0 flex-1 sm:basis-80">{@render details(item)}</div>
           <div class="flex shrink-0 flex-wrap justify-end gap-2">{@render itemActions(item)}</div>
@@ -44,7 +44,7 @@
   {:else if loading}
     <LoadingDots class="m-5 h-32" />
   {:else}
-    <div class="p-5 text-muted" data-testid={testId}>{empty}</div>
+    <div class="panel-section text-muted" data-testid={testId}>{empty}</div>
   {/if}
   {@render footer?.()}
 </Panel>

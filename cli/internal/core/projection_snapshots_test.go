@@ -72,23 +72,53 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 	}{
 		{assetSnapshotContractID, "v3", &projectionv1.AssetProjectionSnapshot{}},
 		{callStateSnapshotContractID, "v2", &projectionv1.CallStateProjectionSnapshot{}},
-		{configSnapshotContractID, "v3", &projectionv1.ConfigProjectionSnapshot{}},
+		{configSnapshotContractID, "v4", &projectionv1.ConfigProjectionSnapshot{}},
 		{contentKeySnapshotContractID, "v1", &projectionv1.ContentKeyProjectionSnapshot{}},
-		{mentionablesSnapshotContractID, "v2", &projectionv1.MentionablesProjectionSnapshot{}},
+		{mentionablesSnapshotContractID, "v3", &projectionv1.MentionablesProjectionSnapshot{}},
 		{notificationDecisionSnapshotContractID, "v9", &projectionv1.NotificationDecisionProjectionSnapshot{}},
 		{notificationSnapshotContractID, "v2", &projectionv1.NotificationProjectionSnapshot{}},
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
 		{reactionSnapshotContractID, "v3", &projectionv1.ReactionProjectionSnapshot{}},
 		{roomInvitationSnapshotContractID, "v1", &projectionv1.RoomInvitationProjectionSnapshot{}},
-		{roomDirectorySnapshotContractID, "v5", &projectionv1.RoomDirectoryProjectionSnapshot{}},
+		{roomDirectorySnapshotContractID, "v6", &projectionv1.RoomDirectoryProjectionSnapshot{}},
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v14", &projectionv1.RoomTimelineProjectionSnapshot{}},
-		{threadSnapshotContractID, "v3", &projectionv1.ThreadProjectionSnapshot{}},
-		{userSnapshotContractID, "v4", &projectionv1.UserProfileProjectionSnapshot{}},
+		{threadSnapshotContractID, "v4", &projectionv1.ThreadProjectionSnapshot{}},
+		{userSnapshotContractID, "v5", &projectionv1.UserProfileProjectionSnapshot{}},
 	}
 	for _, tt := range tests {
 		require.Equal(t, snapshotContractID(tt.semantics, tt.message), tt.contract)
 		require.LessOrEqual(t, len(tt.contract), 64)
+	}
+}
+
+// A dependency on the EVT envelope invalidates the entire cohort when
+// any unrelated event changes (ADR-050, ADR-088). Check every payload,
+// including future components, independently of the contract list above.
+func TestProjectionSnapshotsDoNotReachEventEnvelope(t *testing.T) {
+	envelope := (&evtv1.Event{}).ProtoReflect().Descriptor().FullName()
+	seen := map[protoreflect.FullName]bool{}
+	var visit func(protoreflect.MessageDescriptor)
+	visit = func(message protoreflect.MessageDescriptor) {
+		if seen[message.FullName()] {
+			return
+		}
+		seen[message.FullName()] = true
+		fields := message.Fields()
+		for i := range fields.Len() {
+			field := fields.Get(i)
+			if child := field.Message(); child != nil {
+				if child.FullName() == envelope {
+					t.Errorf("%s reaches the full EVT envelope", field.FullName())
+					continue
+				}
+				visit(child)
+			}
+		}
+	}
+	messages := projectionv1.File_chatto_core_projection_v1_projection_snapshots_proto.Messages()
+	for i := range messages.Len() {
+		visit(messages.Get(i))
 	}
 }
 
@@ -99,6 +129,7 @@ func TestPrivacyBoundaryProjectionContractsRejectPreRequestSnapshots(t *testing.
 	}{
 		{userSnapshotContractID, snapshotContractID("v2", &projectionv1.UserProfileProjectionSnapshot{})},
 		{userSnapshotContractID, snapshotContractID("v3", &projectionv1.UserProfileProjectionSnapshot{})},
+		{userSnapshotContractID, snapshotContractID("v4", &projectionv1.UserProfileProjectionSnapshot{})},
 		{mentionablesSnapshotContractID, snapshotContractID("v1", &projectionv1.MentionablesProjectionSnapshot{})},
 		{roomTimelineSnapshotContractID, snapshotContractID("v13", &projectionv1.RoomTimelineProjectionSnapshot{})},
 		{roomTimelineSnapshotContractID, snapshotContractID("v12", &projectionv1.RoomTimelineProjectionSnapshot{})},
@@ -106,6 +137,7 @@ func TestPrivacyBoundaryProjectionContractsRejectPreRequestSnapshots(t *testing.
 		{roomTimelineSnapshotContractID, snapshotContractID("v6", &projectionv1.RoomTimelineProjectionSnapshot{})},
 		{threadSnapshotContractID, snapshotContractID("v1", &projectionv1.ThreadProjectionSnapshot{})},
 		{threadSnapshotContractID, snapshotContractID("v2", &projectionv1.ThreadProjectionSnapshot{})},
+		{threadSnapshotContractID, snapshotContractID("v3", &projectionv1.ThreadProjectionSnapshot{})},
 		{rbacSnapshotContractID, snapshotContractID("v1", &projectionv1.RBACProjectionSnapshot{})},
 	}
 	for _, tt := range tests {
@@ -176,6 +208,7 @@ func TestMentionablesSnapshotRetainsEncryptedSourceWithoutPlaintextHandle(t *tes
 	require.NoError(t, err)
 	require.NotContains(t, string(payload), "SecretLogin")
 	require.NotContains(t, string(payload), "Secret Name")
+	require.False(t, bytes.Contains(payload, created.GetUserAccountCreated().GetEncryptedDisplayName().GetEncryptedValue()))
 
 	restored := newProjection()
 	require.NoError(t, restored.Restore(payload))
@@ -308,6 +341,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Membership.addLocked("R2", "U2", 40)
 			expires := now.Add(time.Hour)
 			p.Bans.rows.Put(RoomBan{EventID: "B1", RoomID: "R1", UserID: "U2", ModeratorID: "U1", Reason: "spam", CreatedAt: now, ExpiresAt: &expires})
+			p.Bans.deletedUsers["U3"] = struct{}{}
 		}},
 		{"server_config", func() snapshotProjection { return NewConfigProjection() }, func(raw snapshotProjection) {
 			p := raw.(*ConfigProjection)
@@ -440,10 +474,10 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	}
 
 	expectedContractPrefix := map[string]string{
-		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
+		"room_directory": "v6-", "server_config": "v4-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
-		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
-		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v4-",
+		"room_timeline": "v14-", "threads": "v4-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
+		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v5-",
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -609,7 +643,7 @@ func TestProjectionRestoreRejectsEmptyAndRepeatedKeys(t *testing.T) {
 		}, "Thread projection snapshot has empty DM member id", "Thread projection snapshot repeats DM member"},
 		{"thread entry", threads, func(id string) proto.Message {
 			return &projectionv1.ThreadProjectionSnapshot{Threads: []*projectionv1.ThreadSnapshot{{
-				RootEventId: "T", Entries: []*projectionv1.ThreadTimelineEntrySnapshot{{EventId: "x", StreamSequence: 1}, {EventId: id, StreamSequence: 2}},
+				RoomId: "R", RootEventId: "T", Entries: []*projectionv1.ThreadTimelineEntrySnapshot{{EventId: "x", StreamSequence: 1}, {EventId: id, StreamSequence: 2}},
 			}}}
 		}, `Thread projection snapshot has invalid entry in thread "T"`, `Thread projection snapshot repeats timeline entry "x"`},
 		{"thread shredded user", threads, func(id string) proto.Message {

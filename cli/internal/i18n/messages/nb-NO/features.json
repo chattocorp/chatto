@@ -28,6 +28,10 @@
       "name": "Logg ut på alle enheter",
       "description": "Du blir logget ut fra denne serveren på denne enheten og alle andre enheter og apper."
     },
+    "defaultRooms": {
+      "name": "Standardrom",
+      "description": "Nye medlemmer med tilgang blir automatisk med. De kan forlate rommet når som helst."
+    },
     "roomFormats": {
       "name": "Romformat",
       "description": "Velg hvordan rommet er organisert."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Rominvitasjoner",
       "description": "Se ventende invitasjoner og hvem som inviterte hvem i romhistorikken."
+    },
+    "directUploads": {
+      "name": "Direkte opplasting",
+      "description": "Send store filer direkte til lagringsleverandøren hvis serveren tillater det."
     }
   }
 }

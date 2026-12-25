@@ -241,6 +241,8 @@ does not read the thread again for each change.
   while `needsLatestWindow` stays false and the latest rows remain visible.
 - `loadError` has the error of a failed read, or of lost room access. Call
   `restoreLatestWindow()` to read again after a failed read.
+- `olderPageError` and `newerPageError` have the error of a failed
+  `loadMore()` or `loadNewer()` call. Call the method again to retry.
 - By default, the client keeps the stores of the 10 most recently used rooms
   (timeline, file list, pin list, and member list) and the 20 most recently
   used threads.

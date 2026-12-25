@@ -28,6 +28,10 @@
       "name": "Sign out of all devices",
       "description": "End all sessions and app authorizations for your account on this server."
     },
+    "defaultRooms": {
+      "name": "Default room",
+      "description": "New members who can join are added automatically. They can leave at any time."
+    },
     "roomFormats": {
       "name": "Room formats",
       "description": "Organize channel rooms around chat or calls."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Room invitations",
       "description": "See pending invitees in the member list and who invited whom in the room history."
+    },
+    "directUploads": {
+      "name": "Direct uploads",
+      "description": "Send large files directly to the storage provider, if the server permits it."
     }
   }
 }

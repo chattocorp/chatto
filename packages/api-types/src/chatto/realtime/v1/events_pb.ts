@@ -459,6 +459,13 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
    */
   format = RoomFormat.UNSPECIFIED;
 
+  /**
+   * New eligible human accounts join this channel unless it is universal.
+   *
+   * @generated from field: bool default_room = 9;
+   */
+  defaultRoom = false;
+
   constructor(data?: PartialMessage<RoomCreatedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -475,6 +482,7 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
     { no: 6, name: "threading_mode", kind: "enum", T: proto3.getEnumType(RoomThreadingMode) },
     { no: 7, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 8, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat) },
+    { no: 9, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomCreatedEvent {
@@ -3440,5 +3448,54 @@ export class CustomEmojiDeletedEvent extends Message<CustomEmojiDeletedEvent> {
 
   static equals(a: CustomEmojiDeletedEvent | PlainMessage<CustomEmojiDeletedEvent> | undefined, b: CustomEmojiDeletedEvent | PlainMessage<CustomEmojiDeletedEvent> | undefined): boolean {
     return proto3.util.equals(CustomEmojiDeletedEvent, a, b);
+  }
+}
+
+/**
+ * RoomDefaultChangedEvent changes automatic joins for future accounts only.
+ *
+ * @generated from message chatto.realtime.v1.RoomDefaultChangedEvent
+ */
+export class RoomDefaultChangedEvent extends Message<RoomDefaultChangedEvent> {
+  /**
+   * ID of the public channel.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Universal membership takes precedence while enabled.
+   *
+   * @generated from field: bool default_room = 2;
+   */
+  defaultRoom = false;
+
+  constructor(data?: PartialMessage<RoomDefaultChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.RoomDefaultChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomDefaultChangedEvent {
+    return new RoomDefaultChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoomDefaultChangedEvent {
+    return new RoomDefaultChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoomDefaultChangedEvent {
+    return new RoomDefaultChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoomDefaultChangedEvent | PlainMessage<RoomDefaultChangedEvent> | undefined, b: RoomDefaultChangedEvent | PlainMessage<RoomDefaultChangedEvent> | undefined): boolean {
+    return proto3.util.equals(RoomDefaultChangedEvent, a, b);
   }
 }

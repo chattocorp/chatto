@@ -176,8 +176,6 @@
       "delete_role_failed": "Impossibile eliminare il ruolo"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Concessioni e negazioni di autorizzazioni di ruolo per gruppo",
-      "room_permissions_subtitle": "Autorizzazioni di sostituzione per stanza (stratificate sopra il gruppo della stanza)",
       "back_to_rooms": "Torniamo alle stanze",
       "group_permissions_hint": "Imposta i permessi dei ruoli per tutte le stanze di questo gruppo. Sostituiscono i valori predefiniti del server. Ogni stanza può sostituire queste impostazioni.",
       "room_permissions_hint": "Queste impostazioni valgono solo in questa stanza. Sostituiscono le impostazioni del gruppo di stanze e del server per lo stesso ruolo o utente. Per consentire un’azione qui solo ad alcuni ruoli, imposta Nega per everyone e Consenti per quei ruoli.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Si applica anche alla cronologia della stanza. Nascondere questa attività non la elimina.",
         "membership_events_unavailable": "Aggiorna questo server per modificare la visualizzazione dell’attività dei membri.",
         "visibility_subtitle": "Scegli chi è membro di questa stanza.",
+        "default_room": "Stanza predefinita",
+        "default_description": "I nuovi membri autorizzati entrano automaticamente. Possono uscire in qualsiasi momento.",
         "universal_description": "Ogni membro che può entrare in questa stanza ne è membro automaticamente.",
         "universal_server_permission": "Solo chi può gestire il server può modificare questa impostazione.",
         "visibility_help": "Usa una stanza universale per le notizie che tutti i membri devono ricevere, come gli annunci. I membri non possono lasciare una stanza universale, ma possono silenziarla. Se disattivi l’opzione universale, i membri entrati prima restano nella stanza.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Cancellazione del contenuto dei messaggi",
       "emoji_cleanup": "Pulizia delle emoji",
       "emoji_upload_check": "Verifica delle emoji caricate",
+      "direct_upload_check": "Verifica dei file caricati",
       "branding_cleanup": "Pulizia dei loghi e dei banner del server",
       "asset_cleanup": "Pulizia dei file",
       "call_key_cleanup": "Eliminazione delle chiavi di chiamata",

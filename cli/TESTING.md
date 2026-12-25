@@ -50,6 +50,9 @@ or use `-trimpath=false` for that debug build only.
   - Give each simulated replica its own connection with `newReplicaConn` or
     `startReplica`, as in production. Replicas that share one connection seldom
     lag each other, and a stopped core's pull can stay open for a short time.
+  - Wait until a replica has the setup facts before you send it a command. A
+    first authorization check can read a projection that lags and return
+    `ErrNotFound`.
   - Do not let a running worker and the test process the same facts. Use a
     core without that worker when the test does the work itself.
   - Do not poll an object store `List` while writers change the store. A

@@ -28,6 +28,10 @@
       "name": "Izrakstīties visās ierīcēs",
       "description": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
     },
+    "defaultRooms": {
+      "name": "Noklusējuma istaba",
+      "description": "Jauni dalībnieki ar piekļuvi pievienojas automātiski. Viņi var iziet jebkurā laikā."
+    },
     "roomFormats": {
       "name": "Telpas formāts",
       "description": "Izvēlies, kā telpa ir organizēta."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Uzaicinājumi uz telpu",
       "description": "Skatiet neatbildētos uzaicinājumus un telpas vēsturē uzziniet, kurš kuru uzaicināja."
+    },
+    "directUploads": {
+      "name": "Tiešā augšupielāde",
+      "description": "Sūtiet lielus failus tieši krātuves nodrošinātājam, ja serveris to atļauj."
     }
   }
 }

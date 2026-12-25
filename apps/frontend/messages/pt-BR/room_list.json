@@ -28,11 +28,10 @@
     "group_settings": "Configurações de {group}",
     "server_actions": "Ações para {server}",
     "room_actions": "Ações para #{room}",
-    "open_group_settings": "Gerenciar grupo",
+    "open_group_settings": "Configurações do grupo",
     "open_room_settings": "Abrir configurações da sala",
     "activity_now": "agora",
     "show_older_conversations": "Mostrar antigas ({count})",
-    "show_fewer_conversations": "Mostrar menos",
-    "manage_group": "Gerenciar {group}"
+    "show_fewer_conversations": "Mostrar menos"
   }
 }

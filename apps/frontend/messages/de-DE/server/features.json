@@ -28,6 +28,10 @@
       "name": "Auf allen Geräten abmelden",
       "description": "Du wirst auf diesem Gerät und allen anderen Geräten und Apps von diesem Server abgemeldet."
     },
+    "defaultRooms": {
+      "name": "Standardraum",
+      "description": "Neue Mitglieder mit Zutritt treten automatisch bei. Sie können den Raum jederzeit verlassen."
+    },
     "roomFormats": {
       "name": "Raumformat",
       "description": "Wähle, wie der Raum aufgebaut ist."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Raumeinladungen",
       "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
+    },
+    "directUploads": {
+      "name": "Direkte Uploads",
+      "description": "Sende große Dateien direkt an den Speicheranbieter, wenn der Server es erlaubt."
     }
   }
 }

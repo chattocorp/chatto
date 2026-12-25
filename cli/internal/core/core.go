@@ -96,7 +96,7 @@ type ChattoCore struct {
 	assetModel                *AssetModel
 	assetUploadModel          *AssetUploadModel
 	keyShredding              *UserKeyShreddingModel
-	emojiS3                   func() (*S3Client, error)
+	configuredS3              func() (*S3Client, error)
 	s3Client                  *S3Client            // Optional S3 client for S3-compatible storage
 	permissionResolver        *PermissionResolver  // Hierarchical permission resolver
 	linkPreviewCache          *linkpreview.Cache   // Cache for link preview metadata
@@ -186,17 +186,9 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 		g.Go(func() error { return component.start(gctx) })
 	}
 
-	// Block until every projector has entered Run before issuing
-	// projection-backed mutations during boot. Without this,
-	// ensureChannelRoomsAreInAGroup's reads against an empty
-	// projection would silently skip the WaitFor path and leave
-	// orphan rooms (rooms created without a group assignment).
 	g.Go(func() error {
-		if err := c.waitForProjectorsStarted(gctx, 5*time.Second); err != nil {
-			return fmt.Errorf("wait for projectors: %w", err)
-		}
-		// Sequence waiters can be released before startup completion hooks
-		// finish. Boot consumers, including snapshot capture, need both.
+		// WaitForStartup also waits for Run to start. Sequence waiters alone
+		// can return before the startup completion hooks finish.
 		for _, projection := range c.projections {
 			if err := projection.projector.WaitForStartup(gctx); err != nil {
 				return fmt.Errorf("wait for %s projection startup: %w", projection.name, err)
@@ -243,21 +235,6 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 	return g.Wait()
 }
 
-// AllProjectorsStarted reports whether every registered projector
-// has entered its Run body. Test helpers (and any sequenced startup
-// code) use this to wait for projector consumers to come online
-// before issuing reads that depend on a populated projection — the
-// background goroutines launched by Run aren't guaranteed to have
-// been scheduled the instant `go core.Run(ctx)` returns.
-func (c *ChattoCore) AllProjectorsStarted() bool {
-	for _, projection := range c.projections {
-		if !projection.projector.Started() {
-			return false
-		}
-	}
-	return true
-}
-
 // WaitForBoot blocks until Run has finished boot-time setup
 // (projection startup hooks and ensureChannelRoomsAreInAGroup done) or ctx
 // is cancelled. Callers that issue projection-backed mutations during
@@ -297,26 +274,6 @@ func (c *ChattoCore) ProjectionHealthError() error {
 	for _, projection := range c.projections {
 		if err := projection.projector.Err(); err != nil {
 			return fmt.Errorf("%s projection: %w", projection.name, err)
-		}
-	}
-	return nil
-}
-
-// waitForProjectorsStarted polls AllProjectorsStarted with a short
-// interval until every projector has entered its Run body or the
-// deadline / context elapses. The polling shape mirrors the test
-// helper; this version lives in Run so production has the same
-// guarantee without test-only code on the path.
-func (c *ChattoCore) waitForProjectorsStarted(ctx context.Context, timeout time.Duration) error {
-	deadline := time.Now().Add(timeout)
-	for !c.AllProjectorsStarted() {
-		if time.Now().After(deadline) {
-			return fmt.Errorf("projectors did not start within %s", timeout)
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(time.Millisecond):
 		}
 	}
 	return nil

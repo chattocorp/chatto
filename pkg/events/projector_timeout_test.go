@@ -2,12 +2,67 @@ package events
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 )
+
+type startupErrorStream struct {
+	stubStream
+	err error
+}
+
+func (s startupErrorStream) GetLastMsgForSubject(ctx context.Context, _ string) (*jetstream.RawStreamMsg, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return nil, s.err
+}
+
+func TestProjectorStartupContextErrors(t *testing.T) {
+	newProjector := func(err error) *Projector {
+		return must(NewDecodedProjector(stubJetStream{}, startupErrorStream{err: err}, &timeoutTestProjection{},
+			func([]byte) (DecodedEvent[string], error) { return DecodedEvent[string]{}, nil }, ProjectorOptions{}))
+	}
+
+	for _, cause := range []error{context.DeadlineExceeded, context.Canceled} {
+		t.Run(cause.Error(), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				p := newProjector(cause)
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				startup := make(chan error, 1)
+				go func() { startup <- p.WaitForStartup(ctx) }()
+				sequence := startWait(ctx, p, SubjectPosition("evt.timeout.item", 1))
+				synctest.Wait()
+
+				if err := p.Run(ctx); !errors.Is(err, cause) {
+					t.Fatalf("Run = %v, want %v", err, cause)
+				}
+				synctest.Wait()
+				cancel() // Release any waiter that Run left blocked.
+				for method, err := range map[string]error{"Err": p.Err(), "WaitForStartup": <-startup, "WaitFor": (<-sequence).err} {
+					if !errors.Is(err, ErrProjectionFailed) || !errors.Is(err, cause) {
+						t.Errorf("%s = %v, want projection failure wrapping %v", method, err, cause)
+					}
+				}
+			})
+		})
+	}
+
+	t.Run("caller cancellation", func(t *testing.T) {
+		p := newProjector(nil)
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		if err := p.Run(ctx); !errors.Is(err, context.Canceled) || p.Err() != nil {
+			t.Fatalf("Run = %v, Err = %v, want cancellation without failure", err, p.Err())
+		}
+	})
+}
 
 type timeoutTestProjection struct {
 	count atomic.Int64

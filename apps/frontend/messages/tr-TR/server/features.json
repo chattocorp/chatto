@@ -28,6 +28,10 @@
       "name": "Tüm cihazlardan çıkış yap",
       "description": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
     },
+    "defaultRooms": {
+      "name": "Varsayılan oda",
+      "description": "Erişim izni olan yeni üyeler otomatik olarak katılır. İstedikleri zaman ayrılabilirler."
+    },
     "roomFormats": {
       "name": "Oda biçimi",
       "description": "Odanın nasıl düzenleneceğini seç."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Oda davetleri",
       "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."
+    },
+    "directUploads": {
+      "name": "Doğrudan yüklemeler",
+      "description": "Sunucu izin veriyorsa büyük dosyaları doğrudan depolama sağlayıcısına gönderin."
     }
   }
 }

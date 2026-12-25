@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -23,20 +21,18 @@ import (
 	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
-// UserProjection derives current account/profile/auth lookup state from
+// UserProjection derives current account and profile lookup state from
 // durable evt.user.{userID} events.
 type UserProjection struct {
 	events.MemoryProjection
-	users        map[string]*projectedUser
-	loginIndex   map[string]string
-	emailClaims  digestClaims
-	avatarIndex  map[string]int
-	botOwners    botOwners
-	replayGuard  projectionReplayGuard
-	dekResolver  *unwrappedDEKResolver
-	deks         userDEKs
-	auth         *UserAuthProjection
-	authExternal atomic.Bool
+	users       map[string]*projectedUser
+	loginIndex  map[string]string
+	emailClaims digestClaims
+	avatarIndex map[string]int
+	botOwners   botOwners
+	replayGuard projectionReplayGuard
+	dekResolver *unwrappedDEKResolver
+	deks        userDEKs
 }
 
 // Email and external identity claims use separate tables. The last verification
@@ -119,7 +115,7 @@ type projectedVerifiedEmail struct {
 }
 
 func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserProjection {
-	p := &UserProjection{
+	return &UserProjection{
 		users:       make(map[string]*projectedUser),
 		loginIndex:  make(map[string]string),
 		emailClaims: newDigestClaims(),
@@ -129,16 +125,6 @@ func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserPr
 		dekResolver: dekResolver,
 		deks:        newUserDEKs(),
 	}
-	p.auth = newUserAuthProjection()
-	return p
-}
-
-// AuthProjection returns the credential-bearing companion projection. It is
-// deliberately excluded from profile snapshots and rebuilt from focused EVT
-// subjects on every startup.
-func (p *UserProjection) AuthProjection() *UserAuthProjection {
-	p.authExternal.Store(true)
-	return p.auth
 }
 
 func (p *UserProjection) Subjects() []string {
@@ -146,66 +132,17 @@ func (p *UserProjection) Subjects() []string {
 }
 
 func (p *UserProjection) Apply(event *evtv1.Event, seq uint64) error {
-	if event == nil {
-		return nil
+	mutation, err := p.Prepare(event, seq)
+	if err != nil {
+		// Standalone Apply has always recorded failed attempts. The content
+		// view uses Prepare directly and records only committed events.
+		p.Lock()
+		p.replayGuard.seenOrMark(event, seq)
+		p.Unlock()
+		return err
 	}
-	// Standalone projections retain the historical facade behavior used by
-	// tests and embedders. ChattoCore calls AuthProjection during wiring, which
-	// makes the dedicated projector the sole production writer.
-	if !p.authExternal.Load() {
-		if err := p.auth.Apply(event, seq); err != nil {
-			return err
-		}
-	}
-	p.Lock()
-	defer p.Unlock()
-	if p.replayGuard.seenOrMark(event, seq) {
-		return nil
-	}
-
-	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_UserDekGenerated:
-		p.applyDEKGenerated(e.UserDekGenerated)
-	case *evtv1.Event_UserAccountCreated:
-		return p.applyAccountCreated(event.GetId(), e.UserAccountCreated, event.GetCreatedAt())
-	case *evtv1.Event_BotOwnerReassigned:
-		p.applyBotOwnerReassigned(e.BotOwnerReassigned)
-	case *evtv1.Event_UserLoginChanged:
-		return p.applyLoginChanged(event.GetId(), e.UserLoginChanged, event.GetCreatedAt())
-	case *evtv1.Event_UserDisplayNameChanged:
-		p.applyDisplayNameChanged(event.GetId(), e.UserDisplayNameChanged)
-	case *evtv1.Event_UserBioChanged:
-		p.applyBioChanged(event.GetId(), e.UserBioChanged)
-	case *evtv1.Event_UserAvatarSet:
-		p.applyAvatarSet(e.UserAvatarSet)
-	case *evtv1.Event_UserAvatarCleared:
-		p.applyAvatarCleared(e.UserAvatarCleared)
-	case *evtv1.Event_AssetCreated:
-		p.applyAssetCreated(e.AssetCreated)
-	case *evtv1.Event_AssetDeleted:
-		p.applyAssetDeleted(e.AssetDeleted)
-	case *evtv1.Event_UserVerifiedEmailAdded:
-		return p.applyVerifiedEmailAdded(event.GetId(), e.UserVerifiedEmailAdded, event.GetCreatedAt())
-	case *evtv1.Event_UserPrimaryEmailChanged:
-		p.applyPrimaryEmailChanged(e.UserPrimaryEmailChanged)
-	case *evtv1.Event_UserServerPreferencesChanged:
-		p.applyServerPreferencesChanged(e.UserServerPreferencesChanged)
-	case *evtv1.Event_UserLoginCooldownStarted:
-		p.applyLoginCooldownStarted(e.UserLoginCooldownStarted, event.GetCreatedAt())
-	case *evtv1.Event_UserLoginCooldownCleared:
-		p.applyLoginCooldownCleared(e.UserLoginCooldownCleared)
-	case *evtv1.Event_UserCustomStatusSet:
-		p.applyCustomStatusSet(e.UserCustomStatusSet)
-	case *evtv1.Event_UserCustomStatusCleared:
-		p.applyCustomStatusCleared(e.UserCustomStatusCleared)
-	case *evtv1.Event_UserAccountDeleted:
-		p.applyAccountDeleted(e.UserAccountDeleted)
-	case *evtv1.Event_UserAccountDeactivationChanged:
-		p.applyAccountDeactivationChanged(e.UserAccountDeactivationChanged)
-	case *evtv1.Event_UserKeyShreddingRequested:
-		p.applyKeyShredded(e.UserKeyShreddingRequested.GetUserId())
-	case *evtv1.Event_UserKeyShredded:
-		p.applyKeyShredded(e.UserKeyShredded.GetUserId())
+	if mutation != nil {
+		mutation.Commit()
 	}
 	return nil
 }
@@ -340,26 +277,22 @@ func (p *UserProjection) ensureUserLocked(userID string) *projectedUser {
 	return u
 }
 
+// profileLocked returns the row that a profile fact changes. It returns nil
+// after account deletion or key shredding. A fact that commits late must not
+// bring personal data back into memory and snapshots.
+func (p *UserProjection) profileLocked(userID string) *projectedUser {
+	u := p.ensureUserLocked(userID)
+	if u.deleted || u.shredded {
+		return nil
+	}
+	return u
+}
+
 func (p *UserProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
 	if u := p.users[e.GetUserId()]; u != nil && u.shredded {
 		return
 	}
 	p.deks.store(e)
-}
-
-func (p *UserProjection) applyAccountCreated(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
-	if e == nil || e.GetUserId() == "" || e.GetEncryptedLogin() == nil || e.GetEncryptedDisplayName() == nil {
-		return nil
-	}
-	login, ok, err := p.userPIIStringLocked(context.Background(), eventID, e.GetUserId(), evtstream.EventUserAccountCreated, "login", e.GetEncryptedLogin())
-	if err != nil {
-		return err
-	}
-	if !ok || login == "" {
-		return nil
-	}
-	p.applyAccountCreatedWithLogin(eventID, e, envelopeCreatedAt, login)
-	return nil
 }
 
 func (p *UserProjection) applyAccountCreatedWithLogin(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
@@ -392,24 +325,12 @@ func (p *UserProjection) applyBotOwnerReassigned(e *evtv1.BotOwnerReassignedEven
 	p.botOwners.set(u.user)
 }
 
-func (p *UserProjection) applyLoginChanged(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
-	if e == nil || e.GetUserId() == "" || e.GetEncryptedLogin() == nil {
-		return nil
-	}
-	login, ok, err := p.userPIIStringLocked(context.Background(), eventID, e.GetUserId(), evtstream.EventUserLoginChanged, "login", e.GetEncryptedLogin())
-	if err != nil {
-		return err
-	}
-	if !ok || login == "" {
-		return nil
-	}
-	p.applyLoginChangedWithLogin(eventID, e, envelopeCreatedAt, login)
-	return nil
-}
-
 func (p *UserProjection) applyLoginChangedWithLogin(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
 	loginHash := userPIILookupHash(login)
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId(), CreatedAt: envelopeCreatedAt}
 	}
@@ -425,7 +346,10 @@ func (p *UserProjection) applyDisplayNameChanged(eventID string, e *evtv1.UserDi
 	if e == nil || e.GetUserId() == "" || e.GetEncryptedDisplayName() == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId()}
 	}
@@ -438,7 +362,10 @@ func (p *UserProjection) applyBioChanged(eventID string, e *evtv1.UserBioChanged
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	u.bio = newProjectedUserPII(eventID, evtstream.EventUserBioChanged, "bio", e.GetEncryptedBio())
 }
 
@@ -446,7 +373,10 @@ func (p *UserProjection) applyAvatarSet(e *evtv1.UserAvatarSetEvent) {
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if e.GetAvatar() == nil {
 		return
 	}
@@ -457,7 +387,10 @@ func (p *UserProjection) applyAssetCreated(e *evtv1.AssetCreatedEvent) {
 	if e == nil || e.GetAsset() == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	p.replaceAvatarLocked(u, proto.Clone(e.GetAsset()).(*evtv1.AssetRecord))
 }
 
@@ -480,24 +413,12 @@ func (p *UserProjection) applyAvatarCleared(e *evtv1.UserAvatarClearedEvent) {
 	p.replaceAvatarLocked(u, nil)
 }
 
-func (p *UserProjection) applyVerifiedEmailAdded(eventID string, e *evtv1.UserVerifiedEmailAddedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
-	if e == nil || e.GetUserId() == "" || e.GetEncryptedEmail() == nil {
-		return nil
-	}
-	email, ok, err := p.userPIIStringLocked(context.Background(), eventID, e.GetUserId(), evtstream.EventUserVerifiedEmailAdded, "email", e.GetEncryptedEmail())
-	if err != nil {
-		return err
-	}
-	if !ok || email == "" {
-		return nil
-	}
-	p.applyVerifiedEmailAddedWithEmail(eventID, e, envelopeCreatedAt, email)
-	return nil
-}
-
 func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evtv1.UserVerifiedEmailAddedEvent, envelopeCreatedAt *timestamppb.Timestamp, email string) {
 	hash := emailHash(email)
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	previous, replacesExisting := u.verifiedEmail[hash]
 	verifiedAt := time.Now()
 	if envelopeCreatedAt != nil {
@@ -517,7 +438,10 @@ func (p *UserProjection) applyPrimaryEmailChanged(e *evtv1.UserPrimaryEmailChang
 	if e == nil || e.GetUserId() == "" || e.GetVerifiedEmailEventId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	for _, email := range u.verifiedEmail {
 		if email.pii != nil && email.pii.eventID == e.GetVerifiedEmailEventId() {
 			u.primaryVerifiedEmailEventID = e.GetVerifiedEmailEventId()
@@ -530,7 +454,10 @@ func (p *UserProjection) applyServerPreferencesChanged(e *evtv1.UserServerPrefer
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if e.GetPreferences() == nil {
 		u.preferences = nil
 		return
@@ -542,7 +469,10 @@ func (p *UserProjection) applyLoginCooldownStarted(e *evtv1.UserLoginCooldownSta
 	if e == nil || e.GetUserId() == "" || envelopeCreatedAt == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	u.loginChanged = envelopeCreatedAt.AsTime()
 }
 
@@ -558,7 +488,10 @@ func (p *UserProjection) applyCustomStatusSet(e *evtv1.UserCustomStatusSetEvent)
 	if e == nil || e.GetUserId() == "" || e.GetStatus() == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId()}
 	}
@@ -593,44 +526,36 @@ func (p *UserProjection) applyAccountDeactivationChanged(e *evtv1.UserAccountDea
 }
 
 func (p *UserProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
-	if e == nil || e.GetUserId() == "" {
+	if e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
-	p.removeBotOwnerIndexLocked(e.GetUserId(), u)
+	u := p.clearProfileLocked(e.GetUserId())
 	u.deleted = true
-	if u.loginHash != "" && p.loginIndex[u.loginHash] == e.GetUserId() {
-		delete(p.loginIndex, u.loginHash)
-	}
-	p.emailClaims.byUser.DeleteAll(e.GetUserId())
 	p.replaceAvatarLocked(u, nil)
-	u.preferences = nil
 	if u.user != nil {
 		u.user.CustomStatus = nil
 	}
-	u.login = nil
-	u.loginHash = ""
-	u.displayName = nil
-	u.bio = nil
-	u.verifiedEmail = make(map[string]projectedVerifiedEmail)
-	u.primaryVerifiedEmailEventID = ""
-	u.loginChanged = time.Time{}
-	p.deks.byUser.DeleteAll(e.GetUserId())
 }
 
 func (p *UserProjection) applyKeyShredded(userID string) {
 	if userID == "" {
 		return
 	}
+	u := p.clearProfileLocked(userID)
+	u.shredded = true
+	u.user = &readmodel.User{Id: userID}
+}
+
+// clearProfileLocked removes the encrypted fields and claims common to
+// deletion and key shredding. Each event keeps its own tombstone and avatar rules.
+func (p *UserProjection) clearProfileLocked(userID string) *projectedUser {
 	p.deks.byUser.DeleteAll(userID)
 	u := p.ensureUserLocked(userID)
 	p.removeBotOwnerIndexLocked(userID, u)
-	u.shredded = true
 	if u.loginHash != "" && p.loginIndex[u.loginHash] == userID {
 		delete(p.loginIndex, u.loginHash)
 	}
 	p.emailClaims.byUser.DeleteAll(userID)
-	u.user = &readmodel.User{Id: userID}
 	u.login = nil
 	u.loginHash = ""
 	u.displayName = nil
@@ -639,6 +564,7 @@ func (p *UserProjection) applyKeyShredded(userID string) {
 	u.verifiedEmail = make(map[string]projectedVerifiedEmail)
 	u.primaryVerifiedEmailEventID = ""
 	u.loginChanged = time.Time{}
+	return u
 }
 
 func (p *UserProjection) removeBotOwnerIndexLocked(userID string, u *projectedUser) {
@@ -730,7 +656,8 @@ func (p *UserProjection) userPIIStringLocked(ctx context.Context, eventID, userI
 		if errors.Is(err, encryption.ErrKeyNotFound) {
 			return "", false, nil
 		}
-		return "", false, fmt.Errorf("resolve user PII lookup key: %w", err)
+		// The login or email claim needs the key. Prepare changed nothing yet.
+		return "", false, events.Retryable(fmt.Errorf("resolve user PII lookup key: %w", err))
 	}
 	if dek == nil || len(dek.key) == 0 {
 		return "", false, nil
@@ -917,11 +844,6 @@ func (p *UserProjection) GetContext(ctx context.Context, userID string) (*readmo
 	return p.hydrateUserSnapshot(WithDEKRequestCache(ctx), snapshot, time.Now())
 }
 
-func (p *UserProjection) Get(userID string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetContext(context.Background(), userID)
-	return user, ok
-}
-
 func (p *UserProjection) GetReferenceContext(ctx context.Context, userID string) (*readmodel.User, bool, error) {
 	p.RLock()
 	snapshot := p.userSnapshotLocked(userID, p.users[userID])
@@ -1029,11 +951,6 @@ func (p *UserProjection) GetReferencesContext(ctx context.Context, userIDs []str
 	return users, nil
 }
 
-func (p *UserProjection) GetReferences(userIDs []string) []*readmodel.User {
-	users, _ := p.GetReferencesContext(context.Background(), userIDs)
-	return users
-}
-
 func (p *UserProjection) GetByLoginContext(ctx context.Context, login string) (*readmodel.User, bool, error) {
 	lookupHash := userPIILookupHash(login)
 	p.RLock()
@@ -1050,11 +967,6 @@ func (p *UserProjection) GetByLoginContext(ctx context.Context, login string) (*
 		return nil, false, nil
 	}
 	return user, true, nil
-}
-
-func (p *UserProjection) GetByLogin(login string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByLoginContext(context.Background(), login)
-	return user, ok
 }
 
 func (p *UserProjection) GetByEmailContext(ctx context.Context, email string) (*readmodel.User, bool, error) {
@@ -1086,32 +998,6 @@ func (p *UserProjection) GetByEmailContext(ctx context.Context, email string) (*
 	return nil, false, nil
 }
 
-func (p *UserProjection) GetByEmail(email string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByEmailContext(context.Background(), email)
-	return user, ok
-}
-
-func (p *UserProjection) GetByOIDCSubject(issuer, subject string) (*readmodel.User, bool) {
-	return p.GetByExternalIdentity(issuer, subject)
-}
-
-func (p *UserProjection) GetByExternalIdentityContext(ctx context.Context, issuer, subject string) (*readmodel.User, bool, error) {
-	userID, _ := p.auth.ExternalIdentityOwnerID(issuer, subject)
-	if userID == "" {
-		return nil, false, nil
-	}
-	return p.GetContext(ctx, userID)
-}
-
-func (p *UserProjection) GetByExternalIdentity(issuer, subject string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByExternalIdentityContext(context.Background(), issuer, subject)
-	return user, ok
-}
-
-func (p *UserProjection) ExternalIdentities(userID string) []ExternalIdentity {
-	return p.auth.ExternalIdentities(userID)
-}
-
 func (p *UserProjection) LoginExists(login string) bool {
 	p.RLock()
 	defer p.RUnlock()
@@ -1132,20 +1018,6 @@ func (p *UserProjection) EmailOwnerID(email string) (string, bool) {
 	defer p.RUnlock()
 	claim, ok := p.emailClaims.Get(emailHash(email))
 	return claim.userID, ok
-}
-
-// ExternalIdentityOwnerID returns the projected owner of an identity digest
-// without hydrating the user's encrypted profile.
-func (p *UserProjection) ExternalIdentityOwnerID(issuer, subject string) (string, bool) {
-	return p.auth.ExternalIdentityOwnerID(issuer, subject)
-}
-
-func (p *UserProjection) PasswordHash(userID string) ([]byte, bool) {
-	return p.auth.PasswordHash(userID)
-}
-
-func (p *UserProjection) AuthGeneration(userID string) (uint64, bool) {
-	return p.auth.AuthGeneration(userID)
 }
 
 func (p *UserProjection) Avatar(userID string) (*evtv1.AssetRecord, bool) {
@@ -1280,20 +1152,11 @@ func (p *UserProjection) primaryVerifiedEmailEventID(userID string) string {
 	return u.primaryVerifiedEmailEventID
 }
 
-func (p *UserProjection) VerifiedEmails(userID string) []VerifiedEmail {
-	emails, _ := p.VerifiedEmailsContext(context.Background(), userID)
-	return emails
-}
-
 func (p *UserProjection) HasVerifiedEmail(userID string) bool {
 	p.RLock()
 	defer p.RUnlock()
 	u := p.users[userID]
 	return u != nil && !u.deleted && len(u.verifiedEmail) > 0
-}
-
-func (p *UserProjection) HasOAuthConsent(userID, redirectOrigin string) bool {
-	return p.auth.HasOAuthConsent(userID, redirectOrigin)
 }
 
 func (p *UserProjection) LoginChangedAt(userID string) time.Time {
@@ -1336,11 +1199,6 @@ func (p *UserProjection) UsersContext(ctx context.Context) ([]*readmodel.User, e
 	})
 }
 
-func (p *UserProjection) Users() []*readmodel.User {
-	users, _ := p.UsersContext(context.Background())
-	return users
-}
-
 func (p *UserProjection) verifiedEmailOwners() []string {
 	p.RLock()
 	defer p.RUnlock()
@@ -1359,12 +1217,6 @@ func (p *UserProjection) VerifiedUserIDs() []string {
 	return ids
 }
 
-func (p *UserProjection) VerifiedAccountIDs() []string {
-	ids := append(p.verifiedEmailOwners(), p.auth.VerifiedAccountIDs()...)
-	sort.Strings(ids)
-	return slices.Compact(ids)
-}
-
 func (p *UserProjection) Count() int {
 	p.RLock()
 	defer p.RUnlock()
@@ -1375,18 +1227,4 @@ func (p *UserProjection) Count() int {
 		}
 	}
 	return count
-}
-
-func (p *UserProjection) Stats() (users int, verifiedEmails int, oidcSubjects int) {
-	p.RLock()
-	for _, u := range p.users {
-		if u == nil || u.deleted || u.user == nil {
-			continue
-		}
-		users++
-		verifiedEmails += len(u.verifiedEmail)
-	}
-	p.RUnlock()
-	oidcSubjects = p.auth.IdentityCount()
-	return users, verifiedEmails, oidcSubjects
 }

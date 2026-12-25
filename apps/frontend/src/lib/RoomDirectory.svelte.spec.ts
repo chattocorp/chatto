@@ -3,10 +3,12 @@ import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import '../app.css';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { flushSync } from 'svelte';
+import { flushSync, settled } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { goto } from '$app/navigation';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
+import { previewDirectory, previewRoom } from '$lib/test-utils/roomDirectory';
+import RoomDirectory from './RoomDirectory.svelte';
 import Harness from './RoomDirectoryTestHarness.svelte';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/server/roomDirectory';
@@ -69,6 +71,30 @@ function directoryGroup(name: string, viewerCanCreateRoom: boolean) {
 describe('RoomDirectory', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('restores a ready visit before yielding to a timer or animation frame', async () => {
+    const host = document.createElement('div');
+    host.style.cssText = 'height: 120px; overflow: auto';
+    document.body.append(host);
+    const rooms = Array.from({ length: 10 }, (_, i) => previewRoom(`project-${i}`));
+    const view = render(RoomDirectory, {
+      target: host,
+      props: {
+        directory: previewDirectory(rooms),
+        serverSegment: '-',
+        scrollContainer: host,
+        visit: { text: 'project', filter: 'all', heldIds: [], top: 200 }
+      }
+    });
+    try {
+      // Wait for Svelte's DOM work without advancing to the next frame.
+      await settled();
+      expect(host.scrollTop).toBe(200);
+    } finally {
+      await view.unmount();
+      host.remove();
+    }
   });
 
   it('hides the toolbar action without creation access, even for group managers', async () => {
@@ -178,6 +204,32 @@ describe('RoomDirectory', () => {
     await expect.element(name).not.toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('uses each group settings link’s localised name as its hover hint', async () => {
+    const { getByRole } = render(Harness, {
+      initialRooms: [],
+      roomGroups: ['Studio', 'Lobby'].map((name) => ({
+        ...directoryGroup(name, false),
+        viewerCanManageGroup: true
+      }))
+    });
+    try {
+      for (const [locale, label] of [
+        ['de-DE', 'Gruppeneinstellungen'],
+        ['ar', 'إعدادات المجموعة']
+      ] as const) {
+        await loadLocaleMessages(locale);
+        for (const group of ['Studio', 'Lobby']) {
+          const name = `${label}: ${group}`;
+          await expect
+            .element(getByRole('link', { name, exact: true }))
+            .toHaveAttribute('title', name);
+        }
+      }
+    } finally {
+      await loadLocaleMessages('en-GB');
+    }
+  });
+
   it('shows empty creatable groups except under Joined and proposes the search as the name', async () => {
     const createRoom = vi.fn().mockResolvedValue({ id: 'new-room' });
     createTestServerScope({
@@ -203,14 +255,14 @@ describe('RoomDirectory', () => {
         }
       ]
     });
-    await expect
-      .element(getByRole('link', { name: 'Manage Lobby' }))
-      .toHaveAttribute('href', '/chat/-/manage/room-groups/b');
+    const settings = getByRole('link', { name: 'Group settings: Lobby', exact: true });
+    await expect.element(settings).toHaveAttribute('title', 'Group settings: Lobby');
+    await expect.element(settings).toHaveAttribute('href', '/chat/-/manage/room-groups/b');
     await expect.element(page.getByText('No rooms in this group yet.').first()).toBeVisible();
     await getByRole('textbox').fill('  board  ');
     await getByRole('radio', { name: 'Joined', exact: true }).click();
     await expect.element(getByRole('heading', { name: /Art/ })).not.toBeInTheDocument();
-    await expect.element(getByRole('link', { name: 'Manage Lobby' })).not.toBeInTheDocument();
+    await expect.element(settings).not.toBeInTheDocument();
     await expect.element(getByRole('button', { name: 'New room', exact: true })).toBeVisible();
     await expect.element(page.getByText('No rooms match “board”.')).toBeVisible();
     for (const name of ['Not joined', 'All']) {

@@ -76,6 +76,8 @@ Attachments are not encrypted with the key of the user. The same is true for fil
 
 The deletion of one message destroys no key. Chatto stores message text in a private body fact, separate from the public fact that a message was posted. A delete appends a public retraction, and a durable job then erases the body from the log (FDR-004).
 
+The reason for a room suspension is not encrypted. Account deletion removes the suspensions of that user from the Moderation page, server memory, and new projection snapshots. The log keeps the original fact with its reason, as part of the moderation history (FDR-018).
+
 Projection snapshots are a cache of derived state on disk. Chatto encrypts them with a key derived from the server secret, not with user keys. For this reason, a snapshot must not contain decrypted personal data or plain message text (ADR-050). Sensitive fields stay encrypted with the user keys inside the snapshot, so crypto-shredding also applies there.
 
 ## Read the code

@@ -268,7 +268,7 @@ func (c *ChattoCore) SetUserAvatar(ctx context.Context, userID string, asset *ev
 			UserId:                  userID,
 		},
 	}})
-	if _, err := c.appendUserEvent(ctx, userID, event, "", nil); err != nil {
+	if err := c.appendUserProfileEvent(ctx, userID, event); err != nil {
 		return fmt.Errorf("failed to store avatar: %w", err)
 	}
 

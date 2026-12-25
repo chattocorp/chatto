@@ -176,8 +176,6 @@
       "delete_role_failed": "Échec de la suppression du rôle"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Octroi et refus d'autorisations de rôle par groupe",
-      "room_permissions_subtitle": "Autorisations de remplacement par salle (superposées au groupe de la salle)",
       "back_to_rooms": "Retour aux chambres",
       "group_permissions_hint": "Définissez les permissions des rôles pour tous les salons de ce groupe. Elles remplacent les valeurs par défaut du serveur. Chaque salon peut les remplacer à son tour.",
       "room_permissions_hint": "Ces paramètres s’appliquent uniquement dans cette salle. Ils remplacent les paramètres du groupe de salles et du serveur pour le même rôle ou le même utilisateur. Pour que seuls certains rôles puissent faire une action ici, définissez Refuser pour everyone et Autoriser pour ces rôles.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Ce réglage s’applique aussi à l’historique du salon. Masquer cette activité ne la supprime pas.",
         "membership_events_unavailable": "Mettez ce serveur à jour pour modifier l’affichage de l’activité des membres.",
         "visibility_subtitle": "Choisissez qui est membre de cette salle.",
+        "default_room": "Salon par défaut",
+        "default_description": "Les nouveaux membres autorisés rejoignent automatiquement le salon. Ils peuvent le quitter à tout moment.",
         "universal_description": "Chaque membre qui peut rejoindre cette salle en est automatiquement membre.",
         "universal_server_permission": "Seules les personnes autorisées à gérer le serveur peuvent modifier ce paramètre.",
         "visibility_help": "Utilisez une salle universelle pour les nouvelles que tous les membres doivent recevoir, comme les annonces. Les membres ne peuvent pas quitter une salle universelle, mais ils peuvent la mettre en sourdine. Si vous désactivez l’option universelle, les membres qui l’ont rejointe auparavant y restent.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Effacement du contenu des messages",
       "emoji_cleanup": "Nettoyage des émojis",
       "emoji_upload_check": "Vérification des émojis importés",
+      "direct_upload_check": "Vérification des fichiers importés",
       "branding_cleanup": "Nettoyage des logos et des bannières du serveur",
       "asset_cleanup": "Nettoyage des fichiers",
       "call_key_cleanup": "Suppression des clés d’appel",

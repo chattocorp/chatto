@@ -17,7 +17,7 @@ import (
 func TestNewUserModelWiresDependencies(t *testing.T) {
 	publisher := testEventPublisher(t)
 	users := NewUserProjection(nil, nil)
-	auth := users.AuthProjection()
+	auth := newUserAuthProjection()
 	contentKeys := NewContentKeyProjection()
 	usersHandle := detachedTestProjectionHandle(users)
 	authHandle := detachedTestProjectionHandle(auth)
@@ -50,7 +50,7 @@ func TestNewUserModelWiresDependencies(t *testing.T) {
 
 func TestUserModelOwnsProfileAndAuthenticationReads(t *testing.T) {
 	users, contentKey := newEncryptedUserProjection(t, "U1")
-	auth := users.AuthProjection()
+	auth := newUserAuthProjection()
 	model := newTestUserModel(t, nil, users, nil, auth, nil, nil, nil)
 	createdAt := time.Date(2026, 7, 30, 12, 0, 0, 0, time.UTC)
 
@@ -188,7 +188,7 @@ func TestUserModelOwnsProfileAndAuthenticationReads(t *testing.T) {
 
 func TestUserModelPreservesPIIFailuresAndShreddedReferences(t *testing.T) {
 	users, contentKey := newEncryptedUserProjection(t, "U1")
-	auth := users.AuthProjection()
+	auth := newUserAuthProjection()
 	model := newTestUserModel(t, nil, users, nil, auth, nil, nil, nil)
 	require.NoError(t, users.Apply(userEvent(
 		"E1",
@@ -267,7 +267,7 @@ func TestUserModelWaitForUsersProjectsUserAvatar(t *testing.T) {
 	users := NewUserProjection(nil, nil)
 	usersProjector := testProjector(harness, users)
 	startTestProjector(t, usersProjector)
-	service := newTestUserModel(t, harness.publisher, users, usersProjector, users.AuthProjection(), nil, nil, nil)
+	service := newTestUserModel(t, harness.publisher, users, usersProjector, newUserAuthProjection(), nil, nil, nil)
 	ctx := testContext(t)
 
 	event := newEvent(SystemActorID, &evtv1.Event{
@@ -306,7 +306,7 @@ func TestUserModelCurrentWaitsUsePublisherTail(t *testing.T) {
 	contentKeys := NewContentKeyProjection()
 	contentKeysProjector := testProjector(harness, contentKeys)
 	startTestProjector(t, contentKeysProjector)
-	service := newTestUserModel(t, harness.publisher, users, usersProjector, users.AuthProjection(), nil, contentKeys, contentKeysProjector)
+	service := newTestUserModel(t, harness.publisher, users, usersProjector, newUserAuthProjection(), nil, contentKeys, contentKeysProjector)
 	ctx := testContext(t)
 
 	avatarEvent := newEvent(SystemActorID, &evtv1.Event{

@@ -176,8 +176,6 @@
       "delete_role_failed": "Det gick inte att ta bort rollen"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Beviljande och avslag på behörigheter per grupp",
-      "room_permissions_subtitle": "Åsidosättningsbehörigheter per rum (lagrat ovanpå rummets grupp)",
       "back_to_rooms": "Tillbaka till rummen",
       "group_permissions_hint": "Ange rollbehörigheter för alla rum i den här gruppen. De ersätter serverns standardvärden. Enskilda rum kan åsidosätta dessa inställningar.",
       "room_permissions_hint": "De här inställningarna gäller bara i det här rummet. De ersätter inställningarna för rumsgruppen och servern för samma roll eller användare. Om bara vissa roller ska kunna göra något här väljer du Neka för everyone och Tillåt för de rollerna.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Det gäller även rummets historik. Dold aktivitet raderas inte.",
         "membership_events_unavailable": "Uppdatera servern för att ändra hur medlemsaktivitet visas.",
         "visibility_subtitle": "Välj vem som är medlem i det här rummet.",
+        "default_room": "Standardrum",
+        "default_description": "Nya medlemmar med åtkomst går med automatiskt. De kan lämna rummet när som helst.",
         "universal_description": "Alla medlemmar som kan gå med i det här rummet är automatiskt medlemmar.",
         "universal_server_permission": "Bara personer som får hantera servern kan ändra den här inställningen.",
         "visibility_help": "Använd ett universellt rum för nyheter som alla medlemmar måste få, till exempel tillkännagivanden. Medlemmar kan inte lämna ett universellt rum, men de kan tysta det. Om du stänger av universellt stannar medlemmarna som gick med tidigare kvar i rummet.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Radering av meddelandeinnehåll",
       "emoji_cleanup": "Rensning av emojier",
       "emoji_upload_check": "Kontroll av uppladdade emojier",
+      "direct_upload_check": "Kontroll av uppladdade filer",
       "branding_cleanup": "Rensning av serverlogotyper och banderoller",
       "asset_cleanup": "Filrensning",
       "call_key_cleanup": "Radering av samtalsnycklar",

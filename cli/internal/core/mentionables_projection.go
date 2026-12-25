@@ -7,8 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
 	"github.com/chattocorp/chatto/cli/internal/encryption"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -34,9 +32,9 @@ type mentionableOwner struct {
 type mentionableClaim struct {
 	owner  mentionableOwner
 	handle string // The result of mentionableLookupKey, never a plaintext login.
-	// login is the latest encrypted login event of a user. Snapshots contain it
-	// instead of the handle. It is nil for other owners.
-	login *evtv1.Event
+	// login retains only the encrypted field and its authentication context.
+	// It is nil for roles and virtual owners.
+	login *projectedUserPII
 }
 
 type mentionableClaims struct {
@@ -103,7 +101,7 @@ func (p *MentionablesProjection) Prepare(event *evtv1.Event, _ uint64) (events.P
 		if source.key == nil {
 			return nil, nil
 		}
-		login, err := source.resolve(p.dekResolver, event.GetId())
+		login, err := source.resolve(p.dekResolver)
 		if errors.Is(err, encryption.ErrKeyNotFound) {
 			return nil, nil
 		}
@@ -117,7 +115,7 @@ func (p *MentionablesProjection) Prepare(event *evtv1.Event, _ uint64) (events.P
 		return events.PreparedMutationFunc(func() {
 			p.Lock()
 			defer p.Unlock()
-			p.setUserLogin(source.userID, key, event)
+			p.setUserLogin(source.userID, key, source.login)
 		}), nil
 	}
 	return events.PreparedMutationFunc(func() {
@@ -159,13 +157,13 @@ func (p *MentionablesProjection) applyUserKeyShredded(userID string) {
 	p.removeUserLogin(userID)
 }
 
-func (p *MentionablesProjection) setUserLogin(userID, key string, event *evtv1.Event) {
+func (p *MentionablesProjection) setUserLogin(userID, key string, login *projectedUserPII) {
 	owner := mentionableOwner{kind: mentionableOwnerUser, id: userID}
 	if key == "" {
 		p.claims.Delete(owner)
 		return
 	}
-	p.claims.Put(mentionableClaim{owner: owner, handle: key, login: proto.Clone(event).(*evtv1.Event)})
+	p.claims.Put(mentionableClaim{owner: owner, handle: key, login: login})
 }
 
 func (p *MentionablesProjection) removeUserLogin(userID string) {
@@ -181,42 +179,39 @@ func (p *MentionablesProjection) addOwner(handle string, owner mentionableOwner)
 }
 
 type mentionableLoginSource struct {
-	userID    string
-	eventType string
-	encrypted *evtv1.EncryptedUserString
-	key       *evtv1.UserDEKGeneratedEvent
+	userID string
+	login  *projectedUserPII
+	key    *evtv1.UserDEKGeneratedEvent
 }
 
-// loginSource pairs a login with its key event using only projected state.
-// Capture must not contact the key store under the apply barrier.
 func (p *MentionablesProjection) loginSource(event *evtv1.Event) mentionableLoginSource {
 	var source mentionableLoginSource
 	switch value := event.GetEvent().(type) {
 	case *evtv1.Event_UserAccountCreated:
 		source.userID = value.UserAccountCreated.GetUserId()
-		source.eventType = evtstream.EventUserAccountCreated
-		source.encrypted = value.UserAccountCreated.GetEncryptedLogin()
+		source.login = newProjectedUserPII(event.GetId(), evtstream.EventUserAccountCreated, "login", value.UserAccountCreated.GetEncryptedLogin())
 	case *evtv1.Event_UserLoginChanged:
 		source.userID = value.UserLoginChanged.GetUserId()
-		source.eventType = evtstream.EventUserLoginChanged
-		source.encrypted = value.UserLoginChanged.GetEncryptedLogin()
+		source.login = newProjectedUserPII(event.GetId(), evtstream.EventUserLoginChanged, "login", value.UserLoginChanged.GetEncryptedLogin())
 	}
-	source.key = p.deks.pii(source.userID, source.encrypted.GetContentKeyEpoch())
+	if source.login != nil {
+		source.key = p.deks.pii(source.userID, source.login.encrypted.GetContentKeyEpoch())
+	}
 	return source
 }
 
-func (s mentionableLoginSource) resolve(resolver *unwrappedDEKResolver, eventID string) (string, error) {
+func (s mentionableLoginSource) resolve(resolver *unwrappedDEKResolver) (string, error) {
 	if resolver == nil || resolver.keyWrapper == nil || resolver.dekStore == nil {
 		return "", fmt.Errorf("mentionable user PII resolver unavailable")
 	}
 	dek, err := resolver.Resolve(context.Background(), s.key, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
 	if err != nil {
-		return "", fmt.Errorf("resolve mentionable user PII key: %w", err)
+		return "", events.Retryable(fmt.Errorf("resolve mentionable user PII key: %w", err))
 	}
 	if dek == nil || len(dek.key) == 0 {
 		return "", fmt.Errorf("empty mentionable user PII key")
 	}
-	plaintext, err := decryptUserPIIString(dek.key, eventID, s.userID, s.eventType, "login", s.encrypted)
+	plaintext, err := decryptUserPIIString(dek.key, s.login.eventID, s.userID, s.login.eventType, s.login.purpose, s.login.encrypted)
 	if err != nil {
 		return "", fmt.Errorf("decrypt mentionable user PII: %w", err)
 	}
@@ -244,7 +239,7 @@ func (p *MentionablesProjection) adminProjectionEstimate() (int64, int64, []Proj
 	bytes := p.claims.EstimatedBytes() + keyBytes
 	var userLogins int64
 	for claim := range p.claims.All() {
-		bytes += int64(len(claim.handle)+len(claim.owner.id)) + protoBytes(claim.login)
+		bytes += int64(len(claim.handle)+len(claim.owner.id)) + projectedPIIBytes(claim.login)
 		if claim.owner.kind == mentionableOwnerUser {
 			userLogins++
 		}

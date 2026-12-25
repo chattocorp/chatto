@@ -150,7 +150,9 @@
     </Button>
   {/snippet}
   {#if invitationsQuery.error}
-    <div class="p-5"><Hint tone="danger">{errorMessage(invitationsQuery.error)}</Hint></div>
+    <div class="panel-section">
+      <Hint tone="danger">{errorMessage(invitationsQuery.error)}</Hint>
+    </div>
   {/if}
   <DataTable
     label={m('admin.invitations.list_title')}

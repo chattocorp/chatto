@@ -43,6 +43,15 @@ func webhookTestBot(t *testing.T, c *ChattoCore) (string, string, string) {
 	require.NoError(t, err)
 	return owner.GetId(), bot.User.GetId(), room.GetId()
 }
+
+// waitForBotOnReplica waits until replica knows the bot. A webhook command
+// checks the manager before it waits for its projections, so a replica that
+// lags behind the bot creation correctly returns ErrNotFound.
+func waitForBotOnReplica(t *testing.T, replica *ChattoCore, bot string) {
+	t.Helper()
+	require.NoError(t, replica.userModel.waitForUsersCurrent(testContext(t), "bot on replica", evtstream.UserAggregate(bot).AllEventsFilter()))
+}
+
 func waitWebhookOutcome(t *testing.T, c *ChattoCore, owner, bot, status string) *logv1.Entry {
 	t.Helper()
 	var result *BotOutboundWebhook
@@ -864,6 +873,7 @@ func TestBotOutboundWebhookLimitAcrossReplicas(t *testing.T) {
 	replica := startReplica(t, ns, c.config)
 	ctx := testContext(t)
 	owner, bot, _ := webhookTestBot(t, c)
+	waitForBotOnReplica(t, replica, bot)
 	for range 19 {
 		_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", "https://example.com/hook", "", false)
 		require.NoError(t, err)
@@ -1040,6 +1050,7 @@ func TestBotOutboundWebhookConcurrentEditsMergeAcrossReplicas(t *testing.T) {
 	replica := startReplica(t, ns, c.config)
 	ctx := testContext(t)
 	owner, bot, _ := webhookTestBot(t, c)
+	waitForBotOnReplica(t, replica, bot)
 	endpoint, secret, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", "https://example.com/old", "", false)
 	require.NoError(t, err)
 	url, authorization := "https://example.com/new", "Bearer new"

@@ -108,6 +108,7 @@ type createRoomOptions struct {
 	// Only the public grouped channel command supplies this check. It opts
 	// the creator into room grants and runs again on each commit attempt.
 	authorizeCreator           func() error
+	defaultRoom                bool
 	universal                  bool
 	private                    bool
 	threadingMode              evtv1.RoomThreadingMode

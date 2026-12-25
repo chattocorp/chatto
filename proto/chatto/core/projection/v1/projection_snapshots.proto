@@ -5,7 +5,6 @@ package chatto.core.projection.v1;
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/asset_events.proto";
 import "chatto/core/evt/v1/emoji_events.proto";
-import "chatto/core/evt/v1/event.proto";
 import "chatto/core/evt/v1/event_values.proto";
 import "chatto/core/evt/v1/config_events.proto";
 import "chatto/core/evt/v1/notification_policy.proto";
@@ -80,7 +79,6 @@ message ProjectionSnapshotCohortPart {
 // deterministic key order by the codec.
 message ThreadProjectionSnapshot {
   repeated ThreadSnapshot threads = 1;
-  repeated ThreadReplySnapshot replies = 2;
   repeated ThreadFollowSnapshot follows = 3;
   repeated string shredded_user_ids = 4;
   ProjectionReplayGuardSnapshot replay_guard = 5;
@@ -93,17 +91,17 @@ message ThreadProjectionSnapshot {
 
 message ThreadSnapshot {
   string root_event_id = 1;
+  // Replies in EVT order. An explicitly created thread can have no replies.
   repeated ThreadTimelineEntrySnapshot entries = 2;
+  // The owner is required even if the root has no message mapping.
+  string room_id = 3;
 }
 
+// Each reply occurs once, under its thread root. Retractions keep their
+// original position but do not contribute to the visible summary.
 message ThreadTimelineEntrySnapshot {
   string event_id = 1;
   uint64 stream_sequence = 2;
-}
-
-message ThreadReplySnapshot {
-  string event_id = 1;
-  string thread_root_event_id = 2;
   string actor_id = 3;
   google.protobuf.Timestamp created_at = 4;
   bool retracted = 5;
@@ -144,6 +142,9 @@ message RoomDirectoryProjectionSnapshot {
   repeated RoomMembershipSnapshot memberships = 2;
   repeated RoomBanSnapshot bans = 3;
   uint64 catalog_sequence = 4;
+  // Sorted IDs of all deleted accounts. None of them has a row in bans.
+  // Suspensions that commit after the account deletion are ignored.
+  repeated string deleted_user_ids = 5;
 }
 
 message RoomMembershipSnapshot {
@@ -302,6 +303,9 @@ message ConfigProjectionSnapshot {
   repeated ServerNeighborSnapshot neighbors = 9;
   chatto.core.evt.v1.RegistrationAdmission registration_admission = 10;
   repeated CustomEmojiSnapshot custom_emojis = 11;
+  // Sorted IDs of all deleted accounts. None of them has a row in users.
+  // Settings that commit after the account deletion are ignored.
+  repeated string deleted_user_ids = 12;
 }
 
 message CustomEmojiSnapshot {
@@ -410,9 +414,18 @@ message StringUint64Snapshot { string key = 1; uint64 value = 2; }
 message StringStringSnapshot { string key = 1; string value = 2; }
 
 message MentionablesProjectionSnapshot {
-  repeated chatto.core.evt.v1.Event user_login_sources = 1;
+  repeated MentionableUserLoginSnapshot user_login_sources = 1;
   repeated chatto.core.evt.v1.UserDEKGeneratedEvent keys = 2;
   repeated string role_names = 3;
+}
+
+// One row per user with a login claim. The login must reference a key
+// for this user in the same snapshot. Its event ID, event type and purpose
+// authenticate the value without a dependency on the entire EVT envelope.
+message MentionableUserLoginSnapshot {
+  string user_id = 1;
+  // Only account creation and login changes with purpose "login" are valid.
+  ProjectedEncryptedUserStringSnapshot login = 2;
 }
 
 // UserProfileProjectionSnapshot contains only profile/read-model state. Auth
@@ -565,6 +578,7 @@ message RoomSnapshot {
   // Room-owned display setting. Membership facts remain available.
   bool show_membership_events = 16;
   chatto.core.evt.v1.RoomFormat format = 18;
+  bool default_room = 19;
   // Channel membership is explicit and self-service joins are disabled.
   bool private = 17;
 }

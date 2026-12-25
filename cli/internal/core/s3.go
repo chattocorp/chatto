@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,7 @@ type S3Client struct {
 	bucket       string
 	pathPrefix   string
 	awsEndpoint  bool
+	https        bool
 	listPageSize int32
 }
 
@@ -61,6 +63,7 @@ func NewS3Client(cfg config.S3Config) (*S3Client, error) {
 		bucket:      cfg.Bucket,
 		pathPrefix:  cfg.PathPrefix,
 		awsEndpoint: cfg.IsAWSEndpoint(),
+		https:       cfg.UsesHTTPS(),
 	}, nil
 }
 
@@ -214,25 +217,20 @@ func (s *S3Client) getObjectFromBucket(ctx context.Context, bucket, key string) 
 
 // DeleteObject deletes an object from S3.
 func (s *S3Client) DeleteObject(ctx context.Context, key string) error {
-	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{
-		Bucket: aws.String(s.bucket),
-		Key:    aws.String(s.physicalKey(key)),
-	})
-	if err != nil {
-		return fmt.Errorf("failed to delete object: %w", err)
-	}
-	return nil
+	return s.deletePhysicalObject(ctx, s.bucket, s.physicalKey(key))
 }
 
 // DeleteObjectFromBucket deletes an object from a specific bucket (for multi-bucket support).
 func (s *S3Client) DeleteObjectFromBucket(ctx context.Context, bucket, key string) error {
-	if bucket == "" {
-		bucket = s.bucket
-	}
+	return s.deletePhysicalObject(ctx, cmp.Or(bucket, s.bucket), s.physicalKey(key))
+}
 
+// deletePhysicalObject deletes an object by its full key, which includes the
+// path prefix.
+func (s *S3Client) deletePhysicalObject(ctx context.Context, bucket, physicalKey string) error {
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: aws.String(bucket),
-		Key:    aws.String(s.physicalKey(key)),
+		Key:    aws.String(physicalKey),
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete object: %w", err)

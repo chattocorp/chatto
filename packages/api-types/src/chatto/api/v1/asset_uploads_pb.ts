@@ -50,6 +50,58 @@ proto3.util.setEnumType(AssetUploadStatus, "chatto.api.v1.AssetUploadStatus", [
 ]);
 
 /**
+ * Parameters of an upload that sends the file directly to the storage provider
+ * of the server. The file is split into parts of equal size, and the last part
+ * contains the remaining bytes. Part n starts at byte (n - 1) * part_size. Send
+ * parts in any order, also in parallel. Sending a part again replaces it.
+ *
+ * @generated from message chatto.api.v1.DirectAssetUpload
+ */
+export class DirectAssetUpload extends Message<DirectAssetUpload> {
+  /**
+   * Size in bytes of each part except the last.
+   *
+   * @generated from field: int64 part_size = 1;
+   */
+  partSize = protoInt64.zero;
+
+  /**
+   * Number of parts. Part numbers start at 1 and end at this value.
+   *
+   * @generated from field: int32 part_count = 2;
+   */
+  partCount = 0;
+
+  constructor(data?: PartialMessage<DirectAssetUpload>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.DirectAssetUpload";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "part_size", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "part_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DirectAssetUpload {
+    return new DirectAssetUpload().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DirectAssetUpload {
+    return new DirectAssetUpload().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DirectAssetUpload {
+    return new DirectAssetUpload().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: DirectAssetUpload | PlainMessage<DirectAssetUpload> | undefined, b: DirectAssetUpload | PlainMessage<DirectAssetUpload> | undefined): boolean {
+    return proto3.util.equals(DirectAssetUpload, a, b);
+  }
+}
+
+/**
  * Current server-side state for one room-scoped attachment upload.
  *
  * @generated from message chatto.api.v1.AssetUpload
@@ -77,7 +129,7 @@ export class AssetUpload extends Message<AssetUpload> {
   status = AssetUploadStatus.UNSPECIFIED;
 
   /**
-   * Number of bytes committed so far.
+   * Number of bytes committed so far. Always zero for a direct upload.
    *
    * @generated from field: int64 committed_offset = 4;
    */
@@ -91,7 +143,7 @@ export class AssetUpload extends Message<AssetUpload> {
   size = protoInt64.zero;
 
   /**
-   * Maximum accepted chunk size in bytes.
+   * Maximum accepted chunk size in bytes. Zero for a direct upload.
    *
    * @generated from field: int32 max_chunk_size = 6;
    */
@@ -105,7 +157,9 @@ export class AssetUpload extends Message<AssetUpload> {
   sha256 = "";
 
   /**
-   * Upload expiry. Each committed chunk extends it while the upload is open.
+   * Upload expiry. While the upload is open, each committed chunk extends it to
+   * 15 minutes from that time. An open direct upload expires 24 hours after its
+   * creation, and nothing extends it.
    * Clients should create a new upload after this time.
    *
    * @generated from field: google.protobuf.Timestamp expires_at = 8;
@@ -118,6 +172,15 @@ export class AssetUpload extends Message<AssetUpload> {
    * @generated from field: string asset_id = 9;
    */
   assetId = "";
+
+  /**
+   * Present if the client must send the file directly to the storage provider.
+   * Absent if the client must send chunks with UploadChunk. The value does not
+   * change during an upload.
+   *
+   * @generated from field: chatto.api.v1.DirectAssetUpload direct = 10;
+   */
+  direct?: DirectAssetUpload;
 
   constructor(data?: PartialMessage<AssetUpload>) {
     super();
@@ -136,6 +199,7 @@ export class AssetUpload extends Message<AssetUpload> {
     { no: 7, name: "sha256", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 8, name: "expires_at", kind: "message", T: Timestamp },
     { no: 9, name: "asset_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "direct", kind: "message", T: DirectAssetUpload },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AssetUpload {
@@ -196,6 +260,16 @@ export class CreateUploadRequest extends Message<CreateUploadRequest> {
    */
   sha256 = "";
 
+  /**
+   * Permits the server to select a direct upload to its storage provider, which
+   * then receives the client's IP address. The server decides for each upload.
+   * If the client cannot reach the storage provider, cancel the upload and
+   * create a new one without this field.
+   *
+   * @generated from field: bool allow_direct_upload = 8;
+   */
+  allowDirectUpload = false;
+
   constructor(data?: PartialMessage<CreateUploadRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -209,6 +283,7 @@ export class CreateUploadRequest extends Message<CreateUploadRequest> {
     { no: 3, name: "content_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "size", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 5, name: "sha256", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "allow_direct_upload", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateUploadRequest {
@@ -372,6 +447,164 @@ export class UploadChunkResponse extends Message<UploadChunkResponse> {
 
   static equals(a: UploadChunkResponse | PlainMessage<UploadChunkResponse> | undefined, b: UploadChunkResponse | PlainMessage<UploadChunkResponse> | undefined): boolean {
     return proto3.util.equals(UploadChunkResponse, a, b);
+  }
+}
+
+/**
+ * Request for signed URLs for parts of a direct upload.
+ *
+ * @generated from message chatto.api.v1.CreateUploadPartUrlsRequest
+ */
+export class CreateUploadPartUrlsRequest extends Message<CreateUploadPartUrlsRequest> {
+  /**
+   * Required upload session ID.
+   *
+   * @generated from field: string upload_id = 1;
+   */
+  uploadId = "";
+
+  /**
+   * Required part numbers, each from 1 to the part count of the upload.
+   *
+   * @generated from field: repeated int32 part_numbers = 2;
+   */
+  partNumbers: number[] = [];
+
+  constructor(data?: PartialMessage<CreateUploadPartUrlsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.CreateUploadPartUrlsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "upload_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "part_numbers", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateUploadPartUrlsRequest {
+    return new CreateUploadPartUrlsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateUploadPartUrlsRequest {
+    return new CreateUploadPartUrlsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateUploadPartUrlsRequest {
+    return new CreateUploadPartUrlsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CreateUploadPartUrlsRequest | PlainMessage<CreateUploadPartUrlsRequest> | undefined, b: CreateUploadPartUrlsRequest | PlainMessage<CreateUploadPartUrlsRequest> | undefined): boolean {
+    return proto3.util.equals(CreateUploadPartUrlsRequest, a, b);
+  }
+}
+
+/**
+ * Signed URL that accepts one part of a direct upload.
+ *
+ * @generated from message chatto.api.v1.AssetUploadPartUrl
+ */
+export class AssetUploadPartUrl extends Message<AssetUploadPartUrl> {
+  /**
+   * Part number.
+   *
+   * @generated from field: int32 part_number = 1;
+   */
+  partNumber = 0;
+
+  /**
+   * URL for one HTTP PUT request with the bytes of the part as its body.
+   * Content-Length must equal size. Do not use chunked transfer encoding, and
+   * do not send an Authorization header or cookies. Any 2xx response means that
+   * the part is stored. Treat the URL as a secret.
+   *
+   * @generated from field: string url = 2;
+   */
+  url = "";
+
+  /**
+   * Exact number of bytes that the URL accepts.
+   *
+   * @generated from field: int64 size = 3;
+   */
+  size = protoInt64.zero;
+
+  /**
+   * Time after which the storage provider rejects the URL.
+   *
+   * @generated from field: google.protobuf.Timestamp expires_at = 4;
+   */
+  expiresAt?: Timestamp;
+
+  constructor(data?: PartialMessage<AssetUploadPartUrl>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.AssetUploadPartUrl";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "part_number", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "size", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "expires_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AssetUploadPartUrl {
+    return new AssetUploadPartUrl().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AssetUploadPartUrl {
+    return new AssetUploadPartUrl().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AssetUploadPartUrl {
+    return new AssetUploadPartUrl().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AssetUploadPartUrl | PlainMessage<AssetUploadPartUrl> | undefined, b: AssetUploadPartUrl | PlainMessage<AssetUploadPartUrl> | undefined): boolean {
+    return proto3.util.equals(AssetUploadPartUrl, a, b);
+  }
+}
+
+/**
+ * Response containing signed part URLs.
+ *
+ * @generated from message chatto.api.v1.CreateUploadPartUrlsResponse
+ */
+export class CreateUploadPartUrlsResponse extends Message<CreateUploadPartUrlsResponse> {
+  /**
+   * One URL for each requested part, in the order of the request.
+   *
+   * @generated from field: repeated chatto.api.v1.AssetUploadPartUrl part_urls = 1;
+   */
+  partUrls: AssetUploadPartUrl[] = [];
+
+  constructor(data?: PartialMessage<CreateUploadPartUrlsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.CreateUploadPartUrlsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "part_urls", kind: "message", T: AssetUploadPartUrl, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateUploadPartUrlsResponse {
+    return new CreateUploadPartUrlsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateUploadPartUrlsResponse {
+    return new CreateUploadPartUrlsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateUploadPartUrlsResponse {
+    return new CreateUploadPartUrlsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CreateUploadPartUrlsResponse | PlainMessage<CreateUploadPartUrlsResponse> | undefined, b: CreateUploadPartUrlsResponse | PlainMessage<CreateUploadPartUrlsResponse> | undefined): boolean {
+    return proto3.util.equals(CreateUploadPartUrlsResponse, a, b);
   }
 }
 

@@ -2255,6 +2255,7 @@ export class ServerStateStore {
       case 'roomSlowModeChanged':
       case 'roomThreadingModeChanged':
       case 'roomMembershipEventsVisibilityChanged':
+      case 'roomDefaultChanged':
       case 'roomFormatChanged':
       case 'userJoinedRoom': {
         const invitees = this.#rooms.loaded(roomId)?.pendingInvitees;

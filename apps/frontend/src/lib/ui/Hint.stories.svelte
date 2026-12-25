@@ -46,6 +46,9 @@
     <Hint tone="danger" icon="icon-[uil--exclamation-octagon]"
       >Deleting this space cannot be undone.</Hint
     >
+    <Hint tone="warning" title="Push notifications blocked">
+      Enable notifications in your browser settings.
+    </Hint>
   </div>
 </Story>
 

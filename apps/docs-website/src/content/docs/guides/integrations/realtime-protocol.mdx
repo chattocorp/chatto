@@ -106,6 +106,10 @@ A bot that responds only to direct mentions checks for a `direct` target with
 
 ### Resource-change events
 
+`RoomDefaultChangedEvent` changes the `default_room` setting for future
+accounts. Refresh the room or apply the new value. Use ordinary membership
+events to track who actually joined.
+
 `RoomMembershipEventsVisibilityChangedEvent` controls display of room invitations,
 joins and departures. Refresh the room resource or apply `show_membership_events` to its current
 state. Apply it to history and new timeline rows. Continue to process membership

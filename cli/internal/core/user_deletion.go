@@ -191,9 +191,6 @@ func (c *ChattoCore) DeleteUser(ctx context.Context, actorID, userID string) err
 	if _, err := c.DeleteAllUserPushSubscriptions(ctx, userID); err != nil {
 		c.logger.Warn("Push-subscription cleanup remains pending after account deletion", "user_id", userID, "error", err)
 	}
-	if err := c.deleteUserSettings(ctx, userID); err != nil {
-		c.logger.Warn("Failed to delete user settings during deletion", "user_id", userID, "error", err)
-	}
 	if err := c.presenceModel.forgetUser(ctx, userID); err != nil {
 		c.logger.Warn("Failed to remove current presence choice during deletion", "error", err)
 	}

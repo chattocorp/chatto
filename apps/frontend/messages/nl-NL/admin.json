@@ -176,8 +176,6 @@
       "delete_role_failed": "Kan rol niet verwijderen"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Toekenning en weigering van rolrechten per groep",
-      "room_permissions_subtitle": "Overschrijvingsrechten per kamer (gelaagd bovenop de groep van de kamer)",
       "back_to_rooms": "Terug naar kamers",
       "group_permissions_hint": "Stel rolrechten in voor alle kamers in deze groep. Deze vervangen de serverstandaarden. Je kunt deze instellingen per kamer overschrijven.",
       "room_permissions_hint": "Deze instellingen gelden alleen in deze kamer. Ze vervangen de instellingen van de kamergroep en de server voor dezelfde rol of gebruiker. Wil je dat alleen bepaalde rollen hier iets mogen, stel dan Weigeren in voor everyone en Toestaan voor die rollen.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Dit geldt ook voor de kamergeschiedenis. Als je deze activiteit verbergt, wordt ze niet verwijderd.",
         "membership_events_unavailable": "Werk deze server bij om te wijzigen hoe ledenactiviteit wordt weergegeven.",
         "visibility_subtitle": "Kies wie lid is van deze kamer.",
+        "default_room": "Standaardruimte",
+        "default_description": "Nieuwe leden met toegang worden automatisch toegevoegd. Ze kunnen de ruimte altijd verlaten.",
         "universal_description": "Elk lid dat deze kamer kan betreden, is automatisch lid.",
         "universal_server_permission": "Alleen mensen die de server mogen beheren, kunnen deze instelling wijzigen.",
         "visibility_help": "Gebruik een universele kamer voor nieuws dat alle leden moeten krijgen, zoals aankondigingen. Leden kunnen een universele kamer niet verlaten, maar ze kunnen de kamer dempen. Als je universeel uitzet, blijven de leden die eerder lid werden in de kamer.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Berichtinhoud wissen",
       "emoji_cleanup": "Emoji opruimen",
       "emoji_upload_check": "Emoji-uploads controleren",
+      "direct_upload_check": "Bestandsuploads controleren",
       "branding_cleanup": "Serverlogo’s en banners opruimen",
       "asset_cleanup": "Bestanden opruimen",
       "call_key_cleanup": "Gesprekssleutels verwijderen",

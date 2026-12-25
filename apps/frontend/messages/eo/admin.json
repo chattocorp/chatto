@@ -176,8 +176,6 @@
       "delete_role_failed": "Malsukcesis forigi rolon"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Per-grupaj rolaj permesoj kaj rifuzoj",
-      "room_permissions_subtitle": "Per-ĉambraj anstataŭigaj permesoj (tavoligitaj sur la grupo de la ĉambro)",
       "back_to_rooms": "Reen al ĉambroj",
       "group_permissions_hint": "Agordu rolpermesojn por ĉiuj ĉambroj en ĉi tiu grupo. Ili anstataŭas la defaŭltojn de la servilo. Individuaj ĉambroj povas anstataŭi ĉi tiujn agordojn.",
       "room_permissions_hint": "Ĉi tiuj agordoj validas nur en ĉi tiu ĉambro. Ili anstataŭas la agordojn de la ĉambrogrupo kaj de la servilo por la sama rolo aŭ uzanto. Por permesi ion ĉi tie nur al kelkaj roloj, agordu Rifuzi por everyone kaj Permesi por tiuj roloj.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Tio validas ankaŭ por la historio de la ĉambro. Kaŝi la agadon ne forigas ĝin.",
         "membership_events_unavailable": "Ĝisdatigu ĉi tiun servilon por ŝanĝi la montradon de membra agado.",
         "visibility_subtitle": "Elektu, kiu estas membro de ĉi tiu ĉambro.",
+        "default_room": "Defaŭlta ĉambro",
+        "default_description": "Novaj membroj kun aliro aŭtomate aliĝas. Ili povas foriri iam ajn.",
         "universal_description": "Ĉiu membro, kiu povas aliĝi al ĉi tiu ĉambro, estas aŭtomate membro.",
         "universal_server_permission": "Nur tiuj, kiuj rajtas administri la servilon, povas ŝanĝi ĉi tiun agordon.",
         "visibility_help": "Uzu universalan ĉambron por novaĵoj, kiujn ĉiuj membroj devas ricevi, ekzemple anoncoj. Membroj ne povas forlasi universalan ĉambron, sed ili povas silentigi ĝin. Se vi malŝaltas la universalan reĝimon, la membroj, kiuj aliĝis antaŭe, restas en la ĉambro.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Forviŝado de mesaĝenhavo",
       "emoji_cleanup": "Purigado de emoĝioj",
       "emoji_upload_check": "Kontrolo de alŝutitaj emoĝioj",
+      "direct_upload_check": "Kontrolo de alŝutitaj dosieroj",
       "branding_cleanup": "Purigado de servilaj emblemoj kaj standardoj",
       "asset_cleanup": "Purigado de dosieroj",
       "call_key_cleanup": "Forigo de vokŝlosiloj",

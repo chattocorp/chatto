@@ -28,6 +28,10 @@
       "name": "Logi kõigist seadmetest välja",
       "description": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     },
+    "defaultRooms": {
+      "name": "Vaiketuba",
+      "description": "Uued juurdepääsuga liikmed liituvad automaatselt. Nad saavad igal ajal lahkuda."
+    },
     "roomFormats": {
       "name": "Ruumi vorming",
       "description": "Vali, kuidas ruum on korraldatud."
@@ -67,6 +71,10 @@
     "pendingInvitees": {
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
+    },
+    "directUploads": {
+      "name": "Otsesed üleslaadimised",
+      "description": "Saada suured failid otse salvestusteenuse pakkujale, kui server seda lubab."
     }
   }
 }

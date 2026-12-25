@@ -117,11 +117,16 @@ type terminateDeliveryError struct {
 func (e *terminateDeliveryError) Error() string { return e.err.Error() }
 func (e *terminateDeliveryError) Unwrap() error { return e.err }
 
+// errDeliveryDeferred marks a redelivery that the handler planned.
+var errDeliveryDeferred = errors.New("durable delivery deferred")
+
 // RetryDeliveryAfter overrides the worker's default retry delay for one
-// handler failure. A non-positive delay asks JetStream to redeliver promptly.
+// handler failure. A nil error defers work that is not due yet; the worker does
+// not log it as a failure. A non-positive delay asks JetStream to redeliver
+// promptly.
 func RetryDeliveryAfter(err error, delay time.Duration) error {
 	if err == nil {
-		err = errors.New("durable delivery retry requested")
+		err = errDeliveryDeferred
 	}
 	return &retryDeliveryError{err: err, delay: delay}
 }
@@ -448,7 +453,7 @@ func (w *DurableWorker) finish(ctx context.Context, msg jetstream.Msg, delivery 
 		if retryErr, ok := errors.AsType[*retryDeliveryError](err); ok {
 			delay = retryErr.delay
 		}
-		if shouldLogDurableDeliveryAttempt(delivery.NumDelivered) {
+		if !errors.Is(err, errDeliveryDeferred) && shouldLogDurableDeliveryAttempt(delivery.NumDelivered) {
 			w.opts.Logger.Warn("Durable delivery failed; retrying", "subject", delivery.Subject, "stream_sequence", delivery.StreamSequence, "delivery_attempt", delivery.NumDelivered, "retry_delay", delay, "error", err)
 		}
 		w.retry(msg, delay)

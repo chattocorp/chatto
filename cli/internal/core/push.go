@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/chattocorp/chatto/cli/internal/pushendpoint"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
@@ -351,11 +352,18 @@ func (c *ChattoCore) PushSubscriptionOwnedByUser(ctx context.Context, userID, en
 	return owner != nil && owner.UserID == userID, nil
 }
 
+// PushSubscriptionRecord ties a delivery to the exact save that authorized it.
+// A new save can reuse both the endpoint and the credentials.
+type PushSubscriptionRecord struct {
+	*runtimestatev1.PushSubscription
+	revision uint64
+}
+
 // PushSubscriptionCurrentForUser reports whether subscription is still the
 // exact active record for userID. Callers should recheck this immediately before
 // delivery because browsers can transfer or rotate a subscription while a push
 // is being prepared.
-func (c *ChattoCore) PushSubscriptionCurrentForUser(ctx context.Context, userID string, subscription *runtimestatev1.PushSubscription) (bool, error) {
+func (c *ChattoCore) PushSubscriptionCurrentForUser(ctx context.Context, userID string, subscription PushSubscriptionRecord) (bool, error) {
 	endpoint := subscription.GetEndpoint()
 	key := pushSubscriptionKey(userID, endpoint)
 	entry, err := c.storage.runtimeStateKV.Get(ctx, key)
@@ -366,14 +374,37 @@ func (c *ChattoCore) PushSubscriptionCurrentForUser(ctx context.Context, userID 
 		return false, fmt.Errorf("failed to get push subscription: %w", err)
 	}
 
-	var current runtimestatev1.PushSubscription
-	if err := proto.Unmarshal(entry.Value(), &current); err != nil {
-		return false, fmt.Errorf("failed to unmarshal push subscription: %w", err)
-	}
-	if !proto.Equal(&current, subscription) || pushSubscriptionExpired(&current, c.pushNow()) {
+	if entry.Revision() != subscription.revision || pushSubscriptionExpired(subscription.PushSubscription, c.pushNow()) {
 		return false, nil
 	}
-	return c.pushSubscriptionRevisionOwnedByUser(ctx, userID, endpoint, entry.Revision())
+	return c.pushSubscriptionRevisionOwnedByUser(ctx, userID, endpoint, subscription.revision)
+}
+
+// Keep owner scopes separate without exposing identifiers in cache keys.
+func (c *ChattoCore) pushRejectionKey(occurrence *notificationv1.NotificationOccurrence, sub PushSubscriptionRecord) string {
+	return "push_rejected." + c.runtimeTokenHash("push_rejected.recipient", occurrence.GetRecipientId()) + "." +
+		c.runtimeTokenHash("push_rejected.occurrence", occurrence.GetId()) + "." +
+		c.runtimeTokenHash("push_rejected.revision", strconv.FormatUint(sub.revision, 10))
+}
+
+// PushAlertRejected is a best-effort retry filter. A cache outage can
+// duplicate a request but must never prevent an otherwise eligible send.
+func (c *ChattoCore) PushAlertRejected(ctx context.Context, occurrence *notificationv1.NotificationOccurrence, sub PushSubscriptionRecord) bool {
+	_, err := c.storage.memoryCacheKV.Get(ctx, c.pushRejectionKey(occurrence, sub))
+	return err == nil
+}
+
+// RememberPushRejection lets any replica skip this revision on a mixed
+// failure retry. JetStream accepts TTLs of at least one whole second.
+func (c *ChattoCore) RememberPushRejection(ctx context.Context, occurrence *notificationv1.NotificationOccurrence, sub PushSubscriptionRecord) {
+	ttl := time.Until(NotificationAlertDeadline(occurrence)).Truncate(time.Second)
+	if ttl < time.Second {
+		return
+	}
+	_, err := c.storage.memoryCacheKV.Create(ctx, c.pushRejectionKey(occurrence, sub), nil, jetstream.KeyTTL(ttl))
+	if err != nil && !jetstreamutil.IsSequenceConflict(err) {
+		c.logger.Warn("Failed to cache push rejection")
+	}
 }
 
 func (c *ChattoCore) getPushEndpointOwner(ctx context.Context, endpoint string) (*pushEndpointOwner, error) {
@@ -579,14 +610,14 @@ func (c *ChattoCore) DeletePushSubscriptionByCapability(ctx context.Context, end
 // revision. It also removes every expired record it finds, so push delivery
 // and registration prune subscriptions of devices that stopped using Chatto.
 // Authorization: Caller must verify userID matches authenticated user.
-func (c *ChattoCore) GetUserPushSubscriptions(ctx context.Context, userID string) ([]*runtimestatev1.PushSubscription, error) {
+func (c *ChattoCore) GetUserPushSubscriptions(ctx context.Context, userID string) ([]PushSubscriptionRecord, error) {
 	keys, err := listPushRuntimeStateKeys(ctx, c.storage.runtimeStateKV, pushSubscriptionKeyFilter(userID))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list push subscription keys: %w", err)
 	}
 
 	now := c.pushNow()
-	var subscriptions []*runtimestatev1.PushSubscription
+	var subscriptions []PushSubscriptionRecord
 	for _, key := range keys {
 		entry, err := c.storage.runtimeStateKV.Get(ctx, key)
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
@@ -600,10 +631,11 @@ func (c *ChattoCore) GetUserPushSubscriptions(ctx context.Context, userID string
 		if err := proto.Unmarshal(entry.Value(), &sub); err != nil {
 			return nil, fmt.Errorf("failed to unmarshal push subscription %s: %w", key, err)
 		}
+		record := PushSubscriptionRecord{PushSubscription: &sub, revision: entry.Revision()}
 		if pushSubscriptionExpired(&sub, now) {
 			// Never deliver an expired record, even when its removal fails. A
 			// later read retries the removal.
-			if err := c.deleteExpiredPushSubscription(ctx, userID, key, sub.GetEndpoint(), entry.Revision()); err != nil {
+			if err := c.DeletePushSubscriptionRevision(ctx, userID, record); err != nil {
 				c.logger.Warn("Failed to remove expired push subscription",
 					"user_id", userID,
 					"endpoint_hash", hashEndpoint(sub.GetEndpoint()),
@@ -618,23 +650,28 @@ func (c *ChattoCore) GetUserPushSubscriptions(ctx context.Context, userID string
 		if !owned {
 			continue
 		}
-		subscriptions = append(subscriptions, &sub)
+		subscriptions = append(subscriptions, record)
 	}
 
 	return subscriptions, nil
 }
 
-// deleteExpiredPushSubscription removes one expired record at the revision
+// DeletePushSubscriptionRevision removes a gone or expired record at the revision
 // that the caller read. It releases the endpoint owner claim first, in the same
 // order as DeletePushSubscription. A revision conflict means that the browser
 // saved the subscription again in the meantime, so the newer record stays.
-func (c *ChattoCore) deleteExpiredPushSubscription(ctx context.Context, userID, key, endpoint string, revision uint64) error {
+func (c *ChattoCore) DeletePushSubscriptionRevision(ctx context.Context, userID string, sub PushSubscriptionRecord) error {
+	if sub.revision == 0 {
+		return errors.New("missing push subscription revision")
+	}
+	endpoint, revision := sub.GetEndpoint(), sub.revision
+	key := pushSubscriptionKey(userID, endpoint)
 	if err := c.releasePushEndpointOwnership(ctx, userID, endpoint, revision); err != nil {
 		return err
 	}
 	err := c.storage.runtimeStateKV.Delete(ctx, key, jetstream.LastRevision(revision))
 	if err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) && !jetstreamutil.IsSequenceConflict(err) {
-		return fmt.Errorf("failed to delete expired push subscription: %w", err)
+		return fmt.Errorf("failed to delete push subscription revision: %w", err)
 	}
 	return nil
 }

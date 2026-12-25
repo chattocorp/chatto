@@ -176,8 +176,6 @@
       "delete_role_failed": "Kunne ikke slette rollen"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Tillatelser og avslag per gruppe roller",
-      "room_permissions_subtitle": "Overstyringstillatelser per rom (lagt på toppen av rommets gruppe)",
       "back_to_rooms": "Tilbake til rommene",
       "group_permissions_hint": "Angi rolletillatelser for alle rom i denne gruppen. De overstyrer serverens standardverdier. Enkeltrom kan overstyre disse innstillingene.",
       "room_permissions_hint": "Disse innstillingene gjelder bare i dette rommet. De erstatter innstillingene for romgruppen og serveren for samme rolle eller bruker. Hvis bare noen roller skal kunne gjøre noe her, velger du Avvis for everyone og Tillat for disse rollene.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Dette gjelder også romhistorikken. Aktiviteten slettes ikke når du skjuler den.",
         "membership_events_unavailable": "Oppdater serveren for å endre hvordan medlemsaktivitet vises.",
         "visibility_subtitle": "Velg hvem som er medlem av dette rommet.",
+        "default_room": "Standardrom",
+        "default_description": "Nye medlemmer med tilgang blir automatisk med. De kan forlate rommet når som helst.",
         "universal_description": "Alle medlemmer som kan bli med i dette rommet, er automatisk medlemmer.",
         "universal_server_permission": "Bare de som kan administrere serveren, kan endre denne innstillingen.",
         "visibility_help": "Bruk et universelt rom for nyheter som alle medlemmer må få, for eksempel kunngjøringer. Medlemmer kan ikke forlate et universelt rom, men de kan dempe det. Hvis du slår av universell, blir medlemmene som ble med tidligere, værende i rommet.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Sletting av meldingsinnhold",
       "emoji_cleanup": "Opprydding i emojier",
       "emoji_upload_check": "Kontroll av opplastede emojier",
+      "direct_upload_check": "Kontroll av opplastede filer",
       "branding_cleanup": "Opprydding av serverlogoer og bannere",
       "asset_cleanup": "Filopprydding",
       "call_key_cleanup": "Sletting av samtalenøkler",

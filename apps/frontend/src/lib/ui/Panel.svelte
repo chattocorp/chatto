@@ -78,7 +78,12 @@ their frames.
         {/if}
       </div>
       {#if actions}
-        <div class={['flex items-center gap-2', compactActions && 'ms-auto']}>
+        <div
+          class={[
+            'flex max-w-full flex-wrap items-center gap-2 max-md:has-[input]:w-full',
+            compactActions && 'ms-auto'
+          ]}
+        >
           {@render actions()}
         </div>
       {/if}

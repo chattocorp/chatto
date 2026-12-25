@@ -4,6 +4,9 @@
 
 **Status:** Accepted
 
+> **Amended 2026-12-25:** Preparation can report a temporary failure. The
+> projector then tries the event again for up to one minute before it fails.
+
 ## Context
 
 The shared `pkg/events` framework gives each projection one projector. The
@@ -52,6 +55,16 @@ can validate input, decrypt data, clone retained messages, and calculate
 changes. It must not change live component state. If any preparation fails,
 the projector discards all prepared mutations, leaves component state and the
 applied sequence unchanged, and marks itself as failed.
+
+A component can mark a preparation error as temporary (`events.Retryable`), for
+example when the key store does not answer. The projector then prepares the same
+event again, with short pauses, and releases the barrier during each pause. No
+later event is applied before it. If the event still fails after one minute, the
+projector fails as described above. The limit is necessary because the replica
+does not apply later facts during that time, for example a removed role. One
+minute equals the window that [ADR-127](ADR-127-bounded-staleness-for-credential-validation.md)
+accepts for credential validation. Credentials themselves use an independent
+projector that reads no keys, so this delay does not apply to them.
 
 After every applicable component prepares successfully, the projector commits
 the prepared mutations in a fixed order. Commit must not return an error,

@@ -176,8 +176,6 @@
       "delete_role_failed": "删除角色失败"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "各群组的角色权限允许和拒绝项",
-      "room_permissions_subtitle": "各聊天室的覆盖权限（叠加在聊天室所属群组之上）",
       "back_to_rooms": "返回聊天室",
       "group_permissions_hint": "设置此分组中所有房间的角色权限。这些设置会覆盖服务器默认值。每个房间也可以覆盖这些设置。",
       "room_permissions_hint": "这些设置仅在此聊天室中生效。对于同一角色或用户，它们会取代聊天室分组和服务器的设置。如果只想让部分角色在这里执行某项操作，请为 everyone 设置“拒绝”，并为这些角色设置“允许”。",
@@ -238,6 +236,8 @@
         "membership_events_description": "此设置也适用于房间历史记录。隐藏这些活动不会将其删除。",
         "membership_events_unavailable": "更新此服务器以更改成员活动的显示方式。",
         "visibility_subtitle": "选择谁是此聊天室的成员。",
+        "default_room": "默认房间",
+        "default_description": "有加入权限的新成员会自动加入，随时可以退出。",
         "universal_description": "每个可以加入此聊天室的成员都会自动成为其成员。",
         "universal_server_permission": "只有拥有服务器管理权限的人才能更改此设置。",
         "visibility_help": "对于所有成员都必须收到的消息（例如公告），请使用全员聊天室。成员无法退出全员聊天室，但可以将其设为免打扰。如果关闭全员模式，之前加入的成员仍会留在聊天室中。",
@@ -551,6 +551,7 @@
       "message_body_erasure": "擦除消息正文",
       "emoji_cleanup": "清理表情",
       "emoji_upload_check": "检查上传的表情",
+      "direct_upload_check": "检查上传的文件",
       "branding_cleanup": "清理服务器徽标和横幅",
       "asset_cleanup": "文件清理",
       "call_key_cleanup": "删除通话密钥",

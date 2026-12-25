@@ -317,3 +317,18 @@ func TestReactionProjection_LegacySnapshotAndTailReplay(t *testing.T) {
 	require.NoError(t, restored.Restore(data))
 	check()
 }
+
+// Stats returns aggregate counts useful for import/rollout diagnostics.
+func (p *ReactionProjection) Stats() (messages int, activeReactions int) {
+	p.RLock()
+	defer p.RUnlock()
+	messages = len(p.byMessage)
+	for _, reactions := range p.byMessage {
+		activeReactions += len(reactions)
+	}
+	return messages, activeReactions
+}
+
+func (p *ReactionProjection) HasReaction(messageEventID, emoji, userID string) bool {
+	return p.ReactionMutationSnapshot(messageEventID, emoji, userID).Exists
+}

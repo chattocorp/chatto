@@ -83,6 +83,7 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 		{Id: "shieldPermissionPreview", IntroducedVersion: "0.6.1"},
 		{Id: "incomingCallAlerts", IntroducedVersion: "0.6.1"},
 		{Id: "allSessionsSignOut", IntroducedVersion: "0.7.0-beta.0"},
+		{Id: "defaultRooms", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "roomFormats", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "privateRooms", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "privateRoomHistory", IntroducedVersion: "0.7.0-beta.0"},
@@ -93,6 +94,7 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 		{Id: "customEmoji", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "messageUI", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "roomGroupLayout", IntroducedVersion: "0.7.0-beta.0"},
+		{Id: "directUploads", IntroducedVersion: "0.7.0-beta.0"},
 	}
 	catalog := i18n.Default()
 	locales := featureCatalogLocales(locale)

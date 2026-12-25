@@ -412,7 +412,8 @@ Use the standard dialog family for focused tasks:
 Name the action in the title, without a question mark, such as "Delete bot".
 Use the same words on the button that commits the action. A different label is
 correct when it adds information, such as "Send anyway". Edit dialogs end with
-"Save".
+"Save". When the button that opens the dialog says "New", the title repeats it
+and the commit button says "Create", such as "New group" and "Create group".
 
 All three components own responsive presentation. Below 768 px, task
 dialogs become full-width bottom sheets only when a coarse pointer is available.
@@ -473,6 +474,8 @@ colour for its canvas and edge fades. It keeps its zoom controls outside
 the pan surface and its details panel closed until the user opens it. Media
 viewers keep their full-screen mobile presentation. Context
 menus retain input-capability selection between floating menus and sheets.
+A form in a `ContextMenu` uses `title-section` and `dialog-actions-sheet` when its
+`children` snippet receives `sheet`, so that it matches the other task sheets.
 `Dialog` and `BottomSheet` share the internal `ModalSurface` for native modal
 lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
@@ -546,6 +549,8 @@ Follow these defaults:
   assistive technology with the field component's `labelHidden` option.
 - Use the default padded `Panel` for forms, prose, summaries, and grouped
   controls. Use `noPadding` when the child owns its work-plane treatment.
+- In a `noPadding` panel, use `panel-section` for a padded block such as a form
+  above a table. Its content aligns with the panel title at each width.
 - Use `optionRows` when the only content is a `ChoiceGroup` or `Checkbox` rows.
   The smaller inset puts the indicators below the panel icon and the labels
   below the panel title. Keep the default padding when the panel has other content.
@@ -571,6 +576,8 @@ Follow these defaults:
   forms and document-like pages should remain content-sized.
 - Do not nest `Panel` components. Use `surface-box` for compact structure
   inside a panel, and place page-level `Hint` notices above the affected panel.
+- A boxed `Hint` shows its tone with the background, border and icon. The text
+  keeps the normal text colour. Use the `title` property for a heading.
 
 Panel titles are structural navigation, not decorative headings. Do not omit
 them merely because the page header already names the overall feature: the
@@ -647,8 +654,10 @@ independent of the active theme.
 
 The token name describes intent, not visual intensity. Use `action` for the
 recommended path and `neutral-action` for an emphasized control that should not
-compete with it. Retired `accent` and `primary` color utilities are rejected by
-the design-system guardrail.
+compete with it. `neutral-action` is a fill: do not use it for text or icons,
+because it is too dark on dark surfaces. Use `text` or `muted` instead. The
+design-system guardrail rejects `text-neutral-action` and the retired `accent`
+and `primary` color utilities.
 
 Focused form fields use the action colour for their border without an additional
 glow. Invalid fields follow the same treatment with the error-coloured border.

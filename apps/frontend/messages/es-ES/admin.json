@@ -176,8 +176,6 @@
       "delete_role_failed": "No se pudo eliminar el rol"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Concesión y denegación de permisos de roles por grupo",
-      "room_permissions_subtitle": "Permisos de anulación por sala (en capas encima del grupo de la sala)",
       "back_to_rooms": "Volver a salas",
       "group_permissions_hint": "Define los permisos de los roles para todas las salas de este grupo. Sustituyen los valores predeterminados del servidor. Cada sala puede sustituir estos ajustes.",
       "room_permissions_hint": "Estos ajustes solo se aplican en esta sala. Sustituyen los ajustes del grupo de salas y del servidor para la misma función o el mismo usuario. Para que solo algunas funciones puedan hacer algo aquí, establece Denegar para everyone y Permitir para esas funciones.",
@@ -238,6 +236,8 @@
         "membership_events_description": "También se aplica al historial de la sala. Ocultar esta actividad no la elimina.",
         "membership_events_unavailable": "Actualiza este servidor para cambiar cómo se muestra la actividad de miembros.",
         "visibility_subtitle": "Elige quién es miembro de esta sala.",
+        "default_room": "Sala predeterminada",
+        "default_description": "Los nuevos miembros con acceso se unen automáticamente. Pueden salir en cualquier momento.",
         "universal_description": "Todos los miembros que pueden unirse a esta sala son miembros automáticamente.",
         "universal_server_permission": "Solo quienes pueden gestionar el servidor pueden cambiar este ajuste.",
         "visibility_help": "Usa una sala universal para noticias que deben recibir todos los miembros, como los anuncios. Los miembros no pueden salir de una sala universal, pero sí pueden silenciarla. Si desactivas la opción universal, los miembros que se unieron antes siguen en la sala.",
@@ -563,6 +563,7 @@
       "message_body_erasure": "Borrado del contenido de mensajes",
       "emoji_cleanup": "Limpieza de emojis",
       "emoji_upload_check": "Verificación de emojis subidos",
+      "direct_upload_check": "Verificación de archivos subidos",
       "branding_cleanup": "Limpieza de logotipos y banners del servidor",
       "asset_cleanup": "Limpieza de archivos",
       "call_key_cleanup": "Eliminación de claves de llamada",

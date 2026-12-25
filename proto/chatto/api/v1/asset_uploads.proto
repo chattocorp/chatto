@@ -18,6 +18,17 @@ enum AssetUploadStatus {
   ASSET_UPLOAD_STATUS_CANCELLED = 3;
 }
 
+// Parameters of an upload that sends the file directly to the storage provider
+// of the server. The file is split into parts of equal size, and the last part
+// contains the remaining bytes. Part n starts at byte (n - 1) * part_size. Send
+// parts in any order, also in parallel. Sending a part again replaces it.
+message DirectAssetUpload {
+  // Size in bytes of each part except the last.
+  int64 part_size = 1;
+  // Number of parts. Part numbers start at 1 and end at this value.
+  int32 part_count = 2;
+}
+
 // Current server-side state for one room-scoped attachment upload.
 message AssetUpload {
   // Upload session ID.
@@ -26,19 +37,25 @@ message AssetUpload {
   string room_id = 2;
   // Current upload status.
   AssetUploadStatus status = 3;
-  // Number of bytes committed so far.
+  // Number of bytes committed so far. Always zero for a direct upload.
   int64 committed_offset = 4;
   // Total declared file size in bytes.
   int64 size = 5;
-  // Maximum accepted chunk size in bytes.
+  // Maximum accepted chunk size in bytes. Zero for a direct upload.
   int32 max_chunk_size = 6;
   // SHA-256 digest of the complete file, lowercase hexadecimal.
   string sha256 = 7;
-  // Upload expiry. Each committed chunk extends it while the upload is open.
+  // Upload expiry. While the upload is open, each committed chunk extends it to
+  // 15 minutes from that time. An open direct upload expires 24 hours after its
+  // creation, and nothing extends it.
   // Clients should create a new upload after this time.
   google.protobuf.Timestamp expires_at = 8;
   // Asset ID after completion.
   string asset_id = 9;
+  // Present if the client must send the file directly to the storage provider.
+  // Absent if the client must send chunks with UploadChunk. The value does not
+  // change during an upload.
+  DirectAssetUpload direct = 10;
 }
 
 // Request to start a room-scoped attachment upload.
@@ -58,6 +75,11 @@ message CreateUploadRequest {
   string sha256 = 5 [(buf.validate.field).string = {
     pattern: "^[a-f0-9]{64}$"
   }];
+  // Permits the server to select a direct upload to its storage provider, which
+  // then receives the client's IP address. The server decides for each upload.
+  // If the client cannot reach the storage provider, cancel the upload and
+  // create a new one without this field.
+  bool allow_direct_upload = 8;
 }
 
 // Response after creating an upload.
@@ -84,6 +106,42 @@ message UploadChunkRequest {
 message UploadChunkResponse {
   // Updated upload session.
   AssetUpload upload = 1;
+}
+
+// Request for signed URLs for parts of a direct upload.
+message CreateUploadPartUrlsRequest {
+  // Required upload session ID.
+  string upload_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required part numbers, each from 1 to the part count of the upload.
+  repeated int32 part_numbers = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+    unique: true
+    items: {
+      int32: {gte: 1}
+    }
+  }];
+}
+
+// Signed URL that accepts one part of a direct upload.
+message AssetUploadPartUrl {
+  // Part number.
+  int32 part_number = 1;
+  // URL for one HTTP PUT request with the bytes of the part as its body.
+  // Content-Length must equal size. Do not use chunked transfer encoding, and
+  // do not send an Authorization header or cookies. Any 2xx response means that
+  // the part is stored. Treat the URL as a secret.
+  string url = 2;
+  // Exact number of bytes that the URL accepts.
+  int64 size = 3;
+  // Time after which the storage provider rejects the URL.
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+// Response containing signed part URLs.
+message CreateUploadPartUrlsResponse {
+  // One URL for each requested part, in the order of the request.
+  repeated AssetUploadPartUrl part_urls = 1;
 }
 
 // Request to fetch upload state.
@@ -124,15 +182,34 @@ message CancelUploadResponse {
   AssetUpload upload = 1;
 }
 
-// Creates room-scoped attachment assets through chunked ConnectRPC uploads.
+// Creates room-scoped attachment assets. Clients send the file in chunks through
+// this service. If the client supports it and the server selects it, clients
+// send the file in parts directly to the storage provider instead.
 service AssetUploadService {
   // Starts a room-scoped attachment upload for the authenticated user.
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
-  // Appends one chunk at the upload's current committed offset.
+  // Appends one chunk at the upload's current committed offset. Returns
+  // FAILED_PRECONDITION for a direct upload.
   rpc UploadChunk(UploadChunkRequest) returns (UploadChunkResponse);
-  // Reads current upload state for retry or resume.
+  // Creates signed URLs for parts of a direct upload. Each URL is valid for 15
+  // minutes. Request a new URL to send a part again after a failure or expiry.
+  // Requires permission to attach files in the room. Returns
+  // FAILED_PRECONDITION for a chunked upload, and INVALID_ARGUMENT for a part
+  // number above the part count or an upload that is not open. Also returns
+  // INVALID_ARGUMENT if the storage configuration of the server changed during
+  // the upload. Create a new upload in this case.
+  rpc CreateUploadPartUrls(CreateUploadPartUrlsRequest) returns (CreateUploadPartUrlsResponse);
+  // Reads current upload state for retry or resume. It does not report the
+  // stored parts of a direct upload. Clients track their completed parts and can
+  // send a part again if its result is unknown.
   rpc GetUpload(GetUploadRequest) returns (GetUploadResponse);
-  // Verifies the completed upload and creates the attachment asset.
+  // Verifies the upload and creates the attachment asset. The server verifies
+  // the SHA-256 digest of a chunked upload. For a direct upload, it verifies
+  // that all parts are present and that their total size is correct. Returns
+  // INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
+  // upload is already complete. A direct upload also returns INVALID_ARGUMENT if
+  // the storage configuration of the server changed during the upload. Create a
+  // new upload in this case.
   rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
   // Cancels an incomplete upload and releases temporary storage.
   rpc CancelUpload(CancelUploadRequest) returns (CancelUploadResponse);

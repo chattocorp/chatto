@@ -346,9 +346,8 @@ export interface CreateTestUserOptions {
   /** Custom prefix for the login (default: 'testuser') */
   loginPrefix?: string;
   /**
-   * Skip the auto-join into the bootstrap default rooms (announcements +
-   * general). Tests that exercise the "fresh user with empty sidebar"
-   * path (e.g. Join-all-on-Overview coverage) opt out via this flag.
+   * Leave default rooms after account creation for tests of the nonmember
+   * experience. Universal rooms remain available.
    */
   skipDefaultRooms?: boolean;
 }

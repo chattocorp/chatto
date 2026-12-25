@@ -176,8 +176,6 @@
       "delete_role_failed": "Nepodařilo se smazat roli"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Udělení a zamítnutí oprávnění role podle skupiny",
-      "room_permissions_subtitle": "Oprávnění pro přepsání pro jednotlivé místnosti (vrstvené nad skupinou místnosti)",
       "back_to_rooms": "Zpět do pokojů",
       "group_permissions_hint": "Nastavte oprávnění rolí pro všechny místnosti v této skupině. Nahradí výchozí nastavení serveru. Jednotlivé místnosti mohou tato nastavení přepsat.",
       "room_permissions_hint": "Tato nastavení platí jen v této místnosti. Pro stejnou roli nebo uživatele nahrazují nastavení skupiny místností a serveru. Pokud chcete něco povolit jen některým rolím, nastavte zde Zakázat pro everyone a Povolit pro tyto role.",
@@ -238,6 +236,8 @@
         "membership_events_description": "Nastavení platí i pro historii místnosti. Skrytím se aktivita nesmaže.",
         "membership_events_unavailable": "Chcete-li změnit zobrazení aktivity členů, aktualizujte tento server.",
         "visibility_subtitle": "Určete, kdo je členem této místnosti.",
+        "default_room": "Výchozí místnost",
+        "default_description": "Noví členové s přístupem se připojí automaticky. Mohou kdykoli odejít.",
         "universal_description": "Každý člen, který se může připojit k této místnosti, je automaticky jejím členem.",
         "universal_server_permission": "Toto nastavení mohou změnit jen ti, kdo mají oprávnění spravovat server.",
         "visibility_help": "Univerzální místnost použijte pro zprávy, které musí dostat všichni členové, například oznámení. Členové nemohou univerzální místnost opustit, ale mohou ji ztlumit. Pokud univerzální režim vypnete, členové, kteří se připojili dříve, v místnosti zůstanou.",
@@ -587,6 +587,7 @@
       "message_body_erasure": "Výmaz obsahu zpráv",
       "emoji_cleanup": "Úklid emoji",
       "emoji_upload_check": "Kontrola nahraných emoji",
+      "direct_upload_check": "Kontrola nahraných souborů",
       "branding_cleanup": "Úklid log a bannerů serveru",
       "asset_cleanup": "Čištění souborů",
       "call_key_cleanup": "Mazání klíčů hovorů",
