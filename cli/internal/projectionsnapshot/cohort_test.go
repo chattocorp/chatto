@@ -177,7 +177,7 @@ func TestRepositoryCohortValidatesAllPartKeysBeforeLoadingParts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	generation, _, _, err := repository.writeUnpublishedGeneration(t.Context(), SaveInput{
+	generation, _, err := repository.writeUnpublishedGeneration(t.Context(), SaveInput{
 		ProjectionKey: "server_content_view", ContractID: "view-v1", StreamName: "EVT",
 		StreamIdentity: testStreamIdentity, CutoffSequence: 42, Payload: payload,
 	}, time.Now().UTC())
