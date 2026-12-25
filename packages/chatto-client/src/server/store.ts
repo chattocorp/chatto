@@ -2202,9 +2202,14 @@ export class ServerStateStore {
         if (generation !== this.#realtimeProjectionGeneration) return false;
         if (demand !== this.resourceGeneration(family))
           return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
-        if (roomIds && this.#onDemand) {
-          for (const id of roomIds) if (this.#rooms.loaded(id)) this.#failedRoomReads.add(id);
-          if (optional) console.error('Room access read failed. The next use will retry.');
+        if (family === 'rooms' && this.#onDemand) {
+          // A full directory read may have absorbed individual lookups.
+          for (const id of roomIds ?? this.accessRoomIds()) {
+            if (this.#rooms.loaded(id) && !this.projection.rooms.has(id))
+              this.#failedRoomReads.add(id);
+          }
+          if (roomIds && optional)
+            console.error('Room access read failed. The next use will retry.');
         }
         if (this.#onDemand && !roomIds) this.projectionDemand(family)?.finish(family, error);
         if (family === 'notifications' && this.notifications.onDemand) {
@@ -2247,12 +2252,16 @@ export class ServerStateStore {
     const missingIds = userIds.filter((userId) => !this.projection.users.has(userId));
     if (missingIds.length === 0) return;
     const presenceReadVersion = this.presence.version;
+    // A profile event can finish before this initial participant read.
+    const revision = this.projection.users.revision;
     const resources = await this.#realtimeResources.readUsers(missingIds, minimumCursor);
     requireCurrent();
     batch(() => {
       for (const resource of resources) {
         this.publishProjectionUpdate(
-          new RealtimeProjectionUpdate({ resource }),
+          new RealtimeProjectionUpdate({
+            resource: this.#onDemand ? this.withoutChangedUsers(resource, revision) : resource
+          }),
           presenceReadVersion
         );
       }
@@ -2267,6 +2276,7 @@ export class ServerStateStore {
       this.projection.users.has(id) ||
       this.#pendingUserRefreshIds.has(id) ||
       this.#readingProfiles.has(id) ||
+      [...this.projection.rooms.values()].some((room) => room.memberUserIds.includes(id)) ||
       this.#rooms.all('members').some((store) => store.needsProfile(id))
     );
   }

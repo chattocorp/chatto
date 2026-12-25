@@ -1011,6 +1011,52 @@ describe('On-demand resources', () => {
     expect(members.members.map((row) => row.id)).toEqual(['alice', 'bob']);
   });
 
+  it('retries individual access after its request merged into a failed directory load', async () => {
+    const store = createStore();
+    await store.completeRealtimeCatchUp('ready');
+    apiMocks.readRealtimeResource.mockRejectedValueOnce(new Error('directory failed'));
+    apiMocks.readRealtimeRooms.mockResolvedValue(access('A'));
+    store.roomList.retain();
+    store.loadRoomMembers('A');
+    await store.waitForRealtimeReconciliation();
+    expect(apiMocks.readRealtimeRooms).not.toHaveBeenCalled();
+    store.loadRoomMembers('A');
+    await store.waitForRealtimeReconciliation();
+    expect(apiMocks.readRealtimeRooms).toHaveBeenCalledExactlyOnceWith(new Set(['A']), 'ready');
+    expect(store.projection.rooms.has('A')).toBe(true);
+    expect(store.roomList.hasLoaded).toBe(false);
+  });
+
+  it('keeps a DM profile change that finishes before initial participant hydration', async () => {
+    const store = createStore();
+    await store.completeRealtimeCatchUp('ready');
+    const dm = room('D');
+    dm.memberUserIds = ['bob'];
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'rooms' ? [roomResource([dm])] : []
+    );
+    const first = deferred<RealtimeResourceUpdate[]>();
+    apiMocks.readRealtimeUsers
+      .mockClear()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(profiles(profile('bob', 'new')));
+    store.roomList.retain();
+    await vi.waitFor(() => expect(apiMocks.readRealtimeUsers).toHaveBeenCalledOnce());
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'edit',
+        event: new RealtimeEvent({
+          event: { case: 'userProfileChanged', value: { userId: 'bob' } }
+        })
+      })
+    );
+    await flushPromises(10);
+    first.resolve(profiles(profile('bob', 'old')));
+    await store.waitForRealtimeReconciliation();
+    expect(apiMocks.readRealtimeUsers).toHaveBeenLastCalledWith(['bob'], 'edit');
+    expect(store.projection.users.get('bob')?.user?.displayName).toBe('new');
+  });
+
   it('records presence during the first profile read without requesting another profile', async () => {
     const store = createStore();
     const read = deferred<RealtimeResourceUpdate[]>();
