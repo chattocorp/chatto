@@ -53,10 +53,10 @@ describe('MessageUserInteractionState', () => {
     expect(state.hasCurrentMember(member.id)).toBe(true);
     state.showUser(member, trigger);
     expect(state.user).toEqual(member);
-    expect(state.anchor).toBe(trigger);
+    expect(state.placement).toEqual({ anchor: trigger });
 
     state.close();
     expect(state.user).toBeNull();
-    expect(state.anchor).toBeNull();
+    expect(state.placement).toBeNull();
   });
 });

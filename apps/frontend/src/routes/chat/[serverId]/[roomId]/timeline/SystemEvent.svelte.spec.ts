@@ -228,11 +228,24 @@ describe('SystemEvent', () => {
     await name.click();
     expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(HTMLElement));
 
-    const contextMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    const contextMenu = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+      clientX: 24,
+      clientY: 52
+    });
     name.element().dispatchEvent(contextMenu);
     expect(contextMenu.defaultPrevented).toBe(true);
     expect(onOpenUser).toHaveBeenCalledTimes(2);
-    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, expect.any(HTMLElement));
+    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, {
+      position: { x: 24, y: 52 },
+      presentation: 'auto'
+    });
+    name
+      .element()
+      .dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, shiftKey: true, key: 'F10' }));
+    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, name.element());
   });
 
   it('opens the user menu from the actor avatar', async () => {

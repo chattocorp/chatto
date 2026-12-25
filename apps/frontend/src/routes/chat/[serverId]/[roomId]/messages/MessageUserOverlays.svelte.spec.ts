@@ -124,7 +124,7 @@ describe('MessageUserOverlays', () => {
       resolveUserMenu = resolve;
     });
     const interactions = new MessageUserInteractionState(() => [member]);
-    interactions.showUser(member, document.body);
+    interactions.showUser(member, { position: { x: 25, y: 30 }, presentation: 'auto' });
 
     render(MessageUserOverlays, {
       props: {
@@ -142,11 +142,14 @@ describe('MessageUserOverlays', () => {
       expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
     });
 
+    const loading = document.querySelector<HTMLElement>('[popover]')!;
+    expect(loading.style.left).toBe('25px');
+    expect(loading.style.top).toBe('30px');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     await vi.waitFor(() => {
       expect(interactions.user).toBeNull();
-      expect(interactions.anchor).toBeNull();
+      expect(interactions.placement).toBeNull();
     });
 
     resolveUserMenu({

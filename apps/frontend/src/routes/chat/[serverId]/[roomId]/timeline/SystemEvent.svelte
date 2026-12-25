@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { OpenMessageUser } from '../messages/messageUserInteractions.svelte';
   import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
@@ -26,7 +27,7 @@
     activeCallId?: string | null;
     onOpenCall?: () => void;
     /** Opens the user context menu for the actor; names stay static when unset. */
-    onOpenUser?: (user: UserAvatarUserView, anchor: HTMLElement) => void;
+    onOpenUser?: OpenMessageUser;
   } = $props();
 
   const wording = useRoomWording();

@@ -1,13 +1,20 @@
 import type { UserAvatarUserView } from '@chatto/client/timeline/users';
 import type { RoomMember } from '$lib/state/room';
+import type { ContextMenuTriggerDetails } from '$lib/ui';
+import type { UserMenuTrigger } from '$lib/components/users/UserMenuState.svelte';
+
+export type OpenMessageUser = (
+  user: UserAvatarUserView | RoomMember,
+  trigger: UserMenuTrigger
+) => void;
 
 export class MessageUserInteractionState {
   user = $state<RoomMember | null>(null);
-  anchor = $state<HTMLElement | null>(null);
+  placement = $state.raw<{ anchor: HTMLElement } | ContextMenuTriggerDetails | null>(null);
 
   constructor(private readonly getMembers: () => RoomMember[]) {}
 
-  showUser(user: UserAvatarUserView | RoomMember, anchor: HTMLElement | null): void {
+  showUser(user: UserAvatarUserView | RoomMember, trigger: UserMenuTrigger | null): void {
     this.user =
       this.getMembers().find((candidate) => candidate.id === user.id) ??
       ({
@@ -21,7 +28,7 @@ export class MessageUserInteractionState {
         customStatus: user.customStatus,
         presenceStatus: user.presenceStatus
       } satisfies RoomMember);
-    this.anchor = anchor;
+    this.placement = trigger instanceof HTMLElement ? { anchor: trigger } : trigger;
   }
 
   hasCurrentMember(userId: string): boolean {
@@ -30,6 +37,6 @@ export class MessageUserInteractionState {
 
   close(): void {
     this.user = null;
-    this.anchor = null;
+    this.placement = null;
   }
 }

@@ -11,6 +11,7 @@ identity, body rendering, and row geometry consistent.
   import AccountName from '$lib/components/users/AccountName.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import { getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
+  import type { Attachment } from 'svelte/attachments';
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
@@ -47,8 +48,7 @@ identity, body rendering, and row geometry consistent.
     timestampLocale,
     onMentionClick,
     onActorClick,
-    onActorContextMenu,
-    onActorTouchStart,
+    actorMenu,
     ontouchstart,
     ontouchend,
     ontouchmove,
@@ -92,8 +92,7 @@ identity, body rendering, and row geometry consistent.
     timestampLocale?: string;
     onMentionClick?: (userId: string, anchor: HTMLElement) => void;
     onActorClick?: (event: MouseEvent) => void;
-    onActorContextMenu?: (event: MouseEvent) => void;
-    onActorTouchStart?: (event: TouchEvent) => void;
+    actorMenu?: Attachment<HTMLButtonElement>;
     ontouchstart?: (event: TouchEvent) => void;
     ontouchend?: (event: TouchEvent) => void;
     ontouchmove?: (event: TouchEvent) => void;
@@ -113,9 +112,7 @@ identity, body rendering, and row geometry consistent.
     actions?: Snippet;
   } = $props();
 
-  const actorInteractive = $derived(
-    actor !== null && (!!onActorClick || !!onActorContextMenu || !!onActorTouchStart)
-  );
+  const actorInteractive = $derived(actor !== null && (!!onActorClick || !!actorMenu));
   // Read the current profile so retained messages follow status changes and clears.
   const customStatus = $derived(
     actor && !actor.deleted && !authorLoading && !compact
@@ -155,8 +152,8 @@ identity, body rendering, and row geometry consistent.
             type="button"
             class={['absolute start-2 z-10 cursor-pointer', avatarOffset ? 'top-8' : 'top-1']}
             onclick={onActorClick}
-            ontouchstart={onActorTouchStart}
-            oncontextmenu={onActorContextMenu}
+            ontouchstart={(event) => event.stopPropagation()}
+            {@attach actorMenu}
           >
             <UserAvatar user={actor} size="message" class="shadow-md" />
           </button>
@@ -202,8 +199,8 @@ identity, body rendering, and row geometry consistent.
                 type="button"
                 class="inline-flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 leading-tight font-semibold"
                 onclick={onActorClick}
-                ontouchstart={onActorTouchStart}
-                oncontextmenu={onActorContextMenu}
+                ontouchstart={(event) => event.stopPropagation()}
+                {@attach actorMenu}
               >
                 {@render authorLabel()}
               </button>

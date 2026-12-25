@@ -1,4 +1,26 @@
+import { on } from 'svelte/events';
+import type { Attachment } from 'svelte/attachments';
 import { contextMenuTrigger, type ContextMenuTriggerDetails } from '$lib/ui';
+
+export type UserMenuTrigger = HTMLElement | ContextMenuTriggerDetails;
+
+/** Native keyboard context menus can report synthetic pointer coordinates. */
+export function userMenuTrigger(open: (trigger: UserMenuTrigger) => void): Attachment<HTMLElement> {
+  const pointer = contextMenuTrigger(open);
+  return (node) => {
+    const detach = pointer(node);
+    const off = on(node, 'keydown', (event) => {
+      if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(node);
+    });
+    return () => {
+      off();
+      detach?.();
+    };
+  };
+}
 
 type MenuSelection<T> = {
   target: T;
@@ -49,11 +71,14 @@ export class UserMenuState<T> {
 
   /** Resolve the target when a right-click or touch long-press occurs. */
   trigger(getTarget: () => T | null) {
-    return contextMenuTrigger((details) => {
+    return userMenuTrigger((trigger) => {
       const target = getTarget();
       if (target === null) return;
       this.onopen?.();
-      this.#selection = { target, ...details };
+      this.#selection =
+        trigger instanceof HTMLElement
+          ? { target, anchor: trigger, presentation: 'auto' }
+          : { target, ...trigger };
     });
   }
 

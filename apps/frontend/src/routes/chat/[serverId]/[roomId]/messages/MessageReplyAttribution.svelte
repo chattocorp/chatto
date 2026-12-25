@@ -3,6 +3,7 @@
   `kind="thread"` marks a channel echo of a thread reply that is not itself a reply.
 -->
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import DeletedUserLabel from '$lib/components/DeletedUserLabel.svelte';
@@ -16,6 +17,7 @@
     compact = false,
     callPresence = null,
     onJump,
+    authorMenu,
     onAuthorClick
   }: {
     preview: MessageReplyPreview;
@@ -24,6 +26,7 @@
     compact?: boolean;
     callPresence?: CallPresenceKind | null;
     onJump: () => void;
+    authorMenu?: Attachment<HTMLButtonElement>;
     onAuthorClick?: (event: MouseEvent) => void;
   } = $props();
 
@@ -97,6 +100,8 @@
     <button
       type="button"
       data-testid="reply-attribution-author"
+      {@attach authorMenu}
+      ontouchstart={(event) => event.stopPropagation()}
       class="inline-flex max-w-[45%] min-w-0 shrink-0 cursor-pointer items-center gap-1 hover:underline"
       onclick={(event) => {
         event.stopPropagation();
