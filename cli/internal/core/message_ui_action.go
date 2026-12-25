@@ -124,6 +124,7 @@ func (c *ChattoCore) submitMessageUIAction(ctx context.Context, actor string, in
 	}
 	event := newPubSubEvent(actor, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiInteractionRequested{MessageUiInteractionRequested: action}})
 	if err = publish(ctx, author, event); err != nil {
+		c.logger.Warn("message UI interaction publication failed")
 		return "", ErrUIActionDelivery
 	}
 	return id, nil

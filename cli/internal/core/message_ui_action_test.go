@@ -3,12 +3,15 @@ package core
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	pub "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
+	rt "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 const buttonUI = `{"version":1,"root":{"type":"stack","children":[{"type":"button","label":"Pizza","action":{"id":"vote","data":{"option": "pizza", "n":1.0}}},{"type":"button","label":"Closed","disabled":true,"action":{"id":"closed"}}]}}`
@@ -131,8 +134,55 @@ func TestMessageUIInteractionEchoAndArchive(t *testing.T) {
 	second, err := c.SubmitMessageUIAction(ctx, in.ActorID, input)
 	require.NoError(t, err)
 	require.Equal(t, first, second)
+	var accepted *pub.PubSubEvent
+	_, err = c.submitMessageUIAction(ctx, in.ActorID, input, func(_ context.Context, _ string, e *pub.PubSubEvent) error { accepted = e; return nil })
+	require.NoError(t, err)
 	_, err = c.ArchiveRoom(ctx, SystemActorID, KindChannel, in.RoomID)
 	require.NoError(t, err)
 	_, err = c.SubmitMessageUIAction(ctx, in.ActorID, input)
 	require.ErrorIs(t, err, ErrRoomArchived)
+	delivery := pubSubDelivery{event: accepted, targetUserID: in.ActorID}
+	require.False(t, c.myEventsModel.prepareUIChange(ctx, &delivery))
+}
+
+func TestMessageUIHubSkipsAbsentAudience(t *testing.T) {
+	// No core is installed. Any attempt to load content or wait would panic.
+	h := MyEventsHub{model: &MyEventsModel{}}
+	for _, event := range []*pub.PubSubEvent{
+		{Event: &pub.PubSubEvent_MessageUiChanged{MessageUiChanged: &rt.MessageUIChangedEvent{RoomId: "R"}}},
+		{Event: &pub.PubSubEvent_MessageUiInteractionRequested{MessageUiInteractionRequested: &rt.MessageUIInteractionRequestedEvent{RoomId: "R"}}},
+	} {
+		subject, err := userPubSubEventPublication("U", event).subject()
+		require.NoError(t, err)
+		data, err := proto.Marshal(event)
+		require.NoError(t, err)
+		require.False(t, h.handlePubSub(t.Context(), &nats.Msg{Subject: subject, Data: data}))
+	}
+}
+
+func TestMessageUIActionLimits(t *testing.T) {
+	f := newTypingFanoutFixture(t, 5, 0)
+	ctx := testContext(t)
+	c := f.core
+	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, f.room, RoleEveryone, PermGenUIPublish))
+	post, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, Body: "poll", InitialUI: buttonUI})
+	require.NoError(t, err)
+	view, err := c.GetMessageUI(ctx, f.author, f.room, post.Event.Id)
+	require.NoError(t, err)
+	fixed := time.Now()
+	c.rateLimiter = newRateLimiter(c.storage.memoryCacheKV, func() time.Time { return fixed })
+	click := func(actor string) error {
+		_, err := c.SubmitMessageUIAction(ctx, actor, UIActionInput{RoomID: f.room, EventID: view.EventID, ViewID: view.ID, ActionID: "vote", IdempotencyKey: uuid.NewString()})
+		return err
+	}
+	for range 12 {
+		require.NoError(t, click(f.viewers[0]))
+	}
+	var limited *RateLimitedError
+	require.ErrorAs(t, click(f.viewers[0]), &limited)
+	for i := range 28 {
+		require.NoError(t, click(f.viewers[1+i%3]))
+	}
+	// This actor has a fresh allowance. Only the recipient limit is exhausted.
+	require.ErrorAs(t, click(f.viewers[4]), &limited)
 }

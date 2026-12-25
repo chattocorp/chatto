@@ -362,9 +362,8 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 	if change == nil {
 		return true
 	}
-	if err := s.core.roomModel.waitForContentCurrent(ctx); err != nil {
-		return false
-	}
+	// Content-free invalidations use the local projection. A durable
+	// attachment event also triggers a refresh if it arrives after the hint.
 	entry, kind, err := s.core.uiSource(ctx, d.event.ActorId, change.RoomId, change.MessageEventId)
 	if err != nil || !entry.UIAttached || entry.EventID != change.MessageEventId || timelineEntryMessageAuthorID(entry) != d.event.ActorId {
 		return false
