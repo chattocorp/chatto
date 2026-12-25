@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { afterNavigate } from '$app/navigation';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -267,6 +268,10 @@
       nowMs: Date.now()
     })
   );
+
+  // The room timeline stays mounted behind a thread. Its menu must not
+  // float over the new view after a shortcut or history navigation.
+  afterNavigate(() => actionOverlays.close({ kind: 'menu' }));
 
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.
@@ -656,6 +661,7 @@
   }
 
   function handleJumpToPresentClick() {
+    actionOverlays.close({ kind: 'menu' });
     goToPresent();
     onReachedBottom?.();
   }

@@ -88,6 +88,35 @@ test.describe('Message hover toolbar', () => {
     });
   });
 
+  test('history navigation between room and thread dismisses the previous message menu', async ({
+    page
+  }) => {
+    const { roomPage } = await loginAndEnterRoom(page);
+    const root = await roomPage.sendMessage('History target');
+    await root.openThread();
+    await roomPage.expectThreadPaneVisible();
+    await roomPage.postThreadReply('Thread reply');
+    await page.goBack();
+    await roomPage.expectThreadRouteClosed();
+    await expect(roomPage.threadPane).toHaveCount(0);
+
+    // An inert pane can still paint its popover even though role queries omit it.
+    const menu = page.locator('[popover][role="menu"]');
+    await root.locator.locator('.message-content-stack').click({ button: 'right' });
+    await expect(menu.getByText('Copy message link')).toBeVisible();
+    await page.goForward();
+    await roomPage.expectTextInThreadPane('Thread reply');
+    await expect(menu).toHaveCount(0);
+
+    const reply = roomPage.getThreadMessage('Thread reply');
+    await reply.locator.locator('.message-content-stack').click({ button: 'right' });
+    await expect(menu.getByText('Copy message link')).toBeVisible();
+    await page.goBack();
+    await roomPage.expectThreadRouteClosed();
+    await expect(roomPage.threadPane).toHaveCount(0);
+    await expect(menu).toHaveCount(0);
+  });
+
   test('can edit message directly through toolbar', async ({ page, chatPage, roomPage }) => {
     await createAndLoginTestUser(page);
     await chatPage.goto();
