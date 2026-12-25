@@ -661,7 +661,7 @@
   }
 
   function handleJumpToPresentClick() {
-    actionOverlays.close({ kind: 'menu' });
+    actionOverlays.close();
     goToPresent();
     onReachedBottom?.();
   }
