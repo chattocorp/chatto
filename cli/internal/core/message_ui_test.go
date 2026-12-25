@@ -18,6 +18,29 @@ import (
 const voteUI = `{"version":1,"root":{"type":"text","text":"vote now"}}`
 const resultUI = `{"version":1,"root":{"type":"text","text":"private result"}}`
 
+func TestMessageUIRejectsDraftForms(t *testing.T) {
+	const form = `{"version":1,"root":{"type":"form","id":"f","children":[{"type":"input","name":"q","label":"Question"}]}}`
+	c, _, in := setupMessageRetry(t)
+	ctx := testContext(t)
+	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
+	in.InitialUI = form
+	_, err := c.Messages().PostMessage(ctx, in)
+	require.ErrorAs(t, err, new(*InvalidArgumentError))
+	in.InitialUI = voteUI
+	post, err := c.Messages().PostMessage(ctx, in)
+	require.NoError(t, err)
+	id := post.Event.Id
+	pub, err := c.MessageUIPublication(ctx, in.ActorID, in.RoomID, id)
+	require.NoError(t, err)
+	for _, viewer := range []string{"", in.ActorID} {
+		_, err = c.SetMessageUI(ctx, in.ActorID, in.RoomID, id, pub.Revision, []UIChange{{Viewer: viewer, Document: form}})
+		require.ErrorAs(t, err, new(*InvalidArgumentError))
+	}
+	view, err := c.GetMessageUI(ctx, in.ActorID, in.RoomID, id)
+	require.NoError(t, err)
+	require.Equal(t, voteUI, view.Document)
+}
+
 func TestMessageUIAudiences(t *testing.T) {
 	c, nc, in := setupMessageRetry(t)
 	ctx := testContext(t)

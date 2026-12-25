@@ -1,5 +1,10 @@
 [
   {
+    "name": "form-like action data stays opaque",
+    "template": "{\"version\":1,\"root\":{\"type\":\"button\",\"label\":\"Go\",\"action\":{\"id\":\"go\",\"data\":{\"type\":\"form\",\"submit\":\"draft\",\"children\":[{\"type\":\"input\"}]}}}}",
+    "valid": true
+  },
+  {
     "name": "document bytes",
     "template": "{\"version\":1,\"root\":{\"type\":\"divider\"}}@",
     "repeat": " ",

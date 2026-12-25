@@ -74,6 +74,52 @@ decides who can vote and what results each person can see.
   existing empty-message display. Deleting the message removes its views from
   ordinary use immediately, even when erasure is delayed.
 
+### Forms and private poll creation (planned)
+
+[Draft v1 forms](https://github.com/chattocorp/chatto/issues/4319) are
+not available yet. The first host is a message. Other surfaces and slash
+commands are separate work.
+
+- Show fields vertically in a form unless a row groups them. Use visible
+  labels. Associate plain-text hints and errors with the field. Keep focus
+  and selection on a surviving field across updates and reconnects. If a
+  field disappears, move focus within the form when possible. Enter must
+  never choose a button by its position. Enter in a textarea adds a line.
+- Keep edits through scrolling, unmount and room navigation in the same
+  session, subject to memory limits. The original and its echoes share
+  edits and pending state. Separate setup messages never share edits.
+  A page reload can lose local text. Other devices see published defaults.
+- Disable the entire document across copies while an action is pending.
+  A refresh with the same view ID does not confirm delivery. A replacement
+  ends the wait. Keep edits on a timeout or stale submission, refresh stale
+  views and never resubmit automatically.
+
+For [Poll Bot](https://github.com/chattocorp/chatto/issues/4324), each
+request starts a separate setup.
+
+1. The bot posts its own reply with a shared message such as “A poll is
+   being prepared.” It then publishes a personal form for the initiator.
+   Other readers see only the shared message. If the second write fails,
+   the information stays visible. Check the latest revision and setup
+   state before retrying. Never edit the user's request.
+2. Explain that **Add option** sends the current entries to Poll Bot.
+   This draft submission allows incomplete fields. The bot adds a field
+   with a fresh name and keeps existing names and the form ID. It keeps
+   the option count without saving or returning draft text. The client
+   retains edits. After a reload, the next submission stands on its own.
+3. **Create poll** validates all enabled fields. The bot checks the
+   question and options. Return errors only in the initiator's view.
+   On success, publish the accepted question and options to the room
+   and clear the personal setup view in one conditional update of that
+   reply. Do not post a second poll.
+4. **Cancel** sends no values and retracts the bot's setup reply.
+
+The bot checks the initiator on every action and deduplicates interaction
+IDs. Record the first terminal decision per setup message before applying it.
+Retry unfinished work against the current publication. Distinct clicks,
+including a race between creation and cancellation, cannot change the
+decision or create another poll.
+
 ## Design Decisions
 
 ### 1. One conversation item, different views
@@ -104,6 +150,18 @@ restore the original choices.
 - A moderator with effective `message.manage` can remove the attachment
   while the room is active.
   This authority does not let the moderator act as the bot.
+
+### Form acceptance checks (planned)
+
+| Exercise                                                                 | Expected result                                                                          |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Start two setups, edit one through an echo, navigate away and return.    | Only that original and its echo share the edit.                                          |
+| Clear a default, add an option, reconnect and replace the defaults.      | The cleared field stays empty. Untouched fields update. Focus stays on the active field. |
+| Remove and restore a field, then change the form ID.                     | Removed text stays gone. A new form starts from defaults.                                |
+| Revoke access, sign out, switch accounts, retract or remove the UI.      | Private edits disappear and do not return on remount.                                    |
+| Observe setup from another account and submit an incomplete draft.       | Only the author receives enabled values. Other readers see no fields or errors.          |
+| Lose the response, deliver a late update or submit against a stale view. | No automatic retry occurs. Surviving edits remain available.                             |
+| Repeat creation or race it against cancellation.                         | One setup ends in one poll or one retraction.                                            |
 
 ## Related
 

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/chattocorp/chatto/cli/internal/strictjson"
 	"github.com/google/jsonschema-go/jsonschema"
@@ -15,7 +16,7 @@ import (
 
 // newValidator compiles the trusted v1 schema once. Validation errors exclude
 // document content, including strings from the schema library's diagnostics.
-func newValidator(schema []byte) (func([]byte) error, error) {
+func newValidator(schema []byte, allowForms bool) (func([]byte) error, error) {
 	var s jsonschema.Schema
 	if err := json.Unmarshal(schema, &s); err != nil {
 		return nil, err
@@ -25,11 +26,11 @@ func newValidator(schema []byte) (func([]byte) error, error) {
 		return nil, err
 	}
 	return func(raw []byte) error {
-		return validate(resolved, raw)
+		return validate(resolved, raw, allowForms)
 	}, nil
 }
 
-func validate(resolved *jsonschema.Resolved, raw []byte) error {
+func validate(resolved *jsonschema.Resolved, raw []byte, allowForms bool) error {
 	if len(raw) > 32768 {
 		return errLimit
 	}
@@ -46,53 +47,90 @@ func validate(resolved *jsonschema.Resolved, raw []byte) error {
 	}
 
 	// Bound the tree before the schema library follows recursive references.
-	var nodes []map[string]any
-	if err := collect(doc["root"], 1, &nodes); err != nil {
+	count := 0
+	if err := boundTree(doc["root"], 1, &count); err != nil {
 		return err
 	}
 	if resolved.Validate(value) != nil {
 		return errInvalid
 	}
-	return checkComponents(nodes)
+	rules := documentRules{actions: make(map[string]bool), forms: make(map[string]bool), allowForms: allowForms}
+	return rules.check(doc["root"].(map[string]any), nil)
 }
 
-func collect(v any, depth int, nodes *[]map[string]any) error {
-	if depth > 8 || len(*nodes) >= 100 {
+func boundTree(v any, depth int, count *int) error {
+	if depth > 8 || *count >= 100 {
 		return errLimit
 	}
 	node, ok := v.(map[string]any)
 	if !ok {
 		return errInvalid
 	}
-	*nodes = append(*nodes, node)
+	*count++
 	children, _ := node["children"].([]any)
 	for _, child := range children {
-		if err := collect(child, depth+1, nodes); err != nil {
+		if err := boundTree(child, depth+1, count); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func checkComponents(nodes []map[string]any) error {
-	ids := map[string]bool{}
-	for _, node := range nodes {
-		switch node["type"] {
-		case "meter":
-			if node["value"].(float64) > node["max"].(float64) {
+type documentRules struct {
+	actions, forms map[string]bool
+	allowForms     bool
+}
+
+// The schema has checked all shapes. Each form introduces a field namespace
+// inherited by its rows and stacks. Never descend into opaque action data.
+func (r documentRules) check(node map[string]any, fields map[string]bool) error {
+	switch node["type"] {
+	case "form":
+		id := node["id"].(string)
+		if !r.allowForms || fields != nil || r.forms[id] {
+			return errInvalid
+		}
+		if len(r.forms) >= 4 {
+			return errLimit
+		}
+		r.forms[id] = true
+		fields = make(map[string]bool)
+	case "input", "textarea":
+		name := node["name"].(string)
+		if fields == nil || fields[name] {
+			return errInvalid
+		}
+		if len(fields) >= 32 {
+			return errLimit
+		}
+		fields[name] = true
+		if maxLength, ok := node["maxLength"].(float64); ok {
+			minLength, _ := node["minLength"].(float64)
+			value, _ := node["value"].(string)
+			if minLength > maxLength || float64(utf8.RuneCountInString(value)) > maxLength {
 				return errInvalid
 			}
-		case "button":
-			action := node["action"].(map[string]any)
-			id := action["id"].(string)
-			if ids[id] {
-				return errInvalid
-			}
-			ids[id] = true
-			data, err := json.Marshal(action["data"])
-			if err != nil || len(data) > 2048 {
-				return errLimit
-			}
+		}
+	case "meter":
+		if node["value"].(float64) > node["max"].(float64) {
+			return errInvalid
+		}
+	case "button":
+		action := node["action"].(map[string]any)
+		id := action["id"].(string)
+		if r.actions[id] || (action["submit"] != nil && fields == nil) {
+			return errInvalid
+		}
+		r.actions[id] = true
+		data, err := json.Marshal(action["data"])
+		if err != nil || len(data) > 2048 {
+			return errLimit
+		}
+	}
+	children, _ := node["children"].([]any)
+	for _, child := range children {
+		if err := r.check(child.(map[string]any), fields); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -106,7 +144,8 @@ var (
 //go:embed document.schema.json
 var schemaJSON []byte
 
-var compiled = sync.OnceValues(func() (func([]byte) error, error) { return newValidator(schemaJSON) })
+// Reject forms as a whole until the submission and rendering paths ship (#4321–#4323).
+var compiled = sync.OnceValues(func() (func([]byte) error, error) { return newValidator(schemaJSON, false) })
 
 // Validate checks the received bytes before any normalization.
 func Validate(raw []byte) error {

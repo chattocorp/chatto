@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "root": {
+    "type": "form",
+    "id": "create-poll",
+    "children": [
+      {
+        "type": "text",
+        "variant": "heading",
+        "text": "Create a poll"
+      },
+      {
+        "type": "input",
+        "name": "question",
+        "label": "Question",
+        "required": true,
+        "maxLength": 200,
+        "placeholder": "What would you like to ask?"
+      },
+      {
+        "type": "input",
+        "name": "option-1",
+        "label": "Option 1",
+        "required": true,
+        "maxLength": 80
+      },
+      {
+        "type": "input",
+        "name": "option-2",
+        "label": "Option 2",
+        "required": true,
+        "maxLength": 80
+      },
+      {
+        "type": "button",
+        "label": "Add option",
+        "action": {
+          "id": "add-option",
+          "submit": "draft"
+        }
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "label": "Cancel",
+            "action": {
+              "id": "cancel"
+            }
+          },
+          {
+            "type": "button",
+            "label": "Create poll",
+            "action": {
+              "id": "create",
+              "submit": "validate"
+            },
+            "variant": "primary"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "form",
+        "id": "feedback",
+        "children": [
+          {
+            "type": "stack",
+            "children": [
+              {
+                "type": "textarea",
+                "name": "notes",
+                "label": "Notes",
+                "value": "First line\n",
+                "rows": 4,
+                "description": "Plain text only",
+                "minLength": 20
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "label": "Send",
+            "action": {
+              "id": "send",
+              "submit": "validate"
+            }
+          }
+        ]
+      },
+      {
+        "type": "form",
+        "id": "other",
+        "children": [
+          {
+            "type": "input",
+            "name": "notes",
+            "label": "Short note",
+            "disabled": true
+          },
+          {
+            "type": "button",
+            "label": "Save draft",
+            "action": {
+              "id": "save",
+              "submit": "draft"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
