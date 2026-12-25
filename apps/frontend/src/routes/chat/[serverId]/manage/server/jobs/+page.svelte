@@ -6,6 +6,7 @@
   import { createAdminJobsAPI, JobStatus, type AdminJob } from '$lib/api/adminJobs';
   import FeatureCompatibilityNotice from '$lib/components/chat/FeatureCompatibilityNotice.svelte';
   import { m } from '$lib/i18n/messages';
+  import DeleteJobDialog from './DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -13,7 +14,6 @@
   import { createInfiniteQuery } from '$lib/query/client';
   import { flattenUniquePages } from '$lib/query/pagination';
   import {
-    ConfirmDialog,
     DataTable,
     DataTableDateTime,
     Hint,
@@ -216,13 +216,5 @@
 </div>
 
 {#if jobToDelete}
-  <ConfirmDialog
-    title={m('admin.jobs.delete_title')}
-    actionLabel={m('admin.jobs.delete_title')}
-    actionIcon="iconify icon-[uil--trash-alt]"
-    onconfirm={confirmDelete}
-    onclose={() => (jobToDelete = null)}
-  >
-    {m('admin.jobs.delete_message')}
-  </ConfirmDialog>
+  <DeleteJobDialog onconfirm={confirmDelete} onclose={() => (jobToDelete = null)} />
 {/if}
