@@ -123,36 +123,28 @@ func (u Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 	defer stopProjector()
 	projectorDone := make(chan error, 1)
 	go func() {
-		projectorDone <- projector.Run(projectorContext)
+		// Check before shutdown cancels the projector to clean up. A
+		// client cancellation while the projector is live is a failure.
+		err := projector.Run(projectorContext)
+		if errors.Is(err, projectorContext.Err()) {
+			err = nil
+		}
+		projectorDone <- err
 	}()
-	shutdown := func(projectorDone <-chan error) error {
-		stopProjector()
-		return u.stopIndex(env.Logger, projectorDone, projection)
-	}
 	projectorStopped, err := waitForSearchProjectionStartup(ctx, projector, projectorDone, searchStartupPollInterval)
-	if err != nil {
-		if u.startupResultHook != nil {
-			u.startupResultHook(err)
-		}
-		if projectorStopped {
-			projectorDone = nil
-		}
-		shutdownErr := shutdown(projectorDone)
-		if errors.Is(err, context.Canceled) {
-			return shutdownErr
-		}
-		return errors.Join(err, shutdownErr)
+	if err == nil && !projectorStopped {
+		projectorStopped, err = u.serve(ctx, env, provider, serviceOptions, projectorDone)
+	} else if err != nil && u.startupResultHook != nil {
+		u.startupResultHook(err)
 	}
-
-	projectorStopped, projectorErr := u.serve(ctx, env, provider, serviceOptions, projectorDone)
 	if projectorStopped {
 		projectorDone = nil
 	}
-	shutdownErr := shutdown(projectorDone)
-	if errors.Is(projectorErr, context.Canceled) {
-		projectorErr = nil
+	if errors.Is(err, ctx.Err()) {
+		err = nil
 	}
-	return errors.Join(projectorErr, shutdownErr)
+	stopProjector()
+	return errors.Join(err, u.stopIndex(env.Logger, projectorDone, projection))
 }
 
 // serve keeps the provider's query and ready status subscriptions aligned
@@ -258,9 +250,7 @@ func (u Unit) stopIndex(logger *log.Logger, projectorDone <-chan error, projecti
 	go func() {
 		var err error
 		if projectorDone != nil {
-			if err = <-projectorDone; errors.Is(err, context.Canceled) {
-				err = nil
-			}
+			err = <-projectorDone
 		}
 		stopped <- errors.Join(err, projection.Close())
 	}()
