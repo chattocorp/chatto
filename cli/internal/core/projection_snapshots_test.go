@@ -72,7 +72,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 	}{
 		{assetSnapshotContractID, "v3", &projectionv1.AssetProjectionSnapshot{}},
 		{callStateSnapshotContractID, "v2", &projectionv1.CallStateProjectionSnapshot{}},
-		{configSnapshotContractID, "v3", &projectionv1.ConfigProjectionSnapshot{}},
+		{configSnapshotContractID, "v4", &projectionv1.ConfigProjectionSnapshot{}},
 		{contentKeySnapshotContractID, "v1", &projectionv1.ContentKeyProjectionSnapshot{}},
 		{mentionablesSnapshotContractID, "v3", &projectionv1.MentionablesProjectionSnapshot{}},
 		{notificationDecisionSnapshotContractID, "v9", &projectionv1.NotificationDecisionProjectionSnapshot{}},
@@ -472,7 +472,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	}
 
 	expectedContractPrefix := map[string]string{
-		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
+		"room_directory": "v5-", "server_config": "v4-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
 		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v5-",

@@ -462,3 +462,23 @@ func TestAppendUserProfileEventRejectsDeletedAccount(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 }
+
+func TestDeletedAccountKeepsNoLateSettings(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, err := core.CreateUser(ctx, SystemActorID, "late-settings", "Late Settings", "password123")
+	require.NoError(t, err)
+	input := UserSettingsInput{Timezone: new("Europe/Berlin")}
+	settings, err := core.UpdateUserSettings(ctx, user.Id, input)
+	require.NoError(t, err)
+	require.Equal(t, "Europe/Berlin", settings.GetTimezone())
+	require.NoError(t, core.DeleteUser(ctx, user.Id, user.Id))
+
+	// The writer passed its access check before the deletion.
+	_, err = core.UpdateUserSettings(ctx, user.Id, input)
+	require.NoError(t, err)
+
+	settings, err = core.GetUserSettings(ctx, user.Id)
+	require.NoError(t, err)
+	require.Nil(t, settings)
+}

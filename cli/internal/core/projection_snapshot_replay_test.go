@@ -144,7 +144,7 @@ func projectionReadDigest(t *testing.T, p *coreProjections, now time.Time) map[s
 	add("compact projections", compact.digest(t, h))
 	settings, present := config.userSettings("U1")
 	server := &p.serverConfig.Projection().server
-	add("server_config", config.GetServerConfig(), config.ListNeighbors(), server.logo, server.banner, server.emojis.rows["X1"],
+	add("server_config", p.serverConfig.Projection().deletedUsers, config.GetServerConfig(), config.ListNeighbors(), server.logo, server.banner, server.emojis.rows["X1"],
 		settings, present, config.notificationServerModes("U1"), config.notificationRoomGroupModes("U1", "G1"))
 	add("room_group_layout", groups.Groups.Snapshot("G1"), groups.Layout.Order(), groups.Groups.GroupForRoom("R1"), groups.Groups.GroupForSidebarLink("L1"))
 	add("rbac", rbac.ListRoles(), rbac.Decisions(), rbac.Assignments(), rbac.GetRoleUsers("reviewer"))

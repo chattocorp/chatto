@@ -301,6 +301,9 @@ message ConfigProjectionSnapshot {
   repeated ServerNeighborSnapshot neighbors = 9;
   chatto.core.evt.v1.RegistrationAdmission registration_admission = 10;
   repeated CustomEmojiSnapshot custom_emojis = 11;
+  // Sorted IDs of all deleted accounts. None of them has a row in users.
+  // Settings that commit after the account deletion are ignored.
+  repeated string deleted_user_ids = 12;
 }
 
 message CustomEmojiSnapshot {
