@@ -1,7 +1,7 @@
 # FDR-017: Room Groups & Sidebar Layout
 
 **Status:** Active
-**Last reviewed:** 2026-12-23
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -15,7 +15,8 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   iOS Back navigation. The rule applies in both text directions. Start a menu
   swipe farther inside the page, or use the menu button.
 - While the mobile sidebar closes, its backdrop blocks taps on messages and
-  images until the sidebar disappears.
+  images. A tap that starts during this time stays blocked even if you lift
+  your finger after the sidebar disappears.
 - Sidebar navigation rows have a minimum height of 48 px on touch-capable
   devices, including wide windows and devices with a mouse. This makes room
   selection easier without larger text or icons. Mouse-only devices keep
