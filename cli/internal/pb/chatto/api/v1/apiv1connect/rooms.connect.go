@@ -140,7 +140,7 @@ type RoomServiceClient interface {
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates the selected fields together. The caller needs room.manage
 	// on the room. Changing Universal or Default room also requires server.manage.
-	// A patch that leaves Universal unchanged needs no extra permission.
+	// A patch that leaves both unchanged needs no extra permission.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.
@@ -662,7 +662,7 @@ type RoomServiceHandler interface {
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates the selected fields together. The caller needs room.manage
 	// on the room. Changing Universal or Default room also requires server.manage.
-	// A patch that leaves Universal unchanged needs no extra permission.
+	// A patch that leaves both unchanged needs no extra permission.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.

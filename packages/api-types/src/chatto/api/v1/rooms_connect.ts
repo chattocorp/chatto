@@ -103,7 +103,7 @@ export const RoomService = {
     /**
      * Updates the selected fields together. The caller needs room.manage
      * on the room. Changing Universal or Default room also requires server.manage.
-     * A patch that leaves Universal unchanged needs no extra permission.
+     * A patch that leaves both unchanged needs no extra permission.
      *
      * @generated from rpc chatto.api.v1.RoomService.UpdateRoom
      */
