@@ -622,16 +622,17 @@ func (p *ReactionProjection) adminProjectionEstimate() (int64, int64, []Projecti
 	}
 }
 
+func projectedPIIBytes(pii *projectedUserPII) int64 {
+	if pii == nil {
+		return 0
+	}
+	return memsize.Value(pii) + int64(len(pii.eventID)) + protoBytes(pii.encrypted)
+}
+
 func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
 	bytes := stringMapBytes(p.users) + memsize.Map(p.avatarIndex)
-	piiBytes := func(pii *projectedUserPII) int64 {
-		if pii == nil {
-			return 0
-		}
-		return memsize.Value(pii) + int64(len(pii.eventID)) + protoBytes(pii.encrypted)
-	}
 	var users, deleted, verifiedEmails int64
 	for _, user := range p.users {
 		if user == nil {
@@ -648,10 +649,10 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 			bytes += memsize.Value(value.CreatedAt) + protoBytes(value.CustomStatus)
 		}
 		bytes += memsize.Value(user) + int64(len(user.loginHash)) + protoBytes(user.avatar) + protoBytes(user.preferences)
-		bytes += piiBytes(user.login) + piiBytes(user.displayName) + piiBytes(user.bio) + stringMapBytes(user.verifiedEmail)
+		bytes += projectedPIIBytes(user.login) + projectedPIIBytes(user.displayName) + projectedPIIBytes(user.bio) + stringMapBytes(user.verifiedEmail)
 		for _, email := range user.verifiedEmail {
 			verifiedEmails++
-			bytes += piiBytes(email.pii)
+			bytes += projectedPIIBytes(email.pii)
 		}
 	}
 	// The user IDs are the keys of users.
