@@ -155,9 +155,10 @@ until the bot clears it or the message is removed. Recheck access on return.
 This avoids scanning every encrypted record when a user leaves.
 
 Account deletion blocks reads immediately. At the account's erasure deadline,
-shredding the viewer's key makes the private document unreadable, including
-in backups. Drop the deleted account's entry on the next snapshot write
-or on message cleanup. Never reuse a deleted account identity.
+shredding the viewer's key makes the private document unreadable without
+a retained copy of that key. Backups made with `--include-keys` can still
+contain the keys needed to read the view. Drop the deleted account's entry
+on the next snapshot write or on message cleanup. Never reuse a deleted account identity.
 
 Use durable, idempotent cleanup for deletion. Recheck eligibility after
 writing and sweep orphaned records to cover a crash between a racing
