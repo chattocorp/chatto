@@ -584,9 +584,8 @@ describe('EventList jump completion', () => {
       }
     });
 
-    await vi.waitFor(
-      () => expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null),
-      { timeout: 2_000 }
+    await vi.waitFor(() =>
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null)
     );
   });
 
@@ -667,9 +666,8 @@ describe('EventList jump completion', () => {
     container.style.overflow = 'hidden';
     await rendered.rerender({ scrollToEventId: 'msg-target' });
 
-    await vi.waitFor(
-      () => expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null),
-      { timeout: 2_000 }
+    await vi.waitFor(() =>
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null)
     );
   });
 
