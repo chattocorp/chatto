@@ -1,4 +1,4 @@
-// Package genui validates complete GenUI documents before publication.
+// Keep the server validator in the conformance suite until message publication uses it.
 package genui
 
 import (
@@ -9,9 +9,9 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// NewValidator compiles the trusted v1 schema once. Validation errors exclude
+// newValidator compiles the trusted v1 schema once. Validation errors exclude
 // document content, including strings from the schema library's diagnostics.
-func NewValidator(schema []byte) (func([]byte) error, error) {
+func newValidator(schema []byte) (func([]byte) error, error) {
 	var s jsonschema.Schema
 	if err := json.Unmarshal(schema, &s); err != nil {
 		return nil, err

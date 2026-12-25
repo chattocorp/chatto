@@ -16,13 +16,14 @@ func TestDocuments(t *testing.T) {
 		require.NoError(t, err)
 		return raw
 	}
-	validate, err := NewValidator(read("document.schema"))
+	validate, err := newValidator(read("document.schema"))
 	require.NoError(t, err)
 	for _, name := range []string{"poll-voting", "poll-results"} {
 		require.NoError(t, validate(read("examples/"+name)))
 	}
 	var invalid map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(read("invalid"), &invalid))
+	require.EqualError(t, validate(invalid["version"]), "unsupported GenUI version")
 	for name, raw := range invalid {
 		require.Error(t, validate(raw), name)
 	}
