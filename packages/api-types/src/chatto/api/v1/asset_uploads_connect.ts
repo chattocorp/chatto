@@ -44,7 +44,9 @@ export const AssetUploadService = {
      * minutes. Request a new URL to send a part again after a failure or expiry.
      * Requires permission to attach files in the room. Returns
      * FAILED_PRECONDITION for a chunked upload, and INVALID_ARGUMENT for a part
-     * number above the part count or an upload that is not open.
+     * number above the part count or an upload that is not open. Also returns
+     * INVALID_ARGUMENT if the storage configuration of the server changed during
+     * the upload. Create a new upload in this case.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.CreateUploadPartUrls
      */
@@ -72,7 +74,9 @@ export const AssetUploadService = {
      * the SHA-256 digest of a chunked upload. For a direct upload, it verifies
      * that all parts are present and that their total size is correct. Returns
      * INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
-     * upload is already complete.
+     * upload is already complete. A direct upload also returns INVALID_ARGUMENT if
+     * the storage configuration of the server changed during the upload. Create a
+     * new upload in this case.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.CompleteUpload
      */
