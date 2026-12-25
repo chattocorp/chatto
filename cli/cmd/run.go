@@ -452,18 +452,23 @@ func setupPushNotifications(chattoCore *core.ChattoCore, cfg config.ChattoConfig
 
 	logger.Info("Push notifications enabled")
 
-	chattoCore.OnPushTestRequested = func(ctx context.Context, userID string) error {
+	chattoCore.OnPushTestRequested = pushTestHandler(chattoCore, cfg, sender, logger)
+	chattoCore.SetNotificationAlertHandler(notificationAlertHandler(chattoCore, cfg, sender, logger))
+}
+
+func pushTestHandler(chattoCore *core.ChattoCore, cfg config.ChattoConfig, sender notificationPushSender, logger *log.Logger) func(context.Context, string) error {
+	return func(ctx context.Context, userID string) error {
 		testLog := logger.With("user_id", userID)
-		subscriptions, err := chattoCore.GetUserPushSubscriptions(ctx, userID)
+		records, err := chattoCore.GetUserPushSubscriptions(ctx, userID)
 		if err != nil {
 			testLog.Warn("Push test failed", "stage", "subscription_lookup")
 			return err
 		}
-		if len(subscriptions) == 0 {
+		if len(records) == 0 {
 			testLog.Warn("Push test failed", "stage", "subscription_lookup", "subscription_count", 0)
 			return errors.New("no push subscriptions registered")
 		}
-		subscriptions, err = filterOwnedPushSubscriptions(ctx, chattoCore, userID, subscriptions)
+		subscriptions, sent, err := filterOwnedPushSubscriptions(ctx, chattoCore, userID, records, nil)
 		if err != nil {
 			testLog.Warn("Push test failed", "stage", "ownership_check")
 			return fmt.Errorf("revalidate push endpoint ownership: %w", err)
@@ -487,7 +492,7 @@ func setupPushNotifications(chattoCore *core.ChattoCore, cfg config.ChattoConfig
 		for _, result := range results {
 			logPushTestDelivery(testLog, len(subscriptions), result)
 			if result.Gone {
-				if err := chattoCore.DeletePushSubscription(ctx, userID, result.Endpoint); err != nil {
+				if err := chattoCore.DeletePushSubscriptionRevision(ctx, userID, sent[result.Endpoint]); err != nil {
 					testLog.Warn("Failed to remove gone push subscription",
 						"endpoint_hash", push.EndpointLogID(result.Endpoint))
 				}
@@ -507,8 +512,6 @@ func setupPushNotifications(chattoCore *core.ChattoCore, cfg config.ChattoConfig
 		}
 		return errors.New("push provider did not accept the test notification")
 	}
-
-	chattoCore.SetNotificationAlertHandler(notificationAlertHandler(chattoCore, cfg, sender, logger))
 }
 
 // logPushTestDelivery records only controlled outcomes. Endpoints and error
@@ -549,11 +552,11 @@ func notificationAlertHandler(chattoCore *core.ChattoCore, cfg config.ChattoConf
 		if core.NotificationOccurrenceRoomID(occurrence) == "" {
 			return core.ErrNotificationAlertSuppressed
 		}
-		subscriptions, err := chattoCore.GetUserPushSubscriptions(ctx, occurrence.GetRecipientId())
+		records, err := chattoCore.GetUserPushSubscriptions(ctx, occurrence.GetRecipientId())
 		if err != nil {
 			return fmt.Errorf("get push subscriptions: %w", err)
 		}
-		if len(subscriptions) == 0 {
+		if len(records) == 0 {
 			return core.ErrNotificationAlertSuppressed
 		}
 		actorName := "Someone"
@@ -576,7 +579,7 @@ func notificationAlertHandler(chattoCore *core.ChattoCore, cfg config.ChattoConf
 		if !eligible {
 			return core.ErrNotificationAlertSuppressed
 		}
-		subscriptions, err = filterOwnedPushSubscriptions(ctx, chattoCore, occurrence.GetRecipientId(), subscriptions)
+		subscriptions, sent, err := filterOwnedPushSubscriptions(ctx, chattoCore, occurrence.GetRecipientId(), records, occurrence)
 		if err != nil {
 			return fmt.Errorf("revalidate push endpoint ownership: %w", err)
 		}
@@ -617,13 +620,16 @@ func notificationAlertHandler(chattoCore *core.ChattoCore, cfg config.ChattoConf
 		})
 		var sendErr error
 		accepted := false
+		var rejected []core.PushSubscriptionRecord
 		for _, result := range results {
+			if result.AuthorizationRejected() {
+				rejected = append(rejected, sent[result.Endpoint])
+				continue
+			}
 			if result.Gone {
-				if err := chattoCore.DeletePushSubscription(ctx, occurrence.GetRecipientId(), result.Endpoint); err != nil {
+				if err := chattoCore.DeletePushSubscriptionRevision(ctx, occurrence.GetRecipientId(), sent[result.Endpoint]); err != nil {
 					logger.Warn("Failed to remove gone push subscription",
-						"user_id", occurrence.GetRecipientId(),
-						"endpoint_hash", push.EndpointLogID(result.Endpoint),
-						"error", err)
+						"endpoint_hash", push.EndpointLogID(result.Endpoint))
 				}
 				continue
 			}
@@ -644,6 +650,13 @@ func notificationAlertHandler(chattoCore *core.ChattoCore, cfg config.ChattoConf
 		if sendErr == nil {
 			return core.ErrNotificationAlertSuppressed
 		}
+		if len(rejected) > 0 {
+			cacheCtx, cancel := context.WithTimeout(sendCtx, time.Second)
+			defer cancel()
+			for _, record := range rejected {
+				chattoCore.RememberPushRejection(cacheCtx, occurrence, record)
+			}
+		}
 		return sendErr
 	}
 }
@@ -652,19 +665,29 @@ func filterOwnedPushSubscriptions(
 	ctx context.Context,
 	chattoCore *core.ChattoCore,
 	userID string,
-	subscriptions []*runtimestatev1.PushSubscription,
-) ([]*runtimestatev1.PushSubscription, error) {
-	owned := make([]*runtimestatev1.PushSubscription, 0, len(subscriptions))
-	for _, subscription := range subscriptions {
-		isOwned, err := chattoCore.PushSubscriptionCurrentForUser(ctx, userID, subscription)
+	records []core.PushSubscriptionRecord,
+	occurrence *notificationv1.NotificationOccurrence,
+) ([]*runtimestatev1.PushSubscription, map[string]core.PushSubscriptionRecord, error) {
+	// Limit the cost of a cache outage across the entire fan-out.
+	cacheCtx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	owned := make([]*runtimestatev1.PushSubscription, 0, len(records))
+	sent := make(map[string]core.PushSubscriptionRecord, len(records))
+	for _, record := range records {
+		if occurrence != nil && chattoCore.PushAlertRejected(cacheCtx, occurrence, record) {
+			continue
+		}
+		isOwned, err := chattoCore.PushSubscriptionCurrentForUser(ctx, userID, record)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		if isOwned {
-			owned = append(owned, subscription)
+		if !isOwned {
+			continue
 		}
+		owned = append(owned, record.PushSubscription)
+		sent[record.GetEndpoint()] = record
 	}
-	return owned, nil
+	return owned, sent, nil
 }
 
 // fetchOccurrencePayloadContext builds a best-effort message preview and room

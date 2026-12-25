@@ -58,6 +58,8 @@ A bot can register an HTTP endpoint. When a user mentions the bot or sends it a 
 
 Push notifications use two steps. First, a durable consumer on `EVT` writes notification facts to the `NOTIFICATIONS` stream (ADR-076). Then each new notification that permits a push becomes a `notification_alert` job. An alert expires two minutes after its source, so an old alert does not arrive late (FDR-013).
 
+If one device accepts the alert, the job finishes. If a device gets HTTP 401 or 403 and another device needs a retry, the worker records the rejection in `MEMORY_CACHE`. Thus, a different replica can skip the rejected subscription for this alert. A new alert can try it again. HTTP 404 or 410 removes only the subscription that the worker used (FDR-013).
+
 The consumer of the first step handles one fact at a time. A fact that fails three times becomes a `notification_update` job, so it does not block the notifications after it.
 
 Delivery to an external system is at least once. If a process crashes after the other system accepted the request, the next attempt can send it again. Thus, a webhook request or a push can arrive twice.

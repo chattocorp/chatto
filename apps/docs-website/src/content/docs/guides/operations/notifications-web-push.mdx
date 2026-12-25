@@ -96,6 +96,25 @@ subscriptions, an endpoint hash, and the outcome. If the provider responded, the
 also gives its HTTP status. Check each outcome even if the test succeeds. One provider
 can accept the test while another rejects it.
 
+## Provider responses and retries
+
+Chatto tries each current subscription for a new alert. If any push service
+accepts it, Chatto stops retries for the whole alert to avoid duplicates.
+
+- **HTTP 401 or 403** ends retries for that subscription for this alert.
+  Chatto keeps the subscription even after repeated rejections. Check your
+  VAPID settings and server clock. After a correction, send a test notification.
+  The next alert also tries the subscription again.
+- **HTTP 404 or 410** removes the subscription, including during a test.
+  If the browser saved it again while the request was in progress, Chatto
+  keeps the new registration.
+- **HTTP 429, HTTP 5xx and network errors** keep the normal retry schedule
+  if no device accepted the alert. Chatto waits 15, 30 and then 60 seconds
+  between attempts. The alert expires two minutes after the original activity.
+
+A restart that clears the shared cache can cause an extra request to a
+subscription that received HTTP 401 or 403. Manual tests do not retry.
+
 ## Operator Checklist
 
 1. Set `webserver.url` to the public HTTPS origin.
