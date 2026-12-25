@@ -328,6 +328,14 @@ func (s *Sender) Send(ctx context.Context, sub *runtimestatev1.PushSubscription,
 	result := &SendResult{
 		Endpoint: sub.GetEndpoint(),
 	}
+	var provider, reason string
+	if s.logger != nil && s.logger.GetLevel() <= log.DebugLevel {
+		provider = pushProvider(result.Endpoint)
+		defer func() {
+			s.logger.Debug("Web Push delivery", "endpoint_hash", EndpointLogID(result.Endpoint),
+				"provider", provider, "http_status", result.HTTPStatus, "reason", reason)
+		}()
+	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -400,18 +408,22 @@ func (s *Sender) Send(ctx context.Context, sub *runtimestatev1.PushSubscription,
 	// Check response status
 	switch resp.StatusCode {
 	case 200, 201, 202:
-		drainPushProviderResponseBody(resp.Body)
 		result.Success = true
 	case 404, 410:
 		// 404 Not Found or 410 Gone - subscription is no longer valid
-		drainPushProviderResponseBody(resp.Body)
 		result.Gone = true
 		result.Error = pushServiceStatusError("subscription expired or invalid", resp.StatusCode)
 	default:
-		drainPushProviderResponseBody(resp.Body)
 		result.Error = pushServiceStatusError("push service returned status", resp.StatusCode)
 	}
 
+	// Keep the drain bounded even when the provider supplies diagnostic data.
+	body := io.LimitReader(resp.Body, 4096)
+	if !result.Success && (provider == "apple" || provider == "google") {
+		reason = rejectionReason(provider, body)
+	} else {
+		_, _ = io.Copy(io.Discard, body)
+	}
 	return result
 }
 
@@ -430,11 +442,53 @@ func normalizeVAPIDSubject(subject string) string {
 	return strings.TrimPrefix(subject, "mailto:")
 }
 
-func drainPushProviderResponseBody(body io.Reader) {
-	// Provider bodies are never trusted or surfaced. A small bounded drain keeps
-	// normal connections reusable without letting an endpoint stream arbitrary
-	// data until the request timeout.
-	_, _ = io.Copy(io.Discard, io.LimitReader(body, 4096))
+func pushProvider(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "unknown"
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	switch {
+	case host == "push.apple.com" || strings.HasSuffix(host, ".push.apple.com"):
+		return "apple"
+	case host == "fcm.googleapis.com", host == "android.googleapis.com":
+		return "google"
+	case host == "push.services.mozilla.com" || strings.HasSuffix(host, ".push.services.mozilla.com"):
+		return "mozilla"
+	default:
+		return "unknown"
+	}
+}
+
+// Only known codes are safe for logs. Even a reason field can contain private data.
+func rejectionReason(provider string, body io.Reader) string {
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return ""
+	}
+	var response struct {
+		Reason string
+		Error  struct{ Status string }
+	}
+	if json.Unmarshal(data, &response) != nil {
+		return ""
+	}
+	switch provider {
+	case "apple":
+		switch response.Reason {
+		case "BadTtl", "BadUrgency", "BadWebPushRequest", "BadWebPushTopic", "VapidPkHashMismatch",
+			"IdleTimeout", "BadAuthorizationHeader", "BadJwtToken", "BadVapidPublicKey", "BadPath",
+			"MethodNotAllowed", "PayloadTooLarge", "TooManyRequests", "InternalServerError", "ServiceUnavailable", "Shutdown":
+			return response.Reason
+		}
+	case "google":
+		switch response.Error.Status {
+		case "INVALID_ARGUMENT", "NOT_FOUND", "PERMISSION_DENIED", "RESOURCE_EXHAUSTED",
+			"UNAUTHENTICATED", "UNAVAILABLE", "INTERNAL":
+			return response.Error.Status
+		}
+	}
+	return ""
 }
 
 func pushServiceStatusError(prefix string, statusCode int) error {
