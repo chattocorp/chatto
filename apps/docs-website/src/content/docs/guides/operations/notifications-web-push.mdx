@@ -89,6 +89,14 @@ provider access from the server. Keep the service worker reachable through the
 reverse proxy. Use **Try again** in notification settings if browser subscription
 setup has paused.
 
+If **Send test notification** returns HTTP 429, check the debug log for
+`Push test rate limited`. The `retry_after` value shows how long to wait before
+trying again. Chatto allows one test per account every 10 seconds across all
+devices and server processes. A blocked test sends no request to a push service.
+This limit does not apply to ordinary notifications. If debug logging is on
+and no server process logged the entry, check whether your reverse proxy
+limits requests.
+
 For a failed test, search the server logs for `Push test failed` and `Push test delivery`.
 A failure before delivery gives the stage. A subscription count of zero means the server
 found no eligible subscriptions. Each delivery entry gives the number of current
