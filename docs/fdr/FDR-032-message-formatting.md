@@ -1,7 +1,7 @@
 # FDR-032: Message Formatting
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -41,6 +41,7 @@ Message bodies are stored and exchanged as plain text while bundled clients rend
 - Code-copy buttons and shared copy controls briefly show a checkmark after the
   clipboard write succeeds. Failed copies keep the copy icon and show an error.
 - The message menu offers **Copy message text** to copy the full Markdown source. When text is selected wholly within that message body, **Copy selected text** appears immediately above it and copies only the selected text. A selection outside the message or across messages does not show this action. The menu keeps the selected text when it opens, even if focus changes. Copying a selection preserves each custom emoji as its original shortcode, including case.
+- The desktop message menu stays open, at the same position on the screen, when the timeline moves without user input. Examples are a new message, a change of the composer height, and an image that loads. The menu closes when the user scrolls the timeline, presses Escape, or clicks outside the menu. It also closes when its message is deleted or leaves the loaded timeline. Navigation to another view closes the menu, also when a thread opens or closes in the same room. The **Jump to present** button closes it too, by click or by keyboard.
 - Plain URLs to known users, rooms, and servers appear as inline pills with the current name and an avatar or icon. This includes angle-bracket URLs and links to other registered servers. Explicit Markdown links retain their labels and normal link display. Selecting a message pill opens the entity. Right-click, touch long-press, and the keyboard context-menu command open entity actions.
 - A colon immediately after an automatic web link stays outside the link and its pill. Colons inside URLs, port numbers, and explicit Markdown or angle-bracket destinations stay unchanged.
 - Automatic HTTP(S) URLs without a known entity appear as ordinary underlined text links. They show the full URL and wrap within the message width. Explicit Markdown labels and email links keep their normal display. Fetched metadata never changes the inline label or message layout.

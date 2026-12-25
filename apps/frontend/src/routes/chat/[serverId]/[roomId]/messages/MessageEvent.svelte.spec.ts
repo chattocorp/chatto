@@ -224,6 +224,20 @@ describe('MessageEvent action model integration', () => {
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith('Touch selection'));
   });
 
+  it('keeps the message menu on timeline scroll but dismisses it on an outside wheel', async () => {
+    const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    await openContextMenu(container);
+    // FloatingPopover installs its outside listeners on the next frame.
+    await new Promise(requestAnimationFrame);
+    container.dispatchEvent(new Event('scroll'));
+    flushSync();
+    expect(menuButton(container, 'Copy message link')).toBeTruthy();
+
+    container.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+    flushSync();
+    expect(menuButton(container, 'Copy message link')).toBeUndefined();
+  });
+
   it('does not reuse a selected-text snapshot when the menu reopens', async () => {
     const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const range = document.createRange();
