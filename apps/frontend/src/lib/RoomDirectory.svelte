@@ -41,11 +41,13 @@
     directory,
     activeCallRooms,
     serverSegment,
+    visit,
     scrollContainer
   }: {
     directory: RoomDirectoryStore;
     activeCallRooms?: Pick<ActiveCallRoomsState, 'has'>;
     serverSegment: string;
+    visit?: DirectoryVisit;
     scrollContainer?: HTMLDivElement;
   } = $props();
 
@@ -65,9 +67,9 @@
         : resolve('/chat/[serverId]/[roomId]', params)
     );
   }
-  let searchQuery = $state('');
-  let membershipFilter = $state<DirectoryVisit['filter']>('all');
-  const held = new SvelteSet<string>();
+  let searchQuery = $derived(visit?.text ?? '');
+  let membershipFilter = $derived<DirectoryVisit['filter']>(visit?.filter ?? 'all');
+  const held = $derived(new SvelteSet(visit?.heldIds));
   const query = $derived(roomQuery(searchQuery));
   const proposedName = $derived.by(() => {
     const name = searchName(searchQuery);
@@ -193,7 +195,7 @@
     changeSearch('');
     searchInput?.focus();
   }
-  let pending = $state.raw<DirectoryVisit>();
+  let pending = $derived(visit);
   export function capture(): DirectoryVisit {
     const row = document.activeElement?.closest<HTMLElement>('[data-directory-room]');
     return {
@@ -205,24 +207,15 @@
     };
   }
   export function startSearch(text: string) {
-    restore({ text, filter: 'all', heldIds: [], top: 0 });
+    changeSearch(text);
     if (shouldAutoFocus()) searchInput?.focus({ preventScroll: true });
-  }
-  export function restore(visit?: DirectoryVisit) {
-    focusedResult = null;
-    clearTimeout(timer);
-    announcement = '';
-    searchQuery = visit?.text ?? '';
-    membershipFilter = visit?.filter ?? 'all';
-    held.clear();
-    for (const id of visit?.heldIds ?? []) held.add(id);
-    pending = visit ?? { text: '', filter: 'all', top: 0, heldIds: [] };
   }
   function restorePosition(toolbar: HTMLElement) {
     const visit = pending;
     const container = scrollContainer;
     if (!visit || !container || directory.isLoading) return;
-    void tick().then(() => {
+    // Wait for the DOM bindings, without yielding a frame to Svelte's async tick.
+    queueMicrotask(() => {
       if (!toolbar.isConnected || pending !== visit) return;
       pending = undefined;
       container.scrollTop = visit.top;
