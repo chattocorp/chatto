@@ -502,19 +502,23 @@ test.describe('Message editing', () => {
     // original body verbatim and bypass the bug.
     const isMac = process.platform === 'darwin';
     const docEnd = isMac ? 'Meta+ArrowDown' : 'Control+End';
-    const cycleAndSnapshot = async () => {
-      await message.startEdit();
+    const snapshotAndSave = async () => {
       await roomPage.expectEditModeActive();
+      // The edit indicator can appear before Tiptap focuses the composer.
+      // If focus arrives between x and Backspace, Backspace deletes the final 2.
+      await expect(roomPage.composer).toBeFocused();
       const snapshot = await composerSnapshot();
       await page.keyboard.press(docEnd);
       await page.keyboard.type('x');
+      await expect(roomPage.composer).toContainText('line2x');
       await page.keyboard.press('Backspace');
       await roomPage.composer.press('Control+Enter');
       await roomPage.expectEditModeInactive();
       return snapshot;
     };
 
-    const firstEditState = await cycleAndSnapshot();
+    await message.startEdit();
+    const firstEditState = await snapshotAndSave();
     // Sanity-check the initial render preserves the blank line semantically.
     expect(firstEditState.text.replace(/[ \t]+\n/g, '\n').replace(/\n+$/, '')).toBe(
       'line1\n\nline2'
@@ -525,7 +529,9 @@ test.describe('Message editing', () => {
     // composer state (paragraph count, height, rendered text) because every
     // round-trip through plainTextToHtml + getText doubled the blank lines.
     for (let i = 0; i < 2; i++) {
-      const state = await cycleAndSnapshot();
+      // Reopen from the composer while the timeline settles after the save.
+      await roomPage.pressUpArrow();
+      const state = await snapshotAndSave();
       expect(state).toEqual(firstEditState);
     }
   });
