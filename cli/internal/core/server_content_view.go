@@ -24,13 +24,16 @@ type serverContentViewReadContext struct {
 
 const serverContentViewSnapshotSemantics = "v1"
 
+// Embed the component methods without exporting a replaceable projection field.
+type contentProjection = events.ComponentizedProjection[*evtv1.Event]
+
 // ServerContentView is the sequence-consistent process-local view of
 // client-readable EVT state. Focused models keep their own read APIs. The
 // bound projector owns their ordered apply, readiness, failure, and snapshot
 // lifecycle.
 type ServerContentView struct {
-	components *events.ComponentizedProjection[*evtv1.Event]
-	projector  *events.Projector
+	*contentProjection
+	projector *events.Projector
 }
 
 func newServerContentView(components ...serverContentComponent) *ServerContentView {
@@ -44,7 +47,7 @@ func newServerContentView(components ...serverContentComponent) *ServerContentVi
 	}
 	sum := sha256.Sum256([]byte(contract.String()))
 	contractID := serverContentViewSnapshotSemantics + "-" + hex.EncodeToString(sum[:8])
-	return &ServerContentView{components: events.NewComponentizedProjection(
+	return &ServerContentView{contentProjection: events.NewComponentizedProjection(
 		[]string{"evt.>"}, contractID, registrations...,
 	)}
 }
@@ -53,6 +56,7 @@ type serverContentComponent struct {
 	key     string
 	model   events.SnapshotComponentModel
 	reducer events.EventReducer[*evtv1.Event]
+	bind    func(*events.Projector)
 }
 
 func newServerContentComponent(
@@ -83,66 +87,6 @@ func newInfallibleServerContentComponent(
 	}
 }
 
-func (v *ServerContentView) bindProjector(projector *events.Projector) {
-	if projector == nil {
-		panic("core: ServerContentView requires a projector")
-	}
-	v.projector = projector
-}
-
-// Subjects declares the complete EVT stream as the view's logical sequence
-// contract. Events that do not change a component still advance the exact
-// global sequence represented by the view.
-func (v *ServerContentView) Subjects() []string {
-	return v.components.Subjects()
-}
-
-// Prepare prepares every component mutation before any component changes.
-func (v *ServerContentView) Prepare(event *evtv1.Event, sequence uint64) (events.PreparedMutation, error) {
-	return v.components.Prepare(event, sequence)
-}
-
-// PrepareSubject prepares only components that consume the delivered subject.
-func (v *ServerContentView) PrepareSubject(event *evtv1.Event, subject string, sequence uint64) (events.PreparedMutation, error) {
-	return v.components.PrepareSubject(event, subject, sequence)
-}
-
-// OwnsProjection reports whether model is part of this content view.
-func (v *ServerContentView) OwnsProjection(model events.SubjectProjection) bool {
-	return v.components.OwnsProjection(model)
-}
-
-// SnapshotContractID returns the contract for this exact component set.
-func (v *ServerContentView) SnapshotContractID() string {
-	return v.components.SnapshotContractID()
-}
-
-// SnapshotComponentContracts returns the exact required snapshot component
-// set and part limits for repository validation.
-func (v *ServerContentView) SnapshotComponentContracts() []events.ProjectionSnapshotComponentContract {
-	return v.components.SnapshotComponentContracts()
-}
-
-// SnapshotComponents captures the focused model payloads.
-func (v *ServerContentView) SnapshotComponents() ([]events.ProjectionSnapshotComponent, error) {
-	return v.components.SnapshotComponents()
-}
-
-// RestoreComponents restores a complete focused model cohort.
-func (v *ServerContentView) RestoreComponents(components []events.ProjectionSnapshotComponent) error {
-	return v.components.RestoreComponents(components)
-}
-
-// ResetComponents restores the canonical empty state of every focused model.
-func (v *ServerContentView) ResetComponents() error {
-	return v.components.ResetComponents()
-}
-
-// CompleteStartupReplay releases component compatibility state after replay.
-func (v *ServerContentView) CompleteStartupReplay() {
-	v.components.CompleteStartupReplay()
-}
-
 // Read runs one bounded in-memory operation against a stable content-view
 // generation and supplies its exact EVT sequence.
 func (v *ServerContentView) Read(read func(sequence uint64) error) error {
@@ -170,7 +114,7 @@ func (c *ChattoCore) ReadServerContentView(
 func (v *ServerContentView) adminProjectionEstimate(eventIDs *eventIDTable, components ...events.SnapshotComponentModel) (int64, int64, []ProjectionAdminMetric) {
 	var entries int64
 	var estimatedBytes int64
-	var metrics []ProjectionAdminMetric
+	var metrics, badgeMetrics []ProjectionAdminMetric
 	if eventIDs != nil {
 		// Components exclude a shared table from their own estimates, so the
 		// view counts it once.
@@ -192,6 +136,10 @@ func (v *ServerContentView) adminProjectionEstimate(eventIDs *eventIDTable, comp
 		// whose size grows with message history separately so their memory
 		// changes can be measured directly.
 		switch component.(type) {
+		case *NotificationSourceProjection:
+			// Badge metrics come last in diagnostics, despite applying first.
+			badgeMetrics = componentMetrics
+			continue
 		case *RoomTimelineProjection:
 			metrics = append(metrics, ProjectionAdminMetric{Name: "component_room_timeline", Value: componentEntries, Bytes: componentBytes})
 		case *ThreadProjection:
@@ -201,7 +149,7 @@ func (v *ServerContentView) adminProjectionEstimate(eventIDs *eventIDTable, comp
 		}
 		metrics = append(metrics, componentMetrics...)
 	}
-	return entries, estimatedBytes, metrics
+	return entries, estimatedBytes, append(metrics, badgeMetrics...)
 }
 
 // ReadContext runs a bounded read in this view and reuses nested read transactions.
