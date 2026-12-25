@@ -28,7 +28,7 @@
     "group_settings": "Nastavení pro {group}",
     "server_actions": "Akce pro {server}",
     "room_actions": "Akce pro #{room}",
-    "open_group_settings": "Spravovat skupinu",
+    "open_group_settings": "Nastavení skupiny",
     "open_room_settings": "Otevřít nastavení místnosti",
     "activity_now": "teď",
     "show_older_conversations": "Zobrazit starší ({count})",

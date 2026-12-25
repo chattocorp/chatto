@@ -176,8 +176,6 @@
       "delete_role_failed": "無法刪除角色"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "各群組的角色權限允許與拒絕設定",
-      "room_permissions_subtitle": "各聊天室的覆寫權限（疊加於聊天室所屬群組之上）",
       "back_to_rooms": "返回聊天室",
       "group_permissions_hint": "設定此群組中所有房間的角色權限。這些設定會覆寫伺服器預設值。每個房間也可以覆寫這些設定。",
       "room_permissions_hint": "這些設定只在此聊天室中生效。對於同一角色或使用者，它們會取代聊天室群組和伺服器的設定。如果只想讓部分角色在這裡執行某項操作，請為 everyone 設定「拒絕」，並為這些角色設定「允許」。",

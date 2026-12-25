@@ -176,8 +176,6 @@
       "delete_role_failed": "Nie udało się usunąć roli"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Przyznawanie i odmawianie uprawnień roli dla poszczególnych grup",
-      "room_permissions_subtitle": "Zastąpienie uprawnień dla poszczególnych pomieszczeń (nałożone na grupę pomieszczeń)",
       "back_to_rooms": "Powrót do pokoi",
       "group_permissions_hint": "Ustaw uprawnienia ról dla wszystkich pokoi w tej grupie. Zastępują one domyślne ustawienia serwera. Poszczególne pokoje mogą zastąpić te ustawienia.",
       "room_permissions_hint": "Te ustawienia obowiązują tylko w tym pokoju. Zastępują ustawienia grupy pokojów i serwera dla tej samej roli lub użytkownika. Aby tylko niektóre role mogły tu coś zrobić, ustaw Odmów dla everyone i Zezwól dla tych ról.",

@@ -176,8 +176,6 @@
       "delete_role_failed": "Rol silinemedi"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Grup başına rol izni verme ve reddetme",
-      "room_permissions_subtitle": "Oda başına geçersiz kılma izinleri (oda grubunun üstüne yerleştirilmiş)",
       "back_to_rooms": "Odalara geri dön",
       "group_permissions_hint": "Bu gruptaki tüm odalar için rol izinlerini ayarlayın. Bunlar sunucunun varsayılan ayarlarını geçersiz kılar. Her oda bu ayarları geçersiz kılabilir.",
       "room_permissions_hint": "Bu ayarlar yalnızca bu odada geçerlidir. Aynı rol veya kullanıcı için oda grubunun ve sunucunun ayarlarının yerini alır. Burada yalnızca bazı rollerin bir işlem yapabilmesi için everyone için Reddet, bu roller için İzin ver ayarlayın.",

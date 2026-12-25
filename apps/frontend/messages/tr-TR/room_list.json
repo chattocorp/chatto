@@ -28,7 +28,7 @@
     "group_settings": "{group} ayarları",
     "server_actions": "{server} için eylemler",
     "room_actions": "#{room} için eylemler",
-    "open_group_settings": "Grubu yönet",
+    "open_group_settings": "Grup ayarları",
     "open_room_settings": "Oda ayarlarını açın",
     "activity_now": "şimdi",
     "show_older_conversations": "Eskileri gösterin ({count})",

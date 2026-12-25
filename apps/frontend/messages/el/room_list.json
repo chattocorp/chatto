@@ -28,7 +28,7 @@
     "group_settings": "Ρυθμίσεις για την ομάδα {group}",
     "server_actions": "Ενέργειες για τον διακομιστή {server}",
     "room_actions": "Ενέργειες για το #{room}",
-    "open_group_settings": "Διαχείριση ομάδας",
+    "open_group_settings": "Ρυθμίσεις ομάδας",
     "open_room_settings": "Άνοιγμα ρυθμίσεων δωματίου",
     "activity_now": "τώρα",
     "show_older_conversations": "Εμφάνιση παλαιότερων ({count})",

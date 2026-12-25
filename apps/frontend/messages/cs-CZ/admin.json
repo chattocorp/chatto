@@ -176,8 +176,6 @@
       "delete_role_failed": "Nepodařilo se smazat roli"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Udělení a zamítnutí oprávnění role podle skupiny",
-      "room_permissions_subtitle": "Oprávnění pro přepsání pro jednotlivé místnosti (vrstvené nad skupinou místnosti)",
       "back_to_rooms": "Zpět do pokojů",
       "group_permissions_hint": "Nastavte oprávnění rolí pro všechny místnosti v této skupině. Nahradí výchozí nastavení serveru. Jednotlivé místnosti mohou tato nastavení přepsat.",
       "room_permissions_hint": "Tato nastavení platí jen v této místnosti. Pro stejnou roli nebo uživatele nahrazují nastavení skupiny místností a serveru. Pokud chcete něco povolit jen některým rolím, nastavte zde Zakázat pro everyone a Povolit pro tyto role.",

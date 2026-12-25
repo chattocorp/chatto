@@ -28,7 +28,7 @@
     "group_settings": "Configuración de {group}",
     "server_actions": "Acciones para {server}",
     "room_actions": "Acciones para #{room}",
-    "open_group_settings": "Gestionar grupo",
+    "open_group_settings": "Configuración del grupo",
     "open_room_settings": "Abrir configuración de la sala",
     "activity_now": "ahora",
     "show_older_conversations": "Mostrar anteriores ({count})",

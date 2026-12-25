@@ -176,8 +176,6 @@
       "delete_role_failed": "Falha ao excluir função"
     },
     "rooms_admin": {
-      "group_permissions_subtitle": "Concessões e negações de permissão de função por grupo",
-      "room_permissions_subtitle": "Permissões de substituição por sala (colocadas no topo do grupo da sala)",
       "back_to_rooms": "Voltar às salas",
       "group_permissions_hint": "Defina as permissões dos cargos para todas as salas deste grupo. Elas substituem os padrões do servidor. Cada sala pode substituir essas configurações.",
       "room_permissions_hint": "Estas configurações valem apenas nesta sala. Elas substituem as configurações do grupo de salas e do servidor para a mesma função ou o mesmo usuário. Para que só algumas funções possam fazer algo aqui, defina Negar para everyone e Permitir para essas funções.",
