@@ -32,7 +32,6 @@
     "open_room_settings": "Ouvrir les paramètres de la salle",
     "activity_now": "maintenant",
     "show_older_conversations": "Afficher les anciennes ({count})",
-    "show_fewer_conversations": "Afficher moins",
-    "manage_group": "Gérer {group}"
+    "show_fewer_conversations": "Afficher moins"
   }
 }

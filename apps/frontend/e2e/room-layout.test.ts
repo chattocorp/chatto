@@ -928,7 +928,7 @@ test.describe('Room Layout', () => {
             page.waitForResponse((r) => r.url().endsWith('/MoveSidebarItem') && r.ok());
           await grant(group.id, 'room.manage');
           await page.goto(routes.serverRooms);
-          await page.getByRole('link', { name: 'Manage Studio' }).tap();
+          await page.getByRole('link', { name: 'Group settings: Studio', exact: true }).tap();
           await page.getByRole('link', { name: 'Layout' }).tap();
           const create = page.getByRole('button', { name: 'New room', exact: true });
           await expect(page.getByRole('button', { name: 'New link' })).toBeVisible();

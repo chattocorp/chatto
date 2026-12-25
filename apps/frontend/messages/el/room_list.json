@@ -32,7 +32,6 @@
     "open_room_settings": "Άνοιγμα ρυθμίσεων δωματίου",
     "activity_now": "τώρα",
     "show_older_conversations": "Εμφάνιση παλαιότερων ({count})",
-    "show_fewer_conversations": "Εμφάνιση λιγότερων",
-    "manage_group": "Διαχείριση ομάδας {group}"
+    "show_fewer_conversations": "Εμφάνιση λιγότερων"
   }
 }

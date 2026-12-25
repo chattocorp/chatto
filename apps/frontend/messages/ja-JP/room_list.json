@@ -32,7 +32,6 @@
     "open_room_settings": "ルーム設定を開く",
     "activity_now": "今",
     "show_older_conversations": "以前の会話を表示（{count}）",
-    "show_fewer_conversations": "表示を減らす",
-    "manage_group": "{group} を管理"
+    "show_fewer_conversations": "表示を減らす"
   }
 }

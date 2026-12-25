@@ -32,7 +32,6 @@
     "open_room_settings": "Oda ayarlarını açın",
     "activity_now": "şimdi",
     "show_older_conversations": "Eskileri gösterin ({count})",
-    "show_fewer_conversations": "Daha az gösterin",
-    "manage_group": "{group} grubunu yönet"
+    "show_fewer_conversations": "Daha az gösterin"
   }
 }

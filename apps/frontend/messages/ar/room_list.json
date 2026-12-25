@@ -32,7 +32,6 @@
     "open_room_settings": "فتح إعدادات الغرفة",
     "activity_now": "الآن",
     "show_older_conversations": "أظهر الأقدم ({count})",
-    "show_fewer_conversations": "أظهر أقل",
-    "manage_group": "إدارة {group}"
+    "show_fewer_conversations": "أظهر أقل"
   }
 }

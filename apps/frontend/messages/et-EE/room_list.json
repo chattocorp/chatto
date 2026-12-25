@@ -32,7 +32,6 @@
     "open_room_settings": "Avage ruumi seaded",
     "activity_now": "nüüd",
     "show_older_conversations": "Kuva vanemad ({count})",
-    "show_fewer_conversations": "Kuva vähem",
-    "manage_group": "Halda rühma {group}"
+    "show_fewer_conversations": "Kuva vähem"
   }
 }
