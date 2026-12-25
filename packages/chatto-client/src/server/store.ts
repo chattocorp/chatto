@@ -2444,6 +2444,9 @@ export class ServerStateStore {
         return;
       case 'userAccountDeactivationChanged':
         this.projection.users.setDeactivated(payload.value.userId, payload.value.deactivated);
+        // Deactivation invalidates an outstanding first participant read.
+        if (this.#onDemand && !this.projection.users.has(payload.value.userId))
+          this.refreshRealtimeUsers([payload.value.userId]);
         return;
       case 'roomDeleted':
         this.projection.removeRoom(payload.value.roomId);

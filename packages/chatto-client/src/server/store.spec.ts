@@ -1027,35 +1027,44 @@ describe('On-demand resources', () => {
     expect(store.roomList.hasLoaded).toBe(false);
   });
 
-  it('keeps a DM profile change that finishes before initial participant hydration', async () => {
-    const store = createStore();
-    await store.completeRealtimeCatchUp('ready');
-    const dm = room('D');
-    dm.memberUserIds = ['bob'];
-    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
-      family === 'rooms' ? [roomResource([dm])] : []
-    );
-    const first = deferred<RealtimeResourceUpdate[]>();
-    apiMocks.readRealtimeUsers
-      .mockClear()
-      .mockReturnValueOnce(first.promise)
-      .mockResolvedValueOnce(profiles(profile('bob', 'new')));
-    store.roomList.retain();
-    await vi.waitFor(() => expect(apiMocks.readRealtimeUsers).toHaveBeenCalledOnce());
-    store.realtimeProjectionHandler(
-      new RealtimeProjectionUpdate({
-        cursor: 'edit',
-        event: new RealtimeEvent({
-          event: { case: 'userProfileChanged', value: { userId: 'bob' } }
+  it.each([false, true])(
+    'keeps a DM profile change during initial hydration (deactivation %s)',
+    async (deactivation) => {
+      const store = createStore();
+      await store.completeRealtimeCatchUp('ready');
+      const dm = room('D');
+      dm.memberUserIds = ['bob'];
+      apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+        family === 'rooms' ? [roomResource([dm])] : []
+      );
+      const first = deferred<RealtimeResourceUpdate[]>();
+      apiMocks.readRealtimeUsers
+        .mockClear()
+        .mockReturnValueOnce(first.promise)
+        .mockResolvedValueOnce(profiles(profile('bob', 'new')));
+      store.roomList.retain();
+      await vi.waitFor(() => expect(apiMocks.readRealtimeUsers).toHaveBeenCalledOnce());
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: 'edit',
+          event: new RealtimeEvent({
+            event: deactivation
+              ? {
+                  case: 'userAccountDeactivationChanged',
+                  value: { userId: 'bob', deactivated: true }
+                }
+              : { case: 'userProfileChanged', value: { userId: 'bob' } }
+          })
         })
-      })
-    );
-    await flushPromises(10);
-    first.resolve(profiles(profile('bob', 'old')));
-    await store.waitForRealtimeReconciliation();
-    expect(apiMocks.readRealtimeUsers).toHaveBeenLastCalledWith(['bob'], 'edit');
-    expect(store.projection.users.get('bob')?.user?.displayName).toBe('new');
-  });
+      );
+      await flushPromises(10);
+      first.resolve(profiles(profile('bob', 'old')));
+      await store.waitForRealtimeReconciliation();
+      expect(apiMocks.readRealtimeUsers).toHaveBeenLastCalledWith(['bob'], 'edit');
+      expect(store.projection.users.get('bob')?.user?.displayName).toBe('new');
+      expect(store.projection.users.isDeactivated('bob')).toBe(deactivation);
+    }
+  );
 
   it('records presence during the first profile read without requesting another profile', async () => {
     const store = createStore();
