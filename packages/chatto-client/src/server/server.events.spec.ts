@@ -21,7 +21,7 @@ vi.mock('../api/viewer.js', async (original) => ({
   getCurrentUserViaConnect: mocks.viewer
 }));
 
-import { createClient, type ChattoClient } from '../client.js';
+import { createClient, createOnDemandClient, type ChattoClient } from '../client.js';
 import { RealtimeProjectionUpdate } from '../realtime/eventBus.js';
 import { setRealtimeSocketFactoryForTests } from './realtimeTransport.js';
 import { inertRealtimeSocket } from '../testing/inertSocket.js';
@@ -88,9 +88,22 @@ async function connection() {
   };
 }
 
-it('loads notifications only while retained through the public client option', async () => {
+it('keeps eager notification updates after a consumer releases with createClient', async () => {
+  const { connection: server, emit } = await connection();
+  await server.completeRealtimeCatchUp('quiet');
+  expect(server.notifications.hasLoaded).toBe(true);
+  const release = server.notifications.retain();
+  release();
+  emit(new RealtimeEvent({ event: { case: 'notificationOccurrencesChanged', value: {} } }));
+  await server.waitForRealtimeReconciliation();
+  expect(
+    received.filter(({ method }) => method.endsWith('/ListNotificationOccurrences'))
+  ).toHaveLength(2);
+});
+
+it('loads notifications only while retained with createOnDemandClient', async () => {
   client.close();
-  client = createClient({ notifications: 'on-demand' });
+  client = createOnDemandClient();
   const { connection: server, emit } = await connection();
   const lists = () =>
     received.filter(({ method }) => method.endsWith('/ListNotificationOccurrences'));

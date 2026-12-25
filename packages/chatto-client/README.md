@@ -108,11 +108,15 @@ the server rejects the key or does not support this client, and, without
 
 ### Notification lifetime
 
-By default, each server keeps its notification list and counts current.
-Use `notifications: 'on-demand'` to request these updates only while needed.
+`createClient()` keeps each server's notification list and counts current.
+The experimental `createOnDemandClient()` takes the same options and returns
+the same client type. Only notifications load on demand so far. The two
+factories use the same realtime protocol.
 
 ```ts
-const client = createClient({ notifications: 'on-demand' });
+import { createOnDemandClient } from '@chatto/client';
+
+const client = createOnDemandClient();
 const server = client.connect({ serverUrl, apiKey });
 const release = server.notifications.retain();
 
@@ -128,7 +132,7 @@ stops automatic reads. Calling the same release function again is safe.
 A failed first read sets `error` without closing the connection. Call
 `server.notifications.fetch()` to retry immediately. Without a consumer, an
 explicit fetch loads the list once and automatic updates stay off. Reading a
-property never starts a request. With the default `'eager'` setting, releasing
+property never starts a request. With `createClient()`, releasing
 a consumer leaves automatic updates enabled.
 
 ### Live timelines and room stores

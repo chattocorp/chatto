@@ -228,12 +228,12 @@ means that events can be missing. A reset does not clear this history.
 `consumeEvents` and `run` report the gap with the next ready status.
 `onSnapshot` continues to report snapshot resets as they occur.
 
-With `notifications: 'on-demand'`, automatic notification reads require a
+With `createOnDemandClient()`, automatic notification reads require a
 consumer. The first retain and realtime hints share the refresh queue. A hint
 during a read schedules another read. A failed initial load sets the store
 error. A read required by an event still participates in cursor recovery.
 The last release invalidates outstanding results, including permission reads.
-This option changes neither the subscription nor the other resource families.
+This factory changes neither the subscription nor the other resource families.
 
 The bundled frontend selects `SNAPSHOT`. A cold snapshot resets its server
 projection. A warm replacement keeps the prior room and timeline view while

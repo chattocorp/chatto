@@ -52,7 +52,7 @@ try {
     [
       '--input-type=module',
       '-e',
-      "import { createClient } from '@chatto/client'; createClient().close();"
+      "import { createClient, createOnDemandClient } from '@chatto/client'; createClient().close(); createOnDemandClient().close();"
     ],
     { cwd: consumer, stdio: 'inherit', timeout: 30000 }
   );
@@ -88,11 +88,13 @@ for (const path of ${JSON.stringify(modules)}) {
   await writeFile(
     resolve(consumer, 'types.ts'),
     `
-import { createClient } from '@chatto/client';
+import { createClient, createOnDemandClient } from '@chatto/client';
 import { UserService } from '@chatto/client/types';
 import '@chatto/client/types/admin';
 import '@chatto/client/svelte';
 const client = createClient();
+const onDemand: typeof client = createOnDemandClient({ storage: 'memory' });
+onDemand.close();
 const name: string = UserService.typeName;
 client.close();
 void name;

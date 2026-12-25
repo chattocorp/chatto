@@ -19,7 +19,7 @@ import { keepRecentLimits, type KeepRecent } from './server/roomStores.js';
 import { KnownServers } from './server/knownServers.js';
 import type { UserDirectoryStorage } from './storage/userDirectoryStorage.js';
 
-/** Settings for {@link createClient}. */
+/** Settings shared by {@link createClient} and {@link createOnDemandClient}. */
 export interface ClientOptions {
   /**
    * Where the client keeps registrations, known discovery sources, and renewable sessions.
@@ -54,9 +54,6 @@ export interface ClientOptions {
    * as a bot that answers in many threads at once, sets higher values.
    */
   keepRecent?: KeepRecent;
-  /** Keep notifications current by default. With 'on-demand', call
-   * server.notifications.retain() while a consumer needs them. */
-  notifications?: 'eager' | 'on-demand';
   /**
    * Read the public feature catalog with server discovery. Default: false.
    * Enable this for hosts that offer actions gated by server capabilities.
@@ -112,8 +109,8 @@ export class ChattoClient {
   #activeServerId: string | null = null;
   #closed = false;
 
-  /** Use {@link createClient}. */
-  constructor(options: ClientOptions) {
+  /** Use {@link createClient} or {@link createOnDemandClient}. */
+  constructor(options: ClientOptions, loading: 'eager' | 'on-demand' = 'eager') {
     if (options.storage === 'device' && exclusiveClients.has('deviceStorage')) {
       throw new Error('A process can have one Chatto client with device storage');
     }
@@ -137,7 +134,7 @@ export class ChattoClient {
         realtime: this.realtime,
         keepRecent,
         discoverFeatures: options.discoverFeatures,
-        notifications: options.notifications,
+        notifications: loading,
         loadUserDirectory: options.loadUserDirectory,
         userDirectoryStorage: options.userDirectoryStorage
       },
@@ -276,4 +273,15 @@ export class ChattoClient {
  */
 export function createClient(options: ClientOptions = {}): ChattoClient {
   return new ChattoClient(options);
+}
+
+/**
+ * Create a client that loads notifications while a consumer retains them.
+ * Call `server.notifications.retain()` and use the returned function to release.
+ * All other resources currently load as they do with {@link createClient}.
+ *
+ * @experimental
+ */
+export function createOnDemandClient(options: ClientOptions = {}): ChattoClient {
+  return new ChattoClient(options, 'on-demand');
 }
