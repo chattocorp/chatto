@@ -733,7 +733,7 @@ describe('GenUI', () => {
     await running;
   });
 
-  it('discards in-flight reads and invalidates renewable handles on privacy reset', async () => {
+  function renewableServer() {
     client.registry.addServer(
       {
         id: 'renewable',
@@ -750,7 +750,33 @@ describe('GenUI', () => {
         refreshTokenExpiresAt: Date.now() + 7200000
       }
     );
-    const server = client.registry.getStore('renewable');
+    return client.registry.getStore('renewable');
+  }
+
+  it('discards private clicks queued before a renewable session resets', async () => {
+    const server = renewableServer();
+    const registered = vi.spyOn(server, 'onEvent');
+    server.retainEvents();
+    const enqueue = registered.mock.calls[0]![0];
+    enqueue(click());
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
+    );
+    enqueue(dmEvent());
+    const seen: string[] = [];
+    const controller = new AbortController();
+    await server.consumeEvents({
+      signal: controller.signal,
+      onEvent(event) {
+        seen.push(event.event.case ?? '');
+        if (event.event.case === 'messagePosted') controller.abort();
+      }
+    });
+    expect(seen).toEqual(['messagePosted']);
+  });
+
+  it('discards in-flight reads and invalidates renewable handles on privacy reset', async () => {
+    const server = renewableServer();
     const calls = batchServer();
     const handle = server.messageUI(target);
     const listener = vi.fn();
