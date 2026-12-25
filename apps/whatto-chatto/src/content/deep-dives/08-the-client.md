@@ -12,20 +12,24 @@ The package does not depend on a UI framework. The web app is a SvelteKit applic
 
 ADR-111 puts the complete client into one package. Thus, a bot gets the same recovery and privacy rules as the web app.
 
-`createClient()` makes a client instance. An instance is isolated: it owns its servers, their sessions, and their background work. Each server of a client is one `Server` object with its data, its events, and its requests. A bot and the web app use the same type.
+Both `createClient()` and the experimental `createOnDemandClient()` make an isolated client instance. Each instance owns its servers, their sessions, and their background work. Each server of a client is one `Server` object with its data, its events, and its requests. A bot and the web app use the same type.
 
 The package has its own small signal library, so that data can be reactive without Svelte. Only the optional module `@chatto/client/svelte` imports Svelte. It connects the signals to Svelte, so a component can read `store.status` like normal Svelte state.
 
 In the repository, the package exports its TypeScript source, and each consumer compiles it with its own tool (ADR-116). The npm release contains compiled JavaScript.
 
-## Server data from a snapshot and events
+## How the client keeps server data current
 
-The client keeps a copy of the current state of each server: the rooms, the notifications, the user profiles, and more. The glossary calls this copy the Client Projection. The client builds it in two steps:
+The client keeps a local copy of server data. The glossary calls this copy the Client Projection. The two factories select how the client gets its initial data (ADR-111).
 
-1. It opens the realtime connection and receives a snapshot of the current state.
-2. It applies each later realtime event to that state. For some events, it also reads the changed resource from the API.
+- `createClient()` requests `SNAPSHOT`. The server sends the current state in one frame. The client keeps the standard projection current automatically.
+- `createOnDemandClient()` requests `LIVE_ONLY`. The server sends no initial snapshot. The client reads the server profile, the viewer and the viewer's roles. It reads optional resources when a consumer requests them.
 
-For example, a member joins a room. The server sends an event. The client adds the member ID to the member list of that room and reads the profile of the member. All views that show this user read one shared store of public profiles for each connection (ADR-101). Thus, a name cannot be different in two places.
+For example, call `server.roomList.retain()` to keep rooms and groups current. The call returns a function that releases the list. Consumers share the list until the last release. An open room or thread keeps its own access checks even after the list is released.
+
+Both clients apply realtime events. For example, when a member joins a room with a loaded member list, the client adds the member ID and reads the member's profile. All views share one store of public profiles for each connection (ADR-101).
+
+On reconnect, both clients ask the server to replay missed events. If replay is unavailable, the client uses its initial loading method again. It checks access and refreshes open timelines before it reports that it is connected.
 
 Some data must disappear at a known moment: the user loses access to a room, an account is deleted, or the session ends. The client clears its own data at each such boundary and emits a boundary event. A host that keeps a copy of server data clears the copy at that event (ADR-111).
 
@@ -69,7 +73,7 @@ There is one exception: the public user directory (ADR-130). The web app holds t
 ## Read the code
 
 - [packages/chatto-client/README.md](repo:packages/chatto-client/README.md): the public API of the client, with examples for bots and browser apps.
-- [packages/chatto-client/src/client.ts](repo:packages/chatto-client/src/client.ts): `createClient` and the parts of a client instance.
+- [packages/chatto-client/src/client.ts](repo:packages/chatto-client/src/client.ts): both factories and the parts of a client instance.
 - [packages/chatto-client/src/server/storeEvents.ts](repo:packages/chatto-client/src/server/storeEvents.ts): the boundary events of a server.
 - [packages/chatto-client/src/util/optimisticMutations.ts](repo:packages/chatto-client/src/util/optimisticMutations.ts): the tokens for pending optimistic actions.
 - [packages/chatto-client/docs/realtime.md](repo:packages/chatto-client/docs/realtime.md): how the client uses snapshots, events, and recovery.
