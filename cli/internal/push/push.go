@@ -446,7 +446,18 @@ func recordSizeForPayload(payloadLength int) (uint32, error) {
 }
 
 func normalizeVAPIDSubject(subject string) string {
-	return strings.TrimPrefix(subject, "mailto:")
+	// webpush-go adds mailto: unless the subject starts with lowercase https:.
+	subject = strings.TrimSpace(subject)
+	scheme, rest, ok := strings.Cut(subject, ":")
+	if ok {
+		switch {
+		case strings.EqualFold(scheme, "mailto"):
+			return strings.TrimSpace(rest)
+		case strings.EqualFold(scheme, "https"):
+			return "https:" + rest
+		}
+	}
+	return subject
 }
 
 func pushProvider(endpoint string) string {

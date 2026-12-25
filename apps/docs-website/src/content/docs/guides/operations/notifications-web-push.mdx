@@ -56,7 +56,10 @@ CHATTO_PUSH_VAPID_SUBJECT=mailto:admin@example.com
 </TabItem>
 </Tabs>
 
-Use a `mailto:` or HTTPS contact URI for `vapid_subject`. Keep the private key secret and stable; changing it can invalidate existing browser subscriptions.
+For `vapid_subject`, use an email address (with or without `mailto:`) or an
+HTTPS contact URL on a public domain you control. Avoid `localhost`. If you
+correct the contact, restart the server with the same VAPID key pair. Keep the
+private key secret. Changing keys can invalidate existing browser subscriptions.
 
 ## Device Behavior
 
@@ -103,6 +106,14 @@ found no eligible subscriptions. Each delivery entry gives the number of current
 subscriptions, an endpoint hash, and the outcome. If the provider responded, the entry
 also gives its HTTP status. Check each outcome even if the test succeeds. One provider
 can accept the test while another rejects it.
+
+If one device fails while another works, compare the `provider`, `http_status`
+and `reason` fields of the debug-level `Web Push delivery` entries. Chatto
+includes a reason only when it recognizes the provider code. For Apple,
+`BadJwtToken` can indicate a problem with the contact or server clock.
+`VapidPkHashMismatch` indicates a mismatch with the subscription’s VAPID key.
+Share only those diagnostic fields when asking for help. Keep subscription
+URLs and keys private.
 
 ## Provider responses and retries
 
