@@ -1,5 +1,7 @@
 import { test, expect } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
+import { getRoomIdByNameViaConnect, postMessagesViaConnect } from './fixtures/connectHelpers';
+import { loginAndEnterRoom, withServerUser } from './fixtures/serverUser';
 import { TIMEOUTS } from './constants';
 
 test.describe('Message hover toolbar', () => {
@@ -47,6 +49,43 @@ test.describe('Message hover toolbar', () => {
     await message.locator.hover();
     await expect(message.hoverToolbar).toBeVisible({ timeout: TIMEOUTS.UI_FAST });
     await expect(message.hoverToolbar.getByLabel('More actions')).toBeVisible();
+  });
+
+  test('the message menu keeps its target when a new post scrolls the timeline', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    const { roomPage } = await loginAndEnterRoom(page);
+    const roomId = await getRoomIdByNameViaConnect(page, 'general');
+    await postMessagesViaConnect(
+      page,
+      roomId,
+      Array.from({ length: 30 }, (_, i) => `Earlier post ${i}`)
+    );
+
+    await withServerUser(browser, serverURL, async ({ chatPage, roomPage: sender }) => {
+      await chatPage.goto();
+      await chatPage.enterRoom('general');
+      const original = 'Original message';
+      const target = await roomPage.sendMessage(original);
+      await sender.expectMessageVisible(original);
+      const timeline = page.getByTestId('messages-container');
+      const scrollTop = () => timeline.evaluate((el) => el.scrollTop);
+      await expect.poll(scrollTop).toBeGreaterThan(0);
+
+      await target.locator.locator('.message-content-stack').click({ button: 'right' });
+      const edit = target.contextMenu.getByRole('menuitem', { name: 'Edit', exact: true });
+      await expect(edit).toBeVisible();
+      const before = await scrollTop();
+      await sender.sendMessage('Incoming post');
+      await roomPage.expectMessageVisible('Incoming post');
+      await expect.poll(scrollTop).toBeGreaterThan(before);
+
+      await expect(edit).toBeVisible();
+      await edit.click();
+      await expect(roomPage.composer).toHaveText(original);
+    });
   });
 
   test('can edit message directly through toolbar', async ({ page, chatPage, roomPage }) => {
