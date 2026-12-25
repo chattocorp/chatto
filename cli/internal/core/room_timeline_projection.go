@@ -634,10 +634,7 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 			}
 			if authorID := body.GetAuthorId(); authorID != "" {
 				if _, shredded := p.shreddedUsers[authorID]; shredded {
-					p.clearCurrentBodyLocked(targetID)
-					p.retractedFlags[targetID] = struct{}{}
-					p.setTombstonedAtLocked(targetID, p.shreddedAt[authorID])
-					p.removeAttachmentMessageLocked(targetID)
+					p.tombstoneShreddedMessageLocked(targetID, p.shreddedAt[authorID])
 				} else {
 					bodyEventID := body.GetBodyEventId()
 					if bodyEventID == "" {
@@ -662,25 +659,18 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 		return nil
 	}
 
-	entryIdx := -1
 	if shouldIndexRoomTimelineEvent(event) {
-		entryIdx = p.appendEntryLocked(seq, event)
+		entryIdx := p.appendEntryLocked(seq, event)
 		p.indexEventLocked(entryIdx)
-	}
-	if event.GetMessagePosted() != nil {
-		if entryIdx < 0 {
-			entryIdx = p.appendEntryLocked(seq, event)
+		if posted := event.GetMessagePosted(); posted != nil {
+			p.messagePostsByRoom[roomID] = append(p.messagePostsByRoom[roomID], uint32(entryIdx))
+			if posted.GetInThread() == "" && posted.GetEchoOfEventId() == "" && !posted.GetHistoricalImport() && event.GetActorId() != "" {
+				p.latestRootPostAt[roomActorKey{roomID: roomID, actorID: event.GetActorId()}] = eventCreatedAt(event)
+			}
 		}
-		p.messagePostsByRoom[roomID] = append(p.messagePostsByRoom[roomID], uint32(entryIdx))
-		if posted := event.GetMessagePosted(); posted.GetInThread() == "" && posted.GetEchoOfEventId() == "" && !posted.GetHistoricalImport() && event.GetActorId() != "" {
-			p.latestRootPostAt[roomActorKey{roomID: roomID, actorID: event.GetActorId()}] = eventCreatedAt(event)
+		if isVisibleRoomTimelineEntry(event) {
+			p.byRoom[roomID] = append(p.byRoom[roomID], uint32(entryIdx))
 		}
-	}
-	if isVisibleRoomTimelineEntry(event) {
-		if entryIdx < 0 {
-			entryIdx = p.appendEntryLocked(seq, event)
-		}
-		p.byRoom[roomID] = append(p.byRoom[roomID], uint32(entryIdx))
 	}
 
 	// Maintain the body-reference and retracted-flag indexes so current body
@@ -691,10 +681,7 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if targetID != "" {
 			authorID := messageAuthorID(event)
 			if _, shredded := p.shreddedUsers[authorID]; shredded {
-				p.clearCurrentBodyLocked(targetID)
-				p.retractedFlags[targetID] = struct{}{}
-				p.setTombstonedAtLocked(targetID, p.shreddedAt[authorID])
-				p.removeAttachmentMessageLocked(targetID)
+				p.tombstoneShreddedMessageLocked(targetID, p.shreddedAt[authorID])
 			}
 		}
 		if state, ok := p.bodyStateLocked(targetID); ok && state.active() {
@@ -770,7 +757,7 @@ func eventMutatesRoomTimelineProjection(event *evtv1.Event) bool {
 	if event.GetMessageBody() != nil || event.GetMessageRetracted() != nil || event.GetMessagePinned() != nil || event.GetMessageUnpinned() != nil {
 		return true
 	}
-	return shouldIndexRoomTimelineEvent(event) || isVisibleRoomTimelineEntry(event)
+	return shouldIndexRoomTimelineEvent(event)
 }
 
 // PinnedMessages returns one room's active pins in newest-pin-first order.
@@ -864,11 +851,15 @@ func (p *RoomTimelineProjection) revokeBodiesLocked(userID string, at, until tim
 		if state, ok := p.bodyStateLocked(eventID); ok && state.active() && !until.IsZero() {
 			p.retainBodyLocked(p.bodyEventIDs.String(state.currentEventID), until)
 		}
-		p.clearCurrentBodyLocked(eventID)
-		p.retractedFlags[eventID] = struct{}{}
-		p.setTombstonedAtLocked(eventID, at)
-		p.removeAttachmentMessageLocked(eventID)
+		p.tombstoneShreddedMessageLocked(eventID, at)
 	}
+}
+
+func (p *RoomTimelineProjection) tombstoneShreddedMessageLocked(eventID string, at time.Time) {
+	p.clearCurrentBodyLocked(eventID)
+	p.retractedFlags[eventID] = struct{}{}
+	p.setTombstonedAtLocked(eventID, at)
+	p.removeAttachmentMessageLocked(eventID)
 }
 
 func (p *RoomTimelineProjection) setCurrentBodyLocked(eventID, bodyEventID, authorID string, attachmentCount int, sequence uint64) {
@@ -1470,23 +1461,6 @@ func (p *RoomTimelineProjection) messageTombstonedAtLocked(eventID string) (time
 		return at, ok
 	}
 	return time.Time{}, false
-}
-
-func appendIfMissing(values []string, value string) []string {
-	if slices.Contains(values, value) {
-		return values
-	}
-	return append(values, value)
-}
-
-func removeString(values []string, value string) []string {
-	out := values[:0]
-	for _, existing := range values {
-		if existing != value {
-			out = append(out, existing)
-		}
-	}
-	return out
 }
 
 // LinkedEventIDs returns related timeline IDs for physical legacy-body cleanup.

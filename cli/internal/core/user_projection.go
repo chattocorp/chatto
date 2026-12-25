@@ -526,44 +526,36 @@ func (p *UserProjection) applyAccountDeactivationChanged(e *evtv1.UserAccountDea
 }
 
 func (p *UserProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
-	if e == nil || e.GetUserId() == "" {
+	if e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
-	p.removeBotOwnerIndexLocked(e.GetUserId(), u)
+	u := p.clearProfileLocked(e.GetUserId())
 	u.deleted = true
-	if u.loginHash != "" && p.loginIndex[u.loginHash] == e.GetUserId() {
-		delete(p.loginIndex, u.loginHash)
-	}
-	p.emailClaims.byUser.DeleteAll(e.GetUserId())
 	p.replaceAvatarLocked(u, nil)
-	u.preferences = nil
 	if u.user != nil {
 		u.user.CustomStatus = nil
 	}
-	u.login = nil
-	u.loginHash = ""
-	u.displayName = nil
-	u.bio = nil
-	u.verifiedEmail = make(map[string]projectedVerifiedEmail)
-	u.primaryVerifiedEmailEventID = ""
-	u.loginChanged = time.Time{}
-	p.deks.byUser.DeleteAll(e.GetUserId())
 }
 
 func (p *UserProjection) applyKeyShredded(userID string) {
 	if userID == "" {
 		return
 	}
+	u := p.clearProfileLocked(userID)
+	u.shredded = true
+	u.user = &readmodel.User{Id: userID}
+}
+
+// clearProfileLocked removes the encrypted fields and claims common to
+// deletion and key shredding. Each event keeps its own tombstone and avatar rules.
+func (p *UserProjection) clearProfileLocked(userID string) *projectedUser {
 	p.deks.byUser.DeleteAll(userID)
 	u := p.ensureUserLocked(userID)
 	p.removeBotOwnerIndexLocked(userID, u)
-	u.shredded = true
 	if u.loginHash != "" && p.loginIndex[u.loginHash] == userID {
 		delete(p.loginIndex, u.loginHash)
 	}
 	p.emailClaims.byUser.DeleteAll(userID)
-	u.user = &readmodel.User{Id: userID}
 	u.login = nil
 	u.loginHash = ""
 	u.displayName = nil
@@ -572,6 +564,7 @@ func (p *UserProjection) applyKeyShredded(userID string) {
 	u.verifiedEmail = make(map[string]projectedVerifiedEmail)
 	u.primaryVerifiedEmailEventID = ""
 	u.loginChanged = time.Time{}
+	return u
 }
 
 func (p *UserProjection) removeBotOwnerIndexLocked(userID string, u *projectedUser) {
