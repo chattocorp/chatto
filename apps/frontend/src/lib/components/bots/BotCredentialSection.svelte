@@ -139,7 +139,7 @@
     </Button>
   {/snippet}
   {#snippet footer()}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted">
+    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted max-md:px-4">
         {labels.limitReached}
       </div>{/if}
   {/snippet}

@@ -547,6 +547,8 @@ Follow these defaults:
   assistive technology with the field component's `labelHidden` option.
 - Use the default padded `Panel` for forms, prose, summaries, and grouped
   controls. Use `noPadding` when the child owns its work-plane treatment.
+- In a `noPadding` panel, use `panel-section` for a padded block such as a form
+  above a table. Its content aligns with the panel title at each width.
 - Use `optionRows` when the only content is a `ChoiceGroup` or `Checkbox` rows.
   The smaller inset puts the indicators below the panel icon and the labels
   below the panel title. Keep the default padding when the panel has other content.
