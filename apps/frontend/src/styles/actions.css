@@ -173,8 +173,10 @@
   }
 }
 
+/* `iconify` glyphs are 1.2em wide and override a fixed size here. Use the same
+ * size for boxes that wrap a glyph or text, so that all icons share one centre. */
 @utility sidebar-icon {
-  @apply inline-flex h-5 w-5 shrink-0 items-center justify-center text-base;
+  @apply inline-flex size-[1.2em] shrink-0 items-center justify-center text-base;
 }
 
 /* Header actions highlight their glyph or text, keeping the 44px hit area. */
