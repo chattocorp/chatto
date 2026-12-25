@@ -474,6 +474,8 @@ colour for its canvas and edge fades. It keeps its zoom controls outside
 the pan surface and its details panel closed until the user opens it. Media
 viewers keep their full-screen mobile presentation. Context
 menus retain input-capability selection between floating menus and sheets.
+A form in a `ContextMenu` uses `title-section` and `dialog-actions-sheet` when its
+`children` snippet receives `sheet`, so that it matches the other task sheets.
 `Dialog` and `BottomSheet` share the internal `ModalSurface` for native modal
 lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
