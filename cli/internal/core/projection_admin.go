@@ -261,7 +261,7 @@ func (p *ConfigProjection) adminProjectionEstimate() (int64, int64, []Projection
 	for _, neighbor := range server.neighbors {
 		neighborBytes += int64(len(neighbor.ID) + len(neighbor.Origin) + len(neighbor.Revision))
 	}
-	userBytes := stringMapBytes(p.users)
+	userBytes := stringMapBytes(p.users) + stringMapBytes(p.deletedUsers)
 	var policyBytes int64
 	for _, u := range p.users {
 		userBytes += memsize.Value(u) + memsize.Value(u.timezone) + memsize.Value(u.timeFormat)

@@ -2405,8 +2405,11 @@ type ConfigProjectionSnapshot struct {
 	Neighbors             []*ServerNeighborSnapshot `protobuf:"bytes,9,rep,name=neighbors,proto3" json:"neighbors,omitempty"`
 	RegistrationAdmission v1.RegistrationAdmission  `protobuf:"varint,10,opt,name=registration_admission,json=registrationAdmission,proto3,enum=chatto.core.evt.v1.RegistrationAdmission" json:"registration_admission,omitempty"`
 	CustomEmojis          []*CustomEmojiSnapshot    `protobuf:"bytes,11,rep,name=custom_emojis,json=customEmojis,proto3" json:"custom_emojis,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Sorted IDs of all deleted accounts. None of them has a row in users.
+	// Settings that commit after the account deletion are ignored.
+	DeletedUserIds []string `protobuf:"bytes,12,rep,name=deleted_user_ids,json=deletedUserIds,proto3" json:"deleted_user_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ConfigProjectionSnapshot) Reset() {
@@ -2512,6 +2515,13 @@ func (x *ConfigProjectionSnapshot) GetRegistrationAdmission() v1.RegistrationAdm
 func (x *ConfigProjectionSnapshot) GetCustomEmojis() []*CustomEmojiSnapshot {
 	if x != nil {
 		return x.CustomEmojis
+	}
+	return nil
+}
+
+func (x *ConfigProjectionSnapshot) GetDeletedUserIds() []string {
+	if x != nil {
+		return x.DeletedUserIds
 	}
 	return nil
 }
@@ -5604,7 +5614,7 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\n" +
 	"permission\x18\x05 \x01(\tR\n" +
 	"permission\x12\x1a\n" +
-	"\bdecision\x18\x06 \x01(\tR\bdecision\"\x9d\x05\n" +
+	"\bdecision\x18\x06 \x01(\tR\bdecision\"\xc7\x05\n" +
 	"\x18ConfigProjectionSnapshot\x12\x1f\n" +
 	"\vserver_name\x18\x01 \x01(\tR\n" +
 	"serverName\x12 \n" +
@@ -5618,7 +5628,8 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\tneighbors\x18\t \x03(\v21.chatto.core.projection.v1.ServerNeighborSnapshotR\tneighbors\x12`\n" +
 	"\x16registration_admission\x18\n" +
 	" \x01(\x0e2).chatto.core.evt.v1.RegistrationAdmissionR\x15registrationAdmission\x12S\n" +
-	"\rcustom_emojis\x18\v \x03(\v2..chatto.core.projection.v1.CustomEmojiSnapshotR\fcustomEmojisB\x14\n" +
+	"\rcustom_emojis\x18\v \x03(\v2..chatto.core.projection.v1.CustomEmojiSnapshotR\fcustomEmojis\x12(\n" +
+	"\x10deleted_user_ids\x18\f \x03(\tR\x0edeletedUserIdsB\x14\n" +
 	"\x12_blocked_usernames\"\xd2\x01\n" +
 	"\x13CustomEmojiSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
