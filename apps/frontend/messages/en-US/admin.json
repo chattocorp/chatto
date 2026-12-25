@@ -5,6 +5,15 @@
     },
     "system": {
       "asset_cleanup_initializing": "Initializing"
+    },
+    "security": {
+      "oauth_clients": {
+        "description": "Applications appear here after a member authorizes them. Trust is an administrative label and never skips individual consent; blocking prevents new access and revokes existing access tokens.",
+        "empty": "No OAuth clients have been authorized"
+      }
+    },
+    "layout": {
+      "cancelled": "Move canceled."
     }
   }
 }
