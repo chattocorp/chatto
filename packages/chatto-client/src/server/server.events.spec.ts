@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Code, ConnectError } from '@connectrpc/connect';
+import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { CreateMessageRequest, CreateMessageResponse } from '@chatto/api-types/api/v1/messages_pb';
 import { RealtimeEvent, RealtimeRecovery } from '@chatto/api-types/realtime/v1/realtime_pb';
@@ -55,9 +56,11 @@ beforeEach(() => {
       const method = new URL(url).pathname.split('.').pop()!;
       received.push({ method, body: new Uint8Array(init.body as ArrayBuffer) });
       const body =
-        method === 'MessageService/CreateMessage'
-          ? new Uint8Array(new CreateMessageResponse({ message: { id: 'reply' } }).toBinary())
-          : new Uint8Array();
+        method === 'ViewerService/GetViewer'
+          ? new GetViewerResponse({ user: { profile: { id: 'bot' } } }).toBinary()
+          : method === 'MessageService/CreateMessage'
+            ? new Uint8Array(new CreateMessageResponse({ message: { id: 'reply' } }).toBinary())
+            : new Uint8Array();
       return new Response(body, { headers: { 'Content-Type': 'application/proto' } });
     })
   );
@@ -84,6 +87,24 @@ async function connection() {
       connection.connection.setRealtimeConnectionStatus(status)
   };
 }
+
+it('loads notifications only while retained through the public client option', async () => {
+  client.close();
+  client = createClient({ notifications: 'on-demand' });
+  const { connection: server, emit } = await connection();
+  const lists = () =>
+    received.filter(({ method }) => method.endsWith('/ListNotificationOccurrences'));
+  await server.completeRealtimeCatchUp('quiet');
+  expect(lists()).toHaveLength(0);
+  const release = server.notifications.retain();
+  await server.waitForRealtimeReconciliation();
+  expect(lists()).toHaveLength(1);
+  expect(server.notifications.hasLoaded).toBe(true);
+  release();
+  emit(new RealtimeEvent({ event: { case: 'notificationOccurrencesChanged', value: {} } }));
+  await server.waitForRealtimeReconciliation();
+  expect(lists()).toHaveLength(1);
+});
 
 describe('consumeEvents', () => {
   it('handles events in order, reports status and gaps, and stops on abort', async () => {

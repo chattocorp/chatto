@@ -1,5 +1,5 @@
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
-import { ReactiveMap, ReactiveSet, signal } from '../reactivity/index.js';
+import { batch, ReactiveMap, ReactiveSet, signal, untrack } from '../reactivity/index.js';
 import {
   NotificationAttentionLevel,
   type NotificationAPI,
@@ -341,8 +341,43 @@ export class NotificationStore {
     this.#errorSignal.set(value);
   }
 
-  constructor(api: NotificationAPI) {
+  #consumers = 0;
+  #generation = 0;
+
+  constructor(
+    api: NotificationAPI,
+    private readonly onRetain?: () => void
+  ) {
     this.#api = api;
+  }
+
+  /** Keep the list and counts current until the returned function is called.
+   * Consumers share one load. The last release clears on-demand data. */
+  retain(): () => void {
+    if (!this.onRetain) return () => {};
+    if (++this.#consumers === 1) {
+      this.loading = true;
+      untrack(this.onRetain);
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      if (--this.#consumers === 0) {
+        this.#generation++;
+        batch(() => this.#clearProjection(true));
+      }
+    };
+  }
+
+  /** Whether automatic reads require a consumer. */
+  get onDemand(): boolean {
+    return !!this.onRetain;
+  }
+
+  /** Internal lifetime of automatic reads. A later retain cannot reuse an old response. */
+  get demandGeneration(): number | undefined {
+    return !this.onRetain || this.#consumers > 0 ? this.#generation : undefined;
   }
 
   get count() {
@@ -392,11 +427,15 @@ export class NotificationStore {
 
   /** Invalidate projection-owned state while a snapshot hydrates. */
   resetProjectionState(): void {
+    this.#clearProjection(false);
+  }
+
+  #clearProjection(released: boolean): void {
     this.#reconciliation = undefined;
     this.#lastSuccessfulReadAt = null;
     this.pushRevision++;
     this.#handledPushIds.clear();
-    this.#roomInvitations.clear();
+    if (!released) this.#roomInvitations.clear();
     this.#fetchGeneration++;
     this.#authoritativeGeneration++;
     this.#pendingDeletionById.clear();
@@ -411,11 +450,11 @@ export class NotificationStore {
     this.roomUnreadCounts = {};
     this.roomImportantUnreadCounts = {};
     this.nextExpiryAt = null;
-    this.loading = true;
+    this.loading = this.demandGeneration !== undefined;
     // The empty reset boundary is already authoritative. Keep this true so
     // badge synchronisation clears stale native notification counts even when
     // a later resource read does not return a row.
-    this.hasLoaded = true;
+    this.hasLoaded = !this.onRetain;
     this.error = null;
   }
 

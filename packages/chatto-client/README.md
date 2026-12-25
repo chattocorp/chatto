@@ -106,6 +106,29 @@ the server rejects the key or does not support this client, and, without
   `notifications.occurrences`, `projection.users`, and `rooms.messages(id)`
   for a paged, live room timeline.
 
+### Notification lifetime
+
+By default, each server keeps its notification list and counts current.
+Use `notifications: 'on-demand'` to request these updates only while needed.
+
+```ts
+const client = createClient({ notifications: 'on-demand' });
+const server = client.connect({ serverUrl, apiKey });
+const release = server.notifications.retain();
+
+// Read the reactive occurrences, unreadNotificationCount, loading and error.
+// When this consumer no longer needs notifications, call the function once.
+release();
+```
+
+The first consumer starts a read at the latest realtime boundary, or waits
+for catch-up if there is no boundary yet. Consumers share the list and its
+updates across reconnects. The last release clears the list and counts and
+stops automatic reads. Calling the same release function again is safe.
+Explicit requests such as `notifications.fetch()` still work. Reading a
+property never starts a request. With the default `'eager'` setting, releasing
+a consumer leaves automatic updates enabled.
+
 ### Live timelines and room stores
 
 `rooms.messages(roomId)` and `rooms.thread(roomId, rootId)` return a live

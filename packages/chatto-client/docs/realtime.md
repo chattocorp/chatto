@@ -33,8 +33,10 @@ Refresh the case if another report arrived. Only an explicit
 a decision or rejection and every 30 seconds while the view is mounted.
 
 `ServerStateStore.latestEventCursor` is the opaque cursor of the last realtime
-event that carried one. The reducer records it before it notifies listeners.
-It is `undefined` before the first such event and after a projection reset.
+event that carried one or the latest `caught_up` boundary. The store records
+it before event listeners run or catch-up reads start. It is `undefined`
+before the first such frame and after a projection reset. The resume cursor
+advances separately, only after required reads succeed.
 Read it when a snapshot request starts, including when a view opens after an
 event. Pass it to `minimumCursorHeaders` so the serving replica waits for that
 boundary. For example, the room group editor refreshes its layout even when
@@ -219,6 +221,19 @@ state when the affected room has unread attention, the state is unknown, or an
 outstanding read can replace it. These recovery reads use the existing refresh
 scheduler without requiring a realtime invalidation.
 This read does not replace the open thread's loaded message window.
+
+The client reports the recovery kind, cursor and possible gap together when
+catch-up succeeds. A fallback after an earlier catch-up or a delivered event
+means that events can be missing. A reset does not clear this history.
+`consumeEvents` and `run` report the gap with the next ready status.
+`onSnapshot` continues to report snapshot resets as they occur.
+
+With `notifications: 'on-demand'`, automatic notification reads require a
+consumer. The first retain and realtime hints share the refresh queue. A hint
+during a read schedules another read. A failed initial load sets the store
+error. A read required by an event still participates in cursor recovery.
+The last release invalidates outstanding results, including permission reads.
+This option changes neither the subscription nor the other resource families.
 
 The bundled frontend selects `SNAPSHOT`. A cold snapshot resets its server
 projection. A warm replacement keeps the prior room and timeline view while

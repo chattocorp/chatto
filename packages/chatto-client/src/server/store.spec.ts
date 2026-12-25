@@ -920,6 +920,116 @@ describe('ServerStateStore catch-up', () => {
   });
 });
 
+describe('On-demand notifications', () => {
+  function createStore() {
+    return makeStore(new FakeServerConnection([]), registered, undefined, undefined, {
+      notifications: 'on-demand'
+    });
+  }
+
+  const page = (unreadCount: number) => [
+    new RealtimeResourceUpdate({
+      resource: {
+        case: 'notifications',
+        value: new ListNotificationOccurrencesResponse({ unreadCount })
+      }
+    })
+  ];
+  const hint = (store: ServerStateStore) =>
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({ event: { case: 'notificationOccurrencesChanged', value: {} } })
+      })
+    );
+  const reads = () =>
+    apiMocks.readRealtimeResource.mock.calls.filter(([family]) => family === 'notifications');
+
+  it('skips catch-up, hints and safety reads until retained and shares demand across consumers', async () => {
+    const store = createStore();
+    const safety = vi.mocked(createNotificationAPI).mock.results.at(-1)!.value
+      .listNotificationOccurrences;
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'notifications' ? page(3) : []
+    );
+    await store.completeRealtimeCatchUp('quiet');
+    hint(store);
+    await store.reconcileNotifications();
+    await store.waitForRealtimeReconciliation();
+    expect(safety).not.toHaveBeenCalled();
+    expect(reads()).toEqual([]);
+    const release = store.notifications.retain();
+    const other = store.notifications.retain();
+    expect(store.notifications.loading).toBe(true);
+    await store.waitForRealtimeReconciliation();
+    expect(reads()).toEqual([['notifications', 'quiet']]);
+    expect(store.notifications.unreadNotificationCount).toBe(3);
+    release();
+    release();
+    await store.completeRealtimeCatchUp('resume');
+    expect(reads().at(-1)).toEqual(['notifications', 'resume']);
+    other();
+    expect(store.notifications.hasLoaded).toBe(false);
+    expect(store.notifications.loading).toBe(false);
+    expect(store.notifications.unreadNotificationCount).toBe(0);
+    hint(store);
+    await store.completeRealtimeCatchUp('again');
+    expect(reads()).toHaveLength(2);
+  });
+
+  it('waits for the first boundary, then follows a hint received during the load', async () => {
+    const store = createStore();
+    const first = deferred<RealtimeResourceUpdate[]>();
+    store.notifications.retain();
+    expect(reads()).toEqual([]);
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family !== 'notifications' ? [] : reads().length === 1 ? first.promise : page(4)
+    );
+    const caughtUp = store.completeRealtimeCatchUp('start');
+    await vi.waitFor(() => expect(reads()).toHaveLength(1));
+    hint(store);
+    first.resolve(page(2));
+    await caughtUp;
+    expect(reads()).toHaveLength(2);
+    expect(store.notifications.unreadNotificationCount).toBe(4);
+  });
+
+  it('loads at the current boundary when retained during catch-up', async () => {
+    const store = createStore();
+    const other = deferred<RealtimeResourceUpdate[]>();
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'server' ? other.promise : family === 'notifications' ? page(2) : []
+    );
+    const caughtUp = store.completeRealtimeCatchUp('during');
+    store.notifications.retain();
+    other.resolve([]);
+    await caughtUp;
+    expect(reads()).toEqual([['notifications', 'during']]);
+    expect(store.notifications.unreadNotificationCount).toBe(2);
+  });
+
+  it('discards obsolete reads after release and isolates a failed first load', async () => {
+    const store = createStore();
+    await store.completeRealtimeCatchUp('ready');
+    const first = deferred<RealtimeResourceUpdate[]>();
+    const error = new Error('unavailable');
+    apiMocks.readRealtimeResource.mockReturnValueOnce(first.promise).mockRejectedValueOnce(error);
+    const release = store.notifications.retain();
+    await vi.waitFor(() => expect(reads()).toHaveLength(1));
+    release();
+    store.notifications.retain();
+    first.resolve(page(42));
+    await store.waitForRealtimeReconciliation();
+    expect(store.notifications.unreadNotificationCount).toBe(0);
+    expect(store.notifications.error).toBe(error);
+    expect(store.notifications.loading).toBe(false);
+    apiMocks.readRealtimeResource.mockResolvedValueOnce(page(5));
+    hint(store);
+    await store.waitForRealtimeReconciliation();
+    expect(store.notifications.unreadNotificationCount).toBe(5);
+    expect(store.notifications.error).toBeNull();
+  });
+});
+
 describe('ServerStateStore notification reconciliation', () => {
   const minute = 60_000;
 

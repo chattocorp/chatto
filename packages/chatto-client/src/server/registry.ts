@@ -78,6 +78,8 @@ export interface ServerRegistryContext {
   readonly realtime: EventBusManager;
   /** The number of recently used rooms and threads that each server keeps. */
   readonly keepRecent?: KeepRecent;
+  /** When to keep the notification list current. Default: eager. */
+  readonly notifications?: 'eager' | 'on-demand';
   /** Whether the host needs the public feature catalog. Default: false. */
   readonly discoverFeatures?: boolean;
   /** Whether each live server loads its complete user directory. Default: false. */
@@ -924,6 +926,7 @@ export class ServerRegistry {
         realtime: this.#context.realtime,
         keepRecent: this.#context.keepRecent,
         discoverFeatures: this.#context.discoverFeatures,
+        notifications: this.#context.notifications,
         loadUserDirectory: this.#context.loadUserDirectory,
         userDirectoryStorage: this.#context.userDirectoryStorage,
         remove: () => this.removeServer(serverId),

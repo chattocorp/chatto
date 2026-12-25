@@ -116,6 +116,8 @@ export interface ServerStoreContext {
   readonly realtime: EventBusManager;
   /** The number of recently used rooms and threads to keep; see {@link KeepRecent}. */
   readonly keepRecent?: KeepRecent;
+  /** When to keep the notification list current. Default: eager. */
+  readonly notifications?: 'eager' | 'on-demand';
   /** Whether the host needs the public feature catalog. Default: false. */
   readonly discoverFeatures?: boolean;
   /** Whether each live server loads its complete user directory. Default: false. */
@@ -433,7 +435,7 @@ export class ServerStateStore {
   readonly #resourceRefreshes = new ReactiveMap<RealtimeResourceFamily, Promise<boolean>>();
   readonly #pendingResourceRefreshes = new ReactiveMap<
     RealtimeResourceFamily,
-    { minimumCursor?: string; generation: number; roomIds?: Set<string> }
+    { minimumCursor?: string; generation: number; roomIds?: Set<string>; optional: boolean }
   >();
   #currentEventMinimumCursor: string | undefined;
   #userRefresh: Promise<void> | null = null;
@@ -504,7 +506,21 @@ export class ServerStateStore {
       originServer,
       context.discoverFeatures
     );
-    this.notifications = new NotificationStore(notificationAPI);
+    this.notifications = new NotificationStore(
+      notificationAPI,
+      context.notifications === 'on-demand'
+        ? () => {
+            // Before the first boundary, catch-up owns the initial read.
+            if (!this.#disposed && this.#latestEventCursor)
+              this.refreshRealtimeResource(
+                'notifications',
+                this.#latestEventCursor,
+                undefined,
+                true
+              );
+          }
+        : undefined
+    );
     this.roomList = new RoomListView(this.projection, this.realtimeSync);
     this.customEmojis = new CustomEmojiStore(
       this.#realtimeResources,
@@ -686,6 +702,15 @@ export class ServerStateStore {
     }
     const generation = this.#realtimeProjectionGeneration;
     const transportGeneration = this.realtimeSync.transportGeneration;
+    // On-demand loads use the same queue as hints, including when a host
+    // releases and retains the list again while catch-up is in flight.
+    if (this.notifications.onDemand)
+      this.refreshRealtimeResource(
+        'notifications',
+        cursor,
+        undefined,
+        !this.notifications.hasLoaded
+      );
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
       (
@@ -697,7 +722,9 @@ export class ServerStateStore {
           'roomGroups',
           'notifications'
         ] as RealtimeResourceFamily[]
-      ).map((family) => this.#realtimeResources.read(family, cursor))
+      )
+        .filter((family) => family !== 'notifications' || !this.notifications.onDemand)
+        .map((family) => this.#realtimeResources.read(family, cursor))
     ).finally(() => {
       this.#catchUpResourceReads--;
     });
@@ -1302,6 +1329,7 @@ export class ServerStateStore {
    * Failed reads and resets never postpone a read.
    */
   reconcileNotifications(): Promise<void> {
+    if (this.notifications.demandGeneration === undefined) return Promise.resolve();
     const live =
       this.#serverConnection.status === 'connected' && this.realtimeSync.phase === 'ready';
     return this.notifications.reconcile(
@@ -1711,12 +1739,17 @@ export class ServerStateStore {
       ] as const;
       const reads = await Promise.allSettled(
         families.map(async (family) => {
+          const demand = this.notifications.demandGeneration;
+          if (family === 'notifications' && demand === undefined) return;
+          const valid = () =>
+            current() &&
+            (family !== 'notifications' || demand === this.notifications.demandGeneration);
           try {
             const resources = await this.#realtimeResources.read(
               family,
               update.cursor ?? undefined
             );
-            if (!current()) return;
+            if (!valid()) return;
             batch(() => {
               for (const resource of resources) {
                 this.publishProjectionUpdate(
@@ -1725,7 +1758,7 @@ export class ServerStateStore {
               }
             });
           } catch (error) {
-            if (!current()) return;
+            if (!valid()) return;
             this.clearFailedPermissionResource(family);
             throw error;
           }
@@ -1914,8 +1947,10 @@ export class ServerStateStore {
   private refreshRealtimeResource(
     family: RealtimeResourceFamily,
     minimumCursor?: string,
-    roomIds?: Set<string>
+    roomIds?: Set<string>,
+    optional = false
   ): void {
+    if (family === 'notifications' && this.notifications.demandGeneration === undefined) return;
     minimumCursor ??= this.#currentEventMinimumCursor;
     const generation = this.#realtimeProjectionGeneration;
     const pending = this.#pendingResourceRefreshes.get(family);
@@ -1923,6 +1958,8 @@ export class ServerStateStore {
       minimumCursor:
         minimumCursor ?? (pending?.generation === generation ? pending.minimumCursor : undefined),
       generation,
+      // An event that joins a first load still owns cursor reconciliation.
+      optional: optional && (pending?.optional ?? true),
       roomIds:
         pending?.generation === generation
           ? pending.roomIds && roomIds
@@ -1933,19 +1970,25 @@ export class ServerStateStore {
     if (this.#resourceRefreshes.has(family)) return;
     // Collect adjacent event frames before reading. Once a read starts, later
     // hints stay pending for a follow-up read at their own minimum boundary.
+    let demand: number | undefined;
     const refresh = new Promise<void>((resolve) => setTimeout(resolve, 10))
       .then(() => {
         this.requireCurrentRealtimeProjection(generation);
         const queued = this.#pendingResourceRefreshes.get(family);
         minimumCursor = queued?.minimumCursor;
         roomIds = queued?.roomIds;
+        optional = queued?.optional ?? false;
+        demand = this.notifications.demandGeneration;
         this.#pendingResourceRefreshes.delete(family);
+        if (family === 'notifications' && demand === undefined) return [];
         return roomIds
           ? this.#realtimeResources.readRooms(roomIds, minimumCursor)
           : this.#realtimeResources.read(family, minimumCursor);
       })
       .then(async (resources) => {
         this.requireCurrentRealtimeProjection(generation);
+        if (family === 'notifications' && demand !== this.notifications.demandGeneration)
+          return false;
         batch(() => {
           for (const resource of resources) {
             this.publishProjectionUpdate(new RealtimeProjectionUpdate({ resource }));
@@ -1958,6 +2001,12 @@ export class ServerStateStore {
       })
       .catch((error) => {
         if (generation !== this.#realtimeProjectionGeneration) return false;
+        if (family === 'notifications' && this.notifications.onDemand) {
+          if (demand !== this.notifications.demandGeneration) return false;
+          this.notifications.loading = false;
+          this.notifications.error = error;
+          if (optional) return false;
+        }
         this.#reconciliationError ??= error;
         console.error(`[server:${this.serverId}] resource refresh failed`, family, error);
         return false;
@@ -1968,7 +2017,12 @@ export class ServerStateStore {
         if (!pending) return;
         this.#pendingResourceRefreshes.delete(family);
         if (pending.generation !== this.#realtimeProjectionGeneration) return;
-        this.refreshRealtimeResource(family, pending.minimumCursor, pending.roomIds);
+        this.refreshRealtimeResource(
+          family,
+          pending.minimumCursor,
+          pending.roomIds,
+          pending.optional
+        );
       });
     this.#resourceRefreshes.set(family, refresh);
   }
@@ -2484,6 +2538,7 @@ export class ServerStateStore {
     // does not stop the privacy cleanup below.
     this.#events.dispose.emit();
     this.#disposed = true;
+    if (this.notifications.onDemand) this.notifications.resetProjectionState();
     clearTimeout(this.#invitationExpiryTimer);
     this.#realtime.getBus(this.serverId)?.clearReducer(this.realtimeProjectionHandler);
     this.customEmojis.reset();

@@ -54,6 +54,9 @@ export interface ClientOptions {
    * as a bot that answers in many threads at once, sets higher values.
    */
   keepRecent?: KeepRecent;
+  /** Keep notifications current by default. With 'on-demand', call
+   * server.notifications.retain() while a consumer needs them. */
+  notifications?: 'eager' | 'on-demand';
   /**
    * Read the public feature catalog with server discovery. Default: false.
    * Enable this for hosts that offer actions gated by server capabilities.
@@ -134,6 +137,7 @@ export class ChattoClient {
         realtime: this.realtime,
         keepRecent,
         discoverFeatures: options.discoverFeatures,
+        notifications: options.notifications,
         loadUserDirectory: options.loadUserDirectory,
         userDirectoryStorage: options.userDirectoryStorage
       },
