@@ -211,7 +211,7 @@ func (p *RoomBanProjection) adminProjectionEstimate() (int64, int64, []Projectio
 	p.RLock()
 	defer p.RUnlock()
 	bans := int64(p.rows.Len())
-	bytes := p.rows.EstimatedBytes()
+	bytes := p.rows.EstimatedBytes() + stringMapBytes(p.deletedUsers)
 	for ban := range p.rows.All() {
 		bytes += int64(len(ban.RoomID) + len(ban.UserID) + len(ban.EventID) + len(ban.ModeratorID) + len(ban.Reason))
 	}
