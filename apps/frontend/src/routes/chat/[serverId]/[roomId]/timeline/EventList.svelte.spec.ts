@@ -716,13 +716,15 @@ describe('EventList jump completion', () => {
     expect(loadLatest).toHaveBeenCalledOnce();
   });
 
-  it('supersedes a pending historical read when the reader returns to present', async () => {
+  it('cancels a pending jump without another read when the reader returns to present', async () => {
     const loadLatest = vi.fn(async () => true);
+    const onCancelJump = vi.fn();
     const view = render(EventListTestHarness, {
       props: {
         eventIds: ['latest'],
         scrollToEventId: 'latest',
-        onJumpToPresent: loadLatest
+        onJumpToPresent: loadLatest,
+        onCancelJump
       }
     });
     const button = page.getByTestId('jump-to-present');
@@ -730,7 +732,9 @@ describe('EventList jump completion', () => {
     // A second jump has started but its page has not arrived yet.
     await view.rerender({ isLoading: true, scrollToEventId: null });
     (button.element() as HTMLButtonElement).click();
-    expect(loadLatest).toHaveBeenCalledOnce();
+    expect(onCancelJump).toHaveBeenCalledOnce();
+    // The latest rows are still loaded.
+    expect(loadLatest).not.toHaveBeenCalled();
   });
 
   it('keeps the button at the bottom of a historical window', async () => {

@@ -217,7 +217,10 @@
       return !!onLoadNewer;
     },
     loadNewer: (accept: () => boolean) => onLoadNewer?.(accept),
-    cancelPendingHistoricalJump: () => onCancelJump?.(),
+    showLatest: () => {
+      if (needsLatestWindow || loadError) void onJumpToPresent?.();
+      else onCancelJump?.();
+    },
     jumpToLatest: async () => (await onJumpToPresent?.()) ?? false,
     get recoveryAnchor() {
       onStoreRead?.();

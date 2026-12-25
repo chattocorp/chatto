@@ -42,7 +42,7 @@
   import { findLastEditableMessage } from '../messages/lastEditableMessage';
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
   import { loadErrorMessage } from '$lib/utils/errorMessage';
-  import { Code, isConnectCode, isNetworkError } from '@chatto/client/api/connect';
+  import { isDeniedOrMissing, isNetworkError } from '@chatto/client/api/connect';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { INITIAL_ROOM_MESSAGE_BACKFILL_TARGET } from '@chatto/client/room/messages/MessagesStore';
   import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
@@ -51,7 +51,7 @@
   import { convergeAtBottom } from './bottomScrollConvergence';
   import { anchorBottomOnResize } from '$lib/dom/anchorBottomOnResize';
   import { visibleTombstoneEvents, visibleUnreadMarkerEventId } from './tombstoneVisibility';
-  import { TimelineViewportController } from './TimelineViewportController.svelte';
+  import { NEAR_BOTTOM_PX, TimelineViewportController } from './TimelineViewportController.svelte';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { appState } from '$lib/state/globals.svelte';
   import type { TimelineReadPosition } from './readThroughTracker';
@@ -244,12 +244,7 @@
   const hasLoadedRows = $derived(
     virtualItems.length > 0 && events.some((event) => event.id !== permalinkThreadRootEventId)
   );
-  const showLoadRetry = $derived(
-    !!loadError &&
-      !hasLoadedRows &&
-      !isConnectCode(loadError, Code.NotFound) &&
-      !isConnectCode(loadError, Code.PermissionDenied)
-  );
+  const showLoadRetry = $derived(!!loadError && !hasLoadedRows && !isDeniedOrMissing(loadError));
 
   // Register finder for up-arrow-to-edit (computed on-demand, not reactively)
   const lastEditableMessageCtx = composerContext.lastEditableMessage;
@@ -348,23 +343,10 @@
     untrack(reportReadPosition);
   });
 
-  // The composer requests this after posting a message. Posting is explicit user
-  // intent to see the bottom, so it also leaves a historical window: the posted
-  // message is far below its rows, behind a gap.
+  // The composer requests this before it adds a posted message. Posting is
+  // explicit user intent to see the bottom.
   scrollState.setScrollHandler(() => {
-    if (destroyed) return;
-    onJumpToPresent?.();
-    if (needsLatestWindow) {
-      loadPresent();
-      return;
-    }
-    // A pending jump must not replace the window that shows the post.
-    jumpState.reset();
-    messageStore.cancelPendingHistoricalJump();
-    viewport.requestBottom();
-    void tick().then(() => {
-      if (!destroyed) void requestBottomScroll();
-    });
+    if (!destroyed) goToPresent();
   });
 
   // The DOM command exists only while the requested timeline is ready.
@@ -655,31 +637,23 @@
   }
 
   /**
-   * Replace the window with the latest one and scroll to its bottom. This also
-   * supersedes an unfinished historical read. The auto-scroll effect above
-   * waits for a current window and a mounted virtualizer.
+   * Show the latest messages and follow them. When the store must read them
+   * first, the auto-scroll effect above waits for the window.
    */
-  function loadPresent() {
+  function goToPresent() {
+    onJumpToPresent?.();
     jumpState.reset();
-    viewport.prepareJumpToPresent();
-    void messageStore.jumpToLatest();
+    clearTimelineViewport(messageStore);
+    viewport.requestBottom();
+    messageStore.showLatest();
+    void tick().then(() => {
+      if (!destroyed) void requestBottomScroll();
+    });
   }
 
   function handleJumpToPresentClick() {
-    onJumpToPresent?.();
+    goToPresent();
     onReachedBottom?.();
-    if (!needsLatestWindow && !isLoading) {
-      jumpState.reset();
-      clearTimelineViewport(messageStore);
-      // A reconnect can overlap a jump. Cancel the jump without replacing
-      // the retained rows or interrupting the reconnect read.
-      if (!isCurrent) messageStore.cancelPendingHistoricalJump();
-      viewport.requestBottom();
-      void requestBottomScroll();
-      return;
-    }
-
-    loadPresent();
   }
 
   // Report user-driven scroll signals (wheel, touch, pointer, and keys). The
@@ -794,7 +768,7 @@
         !scrollToEventId &&
         !highlightRequest &&
         distance !== null &&
-        distance < 50 &&
+        distance < NEAR_BOTTOM_PX &&
         !viewport.shouldScrollToBottom
       ) {
         viewport.followBottom();

@@ -11,6 +11,8 @@ export type TimelineScrollResult = {
   reachedBottom: boolean;
 };
 
+/** A timeline that settles within this distance of its bottom follows new messages. */
+export const NEAR_BOTTOM_PX = 50;
 const USER_SCROLL_INTENT_MS = 250;
 const SCROLL_UP_LOCK_MS = 150;
 
@@ -116,7 +118,10 @@ export class TimelineViewportController {
    * the short virtualizer-correction lock.
    */
   requestBottom(): void {
+    this.cancelBottomScroll();
     this.#unreadLanding = 'idle';
+    this.initialScrollDone = false;
+    this.#previousOffset = null;
     this.followBottom();
     // A scroll correction after the click is not part of an earlier gesture.
     this.#userScrollIntentAt = 0;
@@ -131,14 +136,7 @@ export class TimelineViewportController {
   }
 
   settleJump(distanceFromBottom: number): void {
-    if (distanceFromBottom < 50) this.followBottom();
-  }
-
-  prepareJumpToPresent(): void {
-    this.cancelBottomScroll();
-    this.requestBottom();
-    this.initialScrollDone = false;
-    this.#previousOffset = null;
+    if (distanceFromBottom < NEAR_BOTTOM_PX) this.followBottom();
   }
 
   markUserScrollIntent(now = Date.now()): void {
@@ -188,7 +186,7 @@ export class TimelineViewportController {
     if (this.#unreadLanding !== 'running') return;
     this.#unreadLanding = 'idle';
     if (distanceFromBottom === null) return;
-    if (distanceFromBottom < 50) {
+    if (distanceFromBottom < NEAR_BOTTOM_PX) {
       this.followBottom();
     } else {
       this.stopFollowingBottom();
@@ -229,7 +227,7 @@ export class TimelineViewportController {
 
   reconcileAfterTabResume(distanceFromBottom: number): void {
     if (!this.shouldScrollToBottom || !this.initialScrollDone) return;
-    if (distanceFromBottom > 50) this.stopFollowingBottom();
+    if (distanceFromBottom > NEAR_BOTTOM_PX) this.stopFollowingBottom();
   }
 
   /** Start a bottom scroll that supersedes earlier ones. Returns its operation ID. */
