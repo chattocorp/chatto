@@ -3,10 +3,15 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { expect, test, vi } from 'vitest';
-import type { TaskContext } from 'runling';
+import { runWorkflow, task, Type, type TaskContext } from 'runling';
 import { parseSettings } from './settings.ts';
 import { mcpServers } from './mcp.ts';
-import { announcementMcpSettings, describeAnnouncement } from './announcements.ts';
+import { AnnouncementStore } from './announcement-store.ts';
+import {
+  announcementMcpSettings,
+  deliverAnnouncement,
+  describeAnnouncement
+} from './announcements.ts';
 
 vi.mock('./announcement-response.ts', () => ({
   announcementResponse: (_signal: AbortSignal, channel = true) => ({
@@ -294,24 +299,60 @@ test('follow-up announcement agents cannot create or update delivery records', (
   expect(settings.extraMcpServers[1]!.adminTools).toContain('update');
 });
 
-test('an unfinished announcement rejects safely during asynchronous session cleanup', async () => {
+test('an unfinished follow-up fails one run and stays queued for a successful retry', async () => {
   const response = await import('./announcement-response.ts');
   const actual = await vi.importActual<typeof response>('./announcement-response.ts');
   const factory = vi
     .spyOn(response, 'announcementResponse')
     .mockImplementationOnce(actual.announcementResponse);
-  const settings = parseSettings(config, '/example/botto.toml', {});
-  const push = { before: 'a'.repeat(40), after: 'b'.repeat(40), commits: [], truncated: false };
-  // Give Node a full turn to detect an unhandled rejection while the agent shuts down.
-  session.dispose
-    .mockClear()
-    .mockImplementationOnce(() => new Promise<void>((resolve) => setImmediate(resolve)));
+  const settings = parseSettings(
+    config + 'mcp_servers=["memory"]\nthread_replies=true\nfollowup_memory="memory"',
+    '/example/botto.toml',
+    {}
+  );
+  const filter = await import('./announcement-filter.ts');
+  const check = vi.spyOn(filter, 'loadChangedFiles').mockResolvedValue([]);
+  const directory = mkdtempSync(join(tmpdir(), 'botto-followup-'));
+  const server = { getMessage: vi.fn(), createMessage: vi.fn() };
   try {
-    await expect(
-      describeAnnouncement({} as TaskContext, settings, push, new AbortController().signal)
-    ).rejects.toThrow('Announcement response validation failed.');
+    const store = new AnnouncementStore(directory, ['server', 'viewer', 'repo', 'main', 'room']);
+    store.accept(
+      { before: 'a'.repeat(40), after: 'b'.repeat(40), commits: [], truncated: false },
+      'delivery'
+    );
+    const key = store.queued[0]!;
+    const workflow = task(
+      { name: 'GitHub announcement', input: Type.String(), result: Type.Null() },
+      async (ctx, input) => {
+        await deliverAnnouncement(
+          store,
+          input,
+          (event) => describeAnnouncement(ctx, settings, event, ctx.signal, server),
+          server.createMessage,
+          'unused'
+        );
+        return null;
+      }
+    );
+    // Give Node a full turn to detect an unhandled rejection while the agent shuts down.
+    session.dispose
+      .mockClear()
+      .mockImplementationOnce(() => new Promise<void>((resolve) => setImmediate(resolve)));
+    expect(await runWorkflow(workflow, { input: key })).toMatchObject({
+      ok: false,
+      error: 'Announcement response validation failed.'
+    });
     expect(session.dispose).toHaveBeenCalledOnce();
+    expect(store.queued).toEqual([key]);
+
+    // The normal response mock completes follow-ups without a channel announcement.
+    expect((await runWorkflow(workflow, { input: key })).ok).toBe(true);
+    expect(store.get(key)?.status).toBe('skipped');
+    expect(store.queued).toEqual([]);
+    expect(server.createMessage).not.toHaveBeenCalled();
   } finally {
+    check.mockRestore();
     factory.mockRestore();
+    rmSync(directory, { recursive: true, force: true });
   }
 });
