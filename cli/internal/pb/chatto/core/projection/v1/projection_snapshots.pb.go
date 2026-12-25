@@ -4672,6 +4672,7 @@ type RoomSnapshot struct {
 	// Room-owned display setting. Membership facts remain available.
 	ShowMembershipEvents bool          `protobuf:"varint,16,opt,name=show_membership_events,json=showMembershipEvents,proto3" json:"show_membership_events,omitempty"`
 	Format               v1.RoomFormat `protobuf:"varint,18,opt,name=format,proto3,enum=chatto.core.evt.v1.RoomFormat" json:"format,omitempty"`
+	DefaultRoom          bool          `protobuf:"varint,19,opt,name=default_room,json=defaultRoom,proto3" json:"default_room,omitempty"`
 	// Channel membership is explicit and self-service joins are disabled.
 	Private       bool `protobuf:"varint,17,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -4804,6 +4805,13 @@ func (x *RoomSnapshot) GetFormat() v1.RoomFormat {
 		return x.Format
 	}
 	return v1.RoomFormat(0)
+}
+
+func (x *RoomSnapshot) GetDefaultRoom() bool {
+	if x != nil {
+		return x.DefaultRoom
+	}
+	return false
 }
 
 func (x *RoomSnapshot) GetPrivate() bool {
@@ -5774,7 +5782,7 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12(\n" +
 	"\x10message_event_id\x18\x03 \x01(\tR\x0emessageEventId\x12\x1b\n" +
-	"\tauthor_id\x18\x04 \x01(\tR\bauthorId\"\xb9\x05\n" +
+	"\tauthor_id\x18\x04 \x01(\tR\bauthorId\"\xdc\x05\n" +
 	"\fRoomSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
@@ -5791,7 +5799,8 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\apurpose\x18\x0e \x01(\tR\apurpose\x12E\n" +
 	"\x06notice\x18\x0f \x01(\v2-.chatto.core.projection.v1.RoomNoticeSnapshotR\x06notice\x124\n" +
 	"\x16show_membership_events\x18\x10 \x01(\bR\x14showMembershipEvents\x126\n" +
-	"\x06format\x18\x12 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\x12\x18\n" +
+	"\x06format\x18\x12 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\x12!\n" +
+	"\fdefault_room\x18\x13 \x01(\bR\vdefaultRoom\x12\x18\n" +
 	"\aprivate\x18\x11 \x01(\bR\aprivateB\x1b\n" +
 	"\x19_thread_slow_mode_seconds\"\xa8\x01\n" +
 	"\x12RoomNoticeSnapshot\x12\x18\n" +

@@ -1,7 +1,7 @@
 # FDR-031: Client–Server Compatibility Discovery
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-23
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -41,6 +41,7 @@ Chatto's pre-1.0 API remains experimental.
   Background jobs require `0.6.0-beta.0`, the first 0.6.0 prerelease. On older servers, server settings omit the
   Jobs page ([FDR-056](FDR-056-background-jobs.md)). Privileged mode role selection also requires
   `0.6.0-beta.0`. Older servers activate all eligible privileges together ([FDR-046](FDR-046-privileged-mode.md)).
+  Default rooms require `0.7.0-beta.0` (FDR-019). The client hides the control when the room omits `default_room`.
   Personal status requires `0.7.0-beta.0` for the `emoji_ref` field. On older
   remote servers, including 0.6.1, the app cannot display or save personal
   statuses. It shows limited support and links to the report from the status editor.

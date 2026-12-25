@@ -236,6 +236,8 @@
         "membership_events_description": "Ce réglage s’applique aussi à l’historique du salon. Masquer cette activité ne la supprime pas.",
         "membership_events_unavailable": "Mettez ce serveur à jour pour modifier l’affichage de l’activité des membres.",
         "visibility_subtitle": "Choisissez qui est membre de cette salle.",
+        "default_room": "Salon par défaut",
+        "default_description": "Les nouveaux membres autorisés rejoignent automatiquement le salon. Ils peuvent le quitter à tout moment.",
         "universal_description": "Chaque membre qui peut rejoindre cette salle en est automatiquement membre.",
         "universal_server_permission": "Seules les personnes autorisées à gérer le serveur peuvent modifier ce paramètre.",
         "visibility_help": "Utilisez une salle universelle pour les nouvelles que tous les membres doivent recevoir, comme les annonces. Les membres ne peuvent pas quitter une salle universelle, mais ils peuvent la mettre en sourdine. Si vous désactivez l’option universelle, les membres qui l’ont rejointe auparavant y restent.",

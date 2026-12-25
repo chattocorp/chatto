@@ -19,8 +19,8 @@ import (
 // individual settings; notification overrides use their own container.
 type updateMaskSpec struct {
 	fields string
-	// A wildcard preserves this field unless the request supplies its value.
-	wildcardRequiresValue string
+	// A wildcard preserves each of these fields unless the request supplies a value.
+	wildcardRequiresValue []string
 	container             protoreflect.Name
 	preserveAbsence       bool
 	// defaults overrides protobuf zero values when a resource has a different reset value.
@@ -30,13 +30,13 @@ type updateMaskSpec struct {
 var updateMaskSpecs = map[protoreflect.FullName]updateMaskSpec{
 	"chatto.api.v1.UpdateUserProfileRequest":                                 {fields: "display_name login bio"},
 	"chatto.api.v1.UpdateSettingsRequest":                                    {fields: "timezone time_format share_timezone"},
-	"chatto.api.v1.UpdateRoomRequest":                                        {fields: "name description universal slow_mode_seconds threading_mode thread_slow_mode_seconds show_membership_events format", wildcardRequiresValue: "format", defaults: map[string]protoreflect.Value{"show_membership_events": protoreflect.ValueOfBool(true), "format": protoreflect.ValueOfEnum(protoreflect.EnumNumber(apiv1.RoomFormat_ROOM_FORMAT_CHAT))}},
+	"chatto.api.v1.UpdateRoomRequest":                                        {fields: "name description universal slow_mode_seconds threading_mode thread_slow_mode_seconds show_membership_events format default_room", wildcardRequiresValue: []string{"format", "default_room"}, defaults: map[string]protoreflect.Value{"show_membership_events": protoreflect.ValueOfBool(true), "format": protoreflect.ValueOfEnum(protoreflect.EnumNumber(apiv1.RoomFormat_ROOM_FORMAT_CHAT))}},
 	"chatto.api.v1.UpdateMessageRequest":                                     {fields: "body also_send_to_channel"},
 	"chatto.api.v1.UpdateBotOutboundWebhookRequest":                          {fields: "enabled url authorization"},
 	"chatto.admin.v1.UpdateServerConfigRequest":                              {fields: "server_name description motd welcome_message registration.admission"},
 	"chatto.admin.v1.UpdateBlockedUsernamesRequest":                          {fields: "blocked_usernames"},
 	"chatto.admin.v1.UpdateNeighborRequest":                                  {fields: "origin"},
-	"chatto.admin.v1.UpdateRoleRequest":                                      {fields: "display_name description pingable requires_shield_mode", wildcardRequiresValue: "requires_shield_mode"},
+	"chatto.admin.v1.UpdateRoleRequest":                                      {fields: "display_name description pingable requires_shield_mode", wildcardRequiresValue: []string{"requires_shield_mode"}},
 	"chatto.admin.v1.UpdateRoomGroupRequest":                                 {fields: "name description"},
 	"chatto.admin.v1.UpdateSidebarLinkRequest":                               {fields: "label url"},
 	"chatto.admin.v1.UpdateOAuthClientPolicyRequest":                         {fields: "policy", defaults: map[string]protoreflect.Value{"policy": protoreflect.ValueOfEnum(protoreflect.EnumNumber(adminv1.OauthClientPolicy_OAUTH_CLIENT_POLICY_DEFAULT))}},
@@ -84,7 +84,7 @@ func applyUpdateMask(request proto.Message) error {
 		}
 	} else if len(mask.Paths) == 1 && mask.Paths[0] == "*" {
 		for _, name := range allowed {
-			if name == spec.wildcardRequiresValue && !values.Has(values.Descriptor().Fields().ByName(protoreflect.Name(name))) {
+			if slices.Contains(spec.wildcardRequiresValue, name) && !values.Has(values.Descriptor().Fields().ByName(protoreflect.Name(name))) {
 				continue
 			}
 			selected[name] = true

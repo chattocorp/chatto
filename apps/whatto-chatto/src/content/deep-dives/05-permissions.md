@@ -47,6 +47,8 @@ Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-0
 
 ## Private rooms, direct messages, and the permission to read
 
+A default room also needs both `room.manage` and `server.manage` to change its setting. Chatto checks `room.join` when it creates a human account. It writes the account and the eligible room joins together. People can leave a default room (FDR-019).
+
 In a room group, a private channel room admits people by invitation or when a manager adds
 them (FDR-019). Members and people with a pending invitation can find it in
 the room directory. Permission grants, including the owner override,

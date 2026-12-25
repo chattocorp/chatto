@@ -28,6 +28,10 @@
       "name": "Odhlásit se ze všech zařízení",
       "description": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
     },
+    "defaultRooms": {
+      "name": "Výchozí místnost",
+      "description": "Noví členové s přístupem se připojí automaticky. Mohou kdykoli odejít."
+    },
     "roomFormats": {
       "name": "Formát místnosti",
       "description": "Zvolte, jak bude místnost uspořádaná."

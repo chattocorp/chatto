@@ -236,6 +236,8 @@
         "membership_events_description": "Dette gjelder også romhistorikken. Aktiviteten slettes ikke når du skjuler den.",
         "membership_events_unavailable": "Oppdater serveren for å endre hvordan medlemsaktivitet vises.",
         "visibility_subtitle": "Velg hvem som er medlem av dette rommet.",
+        "default_room": "Standardrom",
+        "default_description": "Nye medlemmer med tilgang blir automatisk med. De kan forlate rommet når som helst.",
         "universal_description": "Alle medlemmer som kan bli med i dette rommet, er automatisk medlemmer.",
         "universal_server_permission": "Bare de som kan administrere serveren, kan endre denne innstillingen.",
         "visibility_help": "Bruk et universelt rom for nyheter som alle medlemmer må få, for eksempel kunngjøringer. Medlemmer kan ikke forlate et universelt rom, men de kan dempe det. Hvis du slår av universell, blir medlemmene som ble med tidligere, værende i rommet.",

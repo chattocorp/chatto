@@ -28,6 +28,10 @@
       "name": "Elsaluti el ĉiuj aparatoj",
       "description": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
     },
+    "defaultRooms": {
+      "name": "Defaŭlta ĉambro",
+      "description": "Novaj membroj kun aliro aŭtomate aliĝas. Ili povas foriri iam ajn."
+    },
     "roomFormats": {
       "name": "Ĉambra formato",
       "description": "Elektu kiel organizi la ĉambron."

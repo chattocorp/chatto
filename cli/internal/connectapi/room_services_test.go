@@ -88,6 +88,9 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	if room.GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CALL {
 		t.Fatalf("created format = %v, want Call", room.GetFormat())
 	}
+	if room.DefaultRoom == nil || room.GetDefaultRoom() {
+		t.Fatal("ordinary channels must explicitly report default_room=false")
+	}
 	if room.ShowMembershipEvents == nil || !room.GetShowMembershipEvents() {
 		t.Fatal("created room must explicitly enable membership activity")
 	}
@@ -100,6 +103,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		Name:                 new("Connect / renamed!"),
 		Description:          new("updated through ConnectRPC"),
 		ShowMembershipEvents: new(false),
+		DefaultRoom:          new(true),
 	}))
 	if err != nil {
 		t.Fatalf("UpdateRoom: %v", err)
@@ -115,6 +119,9 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	}))
 	if err != nil || !reset.Msg.GetRoom().GetShowMembershipEvents() {
 		t.Fatalf("reset membership activity: %v", err)
+	}
+	if !reset.Msg.GetRoom().GetDefaultRoom() {
+		t.Fatal("unrelated update changed default_room")
 	}
 	if reset.Msg.GetRoom().GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CALL {
 		t.Fatalf("omitted format changed to %v", reset.Msg.GetRoom().GetFormat())

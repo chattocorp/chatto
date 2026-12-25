@@ -28,6 +28,10 @@
       "name": "退出所有设备",
       "description": "你将在此设备以及所有其他设备和应用上退出此服务器。"
     },
+    "defaultRooms": {
+      "name": "默认房间",
+      "description": "有加入权限的新成员会自动加入，随时可以退出。"
+    },
     "roomFormats": {
       "name": "房间形式",
       "description": "选择房间的组织方式。"

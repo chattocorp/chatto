@@ -236,6 +236,8 @@
         "membership_events_description": "Nastavení platí i pro historii místnosti. Skrytím se aktivita nesmaže.",
         "membership_events_unavailable": "Chcete-li změnit zobrazení aktivity členů, aktualizujte tento server.",
         "visibility_subtitle": "Určete, kdo je členem této místnosti.",
+        "default_room": "Výchozí místnost",
+        "default_description": "Noví členové s přístupem se připojí automaticky. Mohou kdykoli odejít.",
         "universal_description": "Každý člen, který se může připojit k této místnosti, je automaticky jejím členem.",
         "universal_server_permission": "Toto nastavení mohou změnit jen ti, kdo mají oprávnění spravovat server.",
         "visibility_help": "Univerzální místnost použijte pro zprávy, které musí dostat všichni členové, například oznámení. Členové nemohou univerzální místnost opustit, ale mohou ji ztlumit. Pokud univerzální režim vypnete, členové, kteří se připojili dříve, v místnosti zůstanou.",
