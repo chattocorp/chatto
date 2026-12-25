@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	state "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const voteUI = `{"version":1,"root":{"type":"text","text":"vote now"}}`
@@ -91,9 +93,18 @@ func TestMessageUILateAttachment(t *testing.T) {
 	c, _, in := setupMessageRetry(t)
 	ctx := testContext(t)
 	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
-	post, err := c.Messages().PostMessage(ctx, in)
+	// Commit a real post older than the edit window, including its encrypted body.
+	id, bodyID := NewEventID(), NewEventID()
+	at := timestamppb.New(time.Now().Add(-MessageEditWindow - time.Hour))
+	body := &evtv1.MessageBody{CreatedAt: at, AuthorId: in.ActorID}
+	require.NoError(t, c.encryptMessageContent(ctx, body, in.RoomID, id, id, bodyID, in.Body, nil))
+	bodyEvent := newEvent(in.ActorID, &evtv1.Event{Id: bodyID, CreatedAt: at, Event: &evtv1.Event_MessageBody{MessageBody: &evtv1.MessageBodyEvent{RoomId: in.RoomID, EventId: id, Body: body}}})
+	post := newEvent(in.ActorID, &evtv1.Event{Id: id, CreatedAt: at, Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: in.RoomID}}})
+	_, err := c.appendMessageWithOptionalThreadCreated(ctx, evtstream.RoomAggregate(in.RoomID), bodyEvent, post, nil, "", false, nil, nil, nil, nil, nil)
 	require.NoError(t, err)
-	id := post.Event.Id
+	require.NoError(t, c.roomModel.waitForContentCurrent(ctx))
+	_, _, err = c.Messages().UpdateMessage(ctx, MessageUpdateInput{ActorID: in.ActorID, RoomID: in.RoomID, EventID: id, Body: new("edited")})
+	require.ErrorIs(t, err, ErrEditWindowExpired)
 	set := func(doc string) (UIPublication, error) {
 		return c.SetMessageUI(ctx, in.ActorID, in.RoomID, id, "", []UIChange{{Document: doc}})
 	}

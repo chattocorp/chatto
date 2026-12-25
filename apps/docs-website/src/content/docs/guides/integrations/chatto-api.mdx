@@ -85,8 +85,9 @@ Keep the original retry key. An older server can ignore the field and omit
 `uiPublication`. An unavailable publication means the text committed but
 the view needs recovery. Do not send a second message.
 
-Use `SetMessageUI` without `expectedRevision` to first attach UI during
-the edit window or to rebuild a missing snapshot. For later writes, get
+Use `SetMessageUI` without `expectedRevision` to attach UI to your own
+message or to rebuild a missing snapshot. Message age does not restrict
+UI publication. For later writes, get
 the revision and availability from `GetMessageUIPublication`. After a
 conflict, recompute from your application state. If the stored snapshot
 is unreadable, supply its revision and rebuild all audiences together.

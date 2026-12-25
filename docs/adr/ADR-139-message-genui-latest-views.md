@@ -75,7 +75,9 @@ audience and revision outside the document.
 ### Publication and ordering
 
 1. For a later attachment, require a readable original with fallback text
-   and no prior attachment. Apply the ordinary edit window to first attachment only. Later updates can continue after that window closes. Serialize the attachment fact against room
+   and no prior attachment. The API author can attach or update UI
+   regardless of message age. Text editing rules stay unchanged.
+   Serialize the attachment fact against room
    changes. Reject a second attach, including after permanent removal.
    For creation with UI, validate the text, document and grants. Bind the attachment indication
    and initial document to the message retry fingerprint (ADR-117).

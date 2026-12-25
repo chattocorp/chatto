@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/genui"
@@ -273,8 +272,12 @@ func (c *ChattoCore) uiMutation(ctx context.Context, user, room, id string, remo
 		if err = c.requireUIPublisher(ctx, user, kind, room); err != nil {
 			return err
 		}
-		_, err = c.validateMessageMutationIdentity(ctx, user, kind, room, entry.EventID, messageMutationAuthorization{authorOnly: true, enforceEditWindow: !entry.UIAttached}, time.Now())
-		return err
+		// UI publication is independent of text editing. uiSource already
+		// checked the original message and its current body.
+		if timelineEntryMessageAuthorID(entry) != user {
+			return ErrNotMessageAuthor
+		}
+		return nil
 	})
 	return entry, kind, attempt, err
 }

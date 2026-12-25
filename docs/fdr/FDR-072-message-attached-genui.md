@@ -12,8 +12,8 @@ decides who can vote and what results each person can see.
 
 ## Behavior
 
-- An author can first attach UI while the message is editable. After that
-  window closes, the author can still change views for an ongoing poll.
+- An authorized API client can attach UI to its own message and update
+  views at any time, even when the author can no longer edit the text.
   Authors and moderators can permanently remove the attachment. In an
   archived room, no one can attach, update or remove views.
 
