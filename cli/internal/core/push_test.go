@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/log"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/nats-io/nats.go/jetstream"
@@ -381,7 +383,9 @@ func TestSavePushSubscription_LimitsActiveEndpointsPerUser(t *testing.T) {
 }
 
 func TestAdmitPushTestNotificationWindowAcrossReplicas(t *testing.T) {
-	core, _ := setupTestCore(t)
+	core, _ := newTestCore(t)
+	var logs bytes.Buffer
+	core.logger = log.New(&logs)
 	ctx := testContext(t)
 	now := time.Now()
 	clock := func() time.Time { return now }
@@ -396,12 +400,20 @@ func TestAdmitPushTestNotificationWindowAcrossReplicas(t *testing.T) {
 		t.Fatalf("immediate retry: got %v, want rate limit", err)
 	}
 
+	if logs.Len() != 0 {
+		t.Fatal("push test throttle should be silent at info level")
+	}
+	core.logger.SetLevel(log.DebugLevel)
+
 	// Advance only the limiter clock. The previous record can still exist in
 	// JetStream when the ten-second window ends (FDR-013).
 	core.rateLimiter = second
 	now = now.Add(10*time.Second - time.Millisecond)
 	if err := core.AdmitPushTestNotification(ctx, "user"); !errors.Is(err, ErrPushTestNotificationRateLimited) {
 		t.Fatalf("early retry on another replica: got %v, want rate limit", err)
+	}
+	if entry := logs.String(); !strings.Contains(entry, "Push test rate limited") || !strings.Contains(entry, "retry_after=1ms") || strings.Contains(entry, "user") {
+		t.Fatal("expected a push test throttle entry with the remaining wait and no account identifier")
 	}
 	if err := core.AdmitPushTestNotification(ctx, "other"); err != nil {
 		t.Fatalf("other account: %v", err)
