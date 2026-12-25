@@ -226,26 +226,34 @@ The client reports the recovery kind, cursor and possible gap together when
 catch-up succeeds. A fallback after an earlier catch-up or a delivered event
 means that events can be missing. A reset does not clear this history.
 `consumeEvents` and `run` report the gap with the next ready status.
-`onSnapshot` continues to report snapshot resets as they occur.
+`onSnapshot` reports projection resets, including a reset without a
+snapshot frame. It does not signal that recovery has finished.
 
-With `createOnDemandClient()`, the client keeps the profile, viewer and
-viewer roles current. It accepts the same protocol 4 snapshot and reset
-signals. It discards the optional snapshot rows and reads retained resources
-at the catch-up cursor. The room directory (rooms and groups), active calls,
-runtime configuration and MOTD, custom emoji catalogue, and notifications
-each have a `retain()` method. The client refreshes retained calls even when
-the only source of the initial calls was the snapshot.
+`createOnDemandClient()` requests protocol 4 `LIVE_ONLY` on every connection
+and inactive poll. It sends its resume cursor when available. It keeps the
+server profile, viewer and viewer roles current. The room directory (rooms
+and groups), active calls, runtime settings and MOTD, custom emoji catalogue
+and notifications each have a `retain()` method. The client reads retained
+resources at the catch-up cursor. Changing demand does not reopen the socket.
+
+On a confirmed `RESUMED` result, even with no events, the projection stays
+in place. Otherwise, if no snapshot arrived, the transport resets the
+projection at `caught_up` before it starts the reads. This also covers
+account erasure on 0.6.x servers that cannot replay the deletion.
+Cold recovery clears private data. Warm recovery keeps the view while it
+checks permissions and reloads mounted timelines. The reset clears the old
+resume cursor. If repair fails, the next connection repeats recovery.
+The client processes later frames only after catch-up finishes.
 
 Without directory demand, the client uses `BatchGetRooms` for open rooms
 and threads. It checks them again after catch-up and permission changes.
 An omitted room loses access. Directory release leaves these rows in the
 projection until eviction and hides them from `roomList`. After a warm
-snapshot the client also refreshes retained files, pins and notices.
+fallback the client also refreshes retained files, pins and notices.
 A failed initial access lookup retries when a caller uses the room again.
 Profile reads follow cached users, active reads and loaded member lists.
 The client records presence events even while a profile is loading.
-A snapshot fallback rechecks
-cached accounts for deletions. The complete user directory remains opt-in.
+A fallback rechecks cached accounts for deletions. The complete user directory remains opt-in.
 
 For queued projection reads, the first retain and realtime hints share the refresh queue. A hint
 during a read schedules another read. A failed initial load sets the store

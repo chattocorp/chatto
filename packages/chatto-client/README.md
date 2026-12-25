@@ -100,8 +100,8 @@ the server rejects the key or does not support this client, and, without
 - A server that `connect` added receives events from its creation, also
   before `ready()` resolves, and keeps them for the first `consumeEvents` or
   `run` call. A later call reports a gap first.
-- `onEvent(listener)` and `onSnapshot(listener)` receive events and new
-  snapshots directly, without a loop.
+- `onEvent(listener)` and `onSnapshot(listener)` receive events and projection
+  resets directly, without a loop.
 - The server's data is reactive: for example `roomList.rooms`,
   `notifications.occurrences`, `projection.users`, and `rooms.messages(id)`
   for a paged, live room timeline.
@@ -148,8 +148,13 @@ an empty list as an empty server. Calls and runtime settings expose
 `loading` and `error` on their handles. A new retain after the last release
 retries a failed load. Use `loadUserDirectory` for a complete user directory.
 
-Both factories still receive a full snapshot on the wire. On-demand
-loading reduces follow-up reads and the amount of data kept in memory.
+`createClient()` requests a protocol 4 `SNAPSHOT`. `createOnDemandClient()`
+requests `LIVE_ONLY`, even when you retain resources before connecting.
+Both factories resume from the last confirmed cursor when possible.
+If replay is unavailable, the on-demand client rebuilds retained data
+with reads at the new event boundary. `onSnapshot` reports the projection
+reset before those reads finish. Wait for the connected status to use
+the repaired timelines. The next ready status reports any event gap.
 
 ### Live timelines and room stores
 

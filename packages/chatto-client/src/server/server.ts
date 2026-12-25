@@ -56,7 +56,7 @@ export interface ConnectOptions {
   apiKey: string;
 }
 
-/** A new projection snapshot; see {@link Server.onSnapshot}. */
+/** A projection reset; see {@link Server.onSnapshot}. */
 export interface SnapshotInfo {
   /** Events since the previous connection can be missing. */
   readonly gap: boolean;
@@ -353,10 +353,10 @@ export class Server extends ServerStateStore {
   }
 
   /**
-   * Receive each new projection snapshot, after the store applied it. The
-   * first snapshot is the initial one. `gap` is true when a later snapshot
-   * replaced a stream that the server could not resume after it connected or
-   * delivered events. Returns a function that removes the listener. To clear
+   * Receive a projection reset after the store applies it. With createOnDemandClient(),
+   * the reset can arrive without a snapshot frame, before retained data reloads.
+   * `gap` is true when a later reset replaces a stream that the server could not
+   * resume after it connected or delivered events. Returns an unsubscribe function. To clear
    * copies of server data at a reset, use `onReset` instead.
    */
   onSnapshot(listener: (snapshot: SnapshotInfo) => void): () => void {

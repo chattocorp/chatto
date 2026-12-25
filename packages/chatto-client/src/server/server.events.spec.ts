@@ -4,7 +4,14 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { CreateMessageRequest, CreateMessageResponse } from '@chatto/api-types/api/v1/messages_pb';
-import { RealtimeEvent, RealtimeRecovery } from '@chatto/api-types/realtime/v1/realtime_pb';
+import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
+import {
+  RealtimeEvent,
+  RealtimeRecovery,
+  RealtimeSubscribe,
+  RealtimeServerFrame,
+  RealtimeInitialState
+} from '@chatto/api-types/realtime/v1/realtime_pb';
 import type { ConnectAPIConfig } from '../api/connect.js';
 import type { CurrentUser } from '../api/viewer.js';
 import type { RealtimeStatus } from '../messaging/types.js';
@@ -99,6 +106,74 @@ it('keeps eager notification updates after a consumer releases with createClient
   expect(
     received.filter(({ method }) => method.endsWith('/ListNotificationOccurrences'))
   ).toHaveLength(2);
+});
+
+it('repairs on-demand state at a live-only boundary without a snapshot frame', async () => {
+  client.close();
+  client = createOnDemandClient();
+  type Socket = ReturnType<NonNullable<Parameters<typeof setRealtimeSocketFactoryForTests>[0]>>;
+  const sockets: Socket[] = [];
+  const subscriptions: RealtimeSubscribe[] = [];
+  setRealtimeSocketFactoryForTests(() => {
+    const socket: Socket = {
+      ...inertRealtimeSocket(),
+      readyState: 1,
+      send(data) {
+        subscriptions.push(RealtimeSubscribe.fromBinary(data));
+      }
+    };
+    sockets.push(socket);
+    return socket;
+  });
+  const { connection: server } = await connection();
+  const snapshots = vi.fn();
+  const resets = vi.fn();
+  const deleted = vi.fn();
+  server.onSnapshot(snapshots);
+  server.onReset(resets);
+  server.onUserDeleted(deleted);
+  const boundary = async (cursor: string, recovery: RealtimeRecovery) => {
+    sockets
+      .at(-1)!
+      .onmessage?.({
+        data: new RealtimeServerFrame({
+          frame: { case: 'caughtUp', value: { cursor, recovery } }
+        }).toBinary()
+      });
+    await vi.waitFor(() => expect(server.status).toBe('connected'));
+  };
+  sockets[0].onopen?.();
+  const release = server.roomList.retain();
+  await boundary('first', RealtimeRecovery.LIVE_ONLY);
+  expect(server.roomList.hasLoaded).toBe(true);
+  expect(resets).toHaveBeenCalledExactlyOnceWith({ privacy: true, retainView: false });
+  expect(snapshots).toHaveBeenCalledExactlyOnceWith({ gap: false });
+
+  server.connection.forceReconnect('resume');
+  await vi.waitFor(() => expect(sockets).toHaveLength(2));
+  sockets[1].onopen?.();
+  await boundary('second', RealtimeRecovery.RESUMED);
+  expect(snapshots).toHaveBeenCalledOnce();
+  server.projection.users.set('deleted', new DirectoryMember({ user: { id: 'deleted' } }));
+  const files = vi.spyOn(server.rooms.files('open'), 'refreshRetained');
+  await server.waitForRealtimeReconciliation();
+  const lost = vi.fn();
+  server.onRoomAccessLost(lost);
+  server.connection.forceReconnect('missed deletion');
+  await vi.waitFor(() => expect(sockets).toHaveLength(3));
+  sockets[2].onopen?.();
+  await boundary('third', RealtimeRecovery.LIVE_ONLY);
+  expect(subscriptions.map((s) => s.initialState)).toEqual(
+    Array(3).fill(RealtimeInitialState.LIVE_ONLY)
+  );
+  expect(subscriptions.map((s) => s.resumeCursor)).toEqual([undefined, 'first', 'second']);
+  expect(snapshots).toHaveBeenLastCalledWith({ gap: true });
+  expect(resets).toHaveBeenLastCalledWith({ privacy: false, retainView: true });
+  expect(deleted).toHaveBeenCalledWith('deleted');
+  expect(server.projection.users.has('deleted')).toBe(false);
+  expect(lost).toHaveBeenCalledWith(expect.objectContaining({ roomId: 'open' }));
+  expect(files).not.toHaveBeenCalled();
+  release();
 });
 
 it('loads notifications only while retained with createOnDemandClient', async () => {

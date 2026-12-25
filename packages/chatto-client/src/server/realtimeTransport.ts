@@ -121,12 +121,16 @@ async function messageDataToBytes(data: RealtimeMessageEvent['data']): Promise<U
   return new Uint8Array(await data.arrayBuffer());
 }
 
-function subscribeFrame(token: string | null, resumeCursor: string | null): Uint8Array {
+function subscribeFrame(
+  token: string | null,
+  resumeCursor: string | null,
+  initialState: RealtimeInitialState
+): Uint8Array {
   return new RealtimeSubscribe({
     protocolVersion: REALTIME_PROTOCOL_VERSION,
     bearerToken: token ?? undefined,
     resumeCursor: resumeCursor ?? undefined,
-    initialState: RealtimeInitialState.SNAPSHOT
+    initialState
   }).toBinary();
 }
 
@@ -141,10 +145,13 @@ export type LiveServers = 'selected' | 'all';
 /** Owns the event buses and realtime transports of one client's servers. */
 export class EventBusManager {
   readonly #liveServers: LiveServers;
+  /** Fallback when no cursor can resume, including on an inactive poll. */
+  readonly #initialState: RealtimeInitialState;
   /** Servers that stay live in every mode; see {@link keepLive}. */
   readonly #keptLive = new Set<string>();
 
-  constructor(options: { liveServers: LiveServers }) {
+  constructor(options: { liveServers: LiveServers; initialState?: RealtimeInitialState }) {
+    this.#initialState = options.initialState ?? RealtimeInitialState.SNAPSHOT;
     this.#liveServers = options.liveServers;
   }
 
@@ -388,7 +395,7 @@ export class EventBusManager {
       let frameProcessing = Promise.resolve();
       let cursorReconciliation = Promise.resolve();
       let reconciliationFailed = false;
-      let snapshotReceived = false;
+      let resetApplied = false;
       let catchUpComplete = false;
       socketSubscribed = false;
       nextSocket.binaryType = 'arraybuffer';
@@ -403,18 +410,28 @@ export class EventBusManager {
         nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'resource reconciliation failed');
       };
 
+      // A replacement discards the old cursor before any recovery reads.
+      // Only a completed catch-up can make this projection resumable.
+      const resetProjection = () => {
+        resetApplied = true;
+        const retainView = sync.hasDisplayableView;
+        sync.acceptProjectionEvent(undefined, true);
+        bus.publish(
+          new RealtimeProjectionUpdate({ reset: true, privacyReset: !retainView, retainView })
+        );
+      };
+
       const commitEventCursor = (cursor: string | undefined) => {
         if (!cursor) return;
         if (!waitForProjectionReconciliation) {
-          if (!snapshotReceived || catchUpComplete) sync.acceptProjectionEvent(cursor, false);
+          if (!resetApplied || catchUpComplete) sync.acceptProjectionEvent(cursor, false);
           return;
         }
         cursorReconciliation = cursorReconciliation.then(async () => {
           if (stopped || socket !== nextSocket) return;
           await waitForProjectionReconciliation();
-          // A snapshot is not resumable until its auxiliary reads and timelines
-          // are hydrated at caught_up, even if intervening event reads succeed.
-          if (stopped || socket !== nextSocket || (snapshotReceived && !catchUpComplete)) return;
+          // Event reads alone cannot complete a replacement.
+          if (stopped || socket !== nextSocket || (resetApplied && !catchUpComplete)) return;
           sync.acceptProjectionEvent(cursor, false);
         });
         void cursorReconciliation.catch(failReconciliation);
@@ -422,7 +439,9 @@ export class EventBusManager {
 
       nextSocket.onopen = () => {
         if (stopped || socket !== nextSocket) return;
-        nextSocket.send(subscribeFrame(serverConnection.bearerToken, sync.resumeCursor));
+        nextSocket.send(
+          subscribeFrame(serverConnection.bearerToken, sync.resumeCursor, this.#initialState)
+        );
       };
 
       nextSocket.onmessage = (message) => {
@@ -460,23 +479,14 @@ export class EventBusManager {
               case 'snapshot': {
                 const snapshot = frame.frame.value;
                 const server = snapshot.server;
-                if (snapshotReceived || !server) {
+                if (resetApplied || !server) {
                   nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'invalid snapshot frame');
                   return;
                 }
-                snapshotReceived = true;
                 try {
                   // Effects run once, after the reset and every resource applied.
                   batch(() => {
-                    const retainView = sync.hasDisplayableView;
-                    sync.acceptProjectionEvent(undefined, true);
-                    bus.publish(
-                      new RealtimeProjectionUpdate({
-                        reset: true,
-                        privacyReset: !retainView,
-                        retainView
-                      })
-                    );
+                    resetProjection();
                     const resources = [
                       { case: 'server' as const, value: server },
                       {
@@ -536,12 +546,22 @@ export class EventBusManager {
                 try {
                   await cursorReconciliation;
                   if (stopped || socket !== nextSocket) return;
+                  // LIVE_ONLY sends no snapshot on fallback, even for an
+                  // erasure on 0.6.x. Only confirmed replay can skip repair.
+                  if (
+                    this.#initialState === RealtimeInitialState.LIVE_ONLY &&
+                    !resetApplied &&
+                    frame.frame.value.recovery !== RealtimeRecovery.RESUMED
+                  ) {
+                    batch(resetProjection);
+                    if (stopped || socket !== nextSocket) return;
+                  }
                   const inactivePoll = mode === 'polling';
                   if (
                     privilegeRefreshGeneration !== undefined &&
                     privilegeRefreshGeneration === authorizationRefreshGeneration &&
                     privilegeRefreshGeneration === sync.pendingAuthorizationRefreshGeneration &&
-                    !snapshotReceived &&
+                    !resetApplied &&
                     frame.frame.value.recovery === RealtimeRecovery.RESUMED
                   ) {
                     await completeProjectionCatchUp?.(

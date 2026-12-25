@@ -205,7 +205,7 @@ export class ServerStateStore {
       this.#latestEventCursor = update.cursor;
       this.customEmojis.observeCursor(update.cursor);
     }
-    // Protocol 4 still sends a full snapshot. On-demand catch-up reads
+    // Even if a server sends a snapshot, on-demand catch-up reads
     // authorized rows at its boundary, including the viewer's own roles.
     if (this.#onDemand && update.resource && update.resource.case !== 'server') return;
     const applied = this.ingestProjectionEvent(update);

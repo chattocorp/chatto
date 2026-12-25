@@ -8,6 +8,7 @@
  * client.
  */
 
+import { RealtimeInitialState } from '@chatto/api-types/realtime/v1/realtime_pb';
 import { parseServerUrl } from './util/serverUrl.js';
 import type { ConnectOptions, Server } from './server/server.js';
 import { EventBusManager, type LiveServers } from './server/realtimeTransport.js';
@@ -126,7 +127,11 @@ export class ChattoClient {
       // Some browser hosts deny access to local storage.
     }
     this.knownServers = new KnownServers(discoveryStorage);
-    this.realtime = new EventBusManager({ liveServers: options.liveServers ?? 'all' });
+    this.realtime = new EventBusManager({
+      liveServers: options.liveServers ?? 'all',
+      initialState:
+        loading === 'on-demand' ? RealtimeInitialState.LIVE_ONLY : RealtimeInitialState.SNAPSHOT
+    });
     this.connections = new ServerConnectionManager(() => this.registry);
     this.registry = new ServerRegistry(
       {
@@ -276,7 +281,8 @@ export function createClient(options: ClientOptions = {}): ChattoClient {
 }
 
 /**
- * Load the room directory, calls, runtime settings, emoji catalogue and notifications on demand.
+ * Subscribe without a realtime snapshot. Load the room directory, calls,
+ * runtime settings, emoji catalogue and notifications on demand.
  * Call `server.notifications.retain()` and use the returned function to release.
  * Use the same pattern with roomList, activeCalls, serverState and customEmojis.
  *

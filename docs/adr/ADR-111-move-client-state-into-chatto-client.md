@@ -150,7 +150,10 @@ the Vitest browser setup, and in Storybook.
   `createOnDemandClient()` shares each optional resource across consumers
   until the last release. The viewer and server profile remain current.
   Open room and thread stores keep their own access rows. Releasing the
-  directory cannot revoke access to an open room.
+  directory cannot revoke access to an open room. The default factory
+  requests `SNAPSHOT`. The on-demand factory requests `LIVE_ONLY` because
+  it reads retained resources at the catch-up boundary. Both use the same
+  reset and recovery path when replay is unavailable (ADR-091).
 - Client options select the storage (`memory`, the default, or `device`), the
   origin server with its cookie session, and the live servers (`all`, the
   default, or one `selected` server). A process can have one client with

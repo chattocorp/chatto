@@ -5,6 +5,7 @@ import {
   RealtimeClose,
   RealtimeCaughtUp,
   RealtimeRecovery,
+  RealtimeInitialState,
   RealtimeHeartbeat,
   RealtimeServerFrame,
   RealtimeSnapshot,
@@ -297,6 +298,157 @@ describe('eventBusManager realtime transport', () => {
       serverFrame({ case: 'caughtUp', value: new RealtimeCaughtUp({ cursor: 'ready' }) })
     );
     expect(fake.status).toBe('connected');
+  });
+
+  describe('live-only recovery', () => {
+    beforeEach(() => {
+      eventBusManager = new EventBusManager({
+        liveServers: 'selected',
+        initialState: RealtimeInitialState.LIVE_ONLY
+      });
+    });
+
+    const caughtUp = (cursor: string, recovery = RealtimeRecovery.LIVE_ONLY) =>
+      serverFrame({
+        case: 'caughtUp',
+        value: new RealtimeCaughtUp({ cursor, recovery })
+      });
+
+    it('resets once on cold entry and fallback but preserves an empty resume', async () => {
+      vi.useFakeTimers();
+      const sync = new RealtimeProjectionSyncState();
+      const reset = vi.fn();
+      const recovered = vi.fn();
+      sync.recovered.subscribe(recovered);
+      startLiveBus(new FakeServerConnection(), {
+        sync,
+        reducer: (update) => {
+          if (update.reset) reset(update);
+        }
+      });
+      for (const [prior, cursor, recovery] of [
+        [undefined, 'first', RealtimeRecovery.LIVE_ONLY],
+        ['first', 'second', RealtimeRecovery.RESUMED],
+        ['second', 'third', RealtimeRecovery.LIVE_ONLY]
+      ] as const) {
+        const socket = sockets.at(-1)!;
+        socket.open();
+        const sub = RealtimeSubscribe.fromBinary(socket.sent[0]);
+        expect(sub.initialState).toBe(RealtimeInitialState.LIVE_ONLY);
+        expect(sub.resumeCursor).toBe(prior);
+        await socket.receive(caughtUp(cursor, recovery));
+        expect(recovered).toHaveBeenLastCalledWith({ cursor, recovery, gap: cursor === 'third' });
+        expect(reset).toHaveBeenCalledTimes(cursor === 'third' ? 2 : 1);
+        socket.serverClose();
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(reset).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ privacyReset: true, retainView: false })
+      );
+      expect(reset).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ privacyReset: false, retainView: true })
+      );
+    });
+
+    it('retries failed fallback without a cursor and waits for repair before the next event', async () => {
+      vi.useFakeTimers();
+      const sync = new RealtimeProjectionSyncState();
+      sync.markCaughtUp('before');
+      const repair = deferred<void>();
+      const reads = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('repair'))
+        .mockReturnValueOnce(repair.promise);
+      const recovered = vi.fn();
+      sync.recovered.subscribe(recovered);
+      const reducer = vi.fn();
+      const fake = new FakeServerConnection();
+      startLiveBus(fake, { sync, reducer, completeProjectionCatchUp: reads });
+      sockets[0].open();
+      await sockets[0].receive(caughtUp('failed'));
+      expect(sync.resumeCursor).toBeNull();
+      expect(recovered).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(0);
+      const retry = sockets[1];
+      retry.open();
+      expect(RealtimeSubscribe.fromBinary(retry.sent[0]).resumeCursor).toBeUndefined();
+      await retry.receive(caughtUp('retry'));
+      await retry.receive(projectionFrame('later'));
+      expect(sync.resumeCursor).toBeNull();
+      expect(reducer).toHaveBeenCalledTimes(2);
+      repair.resolve();
+      await flushPromises();
+      await flushPromises();
+      expect(recovered).toHaveBeenCalledExactlyOnceWith({
+        recovery: RealtimeRecovery.LIVE_ONLY,
+        cursor: 'retry',
+        gap: true
+      });
+      expect(reducer).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'later' }));
+      expect(sync.resumeCursor).toBe('later');
+      expect(fake.status).toBe('connected');
+    });
+
+    it('accepts a snapshot fallback without a second reset', async () => {
+      const reset = vi.fn();
+      const { socket } = await startAndSubscribe(undefined, (update) => {
+        if (update.reset) reset();
+      });
+      await socket.receive(snapshotFrame());
+      await socket.receive(caughtUp('fallback', RealtimeRecovery.SNAPSHOT));
+      expect(reset).toHaveBeenCalledOnce();
+    });
+
+    it('fails closed if a reset throws on an unconfirmed recovery', async () => {
+      const sync = new RealtimeProjectionSyncState();
+      sync.markCaughtUp('old');
+      const reads = vi.fn();
+      startLiveBus(new FakeServerConnection(), {
+        sync,
+        completeProjectionCatchUp: reads,
+        reducer: () => {
+          throw new Error('reset failed');
+        }
+      });
+      sockets[0].open();
+      await sockets[0].receive(caughtUp('new', RealtimeRecovery.UNSPECIFIED));
+      expect(sockets[0].closeCalls.at(-1)?.reason).toBe('resource reconciliation failed');
+      expect(reads).not.toHaveBeenCalled();
+      expect(sync.resumeCursor).toBeNull();
+    });
+
+    it('uses the same fallback on polls and does not reset again on promotion', async () => {
+      const fake = new FakeServerConnection();
+      const sync = new RealtimeProjectionSyncState();
+      const reset = vi.fn();
+      const pending = deferred<void>();
+      const reads = vi.fn().mockReturnValueOnce(pending.promise);
+      const controller = eventBusManager.ensureBus({
+        serverId: TEST_SERVER,
+        connection: fake as unknown as ServerConnection,
+        projectionSupported: true,
+        sync,
+        projectionHandler: reset,
+        completeProjectionCatchUp: reads
+      });
+      const poll = controller.pollOnce();
+      const socket = sockets[0];
+      socket.open();
+      expect(RealtimeSubscribe.fromBinary(socket.sent[0]).initialState).toBe(
+        RealtimeInitialState.LIVE_ONLY
+      );
+      await socket.receive(caughtUp('poll'));
+      expect(reads).toHaveBeenCalledWith('poll', undefined, true);
+      controller.setMode('live');
+      pending.resolve();
+      await poll;
+      await flushPromises();
+      expect(reset).toHaveBeenCalledOnce();
+      expect(reads).toHaveBeenLastCalledWith('poll');
+      expect(fake.status).toBe('connected');
+    });
   });
 
   it('registers the bus but defers the socket until projection support is confirmed', () => {
