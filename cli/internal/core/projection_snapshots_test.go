@@ -74,7 +74,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{callStateSnapshotContractID, "v2", &projectionv1.CallStateProjectionSnapshot{}},
 		{configSnapshotContractID, "v3", &projectionv1.ConfigProjectionSnapshot{}},
 		{contentKeySnapshotContractID, "v1", &projectionv1.ContentKeyProjectionSnapshot{}},
-		{mentionablesSnapshotContractID, "v2", &projectionv1.MentionablesProjectionSnapshot{}},
+		{mentionablesSnapshotContractID, "v3", &projectionv1.MentionablesProjectionSnapshot{}},
 		{notificationDecisionSnapshotContractID, "v9", &projectionv1.NotificationDecisionProjectionSnapshot{}},
 		{notificationSnapshotContractID, "v2", &projectionv1.NotificationProjectionSnapshot{}},
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
@@ -89,6 +89,36 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 	for _, tt := range tests {
 		require.Equal(t, snapshotContractID(tt.semantics, tt.message), tt.contract)
 		require.LessOrEqual(t, len(tt.contract), 64)
+	}
+}
+
+// A dependency on the EVT envelope invalidates the entire cohort when
+// any unrelated event changes (ADR-050, ADR-088). Check every payload,
+// including future components, independently of the contract list above.
+func TestProjectionSnapshotsDoNotReachEventEnvelope(t *testing.T) {
+	envelope := (&evtv1.Event{}).ProtoReflect().Descriptor().FullName()
+	seen := map[protoreflect.FullName]bool{}
+	var visit func(protoreflect.MessageDescriptor)
+	visit = func(message protoreflect.MessageDescriptor) {
+		if seen[message.FullName()] {
+			return
+		}
+		seen[message.FullName()] = true
+		fields := message.Fields()
+		for i := range fields.Len() {
+			field := fields.Get(i)
+			if child := field.Message(); child != nil {
+				if child.FullName() == envelope {
+					t.Errorf("%s reaches the full EVT envelope", field.FullName())
+					continue
+				}
+				visit(child)
+			}
+		}
+	}
+	messages := projectionv1.File_chatto_core_projection_v1_projection_snapshots_proto.Messages()
+	for i := range messages.Len() {
+		visit(messages.Get(i))
 	}
 }
 
@@ -177,6 +207,7 @@ func TestMentionablesSnapshotRetainsEncryptedSourceWithoutPlaintextHandle(t *tes
 	require.NoError(t, err)
 	require.NotContains(t, string(payload), "SecretLogin")
 	require.NotContains(t, string(payload), "Secret Name")
+	require.False(t, bytes.Contains(payload, created.GetUserAccountCreated().GetEncryptedDisplayName().GetEncryptedValue()))
 
 	restored := newProjection()
 	require.NoError(t, restored.Restore(payload))
@@ -444,7 +475,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
 		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
-		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v5-",
+		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v5-",
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

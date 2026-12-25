@@ -1,6 +1,6 @@
 {
   "overview": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-002": "375bcc5aad7a",
       "ADR-007": "d0cad7592613",
@@ -16,7 +16,7 @@
       "ADR-044": "d0439d4ece9d",
       "ADR-045": "11eb3833f5c8",
       "ADR-049": "295f1551c994",
-      "ADR-050": "cbbc7dbd1d41",
+      "ADR-050": "25c3631f6094",
       "ADR-052": "f926d833b17d",
       "ADR-054": "db51d4d35f1f",
       "ADR-073": "21f6e15a646c",
@@ -57,10 +57,10 @@
     }
   },
   "projections": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-033": "19fea2d157b5",
-      "ADR-050": "cbbc7dbd1d41",
+      "ADR-050": "25c3631f6094",
       "ADR-054": "db51d4d35f1f",
       "ADR-073": "21f6e15a646c",
       "ADR-076": "e3c6d2fd106b",
@@ -106,10 +106,10 @@
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-007": "d0cad7592613",
-      "ADR-050": "cbbc7dbd1d41",
+      "ADR-050": "25c3631f6094",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "b1538a4b23cf",
       "FDR-018": "dbb688b4403a",
@@ -164,13 +164,13 @@
     }
   },
   "how-chatto-scales": {
-    "reviewed": "2026-12-22",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-021": "e055289af3bb",
       "ADR-034": "51ade708fbc5",
       "ADR-041": "bdb8afff87fd",
       "ADR-049": "295f1551c994",
-      "ADR-050": "cbbc7dbd1d41",
+      "ADR-050": "25c3631f6094",
       "ADR-054": "db51d4d35f1f",
       "ADR-055": "400d2a0a0486",
       "ADR-090": "41116f3c536d",

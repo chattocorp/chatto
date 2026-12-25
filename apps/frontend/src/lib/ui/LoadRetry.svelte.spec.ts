@@ -30,6 +30,15 @@ describe('LoadRetry', () => {
     expect(onretry).toHaveBeenCalledTimes(2);
   });
 
+  it('shows progress and ignores clicks during an attempt', async () => {
+    const onretry = vi.fn();
+    render(LoadRetry, { props: { onretry, autoRetry: false, retrying: true } });
+    const button = page.getByRole('button').element() as HTMLElement;
+    button.click();
+    expect(onretry).not.toHaveBeenCalled();
+    await expect.element(page.getByRole('alert')).toBeVisible();
+  });
+
   it('waits while the tab is hidden and retries when it becomes visible', () => {
     vi.useFakeTimers();
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');

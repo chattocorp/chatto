@@ -145,6 +145,9 @@ if err := projector.WaitForStartup(ctx); err != nil {
 ```
 
 `Run` is single-use. After cancellation or failure, construct a new projector.
+If a client request times out and `Run` returns while its context is still
+active, the projector fails. `Err` and pending waits report the failure.
+
 `ProjectorOptions` configures the projector at construction. Invalid options
 make the constructor return an error. The optional consumer identity gives
 each consumer a readable name and description metadata. Use static labels
@@ -258,7 +261,9 @@ components and replays the retained events. Stream identity changes during
 restore fail the run rather than applying state across stream incarnations.
 
 `CaptureSnapshot` takes an apply barrier and captures every component with the
-applied cutoff and stream identity. Storage, encryption, manifests, size
+applied cutoff and stream identity. If the projector failed, capture returns
+the failure. An event that failed to apply can have changed state without
+advancing the cutoff. Storage, encryption, manifests, size
 limits, publication OCC, and cleanup remain application-owned. An application
 can keep a different storage format for single-payload projections. Checkpoint
 implementations must atomically commit their derived state and cutoff, and

@@ -5,7 +5,6 @@ package chatto.core.projection.v1;
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/asset_events.proto";
 import "chatto/core/evt/v1/emoji_events.proto";
-import "chatto/core/evt/v1/event.proto";
 import "chatto/core/evt/v1/event_values.proto";
 import "chatto/core/evt/v1/config_events.proto";
 import "chatto/core/evt/v1/notification_policy.proto";
@@ -410,9 +409,18 @@ message StringUint64Snapshot { string key = 1; uint64 value = 2; }
 message StringStringSnapshot { string key = 1; string value = 2; }
 
 message MentionablesProjectionSnapshot {
-  repeated chatto.core.evt.v1.Event user_login_sources = 1;
+  repeated MentionableUserLoginSnapshot user_login_sources = 1;
   repeated chatto.core.evt.v1.UserDEKGeneratedEvent keys = 2;
   repeated string role_names = 3;
+}
+
+// One row per user with a login claim. The login must reference a key
+// for this user in the same snapshot. Its event ID, event type and purpose
+// authenticate the value without a dependency on the entire EVT envelope.
+message MentionableUserLoginSnapshot {
+  string user_id = 1;
+  // Only account creation and login changes with purpose "login" are valid.
+  ProjectedEncryptedUserStringSnapshot login = 2;
 }
 
 // UserProfileProjectionSnapshot contains only profile/read-model state. Auth
