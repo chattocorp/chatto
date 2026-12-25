@@ -1274,16 +1274,28 @@ an image loads. This movement must not close a menu that the user is using.
 Select the placement of a floating surface first. The placement decides the
 `scrollDismissal` mode:
 
-| Placement                         | Use                                                                    | Mode     |
-| --------------------------------- | ---------------------------------------------------------------------- | -------- |
-| `anchor` with the trigger element | Default for a surface that a button or other visible element opens.    | `"user"` |
-| `position` with a point           | Context click. The surface stays at that point when the content moves. | `"user"` |
-| `anchor` with a saved rectangle   | Static layouts only. The surface cannot follow its trigger.            | `"all"`  |
+| Placement                         | Use                                                                       | Mode     |
+| --------------------------------- | ------------------------------------------------------------------------- | -------- |
+| `anchor` with the trigger element | Default for a surface that a button or other visible element opens.       | `"user"` |
+| `position` with a point           | Right-click. The surface stays at that point when the content moves.      | `"user"` |
+| `anchor` with a saved rectangle   | Static layouts and hover surfaces. The surface cannot follow its trigger. | `"all"`  |
 
 `ContextMenu` uses `"user"` by default. Set `"all"` when you pass a saved
 rectangle. `FloatingPopover` uses `"all"` by default, for hover surfaces and
 other temporary hints. Set `"user"` when the user opens the surface by click or
 types in its trigger, as `Combobox` and a pinned `HelpTooltip` do.
+
+The input selects the placement when one element opens the same menu in more than
+one way. User menus follow this rule, also while the menu loads or shows an
+error:
+
+- A click, the context-menu key and Shift+F10 use the trigger element.
+- A right-click uses the pointer position.
+- A long press on touch opens a sheet.
+
+`userMenuTrigger` handles all of these inputs except the click. Handle the click
+on the element, or use `UserMenuState`, which has a method for it. The action
+menu of an entity link has the same rule, but a click opens the entity.
 
 These rules apply to a floating surface that has an `onclose` callback:
 
@@ -1294,9 +1306,13 @@ These rules apply to a floating surface that has an `onclose` callback:
   the surface, or in the input that is its trigger, do not close it. Space on
   another trigger element is not a scroll key: it activates the trigger, which
   can close the surface itself.
-- A surface with a trigger element follows that element. It stays above or below
-  the element while it fits there. It closes at once when the element is
-  removed or becomes inert.
+- A surface with a trigger element follows that element. It keeps the side,
+  above or below, that it had when it opened. When that side has no more room,
+  the surface stops at the viewport edge and can cover the element. It does not
+  change sides. Only a surface on a text input can change sides, so that the
+  typed text stays visible.
+- A surface with a trigger element closes at once when the element is removed or
+  becomes inert.
 - The trigger element can be out of view when its surface opens, for example
   after keyboard activation. The surface then opens inside the viewport and stays
   open. After the element has been visible once, the surface closes when the
