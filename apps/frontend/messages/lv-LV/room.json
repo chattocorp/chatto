@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Ziņojumam nav teksta",
+      "label": "Interaktīvs ziņojums",
+      "changed": "Izvēles mainījās. Pārbaudiet tās pirms nākamā mēģinājuma.",
+      "uncertain": "Lietotne neapstiprināja darbību. Iespējams, tā tika veikta.",
+      "updated": "Interaktīvais ziņojums atjaunināts."
+    },
     "format": {
       "label": "Telpas formāts",
       "chat": "Tērzēšana",

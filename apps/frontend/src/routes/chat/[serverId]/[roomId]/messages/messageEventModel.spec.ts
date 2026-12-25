@@ -117,6 +117,12 @@ describe('embeddedMessageLinks', () => {
 });
 
 describe('isDeletedMessage', () => {
+  it('distinguishes a UI-only post from a retracted one', () => {
+    expect(isDeletedMessage(message({ body: '', hasUI: true }))).toBe(false);
+    expect(
+      isDeletedMessage(message({ body: '', hasUI: true, deletedAt: '2026-07-10T10:00:00Z' }))
+    ).toBe(true);
+  });
   it('keeps attachment-only messages visible and tombstones empty messages', () => {
     expect(isDeletedMessage(message({ body: null }))).toBe(true);
     expect(

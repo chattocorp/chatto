@@ -73,7 +73,7 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
   roomId = "";
 
   /**
-   * Message body text. Required unless attachment_asset_ids is non-empty.
+   * Message body text. Optional with attachments or UI. Recommended for older clients.
    *
    * @generated from field: string body = 2;
    */
@@ -146,7 +146,7 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
   idempotencyKey?: string;
 
   /**
-   * Initial shared GenUI view. Requires fallback body text and genui.publish.
+   * Initial shared GenUI view. Requires genui.publish. Can be the only content.
    *
    * @generated from field: chatto.api.v1.GenUIDocument ui = 14;
    */

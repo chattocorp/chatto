@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "消息无正文",
+      "label": "交互式消息",
+      "changed": "选项已更改。请先检查再重试。",
+      "uncertain": "应用未确认，操作可能已完成。",
+      "updated": "交互式消息已更新。"
+    },
     "format": {
       "label": "房间形式",
       "chat": "聊天",

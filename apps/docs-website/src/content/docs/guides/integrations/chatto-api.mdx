@@ -73,7 +73,9 @@ Check for `messageUI` in `ListFeatures`. Grant `genui.publish` to the human
 or bot author in the room. A bot also needs its owner to have that authority.
 The author must be a member who can read the message.
 
-Send ordinary fallback text and an optional shared `ui` in `CreateMessage`.
+Send a shared `ui` in `CreateMessage` with optional ordinary text. Include
+text for search, push previews and older clients. A UI-only post can look
+deleted on an older client. An older server can reject it as empty.
 The JSON string can contain up to 32 KiB of UTF-8 text. For example, use
 this value for the `ui` field.
 
@@ -82,7 +84,7 @@ this value for the `ui` field.
 ```
 
 Keep the original retry key. An older server can ignore the field and omit
-`uiPublication`. An unavailable publication means the text committed but
+`uiPublication`. An unavailable publication means the message committed but
 the view needs recovery. Do not send a second message.
 
 Use `SetMessageUI` without `expectedRevision` to attach UI to your own

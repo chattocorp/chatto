@@ -29,7 +29,7 @@ or holder of another bot's key cannot publish as that account.
 
 | Data                                       | Authority and retention                                               | Recovery                                                                               |
 | ------------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Text and presence of an attachment         | Encrypted body and attachment on the post or a later room fact in EVT | Replay restores the message and identifies the attachment. Older posts lack it.        |
+| Optional text and attachment presence      | Encrypted body and attachment on the post or a later room fact in EVT | Replay restores the message and identifies the attachment. Older posts lack it.        |
 | Initial shared document                    | First version of the runtime view                                     | Replacement discards it. Never replay it as a default.                                 |
 | Shared view and personal overrides         | One encrypted latest snapshot per original message in RUNTIME_STATE   | Reload and restart read the current snapshot. EVT alone cannot rebuild it.             |
 | Change notices and action delivery         | Transient, without EVT history                                        | Fetch current state after reconnect. Do not replay clicks.                             |
@@ -74,12 +74,12 @@ audience and revision outside the document.
 
 ### Publication and ordering
 
-1. For a later attachment, require a readable original with fallback text
+1. For a later attachment, require a readable original
    and no prior attachment. The API author can attach or update UI
    regardless of message age. Text editing rules stay unchanged.
    Serialize the attachment fact against room
    changes. Reject a second attach, including after permanent removal.
-   For creation with UI, validate the text, document and grants. Bind the attachment indication
+   For creation with UI, validate any text, the document and grants. Bind the attachment indication
    and initial document to the message retry fingerprint (ADR-117).
 2. Commit the message or attachment fact first. Only the original successful append may
    create the initial snapshot. A retry returns the canonical identity
@@ -176,12 +176,19 @@ after restart. Applications must reject actions they cannot safely handle.
 ### Recovery
 
 Ordinary cache loss triggers an authorized read. For missing or corrupt
-runtime state, show fallback text. Only an authorized producer can explicitly
+runtime state, show the ordinary text or a localized placeholder. Only an authorized producer can explicitly
 recover by publishing a complete, reconciled snapshot with new identities,
 conditional on the observed state. If required keys or votes are lost,
 leave the UI unavailable. Never use an old snapshot as proof of authority.
 
 ### Privacy and cleanup
+
+A message may contain only UI. Keep its encrypted empty body and content
+version. A live attachment counts as content even after a blank edit.
+Never extract a fallback from a shared or personal document. Older clients
+can interpret a UI-only message as deleted. Recommend ordinary text for
+search, notifications and compatibility. Permanent removal leaves the ordinary
+message. If no content remains, use the existing empty-message presentation.
 
 Views have no independent expiry. A text edit keeps the instance.
 Retraction, attachment removal, room deletion, bot deletion or key erasure
@@ -217,7 +224,7 @@ must cover these failure sequences before rollout.
 | Shared update, personal clear, late read or repeated click                   | Current effective view wins, stale actions fail, one vote per voter    |
 | Disconnect, cursor resume, server restart, replay without KV, backup restore | Recover authorized current views or show fallback until reconciliation |
 | Revocation, ownership change, deletion racing a write, key erasure           | No further unauthorized delivery, orphan cleanup survives restart      |
-| Oversized update, unsupported schema, older client                           | No partial render or overwrite, ordinary text remains readable         |
+| Oversized update, unsupported schema, older client                           | No partial render or overwrite, any ordinary text remains readable     |
 
 Keep public changes additive under ADR-045. A client or server without
 GenUI support must never silently claim that it published interactive UI.

@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Geen berichttekst",
+      "label": "Interactief bericht",
+      "changed": "De keuzes zijn gewijzigd. Controleer ze voordat je het opnieuw probeert.",
+      "uncertain": "Geen bevestiging van de app. Je actie is mogelijk uitgevoerd.",
+      "updated": "Interactief bericht bijgewerkt."
+    },
     "format": {
       "label": "Kamerindeling",
       "chat": "Chat",

@@ -258,7 +258,21 @@ func TestMessageUIBotDelegation(t *testing.T) {
 	require.Error(t, c.requireUIPublisher(ctx, id, KindChannel, in.RoomID))
 }
 
-func TestMessageUIRoomConflictAndFallback(t *testing.T) {
+func TestMessageUIOnAttachmentOnlyPost(t *testing.T) {
+	c, _, in := setupMessageRetry(t)
+	ctx := testContext(t)
+	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
+	asset := uploadRoomAttachment(t, c, ctx, in.ActorID, in.RoomID, "poll.png")
+	in.Body = ""
+	in.AttachmentAssetIDs = []string{asset.Id}
+	post, err := c.Messages().PostMessage(ctx, in)
+	require.NoError(t, err)
+	pub, err := c.SetMessageUI(ctx, in.ActorID, in.RoomID, post.Event.Id, "", []UIChange{{Document: voteUI}})
+	require.NoError(t, err)
+	require.True(t, pub.Available)
+}
+
+func TestMessageUIRoomConflictAndEmptyBody(t *testing.T) {
 	c, _, in := setupMessageRetry(t)
 	ctx := testContext(t)
 	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
@@ -278,10 +292,10 @@ func TestMessageUIRoomConflictAndFallback(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 2, attempts)
 	edit := func() error {
-		_, _, err := c.Messages().UpdateMessage(ctx, MessageUpdateInput{ActorID: in.ActorID, RoomID: in.RoomID, EventID: id, Body: new("  ")})
+		_, _, err := c.Messages().UpdateMessage(ctx, MessageUpdateInput{ActorID: in.ActorID, RoomID: in.RoomID, EventID: id, Body: new("")})
 		return err
 	}
-	require.ErrorIs(t, edit(), ErrInvalidArgument)
+	require.NoError(t, edit())
 	attempts = 0
 	require.NoError(t, c.deleteMessageUI(ctx, in.ActorID, in.RoomID, id, appendDuringFirstAttempt))
 	require.Equal(t, 2, attempts)

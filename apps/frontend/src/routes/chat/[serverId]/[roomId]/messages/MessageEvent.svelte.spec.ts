@@ -1,3 +1,6 @@
+import { createClient, ui } from '@chatto/client';
+import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
+import { fakeServer } from '@chatto/client/testing/fakeServer';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
@@ -1314,4 +1317,66 @@ describe('MessageEvent action model integration', () => {
       expect(q(rendered.container, '[role="img"][aria-label="Pinned message"]')).toBeNull()
     );
   });
+});
+
+it('renders a UI-only echo and reloads the original on reconnect with the real client', async () => {
+  const client = createClient();
+  client.registry.addServer(
+    {
+      id: 'genui',
+      name: 'Test',
+      url: 'https://chat.example',
+      iconUrl: null,
+      addedAt: 1
+    },
+    undefined,
+    {
+      serverInfo: {
+        name: 'Test',
+        version: '0.6.0',
+        authorizeUrl: '',
+        directRegistrationEnabled: false,
+        directLoginEnabled: false,
+        accountCreationPolicy: 'open',
+        welcomeMessage: null,
+        description: null,
+        iconUrl: null,
+        bannerUrl: null,
+        authProviders: []
+      }
+    }
+  );
+  const server = client.registry.getStore('genui');
+  server.projection.rooms.set('room-1', new RoomWithViewerState({ room: { id: 'room-1' } }));
+  let revision = 'first';
+  const messages = mockService(MessageService);
+  messages.batchGetMessageUIs.mockImplementation(({ eventIds }) => ({
+    views: eventIds.map((eventId) => ({
+      eventId,
+      viewId: revision,
+      document: { json: JSON.stringify(ui.document(ui.button(revision, { id: 'vote' }))) }
+    }))
+  }));
+  const config = fakeServer((router) => router.service(MessageService, messages));
+  vi.spyOn(server.connection, 'apiConfig', 'get').mockReturnValue(config);
+  const event = messageEvent({
+    body: '',
+    hasUI: true,
+    echoOfEventId: 'original',
+    echoFromThreadRootEventId: 'thread'
+  });
+  try {
+    const rendered = render(MessageEventTestHarness, {
+      props: { liveServer: server, serverId: 'genui', event }
+    });
+    await expect.element(rendered.getByRole('button', { name: 'first' })).toBeEnabled();
+    expect(messages.batchGetMessageUIs.mock.calls[0]?.[0].eventIds).toEqual(['original']);
+    revision = 'second';
+    server.connection.setRealtimeConnectionStatus('connecting');
+    server.connection.setRealtimeConnectionStatus('connected');
+    await expect.element(rendered.getByRole('button', { name: 'second' })).toBeEnabled();
+    await rendered.unmount();
+  } finally {
+    client.close();
+  }
 });

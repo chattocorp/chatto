@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "No message text",
+      "label": "Interactive message",
+      "changed": "Choices changed. Review them before trying again.",
+      "uncertain": "No confirmation from the app. Your action may have gone through.",
+      "updated": "Interactive message updated."
+    },
     "format": {
       "label": "Room format",
       "chat": "Chat",

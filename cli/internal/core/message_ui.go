@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/genui"
@@ -439,12 +438,9 @@ func (c *ChattoCore) setMessageUI(ctx context.Context, user, room, id, expected 
 			return empty, events.ErrConflict
 		}
 		if !entry.UIAttached {
-			text, err := c.GetMessageBody(ctx, entry.EventID)
-			if err != nil {
+			// A readable encrypted body can be empty, as with attachment-only posts.
+			if _, err := c.GetMessageBody(ctx, entry.EventID); err != nil {
 				return empty, err
-			}
-			if strings.TrimSpace(text) == "" {
-				return empty, invalidArgument("UI requires fallback text")
 			}
 		}
 		if err = r.apply(ctx, c, entry, changes); err != nil {

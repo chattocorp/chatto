@@ -85,7 +85,7 @@ type CreateMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. Room where the message should be created.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	// Message body text. Required unless attachment_asset_ids is non-empty.
+	// Message body text. Optional with attachments or UI. Recommended for older clients.
 	Body string `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
 	// Completed room-scoped asset IDs uploaded by the caller and not yet attached
 	// to a message. The server attaches them exclusively and atomically to this
@@ -113,7 +113,7 @@ type CreateMessageRequest struct {
 	// Retries do not extend this period. After expiry, the key can be used again.
 	// Omit the key for ordinary posting without duplicate protection.
 	IdempotencyKey *string `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3,oneof" json:"idempotency_key,omitempty"`
-	// Initial shared GenUI view. Requires fallback body text and genui.publish.
+	// Initial shared GenUI view. Requires genui.publish. Can be the only content.
 	Ui            *GenUIDocument `protobuf:"bytes,14,opt,name=ui,proto3" json:"ui,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

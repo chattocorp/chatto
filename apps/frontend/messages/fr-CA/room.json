@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Message sans texte",
+      "label": "Message interactif",
+      "changed": "Les choix ont changé. Vérifiez-les avant de réessayer.",
+      "uncertain": "Aucune confirmation de l’application. Votre action a peut-être abouti.",
+      "updated": "Message interactif mis à jour."
+    },
     "format": {
       "label": "Format du salon",
       "chat": "Clavardage",

@@ -53,6 +53,7 @@ type MessagePostAuthorizationInput struct {
 	RoomID                  string
 	Body                    string
 	HasAttachments          bool
+	HasUI                   bool
 	ThreadRootEventID       string
 	InReplyTo               string
 	AlsoSendToChannel       bool
@@ -65,6 +66,7 @@ func authorizationInputForPost(input MessagePostInput, threadRootEventID string)
 		ActorID:                 input.ActorID,
 		RoomID:                  input.RoomID,
 		Body:                    input.Body,
+		HasUI:                   input.InitialUI != "",
 		HasAttachments:          input.HasPendingAttachments || len(input.AttachmentAssetIDs) > 0,
 		ThreadRootEventID:       threadRootEventID,
 		InReplyTo:               input.InReplyTo,
@@ -163,9 +165,6 @@ type MessageModel struct {
 // requires message.post. Echoing a thread reply additionally
 // requires message.echo and message.post.
 func (s *MessageModel) PostMessage(ctx context.Context, input MessagePostInput) (*MessagePostResult, error) {
-	if input.InitialUI != "" && strings.TrimSpace(input.Body) == "" {
-		return nil, invalidArgument("UI requires fallback text")
-	}
 	claim, err := s.claimMessagePost(ctx, input)
 	if err != nil {
 		return nil, err
@@ -402,8 +401,8 @@ func (s *MessageModel) AuthorizePost(ctx context.Context, input MessagePostAutho
 	if strings.TrimSpace(input.RoomID) == "" {
 		return nil, invalidArgument("room_id is required")
 	}
-	if !HasVisibleContent(input.Body) && !input.HasAttachments {
-		return nil, invalidArgument("message must have either body or attachments")
+	if !HasVisibleContent(input.Body) && !input.HasAttachments && !input.HasUI {
+		return nil, invalidArgument("message requires text, attachments or UI")
 	}
 	if input.AlsoSendToChannel && strings.TrimSpace(input.ThreadRootEventID) == "" {
 		return nil, invalidArgument("also_send_to_channel requires thread_root_event_id")

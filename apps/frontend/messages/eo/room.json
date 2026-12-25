@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Neniu mesaĝteksto",
+      "label": "Interaga mesaĝo",
+      "changed": "La elektoj ŝanĝiĝis. Kontrolu ilin antaŭ ol reprovi.",
+      "uncertain": "Neniu konfirmo de la aplikaĵo. La ago eble sukcesis.",
+      "updated": "Interaga mesaĝo ĝisdatigita."
+    },
     "format": {
       "label": "Ĉambra formato",
       "chat": "Babilejo",

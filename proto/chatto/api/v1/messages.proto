@@ -40,7 +40,7 @@ message CreateMessageRequest {
 
   // Required. Room where the message should be created.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
-  // Message body text. Required unless attachment_asset_ids is non-empty.
+  // Message body text. Optional with attachments or UI. Recommended for older clients.
   string body = 2;
   // Completed room-scoped asset IDs uploaded by the caller and not yet attached
   // to a message. The server attaches them exclusively and atomically to this
@@ -81,7 +81,7 @@ message CreateMessageRequest {
     len: 36
     uuid: true
   }];
-  // Initial shared GenUI view. Requires fallback body text and genui.publish.
+  // Initial shared GenUI view. Requires genui.publish. Can be the only content.
   GenUIDocument ui = 14;
 }
 

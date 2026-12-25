@@ -250,8 +250,8 @@ export class MessagingRequests {
       ui
     }: Pick<UIMessageOptions, 'ui'> & { inReplyTo?: string; idempotencyKey?: string } = {}
   ): MessageSendOperation<CreateMessageResult> {
-    if (ui !== undefined && (!body.trim() || Array.from(body).length > MESSAGE_CHUNK_LENGTH))
-      throw new RangeError('GenUI needs one nonblank message of at most 8000 characters');
+    if (ui !== undefined && Array.from(body).length > MESSAGE_CHUNK_LENGTH)
+      throw new RangeError('GenUI needs one message of at most 8000 characters');
     const generation = this.#dataGeneration?.();
     const request = {
       ...(ui === undefined ? {} : { ui: encodeDocument(ui) }),
@@ -276,7 +276,7 @@ export class MessagingRequests {
   }
 
   /**
-   * With UI, require one nonblank message and return publication status.
+   * With UI, require one message and return publication status.
    * Otherwise send text of any length: it is split at 8000 Unicode code points and the
    * parts are sent in order. A failed part stops delivery; earlier parts can
    * already have been delivered. Returns the IDs of the new messages, in order.
@@ -418,7 +418,11 @@ export class MessagingRequests {
       if (!event.id || seen.has(event.id) || event.event.case !== 'messagePosted') return [];
       seen.add(event.id);
       const message = event.event.value.message;
-      if (!message || message.deletedAt || (!message.body && !message.attachments.length))
+      if (
+        !message ||
+        message.deletedAt ||
+        (!message.body && !message.attachments.length && !message.hasUi)
+      )
         return [];
       const attachments = message.attachments.map(attachmentInfo);
       const user = message.actorId ? users[message.actorId] : undefined;
@@ -430,6 +434,7 @@ export class MessagingRequests {
           ...(name ? { authorName: name } : {}),
           ...(user?.login ? { authorLogin: user.login } : {}),
           body: message.body ?? '',
+          ...(message.hasUi ? { hasUi: true } : {}),
           ...(attachments.length ? { attachments } : {}),
           fromViewer: message.actorId === viewerId
         }

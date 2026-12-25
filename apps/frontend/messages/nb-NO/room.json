@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Ingen meldingstekst",
+      "label": "Interaktiv melding",
+      "changed": "Valgene er endret. Sjekk dem før du prøver igjen.",
+      "uncertain": "Ingen bekreftelse fra appen. Handlingen kan ha blitt utført.",
+      "updated": "Interaktiv melding oppdatert."
+    },
     "format": {
       "label": "Romformat",
       "chat": "Chat",

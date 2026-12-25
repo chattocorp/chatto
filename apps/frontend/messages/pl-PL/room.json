@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Wiadomość bez tekstu",
+      "label": "Wiadomość interaktywna",
+      "changed": "Opcje uległy zmianie. Sprawdź je przed kolejną próbą.",
+      "uncertain": "Brak potwierdzenia z aplikacji. Być może wykonano działanie.",
+      "updated": "Zaktualizowano wiadomość interaktywną."
+    },
     "format": {
       "label": "Format pokoju",
       "chat": "Czat",

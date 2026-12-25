@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Kein Nachrichtentext",
+      "label": "Interaktive Nachricht",
+      "changed": "Die Auswahl hat sich geändert. Prüfe sie vor einem neuen Versuch.",
+      "uncertain": "Keine Bestätigung von der App. Deine Aktion wurde eventuell ausgeführt.",
+      "updated": "Interaktive Nachricht aktualisiert."
+    },
     "format": {
       "label": "Raumformat",
       "chat": "Chat",

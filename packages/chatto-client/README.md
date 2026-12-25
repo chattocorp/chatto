@@ -139,8 +139,9 @@ message, time, clicked view and action with optional `action.data`. Use
 choice and poll state in your application. A view can change after a click.
 
 `createMessage`, `prepareMessage`, `postMessage` and `reply` accept `{ ui }`.
-The fallback must fit one nonblank message of at most 8,000 Unicode code
-points. A send with UI returns publication status alongside the usual ID or
+Pass `''` for the body to send UI alone. Optional fallback text must fit one
+message of at most 8,000 Unicode code points. Include it for search and
+older clients, which can display a UI-only message as deleted. A send with UI returns publication status alongside the usual ID or
 IDs. On older servers the status can be `unsupported` even though the text
 was sent.
 
@@ -165,7 +166,7 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
 #### Read and submit
 
 Use the original ID (`echoOfEventId` for echoes). Mount when the message
-has UI. Always keep the fallback text. Only render an available view.
+has UI. Keep any fallback text. Only render an available view.
 
 ```ts
 import type { Server, GenUIView, MessageUITarget } from '@chatto/client';

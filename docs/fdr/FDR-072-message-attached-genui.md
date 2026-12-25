@@ -12,6 +12,16 @@ decides who can vote and what results each person can see.
 
 ## Behavior
 
+- Render the six v1 primitives inline after any message text, before file
+  attachments. Rows wrap. Show the author. A message can have only UI.
+  For UI-only messages, use “Interactive message” in previews and desktop
+  alerts with a loaded message. Never copy a view into a preview or a report.
+  Push alerts can omit the body. Older clients can show a deleted message.
+- Refresh mounted views on reconnect. Keep controls visible during ordinary
+  refreshes. Clear private content on access loss, deletion or a session change.
+  Keep keyboard focus on a surviving action. If it disappears, focus the
+  updated group unless the reader has moved elsewhere.
+
 - An authorized API client can attach UI to its own message and update
   views at any time, even when the author can no longer edit the text.
   Authors and moderators can permanently remove the attachment. In an
@@ -30,7 +40,9 @@ decides who can vote and what results each person can see.
 - A personal view replaces the shared view in full. When the bot explicitly
   clears Alice's view, she sees the shared view if one exists. Clearing
   only the shared view leaves personal views in place.
-- While an action is pending, the client prevents repeated activation.
+- While an action is pending, all controls in the document are disabled.
+  After five seconds without a replacement, re-enable them and explain that
+  the application did not confirm the action.
   If the view changed, the client refreshes it and asks the user to review
   the new choices. If the result is uncertain, it says so. It never silently
   repeats a vote or claims success from a button press alone.
@@ -40,18 +52,19 @@ decides who can vote and what results each person can see.
 - If the application is offline, a click can have no effect. Chatto does
   not replay it on reconnect. A successful submission never confirms a vote.
   The application decides how to handle repeated clicks and updates the UI.
-- If Chatto cannot recover a view safely, the message text remains and the
-  controls are unavailable. Older clients show the ordinary text. No one
+- If Chatto cannot recover a view safely, show any ordinary text and
+  indicate that the controls are unavailable. No one
   needs to contact a third-party website to see or use the controls.
 - The prototype supports at most 128 personal results per message. Large
   views or reserved places for cleared views can reduce this number.
 - If the bot cannot update a view because the poll has reached capacity,
   the last display remains. An update failure does not tell the voter
   whether the bot recorded their vote.
-- A report covers the ordinary message text. It cannot reconstruct the
+- A report can contain an empty message body. It cannot reconstruct the
   interactive view that the reporter saw.
 - Editing the message text preserves the attachment. Removing the attachment
-  ends interaction everywhere. Deleting the message removes its views from
+  ends interaction everywhere. A message left without content uses the
+  existing empty-message display. Deleting the message removes its views from
   ordinary use immediately, even when erasure is delayed.
 
 ## Design Decisions

@@ -10,6 +10,27 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
+func TestMessageUIOnlyPost(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	room := env.createJoinedRoom("ui-only").Id
+	ctx := withCaller(env.ctx, env.viewer)
+	require.NoError(t, env.core.GrantRoomPermission(ctx, core.SystemActorID, room, core.RoleEveryone, core.PermGenUIPublish))
+	_, err := env.messages.CreateMessage(ctx, connect.NewRequest(&api.CreateMessageRequest{RoomId: room, Body: "  "}))
+	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
+	doc := &api.GenUIDocument{Json: `{"version":1,"root":{"type":"text","text":"shared"}}`}
+	req := connect.NewRequest(&api.CreateMessageRequest{RoomId: room, Ui: doc, IdempotencyKey: new("cadbab4c-42d2-48f5-8482-1c2a7b3b208f")})
+	post, err := env.messages.CreateMessage(ctx, req)
+	require.NoError(t, err)
+	retry, err := env.messages.CreateMessage(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, post.Msg.Message.Id, retry.Msg.Message.Id)
+	require.True(t, retry.Msg.Message.HasUi)
+	require.Empty(t, retry.Msg.Message.GetBody())
+	view, err := env.messages.GetMessageUI(ctx, connect.NewRequest(&api.GetMessageUIRequest{RoomId: room, EventId: post.Msg.Message.Id}))
+	require.NoError(t, err)
+	require.Equal(t, doc.Json, view.Msg.View.Document.Json)
+}
+
 func TestMessageUIService(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("ui-test").Id

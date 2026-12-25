@@ -9,7 +9,8 @@ import {
  */
 export function shouldHideTombstone(event: TimelineEventView): boolean {
   const message = event.event;
-  if (!isMessagePostedEvent(message) || message.body) return false;
+  if (!isMessagePostedEvent(message) || message.body || (message.hasUI && !message.deletedAt))
+    return false;
   if ((message.attachments?.length ?? 0) > 0 || message.linkPreview) return false;
   if ((message.reactions?.length ?? 0) > 0 || message.replyCount > 0) return false;
 

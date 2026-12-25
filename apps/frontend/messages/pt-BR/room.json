@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Mensagem sem texto",
+      "label": "Mensagem interativa",
+      "changed": "As opções mudaram. Confira antes de tentar novamente.",
+      "uncertain": "O aplicativo não confirmou a ação. Ela pode ter sido realizada.",
+      "updated": "Mensagem interativa atualizada."
+    },
     "format": {
       "label": "Formato da sala",
       "chat": "Chat",

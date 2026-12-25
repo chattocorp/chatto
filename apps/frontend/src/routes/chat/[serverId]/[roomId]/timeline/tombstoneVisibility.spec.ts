@@ -44,6 +44,13 @@ function message(overrides: Record<string, unknown> = {}): TimelineEventView {
 }
 
 describe('tombstone visibility', () => {
+  it('keeps edited UI-only messages', () => {
+    expect(
+      shouldHideTombstone(
+        message({ body: '', updatedAt: '2026-07-10T10:00:00Z', deletedAt: null, hasUI: true })
+      )
+    ).toBe(false);
+  });
   it('hides a confirmed context-free tombstone immediately', () => {
     expect(shouldHideTombstone(message())).toBe(true);
   });

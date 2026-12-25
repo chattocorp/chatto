@@ -189,7 +189,7 @@ export class MessageActionTarget {
         contentVersion &&
         this.#stores.currentUser?.user?.supportsMessageReports &&
         this.messageEvent &&
-        (this.messageEvent.body || this.messageEvent.attachments?.length)
+        (this.messageEvent.body || this.messageEvent.attachments?.length || this.messageEvent.hasUI)
           ? () =>
               pushState('', {
                 modal: { type: 'reportMessage', serverId, roomId, eventId, contentVersion }

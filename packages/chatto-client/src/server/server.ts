@@ -607,7 +607,7 @@ export class Server extends ServerStateStore {
     return this.#requests.prepareMessage(destination, body, options);
   }
 
-  /** Split long text into messages. With UI, require one nonblank message. */
+  /** Split long text into messages. UI always uses a single message, even with no text. */
   postMessage(destination: Destination, body: string, options?: UIMessageOptions) {
     return this.#requests.postMessage(destination, body, options);
   }

@@ -54,6 +54,8 @@ export interface MessageAttachmentInfo {
 
 /** A thread message with text, attachments, or both; non-message events are left out. */
 export interface ThreadMessage {
+  /** Interactive content is loaded separately. */
+  hasUi?: boolean;
   id: string;
   authorId?: string;
   /** The author's display name, or login when no display name is set. */

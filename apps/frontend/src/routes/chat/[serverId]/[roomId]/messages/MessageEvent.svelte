@@ -3,6 +3,8 @@
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { untrack } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
+  import { Server } from '@chatto/client/server/server';
+  import MessageUI from '$lib/components/messages/MessageUI.svelte';
   import MessageView from '$lib/components/messages/MessageView.svelte';
   import LinkPreviewCard from '$lib/components/LinkPreviewCard.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
@@ -303,9 +305,11 @@
   }
 
   const hasAttachments = $derived((msg?.attachments?.length ?? 0) > 0);
-  const hasVisualEmbed = $derived(hasAttachments || !!msg?.linkPreview || messageLinks.length > 0);
+  const hasVisualEmbed = $derived(
+    hasAttachments || !!msg?.hasUI || !!msg?.linkPreview || messageLinks.length > 0
+  );
 
-  // Message is "deleted" if it has no body AND no attachments.
+  // A message can contain only UI.
   // Deleted rows render as tombstones. EventList usually omits context-free
   // tombstones, but keeps them
   // in a DM whose other participant was deleted.
@@ -549,6 +553,18 @@
     {/snippet}
 
     {#snippet afterBody()}
+      {#if msg?.hasUI && !isDeleted && stores instanceof Server}
+        {@const originalId = msg.echoOfEventId || event.id}
+        {#key JSON.stringify([roomId, originalId])}
+          <MessageUI
+            server={stores}
+            {roomId}
+            messageId={originalId}
+            archived={stores.projection.rooms.get(roomId)?.room?.archived ?? true}
+            onlyContent={!hasAttachments && !messageBody?.trim()}
+          />
+        {/key}
+      {/if}
       <MessageAttachments
         attachments={msg.attachments ?? []}
         serverId={activeServerId}

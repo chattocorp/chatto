@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Zpráva nemá text",
+      "label": "Interaktivní zpráva",
+      "changed": "Možnosti se změnily. Před dalším pokusem je zkontrolujte.",
+      "uncertain": "Aplikace akci nepotvrdila. Možná se provedla.",
+      "updated": "Interaktivní zpráva byla aktualizována."
+    },
     "format": {
       "label": "Formát místnosti",
       "chat": "Chat",

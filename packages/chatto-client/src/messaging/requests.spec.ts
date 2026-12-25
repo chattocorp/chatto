@@ -286,7 +286,7 @@ describe('attachments', () => {
       router.service(ThreadService, {
         getThreadEvents: () => ({
           page: {
-            events: ['files', 'deleted'].map((id) => ({
+            events: ['files', 'interactive', 'deleted'].map((id) => ({
               id,
               actorId: 'human',
               event: {
@@ -295,16 +295,20 @@ describe('attachments', () => {
                   message: {
                     id,
                     actorId: 'human',
-                    attachments: [
-                      {
-                        id: `${id}-a`,
-                        filename: 'shot.png',
-                        contentType: 'image/png',
-                        width: 800,
-                        height: 600,
-                        assetUrl: { url: '/assets/files/a?ticket=secret' }
-                      }
-                    ],
+                    hasUi: id === 'interactive',
+                    attachments:
+                      id === 'interactive'
+                        ? []
+                        : [
+                            {
+                              id: `${id}-a`,
+                              filename: 'shot.png',
+                              contentType: 'image/png',
+                              width: 800,
+                              height: 600,
+                              assetUrl: { url: '/assets/files/a?ticket=secret' }
+                            }
+                          ],
                     ...(id === 'deleted' ? { deletedAt: { seconds: 1n } } : {})
                   }
                 }
@@ -324,7 +328,8 @@ describe('attachments', () => {
           { id: 'files-a', filename: 'shot.png', contentType: 'image/png', width: 800, height: 600 }
         ],
         fromViewer: false
-      }
+      },
+      { id: 'interactive', authorId: 'human', body: '', hasUi: true, fromViewer: false }
     ]);
     expect(JSON.stringify(read)).not.toContain('ticket');
   });
@@ -676,14 +681,17 @@ describe('message UI requests', () => {
     const result = { id: 'posted', publication: { status: 'available', revision: 'v1' } };
     await expect(send.send()).resolves.toEqual(result);
     expect(wire).toEqual([JSON.stringify(ui.document(ui.text('First')))]);
-    await expect(api.postMessage(target, ' '.repeat(2), { ui: doc })).rejects.toThrow(RangeError);
+    await expect(api.postMessage(target, '', { ui: doc })).resolves.toEqual({
+      ids: ['posted'],
+      publication: result.publication
+    });
     await expect(api.postMessage(target, 'a'.repeat(8001), { ui: doc })).rejects.toThrow(
       RangeError
     );
     await expect(api.postMessage(target, 'text', { ui: ui.document(ui.text('')) })).rejects.toThrow(
       TypeError
     );
-    expect(wire).toHaveLength(1);
+    expect(wire).toHaveLength(2);
   });
 
   test('attaches, replaces or clears audiences atomically, and detaches permanently', async () => {
