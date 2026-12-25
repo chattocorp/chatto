@@ -245,8 +245,8 @@ Result of creating a room.
 ### UpdateRoom
 
 Updates the selected fields together. The caller needs room.manage
-on the room. Turning Universal on or off also requires server.manage.
-A patch that leaves Universal unchanged needs no extra permission.
+on the room. Changing Universal or Default room also requires server.manage.
+A patch that leaves both unchanged needs no extra permission.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/UpdateRoom
@@ -268,10 +268,11 @@ mask stay unchanged.
 | `universal` | `optional bool` | Only public rooms can be Universal. Turning Universal on or off also requires server.manage. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |
 | `threading_mode` | optional [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
-| `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |
+| `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format, default_room. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format and default_room when the request omits their values. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread. The root starts its author's timer. Zero disables it. Updating this field does not change the root interval. |
 | `show_membership_events` | `optional bool` | Whether clients show invitations, joins and departures in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
 | `format` | optional [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | New channel format. Selecting an absent value resets to CHAT. |
+| `default_room` | `optional bool` | Changes automatic membership for future accounts. Requires server.manage and room.manage. Up to 50 public channels can be default rooms. Universal membership takes precedence while enabled. |
 
 
 <a id="chatto-api-v1-UpdateRoomResponse"></a>

@@ -236,6 +236,8 @@
         "membership_events_description": "This also applies to the room history. Hiding this activity does not delete it.",
         "membership_events_unavailable": "Update this server to change how membership activity is shown.",
         "visibility_subtitle": "Choose who is a member of this room.",
+        "default_room": "Default room",
+        "default_description": "New members who can join are added automatically. They can leave at any time.",
         "universal_description": "Every member who can join this room is a member automatically.",
         "universal_server_permission": "Only people who can manage the server can change this setting.",
         "visibility_help": "Use a Universal room for news that all members must get, such as announcements. Members cannot leave a Universal room, but they can mute it. If you turn Universal off, the members who joined before stay in the room.",

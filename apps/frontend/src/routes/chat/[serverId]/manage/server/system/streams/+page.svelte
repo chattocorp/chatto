@@ -102,7 +102,7 @@ consumers, with consumer backlog and acknowledgement state.
           <div class="mt-1 text-xs text-muted">{consumer.ackPolicy}</div>
         </td>
         <td class="px-4 py-3">
-          <div class="flex flex-wrap gap-1">
+          <div class="flex flex-wrap gap-1 max-md:min-w-xl">
             {#each consumerFilters(consumer) as filter (filter)}
               <span
                 class="rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted"

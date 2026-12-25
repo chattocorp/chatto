@@ -1,7 +1,7 @@
 <!--
 @component
 
-Visibility of a room. The checkbox edits a local draft until the form submits.
+Visibility of a room. Each checkbox edits a local draft until the form submits.
 -->
 <script lang="ts">
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -24,11 +24,16 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   const { store } = useServerScope();
   const editable = $derived(store.permissions.loaded && store.permissions.canManageServer);
   const original = $derived(room.isUniversal);
+  const originalDefault = $derived(room.defaultRoom);
   // Drop the draft on permission loss and keep showing the saved value.
   let draft = $derived(editable ? original : undefined);
   const universal = $derived(draft ?? original);
+  let defaultDraft = $derived(editable ? originalDefault : undefined);
+  const defaultRoom = $derived(defaultDraft ?? originalDefault);
   let form = $state<SettingsForm>();
-  const changed = $derived(editable && universal !== original);
+  const changed = $derived(
+    editable && (universal !== original || (!universal && defaultRoom !== originalDefault))
+  );
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
@@ -37,6 +42,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
 
   function discard(): void {
     draft = original;
+    defaultDraft = originalDefault;
   }
 </script>
 
@@ -60,7 +66,11 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
       bind:this={form}
       {changed}
       disabled={!editable}
-      onSave={() => onSave({ universal })}
+      onSave={() =>
+        onSave({
+          ...(universal !== original && { universal }),
+          ...(!universal && defaultRoom !== originalDefault && { defaultRoom })
+        })}
       onDiscard={discard}
     >
       {#snippet children(saving: boolean)}
@@ -73,6 +83,17 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
             ? m('admin.rooms_admin.settings.universal_description')
             : m('admin.rooms_admin.settings.universal_server_permission')}
         />
+        {#if defaultRoom !== undefined && !universal}
+          <Checkbox
+            id="room-settings-default"
+            bind:checked={() => defaultRoom ?? false, (value) => (defaultDraft = value)}
+            disabled={saving || !editable}
+            label={m('admin.rooms_admin.settings.default_room')}
+            description={editable
+              ? m('admin.rooms_admin.settings.default_description')
+              : m('admin.rooms_admin.settings.universal_server_permission')}
+          />
+        {/if}
         <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
       {/snippet}
     </SettingsForm>

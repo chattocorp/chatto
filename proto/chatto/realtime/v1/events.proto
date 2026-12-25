@@ -91,6 +91,8 @@ message RoomCreatedEvent {
   bool private = 7;
   // Format of the new channel.
   chatto.api.v1.RoomFormat format = 8;
+  // New eligible human accounts join this channel unless it is universal.
+  bool default_room = 9;
 }
 
 // RoomFormatChangedEvent reports a change to the format of a channel.
@@ -633,4 +635,12 @@ message CustomEmojiDeletedEvent {
   string custom_emoji_id = 1;
   // Registered spelling. Match reaction names case-insensitively even during initial sync.
   string name = 2;
+}
+
+// RoomDefaultChangedEvent changes automatic joins for future accounts only.
+message RoomDefaultChangedEvent {
+  // ID of the public channel.
+  string room_id = 1;
+  // Universal membership takes precedence while enabled.
+  bool default_room = 2;
 }

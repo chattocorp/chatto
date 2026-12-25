@@ -87,6 +87,8 @@ type RoomUpdateInput struct {
 	// ThreadSlowModeSeconds changes the independent per-thread interval.
 	ThreadSlowModeSeconds *uint32
 	ThreadingMode         *evtv1.RoomThreadingMode
+	// DefaultRoom controls explicit membership for future human accounts.
+	DefaultRoom *bool
 	// ShowMembershipEvents changes timeline display without changing membership facts.
 	ShowMembershipEvents *bool
 	// Format changes the channel format when supplied.
@@ -177,7 +179,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 				return ErrPermissionDenied
 			}
 			if input.Universal && !input.Private {
-				return s.authorizeUniversal(ctx, input.ActorID)
+				return s.authorizeServerMembershipSetting(ctx, input.ActorID)
 			}
 			return nil
 		}
@@ -198,7 +200,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 		})
 }
 
-func (s *RoomCommandModel) authorizeUniversal(ctx context.Context, actorID string) error {
+func (s *RoomCommandModel) authorizeServerMembershipSetting(ctx context.Context, actorID string) error {
 	can, err := s.authorization.HasServerPermission(ctx, actorID, PermServerManage)
 	if err != nil {
 		return err
@@ -216,7 +218,7 @@ func (s *RoomCommandModel) UpdateRoom(ctx context.Context, input RoomUpdateInput
 }
 
 // updateRoom rebuilds the complete sparse patch after each OCC conflict. A
-// public room's name patch guards the room catalog for uniqueness; other
+// name claim or enabling a default guards the whole room catalog. Other
 // patches guard the target room.
 // attemptPrepared is a test seam immediately before commit.
 func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput, attemptPrepared func(context.Context) error) (*readmodel.Room, error) {
@@ -224,7 +226,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	if err != nil {
 		return nil, err
 	}
-	if input.Name == nil && input.Description == nil && input.Universal == nil && input.SlowModeSeconds == nil && input.ThreadSlowModeSeconds == nil && input.ThreadingMode == nil && input.ShowMembershipEvents == nil && input.Format == nil {
+	if input.Name == nil && input.Description == nil && input.Universal == nil && input.DefaultRoom == nil && input.SlowModeSeconds == nil && input.ThreadSlowModeSeconds == nil && input.ThreadingMode == nil && input.ShowMembershipEvents == nil && input.Format == nil {
 		return nil, fmt.Errorf("%w: provide at least one room field to update", ErrInvalidArgument)
 	}
 	if input.SlowModeSeconds != nil && *input.SlowModeSeconds > MaxRoomSlowModeSeconds {
@@ -239,8 +241,8 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	if input.Format != nil && !isValidRoomFormat(*input.Format) {
 		return nil, invalidArgument("invalid room format")
 	}
-	// Privacy is fixed at creation, so one read decides the guard. Only a
-	// public room's name patch guards the room catalog for uniqueness.
+	// Privacy is fixed at creation. Guard the whole catalog for name uniqueness
+	// or when a new default can consume a slot in the account batch.
 	current, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
 	if err != nil {
 		return nil, err
@@ -248,7 +250,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	agg := evtstream.RoomAggregate(input.RoomID)
 	filter := agg.AllEventsFilter()
 	claimName := input.Name != nil && !current.Private
-	if claimName {
+	if claimName || (input.DefaultRoom != nil && *input.DefaultRoom) {
 		filter = evtstream.RoomSubjectFilter()
 	}
 	for range maxRoomNameClaimRetries {
@@ -260,7 +262,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 			return nil, err
 		}
 		var room *readmodel.Room
-		var changeUniversal bool
+		var changeUniversal, changeDefault bool
 		if err := s.authorization.authorizeAtStableInputs(ctx, func() error {
 			if _, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID); err != nil {
 				return err
@@ -274,8 +276,12 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 			}
 			// A retry can turn an unchanged value into a membership change.
 			changeUniversal = input.Universal != nil && *input.Universal != room.Universal
-			if changeUniversal {
-				return s.authorizeUniversal(ctx, input.ActorID)
+			if input.DefaultRoom != nil && *input.DefaultRoom && room.Private {
+				return invalidArgument("private rooms cannot be default rooms")
+			}
+			changeDefault = input.DefaultRoom != nil && *input.DefaultRoom != room.DefaultRoom
+			if changeUniversal || changeDefault {
+				return s.authorizeServerMembershipSetting(ctx, input.ActorID)
 			}
 			return nil
 		}); err != nil {
@@ -304,6 +310,12 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		}
 		if name != room.GetName() || description != room.GetDescription() {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomUpdated{RoomUpdated: &evtv1.RoomUpdatedEvent{RoomId: input.RoomID, Name: name, Description: description}}})
+		}
+		if changeDefault {
+			if *input.DefaultRoom && len(s.rooms.directory.Projection().Catalog.defaultRoomIDs(false)) >= maxDefaultRooms {
+				return nil, ErrLimitExceeded
+			}
+			add(&evtv1.Event{Event: &evtv1.Event_RoomDefaultChanged{RoomDefaultChanged: &evtv1.RoomDefaultChangedEvent{RoomId: input.RoomID, DefaultRoom: *input.DefaultRoom}}})
 		}
 		if changeUniversal {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomUniversalChanged{RoomUniversalChanged: &evtv1.RoomUniversalChangedEvent{RoomId: input.RoomID, Universal: *input.Universal}}})

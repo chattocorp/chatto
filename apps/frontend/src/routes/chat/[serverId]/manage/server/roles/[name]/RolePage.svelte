@@ -306,9 +306,9 @@
           noPadding
         >
           {#if role.name === 'everyone'}
-            <p class="p-5 text-muted">{m('admin.permissions.everyone_implicit')}</p>
+            <p class="panel-section text-muted">{m('admin.permissions.everyone_implicit')}</p>
           {:else if membersError}
-            <div class="p-5"><FormError error={membersError} /></div>
+            <div class="panel-section"><FormError error={membersError} /></div>
           {:else}
             <UserList
               label={m('admin.permissions.users_with_role')}

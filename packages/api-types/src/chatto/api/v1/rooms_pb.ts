@@ -191,6 +191,14 @@ export class Room extends Message<Room> {
    */
   format = RoomFormat.UNSPECIFIED;
 
+  /**
+   * Eligible new human members join this channel at account creation unless
+   * it is universal. Absent on servers without default room support.
+   *
+   * @generated from field: optional bool default_room = 15;
+   */
+  defaultRoom?: boolean;
+
   constructor(data?: PartialMessage<Room>) {
     super();
     proto3.util.initPartial(data, this);
@@ -213,6 +221,7 @@ export class Room extends Message<Room> {
     { no: 12, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 13, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 14, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat) },
+    { no: 15, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Room {
@@ -812,11 +821,11 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   threadingMode?: RoomThreadingMode;
 
   /**
-   * Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format.
+   * Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format, default_room.
    * Omit to infer populated fields; * selects all editable fields. An explicit
    * empty mask is invalid. Unselected values are ignored. Selected absent values
    * reset the field to its default, subject to field validation. A wildcard
-   * preserves format when the request omits its value.
+   * preserves format and default_room when the request omits their values.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 7;
    */
@@ -845,6 +854,15 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
    */
   format?: RoomFormat;
 
+  /**
+   * Changes automatic membership for future accounts. Requires server.manage
+   * and room.manage. Up to 50 public channels can be default rooms.
+   * Universal membership takes precedence while enabled.
+   *
+   * @generated from field: optional bool default_room = 11;
+   */
+  defaultRoom?: boolean;
+
   constructor(data?: PartialMessage<UpdateRoomRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -863,6 +881,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
     { no: 8, name: "thread_slow_mode_seconds", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 9, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 10, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat), opt: true },
+    { no: 11, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpdateRoomRequest {

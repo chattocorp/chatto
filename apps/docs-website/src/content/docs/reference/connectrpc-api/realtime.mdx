@@ -253,6 +253,7 @@ a snapshot or a ConnectRPC resource.
 | `event.custom_emoji_created` | [`CustomEmojiCreatedEvent`](#chatto-realtime-v1-CustomEmojiCreatedEvent) | No field description provided. |
 | `event.custom_emoji_image_replaced` | [`CustomEmojiImageReplacedEvent`](#chatto-realtime-v1-CustomEmojiImageReplacedEvent) | No field description provided. |
 | `event.custom_emoji_deleted` | [`CustomEmojiDeletedEvent`](#chatto-realtime-v1-CustomEmojiDeletedEvent) | No field description provided. |
+| `event.room_default_changed` | [`RoomDefaultChangedEvent`](#chatto-realtime-v1-RoomDefaultChangedEvent) | No field description provided. |
 
 <a id="chatto-realtime-v1-AllMessageMention"></a>
 
@@ -654,6 +655,18 @@ Read RoomDirectoryService for current room metadata and viewer state.
 | `threading_mode` | `chatto.api.v1.RoomThreadingMode` | Threading policy in the source fact. |
 | `private` | `bool` | Private membership setting in the source fact. |
 | `format` | `chatto.api.v1.RoomFormat` | Format of the new channel. |
+| `default_room` | `bool` | New eligible human accounts join this channel unless it is universal. |
+
+<a id="chatto-realtime-v1-RoomDefaultChangedEvent"></a>
+
+### RoomDefaultChangedEvent
+
+RoomDefaultChangedEvent changes automatic joins for future accounts only.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | ID of the public channel. |
+| `default_room` | `bool` | Universal membership takes precedence while enabled. |
 
 <a id="chatto-realtime-v1-RoomDeletedEvent"></a>
 

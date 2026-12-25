@@ -57,7 +57,8 @@ picker uses it to fill the sheet width.
     onclose: () => void;
     onmouseenter?: () => void;
     onmouseleave?: () => void;
-    children: Snippet;
+    /** Receives whether the content shows in a sheet, for forms that stack their actions there. */
+    children: Snippet<[{ sheet: boolean }]>;
   } = $props();
 
   const useSheet = $derived(
@@ -110,7 +111,7 @@ picker uses it to fill the sheet width.
     aria-label={innerMenu ? ariaLabel : undefined}
   >
     <!-- Keep the trigger and the state its snippet reads mounted while the child is visible. -->
-    <div class={inline ? 'hidden' : 'contents'}>{@render children()}</div>
+    <div class={inline ? 'hidden' : 'contents'}>{@render children({ sheet: useSheet })}</div>
     {@render inline?.()}
   </div>
 {/snippet}
