@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/nats-io/nats.go/jetstream"
@@ -378,16 +379,44 @@ func TestSavePushSubscription_LimitsActiveEndpointsPerUser(t *testing.T) {
 	}
 }
 
-func TestAdmitPushTestNotificationRateLimitsAcrossCalls(t *testing.T) {
+func TestAdmitPushTestNotificationWindowAcrossReplicas(t *testing.T) {
 	core, _ := setupTestCore(t)
-	ctx := context.Background()
-	userID := "push-test-rate-limit-user"
+	ctx := testContext(t)
+	now := time.Now()
+	clock := func() time.Time { return now }
+	first := newRateLimiter(core.storage.memoryCacheKV, clock)
+	second := newRateLimiter(core.storage.memoryCacheKV, clock)
 
-	if err := core.AdmitPushTestNotification(ctx, userID); err != nil {
-		t.Fatalf("first AdmitPushTestNotification: %v", err)
+	core.rateLimiter = first
+	if err := core.AdmitPushTestNotification(ctx, "user"); err != nil {
+		t.Fatalf("first attempt: %v", err)
 	}
-	if err := core.AdmitPushTestNotification(ctx, userID); !errors.Is(err, ErrPushTestNotificationRateLimited) {
-		t.Fatalf("second AdmitPushTestNotification error = %v, want ErrPushTestNotificationRateLimited", err)
+	if err := core.AdmitPushTestNotification(ctx, "user"); !errors.Is(err, ErrPushTestNotificationRateLimited) {
+		t.Fatalf("immediate retry: got %v, want rate limit", err)
+	}
+
+	// Advance only the limiter clock. The previous record can still exist in
+	// JetStream when the ten-second window ends (FDR-013).
+	core.rateLimiter = second
+	now = now.Add(10*time.Second - time.Millisecond)
+	if err := core.AdmitPushTestNotification(ctx, "user"); !errors.Is(err, ErrPushTestNotificationRateLimited) {
+		t.Fatalf("early retry on another replica: got %v, want rate limit", err)
+	}
+	if err := core.AdmitPushTestNotification(ctx, "other"); err != nil {
+		t.Fatalf("other account: %v", err)
+	}
+	now = now.Add(time.Millisecond)
+	if err := core.AdmitPushTestNotification(ctx, "user"); err != nil {
+		t.Fatalf("retry at ten seconds: %v", err)
+	}
+
+	core.rateLimiter = first
+	if err := core.AdmitPushTestNotification(ctx, "user"); !errors.Is(err, ErrPushTestNotificationRateLimited) {
+		t.Fatalf("retry on original replica: got %v, want renewed limit", err)
+	}
+	now = now.Add(10 * time.Minute)
+	if err := core.AdmitPushTestNotification(ctx, "user"); err != nil {
+		t.Fatalf("retry after ten idle minutes: %v", err)
 	}
 }
 
