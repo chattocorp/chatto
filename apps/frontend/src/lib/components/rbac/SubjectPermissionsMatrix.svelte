@@ -256,11 +256,7 @@ dialog.
             class={[
               scope.kind === 'SERVER' ? 'font-semibold' : '',
               scope.kind === 'DM' ? 'font-medium' : '',
-              highlighted ? 'text-action' : '',
-              !highlighted && (scope.kind === 'GROUP' || scope.kind === 'DM')
-                ? 'text-neutral-action'
-                : '',
-              !highlighted && scope.kind === 'ROOM' ? 'text-muted' : ''
+              highlighted ? 'text-action' : scope.kind === 'ROOM' ? 'text-muted' : 'text-text'
             ]}
             title={`${scope.label} (${scopeKindLabel(scope.kind)})`}
           >
