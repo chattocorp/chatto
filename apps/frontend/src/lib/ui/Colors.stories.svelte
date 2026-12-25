@@ -213,9 +213,5 @@
       <div class="font-semibold">danger</div>
       <div class="text-sm">/10 tint + text-danger</div>
     </div>
-    <div class="rounded-lg bg-neutral-action/10 p-4 text-neutral-action">
-      <div class="font-semibold">neutral action</div>
-      <div class="text-sm">/10 tint + text-neutral-action</div>
-    </div>
   </div>
 </Story>

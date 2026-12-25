@@ -4,7 +4,7 @@ package chatto.core.projection.v1;
 
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/asset_events.proto";
-import "chatto/core/evt/v1/event.proto";
+import "chatto/core/evt/v1/emoji_events.proto";
 import "chatto/core/evt/v1/event_values.proto";
 import "chatto/core/evt/v1/config_events.proto";
 import "chatto/core/evt/v1/notification_policy.proto";
@@ -113,6 +113,8 @@ message ThreadFollowSnapshot {
   string room_id = 2;
   string thread_root_event_id = 3;
   string state = 4;
+  // EVT sequence at which the current follow began. Zero for an explicit unfollow.
+  uint64 sequence = 5;
 }
 
 message ThreadMessageSnapshot {
@@ -141,6 +143,9 @@ message RoomDirectoryProjectionSnapshot {
   repeated RoomMembershipSnapshot memberships = 2;
   repeated RoomBanSnapshot bans = 3;
   uint64 catalog_sequence = 4;
+  // Sorted IDs of all deleted accounts. None of them has a row in bans.
+  // Suspensions that commit after the account deletion are ignored.
+  repeated string deleted_user_ids = 5;
 }
 
 message RoomMembershipSnapshot {
@@ -173,15 +178,12 @@ message RoomGroupStateSnapshot {
 // NotificationDecisionProjectionSnapshot stores notification sources and
 // visibility boundaries for one ServerContentView generation.
 message NotificationDecisionProjectionSnapshot {
-  repeated ThreadFollowSnapshot thread_follows = 6;
-  repeated NotificationThreadStateSnapshot threads = 7;
   NotificationBadgeSourcesSnapshot badge_sources = 8;
 }
 
-// Badge source index of the notification source component. Room root and
-// reply lists are rebuilt from the messages, which are in stream order.
+// Source lists in room and thread ID order. Restore is independent of Timeline.
 message NotificationBadgeSourcesSnapshot {
-  repeated NotificationBadgeMessageSnapshot messages = 1;
+  repeated NotificationBadgeListSnapshot lists = 1;
   // Targeted sources, grouped by room, user, and scope, in stream order
   // within each group.
   repeated NotificationBadgeTargetSnapshot targets = 2;
@@ -190,23 +192,24 @@ message NotificationBadgeSourcesSnapshot {
   repeated NotificationBadgeSinceSnapshot accounts = 4;
   // Universal-room start sequences; user_id is empty.
   repeated NotificationBadgeSinceSnapshot universal_rooms = 5;
-  repeated NotificationBadgeFollowSnapshot follows = 6;
   // Creation time of the newest indexed source. Sources that are older than
   // the notification lifetime relative to it are left out.
   int64 latest_created_at_unix_nanos = 7;
 }
 
-message NotificationBadgeMessageSnapshot {
+message NotificationBadgeListSnapshot {
+  string room_id = 1;
+  // Empty for the room's root messages.
+  string thread_root_event_id = 2;
+  // Recent sources in stream order.
+  repeated NotificationBadgeSourceSnapshot sources = 3;
+}
+
+message NotificationBadgeSourceSnapshot {
   string event_id = 1;
-  string room_id = 2;
-  string thread_root_event_id = 3;
+  uint64 sequence = 2;
+  int64 created_at_unix_nanos = 3;
   string actor_id = 4;
-  string author_id = 5;
-  uint64 sequence = 6;
-  int64 created_at_unix_nanos = 7;
-  bool retracted = 8;
-  // False for echoes and historical imports.
-  bool source = 9;
 }
 
 message NotificationBadgeTargetSnapshot {
@@ -218,24 +221,13 @@ message NotificationBadgeTargetSnapshot {
   int64 created_at_unix_nanos = 6;
   string reactor_id = 7;
   string emoji = 8;
+  string thread_root_event_id = 9;
 }
 
 message NotificationBadgeSinceSnapshot {
   string user_id = 1;
   string room_id = 2;
   uint64 sequence = 3;
-}
-
-message NotificationBadgeFollowSnapshot {
-  string user_id = 1;
-  string room_id = 2;
-  string thread_root_event_id = 3;
-  uint64 sequence = 4;
-}
-
-message NotificationThreadStateSnapshot {
-  string thread_root_event_id = 1;
-  uint64 reply_count = 2;
 }
 
 message CallStateProjectionSnapshot {
@@ -311,6 +303,18 @@ message ConfigProjectionSnapshot {
   repeated UserConfigSnapshot users = 8;
   repeated ServerNeighborSnapshot neighbors = 9;
   chatto.core.evt.v1.RegistrationAdmission registration_admission = 10;
+  repeated CustomEmojiSnapshot custom_emojis = 11;
+  // Sorted IDs of all deleted accounts. None of them has a row in users.
+  // Settings that commit after the account deletion are ignored.
+  repeated string deleted_user_ids = 12;
+}
+
+message CustomEmojiSnapshot {
+  string id = 1;
+  string name = 2;
+  string creator_id = 3;
+  google.protobuf.Timestamp created_at = 4;
+  chatto.core.evt.v1.CustomEmojiImages images = 5;
 }
 
 // Restorable state for one advertised server in the Neighbor directory.
@@ -411,9 +415,18 @@ message StringUint64Snapshot { string key = 1; uint64 value = 2; }
 message StringStringSnapshot { string key = 1; string value = 2; }
 
 message MentionablesProjectionSnapshot {
-  repeated chatto.core.evt.v1.Event user_login_sources = 1;
+  repeated MentionableUserLoginSnapshot user_login_sources = 1;
   repeated chatto.core.evt.v1.UserDEKGeneratedEvent keys = 2;
   repeated string role_names = 3;
+}
+
+// One row per user with a login claim. The login must reference a key
+// for this user in the same snapshot. Its event ID, event type and purpose
+// authenticate the value without a dependency on the entire EVT envelope.
+message MentionableUserLoginSnapshot {
+  string user_id = 1;
+  // Only account creation and login changes with purpose "login" are valid.
+  ProjectedEncryptedUserStringSnapshot login = 2;
 }
 
 // UserProfileProjectionSnapshot contains only profile/read-model state. Auth
@@ -503,6 +516,8 @@ message TimelineEntrySnapshot {
   string in_thread_event_id = 9;
   bool historical_import = 10;
   string message_author_id = 11;
+  // A retraction after this post. Excludes key shredding and earlier retractions.
+  bool explicitly_retracted = 12;
 }
 
 message TimelineBodySnapshot {

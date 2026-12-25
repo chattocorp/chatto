@@ -14,7 +14,7 @@
     "esc_to_cancel": "取消",
     "editing": "编辑消息",
     "send_anyway": "仍然发送",
-    "role_mention_confirm_title": "发送提及？",
+    "role_mention_confirm_title": "发送提及",
     "role_mention_confirm_body": "此消息包含可能会通知多人的提及。",
     "link_url": "链接 URL",
     "open_link": "打开链接",

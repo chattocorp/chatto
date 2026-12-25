@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Parolanızı, e-posta adreslerinizi ve oturum açma yöntemlerinizi yönetin.",
-        "profile": "Adınızı, avatarınızı ve profil bilgilerinizi güncelleyin.",
+        "account": "Parolanızı, e-posta adreslerinizi ve oturum açma yöntemlerinizi yönetin",
+        "profile": "Adınızı, avatarınızı ve profil bilgilerinizi güncelleyin",
         "time": "Bu sunucunun tarihleri ve saatleri size nasıl göstereceğini seçin",
         "notifications": "Bildirimleri nasıl alacağınızı yapılandırın",
-        "language": "Bu tarayıcı için dili ve bölgesel ifadeyi seçin.",
+        "language": "Bu tarayıcı için dili ve bölgesel ifadeyi seçin",
         "bots": "API hesapları oluşturun ve tam olarak ne yapabileceklerini kontrol edin",
         "general": "Sunucu kimliği, markalama ve mesajlar",
         "neighbors": "Dost Chatto sunucularını herkese açık dizininizde tanıtın",
         "members": "Sunucu üyelerini ve rollerini görüntüleyin ve yönetin",
-        "registration": "Yeni hesapların bu sunucuya nasıl katılacağını belirleyin.",
-        "invitations": "Davet kodları oluşturun ve yönetin.",
+        "registration": "Yeni hesapların bu sunucuya nasıl katılacağını belirleyin",
+        "invitations": "Davet kodları oluşturun ve yönetin",
         "rooms": "Odaları oluşturun, düzenleyin, organize edin ve arşivleyin",
-        "moderation": "Etkin oda uzaklaştırmalarını incele",
-        "roles": "Rolleri ve üyelerini yönetin.",
+        "moderation": "Şikâyetleri ve etkin oda uzaklaştırmalarını incele",
+        "roles": "Rolleri ve üyelerini yönetin",
         "permissions": "Sunucu genelindeki rol varsayılanlarını yönetin",
         "security": "Kayıt kısıtlamaları ve hesap koruması",
-        "appearance": "Uygulamayı renkler, temalar ve görüntüleme seçenekleriyle kişiselleştirin.",
-        "composer": "Mesaj düzenleyicinizi ve mesaj gönderme yönteminizi seçin.",
-        "voice": "Mikrofonunuzu, hoparlörlerinizi ve arama tercihlerinizi ayarlayın.",
-        "system": "Sunucu sağlığını, depolamayı ve arka plan görevlerini kontrol edin.",
-        "event_log": "Sunucu olaylarını keşfedin ve değişiklikleri inceleyin.",
-        "jobs": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin."
+        "appearance": "Uygulamayı renkler, temalar ve görüntüleme seçenekleriyle kişiselleştirin",
+        "composer": "Mesaj düzenleyicinizi ve mesaj gönderme yönteminizi seçin",
+        "voice": "Mikrofonunuzu, hoparlörlerinizi ve arama tercihlerinizi ayarlayın",
+        "system": "Sunucu sağlığını, depolamayı ve arka plan görevlerini kontrol edin",
+        "event_log": "Sunucu olaylarını keşfedin ve değişiklikleri inceleyin",
+        "jobs": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin veya silin"
       },
       "title": "Genel bakış",
       "shield_active": "Ayrıcalıklı mod etkin",
-      "shield_notice": "Bu sunucudaki ek izinlerinizi kullanmak için adınızın yanındaki kalkan düğmesiyle ayrıcalıklı modu etkinleştirin."
+      "shield_notice": "Bu sunucudaki ek izinlerinizi kullanmak için adınızın yanındaki kilit düğmesiyle ayrıcalıklı modu etkinleştirin."
     },
     "nav": {
       "title": "Ayarlar",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Profil bilgilerinizi yönetin",
       "avatar": {
         "title": "avatar",
-        "drop_title": "Resmi bırak",
         "drop_subtitle": "Avatarınız olarak yükleyin",
         "description": "Bir avatar yükleyin. Resimler 512x512 piksele yeniden boyutlandırılacaktır.",
-        "uploading": "Yükleniyor...",
         "upload": "Avatarı Yükle",
         "change": "Avatarı Değiştir",
-        "removing": "Kaldırılıyor...",
-        "remove": "Kaldır",
-        "invalid_type": "Lütfen bir resim dosyası seçin",
-        "too_large": "Resim 10 MB'tan küçük olmalıdır",
         "uploaded": "Avatar başarıyla yüklendi",
         "upload_failed": "Avatar yüklenemedi",
         "removed": "Avatar kaldırıldı",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Saat ve bölge",
-      "subtitle": "Bu sunucunun tarihleri ve saatleri size nasıl göstereceğini seçin",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Dil",
-        "description": "Bu tarayıcı için dili ve bölgesel ifadeyi seçin."
+        "title": "Dil"
       },
       "timezone": {
         "title": "Saat dilimi",
@@ -309,18 +300,9 @@
         "softer": "daha yumuşak kontrast",
         "current": "mevcut kontrast",
         "stronger": "daha güçlü kontrast"
-      },
-      "depth": {
-        "title": "Arayüz stili",
-        "label": "Derinlik",
-        "flat": "Düz",
-        "three_d": "Biraz 3D",
-        "very_3d": "Belirgin 3D"
       }
     },
     "notifications": {
-      "title": "Bildirimler",
-      "subtitle": "Bildirimleri nasıl alacağınızı yapılandırın",
       "push": {
         "title": "Anlık bildirimler",
         "not_supported": "Anında bildirimler bu tarayıcıda desteklenmiyor.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Hesap",
-      "subtitle": "Hesap ayarlarınızı yönetin",
       "info_title": "Hesap Bilgileri",
       "username": "Kullanıcı adı",
       "display_name": "Görünen Ad",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Bu sağlayıcının bağlantısını kesmeden önce tekrar oturum açın.",
         "disconnect_modal": {
           "title": "Sağlayıcının bağlantısını kes",
-          "body": "{provider} kullanıcısının bu hesapla bağlantısı kesilsin mi?",
-          "action": "Bağlantıyı kes"
+          "body": "{provider} kullanıcısının bu hesapla bağlantısı kesilsin mi?"
         },
         "disconnect_blocked_modal": {
           "title": "Sağlayıcının bağlantısı kesilemez",
           "body": "{provider} bağlantısını kesmeden önce bu sunucunun desteklediği başka bir oturum açma yöntemi ayarlayın."
         },
         "fresh_auth_modal": {
-          "title": "{provider} bağlansın mı?",
+          "title": "{provider} bağla",
           "body": "Bağlantı kurulduktan sonra Chatto’da oturum açmak için {provider} kullanabilirsiniz. Devam etmek için mevcut Chatto şifrenizi girin.",
           "password": "Chatto şifresi"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Şifreyi onayla",
-          "body": "{provider} bağlantısını kesmeden önce mevcut şifrenizi girin.",
-          "action": "Bağlantıyı kes"
+          "body": "{provider} bağlantısını kesmeden önce mevcut şifrenizi girin."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Botlar",
-      "subtitle": "API hesapları oluşturun ve tam olarak ne yapabileceklerini kontrol edin",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot Hesapları",
       "deactivated": "Devre dışı",
       "deactivated_notice": "Bu bot devre dışı. Bir yönetici yeniden etkinleştirene kadar sunucu API anahtarlarını ve gelen webhook'larını reddeder.",
       "empty_body": "Entegrasyonun kendi kimliğine ve izinlerine ihtiyacı olduğunda bir bot oluşturun.",
       "create_permission_required": "Mevcut botları yönetebilirsiniz, ancak yeni bir bot oluşturma izniniz yok.",
       "create": "Bot Oluştur",
-      "create_title": "Bot Hesabı Oluştur",
       "create_failed": "Bot oluşturulamadı",
       "created": "Bot oluşturuldu",
       "username": "Kullanıcı adı",
@@ -691,7 +668,6 @@
         "resume": "Devam ettir",
         "revoke": "Webhook’u iptal et",
         "revoked": "Webhook iptal edildi.",
-        "revoke_title": "Giden webhook iptal edilsin mi?",
         "revoke_description": "Bu işlem webhook’u kalıcı olarak iptal eder ve bekleyen yeniden denemeleri durdurur.",
         "limit": "20 giden webhook sınırına ulaştın.",
         "history": "Son hatalar",

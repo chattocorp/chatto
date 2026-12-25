@@ -275,7 +275,7 @@ describe('external identity settings query lifecycle', () => {
       mocks.disconnect.mockRejectedValue(new ConnectError('last method', Code.FailedPrecondition));
       await browserPage
         .getByRole('dialog', { name: 'Disconnect provider' })
-        .getByRole('button', { name: 'Disconnect', exact: true })
+        .getByRole('button', { name: 'Disconnect provider', exact: true })
         .click();
       await expect
         .element(browserPage.getByRole('dialog', { name: 'Provider cannot be disconnected' }))
@@ -298,15 +298,15 @@ describe('external identity settings query lifecycle', () => {
     await browserPage.getByRole('button', { name: 'Disconnect', exact: true }).click();
     await browserPage
       .getByRole('dialog', { name: 'Disconnect provider' })
-      .getByRole('button', { name: 'Disconnect', exact: true })
+      .getByRole('button', { name: 'Disconnect provider', exact: true })
       .click();
     const passwordDialog = browserPage.getByRole('dialog', { name: 'Confirm password' });
     await expect.element(passwordDialog).toBeVisible();
-    await passwordDialog.getByLabelText('Current Password', { exact: true }).fill('test-password');
+    await passwordDialog.getByLabelText('Current password', { exact: true }).fill('test-password');
     const refreshed = linkedIdentityList();
     refreshed.linkedIdentities[0].disconnectEligibility = decision;
     mocks.list.mockResolvedValue(refreshed);
-    await passwordDialog.getByRole('button', { name: 'Disconnect', exact: true }).click();
+    await passwordDialog.getByRole('button', { name: 'Disconnect provider', exact: true }).click();
     await expect
       .element(browserPage.getByRole('dialog', { name: 'Provider cannot be disconnected' }))
       .toBeVisible();
@@ -585,7 +585,7 @@ describe('identity link popup', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
-    const dialog = browserPage.getByRole('dialog', { name: 'Link GitHub?' });
+    const dialog = browserPage.getByRole('dialog', { name: 'Link GitHub' });
     await dialog.getByLabelText('Chatto password').fill('wrong');
     mocks.startLink.mockRejectedValueOnce(
       new ConnectError('current password is invalid', Code.InvalidArgument)
@@ -874,7 +874,7 @@ describe('fresh sign-in through a linked provider', () => {
     await browserPage.getByRole('button', { name: 'Disconnect', exact: true }).first().click();
     await browserPage
       .getByRole('dialog', { name: 'Disconnect provider' })
-      .getByRole('button', { name: 'Disconnect', exact: true })
+      .getByRole('button', { name: 'Disconnect provider', exact: true })
       .click();
   }
 
@@ -924,7 +924,7 @@ describe('fresh sign-in through a linked provider', () => {
     await expect.element(dialog).toBeVisible();
     expect(mocks.url.search).toBe('');
     expect(mocks.disconnect).not.toHaveBeenCalled();
-    await dialog.getByRole('button', { name: 'Disconnect', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Disconnect provider', exact: true }).click();
     await vi.waitFor(() =>
       expect(mocks.disconnect).toHaveBeenCalledWith('sso-subject-0', undefined)
     );

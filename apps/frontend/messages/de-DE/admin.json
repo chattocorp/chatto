@@ -12,8 +12,6 @@
       "no_methods": "Keine Registrierungsmethoden sind aktiviert. In keinem der beiden Modi können Nutzer Konten erstellen."
     },
     "neighbors": {
-      "title": "Nachbarn",
-      "subtitle": "Bewirb befreundete Chatto-Server in deinem öffentlichen Verzeichnis",
       "add_title": "Nachbarn hinzufügen",
       "list_title": "Nachbarn",
       "origin": "Serveradresse",
@@ -32,7 +30,6 @@
       "deleted": "Nachbar gelöscht"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Server Admin",
       "loading": "Wird geladen...",
       "unknown": "Unbekannt",
@@ -48,17 +45,12 @@
       "danger_zone": "Gefahrenbereich"
     },
     "moderation": {
-      "title": "Moderation",
-      "subtitle": "Aktive Raumsperren prüfen",
       "suspensions_title": "Raumsperren",
       "loading_suspensions": "Raumsperren werden geladen...",
       "empty_suspensions": "Keine aktiven Raumsperren",
       "admin_unavailable": "Adminzugriff nicht verfügbar",
       "lift_failed": "Sperre konnte nicht aufgehoben werden",
       "lift_success": "Sperre aufgehoben"
-    },
-    "general": {
-      "subtitle": "Serveridentität, Branding und Nachrichten"
     },
     "members": {
       "deactivate": "Konto deaktivieren",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Der Bot kann diesen Server nicht mehr nutzen. Seine API-Schlüssel und eingehenden Webhooks funktionieren sofort nicht mehr. Seine Daten und Zugangsdaten bleiben erhalten. Du kannst den Bot später reaktivieren.",
       "bot_deactivated_description": "Dieser Bot ist deaktiviert. Nach der Reaktivierung funktionieren seine bestehenden API-Schlüssel und eingehenden Webhooks wieder.",
       "deactivation_failed": "Der Kontozugriff konnte nicht geändert werden.",
-      "title": "Mitglieder",
-      "subtitle": "Servermitglieder und ihre Rollen anzeigen und verwalten",
       "search": "Mitglieder suchen",
       "loading": "Mitglieder werden geladen...",
       "loading_more": "Weitere Mitglieder werden geladen...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Profil, Avatar und Benutzername werden gelöscht. Der Benutzername wird danach wieder freigegeben.",
       "consequence_sessions": "Die Person wird überall abgemeldet.",
       "confirm_label": "Tippe {login} zur Bestätigung",
-      "submit": "Konto endgültig löschen",
       "deleting": "Wird gelöscht...",
       "failed": "Das Konto konnte nicht gelöscht werden.",
       "success": "Das Konto wurde gelöscht."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "Berechtigungen",
-      "subtitle": "Serverweite Rollenvorgaben verwalten",
       "create_role_title": "Rolle erstellen",
       "create_role_subtitle": "Eine neue Rolle für diesen Server erstellen",
       "create_role_action": "Rolle erstellen",
@@ -188,10 +176,6 @@
       "delete_role_failed": "Rolle konnte nicht gelöscht werden"
     },
     "rooms_admin": {
-      "title": "Räume",
-      "subtitle": "Raumgruppen anordnen, erstellen und löschen",
-      "group_permissions_subtitle": "Rollenberechtigungen pro Gruppe erlauben und verweigern",
-      "room_permissions_subtitle": "Berechtigungsüberschreibungen pro Raum (auf der Raumgruppe aufbauend)",
       "back_to_rooms": "Zurück zu Räumen",
       "group_permissions_hint": "Lege Rollenberechtigungen für alle Räume dieser Gruppe fest. Sie überschreiben die Servervorgaben. Einzelne Räume können diese Einstellungen überschreiben.",
       "room_permissions_hint": "Diese Einstellungen gelten nur in diesem Raum. Sie ersetzen für dieselbe Rolle oder denselben Benutzer die Einstellungen der Raumgruppe und des Servers. Wenn hier nur bestimmte Rollen etwas tun dürfen, setze Verweigern für everyone und Erlauben für diese Rollen.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Sicherheit",
-      "subtitle": "Registrierungsbeschränkungen und Kontoschutz",
       "blocked_usernames": "Blockierte Benutzernamen",
       "blocked_usernames_description": "Eine pro Zeile. Benutzer können sich nicht mit diesen Namen registrieren.",
       "settings_saved": "Einstellungen gespeichert",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "System",
-      "subtitle": "Broker, JetStream-Speicher, Consumer und Projektionszustand",
       "tabs": {
         "label": "Systembereiche",
         "overview": "Übersicht",
@@ -503,8 +483,6 @@
       "livekit_unavailable": "LiveKit-Details sind nicht verfügbar."
     },
     "event_log": {
-      "title": "Event-Log",
-      "subtitle": "Durchsuche den dauerhaften Event-Sourcing-Stream (EVT). Schreibgeschützt - nützlich zur Fehlersuche und als Ausgangspunkt für das Audit-Log.",
       "filters": "Filter",
       "seq": "Seq",
       "time": "Zeit",
@@ -512,7 +490,6 @@
       "aggregate": "Aggregat",
       "actor": "Akteur",
       "event_title": "Event {sequence}",
-      "event_page_title": "Event {sequence} | Admin",
       "event_subtitle": "Ein einzelner Eintrag aus EVT",
       "loading_event": "Event wird geladen...",
       "metadata": "Metadaten",
@@ -522,7 +499,7 @@
       "event_id": "Event-ID",
       "created_at": "Erstellt am",
       "payload": "Payload",
-      "unavailable": "Event-Log nicht verfügbar (Audit-Berechtigung erforderlich)",
+      "unavailable": "Ereignisprotokoll nicht verfügbar (Audit-Berechtigung erforderlich)",
       "not_found": "Kein Event bei Sequenz {sequence} gefunden.",
       "filtered_scan": "Der gefilterte Scan hat {limit} aufbewahrte Events geprüft und kann ältere Treffer außerhalb dieses Fensters haben.",
       "scan_older": "Ältere Events scannen",
@@ -541,13 +518,11 @@
     },
     "users": {
       "loading": "Benutzer werden geladen...",
-      "login": "Login",
       "display_name": "Anzeigename",
       "email": "E-Mail",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Mit Einladungscodes können andere Personen diesem Server beitreten.",
       "created_by": "Erstellt von",
       "note_label": "Notiz (optional)",
       "note_placeholder": "Für Alex aus dem Designteam",
@@ -564,7 +539,7 @@
       "never": "Nie",
       "revoke": "Widerrufen",
       "revoked": "Einladungscode widerrufen",
-      "revoke_title": "Code widerrufen?",
+      "revoke_title": "Code widerrufen",
       "revoke_description": "Dieser Code erlaubt ab sofort keine neuen Konten mehr.",
       "status": {
         "active": "Aktiv",
@@ -574,18 +549,19 @@
       }
     },
     "jobs": {
-      "title": "Aufträge",
-      "subtitle": "Sieh dir Hintergrundaufträge an und wiederhole oder lösche fehlgeschlagene Aufträge.",
       "load_failed": "Aufträge konnten nicht geladen werden.",
       "retry_failed": "Dieser Auftrag konnte nicht wiederholt werden.",
       "delete_failed": "Dieser Auftrag konnte nicht gelöscht werden.",
-      "delete_title": "Diesen Auftrag löschen?",
+      "delete_title": "Auftrag löschen",
       "delete_message": "Die Arbeit dieses Auftrags wird verworfen. Du kannst ihn später nicht wiederholen.",
       "webhook": "Webhook-Zustellung",
       "media": "Medienverarbeitung",
       "link_preview_media": "GIF-Umwandlung für Linkvorschauen",
       "neighborhood_refresh": "Nachbarschaft aktualisieren",
       "message_body_erasure": "Nachrichteninhalte löschen",
+      "emoji_cleanup": "Emoji-Bereinigung",
+      "emoji_upload_check": "Emoji-Upload prüfen",
+      "direct_upload_check": "Datei-Upload prüfen",
       "branding_cleanup": "Serverlogos und Banner bereinigen",
       "asset_cleanup": "Dateibereinigung",
       "call_key_cleanup": "Löschung von Anrufschlüsseln",

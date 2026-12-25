@@ -6,7 +6,7 @@
 import { builtInEmoji } from '@chatto/client/messaging/emojiShortcodes';
 import { resolveEmoji, emojiNameFromUnicode } from '@chatto/client/messaging/emojiShortcodes';
 import type { EmojiTone } from '$lib/emojiTones';
-import { fuzzyMatchAny } from '$lib/fuzzyMatch';
+import { fuzzyMatch, fuzzyMatchAny } from '$lib/fuzzyMatch';
 
 /** Apply the picker default only to unmodified names with a supported variant. */
 export function emojiWithTone(name: string, tone: EmojiTone): { name: string; emoji: string } {
@@ -18,6 +18,8 @@ export function emojiWithTone(name: string, tone: EmojiTone): { name: string; em
 }
 
 export type EmojiResult = {
+  /** Custom choices insert the shortcode and keep the stable ID for history. */
+  custom?: { id: string; imageUrl: string; stillUrl?: string };
   name: string;
   emoji: string;
   tags: string[];
@@ -44,16 +46,15 @@ export function getReactionDisplay(name: string): string {
  * Exact names rank first, followed by prefixes, substrings, and subsequences.
  * @param query - Search query (e.g., 'hea' matches 'heart', 'headphones')
  * @param limit - Maximum number of results to return
+ * @param custom Selectable custom emoji on this server
  * @returns Array of matching emojis with name, emoji character, and tags
  */
-export function searchEmojis(query: string, limit = 10): EmojiResult[] {
-  type ScoredEmoji = {
-    emoji: string;
-    name: string;
-    tags: string[];
-    score: number;
-  };
-
+export function searchEmojis(
+  query: string,
+  limit = 10,
+  custom: readonly EmojiResult[] = []
+): EmojiResult[] {
+  type ScoredEmoji = EmojiResult & { score: number };
   const scored: ScoredEmoji[] = [];
 
   for (const e of builtInEmoji) {
@@ -72,13 +73,19 @@ export function searchEmojis(query: string, limit = 10): EmojiResult[] {
     }
   }
 
+  for (const entry of custom) {
+    const score = fuzzyMatch(query, entry.name);
+    if (score) scored.push({ ...entry, score });
+  }
+
   // Sort by score (descending) and take top results
   scored.sort((a, b) => b.score - a.score);
 
   return scored.slice(0, limit).map((e) => ({
     name: e.name,
     emoji: e.emoji,
-    tags: e.tags
+    tags: e.tags,
+    ...(e.custom ? { custom: e.custom } : {})
   }));
 }
 

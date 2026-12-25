@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Administru vian pasvorton, retpoŝtadresojn kaj ensalutmetodojn.",
-        "profile": "Ĝisdatigu vian nomon, avataron kaj profilajn detalojn.",
+        "account": "Administru vian pasvorton, retpoŝtadresojn kaj ensalutmetodojn",
+        "profile": "Ĝisdatigu vian nomon, avataron kaj profilajn detalojn",
         "time": "Elektu kiel ĉi tiu servilo montras datojn kaj horojn al vi",
         "notifications": "Agordu kiel vi ricevas sciigojn",
-        "language": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo.",
+        "language": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo",
         "bots": "Kreu API-kontojn kaj kontrolu precize kion ili povas fari",
         "general": "Servila identeco, marko kaj mesaĝoj",
         "neighbors": "Reklamu amikajn Chatto-servilojn en via publika katalogo",
         "members": "Rigardu kaj administru servilmembrojn kaj iliajn rolojn",
-        "registration": "Regu kiel novaj kontoj aliĝas al ĉi tiu servilo.",
-        "invitations": "Kreu kaj administru invitkodojn.",
+        "registration": "Regu kiel novaj kontoj aliĝas al ĉi tiu servilo",
+        "invitations": "Kreu kaj administru invitkodojn",
         "rooms": "Krei, redakti, organizi kaj arkivi ĉambrojn",
-        "moderation": "Revizii aktivajn ĉambrajn suspendadojn",
-        "roles": "Administru rolojn kaj iliajn membrojn.",
+        "moderation": "Revizii raportojn kaj aktivajn ĉambrajn suspendadojn",
+        "roles": "Administru rolojn kaj iliajn membrojn",
         "permissions": "Administri defaŭltojn de roloj tutserviloj",
         "security": "Limigoj de registriĝo kaj protekto de konto",
-        "appearance": "Agordu la apon per koloroj, etosoj kaj montraj opcioj.",
-        "composer": "Elektu vian mesaĝredaktilon kaj kiel vi sendas mesaĝojn.",
-        "voice": "Agordu vian mikrofonon, laŭtparolilojn kaj alvokajn preferojn.",
-        "system": "Kontrolu servilan staton, stokadon kaj fonajn taskojn.",
-        "event_log": "Esploru servilajn eventojn kaj ekzamenu ŝanĝojn.",
-        "jobs": "Vidu fonajn taskojn kaj reprovu malsukcesajn taskojn."
+        "appearance": "Agordu la apon per koloroj, etosoj kaj montraj opcioj",
+        "composer": "Elektu vian mesaĝredaktilon kaj kiel vi sendas mesaĝojn",
+        "voice": "Agordu vian mikrofonon, laŭtparolilojn kaj alvokajn preferojn",
+        "system": "Kontrolu servilan staton, stokadon kaj fonajn taskojn",
+        "event_log": "Esploru servilajn eventojn kaj ekzamenu ŝanĝojn",
+        "jobs": "Vidu fonajn taskojn, kaj reprovu aŭ forigu malsukcesajn taskojn"
       },
       "title": "Superrigardo",
       "shield_active": "Privilegia reĝimo aktivas",
-      "shield_notice": "Por uzi viajn aldonajn permesojn en ĉi tiu servilo, aktivigu la privilegian reĝimon per la ŝilda butono apud via nomo."
+      "shield_notice": "Por uzi viajn aldonajn permesojn en ĉi tiu servilo, aktivigu la privilegian reĝimon per la serurbutono apud via nomo."
     },
     "nav": {
       "title": "Agordoj",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profilo",
-      "subtitle": "Administri viajn profilinformojn",
       "avatar": {
         "title": "Avataro",
-        "drop_title": "Forigu bildon",
         "drop_subtitle": "Alŝutu kiel via avataro",
         "description": "Alŝutu avataron. Bildoj estos regrandigitaj al 512x512 pikseloj.",
-        "uploading": "Alŝutante...",
         "upload": "Alŝutu avataron",
         "change": "Ŝanĝi avataron",
-        "removing": "Forigante...",
-        "remove": "Forigi",
-        "invalid_type": "Bonvolu elekti bilddosieron",
-        "too_large": "Bildo devas esti malpli ol 10MB",
         "uploaded": "Avataro sukcese alŝutita",
         "upload_failed": "Malsukcesis alŝuti avataron",
         "removed": "Avataro forigita",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tempo kaj regiono",
-      "subtitle": "Elektu kiel ĉi tiu servilo montras datojn kaj horojn al vi",
       "theme": {
         "title": "Temo",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Lingvo",
-        "description": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo."
+        "title": "Lingvo"
       },
       "timezone": {
         "title": "Horzono",
@@ -309,18 +300,9 @@
         "softer": "pli milda kontrasto",
         "current": "nuna kontrasto",
         "stronger": "pli forta kontrasto"
-      },
-      "depth": {
-        "title": "Interfaca stilo",
-        "label": "Profundo",
-        "flat": "Plata",
-        "three_d": "Iom 3D",
-        "very_3d": "Tre 3D"
       }
     },
     "notifications": {
-      "title": "Sciigoj",
-      "subtitle": "Agordu kiel vi ricevas sciigojn",
       "push": {
         "title": "Puŝaj Sciigoj",
         "not_supported": "Puŝaj sciigoj ne estas subtenataj en ĉi tiu retumilo.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Administri viajn kontajn agordojn",
       "info_title": "Kontaj Informoj",
       "username": "Uzantnomo",
       "display_name": "Afiŝnomo",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Ensalutu denove antaŭ ol malkonekti ĉi tiun provizanton.",
         "disconnect_modal": {
           "title": "Malkonekti provizanton",
-          "body": "Ĉu malkonekti {provider} de ĉi tiu konto?",
-          "action": "Malkonekti"
+          "body": "Ĉu malkonekti {provider} de ĉi tiu konto?"
         },
         "disconnect_blocked_modal": {
           "title": "Provizanto ne povas esti malkonektita",
           "body": "Agordu alian ensalutmetodon subtenatan de ĉi tiu servilo antaŭ ol malkonekti {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Ĉu ligi {provider}?",
+          "title": "Ligi {provider}",
           "body": "Post la ligado vi povos ensaluti en Chatto per {provider}. Enigu vian nunan pasvorton de Chatto por daŭrigi.",
           "password": "Pasvorto de Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Konfirmu pasvorton",
-          "body": "Enigu vian nunan pasvorton antaŭ malkonekti {provider}.",
-          "action": "Malkonekti"
+          "body": "Enigu vian nunan pasvorton antaŭ malkonekti {provider}."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Botoj",
-      "subtitle": "Kreu API-kontojn kaj kontrolu precize kion ili povas fari",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot-Kontoj",
       "deactivated": "Malaktivigita",
       "deactivated_notice": "Ĉi tiu roboto estas malaktivigita. La servilo rifuzas ĝiajn API-ŝlosilojn kaj envenantajn retkroĉilojn ĝis administranto reaktivigos ĝin.",
       "empty_body": "Krei roboton kiam integriĝo bezonas sian propran identecon kaj permesojn.",
       "create_permission_required": "Vi povas administri ekzistantajn robotojn, sed vi ne havas permeson krei novan.",
       "create": "Krei Bot",
-      "create_title": "Krei Bot-Konton",
       "create_failed": "Malsukcesis krei bot",
       "created": "Bot kreita",
       "username": "Uzantnomo",
@@ -691,7 +668,6 @@
         "resume": "Rekomenci",
         "revoke": "Revoki rethokon",
         "revoked": "Rethoko revokita.",
-        "revoke_title": "Revoki eliran rethokon?",
         "revoke_description": "Tio definitive revokas ĉi tiun rethokon kaj nuligas ĝiajn atendajn reprovojn.",
         "limit": "Vi atingis la limon de 20 eliraj rethokoj.",
         "history": "Lastatempaj malsukcesoj",

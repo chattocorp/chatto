@@ -3,8 +3,8 @@ import {
   oauthPopupResponseFromURL,
   type OAuthPopup,
   type OAuthPopupResponse
-} from '$lib/oauth/popup';
-import { OAuthPopupError } from '$lib/oauth/popupError';
+} from '@chatto/client/auth/oauthPopup';
+import { DesktopCallbackError, OAuthPopupError } from '$lib/oauth/popupError';
 
 export const DESKTOP_CALLBACK = 'chatto://desktop/servers/callback?mode=popup';
 
@@ -24,18 +24,13 @@ export function desktopBrowserAuthorization(origin: string, state: string): OAut
   return {
     response: result.promise,
     cancel,
-    close: cancel,
     navigate(url) {
       if (!cancelled) {
         started = true;
         bridge
           .start(origin, url)
           .then((callback) => {
-            if (typeof callback !== 'string')
-              throw new OAuthPopupError(
-                'Cannot register the Desktop sign-in callback.',
-                callback.error
-              );
+            if (typeof callback !== 'string') throw new DesktopCallbackError(callback.error);
             if (!isOAuthCallback({ origin, state, redirectUri: DESKTOP_CALLBACK }, callback))
               throw new OAuthPopupError('Invalid browser sign-in callback.');
             const response = oauthPopupResponseFromURL(new URL(callback));

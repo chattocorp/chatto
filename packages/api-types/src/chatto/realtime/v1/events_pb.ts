@@ -3104,3 +3104,136 @@ export class PendingInviteesChangedEvent extends Message<PendingInviteesChangedE
     return proto3.util.equals(PendingInviteesChangedEvent, a, b);
   }
 }
+
+/**
+ * Read the new entry at this cursor. Refetch loaded messages with matching
+ * reactions because previously distinct groups can merge.
+ *
+ * @generated from message chatto.realtime.v1.CustomEmojiCreatedEvent
+ */
+export class CustomEmojiCreatedEvent extends Message<CustomEmojiCreatedEvent> {
+  /**
+   * Stable server emoji ID.
+   *
+   * @generated from field: string custom_emoji_id = 1;
+   */
+  customEmojiId = "";
+
+  constructor(data?: PartialMessage<CustomEmojiCreatedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.CustomEmojiCreatedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiCreatedEvent {
+    return new CustomEmojiCreatedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CustomEmojiCreatedEvent {
+    return new CustomEmojiCreatedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CustomEmojiCreatedEvent {
+    return new CustomEmojiCreatedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CustomEmojiCreatedEvent | PlainMessage<CustomEmojiCreatedEvent> | undefined, b: CustomEmojiCreatedEvent | PlainMessage<CustomEmojiCreatedEvent> | undefined): boolean {
+    return proto3.util.equals(CustomEmojiCreatedEvent, a, b);
+  }
+}
+
+/**
+ * Refresh the image URLs. Apply in cursor order.
+ *
+ * @generated from message chatto.realtime.v1.CustomEmojiImageReplacedEvent
+ */
+export class CustomEmojiImageReplacedEvent extends Message<CustomEmojiImageReplacedEvent> {
+  /**
+   * Stable server emoji ID.
+   *
+   * @generated from field: string custom_emoji_id = 1;
+   */
+  customEmojiId = "";
+
+  constructor(data?: PartialMessage<CustomEmojiImageReplacedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.CustomEmojiImageReplacedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiImageReplacedEvent {
+    return new CustomEmojiImageReplacedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CustomEmojiImageReplacedEvent {
+    return new CustomEmojiImageReplacedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CustomEmojiImageReplacedEvent {
+    return new CustomEmojiImageReplacedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CustomEmojiImageReplacedEvent | PlainMessage<CustomEmojiImageReplacedEvent> | undefined, b: CustomEmojiImageReplacedEvent | PlainMessage<CustomEmojiImageReplacedEvent> | undefined): boolean {
+    return proto3.util.equals(CustomEmojiImageReplacedEvent, a, b);
+  }
+}
+
+/**
+ * Refetch loaded messages with matching reactions because the group can split.
+ * A reused name has a new ID.
+ *
+ * @generated from message chatto.realtime.v1.CustomEmojiDeletedEvent
+ */
+export class CustomEmojiDeletedEvent extends Message<CustomEmojiDeletedEvent> {
+  /**
+   * Stable server emoji ID.
+   *
+   * @generated from field: string custom_emoji_id = 1;
+   */
+  customEmojiId = "";
+
+  /**
+   * Registered spelling. Match reaction names case-insensitively even during initial sync.
+   *
+   * @generated from field: string name = 2;
+   */
+  name = "";
+
+  constructor(data?: PartialMessage<CustomEmojiDeletedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.CustomEmojiDeletedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiDeletedEvent {
+    return new CustomEmojiDeletedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CustomEmojiDeletedEvent {
+    return new CustomEmojiDeletedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CustomEmojiDeletedEvent {
+    return new CustomEmojiDeletedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CustomEmojiDeletedEvent | PlainMessage<CustomEmojiDeletedEvent> | undefined, b: CustomEmojiDeletedEvent | PlainMessage<CustomEmojiDeletedEvent> | undefined): boolean {
+    return proto3.util.equals(CustomEmojiDeletedEvent, a, b);
+  }
+}

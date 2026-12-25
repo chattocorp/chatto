@@ -50,7 +50,7 @@ describe('OwnerWelcomeDialog', () => {
     });
   });
 
-  it('welcomes the new owner once and activates Shield Mode', async () => {
+  it('welcomes the new owner once and activates privileged mode', async () => {
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
     await expect
@@ -72,22 +72,22 @@ describe('OwnerWelcomeDialog', () => {
     );
   });
 
-  it('shows no Shield Mode hint while activation is still running', async () => {
+  it('shows no privileged mode hint while activation is still running', async () => {
     mocks.setPrivilegedMode.mockReturnValue(new Promise(() => {}));
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
     await expect
       .element(view.getByRole('dialog', { name: 'Your server is ready' }))
       .toBeInTheDocument();
-    await expect.element(view.getByText(/shield button/)).not.toBeInTheDocument();
+    await expect.element(view.getByText(/padlock button/)).not.toBeInTheDocument();
   });
 
-  it('tells the owner to use the shield button when activation fails', async () => {
+  it('tells the owner to use the padlock button when activation fails', async () => {
     mocks.setPrivilegedMode.mockRejectedValue(new Error('unavailable'));
     markOwnerOnboardingPending();
     const view = render(OwnerWelcomeDialog);
     await expect
-      .element(view.getByText(/To set up your server, activate Shield Mode/))
+      .element(view.getByText(/activate privileged mode with the padlock button/))
       .toBeInTheDocument();
   });
 

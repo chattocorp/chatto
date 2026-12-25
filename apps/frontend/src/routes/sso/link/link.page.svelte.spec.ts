@@ -88,7 +88,7 @@ describe('identity-link window page', () => {
 
   it('waits for a confirmation before it starts the link', async () => {
     const screen = open(link);
-    await expect.element(screen.getByRole('heading', { name: 'Link GitHub?' })).toBeVisible();
+    await expect.element(screen.getByRole('heading', { name: 'Link GitHub' })).toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: 'Continue with GitHub' }))
       .toBeEnabled();
@@ -165,7 +165,7 @@ describe('identity-link window page', () => {
       .element(screen.getByText(/sign in again before you change your sign-in methods/))
       .toBeVisible();
     expect(screen.getByLabelText('Chatto password').query()).toBeNull();
-    expect(screen.getByRole('button', { name: 'Try Again' }).query()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' }).query()).toBeNull();
     await expect.element(screen.getByRole('button', { name: 'Close window' })).toBeVisible();
   });
 
@@ -181,7 +181,7 @@ describe('identity-link window page', () => {
     const screen = open(query);
     await expect.element(screen.getByText(message, { exact: false })).toBeVisible();
     await expect.element(screen.getByRole('button', { name: 'Close window' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Try Again' }).query()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' }).query()).toBeNull();
     expect(mocks.startLink).not.toHaveBeenCalled();
   });
 
@@ -227,9 +227,9 @@ describe('identity-link window page', () => {
     const close = vi.spyOn(window, 'close').mockImplementation(() => {});
     const screen = open(query);
     await expect.element(screen.getByText(message, { exact: false })).toBeVisible();
-    await expect.element(screen.getByRole('heading', { name: 'Link GitHub?' })).toBeVisible();
+    await expect.element(screen.getByRole('heading', { name: 'Link GitHub' })).toBeVisible();
     expect(close).not.toHaveBeenCalled();
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     expect(mocks.leavePage).toHaveBeenCalledWith(
       '/sso/link?link_provider=github-main&link_user=user-alice'
     );
@@ -243,13 +243,13 @@ describe('identity-link window page', () => {
     await expect
       .element(screen.getByText('That provider identity is already linked to a different account.'))
       .toBeVisible();
-    await expect.element(screen.getByRole('heading', { name: 'Single Sign-On' })).toBeVisible();
+    await expect.element(screen.getByRole('heading', { name: 'Single sign-on' })).toBeVisible();
   });
 
   it('offers to start again when the providers cannot load', async () => {
     mocks.list.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
     const screen = open(link);
-    await expect.element(screen.getByRole('button', { name: 'Try Again' })).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(mocks.startLink).not.toHaveBeenCalled();
   });
 

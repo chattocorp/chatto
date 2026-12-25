@@ -116,9 +116,9 @@ describe('invite-only registration', () => {
     await page.getByRole('button', { name: 'Submit' }).click();
 
     const username = page.getByLabelText('Username');
-    const create = page.getByRole('button', { name: 'Create Account' });
+    const create = page.getByRole('button', { name: 'Create account' });
     await page.getByLabelText('Password', { exact: true }).fill('password123');
-    await page.getByLabelText('Confirm Password').fill('password123');
+    await page.getByLabelText('Confirm password').fill('password123');
     await username.fill('_alice');
     await expect
       .element(

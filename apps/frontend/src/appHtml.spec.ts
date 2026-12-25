@@ -62,7 +62,6 @@ function runThemeScript({
   storedLocale,
   legacyStoredLocale,
   browserLanguages,
-  nativeShell = false,
   storage: extraStorage = {}
 }: {
   preferences?: unknown;
@@ -73,7 +72,6 @@ function runThemeScript({
   legacyStoredLocale?: string;
   browserLanguages?: string[];
   /** Whether a native mobile shell injected its Capacitor bridge. */
-  nativeShell?: boolean;
   storage?: Record<string, string>;
 }) {
   if (!themeScript) throw new Error('theme script not found');
@@ -136,7 +134,6 @@ function runThemeScript({
       ? { navigator: { languages: browserLanguages, language: browserLanguages[0] } }
       : {}),
     window: {
-      ...(nativeShell ? { Capacitor: { isNativePlatform: () => true } } : {}),
       matchMedia: (query: string) => ({
         get matches() {
           return query === '(prefers-reduced-motion: reduce)' ? systemReducedMotion : dark;
@@ -191,35 +188,6 @@ function firstPaintDirection(locale: string): string {
   );
   return context.result ?? '';
 }
-
-describe('app.html native surface depth', () => {
-  it.each([undefined, {}, { surfaceDepth: 'invalid' }])(
-    'defaults to Flat in a native mobile shell with preferences %j',
-    (preferences) => {
-      const { root } = runThemeScript({ preferences, systemDark: false, nativeShell: true });
-      expect(root.style.getPropertyValue('--depth-level')).toBe('0');
-    }
-  );
-
-  it.each([
-    ['flat', '0'],
-    ['3d', '50'],
-    ['very-3d', '100'],
-    [30, '30']
-  ])('preserves the saved %s depth in a native mobile shell', (surfaceDepth, level) => {
-    const { root } = runThemeScript({
-      preferences: { surfaceDepth },
-      systemDark: false,
-      nativeShell: true
-    });
-    expect(root.style.getPropertyValue('--depth-level')).toBe(level);
-  });
-
-  it('keeps the Kinda 3D default in a browser', () => {
-    const { root } = runThemeScript({ systemDark: false });
-    expect(root.style.getPropertyValue('--depth-level')).toBe('50');
-  });
-});
 
 describe('app.html metadata', () => {
   it('defines one document-controlled theme color without a manifest override', () => {
@@ -367,30 +335,6 @@ describe('app.html theme bootstrap', () => {
       expect(root.style.getPropertyValue('--contrast-strong-mix')).toBe('0%');
     }
   );
-
-  it.each([
-    ['flat', '0'],
-    ['3d', '50'],
-    ['very-3d', '100'],
-    [0, '0'],
-    [80, '80']
-  ])('restores %s surface depth before the app starts', (surfaceDepth, level) => {
-    const { root } = runThemeScript({ preferences: { surfaceDepth }, systemDark: false });
-    expect(root.style.getPropertyValue('--depth-level')).toBe(level);
-  });
-
-  it.each([
-    undefined,
-    null,
-    {},
-    { surfaceDepth: 'unknown' },
-    { surfaceDepth: 123 },
-    { surfaceDepth: 45 },
-    { surfaceDepth: 'toString' }
-  ])('uses Kinda 3D for an absent or invalid saved depth: %j', (preferences) => {
-    const { root } = runThemeScript({ preferences, systemDark: false });
-    expect(root.style.getPropertyValue('--depth-level')).toBe('50');
-  });
 
   it.each(['blue', 'cyan', 'teal', 'green', 'amber', 'orange', 'pink', 'violet', 'grey'])(
     'restores the %s accent before the app starts',

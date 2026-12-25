@@ -25,7 +25,6 @@
     id: 'late-author-message',
     actorId: 'author',
     actor: null,
-    actorResolution: 'unavailable',
     createdAt: '2026-09-24T10:00:00Z',
     event: {
       kind: TimelineEventKind.MessagePosted,

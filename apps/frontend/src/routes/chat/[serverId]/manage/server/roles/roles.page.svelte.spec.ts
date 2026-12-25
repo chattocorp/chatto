@@ -70,7 +70,7 @@ describe('role catalog navigation', () => {
     ).not.toBeNull();
     expect(container.querySelector('a[href$="/new"]')).toBeNull();
     expect(container.querySelector('[data-role-member-count]')?.textContent).toBe('—');
-    expect(container.querySelector('a[aria-label="Edit Role"]')).toBeNull();
+    expect(container.querySelector('a[aria-label="Edit role"]')).toBeNull();
     expect(container.querySelector('a[aria-label="Permissions"]')).toBeNull();
     expect(mocks.getRolePermissionTierMatrix).not.toHaveBeenCalled();
     expect(mocks.listAdminRoles).toHaveBeenCalledWith(
@@ -110,7 +110,7 @@ describe('role catalog navigation', () => {
     expect(row.querySelector('[data-role-member-count]')?.textContent).toBe('12');
     expect(row.querySelector('[data-role-grant-count]')?.textContent).toBe('3');
     expect(row.querySelector('[data-role-denial-count]')?.textContent).toBe('');
-    expect(row.querySelector('a[aria-label="Edit Role"]')?.getAttribute('href')).toBe(
+    expect(row.querySelector('a[aria-label="Edit role"]')?.getAttribute('href')).toBe(
       '/chat/origin/manage/server/roles/moderator'
     );
     expect(row.querySelector('a[aria-label="Permissions"]')?.getAttribute('href')).toBe(
@@ -136,7 +136,7 @@ describe('role catalog navigation', () => {
   it('shows a failed catalog read with a retry action', async () => {
     mocks.listAdminRoles.mockRejectedValue(new ConnectError('read denied', Code.PermissionDenied));
     const { container } = render(RolesPage);
-    await vi.waitFor(() => expect(container.textContent).toContain('Try Again'));
+    await vi.waitFor(() => expect(container.textContent).toContain('Try again'));
     expect(container.querySelector('a[href$="/moderator"]')).toBeNull();
     expect(mocks.getRolePermissionTierMatrix).not.toHaveBeenCalled();
   });

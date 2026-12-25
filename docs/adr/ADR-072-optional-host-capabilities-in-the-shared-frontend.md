@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-13
 
-**Updated:** 2026-10-27
+**Updated:** 2026-12-22
 
 **Status:** Accepted
 
@@ -57,14 +57,8 @@ the application into desktop and web variants. Capability availability is
 independent of server protocol support, server configuration, and viewer
 permission; those remain separate checks.
 
-This rule governs access to native operations. Host-specific presentation
-defaults are a separate concern. The native mobile shells default to Flat
-surface depth; a saved user choice takes precedence. The first-paint script
-and the preference store identify a native shell through Capacitor's
-`isNativePlatform()`. The native bridge injects it before the page scripts run.
-These checks select a visual default only. They must not establish
-capability availability, server support, or permission. Native authentication
-still uses capability detection as specified in
+This rule governs access to native operations. Native authentication uses
+capability detection as specified in
 [ADR-099](ADR-099-capacitor-mobile-client.md).
 
 The first capability is `window.chattoDesktop.screenShare`. It lists bounded,

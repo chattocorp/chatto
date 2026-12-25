@@ -81,7 +81,7 @@ describe('settings Overview', () => {
       .not.toBeInTheDocument();
   });
 
-  it('shows the notice in Server only for available inactive Shield Mode, including state changes', async () => {
+  it('shows the notice in Server only for available inactive privileged mode, including state changes', async () => {
     const view = render(Overview);
     const notice = view.getByText(/To use your additional permissions/);
     await expect.element(notice).not.toBeInTheDocument();

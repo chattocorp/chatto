@@ -1,19 +1,4 @@
-import {
-  isMessagePostedEvent,
-  TimelineEventKind,
-  type TimelineEventView
-} from '@chatto/client/timeline/timelineEvents';
-
-/** Removes thread replies from the room timeline. A thread pane keeps them. */
-export function filterTimelineEvents(
-  events: readonly TimelineEventView[],
-  filterThreadReplies: boolean
-): TimelineEventView[] {
-  return events.filter(({ event }) => {
-    if (!isMessagePostedEvent(event)) return true;
-    return !(filterThreadReplies && event.threadRootEventId != null);
-  });
-}
+import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 
 /** Removes activity that renders no row. Keep tombstones for the next filtering stage. */
 export function filterTimelineActivity(

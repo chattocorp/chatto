@@ -6,6 +6,7 @@ sidebar. Shows the avatar with presence and the live display name. Right-click
 or touch long-press opens the profile menu; avatar clicks open presence settings.
 -->
 <script lang="ts">
+  import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import { UserCard, ContextMenu, Dialog, MenuItem, MenuSection } from '$lib/ui';
   import { serverUi } from '$lib/state/server/serverUi';
   import ConnectionQualityHint from './voice/ConnectionQualityHint.svelte';
@@ -26,6 +27,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
   import UserMenu from './users/UserMenu.svelte';
   import { UserMenuState } from './users/UserMenuState.svelte';
+  import { privilegedModeIcon } from './privilegedModeIcon';
 
   const profileMenu = new UserMenuState<string>(() => {
     statusMenuAnchor = null;
@@ -231,10 +233,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
                 privilegedMode.active ? void shieldMode.deactivate() : shieldMode.open()}
             >
               <span
-                class={[
-                  'iconify text-lg',
-                  privilegedMode.active ? 'icon-[uil--shield-check]' : 'icon-[uil--shield]'
-                ]}
+                class={['iconify text-lg', privilegedModeIcon(privilegedMode.active)]}
                 aria-hidden="true"
               ></span>
             </button>
@@ -300,7 +299,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
         {#snippet leading()}
           <span class="grid size-full place-items-center">
             {#if customStatus}
-              {customStatus.emoji}
+              <ServerEmoji id={customStatus.customEmojiId} fallback={customStatus.emoji} />
             {:else}
               <span class="iconify icon-[uil--comment-alt-edit] text-muted" aria-hidden="true"
               ></span>

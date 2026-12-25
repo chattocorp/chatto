@@ -45,6 +45,7 @@ require (
 	github.com/chattocorp/chatto/pkg/natsruntime v0.0.0
 	github.com/chattocorp/chatto/pkg/ratelimit v0.0.0
 	github.com/coreos/go-oidc/v3 v3.21.0
+	github.com/disintegration/gift v1.2.1
 	github.com/disintegration/imageorient v0.0.0-20180920195336-8147d86e83ec
 	github.com/gen2brain/h265 v0.2.4
 	github.com/gin-contrib/sessions v1.1.2
@@ -159,7 +160,6 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/cloudwego/base64x v0.1.7 // indirect
 	github.com/dennwc/iters v1.2.2 // indirect
-	github.com/disintegration/gift v1.2.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
 	github.com/expr-lang/expr v1.17.8 // indirect

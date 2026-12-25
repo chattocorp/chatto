@@ -2,8 +2,11 @@ package core
 
 import (
 	"fmt"
+	"iter"
 	"math"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
@@ -83,7 +86,7 @@ func (p *NotificationProjection) Apply(event *notificationv1.NotificationEvent, 
 		if _, removed := p.tombstones[event.GetNotificationId()]; removed {
 			return nil
 		}
-		if _, exists := p.rows.byID[event.GetNotificationId()]; exists {
+		if _, exists := p.rows.byID.Get(event.GetNotificationId()); exists {
 			return nil
 		}
 		var alertDelivered *bool
@@ -106,8 +109,8 @@ func (p *NotificationProjection) Apply(event *notificationv1.NotificationEvent, 
 			AlertDelivered:             alertDelivered,
 		})
 	case *notificationv1.NotificationEvent_Read:
-		row := p.rows.get(event.GetRecipientId(), event.GetNotificationId())
-		if row == nil {
+		row, ok := p.rows.get(event.GetRecipientId(), event.GetNotificationId())
+		if !ok {
 			return nil
 		}
 		row.flags |= notificationRowRead
@@ -115,14 +118,15 @@ func (p *NotificationProjection) Apply(event *notificationv1.NotificationEvent, 
 			// An absent result becomes Suppressed. A present result stays.
 			row.flags |= notificationRowAlertResolved
 		}
+		p.rows.byID.Put(row)
 	case *notificationv1.NotificationEvent_Removed:
 		notificationID := event.GetNotificationId()
 		signalSequence := payload.Removed.GetSignalStreamSequence()
-		if row := p.rows.get(event.GetRecipientId(), notificationID); row != nil {
+		if row, ok := p.rows.get(event.GetRecipientId(), notificationID); ok {
 			if signalSequence == 0 {
 				signalSequence = row.notificationSequence
 			}
-			p.rows.remove(row)
+			p.rows.byID.Delete(notificationID)
 		}
 		if previous, exists := p.tombstones[notificationID]; exists && signalSequence == 0 {
 			signalSequence = previous.signalSequence
@@ -135,14 +139,15 @@ func (p *NotificationProjection) Apply(event *notificationv1.NotificationEvent, 
 		p.tombstones[notificationID] = tombstone
 		p.nextPrune = min(p.nextPrune, tombstone.pruneAt())
 	case *notificationv1.NotificationEvent_AlertResolved:
-		row := p.rows.get(event.GetRecipientId(), event.GetNotificationId())
-		if row == nil || row.has(notificationRowAlertResolved) {
+		row, ok := p.rows.get(event.GetRecipientId(), event.GetNotificationId())
+		if !ok || row.has(notificationRowAlertResolved) {
 			return nil
 		}
 		row.flags |= notificationRowAlertResolved
 		if payload.AlertResolved.GetDelivered() {
 			row.flags |= notificationRowAlertDelivered
 		}
+		p.rows.byID.Put(row)
 	default:
 		return fmt.Errorf("unsupported notification event at sequence %d", sequence)
 	}
@@ -179,8 +184,8 @@ func (p *NotificationProjection) occurrence(userID, notificationID string, now t
 	p.Lock()
 	defer p.Unlock()
 	p.pruneExpiredLocked(now)
-	row := p.rows.get(userID, notificationID)
-	if row == nil {
+	row, ok := p.rows.get(userID, notificationID)
+	if !ok {
 		return nil, false
 	}
 	return p.rows.occurrence(row), true
@@ -196,7 +201,7 @@ func (p *NotificationProjection) occurrenceStates(refs []notificationOccurrenceR
 	states := make(map[notificationOccurrenceRef]notificationOccurrenceState, len(refs))
 	for _, ref := range refs {
 		state := notificationOccurrenceState{}
-		if row := p.rows.get(ref.recipientID, ref.notificationID); row != nil {
+		if row, ok := p.rows.get(ref.recipientID, ref.notificationID); ok {
 			state.occurrence = p.rows.occurrence(row)
 		}
 		if tombstone, exists := p.tombstones[ref.notificationID]; exists && tombstone.recipientID == ref.recipientID && tombstone.expiresAt.After(now) {
@@ -211,9 +216,8 @@ func (p *NotificationProjection) userOccurrences(userID string, now time.Time) [
 	p.Lock()
 	defer p.Unlock()
 	p.pruneExpiredLocked(now)
-	rows := p.rows.userRows(userID)
-	result := make([]*notificationv1.NotificationOccurrence, 0, len(rows))
-	for _, row := range rows {
+	result := make([]*notificationv1.NotificationOccurrence, 0)
+	for row := range p.rows.userRows(userID) {
 		result = append(result, p.rows.occurrence(row))
 	}
 	return result
@@ -223,8 +227,8 @@ func (p *NotificationProjection) allOccurrences(now time.Time) []*notificationv1
 	p.Lock()
 	defer p.Unlock()
 	p.pruneExpiredLocked(now)
-	result := make([]*notificationv1.NotificationOccurrence, 0, len(p.rows.byID))
-	for _, row := range p.rows.byID {
+	result := make([]*notificationv1.NotificationOccurrence, 0, p.rows.byID.Len())
+	for row := range p.rows.byID.All() {
 		result = append(result, p.rows.occurrence(row))
 	}
 	return result
@@ -240,7 +244,7 @@ func (p *NotificationProjection) unreadScopeOccurrences(scope notificationReadBo
 	var result []*notificationv1.NotificationOccurrence
 	// Both the command and interrupted-read repair use this lookup. A bulk
 	// read visits this recipient's retained rows, never the room's threads.
-	var rows []*notificationRow
+	var rows iter.Seq[notificationRow]
 	var room notificationIDHandle
 	if scope.threadRootEventID == roomAndThreadsScope {
 		var ok bool
@@ -254,7 +258,7 @@ func (p *NotificationProjection) unreadScopeOccurrences(scope notificationReadBo
 	} else {
 		rows = p.rows.scopeRows(scope)
 	}
-	for _, row := range rows {
+	for row := range rows {
 		if room != 0 && row.room != room {
 			continue
 		}
@@ -281,10 +285,10 @@ func (p *NotificationProjection) pruneExpiredLocked(now time.Time) []string {
 	}
 	next := int64(math.MaxInt64)
 	users := make(map[notificationIDHandle]struct{})
-	for _, row := range p.rows.byID {
+	for row := range p.rows.byID.All() {
 		if row.expiresAt <= nowNano {
 			users[row.recipient] = struct{}{}
-			p.rows.remove(row)
+			p.rows.byID.Delete(row.id)
 			continue
 		}
 		next = min(next, row.expiresAt)
@@ -322,12 +326,12 @@ func (p *NotificationProjection) adminProjectionEstimate() (int64, int64, []Proj
 	p.RLock()
 	defer p.RUnlock()
 	occurrenceBytes := p.rows.estimatedBytes()
-	var tombstoneBytes int64
-	for id, tombstone := range p.tombstones {
-		tombstoneBytes += projectionMapEntryOverhead + int64(len(id)+len(tombstone.recipientID)) + 24
+	tombstoneBytes := stringMapBytes(p.tombstones)
+	for _, tombstone := range p.tombstones {
+		tombstoneBytes += int64(len(tombstone.recipientID))
 	}
-	return int64(len(p.rows.byID) + len(p.tombstones)), occurrenceBytes + tombstoneBytes, []ProjectionAdminMetric{
-		{Name: "visible_notifications", Value: int64(len(p.rows.byID)), Bytes: occurrenceBytes},
+	return int64(p.rows.byID.Len() + len(p.tombstones)), occurrenceBytes + tombstoneBytes, []ProjectionAdminMetric{
+		{Name: "visible_notifications", Value: int64(p.rows.byID.Len()), Bytes: occurrenceBytes},
 		{Name: "notification_tombstones", Value: int64(len(p.tombstones)), Bytes: tombstoneBytes},
 	}
 }
@@ -341,14 +345,12 @@ func (p *NotificationProjection) Snapshot() ([]byte, error) {
 	defer p.Unlock()
 	p.pruneExpiredLocked(p.now().UTC())
 	snapshot := &projectionv1.NotificationProjectionSnapshot{}
-	ids := make([]string, 0, len(p.rows.byID))
-	for id := range p.rows.byID {
-		ids = append(ids, id)
+	for row := range p.rows.byID.All() {
+		snapshot.Notifications = append(snapshot.Notifications, p.rows.occurrence(row))
 	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		snapshot.Notifications = append(snapshot.Notifications, p.rows.occurrence(p.rows.byID[id]))
-	}
+	slices.SortFunc(snapshot.Notifications, func(a, b *notificationv1.NotificationOccurrence) int {
+		return strings.Compare(a.GetId(), b.GetId())
+	})
 	tombstoneIDs := make([]string, 0, len(p.tombstones))
 	for id := range p.tombstones {
 		tombstoneIDs = append(tombstoneIDs, id)
@@ -382,7 +384,7 @@ func (p *NotificationProjection) Restore(data []byte) error {
 		if !occurrence.GetExpiresAt().AsTime().After(now) {
 			continue
 		}
-		if _, duplicate := rows.byID[occurrence.GetId()]; duplicate {
+		if _, duplicate := rows.byID.Get(occurrence.GetId()); duplicate {
 			return fmt.Errorf("notification snapshot repeats occurrence %q", occurrence.GetId())
 		}
 		rows.add(occurrence)
@@ -399,9 +401,7 @@ func (p *NotificationProjection) Restore(data []byte) error {
 		if _, duplicate := tombstones[row.GetNotificationId()]; duplicate {
 			return fmt.Errorf("notification snapshot repeats tombstone %q", row.GetNotificationId())
 		}
-		if occurrence := rows.byID[row.GetNotificationId()]; occurrence != nil {
-			rows.remove(occurrence)
-		}
+		rows.byID.Delete(row.GetNotificationId())
 		tombstones[row.GetNotificationId()] = notificationProjectionTombstone{recipientID: row.GetRecipientId(), expiresAt: expiresAt, signalSequence: row.GetSignalStreamSequence()}
 	}
 	p.Lock()

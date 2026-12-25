@@ -81,6 +81,17 @@ Email OTP codes use a `30m` default in generated, omitted-setting, and ENV-only
 configuration. Explicit TOML values remain valid, and
 `CHATTO_AUTH_EMAIL_OTP_TTL` overrides them.
 
+## Check the server exit status
+
+If `chatto run` exits with status `1`, check the error log for the cause.
+This includes failures while Chatto starts its services or creates the default
+rooms. A normal shutdown after `SIGTERM`, `SIGINT`, or `SIGHUP` returns status
+`0`, including during startup.
+
+Chatto restarts an embedded search provider or exporter if it fails. The
+server process keeps running. If you run these services separately, configure
+your process supervisor to restart them on failure.
+
 ## Admin Dashboard
 
 Owners and administrators use the admin UI for daily operations. Their

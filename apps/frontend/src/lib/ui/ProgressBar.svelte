@@ -1,4 +1,4 @@
-<!-- @component Read-only progress with a continuous fill and the recessed finish of range controls. -->
+<!-- @component Read-only progress with a continuous fill and the frame of range controls. -->
 <script lang="ts">
   let {
     value,
@@ -23,7 +23,7 @@
   <div class="h-7 min-w-0 flex-1 control-frame bg-input p-[3px]" aria-hidden="true">
     <div class="relative h-full overflow-hidden rounded-lg">
       <div
-        class="absolute inset-y-0 start-0 rounded-lg bg-(--color-button-action) shell-lighting transition-[width] duration-300 ease-out motion-reduce:transition-none"
+        class="absolute inset-y-0 start-0 rounded-lg bg-(--color-button-action) transition-[width] duration-300 ease-out motion-reduce:transition-none"
         style:width={`${percent}%`}
       ></div>
     </div>

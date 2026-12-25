@@ -46,7 +46,8 @@
       bind:value={search}
     />
     {#if rolesQuery.data?.viewerCanManageRoles}
-      <Button href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
+      <Button size="sm" href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
+        <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
         {m('admin.permissions.create_role_action')}
       </Button>
     {/if}

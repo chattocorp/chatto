@@ -287,7 +287,9 @@
 <FormDialog
   bind:visible={createVisible}
   title={m('settings.bots.outbound.add')}
+  size="sm"
   submitLabel={m('settings.bots.outbound.add')}
+  submitIcon="iconify icon-[uil--plus]"
   loading={pending}
   disabled={!name.trim() || !url.trim() || atLimit}
   error={createError ? m('settings.bots.outbound.error') : undefined}
@@ -325,6 +327,7 @@
 <FormDialog
   bind:visible={editVisible}
   title={m('settings.bots.outbound.edit')}
+  size="sm"
   submitLabel={m('common.save')}
   loading={pending}
   disabled={!editURL.trim()}
@@ -398,7 +401,7 @@
 
 <ConfirmDialog
   bind:visible={revokeVisible}
-  title={m('settings.bots.outbound.revoke_title')}
+  title={m('settings.bots.outbound.revoke')}
   actionLabel={m('settings.bots.outbound.revoke')}
   onconfirm={revoke}
   onclose={() => (revokeVisible = false)}

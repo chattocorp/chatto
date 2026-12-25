@@ -102,6 +102,7 @@ MCP:
 
 Assets:
 
+- `GET /assets/emoji/{id}/{version}` serves a current custom emoji image or still without authentication.
 - `GET /assets/server/{path}`: public server assets and their transforms.
 - `GET /assets/remote/{preset}/{signature}?url={source}`: signed remote images
   (ADR-128).

@@ -10,6 +10,8 @@ sheet, plus toolbar-only controls for opening those surfaces.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
+  import { recentChoices, usePickerSource } from '$lib/emojiChoices';
+  import EmojiChoiceImage from '$lib/components/EmojiChoiceImage.svelte';
   import { getRecentEmojis } from '$lib/state/recentEmojis.svelte';
   import type { MessageActionModel } from './messageActionModel';
 
@@ -26,7 +28,10 @@ sheet, plus toolbar-only controls for opening those surfaces.
   } = $props();
 
   const recentEmojis = $derived(getRecentEmojis(action.serverId));
-  const quickReactions = $derived(recentEmojis.quickReactions);
+  const source = usePickerSource();
+  const quickReactions = $derived(
+    recentChoices(recentEmojis.quickReactions, source(action.serverId))
+  );
 
   const hasActions = $derived(
     !!action.replyInRoom || !!action.replyThread || action.canEdit || !!onOpenMenu
@@ -74,7 +79,8 @@ sheet, plus toolbar-only controls for opening those surfaces.
 >
   {#if action.canReact}
     <div class="flex items-center menu-section-sm">
-      {#each quickReactions as emoji (emoji)}
+      {#each quickReactions as entry (entry.name)}
+        {@const emoji = entry.name}
         <button
           class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]"
           onclick={() => action.toggleReaction(emoji)}
@@ -82,7 +88,10 @@ sheet, plus toolbar-only controls for opening those surfaces.
             ? m('room.message.actions.remove_reaction', { emoji })
             : m('room.message.actions.react_with', { emoji })}
         >
-          {emoji}
+          {#if entry.custom}<EmojiChoiceImage
+              custom={entry.custom}
+              name={entry.name}
+            />{:else}{emoji}{/if}
         </button>
       {/each}
       {#if onOpenEmojiPicker}

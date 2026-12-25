@@ -580,7 +580,7 @@ describe('room route layout access handling', () => {
     await expect
       .element(q(container, 'section'))
       .toHaveTextContent('You do not have permission to join this room.');
-    await expect.element(q(container, 'a[href="/chat/-"]')).toHaveTextContent('Return to Server');
+    await expect.element(q(container, 'a[href="/chat/-"]')).toHaveTextContent('Return to server');
     expect(q(container, 'button')).toBeNull();
     expect(container.textContent).not.toContain('Restricted description');
     expect(mocks.loadJoinPreview).not.toHaveBeenCalled();

@@ -13,11 +13,11 @@
       "description": "Inspect background jobs and retry failed jobs in server settings."
     },
     "shieldRoleSelection": {
-      "name": "Shield Mode role selection",
+      "name": "Privileged mode role selection",
       "description": "Choose which protected roles to activate for 15 minutes."
     },
     "shieldPermissionPreview": {
-      "name": "Shield Mode in Settings",
+      "name": "Privileged mode in Settings",
       "description": "See which Settings pages you can open by activating protected roles."
     },
     "incomingCallAlerts": {
@@ -52,6 +52,10 @@
       "name": "Reports",
       "description": "Report messages to the server moderators for review."
     },
+    "customEmoji": {
+      "name": "Custom emoji",
+      "description": "Upload custom emoji"
+    },
     "roomGroupLayout": {
       "name": "Room group layout",
       "description": "Arrange all rooms and links in a group you manage."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Room invitations",
       "description": "See pending invitees in the member list and who invited whom in the room history."
+    },
+    "directUploads": {
+      "name": "Direct uploads",
+      "description": "Send large files directly to the storage provider, if the server permits it."
     }
   }
 }

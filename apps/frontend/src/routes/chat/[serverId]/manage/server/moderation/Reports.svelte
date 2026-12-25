@@ -110,15 +110,16 @@
     <EmptyState icon="icon-[uil--check-circle]" title={m('room.moderation.empty_reports')} />
   {/each}
 {/if}
-<div class="flex gap-2">
-  {#if offset}<Button variant="secondary" onclick={() => (offset -= pageSize)}
-      >{m('common.back')}</Button
-    >{/if}
-  <Button variant="secondary" onclick={() => inbox.refetch()}>{m('admin.system.refresh')}</Button>
-  {#if inbox.data?.more}<Button onclick={() => (offset += pageSize)}
-      >{offset + pageSize + 1}–{Math.min(offset + 2 * pageSize, inbox.data.total)}</Button
-    >{/if}
-</div>
+{#if offset || inbox.data?.more}
+  <div class="flex gap-2">
+    {#if offset}<Button variant="secondary" onclick={() => (offset -= pageSize)}
+        >{m('common.back')}</Button
+      >{/if}
+    {#if inbox.data?.more}<Button onclick={() => (offset += pageSize)}
+        >{offset + pageSize + 1}–{Math.min(offset + 2 * pageSize, inbox.data.total)}</Button
+      >{/if}
+  </div>
+{/if}
 {#if selected}
   <ResolveCaseDialog
     {selected}

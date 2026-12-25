@@ -181,6 +181,18 @@
         <path d="M-15 41h30" stroke="currentColor" stroke-width="4" opacity=".35" />
       </g>
     {/each}
+  {:else if kind === 'emoji'}
+    <g transform="rotate(-10 129 70)">
+      <circle cx="129" cy="70" r="56" class="fill-background stroke-border" stroke-width="2" />
+      <circle cx="129" cy="70" r="47" fill="currentColor" opacity=".14" />
+      <circle class="blink" cx="113" cy="58" r="5" fill="currentColor" />
+      <circle class="blink" cx="145" cy="58" r="5" fill="currentColor" />
+      <path d="M106 78 Q129 107 152 78" stroke="currentColor" stroke-width="6" />
+    </g>
+    <g transform="rotate(8 183 94)">
+      <rect x="162" y="73" width="42" height="42" rx="13" fill="currentColor" />
+      <path d="M173 94h20M183 84v20" class="stroke-background" stroke-width="4" />
+    </g>
   {:else if kind === 'bots'}
     <g transform="rotate(-5 122 73)">
       <path d="M120 29V14" stroke="currentColor" stroke-width="4" /><circle

@@ -17,7 +17,8 @@
       "save": "Update",
       "republish": "Announce",
       "clear": "Clear",
-      "clear_confirm_title": "Clear room notice?",
+      "clear_confirm_title": "Clear room notice",
+      "clear_confirm_action": "Clear notice",
       "clear_confirm_description": "This immediately removes the active notice for everyone in the room. Your unsaved edits will not be published.",
       "empty": "No notice has been published.",
       "load_failed": "Could not load the notice.",
@@ -121,7 +122,6 @@
       "joined_group_many": "Joined {count} rooms in {group}",
       "left": "Left #{room}",
       "left_generic": "Left room",
-      "leave_confirm": "Are you sure you want to leave #{room}?",
       "invited": "Invited",
       "filter_label": "Show rooms",
       "filter_all": "All",
@@ -169,11 +169,11 @@
       "join_group_partial": "Could not join all rooms in {group}. Check which rooms you joined."
     },
     "server": {
-      "remove_title": "Remove Server",
-      "remove_action": "Remove Server",
+      "remove_title": "Remove server",
+      "remove_action": "Remove server",
       "remove_prompt": "Remove {server} from this sidebar? This only removes it from this device. Your account and data on the server will not be deleted.",
       "remove_account_prefix": "To permanently delete your account, open ",
-      "remove_account_link": "Account Settings",
+      "remove_account_link": "Account settings",
       "remove_account_suffix": " for this server before removing it."
     },
     "timeline": {
@@ -186,7 +186,7 @@
     },
     "message": {
       "empty": "No messages yet",
-      "delete_title": "Delete Message",
+      "delete_title": "Delete message",
       "delete_prompt": "Are you sure you want to delete this message? This cannot be undone.",
       "delete_failed": "Failed to delete message",
       "reaction_failed": "Failed to update reaction",
@@ -255,7 +255,7 @@
       "unarchived": "unarchived the room",
       "call_started": "started a call in this room",
       "call_ended": "The active call has ended",
-      "threading_mode_changed": "changed Threading Mode to {mode}",
+      "threading_mode_changed": "changed threading mode to {mode}",
       "and": "and",
       "other_people_count": {
         "one": "other",
@@ -274,7 +274,7 @@
       }
     },
     "attachment": {
-      "delete_title": "Delete Attachment",
+      "delete_title": "Delete attachment",
       "delete_prompt": "Are you sure you want to delete this attachment? This cannot be undone.",
       "delete_label": "Delete attachment",
       "delete_failed": "Failed to delete attachment",
@@ -303,7 +303,7 @@
       }
     },
     "link_preview": {
-      "delete_title": "Delete Link Preview",
+      "delete_title": "Delete link preview",
       "delete_prompt": "Are you sure you want to remove this link preview? This cannot be undone.",
       "delete_failed": "Failed to delete link preview"
     },
@@ -351,7 +351,7 @@
       "update_failed": "Failed to update pinned message"
     },
     "title": {
-      "direct_message": "Direct Message"
+      "direct_message": "Direct message"
     },
     "thread": {
       "title": "Thread in #{room}",
@@ -363,7 +363,7 @@
       "not_found": "Thread not found",
       "reply_placeholder": "Reply in thread..."
     },
-    "jump_to_present": "Jump to Present",
+    "jump_to_present": "Jump to present",
     "jump_failed": "Could not jump to that message.",
     "unread_separator": "New messages",
     "close_extras": "Close room extras",
@@ -407,7 +407,7 @@
       "create_group_failed": "Failed to create group: {error}",
       "group_name": "Group name",
       "group_name_placeholder": "e.g., General, Projects, Teams",
-      "create_group": "Create Group",
+      "create_group": "Create group",
       "new_group": "New group",
       "threading_mode_required": "Required",
       "threading_mode_encouraged": "Encouraged",
@@ -416,7 +416,7 @@
     },
     "moderation": {
       "reports": "Reports",
-      "report": "Report Message",
+      "report": "Report message",
       "spam": "Spam",
       "harassment": "Harassment or hate",
       "illegal": "Illegal content",
@@ -467,7 +467,7 @@
       "failed": "Could not invite {name}: {error}",
       "already_member": "Already in this room",
       "invited_by": "You have been invited by",
-      "decline_title": "Decline invitation?",
+      "decline_title": "Decline invitation",
       "decline_join_later": "You can join this room later.",
       "decline_need_invite": "You will need a new invitation to join this room."
     },
@@ -485,7 +485,7 @@
       "archived_toast": "Conversation archived",
       "call_started": "started a call in this conversation",
       "clear_description": "This immediately removes the active notice for everyone in the conversation. Your unsaved edits will not be published.",
-      "clear_notice": "Clear conversation notice?",
+      "clear_notice": "Clear conversation notice",
       "copy_id": "Copy conversation ID",
       "copy_link": "Copy conversation link",
       "create_failed": "Failed to create conversation",

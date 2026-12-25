@@ -12,8 +12,6 @@
       "no_methods": "No hay métodos de registro habilitados. Los usuarios no pueden crear cuentas en ninguno de los modos."
     },
     "neighbors": {
-      "title": "Vecinos",
-      "subtitle": "Publica servidores de Chatto amigos en tu directorio público",
       "add_title": "Añadir vecino",
       "list_title": "Vecinos",
       "origin": "Dirección del servidor",
@@ -32,7 +30,6 @@
       "deleted": "Vecino eliminado"
     },
     "common": {
-      "page_title": "{title} | administrador",
       "server_admin_page_title": "{title} | Administrador del servidor",
       "loading": "Cargando...",
       "unknown": "Desconocido",
@@ -48,17 +45,12 @@
       "danger_zone": "Zona de Peligro"
     },
     "moderation": {
-      "title": "Moderación",
-      "subtitle": "Revisar las suspensiones activas de salas",
       "suspensions_title": "Suspensiones de salas",
       "loading_suspensions": "Cargando suspensiones de salas...",
       "empty_suspensions": "No hay suspensiones activas de salas",
       "admin_unavailable": "Acceso de administrador no disponible",
       "lift_failed": "No se pudo levantar la suspensión",
       "lift_success": "Suspensión levantada"
-    },
-    "general": {
-      "subtitle": "Identidad del servidor, marca y mensajes"
     },
     "members": {
       "deactivate": "Desactivar cuenta",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "El bot ya no podrá usar este servidor. Sus claves de API y webhooks entrantes dejarán de funcionar de inmediato. Sus datos y credenciales se conservarán. Puedes reactivar el bot más adelante.",
       "bot_deactivated_description": "Este bot está desactivado. Al reactivarlo, sus claves de API y webhooks entrantes actuales volverán a funcionar.",
       "deactivation_failed": "No se pudo cambiar el acceso a la cuenta.",
-      "title": "Miembros",
-      "subtitle": "Ver y administrar los miembros del servidor y sus roles",
       "search": "Buscar miembros",
       "loading": "Cargando miembros...",
       "loading_more": "Cargando más miembros...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Su perfil, avatar y nombre de usuario se eliminan. El nombre de usuario vuelve a estar disponible.",
       "consequence_sessions": "La cierran sesión en todos los dispositivos.",
       "confirm_label": "Escribe {login} para confirmar",
-      "submit": "Eliminar la cuenta definitivamente",
       "deleting": "Eliminando...",
       "failed": "No se pudo eliminar la cuenta.",
       "success": "La cuenta ha sido eliminada."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "Permisos",
-      "subtitle": "Administrar los valores predeterminados de roles en todo el servidor",
       "create_role_title": "Crear Rol",
       "create_role_subtitle": "Crear un nuevo rol para este servidor",
       "create_role_action": "Crear Rol",
@@ -188,10 +176,6 @@
       "delete_role_failed": "No se pudo eliminar el rol"
     },
     "rooms_admin": {
-      "title": "Habitaciones",
-      "subtitle": "Ordenar, crear y eliminar grupos de salas",
-      "group_permissions_subtitle": "Concesión y denegación de permisos de roles por grupo",
-      "room_permissions_subtitle": "Permisos de anulación por sala (en capas encima del grupo de la sala)",
       "back_to_rooms": "Volver a salas",
       "group_permissions_hint": "Define los permisos de los roles para todas las salas de este grupo. Sustituyen los valores predeterminados del servidor. Cada sala puede sustituir estos ajustes.",
       "room_permissions_hint": "Estos ajustes solo se aplican en esta sala. Sustituyen los ajustes del grupo de salas y del servidor para la misma función o el mismo usuario. Para que solo algunas funciones puedan hacer algo aquí, establece Denegar para everyone y Permitir para esas funciones.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Seguridad",
-      "subtitle": "Restricciones de registro y protección de cuenta",
       "blocked_usernames": "Nombres de usuario bloqueados",
       "blocked_usernames_description": "Uno por línea. Los usuarios no pueden registrarse con estos nombres.",
       "settings_saved": "Configuración guardada",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "Sistema",
-      "subtitle": "Broker, almacenamiento JetStream, consumidores y estado de proyección",
       "tabs": {
         "label": "Secciones del sistema",
         "overview": "Resumen",
@@ -503,8 +483,6 @@
       "livekit_unavailable": "Los detalles de LiveKit no están disponibles."
     },
     "event_log": {
-      "title": "Registro de eventos",
-      "subtitle": "Explore el flujo de abastecimiento de eventos duraderos (EVT). Sólo lectura: útil para depurar y como punto de partida para el registro de auditoría.",
       "filters": "Filtros",
       "seq": "Sec.",
       "time": "Hora",
@@ -512,7 +490,6 @@
       "aggregate": "Agregado",
       "actor": "Actor",
       "event_title": "Evento {sequence}",
-      "event_page_title": "Evento {sequence} | administrador",
       "event_subtitle": "Entrada única desde EVT",
       "loading_event": "Cargando evento...",
       "metadata": "Metadatos",
@@ -541,13 +518,11 @@
     },
     "users": {
       "loading": "Cargando usuarios...",
-      "login": "Iniciar sesión",
       "display_name": "Nombre para mostrar",
       "email": "Correo electrónico",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Los códigos de invitación permiten que otras personas se unan a este servidor.",
       "created_by": "Creado por",
       "note_label": "Nota (opcional)",
       "note_placeholder": "Para Alex del equipo de diseño",
@@ -564,7 +539,7 @@
       "never": "Nunca",
       "revoke": "Revocar",
       "revoked": "Código de invitación revocado",
-      "revoke_title": "¿Revocar código?",
+      "revoke_title": "Revocar código",
       "revoke_description": "Este código dejará de permitir cuentas nuevas inmediatamente.",
       "status": {
         "active": "Activo",
@@ -574,18 +549,19 @@
       }
     },
     "jobs": {
-      "title": "Tareas",
-      "subtitle": "Consulta las tareas en segundo plano y reintenta o elimina las fallidas.",
       "load_failed": "No se pudieron cargar las tareas.",
       "retry_failed": "No se pudo reintentar esta tarea.",
       "delete_failed": "No se pudo eliminar esta tarea.",
-      "delete_title": "¿Eliminar esta tarea?",
+      "delete_title": "Eliminar tarea",
       "delete_message": "El trabajo de esta tarea se abandona. No podrás reintentarla más tarde.",
       "webhook": "Envío de webhook",
       "media": "Procesamiento multimedia",
       "link_preview_media": "Conversión de GIF de vistas previas de enlaces",
       "neighborhood_refresh": "Actualización del vecindario",
       "message_body_erasure": "Borrado del contenido de mensajes",
+      "emoji_cleanup": "Limpieza de emojis",
+      "emoji_upload_check": "Verificación de emojis subidos",
+      "direct_upload_check": "Verificación de archivos subidos",
       "branding_cleanup": "Limpieza de logotipos y banners del servidor",
       "asset_cleanup": "Limpieza de archivos",
       "call_key_cleanup": "Eliminación de claves de llamada",

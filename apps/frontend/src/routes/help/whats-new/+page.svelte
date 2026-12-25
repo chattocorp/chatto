@@ -26,7 +26,7 @@ Development builds also show the pending highlights, without a version.
   const rendered = import('$lib/markdown').then(({ renderInlineMarkdown }) =>
     releases.map(({ version, highlights }) => ({
       version,
-      highlights: highlights.map(renderInlineMarkdown)
+      highlights: highlights.map((text) => renderInlineMarkdown(text))
     }))
   );
 </script>

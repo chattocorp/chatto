@@ -32,6 +32,23 @@ func (s *HTTPServer) setupAssetRoutes() {
 	// Server assets use *path which catches everything including /t/signedPath for transforms
 	// The serveServerAsset handler detects and routes transform requests appropriately
 	// These handlers probe both NATS and S3 backends automatically
+	s.router.GET("/assets/emoji/:id/:version", func(g *gin.Context) {
+		data, mime, err := s.core.ReadEmojiImage(g.Request.Context(), g.Param("id"), g.Param("version"))
+		if err != nil {
+			if errors.Is(err, core.ErrNotFound) {
+				g.Status(http.StatusNotFound)
+			} else {
+				if g.Request.Context().Err() == nil {
+					s.logger.Error("Failed to read custom emoji asset")
+				}
+				g.Status(http.StatusServiceUnavailable)
+			}
+			return
+		}
+		g.Header("Cache-Control", "public, max-age=31536000, immutable")
+		g.Header("X-Content-Type-Options", "nosniff")
+		g.Data(http.StatusOK, mime, data)
+	})
 	s.router.GET("/assets/server/*path", s.serveServerAsset)
 	s.router.GET("/assets/remote/:preset/:signature", s.serveRemoteImage)
 	s.router.GET("/assets/files/:assetID", s.serveStableAttachment)

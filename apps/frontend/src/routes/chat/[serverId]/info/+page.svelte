@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profileEmojis } from '$lib/markdownCustomEmojis';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import ServerInformation from '$lib/components/chat/ServerInformation.svelte';
   import { serverHost } from '$lib/serverUrl';
@@ -51,6 +52,8 @@
   bannerUrl={info.bannerUrl}
   description={info.description}
   welcomeMessage={info.welcomeMessage}
+  welcomeEmojis={profileEmojis(store, 'welcomeMessage')}
+  descriptionEmojis={profileEmojis(store, 'description')}
   host={serverHost(connection.connectBaseUrl)}
   version={info.version}
   compatibility={info.compatibility}

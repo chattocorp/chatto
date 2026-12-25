@@ -17,34 +17,21 @@ function renderPanel(noPadding = false) {
 }
 
 describe('Panel inset structure', () => {
-  it('places inline metadata beside the title and wraps it in narrow panels', async () => {
-    const host = document.createElement('div');
-    host.style.width = '800px';
-    document.body.append(host);
-    const view = render(Panel, {
-      target: host,
-      props: {
-        title: 'Room notice',
-        subtitle: 'Published 26 October 2026 at 14:05',
-        children: testSnippet('<div>Notice</div>')
-      }
+  it.each([800, 280])('places the subtitle below the title at %i px', async (width) => {
+    const { container } = render(Panel, {
+      title: 'Visibility',
+      subtitle: 'Choose who is a member of this room.',
+      icon: 'iconify icon-[uil--eye]',
+      children: testSnippet('<div>Content</div>')
     });
-    const title = host.querySelector('h2')!;
-    const subtitle = host.querySelector('.panel-header p')!;
-    try {
-      expect(subtitle.getBoundingClientRect().left).toBeGreaterThan(
-        title.getBoundingClientRect().right
-      );
-      host.style.width = '280px';
-      await expect
-        .poll(() => subtitle.getBoundingClientRect().top)
-        .toBeGreaterThanOrEqual(title.getBoundingClientRect().bottom);
-      expect(host.scrollWidth).toBeLessThanOrEqual(280);
-    } finally {
-      await view.unmount();
-      host.remove();
-    }
+    container.style.width = `${width}px`;
+    const title = container.querySelector('h2')!.getBoundingClientRect();
+    const subtitle = container.querySelector('.panel-header p')!.getBoundingClientRect();
+    expect(subtitle.top).toBeGreaterThanOrEqual(title.bottom);
+    expect(subtitle.left).toBe(title.left);
+    expect(container.scrollWidth).toBeLessThanOrEqual(width);
   });
+
   it('moves actions below the title when the panel is narrow on a wide viewport', async () => {
     const host = document.createElement('div');
     host.style.width = '900px';

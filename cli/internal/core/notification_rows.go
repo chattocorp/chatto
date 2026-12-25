@@ -1,10 +1,9 @@
 package core
 
 import (
+	"iter"
 	"math"
-	"slices"
 	"time"
-	"unsafe"
 
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 
@@ -12,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/pkg/events/intern"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // notificationIDKind is the pool for the recipient, actor, and room IDs of
@@ -78,7 +78,7 @@ type notificationRow struct {
 	flags uint8
 }
 
-func (r *notificationRow) has(flag uint8) bool { return r.flags&flag != 0 }
+func (r notificationRow) has(flag uint8) bool { return r.flags&flag != 0 }
 
 // notificationScopeKey is notificationReadBoundaryScope in handles.
 type notificationScopeKey struct {
@@ -90,11 +90,11 @@ type notificationScopeKey struct {
 // notificationRows holds the occurrences of the Notifications projection and
 // their indexes. The projection lock guards it.
 type notificationRows struct {
+	byID *table.Table[string, notificationRow]
 	// byCall indexes active call alerts for join and end cleanup.
-	byCall  map[string][]*notificationRow
-	byID    map[string]*notificationRow
-	byUser  map[notificationIDHandle][]*notificationRow
-	byScope map[notificationScopeKey][]*notificationRow
+	byCall  *table.Index[string, notificationRow]
+	byUser  *table.Index[notificationIDHandle, notificationRow]
+	byScope *table.Index[notificationScopeKey, notificationRow]
 	ids     projectionIDTable[notificationIDKind]
 	// eventIDs interns message and thread root event IDs. Production wiring
 	// shares the process-wide table (ADR-110), which holds the IDs of all
@@ -108,11 +108,17 @@ func newNotificationRows(eventIDs *eventIDTable) *notificationRows {
 	if !shared {
 		eventIDs = newEventIDTable()
 	}
+	byID := table.New(func(r notificationRow) string { return r.id })
 	return &notificationRows{
-		byCall:         make(map[string][]*notificationRow),
-		byID:           make(map[string]*notificationRow),
-		byUser:         make(map[notificationIDHandle][]*notificationRow),
-		byScope:        make(map[notificationScopeKey][]*notificationRow),
+		byID: byID,
+		byCall: table.NewIndex(byID, func(r notificationRow) (string, bool) {
+			call := r.full.GetSignal().GetIncomingCall()
+			return call.GetCallId(), call != nil
+		}),
+		byUser: table.NewIndex(byID, func(r notificationRow) (notificationIDHandle, bool) { return r.recipient, true }),
+		byScope: table.NewIndex(byID, func(r notificationRow) (notificationScopeKey, bool) {
+			return notificationScopeKey{recipient: r.recipient, room: r.room, threadRoot: r.threadRoot}, r.has(notificationRowHasScope)
+		}),
 		eventIDs:       eventIDs,
 		sharedEventIDs: shared,
 	}
@@ -120,8 +126,8 @@ func newNotificationRows(eventIDs *eventIDTable) *notificationRows {
 
 // add stores occurrence, which must have a valid expires_at and an ID that is
 // not stored. The store keeps no reference to occurrence.
-func (s *notificationRows) add(occurrence *notificationv1.NotificationOccurrence) *notificationRow {
-	row := &notificationRow{
+func (s *notificationRows) add(occurrence *notificationv1.NotificationOccurrence) notificationRow {
+	row := notificationRow{
 		id:                   occurrence.GetId(),
 		emoji:                occurrence.GetSignal().GetReactionReceived().GetEmoji(),
 		sourceCreatedAt:      occurrence.GetSourceCreatedAt().AsTime().UnixNano(),
@@ -169,92 +175,40 @@ func (s *notificationRows) add(occurrence *notificationv1.NotificationOccurrence
 		row.full = proto.Clone(occurrence).(*notificationv1.NotificationOccurrence)
 	}
 
-	if call := occurrence.GetSignal().GetIncomingCall(); call != nil {
-		s.byCall[call.GetCallId()] = append(s.byCall[call.GetCallId()], row)
-	}
-	s.byID[row.id] = row
-	s.byUser[row.recipient] = append(s.byUser[row.recipient], row)
-	if row.has(notificationRowHasScope) {
-		s.byScope[row.scopeKey()] = append(s.byScope[row.scopeKey()], row)
-	}
+	s.byID.Insert(row)
 	return row
-}
-
-func (r *notificationRow) scopeKey() notificationScopeKey {
-	return notificationScopeKey{recipient: r.recipient, room: r.room, threadRoot: r.threadRoot}
-}
-
-func (s *notificationRows) remove(row *notificationRow) {
-	if call := row.full.GetSignal().GetIncomingCall(); call != nil {
-		removeNotificationRow(s.byCall, call.GetCallId(), row)
-	}
-	delete(s.byID, row.id)
-	removeNotificationRow(s.byUser, row.recipient, row)
-	if row.has(notificationRowHasScope) {
-		removeNotificationRow(s.byScope, row.scopeKey(), row)
-	}
-}
-
-// removeNotificationRow removes row from the index entry for key. Order in an
-// index entry has no meaning.
-func removeNotificationRow[K comparable](index map[K][]*notificationRow, key K, row *notificationRow) {
-	rows := index[key]
-	i := slices.Index(rows, row)
-	if i < 0 {
-		return
-	}
-	last := len(rows) - 1
-	rows[i] = rows[last]
-	rows[last] = nil
-	if last == 0 {
-		delete(index, key)
-		return
-	}
-	index[key] = rows[:last]
 }
 
 // get returns the row for notificationID when it belongs to recipientID.
-func (s *notificationRows) get(recipientID, notificationID string) *notificationRow {
-	row := s.byID[notificationID]
-	if row == nil || s.ids.Resolve(row.recipient) != recipientID {
-		return nil
+func (s *notificationRows) get(recipientID, notificationID string) (notificationRow, bool) {
+	row, ok := s.byID.Get(notificationID)
+	if !ok || s.ids.Resolve(row.recipient) != recipientID {
+		return notificationRow{}, false
 	}
-	return row
+	return row, true
 }
 
-// userRows returns the rows of one recipient. The caller must not change the
-// result.
-func (s *notificationRows) userRows(userID string) []*notificationRow {
-	recipient, ok := s.ids.Lookup(userID)
-	if !ok {
-		return nil
-	}
-	return s.byUser[recipient]
+// userRows iterates over the rows of one recipient.
+func (s *notificationRows) userRows(userID string) iter.Seq[notificationRow] {
+	// No row has the zero handle that an unknown user gets.
+	recipient, _ := s.ids.Lookup(userID)
+	return s.byUser.Find(recipient)
 }
 
-// scopeRows returns the rows of one recipient and timeline. The caller must
-// not change the result. It only reads the store, so a read lock is
-// sufficient.
-func (s *notificationRows) scopeRows(scope notificationReadBoundaryScope) []*notificationRow {
-	recipient, ok := s.ids.Lookup(scope.userID)
-	if !ok {
-		return nil
+// scopeRows iterates over the rows of one recipient and timeline.
+func (s *notificationRows) scopeRows(scope notificationReadBoundaryScope) iter.Seq[notificationRow] {
+	recipient, _ := s.ids.Lookup(scope.userID)
+	room, _ := s.ids.Lookup(scope.roomID)
+	threadRoot, ok := s.eventIDs.Lookup(scope.threadRootEventID)
+	if !ok && scope.threadRootEventID != "" {
+		// The zero handle would select the main timeline of the room.
+		return func(func(notificationRow) bool) {}
 	}
-	room, ok := s.ids.Lookup(scope.roomID)
-	if !ok {
-		return nil
-	}
-	var threadRoot eventHandle
-	if scope.threadRootEventID != "" {
-		if threadRoot, ok = s.eventIDs.Lookup(scope.threadRootEventID); !ok {
-			return nil
-		}
-	}
-	return s.byScope[notificationScopeKey{recipient: recipient, room: room, threadRoot: threadRoot}]
+	return s.byScope.Find(notificationScopeKey{recipient: recipient, room: room, threadRoot: threadRoot})
 }
 
 // occurrence builds a detached protobuf message for row.
-func (s *notificationRows) occurrence(row *notificationRow) *notificationv1.NotificationOccurrence {
+func (s *notificationRows) occurrence(row notificationRow) *notificationv1.NotificationOccurrence {
 	var occurrence *notificationv1.NotificationOccurrence
 	if row.full != nil {
 		occurrence = proto.Clone(row.full).(*notificationv1.NotificationOccurrence)
@@ -283,7 +237,7 @@ func (s *notificationRows) occurrence(row *notificationRow) *notificationv1.Noti
 	return occurrence
 }
 
-func (s *notificationRows) sourceEventID(row *notificationRow) string {
+func (s *notificationRows) sourceEventID(row notificationRow) string {
 	if row.has(notificationRowSourceIsMessage) {
 		return s.eventIDs.Resolve(row.messageEvent)
 	}
@@ -292,7 +246,7 @@ func (s *notificationRows) sourceEventID(row *notificationRow) string {
 
 // signal builds the signal of a compact row. It returns nil for a kind that
 // has no compact form.
-func (s *notificationRows) signal(row *notificationRow) *notificationv1.NotificationSignal {
+func (s *notificationRows) signal(row notificationRow) *notificationv1.NotificationSignal {
 	message := &notificationv1.NotificationMessageReference{
 		RoomId:  s.ids.Resolve(row.room),
 		EventId: s.eventIDs.Resolve(row.messageEvent),
@@ -358,19 +312,15 @@ func saturatedUnixNano(value time.Time) int64 {
 // estimatedBytes approximates the retained size of the rows, their indexes,
 // and the ID table. It excludes a shared event ID table.
 func (s *notificationRows) estimatedBytes() int64 {
-	// One row allocation, its ID string, and one entry in each index.
-	const rowBytes = int64(unsafe.Sizeof(notificationRow{})) + projectionMapEntryOverhead + 2*8
-	bytes := s.ids.EstimatedBytes()
+	bytes := s.byID.EstimatedBytes() + s.ids.EstimatedBytes()
 	if !s.sharedEventIDs {
 		bytes += s.eventIDs.EstimatedBytes()
 	}
-	for id, row := range s.byID {
-		bytes += rowBytes + int64(len(id)+len(row.source)+len(row.emoji))
+	for row := range s.byID.All() {
+		bytes += int64(len(row.id) + len(row.source) + len(row.emoji))
 		if row.full != nil {
-			// A decoded message needs about three times its encoded size.
-			bytes += 3 * int64(proto.Size(row.full))
+			bytes += protoBytes(row.full)
 		}
 	}
-	bytes += int64(len(s.byUser)+len(s.byScope)+len(s.byCall)) * (projectionCompactMapEntryOverhead + projectionSliceEntryOverhead)
 	return bytes
 }

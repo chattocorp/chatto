@@ -107,6 +107,14 @@
       "save_changes": "保存更改",
       "discard_changes": "放弃更改",
       "unsaved_changes": "你有尚未保存的更改。要离开此页面并放弃更改吗？"
+    },
+    "image_upload": {
+      "drop_title": "拖放图片",
+      "uploading": "正在上传...",
+      "remove": "移除",
+      "removing": "正在移除...",
+      "invalid_type": "请选择图片文件",
+      "too_large": "图片必须小于 10MB"
     }
   }
 }

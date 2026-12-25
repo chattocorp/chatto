@@ -52,6 +52,10 @@
       "name": "Şikâyetler",
       "description": "Mesajları sunucunun moderatörlerine bildirin."
     },
+    "customEmoji": {
+      "name": "Özel emojiler",
+      "description": "Özel emoji yükle"
+    },
     "roomGroupLayout": {
       "name": "Oda grubu düzeni",
       "description": "Yönettiğiniz bir gruptaki tüm odaları ve bağlantıları sıralayın."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Oda davetleri",
       "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."
+    },
+    "directUploads": {
+      "name": "Doğrudan yüklemeler",
+      "description": "Sunucu izin veriyorsa büyük dosyaları doğrudan depolama sağlayıcısına gönderin."
     }
   }
 }

@@ -176,6 +176,21 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
     import('@storybook/addon-vitest/vitest-plugin')
   ]);
 
+  // A real audio device can take seconds to open or close under load, so tests
+  // that wait for an AudioContext time out. Simulated output runs at a steady
+  // rate and makes no sound.
+  const launchOptions = { args: ['--disable-audio-output'] };
+  // Vitest writes the project name into the instance, so each project needs its own.
+  const browserOptions = () => ({
+    enabled: true,
+    headless: !process.env.SHOW_BROWSER,
+    // Do not inherit `server.host`. On macOS, a server on all addresses can
+    // share its port with a server of another checkout on `::1`. The browser
+    // then opens the page of that server, and the run stops without tests.
+    api: { host: 'localhost' },
+    instances: [{ browser: 'chromium' as const }]
+  });
+
   return {
     expect: { requireAssertions: true },
     projects: [
@@ -184,10 +199,8 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
         test: {
           name: 'client',
           browser: {
-            enabled: true,
-            provider: playwright(),
-            headless: !process.env.SHOW_BROWSER,
-            instances: [{ browser: 'chromium' }]
+            ...browserOptions(),
+            provider: playwright({ launchOptions })
           },
           include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
           exclude: ['src/lib/server/**'],
@@ -226,11 +239,9 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
         test: {
           name: 'storybook',
           browser: {
-            enabled: true,
+            ...browserOptions(),
             // Avoid measuring text contrast during motion-aware entrance transitions.
-            provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
-            headless: !process.env.SHOW_BROWSER,
-            instances: [{ browser: 'chromium' }]
+            provider: playwright({ launchOptions, contextOptions: { reducedMotion: 'reduce' } })
           }
         }
       }

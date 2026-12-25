@@ -92,7 +92,9 @@ type assetCreatedMetadata struct {
 	needsVideoProcessing bool
 }
 
-func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) error {
+// newAssetCreatedEvent builds the creation fact of an uploaded asset, or of a
+// derivative when deriv is set.
+func newAssetCreatedEvent(actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) *evtv1.Event {
 	created := &evtv1.AssetCreatedEvent{
 		Asset:                   assetFromAttachment(attachment),
 		OriginalBinaryAvailable: true,
@@ -111,9 +113,46 @@ func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, r
 		created.PendingExpiresAt = timestamppb.New(metadata.pendingExpiresAt)
 	}
 	created.NeedsVideoProcessing = metadata.needsVideoProcessing
-	event := newEvent(actorID, &evtv1.Event{
+	return newEvent(actorID, &evtv1.Event{
 		Event: &evtv1.Event_AssetCreated{AssetCreated: created},
 	})
+}
+
+// recordDirectUploadAsset records the pending asset of a direct upload only if
+// its aggregate is empty. If an earlier or concurrent completion recorded the
+// asset, it returns that creation fact. It returns ErrNotFound for a deleted
+// asset, so a late retry cannot restore it. A repeated call is safe after any
+// error (ADR-138).
+func (s *AssetModel) recordDirectUploadAsset(ctx context.Context, ownerID, roomID string, attachment *evtv1.Attachment, metadata assetCreatedMetadata) (*evtv1.AssetCreatedEvent, error) {
+	event := newAssetCreatedEvent(ownerID, ownerID, roomID, attachment, nil, metadata)
+	agg := evtstream.AssetAggregate(attachment.GetId())
+	filter, subject := agg.AllEventsFilter(), agg.SubjectFor(event)
+	seq, appendErr := s.EventPublisher.AppendAt(ctx, subject, event, events.ExpectFilterSeq(filter, 0))
+	position := events.SubjectPosition(subject, seq)
+	if errors.Is(appendErr, events.ErrConflict) {
+		tail, err := s.EventPublisher.LastSubjectPosition(ctx, filter)
+		if err != nil {
+			return nil, err
+		}
+		if !tail.IsZero() {
+			position, appendErr = tail, nil
+		}
+	}
+	if appendErr != nil {
+		return nil, fmt.Errorf("publish asset creation event: %w", appendErr)
+	}
+	if err := s.waitForAssets(ctx, position); err != nil {
+		return nil, err
+	}
+	created, ok := s.AssetCreation(attachment.GetId())
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return created, nil
+}
+
+func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) error {
+	event := newAssetCreatedEvent(actorID, ownerID, roomID, attachment, deriv, metadata)
 	if err := s.appendAssetEventEventually(ctx, attachment.GetId(), event); err != nil {
 		if errors.Is(err, errAssetEventCommitted) {
 			return nil
@@ -742,6 +781,13 @@ func (s *AssetModel) appendAssetProcessingEvent(ctx context.Context, assetID str
 		}
 	}
 	return fmt.Errorf("append asset processing event after retries: %w", events.ErrConflict)
+}
+
+// assetRecorded reports whether EVT has any fact of the asset, including a
+// deleted asset. It reads the stream, so it does not depend on the projection.
+func (s *AssetModel) assetRecorded(ctx context.Context, assetID string) (bool, error) {
+	tail, err := s.EventPublisher.LastSubjectPosition(ctx, evtstream.AssetAggregate(assetID).AllEventsFilter())
+	return err == nil && !tail.IsZero(), err
 }
 
 func (s *AssetModel) waitForAssets(ctx context.Context, pos events.StreamPosition) error {

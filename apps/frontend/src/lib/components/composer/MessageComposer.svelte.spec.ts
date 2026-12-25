@@ -96,7 +96,6 @@ const roomStateMock = vi.hoisted(() => ({
     setFinder: vi.fn()
   },
   scrollState: {
-    scrollRequestCounter: 0,
     requestScrollToBottom: vi.fn()
   }
 }));
@@ -560,6 +559,35 @@ describe('MessageComposer', () => {
   );
 
   describe.each(['visual', 'markdown'] as const)('%s emoji picker', (kind) => {
+    it('inserts the registered custom spelling from picker and autocomplete', async () => {
+      const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+      const row = new CustomEmoji({
+        id: 'kitty',
+        display: { name: 'PartyKitty', imageUrl: '/assets/emoji/id/first' }
+      });
+      const byName = new SvelteMap<string, InstanceType<typeof CustomEmoji>>();
+      Object.assign(server.scope.store, {
+        customEmojis: { byName, byId: new Map([[row.id, row]]) }
+      });
+      userPreferences.composerEditor = kind;
+      const { container } = renderMessageComposer({ roomId: 'custom-emoji' });
+      const editor = await findEditor(container);
+      await userEvent.click(editor);
+      await userEvent.keyboard(':partykitt');
+      byName.set('partykitty', row);
+      await expect.element(page.getByText(':PartyKitty:', { exact: true }).first()).toBeVisible();
+      await userEvent.keyboard('{Tab}');
+      await expect.element(editor).toHaveTextContent(':PartyKitty:');
+      await userEvent.keyboard('hello!{ArrowLeft}{Shift>}{ArrowRight}{/Shift}');
+      await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
+      await page.getByRole('textbox', { name: 'Search emojis...' }).fill('PARTYKITTY');
+      await page.getByTitle('PartyKitty', { exact: true }).click();
+      await settleEditorFocus();
+      await userEvent.keyboard('world');
+      await expect.element(editor).toHaveTextContent(':PartyKitty: hello :PartyKitty: world');
+      expect(createMessageConnectMock).not.toHaveBeenCalled();
+    });
+
     it.each([false, true])(
       'inserts at the selection and restores focus with touch=%s',
       async (touch) => {
@@ -1520,6 +1548,31 @@ describe('MessageComposer', () => {
       await userEvent.keyboard('{Tab}');
       await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
     });
+
+    it.each(['Tab', 'Enter'])(
+      'wraps and confirms with %s when search returns the same members',
+      async (key) => {
+        roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
+        const search = deferred<RoomMember[]>();
+        mentionSearchMock.mockReturnValue(search.promise);
+        const { container } = renderMessageComposer({ roomId: 'mention-wrap-after-search' });
+        const editor = await findEditor(container);
+        await typeEditorKeys(editor, '@ali');
+        await vi.waitFor(() => expect(mentionSearchMock).toHaveBeenCalledWith('ali'));
+        await userEvent.keyboard('{ArrowDown}');
+        await vi.waitFor(() =>
+          expect(container.querySelector('.menu-item-active')?.textContent).toContain('@alicia')
+        );
+
+        // Even when every result is already loaded, the popup receives a new list.
+        search.resolve(roomStateMock.members);
+        await search.promise;
+        await tick();
+        await userEvent.keyboard(`{ArrowDown}{${key}}`);
+        await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
+        expect(mutationMock).not.toHaveBeenCalled();
+      }
+    );
 
     it('keeps the chosen mention when search results arrive before it is confirmed', async () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
@@ -4676,7 +4729,12 @@ describe('MessageComposer', () => {
         })
       );
       expect(roomUnread.setRoomUnread).toHaveBeenCalledWith(roomId, false);
-      expect(roomStateMock.scrollState.requestScrollToBottom).toHaveBeenCalledOnce();
+      const { requestScrollToBottom } = roomStateMock.scrollState;
+      expect(requestScrollToBottom).toHaveBeenCalledOnce();
+      // The scroll request can clear a historical window, so the event must follow it.
+      expect(requestScrollToBottom.mock.invocationCallOrder[0]).toBeLessThan(
+        onMessageSent.mock.invocationCallOrder[0]
+      );
     });
 
     it('sends a new thread root through the normal message success callback', async () => {
@@ -4947,13 +5005,13 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       await expect
         .element(getByText('This message contains a mention that may notify multiple people.'))
         .toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
 
-      await userEvent.click(getByRole('button', { name: 'Send Anyway' }));
+      await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       expect(mutationMock.mock.calls[0][1].input).toMatchObject({
@@ -4976,7 +5034,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@mods hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -4999,7 +5057,7 @@ describe('MessageComposer', () => {
         roles: [{ name: 'mods', isSystem: false, position: 10, pingable: false }]
       });
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5013,7 +5071,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@mods hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5043,7 +5101,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all with attachment');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
 
       await userEvent.click(getByRole('button', { name: 'Cancel' }));
@@ -5065,8 +5123,8 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all will retry');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
-      await userEvent.click(getByRole('button', { name: 'Send Anyway' }));
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
+      await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       await expect.element(editor).toHaveTextContent('@all will retry');
@@ -5298,3 +5356,10 @@ describe('MessageComposer', () => {
     });
   });
 });
+
+// Keep the asset version observable without contacting a server.
+vi.mock('@chatto/client/util/assetUrls', async (original) => ({
+  ...(await original<typeof import('@chatto/client/util/assetUrls')>()),
+  emojiAssetUrl: (path: string) =>
+    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + path
+}));

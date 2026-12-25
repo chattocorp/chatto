@@ -1,7 +1,7 @@
 {
   "rbac": {
     "delete_role": {
-      "title": "Delete Role",
+      "title": "Delete role",
       "prompt": "Are you sure you want to delete the role {role}? This will:",
       "remove_from_users": "Remove the role from all users who have it",
       "delete_grants": "Delete all permission grants for this role",
@@ -10,20 +10,18 @@
       "action": "Delete role"
     },
     "role_form": {
-      "save": "Save",
-      "saving": "Saving...",
       "name": "Name",
       "name_placeholder": "e.g., moderator",
       "name_description": "Lowercase letters only. Cannot be changed after creation.",
       "name_too_long": "Name must be 32 characters or less",
       "name_invalid": "Name must use lowercase letters, numbers, and dashes; start with a letter",
       "name_locked": "Role names cannot be changed after creation.",
-      "display_name": "Display Name",
+      "display_name": "Display name",
       "display_name_placeholder": "e.g., Moderator",
       "display_name_too_long": "Display name must be 64 characters or less",
       "description": "Description",
       "description_placeholder": "Optional description for this role",
-      "require_shield": "Require Shield Mode",
+      "require_shield": "Require privileged mode",
       "pingable": "Allow people to ping this role",
       "pingable_description": "Pingable roles appear in @ autocomplete and notify assigned room members."
     },
@@ -64,7 +62,7 @@
       },
       "categories": {
         "space": {
-          "title": "Server Permissions"
+          "title": "Server permissions"
         }
       },
       "cell": {
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Administration",
+      "emoji": "Custom emoji",
       "bot": "Bots",
       "message": "Messages",
       "role": "Roles",
@@ -138,6 +137,8 @@
       "user_invite": "Create and manage your own invitation codes.",
       "user_manage_accounts": "Allows an account to create accounts, change account identity, reset passwords, attach verified email addresses, and clear login cooldowns for other members. It also allows adding an account to a room or removing it with the Joined row.",
       "user_manage_permissions": "Allows an account to change the permission settings of one member or bot directly, outside of roles. It is also necessary to see the effective permissions of a person.",
+      "emoji_create": "Upload custom emoji",
+      "emoji_manage": "Replace or delete any custom emoji.",
       "bot_create": "Humans create bots that they own. Bots create bots for their human owner. New bots start without permission grants.",
       "bot_manage": "Manage all bots, including their keys and owners. This includes issuing keys for bots with greater permissions than the caller. Grant this only when you intend to delegate that authority.",
       "call_start": "Allows an account to start a call in a room or DM. It also needs call.join to take part in the call.",

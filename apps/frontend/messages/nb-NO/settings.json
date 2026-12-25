@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Administrer passordet ditt, e-postadressene dine og påloggingsmetodene.",
-        "profile": "Oppdater navnet ditt, avataren din og profilopplysningene dine.",
+        "account": "Administrer passordet ditt, e-postadressene dine og påloggingsmetodene",
+        "profile": "Oppdater navnet ditt, avataren din og profilopplysningene dine",
         "time": "Velg hvordan denne serveren viser datoer og klokkeslett for deg",
         "notifications": "Konfigurer hvordan du mottar varsler",
-        "language": "Velg språk og regionale ordlyd for denne nettleseren.",
+        "language": "Velg språk og regionale ordlyd for denne nettleseren",
         "bots": "Opprett API-kontoer og kontroller nøyaktig hva de kan gjøre",
         "general": "Serveridentitet, merkevarebygging og meldinger",
         "neighbors": "Promoter vennlige Chatto-servere i den offentlige katalogen din",
         "members": "Se og administrer tjenermedlemmer og deres roller",
-        "registration": "Bestem hvordan nye kontoer blir med på denne serveren.",
-        "invitations": "Opprett og administrer invitasjonskoder.",
+        "registration": "Bestem hvordan nye kontoer blir med på denne serveren",
+        "invitations": "Opprett og administrer invitasjonskoder",
         "rooms": "Opprett, rediger, organiser og arkiver rom",
-        "moderation": "Se aktive utestengelser fra rom",
-        "roles": "Administrer roller og medlemmene deres.",
+        "moderation": "Se rapporter og aktive utestengelser fra rom",
+        "roles": "Administrer roller og medlemmene deres",
         "permissions": "Administrer standarder for roller for hele serveren",
         "security": "Registreringsbegrensninger og kontobeskyttelse",
-        "appearance": "Tilpass appen med farger, temaer og visningsvalg.",
-        "composer": "Velg meldingsredigerer og hvordan du sender meldinger.",
-        "voice": "Sett opp mikrofon, høyttalere og samtaleinnstillinger.",
-        "system": "Kontroller serverstatus, lagring og bakgrunnsoppgaver.",
-        "event_log": "Utforsk serverhendelser og undersøk endringer.",
-        "jobs": "Se bakgrunnsjobber og prøv mislykkede jobber på nytt."
+        "appearance": "Tilpass appen med farger, temaer og visningsvalg",
+        "composer": "Velg meldingsredigerer og hvordan du sender meldinger",
+        "voice": "Sett opp mikrofon, høyttalere og samtaleinnstillinger",
+        "system": "Kontroller serverstatus, lagring og bakgrunnsoppgaver",
+        "event_log": "Utforsk serverhendelser og undersøk endringer",
+        "jobs": "Se bakgrunnsjobber, og prøv mislykkede jobber på nytt eller slett dem"
       },
       "title": "Oversikt",
       "shield_active": "Privilegert modus er aktiv",
-      "shield_notice": "Aktiver privilegert modus med skjoldknappen ved siden av navnet ditt for å bruke de ekstra tillatelsene dine på denne serveren."
+      "shield_notice": "Aktiver privilegert modus med hengelåsknappen ved siden av navnet ditt for å bruke de ekstra tillatelsene dine på denne serveren."
     },
     "nav": {
       "title": "Innstillinger",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Administrer profilinformasjonen din",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Slipp bildet",
         "drop_subtitle": "Last opp som din avatar",
         "description": "Last opp en avatar. Bildene vil bli endret til 512 x 512 piksler.",
-        "uploading": "Laster opp ...",
         "upload": "Last opp avatar",
         "change": "Endre avatar",
-        "removing": "Fjerner...",
-        "remove": "Fjern",
-        "invalid_type": "Velg en bildefil",
-        "too_large": "Bildet må være mindre enn 10 MB",
         "uploaded": "Avataren ble lastet opp",
         "upload_failed": "Kunne ikke laste opp avatar",
         "removed": "Avatar fjernet",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tid og region",
-      "subtitle": "Velg hvordan denne serveren viser datoer og klokkeslett for deg",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Språk",
-        "description": "Velg språk og regionale ordlyd for denne nettleseren."
+        "title": "Språk"
       },
       "timezone": {
         "title": "Tidssone",
@@ -309,18 +300,9 @@
         "softer": "mykere kontrast",
         "current": "dagens kontrast",
         "stronger": "sterkere kontrast"
-      },
-      "depth": {
-        "title": "Grensesnittstil",
-        "label": "Dybde",
-        "flat": "Flat",
-        "three_d": "Litt 3D",
-        "very_3d": "Tydelig 3D"
       }
     },
     "notifications": {
-      "title": "Varsler",
-      "subtitle": "Konfigurer hvordan du mottar varsler",
       "push": {
         "title": "Push-varsler",
         "not_supported": "Push-varsler støttes ikke i denne nettleseren.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Administrer kontoinnstillingene dine",
       "info_title": "Kontoinformasjon",
       "username": "Brukernavn",
       "display_name": "Visningsnavn",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Logg på igjen før du kobler fra denne leverandøren.",
         "disconnect_modal": {
           "title": "Koble fra leverandøren",
-          "body": "Vil du koble {provider} fra denne kontoen?",
-          "action": "Koble fra"
+          "body": "Vil du koble {provider} fra denne kontoen?"
         },
         "disconnect_blocked_modal": {
           "title": "Leverandøren kan ikke kobles fra",
           "body": "Sett opp en annen påloggingsmetode som denne serveren støtter, før du kobler fra {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Koble til {provider}?",
+          "title": "Koble til {provider}",
           "body": "Når du har koblet til {provider}, kan du bruke tjenesten til å logge inn på Chatto. Skriv inn det nåværende Chatto-passordet ditt for å fortsette.",
           "password": "Chatto-passord"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Bekreft passord",
-          "body": "Skriv inn ditt nåværende passord før du kobler fra {provider}.",
-          "action": "Koble fra"
+          "body": "Skriv inn ditt nåværende passord før du kobler fra {provider}."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Botter",
-      "subtitle": "Opprett API-kontoer og kontroller nøyaktig hva de kan gjøre",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Botkontoer",
       "deactivated": "Deaktivert",
       "deactivated_notice": "Denne boten er deaktivert. Serveren avviser API-nøklene og de innkommende webhookene til en administrator aktiverer den igjen.",
       "empty_body": "Opprett en bot når en integrasjon trenger sin egen identitet og tillatelser.",
       "create_permission_required": "Du kan administrere eksisterende boter, men du har ikke tillatelse til å opprette en ny.",
       "create": "Opprett bot",
-      "create_title": "Opprett bot-konto",
       "create_failed": "Kunne ikke opprette bot",
       "created": "Bote opprettet",
       "username": "Brukernavn",
@@ -691,7 +668,6 @@
         "resume": "Gjenoppta",
         "revoke": "Tilbakekall webhook",
         "revoked": "Webhook tilbakekalt.",
-        "revoke_title": "Tilbakekalle utgående webhook?",
         "revoke_description": "Dette tilbakekaller webhooken permanent og avbryter ventende nye forsøk.",
         "limit": "Du har nådd grensen på 20 utgående webhooks.",
         "history": "Nylige feil",

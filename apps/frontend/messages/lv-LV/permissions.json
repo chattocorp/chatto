@@ -29,6 +29,8 @@
       "user_invite": "Izveidot un pārvaldīt savus uzaicinājumu kodus.",
       "user_manage_accounts": "Izveidojiet lietotājus, rediģējiet konta identitāti, atiestatiet paroles, pievienojiet pārbaudītus e-pastus un notīriet pieteikšanās atdzišanu",
       "user_manage_permissions": "Rediģēt tiešos katra lietotāja atļauju ignorēšanu",
+      "emoji_create": "Augšupielādēt pielāgotas emocijzīmes",
+      "emoji_manage": "Pārvaldīt visas pielāgotās emocijzīmes",
       "bot_create": "Veidot botu kontus",
       "bot_manage": "Skatīt un pārvaldīt visus botu kontus",
       "call_start": "Sākt zvanu (nepieciešama arī call.join atļauja)",

@@ -30,7 +30,7 @@
     {:else if modal.type === 'serverSignOut'}
       <ServerSignOutModal serverId={modal.serverId} onclose={closeModal} />
     {:else if modal.type === 'motd'}
-      <MotdModal motd={modal.motd} onclose={closeModal} />
+      <MotdModal serverId={modal.serverId} motd={modal.motd} onclose={closeModal} />
     {:else if modal.type === 'serverRecommendation'}
       <ServerRecommendationModal {modal} onclose={closeModal} />
     {:else if modal.type === 'leaveRoom'}

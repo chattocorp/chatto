@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "管理密碼、電子郵件地址和登入方式。",
-        "profile": "更新名稱、頭像和個人檔案詳細資料。",
+        "account": "管理密碼、電子郵件地址和登入方式",
+        "profile": "更新名稱、頭像和個人檔案詳細資料",
         "time": "選擇此伺服器為你顯示日期與時間的方式",
         "notifications": "設定通知接收方式",
-        "language": "選擇此瀏覽器使用的語言與地區用語。",
+        "language": "選擇此瀏覽器使用的語言與地區用語",
         "bots": "建立 API 帳戶並準確控制他們可以執行的操作",
         "general": "伺服器識別資訊、品牌與訊息",
         "neighbors": "在你的公開目錄中推廣友好的 Chatto 伺服器",
         "members": "檢視及管理伺服器成員與角色",
-        "registration": "控制新帳戶如何加入此伺服器。",
-        "invitations": "建立和管理邀請碼。",
+        "registration": "控制新帳戶如何加入此伺服器",
+        "invitations": "建立和管理邀請碼",
         "rooms": "建立、編輯、整理及封存聊天室",
-        "moderation": "檢視生效中的聊天室暫停加入紀錄",
-        "roles": "管理角色及其成員。",
+        "moderation": "檢視檢舉和生效中的聊天室暫停加入紀錄",
+        "roles": "管理角色及其成員",
         "permissions": "管理伺服器全域的角色預設值",
         "security": "註冊限制與帳號保護",
-        "appearance": "透過色彩、佈景主題和顯示選項自訂應用程式。",
-        "composer": "選擇訊息編輯器和傳送訊息的方式。",
-        "voice": "設定麥克風、喇叭和通話偏好。",
-        "system": "檢查伺服器狀態、儲存空間和背景工作。",
-        "event_log": "瀏覽伺服器事件並調查變更。",
-        "jobs": "檢視背景工作並重試失敗的工作。"
+        "appearance": "透過色彩、佈景主題和顯示選項自訂應用程式",
+        "composer": "選擇訊息編輯器和傳送訊息的方式",
+        "voice": "設定麥克風、喇叭和通話偏好",
+        "system": "檢查伺服器狀態、儲存空間和背景工作",
+        "event_log": "瀏覽伺服器事件並調查變更",
+        "jobs": "檢視背景工作，並重試或刪除失敗的工作"
       },
       "title": "總覽",
       "shield_active": "特權模式已啟用",
-      "shield_notice": "若要使用你在此伺服器上的額外權限，請使用名稱旁的盾牌按鈕啟用特權模式。"
+      "shield_notice": "若要使用你在此伺服器上的額外權限，請使用名稱旁的掛鎖按鈕啟用特權模式。"
     },
     "nav": {
       "title": "設定",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "個人檔案",
-      "subtitle": "管理您的個人檔案資訊",
       "avatar": {
         "title": "大頭貼",
-        "drop_title": "拖放圖片",
         "drop_subtitle": "上傳為您的大頭貼",
         "description": "上傳大頭貼。圖片將調整為 512x512 像素。",
-        "uploading": "正在上傳...",
         "upload": "上傳大頭貼",
         "change": "更換大頭貼",
-        "removing": "正在移除...",
-        "remove": "移除",
-        "invalid_type": "請選擇圖片檔案",
-        "too_large": "圖片必須小於 10MB",
         "uploaded": "大頭貼上傳成功",
         "upload_failed": "無法上傳大頭貼",
         "removed": "已移除大頭貼",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "時間與地區",
-      "subtitle": "選擇此伺服器為你顯示日期與時間的方式",
       "theme": {
         "title": "佈景主題",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "語言",
-        "description": "選擇此瀏覽器使用的語言與地區用語。"
+        "title": "語言"
       },
       "timezone": {
         "title": "時區",
@@ -309,18 +300,9 @@
         "softer": "較柔和的對比度",
         "current": "目前的對比度",
         "stronger": "更強的對比度"
-      },
-      "depth": {
-        "title": "介面風格",
-        "label": "深度",
-        "flat": "平面",
-        "three_d": "有點 3D",
-        "very_3d": "強烈 3D"
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "設定通知接收方式",
       "push": {
         "title": "推播通知",
         "not_supported": "此瀏覽器不支援推播通知。",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "帳號",
-      "subtitle": "管理您的帳號設定",
       "info_title": "帳號資訊",
       "username": "使用者名稱",
       "display_name": "顯示名稱",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "請重新登入後再中斷此供應商的連結。",
         "disconnect_modal": {
           "title": "中斷供應商連結",
-          "body": "要中斷 {provider} 與此帳號的連結嗎？",
-          "action": "中斷連結"
+          "body": "要中斷 {provider} 與此帳號的連結嗎？"
         },
         "disconnect_blocked_modal": {
           "title": "無法中斷供應商連結",
           "body": "中斷與 {provider} 的連結前，請先設定此伺服器支援的其他登入方式。"
         },
         "fresh_auth_modal": {
-          "title": "連結 {provider}？",
+          "title": "連結 {provider}",
           "body": "連結後，你可以使用 {provider} 登入 Chatto。請輸入你目前的 Chatto 密碼以繼續。",
           "password": "Chatto 密碼"
         },
         "disconnect_fresh_auth_modal": {
           "title": "確認密碼",
-          "body": "中斷 {provider} 的連結前，請輸入目前密碼。",
-          "action": "中斷連結"
+          "body": "中斷 {provider} 的連結前，請輸入目前密碼。"
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "機器人",
-      "subtitle": "建立 API 帳戶並準確控制他們可以執行的操作",
       "singular": "機器人",
+      "singular_label": "機器人",
       "list_title": "機器人帳號",
       "deactivated": "已停用",
       "deactivated_notice": "此機器人已停用。在管理員重新啟用之前，伺服器會拒絕其 API 金鑰和傳入 Webhook。",
       "empty_body": "當整合需要自己的身分和權限時創建機器人。",
       "create_permission_required": "你可以管理現有機器人，但沒有建立新機器人的權限。",
       "create": "創建機器人",
-      "create_title": "建立機器人帳號",
       "create_failed": "創建機器人失敗",
       "created": "機器人已建立",
       "username": "使用者名稱",
@@ -691,7 +668,6 @@
         "resume": "恢復",
         "revoke": "撤銷 Webhook",
         "revoked": "Webhook 已撤銷。",
-        "revoke_title": "撤銷傳出 Webhook？",
         "revoke_description": "這將永久撤銷此 Webhook 並取消其待處理的重試。",
         "limit": "已達到 20 個傳出 Webhook 的上限。",
         "history": "最近的失敗",

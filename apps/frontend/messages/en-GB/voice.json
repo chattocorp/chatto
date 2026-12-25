@@ -75,7 +75,7 @@
       "sensitivity": "Noise gate threshold",
       "gate_off": "Off",
       "gate_unavailable": "Microphone processing failed. Turn Boost off and set the noise gate to Off, or rejoin the call.",
-      "call_settings": "Call Settings",
+      "call_settings": "Call settings",
       "join_muted": "Join calls with microphone muted",
       "input_level": "Microphone level",
       "start_test": "Start microphone test",
@@ -89,7 +89,7 @@
       "test_failed": "Could not test the microphone. Check device access and try again.",
       "test_in_call": "Leave your call before testing the microphone.",
       "processing": "Microphone processing",
-      "voice_boosting": "Voice Boosting",
+      "voice_boosting": "Voice boosting",
       "voice_boosting_description": "Enhance your microphone sound. Off by default. The noise gate works separately."
     },
     "participant_audio": {

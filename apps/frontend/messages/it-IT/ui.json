@@ -107,6 +107,14 @@
       "save_changes": "Salva modifiche",
       "discard_changes": "Annulla modifiche",
       "unsaved_changes": "Hai modifiche non salvate. Vuoi lasciare questa pagina e annullarle?"
+    },
+    "image_upload": {
+      "drop_title": "Rilascia l'immagine",
+      "uploading": "Caricamento...",
+      "remove": "Rimuovi",
+      "removing": "Rimozione...",
+      "invalid_type": "Seleziona un file immagine",
+      "too_large": "L'immagine deve essere inferiore a 10 MB"
     }
   }
 }

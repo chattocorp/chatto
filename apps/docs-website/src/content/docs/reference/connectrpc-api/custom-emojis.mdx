@@ -1,0 +1,214 @@
+---
+title: CustomEmojiService
+description: List and manage server emoji and their images.
+editUrl: false
+---
+
+{/* Generated from proto/chatto/{auth,discovery,api,admin,realtime}/v1/*.proto. Do not edit directly. */}
+
+Chatto exposes this service below `/api/connect`.
+
+
+
+Shared message and enum definitions are documented in [Shared Types And Enums](/reference/connectrpc-api/types/).
+
+
+
+<a id="chatto-api-v1-CustomEmojiService"></a>
+
+## CustomEmojiService
+
+Signed-in server catalogue. Upload throttling returns RESOURCE_EXHAUSTED
+with retry guidance. Mutations check current rights on each request.
+
+<a id="chatto-api-v1-CustomEmojiService-ListCustomEmojis"></a>
+
+### ListCustomEmojis
+
+List all entries in bounded pages, including management-only conflicts.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/ListCustomEmojis
+```
+
+<a id="chatto-api-v1-ListCustomEmojisRequest"></a>
+
+#### Input: ListCustomEmojisRequest
+
+Omit after_id to start a complete catalogue read.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `after_id` | `string` | Exclusive ID from the previous page. Send the initial realtime minimum cursor header on every page. |
+
+
+<a id="chatto-api-v1-ListCustomEmojisResponse"></a>
+
+#### Result: ListCustomEmojisResponse
+
+Up to 500 entries by ID, including conflicts. Replace the local catalogue
+only after the last page. Apply changes since the initial realtime boundary.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emojis` | repeated [`CustomEmoji`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmoji) | Current entries and caller actions. |
+| `next_after_id` | `string` | Empty on the final page. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-GetCustomEmoji"></a>
+
+### GetCustomEmoji
+
+Read one entry. Missing IDs return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/GetCustomEmoji
+```
+
+<a id="chatto-api-v1-GetCustomEmojiRequest"></a>
+
+#### Input: GetCustomEmojiRequest
+
+Read one emoji by stable ID.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Required stable catalogue ID. |
+
+
+<a id="chatto-api-v1-GetCustomEmojiResponse"></a>
+
+#### Result: GetCustomEmojiResponse
+
+Current emoji and caller rights.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emoji` | [`CustomEmoji`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmoji) | No field description provided. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-BatchGetCustomEmojis"></a>
+
+### BatchGetCustomEmojis
+
+Read up to 100 entries. Missing IDs are omitted.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/BatchGetCustomEmojis
+```
+
+<a id="chatto-api-v1-BatchGetCustomEmojisRequest"></a>
+
+#### Input: BatchGetCustomEmojisRequest
+
+Read 1–100 IDs after receiving change events.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_ids` | `repeated string` | Required stable catalogue IDs. |
+
+
+<a id="chatto-api-v1-BatchGetCustomEmojisResponse"></a>
+
+#### Result: BatchGetCustomEmojisResponse
+
+Distinct results in first request order. Missing IDs are omitted.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emojis` | repeated [`CustomEmoji`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmoji) | Current entries and caller actions. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-CreateCustomEmoji"></a>
+
+### CreateCustomEmoji
+
+Requires emoji.create. Bots own their own uploads.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/CreateCustomEmoji
+```
+
+<a id="chatto-api-v1-CreateCustomEmojiRequest"></a>
+
+#### Input: CreateCustomEmojiRequest
+
+Register a name for the calling account. Names and built-in aliases
+collide without regard to ASCII case. ALREADY_EXISTS indicates a collision.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Required name without colons. Case is preserved. |
+| `image` | [`CustomEmojiUpload`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmojiUpload) | Required source and optional crop. |
+
+
+<a id="chatto-api-v1-CreateCustomEmojiResponse"></a>
+
+#### Result: CreateCustomEmojiResponse
+
+Newly registered emoji.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emoji` | [`CustomEmoji`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmoji) | No field description provided. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-ReplaceCustomEmojiImage"></a>
+
+### ReplaceCustomEmojiImage
+
+Requires ownership or emoji.manage. Missing IDs return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/ReplaceCustomEmojiImage
+```
+
+<a id="chatto-api-v1-ReplaceCustomEmojiImageRequest"></a>
+
+#### Input: ReplaceCustomEmojiImageRequest
+
+Replace the complete image without changing identity, name or creator.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Required stable catalogue ID. |
+| `image` | [`CustomEmojiUpload`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmojiUpload) | Required source and optional crop. |
+
+
+<a id="chatto-api-v1-ReplaceCustomEmojiImageResponse"></a>
+
+#### Result: ReplaceCustomEmojiImageResponse
+
+Current emoji with new image URLs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emoji` | [`CustomEmoji`](/reference/connectrpc-api/types/#chatto-api-v1-CustomEmoji) | No field description provided. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-DeleteCustomEmoji"></a>
+
+### DeleteCustomEmoji
+
+Requires ownership or emoji.manage. Missing IDs return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/DeleteCustomEmoji
+```
+
+<a id="chatto-api-v1-DeleteCustomEmojiRequest"></a>
+
+#### Input: DeleteCustomEmojiRequest
+
+Delete by ID so retries cannot delete a later registration of the name.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Required stable catalogue ID. |
+
+
+<a id="chatto-api-v1-DeleteCustomEmojiResponse"></a>
+
+#### Result: DeleteCustomEmojiResponse
+
+Successful deletion releases the name immediately.

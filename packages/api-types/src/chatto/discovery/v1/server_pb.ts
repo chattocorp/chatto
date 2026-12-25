@@ -6,6 +6,7 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { ServerLogin, ServerPublicProfile } from "../../api/v1/server_pb.js";
+import { CustomEmojiDisplay } from "../../api/v1/custom_emojis_pb.js";
 
 /**
  * Request for public server metadata.
@@ -68,6 +69,15 @@ export class GetServerResponse extends Message<GetServerResponse> {
    */
   setupRequired = false;
 
+  /**
+   * Active custom emoji used in this profile's description or welcome message.
+   * Each appears once across both fields, regardless of shortcode case.
+   * Treat missing entries as literal text. The profile source stays unchanged.
+   *
+   * @generated from field: repeated chatto.api.v1.CustomEmojiDisplay custom_emojis = 4;
+   */
+  customEmojis: CustomEmojiDisplay[] = [];
+
   constructor(data?: PartialMessage<GetServerResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -79,6 +89,7 @@ export class GetServerResponse extends Message<GetServerResponse> {
     { no: 1, name: "profile", kind: "message", T: ServerPublicProfile },
     { no: 2, name: "login", kind: "message", T: ServerLogin },
     { no: 3, name: "setup_required", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "custom_emojis", kind: "message", T: CustomEmojiDisplay, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetServerResponse {

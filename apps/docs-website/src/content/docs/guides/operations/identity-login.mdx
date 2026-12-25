@@ -24,7 +24,7 @@ Upgrade every server replica to a version that supports account deactivation
 before you use this feature. Older replicas do not enforce the access flag.
 
 To stop access and keep the user's data, open **Server configuration → Members**,
-select the member, and open **Account → Deactivate Account**. You need
+select the member, and open **Account → Deactivate account**. You need
 `admin.view-users` and `user.manage-accounts`. Confirm the account and effect.
 You cannot deactivate your own account or an owner account.
 
@@ -40,7 +40,7 @@ messages, files, memberships, and roles remain intact. The user's bots also
 lose access. Existing call connections are removed at the next participant
 permission check. The account's login and email addresses remain claimed.
 
-Select **Reactivate Account** to permit access again. The user must sign in
+Select **Reactivate account** to permit access again. The user must sign in
 again; old human sessions stay invalid. Bot credentials work again after
 reactivation. Account deletion remains a separate action that removes data.
 
@@ -197,7 +197,7 @@ account creation. Each code permits one account and expires after seven days.
 
 Grant `user.manage-invites` to administrators who manage all codes. Grant
 `user.invite` only to members who can issue and revoke their own codes. The
-**Server Admin → Invites** page provides these actions. Managers who receive this permission through a protected role must select that role in Shield Mode.
+**Server Admin → Invites** page provides these actions. Managers who receive this permission through a protected role must select that role in privileged mode.
 
 A code grants admission to anyone who has it. Do not put codes in logs or URLs.
 Keep `core.secret_key` stable on all replicas and after a restore. A change makes
@@ -225,7 +225,7 @@ auto_provision = true
 
 Use the same configuration on every replica. Start Chatto and sign in through the configured provider. The normal AT Protocol sign-in creates the account; the owner list does not create it. Account creation still follows invitation and provider admission rules. An AT Protocol-only server needs `auto_provision = true` for new accounts to join.
 
-The login page appears without the setup wizard. Sign-in grants the owner role without an automatic welcome dialog or Shield Mode activation. For a company provider, replace the AT Protocol provider with your SSO configuration and use `owners.emails`.
+The login page appears without the setup wizard. Sign-in grants the owner role without an automatic welcome dialog or privileged mode activation. For a company provider, replace the AT Protocol provider with your SSO configuration and use `owners.emails`.
 
 ## Owner Recovery
 

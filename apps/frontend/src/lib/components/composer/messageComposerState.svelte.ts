@@ -9,6 +9,7 @@ import type {
 } from '$lib/state/room';
 import type { MentionRolesStore } from '@chatto/client/server/mentionRoles';
 import type { RoomUnreadStore } from '$lib/state/server/roomUnread';
+import type { EmojiSource } from '$lib/markdownCustomEmojis';
 import type { ServerInfoState } from '@chatto/client/server/state';
 import type { createMessageAPI, UpdateMessageInput } from '@chatto/client/api/messages';
 import type { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
@@ -127,6 +128,7 @@ type MessageComposerDependencies = {
   getMentionPriorityUserIds: () => ReadonlySet<string> | undefined;
   membersStore: RoomMembersStore;
   mentionRolesStore: MentionRolesStore;
+  emojiSource?: EmojiSource;
   serverInfo: ServerInfoState;
   roomUnreadStore: RoomUnreadStore;
   getMessageAPI: () => ReturnType<typeof createMessageAPI>;
@@ -185,7 +187,10 @@ export class MessageComposerState {
     });
     this.attachments = new AttachmentsState(() => dependencies.serverInfo);
     this.linkPreviews = new LinkPreviewState(dependencies.getLinkPreviewAPI);
-    this.autocomplete = new AutocompleteState(() => this.editorApi, { rooms: true });
+    this.autocomplete = new AutocompleteState(() => this.editorApi, {
+      rooms: true,
+      emojiSource: dependencies.emojiSource
+    });
     this.submission = new ComposerSubmissionState({
       getAPI: dependencies.getMessageAPI,
       getMentionRoleStatus: () => dependencies.mentionRolesStore.status,
@@ -608,13 +613,15 @@ export class MessageComposerState {
       this.#resetEditor();
       this.attachments.clear();
       this.linkPreviews.clear();
+      // Request the scroll before the store gets the event. In a historical window
+      // the request clears the rows and reloads, and the store keeps later events.
+      this.#dependencies.context.scrollState.requestScrollToBottom();
       const callbacks = this.#dependencies.getCallbacks();
       if (post.threadRootEventId && callbacks.onThreadMessageSent) {
         callbacks.onThreadMessageSent(post.threadRootEventId, event);
       } else {
         callbacks.onMessageSent?.(event);
       }
-      this.#dependencies.context.scrollState.requestScrollToBottom();
       this.#dependencies.context.replyState.cancelReply();
       // Submission clears loading after this callback. Wait for that before
       // restoring the caret, for example after a send from the focused Send button.

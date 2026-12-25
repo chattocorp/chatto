@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Spravujte heslo, e-mailové adresy a způsoby přihlášení.",
-        "profile": "Aktualizujte jméno, avatar a údaje profilu.",
+        "account": "Spravujte heslo, e-mailové adresy a způsoby přihlášení",
+        "profile": "Aktualizujte jméno, avatar a údaje profilu",
         "time": "Zvolte, jak tento server zobrazuje data a časy",
         "notifications": "Nakonfigurujte způsob přijímání oznámení",
-        "language": "Vyberte jazyk a regionální znění pro tento prohlížeč.",
+        "language": "Vyberte jazyk a regionální znění pro tento prohlížeč",
         "bots": "Vytvářejte účty API a řiďte, co přesně mohou dělat",
         "general": "Identita serveru, branding a zprávy",
         "neighbors": "Propagujte spřátelené servery Chatto ve svém veřejném adresáři",
         "members": "Zobrazení a správa členů serveru a jejich rolí",
-        "registration": "Určete, jak se k tomuto serveru připojují nové účty.",
-        "invitations": "Vytvářejte a spravujte kódy pozvánek.",
+        "registration": "Určete, jak se k tomuto serveru připojují nové účty",
+        "invitations": "Vytvářejte a spravujte kódy pozvánek",
         "rooms": "Vytvářejte, upravujte, organizujte a archivujte místnosti",
-        "moderation": "Zkontrolovat aktivní pozastavení přístupu do místností",
-        "roles": "Spravujte role a jejich členy.",
+        "moderation": "Zkontrolovat hlášení a aktivní pozastavení přístupu do místností",
+        "roles": "Spravujte role a jejich členy",
         "permissions": "Spravujte výchozí hodnoty rolí na celém serveru",
         "security": "Omezení registrace a ochrana účtu",
-        "appearance": "Přizpůsobte aplikaci pomocí barev, motivů a možností zobrazení.",
-        "composer": "Vyberte editor zpráv a způsob jejich odesílání.",
-        "voice": "Nastavte mikrofon, reproduktory a předvolby hovorů.",
-        "system": "Zkontrolujte stav serveru, úložiště a úlohy na pozadí.",
-        "event_log": "Procházejte události serveru a zkoumejte změny.",
-        "jobs": "Prohlížejte úlohy na pozadí a opakujte neúspěšné úlohy."
+        "appearance": "Přizpůsobte aplikaci pomocí barev, motivů a možností zobrazení",
+        "composer": "Vyberte editor zpráv a způsob jejich odesílání",
+        "voice": "Nastavte mikrofon, reproduktory a předvolby hovorů",
+        "system": "Zkontrolujte stav serveru, úložiště a úlohy na pozadí",
+        "event_log": "Procházejte události serveru a zkoumejte změny",
+        "jobs": "Prohlížejte úlohy na pozadí a opakujte nebo mažte neúspěšné úlohy"
       },
       "title": "Přehled",
       "shield_active": "Privilegovaný režim je aktivní",
-      "shield_notice": "Chcete-li na tomto serveru používat další oprávnění, aktivujte privilegovaný režim tlačítkem štítu vedle svého jména."
+      "shield_notice": "Chcete-li na tomto serveru používat další oprávnění, aktivujte privilegovaný režim tlačítkem zámku vedle svého jména."
     },
     "nav": {
       "title": "Nastavení",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Spravujte informace ve svém profilu",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Pusťte obrázek",
         "drop_subtitle": "Nahrajte jako svůj avatar",
         "description": "Nahrajte avatara. Velikost obrázků bude změněna na 512 x 512 pixelů.",
-        "uploading": "Nahrávání...",
         "upload": "Nahrát Avatar",
         "change": "Změňte avatara",
-        "removing": "Odebírání...",
-        "remove": "Odebrat",
-        "invalid_type": "Vyberte soubor obrázku",
-        "too_large": "Obrázek musí být menší než 10 MB",
         "uploaded": "Avatar byl úspěšně nahrán",
         "upload_failed": "Nahrání avatara se nezdařilo",
         "removed": "Avatar odstraněn",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Čas a oblast",
-      "subtitle": "Zvolte, jak tento server zobrazuje data a časy",
       "theme": {
         "title": "téma",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Jazyk",
-        "description": "Vyberte jazyk a regionální znění pro tento prohlížeč."
+        "title": "Jazyk"
       },
       "timezone": {
         "title": "Časové pásmo",
@@ -309,18 +300,9 @@
         "softer": "jemnější kontrast",
         "current": "současný kontrast",
         "stronger": "výraznější kontrast"
-      },
-      "depth": {
-        "title": "Styl rozhraní",
-        "label": "Hloubka",
-        "flat": "Plochý",
-        "three_d": "Trochu 3D",
-        "very_3d": "Výrazné 3D"
       }
     },
     "notifications": {
-      "title": "Oznámení",
-      "subtitle": "Nakonfigurujte způsob přijímání oznámení",
       "push": {
         "title": "Push oznámení",
         "not_supported": "Push notifikace nejsou v tomto prohlížeči podporovány.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "účet",
-      "subtitle": "Spravujte nastavení účtu",
       "info_title": "Informace o účtu",
       "username": "Uživatelské jméno",
       "display_name": "Zobrazovaný název",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Před odpojením tohoto poskytovatele se znovu přihlaste.",
         "disconnect_modal": {
           "title": "Odpojit poskytovatele",
-          "body": "Odpojit {provider} od tohoto účtu?",
-          "action": "Odpojit"
+          "body": "Odpojit {provider} od tohoto účtu?"
         },
         "disconnect_blocked_modal": {
           "title": "Poskytovatele nelze odpojit",
           "body": "Před odpojením poskytovatele {provider} nastavte jiný způsob přihlášení podporovaný tímto serverem."
         },
         "fresh_auth_modal": {
-          "title": "Propojit {provider}?",
+          "title": "Propojit {provider}",
           "body": "Po propojení se můžete přes {provider} přihlásit do Chatto. Pro pokračování zadejte své současné heslo do Chatto.",
           "password": "Heslo do Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Potvrďte heslo",
-          "body": "Před odpojením {provider} zadejte své aktuální heslo.",
-          "action": "Odpojit"
+          "body": "Před odpojením {provider} zadejte své aktuální heslo."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Boti",
-      "subtitle": "Vytvářejte účty API a řiďte, co přesně mohou dělat",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Účty robotů",
       "deactivated": "Deaktivován",
       "deactivated_notice": "Tento bot je deaktivován. Server odmítá jeho klíče API a příchozí webhooky, dokud ho správce znovu neaktivuje.",
       "empty_body": "Vytvořte robota, když integrace potřebuje vlastní identitu a oprávnění.",
       "create_permission_required": "Můžete spravovat existující roboty, ale nemáte oprávnění vytvořit nového.",
       "create": "Vytvořit robota",
-      "create_title": "Vytvořit účet robota",
       "create_failed": "Nepodařilo se vytvořit robota",
       "created": "Robot vytvořen",
       "username": "Uživatelské jméno",
@@ -691,7 +668,6 @@
         "resume": "Obnovit",
         "revoke": "Zrušit webhook",
         "revoked": "Webhook zrušen.",
-        "revoke_title": "Zrušit odchozí webhook?",
         "revoke_description": "Tím se webhook trvale zruší a jeho čekající opakované pokusy se zruší.",
         "limit": "Dosáhl jsi limitu 20 odchozích webhooků.",
         "history": "Nedávná selhání",

@@ -19,12 +19,13 @@ their frames.
     actions,
     compactActions = false,
     noPadding = false,
+    optionRows = false,
     fillHeight = false
   }: {
     title?: string;
     /** Optional rich title content, with title kept as a plain-text fallback. */
     titleContent?: Snippet;
-    /** Follows the title and wraps below it when the available width is too small. */
+    /** Muted text below the title. */
     subtitle?: string | Snippet;
     icon?: string;
     count?: number;
@@ -33,6 +34,11 @@ their frames.
     /** Use the natural title width and keep actions end-aligned, even if they wrap. */
     compactActions?: boolean;
     noPadding?: boolean;
+    /**
+     * For content that is only a `ChoiceGroup` or `Checkbox` rows. Reduces the
+     * inset so that the indicators and labels align with the panel icon and title.
+     */
+    optionRows?: boolean;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;
   } = $props();
@@ -40,10 +46,7 @@ their frames.
 
 <div
   data-panel
-  class={[
-    'overflow-hidden panel-shell panel-shell-raised',
-    fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'shrink-0'
-  ]}
+  class={['overflow-hidden panel-shell', fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'shrink-0']}
 >
   {#if title}
     <div
@@ -53,10 +56,7 @@ their frames.
       ]}
     >
       <div
-        class={[
-          'flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1',
-          compactActions ? 'flex-auto' : 'flex-[1_1_18rem]'
-        ]}
+        class={['flex min-w-0 flex-col gap-1', compactActions ? 'flex-auto' : 'flex-[1_1_18rem]']}
       >
         <h2 class="flex items-center gap-2 text-base font-semibold text-text-top">
           {#if icon}
@@ -91,7 +91,7 @@ their frames.
     <div
       class={[
         'panel-inset',
-        noPadding ? 'panel-inset-flush' : 'p-5',
+        noPadding ? 'panel-inset-flush' : optionRows ? 'panel-inset-options' : 'p-5',
         fillHeight && 'flex min-h-0 flex-1 flex-col'
       ]}
     >

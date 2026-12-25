@@ -52,6 +52,10 @@
       "name": "檢舉",
       "description": "向伺服器管理員檢舉訊息。"
     },
+    "customEmoji": {
+      "name": "自訂表情符號",
+      "description": "上傳自訂表情符號"
+    },
     "roomGroupLayout": {
       "name": "聊天室群組版面配置",
       "description": "排列你管理的群組中所有聊天室和連結。"
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "房間邀請",
       "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"
+    },
+    "directUploads": {
+      "name": "直接上傳",
+      "description": "如果伺服器允許，可將大型檔案直接傳送至儲存服務供應商。"
     }
   }
 }

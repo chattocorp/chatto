@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Pārvaldiet paroli, e-pasta adreses un pierakstīšanās metodes.",
-        "profile": "Atjauniniet savu vārdu, avatāru un profila informāciju.",
+        "account": "Pārvaldiet paroli, e-pasta adreses un pierakstīšanās metodes",
+        "profile": "Atjauniniet savu vārdu, avatāru un profila informāciju",
         "time": "Izvēlieties, kā šis serveris attēlo datumus un laikus",
         "notifications": "Konfigurējiet paziņojumu saņemšanas veidu",
-        "language": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai.",
+        "language": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai",
         "bots": "Izveidojiet API kontus un precīzi kontrolējiet, ko tie var darīt",
         "general": "Servera identitāte, zīmols un ziņojumi",
         "neighbors": "Popularizējiet draudzīgus Chatto serverus savā publiskajā katalogā",
         "members": "Skatiet un pārvaldiet servera dalībniekus un viņu lomas",
-        "registration": "Nosakiet, kā jauni konti pievienojas šim serverim.",
-        "invitations": "Izveidojiet un pārvaldiet ielūgumu kodus.",
+        "registration": "Nosakiet, kā jauni konti pievienojas šim serverim",
+        "invitations": "Izveidojiet un pārvaldiet ielūgumu kodus",
         "rooms": "Izveidojiet, rediģējiet, kārtojiet un arhivējiet telpas",
-        "moderation": "Pārskatīt aktīvos telpu piekļuves apturējumus",
-        "roles": "Pārvaldiet lomas un to dalībniekus.",
+        "moderation": "Pārskatīt ziņojumus un aktīvos telpu piekļuves apturējumus",
+        "roles": "Pārvaldiet lomas un to dalībniekus",
         "permissions": "Pārvaldiet servera mēroga lomu noklusējuma iestatījumus",
         "security": "Reģistrēšanās ierobežojumi un konta aizsardzība",
-        "appearance": "Pielāgojiet lietotni ar krāsām, motīviem un attēlojuma opcijām.",
-        "composer": "Izvēlieties ziņojumu redaktoru un ziņojumu sūtīšanas veidu.",
-        "voice": "Iestatiet mikrofonu, skaļruņus un zvanu preferences.",
-        "system": "Pārbaudiet servera stāvokli, krātuvi un fona uzdevumus.",
-        "event_log": "Pārlūkojiet servera notikumus un izpētiet izmaiņas.",
-        "jobs": "Skatiet fona uzdevumus un atkārtojiet neizdevušos uzdevumus."
+        "appearance": "Pielāgojiet lietotni ar krāsām, motīviem un attēlojuma opcijām",
+        "composer": "Izvēlieties ziņojumu redaktoru un ziņojumu sūtīšanas veidu",
+        "voice": "Iestatiet mikrofonu, skaļruņus un zvanu preferences",
+        "system": "Pārbaudiet servera stāvokli, krātuvi un fona uzdevumus",
+        "event_log": "Pārlūkojiet servera notikumus un izpētiet izmaiņas",
+        "jobs": "Skatiet fona uzdevumus un atkārtojiet vai dzēsiet neizdevušos uzdevumus"
       },
       "title": "Pārskats",
       "shield_active": "Privileģētais režīms ir aktīvs",
-      "shield_notice": "Lai izmantotu papildu atļaujas šajā serverī, aktivizējiet privileģēto režīmu ar vairoga pogu blakus savam vārdam."
+      "shield_notice": "Lai izmantotu papildu atļaujas šajā serverī, aktivizējiet privileģēto režīmu ar slēdzenes pogu blakus savam vārdam."
     },
     "nav": {
       "title": "Iestatījumi",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profils",
-      "subtitle": "Pārvaldiet sava profila informāciju",
       "avatar": {
         "title": "Iemiesojums",
-        "drop_title": "Nometiet attēlu",
         "drop_subtitle": "Augšupielādējiet kā savu iemiesojumu",
         "description": "Augšupielādējiet iemiesojumu. Attēlu izmērs tiks mainīts uz 512x512 pikseļiem.",
-        "uploading": "Notiek augšupielāde...",
         "upload": "Augšupielādējiet iemiesojumu",
         "change": "Mainīt Iemiesojumu",
-        "removing": "Notiek noņemšana...",
-        "remove": "Noņemt",
-        "invalid_type": "Lūdzu, atlasiet attēla failu",
-        "too_large": "Attēlam ir jābūt mazākam par 10 MB",
         "uploaded": "Iemiesojums ir veiksmīgi augšupielādēts",
         "upload_failed": "Neizdevās augšupielādēt iemiesojumu",
         "removed": "Iemiesojums noņemts",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Laiks un reģions",
-      "subtitle": "Izvēlieties, kā šis serveris attēlo datumus un laikus",
       "theme": {
         "title": "Tēma",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Valoda",
-        "description": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai."
+        "title": "Valoda"
       },
       "timezone": {
         "title": "Laika josla",
@@ -309,18 +300,9 @@
         "softer": "maigāks kontrasts",
         "current": "pašreizējais kontrasts",
         "stronger": "izteiktāks kontrasts"
-      },
-      "depth": {
-        "title": "Saskarnes stils",
-        "label": "Dziļums",
-        "flat": "Plakans",
-        "three_d": "Nedaudz 3D",
-        "very_3d": "Izteikts 3D"
       }
     },
     "notifications": {
-      "title": "Paziņojumi",
-      "subtitle": "Konfigurējiet paziņojumu saņemšanas veidu",
       "push": {
         "title": "Push paziņojumi",
         "not_supported": "Push paziņojumi šajā pārlūkprogrammā netiek atbalstīti.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konts",
-      "subtitle": "Pārvaldiet sava konta iestatījumus",
       "info_title": "Konta informācija",
       "username": "Lietotājvārds",
       "display_name": "Parādāmais nosaukums",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Pirms šī pakalpojumu sniedzēja atvienošanas pierakstieties vēlreiz.",
         "disconnect_modal": {
           "title": "Atvienot pakalpojumu sniedzēju",
-          "body": "Vai atvienot {provider} no šī konta?",
-          "action": "Atvienot"
+          "body": "Vai atvienot {provider} no šī konta?"
         },
         "disconnect_blocked_modal": {
           "title": "Pakalpojumu sniedzēju nevar atvienot",
           "body": "Pirms atvienojat {provider}, iestatiet citu šī servera atbalstītu pierakstīšanās metodi."
         },
         "fresh_auth_modal": {
-          "title": "Saistīt {provider}?",
+          "title": "Saistīt {provider}",
           "body": "Pēc saistīšanas varēsiet izmantot {provider}, lai pierakstītos Chatto. Lai turpinātu, ievadiet savu pašreizējo Chatto paroli.",
           "password": "Chatto parole"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Apstipriniet paroli",
-          "body": "Pirms {provider} atvienošanas ievadiet savu pašreizējo paroli.",
-          "action": "Atvienot"
+          "body": "Pirms {provider} atvienošanas ievadiet savu pašreizējo paroli."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Boti",
-      "subtitle": "Izveidojiet API kontus un precīzi kontrolējiet, ko tie var darīt",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot konti",
       "deactivated": "Deaktivizēts",
       "deactivated_notice": "Šis bots ir deaktivizēts. Serveris noraida tā API atslēgas un ienākošos tīmekļa āķus, līdz administrators to atkārtoti aktivizē.",
       "empty_body": "Izveidojiet robotu, ja integrācijai ir nepieciešama sava identitāte un atļaujas.",
       "create_permission_required": "Varat pārvaldīt esošos robotus, taču jums nav atļaujas izveidot jaunu.",
       "create": "Izveidot robotu",
-      "create_title": "Izveidojiet robotprogrammatūras kontu",
       "create_failed": "Neizdevās izveidot robotu",
       "created": "Bots izveidots",
       "username": "Lietotājvārds",
@@ -691,7 +668,6 @@
         "resume": "Atsākt",
         "revoke": "Atsaukt tīmekļa aizķeri",
         "revoked": "Tīmekļa aizķere atsaukta.",
-        "revoke_title": "Atsaukt izejošo tīmekļa aizķeri?",
         "revoke_description": "Tas neatgriezeniski atsauks šo tīmekļa aizķeri un atcels gaidošos atkārtotos mēģinājumus.",
         "limit": "Ir sasniegts 20 izejošo tīmekļa aizķeru ierobežojums.",
         "history": "Nesenās kļūmes",

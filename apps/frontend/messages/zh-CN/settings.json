@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "管理密码、电子邮件地址和登录方式。",
-        "profile": "更新名称、头像和个人资料。",
+        "account": "管理密码、电子邮件地址和登录方式",
+        "profile": "更新名称、头像和个人资料",
         "time": "选择此服务器为你显示日期和时间的方式",
         "notifications": "设置通知接收方式",
-        "language": "选择此浏览器使用的语言和地区用语。",
+        "language": "选择此浏览器使用的语言和地区用语",
         "bots": "创建 API 帐户并准确控制他们可以执行的操作",
         "general": "服务器标识、品牌和消息",
         "neighbors": "在你的公开目录中推广友好的 Chatto 服务器",
         "members": "查看和管理服务器成员及其角色",
-        "registration": "控制新账户如何加入此服务器。",
-        "invitations": "创建和管理邀请码。",
+        "registration": "控制新账户如何加入此服务器",
+        "invitations": "创建和管理邀请码",
         "rooms": "创建、编辑、整理和归档聊天室",
-        "moderation": "查看生效中的聊天室暂停加入记录",
-        "roles": "管理角色及其成员。",
+        "moderation": "查看举报和生效中的聊天室暂停加入记录",
+        "roles": "管理角色及其成员",
         "permissions": "管理服务器范围内的角色默认设置",
         "security": "注册限制和账号保护",
-        "appearance": "通过颜色、主题和显示选项自定义应用。",
-        "composer": "选择消息编辑器和发送消息的方式。",
-        "voice": "设置麦克风、扬声器和通话偏好。",
-        "system": "检查服务器状态、存储空间和后台任务。",
-        "event_log": "浏览服务器事件并调查更改。",
-        "jobs": "查看后台任务并重试失败的任务。"
+        "appearance": "通过颜色、主题和显示选项自定义应用",
+        "composer": "选择消息编辑器和发送消息的方式",
+        "voice": "设置麦克风、扬声器和通话偏好",
+        "system": "检查服务器状态、存储空间和后台任务",
+        "event_log": "浏览服务器事件并调查更改",
+        "jobs": "查看后台任务，并重试或删除失败的任务"
       },
       "title": "概览",
       "shield_active": "特权模式已启用",
-      "shield_notice": "要使用你在此服务器上的额外权限，请使用名称旁的盾牌按钮启用特权模式。"
+      "shield_notice": "要使用你在此服务器上的额外权限，请使用名称旁的挂锁按钮启用特权模式。"
     },
     "nav": {
       "title": "设置",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "个人资料",
-      "subtitle": "管理个人资料信息",
       "avatar": {
         "title": "头像",
-        "drop_title": "拖放图片",
         "drop_subtitle": "上传为头像",
         "description": "上传头像。图片将调整为 512x512 像素。",
-        "uploading": "正在上传...",
         "upload": "上传头像",
         "change": "更换头像",
-        "removing": "正在移除...",
-        "remove": "移除",
-        "invalid_type": "请选择图片文件",
-        "too_large": "图片必须小于 10MB",
         "uploaded": "头像上传成功",
         "upload_failed": "头像上传失败",
         "removed": "头像已移除",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "时间和地区",
-      "subtitle": "选择此服务器为你显示日期和时间的方式",
       "theme": {
         "title": "主题",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "语言",
-        "description": "选择此浏览器使用的语言和地区用语。"
+        "title": "语言"
       },
       "timezone": {
         "title": "时区",
@@ -309,18 +300,9 @@
         "softer": "较柔和的对比度",
         "current": "当前对比度",
         "stronger": "更强的对比度"
-      },
-      "depth": {
-        "title": "界面风格",
-        "label": "深度",
-        "flat": "平面",
-        "three_d": "有点 3D",
-        "very_3d": "强烈 3D"
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "设置通知接收方式",
       "push": {
         "title": "推送通知",
         "not_supported": "此浏览器不支持推送通知。",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "账号",
-      "subtitle": "管理账号设置",
       "info_title": "账号信息",
       "username": "用户名",
       "display_name": "显示名称",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "解除与此提供商的关联前请重新登录。",
         "disconnect_modal": {
           "title": "解除提供商关联",
-          "body": "要解除 {provider} 与此账号的关联吗？",
-          "action": "解除关联"
+          "body": "要解除 {provider} 与此账号的关联吗？"
         },
         "disconnect_blocked_modal": {
           "title": "无法解除提供商关联",
           "body": "解除与 {provider} 的关联前，请先设置此服务器支持的其他登录方式。"
         },
         "fresh_auth_modal": {
-          "title": "关联 {provider}？",
+          "title": "关联 {provider}",
           "body": "关联后，你可以使用 {provider} 登录 Chatto。请输入你当前的 Chatto 密码以继续。",
           "password": "Chatto 密码"
         },
         "disconnect_fresh_auth_modal": {
           "title": "确认密码",
-          "body": "解除与 {provider} 的关联前，请输入当前密码。",
-          "action": "解除关联"
+          "body": "解除与 {provider} 的关联前，请输入当前密码。"
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "机器人",
-      "subtitle": "创建 API 帐户并准确控制他们可以执行的操作",
       "singular": "机器人",
+      "singular_label": "机器人",
       "list_title": "机器人帐户",
       "deactivated": "已停用",
       "deactivated_notice": "该机器人已停用。在管理员重新激活之前，服务器会拒绝其 API 密钥和传入 Webhook。",
       "empty_body": "当集成需要自己的身份和权限时创建机器人。",
       "create_permission_required": "你可以管理现有机器人，但没有创建新机器人的权限。",
       "create": "创建机器人",
-      "create_title": "创建机器人帐户",
       "create_failed": "创建机器人失败",
       "created": "机器人已创建",
       "username": "用户名",
@@ -691,7 +668,6 @@
         "resume": "恢复",
         "revoke": "撤销 Webhook",
         "revoked": "Webhook 已撤销。",
-        "revoke_title": "撤销出站 Webhook？",
         "revoke_description": "这将永久撤销此 Webhook 并取消其待处理的重试。",
         "limit": "已达到 20 个出站 Webhook 的上限。",
         "history": "最近的失败",

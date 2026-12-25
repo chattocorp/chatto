@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -19,6 +20,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/parallel"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // UserProjection derives current account/profile/auth lookup state from
@@ -27,14 +29,62 @@ type UserProjection struct {
 	events.MemoryProjection
 	users        map[string]*projectedUser
 	loginIndex   map[string]string
-	emailIndex   map[string]string
+	emailClaims  digestClaims
 	avatarIndex  map[string]int
-	ownerBots    map[string]map[string]struct{}
+	botOwners    botOwners
 	replayGuard  projectionReplayGuard
 	dekResolver  *unwrappedDEKResolver
-	dekEvents    map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent
+	deks         userDEKs
 	auth         *UserAuthProjection
 	authExternal atomic.Bool
+}
+
+// Email and external identity claims use separate tables. The last verification
+// or link wins. Earlier profiles can still contain the same digest, but they
+// do not regain the claim when its owner goes away.
+type digestClaim struct {
+	digest string
+	userID string
+}
+
+type digestClaims struct {
+	*table.Table[string, digestClaim]
+	byUser *table.Index[string, digestClaim]
+}
+
+func newDigestClaims() digestClaims {
+	rows := table.New(func(c digestClaim) string { return c.digest })
+	return digestClaims{
+		Table:  rows,
+		byUser: table.NewIndex(rows, func(c digestClaim) (string, bool) { return c.userID, true }),
+	}
+}
+
+type botOwner struct {
+	botID   string
+	ownerID string
+}
+
+type botOwners struct {
+	*table.Table[string, botOwner]
+	byOwner *table.Index[string, botOwner]
+}
+
+func newBotOwners() botOwners {
+	rows := table.New(func(b botOwner) string { return b.botID })
+	return botOwners{
+		Table:   rows,
+		byOwner: table.NewIndex(rows, func(b botOwner) (string, bool) { return b.ownerID, true }),
+	}
+}
+
+// set keeps live ownership equal to the current profile, as restore does.
+func (owners botOwners) set(user *readmodel.User) {
+	if !user.GetIsBot() || user.GetBotOwnerUserId() == "" {
+		owners.Delete(user.GetId())
+		return
+	}
+	owners.Put(botOwner{user.GetId(), user.GetBotOwnerUserId()})
 }
 
 type projectedUser struct {
@@ -72,12 +122,12 @@ func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserPr
 	p := &UserProjection{
 		users:       make(map[string]*projectedUser),
 		loginIndex:  make(map[string]string),
-		emailIndex:  make(map[string]string),
+		emailClaims: newDigestClaims(),
 		avatarIndex: make(map[string]int),
-		ownerBots:   make(map[string]map[string]struct{}),
+		botOwners:   newBotOwners(),
 		replayGuard: newProjectionReplayGuard(),
 		dekResolver: dekResolver,
-		dekEvents:   make(map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent),
+		deks:        newUserDEKs(),
 	}
 	p.auth = newUserAuthProjection()
 	return p
@@ -290,25 +340,22 @@ func (p *UserProjection) ensureUserLocked(userID string) *projectedUser {
 	return u
 }
 
-func (p *UserProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
-	if e == nil || e.GetUserId() == "" || e.GetEpoch() <= 0 || e.GetContentKeyRef() == "" {
-		return
+// profileLocked returns the row that a profile fact changes. It returns nil
+// after account deletion or key shredding. A fact that commits late must not
+// bring personal data back into memory and snapshots.
+func (p *UserProjection) profileLocked(userID string) *projectedUser {
+	u := p.ensureUserLocked(userID)
+	if u.deleted || u.shredded {
+		return nil
 	}
+	return u
+}
+
+func (p *UserProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
 	if u := p.users[e.GetUserId()]; u != nil && u.shredded {
 		return
 	}
-	purpose := e.GetPurpose()
-	byPurpose := p.dekEvents[e.GetUserId()]
-	if byPurpose == nil {
-		byPurpose = make(map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent)
-		p.dekEvents[e.GetUserId()] = byPurpose
-	}
-	epochs := byPurpose[purpose]
-	if epochs == nil {
-		epochs = make(map[int32]*evtv1.UserDEKGeneratedEvent)
-		byPurpose[purpose] = epochs
-	}
-	epochs[e.GetEpoch()] = proto.Clone(e).(*evtv1.UserDEKGeneratedEvent)
+	p.deks.store(e)
 }
 
 func (p *UserProjection) applyAccountCreated(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
@@ -329,19 +376,13 @@ func (p *UserProjection) applyAccountCreated(eventID string, e *evtv1.UserAccoun
 func (p *UserProjection) applyAccountCreatedWithLogin(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
 	loginHash := userPIILookupHash(login)
 	u := p.ensureUserLocked(e.GetUserId())
-	isBot := e.GetIsBot()
 	u.user = &readmodel.User{
 		Id:             e.GetUserId(),
 		CreatedAt:      envelopeCreatedAt,
-		IsBot:          isBot,
+		IsBot:          e.GetIsBot(),
 		BotOwnerUserId: e.GetBotOwnerUserId(),
 	}
-	if isBot && e.GetBotOwnerUserId() != "" {
-		if p.ownerBots[e.GetBotOwnerUserId()] == nil {
-			p.ownerBots[e.GetBotOwnerUserId()] = make(map[string]struct{})
-		}
-		p.ownerBots[e.GetBotOwnerUserId()][e.GetUserId()] = struct{}{}
-	}
+	p.botOwners.set(u.user)
 	u.login = newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", e.GetEncryptedLogin())
 	u.loginHash = loginHash
 	u.displayName = newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", e.GetEncryptedDisplayName())
@@ -358,12 +399,8 @@ func (p *UserProjection) applyBotOwnerReassigned(e *evtv1.BotOwnerReassignedEven
 	if u == nil || u.deleted || u.shredded || u.user == nil || !u.user.GetIsBot() {
 		return
 	}
-	p.removeBotOwnerIndexLocked(e.GetUserId(), u)
 	u.user.BotOwnerUserId = e.GetOwnerUserId()
-	if p.ownerBots[e.GetOwnerUserId()] == nil {
-		p.ownerBots[e.GetOwnerUserId()] = make(map[string]struct{})
-	}
-	p.ownerBots[e.GetOwnerUserId()][e.GetUserId()] = struct{}{}
+	p.botOwners.set(u.user)
 }
 
 func (p *UserProjection) applyLoginChanged(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
@@ -383,7 +420,10 @@ func (p *UserProjection) applyLoginChanged(eventID string, e *evtv1.UserLoginCha
 
 func (p *UserProjection) applyLoginChangedWithLogin(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
 	loginHash := userPIILookupHash(login)
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId(), CreatedAt: envelopeCreatedAt}
 	}
@@ -399,7 +439,10 @@ func (p *UserProjection) applyDisplayNameChanged(eventID string, e *evtv1.UserDi
 	if e == nil || e.GetUserId() == "" || e.GetEncryptedDisplayName() == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId()}
 	}
@@ -412,7 +455,10 @@ func (p *UserProjection) applyBioChanged(eventID string, e *evtv1.UserBioChanged
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	u.bio = newProjectedUserPII(eventID, evtstream.EventUserBioChanged, "bio", e.GetEncryptedBio())
 }
 
@@ -420,7 +466,10 @@ func (p *UserProjection) applyAvatarSet(e *evtv1.UserAvatarSetEvent) {
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if e.GetAvatar() == nil {
 		return
 	}
@@ -431,7 +480,10 @@ func (p *UserProjection) applyAssetCreated(e *evtv1.AssetCreatedEvent) {
 	if e == nil || e.GetAsset() == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	p.replaceAvatarLocked(u, proto.Clone(e.GetAsset()).(*evtv1.AssetRecord))
 }
 
@@ -471,7 +523,10 @@ func (p *UserProjection) applyVerifiedEmailAdded(eventID string, e *evtv1.UserVe
 
 func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evtv1.UserVerifiedEmailAddedEvent, envelopeCreatedAt *timestamppb.Timestamp, email string) {
 	hash := emailHash(email)
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	previous, replacesExisting := u.verifiedEmail[hash]
 	verifiedAt := time.Now()
 	if envelopeCreatedAt != nil {
@@ -484,14 +539,17 @@ func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evt
 	if u.primaryVerifiedEmailEventID == "" || (replacesExisting && previous.pii != nil && previous.pii.eventID == u.primaryVerifiedEmailEventID) {
 		u.primaryVerifiedEmailEventID = eventID
 	}
-	p.emailIndex[hash] = e.GetUserId()
+	p.emailClaims.Put(digestClaim{hash, e.GetUserId()})
 }
 
 func (p *UserProjection) applyPrimaryEmailChanged(e *evtv1.UserPrimaryEmailChangedEvent) {
 	if e == nil || e.GetUserId() == "" || e.GetVerifiedEmailEventId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	for _, email := range u.verifiedEmail {
 		if email.pii != nil && email.pii.eventID == e.GetVerifiedEmailEventId() {
 			u.primaryVerifiedEmailEventID = e.GetVerifiedEmailEventId()
@@ -504,7 +562,10 @@ func (p *UserProjection) applyServerPreferencesChanged(e *evtv1.UserServerPrefer
 	if e == nil || e.GetUserId() == "" {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if e.GetPreferences() == nil {
 		u.preferences = nil
 		return
@@ -516,7 +577,10 @@ func (p *UserProjection) applyLoginCooldownStarted(e *evtv1.UserLoginCooldownSta
 	if e == nil || e.GetUserId() == "" || envelopeCreatedAt == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	u.loginChanged = envelopeCreatedAt.AsTime()
 }
 
@@ -532,7 +596,10 @@ func (p *UserProjection) applyCustomStatusSet(e *evtv1.UserCustomStatusSetEvent)
 	if e == nil || e.GetUserId() == "" || e.GetStatus() == nil {
 		return
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	u := p.profileLocked(e.GetUserId())
+	if u == nil {
+		return
+	}
 	if u.user == nil {
 		u.user = &readmodel.User{Id: e.GetUserId()}
 	}
@@ -576,11 +643,7 @@ func (p *UserProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
 	if u.loginHash != "" && p.loginIndex[u.loginHash] == e.GetUserId() {
 		delete(p.loginIndex, u.loginHash)
 	}
-	for hash, userID := range p.emailIndex {
-		if userID == e.GetUserId() {
-			delete(p.emailIndex, hash)
-		}
-	}
+	p.emailClaims.byUser.DeleteAll(e.GetUserId())
 	p.replaceAvatarLocked(u, nil)
 	u.preferences = nil
 	if u.user != nil {
@@ -593,25 +656,21 @@ func (p *UserProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
 	u.verifiedEmail = make(map[string]projectedVerifiedEmail)
 	u.primaryVerifiedEmailEventID = ""
 	u.loginChanged = time.Time{}
-	delete(p.dekEvents, e.GetUserId())
+	p.deks.byUser.DeleteAll(e.GetUserId())
 }
 
 func (p *UserProjection) applyKeyShredded(userID string) {
 	if userID == "" {
 		return
 	}
-	delete(p.dekEvents, userID)
+	p.deks.byUser.DeleteAll(userID)
 	u := p.ensureUserLocked(userID)
 	p.removeBotOwnerIndexLocked(userID, u)
 	u.shredded = true
 	if u.loginHash != "" && p.loginIndex[u.loginHash] == userID {
 		delete(p.loginIndex, u.loginHash)
 	}
-	for hash, ownerID := range p.emailIndex {
-		if ownerID == userID {
-			delete(p.emailIndex, hash)
-		}
-	}
+	p.emailClaims.byUser.DeleteAll(userID)
 	u.user = &readmodel.User{Id: userID}
 	u.login = nil
 	u.loginHash = ""
@@ -627,21 +686,17 @@ func (p *UserProjection) removeBotOwnerIndexLocked(userID string, u *projectedUs
 	if u == nil || u.user == nil || !u.user.GetIsBot() {
 		return
 	}
-	ownerID := u.user.GetBotOwnerUserId()
-	delete(p.ownerBots[ownerID], userID)
-	if len(p.ownerBots[ownerID]) == 0 {
-		delete(p.ownerBots, ownerID)
-	}
+	p.botOwners.Delete(userID)
 }
 
 // BotIDsOwnedBy returns active bot IDs owned by one human user.
 func (p *UserProjection) BotIDsOwnedBy(ownerUserID string) []string {
 	p.RLock()
 	defer p.RUnlock()
-	ids := make([]string, 0, len(p.ownerBots[ownerUserID]))
-	for botID := range p.ownerBots[ownerUserID] {
-		if u := p.users[botID]; u != nil && !u.deleted && !u.shredded {
-			ids = append(ids, botID)
+	ids := make([]string, 0, p.botOwners.byOwner.Count(ownerUserID))
+	for bot := range p.botOwners.byOwner.Find(ownerUserID) {
+		if p.activeLocked(bot.botID) {
+			ids = append(ids, bot.botID)
 		}
 	}
 	sort.Strings(ids)
@@ -707,14 +762,7 @@ func (p *UserProjection) userPIIStringLocked(ctx context.Context, eventID, userI
 	if encrypted == nil {
 		return "", false, nil
 	}
-	byPurpose := p.dekEvents[userID]
-	if byPurpose == nil {
-		return "", false, nil
-	}
-	event := byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII][encrypted.GetContentKeyEpoch()]
-	if event == nil {
-		event = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED][encrypted.GetContentKeyEpoch()]
-	}
+	event := p.deks.pii(userID, encrypted.GetContentKeyEpoch())
 	if event == nil || p.dekResolver == nil {
 		return "", false, nil
 	}
@@ -755,14 +803,7 @@ func (p *UserProjection) piiSnapshotLocked(userID string, value *projectedUserPI
 	if value == nil || value.encrypted == nil {
 		return nil
 	}
-	byPurpose := p.dekEvents[userID]
-	if byPurpose == nil {
-		return nil
-	}
-	event := byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII][value.encrypted.GetContentKeyEpoch()]
-	if event == nil {
-		event = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED][value.encrypted.GetContentKeyEpoch()]
-	}
+	event := p.deks.pii(userID, value.encrypted.GetContentKeyEpoch())
 	if event == nil {
 		return nil
 	}
@@ -1060,11 +1101,12 @@ func (p *UserProjection) GetByLogin(login string) (*readmodel.User, bool) {
 func (p *UserProjection) GetByEmailContext(ctx context.Context, email string) (*readmodel.User, bool, error) {
 	lookupHash := emailHash(email)
 	p.RLock()
-	userID := p.emailIndex[lookupHash]
+	claim, ok := p.emailClaims.Get(lookupHash)
 	p.RUnlock()
-	if userID == "" {
+	if !ok {
 		return nil, false, nil
 	}
+	userID := claim.userID
 	ctx = WithDEKRequestCache(ctx)
 	user, ok, err := p.GetContext(ctx, userID)
 	if err != nil {
@@ -1129,8 +1171,8 @@ func (p *UserProjection) EmailClaimed(email string) bool {
 func (p *UserProjection) EmailOwnerID(email string) (string, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	userID := p.emailIndex[emailHash(email)]
-	return userID, userID != ""
+	claim, ok := p.emailClaims.Get(emailHash(email))
+	return claim.userID, ok
 }
 
 // ExternalIdentityOwnerID returns the projected owner of an identity digest
@@ -1340,41 +1382,28 @@ func (p *UserProjection) Users() []*readmodel.User {
 	return users
 }
 
-func (p *UserProjection) VerifiedUserIDs() []string {
+func (p *UserProjection) verifiedEmailOwners() []string {
 	p.RLock()
 	defer p.RUnlock()
-	seen := map[string]struct{}{}
-	for _, userID := range p.emailIndex {
+	ids := make([]string, 0, p.emailClaims.byUser.Len())
+	for userID := range p.emailClaims.byUser.Keys() {
 		if u := p.users[userID]; u != nil && !u.deleted {
-			seen[userID] = struct{}{}
+			ids = append(ids, userID)
 		}
 	}
-	out := make([]string, 0, len(seen))
-	for userID := range seen {
-		out = append(out, userID)
-	}
-	sort.Strings(out)
-	return out
+	return ids
+}
+
+func (p *UserProjection) VerifiedUserIDs() []string {
+	ids := p.verifiedEmailOwners()
+	sort.Strings(ids)
+	return ids
 }
 
 func (p *UserProjection) VerifiedAccountIDs() []string {
-	p.RLock()
-	seen := map[string]struct{}{}
-	for _, userID := range p.emailIndex {
-		if u := p.users[userID]; u != nil && !u.deleted {
-			seen[userID] = struct{}{}
-		}
-	}
-	p.RUnlock()
-	for _, userID := range p.auth.VerifiedAccountIDs() {
-		seen[userID] = struct{}{}
-	}
-	out := make([]string, 0, len(seen))
-	for userID := range seen {
-		out = append(out, userID)
-	}
-	sort.Strings(out)
-	return out
+	ids := append(p.verifiedEmailOwners(), p.auth.VerifiedAccountIDs()...)
+	sort.Strings(ids)
+	return slices.Compact(ids)
 }
 
 func (p *UserProjection) Count() int {

@@ -52,6 +52,10 @@
       "name": "Segnalazioni",
       "description": "Segnala messaggi ai moderatori del server."
     },
+    "customEmoji": {
+      "name": "Emoji personalizzate",
+      "description": "Carica emoji personalizzate"
+    },
     "roomGroupLayout": {
       "name": "Disposizione del gruppo di stanze",
       "description": "Ordina tutte le stanze e i link di un gruppo che gestisci."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Inviti alla stanza",
       "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."
+    },
+    "directUploads": {
+      "name": "Caricamenti diretti",
+      "description": "Invia i file di grandi dimensioni direttamente al fornitore di archiviazione, se il server lo consente."
     }
   }
 }

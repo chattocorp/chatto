@@ -115,7 +115,7 @@
     await canvas.findByRole('combobox');
   }}>{@render example()}</Story
 >
-<Story name="Direct Messages" asChild>
+<Story name="Direct messages" asChild>
   <Button onclick={() => (visible = true)}>New conversation...</Button>
   {#if visible}
     <CreateConversation bind:visible onroomcreated={() => (visible = false)} />

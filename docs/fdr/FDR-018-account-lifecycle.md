@@ -113,6 +113,9 @@ This FDR covers human accounts from registration through deletion: signup, email
   PII; current actor hydration may disappear without exposing the deleted
   identity.
 - Historical room join and leave facts remain stored, but timeline messages omit deleted users from membership activity. Grouped activity includes only visible actors, and the row is hidden when none remain.
+- Deleting an account removes its room suspensions and their reasons from the
+  Moderation page, server memory, and new projection snapshots. The event log
+  keeps the original suspension event with its plaintext reason (FDR-019).
 - The deleted account leaves its channel rooms and calls, but stays a
   participant of its DMs. The other participant keeps the conversation and sees the account as a
   deleted user, not as a self-DM. See FDR-007.

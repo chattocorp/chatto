@@ -131,30 +131,3 @@ func (c *ChattoCore) UpdateUserSettings(ctx context.Context, userID string, inpu
 	c.logger.Info("Updated user settings", "user_id", userID)
 	return settings, nil
 }
-
-// deleteUserSettings removes a user's settings. Called during account deletion.
-func (c *ChattoCore) deleteUserSettings(ctx context.Context, userID string) error {
-	if c.configModel == nil {
-		return nil
-	}
-	return c.configModel.updateSubject(ctx, userID, func(_ evtstream.Aggregate, _ string, _ uint64) ([]*evtv1.Event, error) {
-		current, _ := c.configModel.userSettings(userID)
-		if current == nil {
-			return nil, nil
-		}
-		evs := []*evtv1.Event{
-			newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserTimezoneCleared{
-				UserTimezoneCleared: &evtv1.UserTimezoneClearedEvent{UserId: userID},
-			}}),
-			newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserTimeFormatCleared{
-				UserTimeFormatCleared: &evtv1.UserTimeFormatClearedEvent{UserId: userID},
-			}}),
-		}
-		if current.GetShareTimezone() {
-			evs = append(evs, newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserTimezoneSharingChanged{
-				UserTimezoneSharingChanged: &evtv1.UserTimezoneSharingChangedEvent{UserId: userID},
-			}}))
-		}
-		return evs, nil
-	})
-}

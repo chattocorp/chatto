@@ -9,10 +9,10 @@
   const componentDescription = `
   Bordered surface for grouped application content. Use \`Panel\` when a
   section needs a title band, optional summary copy, and optional header
-  actions. It owns the canonical \`panel-shell panel-shell-raised\` container
+  actions. It owns the canonical \`panel-shell\` container
   and the shared \`panel-header\` treatment. A slim surface frame wraps its rounded
   background work plane so forms, tables, and dense lists share one geometry.
-  A faint frame highlight and inner shadow give the content a recessed appearance.
+  A filled frame surrounds the content.
   Inside \`PaneContent\`, panels automatically become flat sections below 768px.
   Standalone panels keep their frames at every width.
   `.trim();
@@ -31,18 +31,21 @@
   });
 </script>
 
-<Story name="Inline timestamp" asChild>
-  <div class="max-w-3xl">
-    <Panel title="Room notice" subtitle="Published 26 October 2026 at 14:05">
-      Welcome to the room.
+<Story name="Subtitles in stacked panels" asChild>
+  <div class="flex max-w-3xl flex-col gap-6">
+    <Panel
+      title="Name & Description"
+      icon="iconify icon-[uil--edit]"
+      subtitle="Members see these in the room list and at the top of the room."
+    >
+      Room name and description.
     </Panel>
-  </div>
-</Story>
-
-<Story name="Inline timestamp in a narrow panel" asChild>
-  <div class="w-72">
-    <Panel title="Room notice" subtitle="Published 26 October 2026 at 14:05">
-      Welcome to the room.
+    <Panel
+      title="Visibility"
+      icon="iconify icon-[uil--eye]"
+      subtitle="Choose who is a member of this room."
+    >
+      Room visibility.
     </Panel>
   </div>
 </Story>

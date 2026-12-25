@@ -26,16 +26,17 @@ func (p *RoomTimelineProjection) Snapshot() ([]byte, error) {
 	for index := range p.entries {
 		entry := p.entryAtLocked(index)
 		row := &projectionv1.TimelineEntrySnapshot{
-			StreamSequence:    entry.StreamSeq,
-			EventId:           entry.EventID,
-			RoomId:            entry.RoomID,
-			ActorId:           entry.ActorID,
-			EventType:         entry.EventType,
-			ThreadRootEventId: entry.ThreadRootEventID,
-			EchoOfEventId:     entry.EchoOfEventID,
-			InThreadEventId:   entry.InThreadEventID,
-			HistoricalImport:  entry.HistoricalImport,
-			MessageAuthorId:   entry.MessageAuthorID,
+			StreamSequence:      entry.StreamSeq,
+			EventId:             entry.EventID,
+			RoomId:              entry.RoomID,
+			ActorId:             entry.ActorID,
+			EventType:           entry.EventType,
+			ThreadRootEventId:   entry.ThreadRootEventID,
+			EchoOfEventId:       entry.EchoOfEventID,
+			InThreadEventId:     entry.InThreadEventID,
+			HistoricalImport:    entry.HistoricalImport,
+			MessageAuthorId:     entry.MessageAuthorID,
+			ExplicitlyRetracted: p.entries[index].explicitlyRetracted,
 		}
 		if !entry.CreatedAt.IsZero() {
 			row.CreatedAt = timestamppb.New(entry.CreatedAt)
@@ -150,6 +151,10 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 			return fmt.Errorf("room timeline snapshot repeats event %q", entry.EventID)
 		}
 		index := restored.appendRestoredEntryLocked(entry)
+		if row.GetExplicitlyRetracted() && !entry.IsMessagePost() {
+			return fmt.Errorf("explicit retraction on non-post timeline row")
+		}
+		restored.entries[index].explicitlyRetracted = row.GetExplicitlyRetracted()
 		restored.indexEventLocked(index)
 		if entry.IsMessagePost() {
 			restored.messagePostsByRoom[entry.RoomID] = append(restored.messagePostsByRoom[entry.RoomID], uint32(index))
@@ -233,16 +238,7 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 	}
 	fillSet := func(values []string) (map[string]struct{}, error) {
 		set := make(map[string]struct{}, len(values))
-		for _, value := range values {
-			if value == "" {
-				return nil, fmt.Errorf("empty set value")
-			}
-			if _, duplicate := set[value]; duplicate {
-				return nil, fmt.Errorf("repeated set value %q", value)
-			}
-			set[value] = struct{}{}
-		}
-		return set, nil
+		return set, insertUniqueIDs(set, values, "empty set value", "repeated set value")
 	}
 	restored.retractedFlags, err = fillSet(snapshot.GetRetractedEventIds())
 	if err != nil {

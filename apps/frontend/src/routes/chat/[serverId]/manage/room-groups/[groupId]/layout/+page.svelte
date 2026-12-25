@@ -364,7 +364,12 @@
     <ConfirmDialog
       {title}
       actionLabel={title}
-      tone={dialog.kind === 'unarchive' ? 'info' : 'danger'}
+      actionIcon={entry.kind === 'link'
+        ? 'iconify icon-[uil--trash-alt]'
+        : dialog.kind === 'archive'
+          ? 'iconify icon-[uil--archive]'
+          : undefined}
+      tone={entry.kind === 'link' ? 'danger' : dialog.kind === 'archive' ? 'warning' : 'info'}
       loading={saving}
       onconfirm={confirm}
       onclose={close}

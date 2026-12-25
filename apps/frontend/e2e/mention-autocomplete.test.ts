@@ -76,13 +76,13 @@ test.describe('Mention autocomplete', () => {
     await roomPage.sendButton.click();
 
     const postedMessage = page.locator('[role="article"]', { hasText: messageText });
-    await expect(page.getByRole('dialog', { name: 'Send mention?' })).toBeVisible({
+    await expect(page.getByRole('dialog', { name: 'Send mention' })).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
     expect(createMessageRequests).toBe(0);
     await expect(postedMessage).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Send Anyway' }).click();
+    await page.getByRole('button', { name: 'Send anyway' }).click();
 
     await expect.poll(() => createMessageRequests).toBe(1);
     await expect(postedMessage).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });

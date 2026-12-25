@@ -34,8 +34,14 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 	if !seen["messageReports"] {
 		t.Fatal("discovery omitted message reports")
 	}
+	if !seen["customEmoji"] {
+		t.Fatal("discovery omitted custom emoji")
+	}
 	if !seen["roomGroupLayout"] {
 		t.Fatal("discovery omitted room group layout")
+	}
+	if !seen["directUploads"] {
+		t.Fatal("discovery omitted direct uploads")
 	}
 	if !seen["shieldRoleSelection"] {
 		t.Fatal("discovery omitted Shield Mode role selection")
@@ -144,15 +150,15 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
-		{"0.5.0-beta.15", 15},
-		{"0.5.0-beta.16", 14},
-		{"0.5.0-beta.17", 14},
-		{"0.5.0-beta.18", 13},
-		{"0.5.0-beta.18+custom.1", 13},
-		{"0.5.0", 13},
-		{"0.6.0-beta.0", 11},
-		{"0.6.0", 11},
-		{"0.6.1", 9},
+		{"0.5.0-beta.15", 17},
+		{"0.5.0-beta.16", 16},
+		{"0.5.0-beta.17", 16},
+		{"0.5.0-beta.18", 15},
+		{"0.5.0-beta.18+custom.1", 15},
+		{"0.5.0", 15},
+		{"0.6.0-beta.0", 13},
+		{"0.6.0", 13},
+		{"0.6.1", 11},
 		{"0.7.0-beta.0", 0},
 		{"9.0.0", 0},
 	} {

@@ -9,9 +9,5 @@
 
 <div class="flex min-h-0 flex-1 flex-col gap-4">
   <Hint>{m('admin.rooms_admin.group_permissions_hint')}</Hint>
-  <PermissionMatrix
-    groupId={detail.groupId}
-    subtitle={m('admin.rooms_admin.group_permissions_subtitle')}
-    fillHeight
-  />
+  <PermissionMatrix groupId={detail.groupId} fillHeight />
 </div>

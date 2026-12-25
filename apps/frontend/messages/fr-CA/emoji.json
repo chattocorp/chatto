@@ -9,6 +9,19 @@
     "tone_dark": "Foncée",
     "search_placeholder": "Chercher des émojis...",
     "no_results": "Aucun émoji trouvé",
-    "recently_used": "Utilisés récemment"
+    "custom": "Émojis personnalisés",
+    "recently_used": "Utilisés récemment",
+    "add": "Ajouter un emoji",
+    "manage": "Gérer les emojis du serveur",
+    "replace": "Remplacer l’image",
+    "name": "Nom",
+    "taken": "Nom déjà pris",
+    "choose": "Choisir, déposer ou coller une image",
+    "crop": "Recadrer",
+    "zoom": "Zoom",
+    "sample": "Bonjour !",
+    "remove": "Supprimer :{name}: ?",
+    "delete": "Supprimer l’émoji",
+    "wait": "Réessayez dans {seconds} s"
   }
 }

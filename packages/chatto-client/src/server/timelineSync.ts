@@ -1,3 +1,4 @@
+import { resolveEmoji } from '../messaging/emojiShortcodes.js';
 import type { MessageResource } from '../api/messageResources.js';
 import type { UserAvatarUserView } from '../timeline/users.js';
 import { messagePostedPayload } from '../api/roomTimeline.js';
@@ -148,7 +149,13 @@ export class TimelineSync {
    * Read a changed message, and the messages that show it, once for every
    * loaded view of its room, including the file lists of closed threads.
    */
-  reconcile(roomId: string, id: string, insert = false, threadRootEventId?: string): void {
+  reconcile(
+    roomId: string,
+    id: string,
+    insert = false,
+    threadRootEventId?: string,
+    cursor = this.#options.eventCursor()
+  ): void {
     if (!roomId || !id) return;
     const rooms = this.#options.rooms;
     const stores = rooms.timelines(roomId);
@@ -158,12 +165,27 @@ export class TimelineSync {
     for (const related of files?.relatedMessageIds(id) ?? []) ids.add(related);
     if (threadRootEventId) ids.add(threadRootEventId);
     const generation = this.#options.generation();
-    const cursor = this.#options.eventCursor();
     let read: Promise<void> | undefined;
     for (const target of ids) {
       read = this.#reconciler.enqueue(roomId, target, target === id && insert, cursor);
     }
     if (read) this.#options.track(read, generation);
+  }
+
+  /** Counts and previews cannot be merged locally. A missing name means an unseen deletion. */
+  refreshEmojiReactions(names: ReadonlySet<string> | null, cursor: string): void {
+    const affected = (r: { emoji: string }) =>
+      names ? names.has(r.emoji.toLowerCase()) : resolveEmoji(r.emoji).kind === 'unknown';
+    for (const [roomId, room] of this.#options.rooms.entries()) {
+      const ids = new Set<string>();
+      for (const store of this.#options.rooms.timelines(roomId)) {
+        for (const { id, event } of store.events)
+          if ('reactions' in event && event.reactions.some(affected)) ids.add(id);
+      }
+      for (const pin of room.pins?.items ?? [])
+        if (pin.message?.reactions.some(affected)) ids.add(pin.message.id);
+      for (const id of ids) this.reconcile(roomId, id, false, undefined, cursor);
+    }
   }
 
   /** Remove a retracted message from the loaded views. Without a room, from every timeline. */

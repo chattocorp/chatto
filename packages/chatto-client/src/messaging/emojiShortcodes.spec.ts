@@ -3,11 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { nameToEmoji } from 'gemoji';
 import {
+  hasCustomEmojiSyntax,
   emojiShortcodeQuery,
   emojiShortcodes,
   resolveEmoji,
   emojiNameFromUnicode
 } from './emojiShortcodes.js';
+
+it('checks custom name syntax independently of built-in reservations', () => {
+  for (const name of ['Ab', 'a_B-9', 'heart', 'x'.repeat(64)])
+    expect(hasCustomEmojiSyntax(name)).toBe(true);
+  for (const name of ['x', 'éé', 'a+b', 'a::b', 'x'.repeat(65)])
+    expect(hasCustomEmojiSyntax(name)).toBe(false);
+});
 
 describe('emojiNameFromUnicode', () => {
   it.each([

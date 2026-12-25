@@ -9,6 +9,19 @@
     "tone_dark": "Scura",
     "search_placeholder": "Cerca emoji...",
     "no_results": "Nessun emoji trovato",
-    "recently_used": "Usati di recente"
+    "custom": "Emoji personalizzate",
+    "recently_used": "Usati di recente",
+    "add": "Aggiungi emoji",
+    "manage": "Gestisci emoji del server",
+    "replace": "Sostituisci immagine",
+    "name": "Nome",
+    "taken": "Nome già in uso",
+    "choose": "Scegli, trascina o incolla un’immagine",
+    "crop": "Ritaglia",
+    "zoom": "Zoom",
+    "sample": "Ciao!",
+    "remove": "Eliminare :{name}:?",
+    "delete": "Elimina emoji",
+    "wait": "Riprova tra {seconds} s"
   }
 }

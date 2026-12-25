@@ -138,14 +138,14 @@ export class ServerAdminRoomsPage {
     await this.newGroupButton.click();
     await expect(this.dialog).toBeVisible();
     await this.dialog.getByLabel('Group name').fill(name);
-    await this.dialog.getByRole('button', { name: 'Create Group' }).click();
+    await this.dialog.getByRole('button', { name: 'Create group' }).click();
   }
 
   /** Rename a group on its General tab, then return to the rooms overview. */
   async renameGroup(currentName: string, newName: string): Promise<void> {
     await this.openLayout(currentName);
     await this.page
-      .getByRole('navigation', { name: 'Manage group' })
+      .getByRole('navigation', { name: 'Group settings' })
       .getByRole('link', { name: 'General', exact: true })
       .click();
     await expect(this.page.locator('#room-group-settings-name')).toBeVisible();

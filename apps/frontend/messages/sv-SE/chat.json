@@ -106,6 +106,8 @@
       "upgrade": "Be serveradministratören att uppgradera till {version} eller senare för fullt stöd.",
       "background_jobs_title": "Bakgrundsjobb är inte tillgängliga",
       "background_jobs_description": "Den här servern kan inte visa eller försöka igen med bakgrundsjobb i serverinställningarna.",
+      "custom_status_title": "Personlig status",
+      "custom_status_description": "Den här appen kan inte visa eller spara personliga statusar på den här servern.",
       "shield_role_selection_title": "Rollval i privilegierat läge",
       "shield_role_selection_description": "Den här servern aktiverar alla tillgängliga rättigheter samtidigt."
     },
@@ -232,8 +234,8 @@
     "owner_welcome": {
       "title": "Din server är klar",
       "intro": "Du är ägare till den här servern. För att skydda ditt konto är dina ägarbehörigheter avstängda vid vanlig användning.",
-      "shield_active": "Privilegierat läge är på de närmaste 15 minuterna, så du kan konfigurera din server nu. Slå på det igen senare med sköldknappen bredvid ditt namn.",
-      "shield_inactive": "Aktivera privilegierat läge med sköldknappen bredvid ditt namn för att konfigurera din server. Det är på i 15 minuter.",
+      "shield_active": "Privilegierat läge är på de närmaste 15 minuterna, så du kan konfigurera din server nu. Slå på det igen senare med hänglåsknappen bredvid ditt namn.",
+      "shield_inactive": "Aktivera privilegierat läge med hänglåsknappen bredvid ditt namn för att konfigurera din server. Det är på i 15 minuter.",
       "shield_failed": "Privilegierat läge kunde inte aktiveras.",
       "next_steps": "Nästa steg",
       "continue_setup": "Fortsätt konfigurera"

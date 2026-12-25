@@ -55,25 +55,38 @@ describe('server compatibility evaluation', () => {
     [
       '0.5.0-beta.11',
       'limited',
-      ['threadViews', 'independentSlowMode', 'backgroundJobs', 'shieldRoleSelection']
+      [
+        'threadViews',
+        'independentSlowMode',
+        'backgroundJobs',
+        'shieldRoleSelection',
+        'customStatus'
+      ]
     ],
     [
       '0.5.0-beta.15-custom',
       'limited',
-      ['threadViews', 'independentSlowMode', 'backgroundJobs', 'shieldRoleSelection']
+      [
+        'threadViews',
+        'independentSlowMode',
+        'backgroundJobs',
+        'shieldRoleSelection',
+        'customStatus'
+      ]
     ],
     [
       '0.5.0-beta.16',
       'supported',
-      ['independentSlowMode', 'backgroundJobs', 'shieldRoleSelection']
+      ['independentSlowMode', 'backgroundJobs', 'shieldRoleSelection', 'customStatus']
     ],
     [
       '0.5.0-beta.16-custom+build.2',
       'supported',
-      ['independentSlowMode', 'backgroundJobs', 'shieldRoleSelection']
+      ['independentSlowMode', 'backgroundJobs', 'shieldRoleSelection', 'customStatus']
     ],
-    ['0.5.0', 'supported', ['backgroundJobs', 'shieldRoleSelection']],
-    ['0.6.0', 'supported', []],
+    ['0.5.0', 'supported', ['backgroundJobs', 'shieldRoleSelection', 'customStatus']],
+    ['0.6.0', 'supported', ['customStatus']],
+    ['0.7.0-beta.0', 'supported', []],
     ['dev', 'unknown', []],
     ['', 'unknown', []]
   ] as const)('reports feature support for %s', (version, support, limited) => {
@@ -96,7 +109,8 @@ describe('server compatibility evaluation', () => {
     expect(serverFeatureSupport('dev', 'independentSlowMode')).toBe('unknown');
     expect(limitedServerFeatures('0.5.0-beta.18')).toEqual([
       'backgroundJobs',
-      'shieldRoleSelection'
+      'shieldRoleSelection',
+      'customStatus'
     ]);
     expect(isConnectableServerVersion('0.5.0-beta.17')).toBe(true);
   });
@@ -115,7 +129,15 @@ describe('server compatibility evaluation', () => {
       reason: 'server-too-old'
     });
     expect(MINIMUM_CONNECTABLE_SERVER_VERSION).toBe('0.5.0-beta.9');
-    expect(MINIMUM_SUPPORTED_SERVER_VERSION).toBe('0.6.0-beta.0');
+  });
+
+  it('reports the status limitation without blocking connections to older servers', () => {
+    expect(MINIMUM_SUPPORTED_SERVER_VERSION).toBe('0.7.0-beta.0');
+    for (const serverVersion of ['0.6.1', '0.7.0-alpha.1']) {
+      expect(isConnectableServerVersion(serverVersion)).toBe(true);
+      expect(evaluateServerCompatibility({ serverVersion }).status).toBe('limited');
+      expect(limitedServerFeatures(serverVersion)).toEqual(['customStatus']);
+    }
   });
 
   it.each([
@@ -165,7 +187,7 @@ describe('server compatibility evaluation', () => {
   it('accepts servers at or above the full-support baseline', () => {
     expect(
       evaluateServerCompatibility({
-        serverVersion: '0.6.0'
+        serverVersion: '0.7.0-beta.0'
       })
     ).toEqual({
       status: 'supported',
@@ -223,10 +245,10 @@ describe('server compatibility evaluation', () => {
   });
 
   it('reports supported versions only for parseable releases at or above the minimum', () => {
-    expect(isSupportedServerVersion('0.6.0')).toBe(true);
+    expect(isSupportedServerVersion('0.6.0')).toBe(false);
     expect(isSupportedServerVersion('0.7.0-dev')).toBe(true);
-    expect(isSupportedServerVersion('0.6.0-beta.0')).toBe(true);
-    expect(isSupportedServerVersion('0.6.0-beta.1')).toBe(true);
+    expect(isSupportedServerVersion('0.6.0-beta.0')).toBe(false);
+    expect(isSupportedServerVersion('0.6.0-beta.1')).toBe(false);
     expect(isSupportedServerVersion('0.5.0')).toBe(false);
     expect(isSupportedServerVersion('0.5.0-beta.18')).toBe(false);
     expect(isSupportedServerVersion('0.5.0-beta.15')).toBe(false);

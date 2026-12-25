@@ -29,6 +29,8 @@
       "user_invite": "Kendi davet kodlarınızı oluşturun ve yönetin.",
       "user_manage_accounts": "Kullanıcı oluşturun, hesap kimliğini düzenleyin, şifreleri sıfırlayın, doğrulanmış e-postalar ekleyin ve oturum açma bekleme sürelerini temizleyin",
       "user_manage_permissions": "Kullanıcı başına doğrudan izin geçersiz kılmalarını düzenleyin",
+      "emoji_create": "Özel emoji yükle",
+      "emoji_manage": "Tüm özel emojileri yönet",
       "bot_create": "Bot hesapları oluşturun",
       "bot_manage": "Tüm bot hesaplarını görüntüleyin ve yönetin",
       "call_start": "Arama başlatma (call.join izni de gerekir)",

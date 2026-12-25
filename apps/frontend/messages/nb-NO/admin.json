@@ -12,8 +12,6 @@
       "no_methods": "Ingen registreringsmetoder er aktivert. Brukere kan ikke opprette kontoer i noen av modusene."
     },
     "neighbors": {
-      "title": "Naboer",
-      "subtitle": "Promoter vennlige Chatto-servere i den offentlige katalogen din",
       "add_title": "Legg til nabo",
       "list_title": "Naboer",
       "origin": "Serveradresse",
@@ -32,7 +30,6 @@
       "deleted": "Nabo slettet"
     },
     "common": {
-      "page_title": "{title} | Admin",
       "server_admin_page_title": "{title} | Server Admin",
       "loading": "Laster ...",
       "unknown": "Ukjent",
@@ -48,17 +45,12 @@
       "danger_zone": "Faresone"
     },
     "moderation": {
-      "title": "Moderering",
-      "subtitle": "Se aktive utestengelser fra rom",
       "suspensions_title": "Utestengelser fra rom",
       "loading_suspensions": "Laster utestengelser fra rom...",
       "empty_suspensions": "Ingen aktive utestengelser fra rom",
       "admin_unavailable": "Administratortilgang er utilgjengelig",
       "lift_failed": "Kunne ikke oppheve utestengelsen",
       "lift_success": "Utestengelse opphevet"
-    },
-    "general": {
-      "subtitle": "Serveridentitet, merkevarebygging og meldinger"
     },
     "members": {
       "deactivate": "Deaktiver konto",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Boten vil ikke lenger kunne bruke denne serveren. API-nøklene og de innkommende webhookene dens slutter å virke umiddelbart. Dataene og påloggingsinformasjonen beholdes. Du kan aktivere boten igjen senere.",
       "bot_deactivated_description": "Denne boten er deaktivert. Ny aktivering gjør at de eksisterende API-nøklene og innkommende webhookene virker igjen.",
       "deactivation_failed": "Kunne ikke endre kontotilgangen.",
-      "title": "Medlemmer",
-      "subtitle": "Se og administrer tjenermedlemmer og deres roller",
       "search": "Søk etter medlemmer",
       "loading": "Laster inn medlemmer...",
       "loading_more": "Laster inn flere medlemmer...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Profilen, avataren og brukernavnet slettes. Brukernavnet blir tilgjengelig igjen etterpå.",
       "consequence_sessions": "Personen logges ut overalt.",
       "confirm_label": "Skriv {login} for å bekrefte",
-      "submit": "Slett kontoen permanent",
       "deleting": "Sletter...",
       "failed": "Kunne ikke slette kontoen.",
       "success": "Kontoen er slettet."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "Tillatelser",
-      "subtitle": "Administrer standarder for roller for hele serveren",
       "create_role_title": "Opprett rolle",
       "create_role_subtitle": "Opprett en ny rolle for denne serveren",
       "create_role_action": "Opprett rolle",
@@ -188,10 +176,6 @@
       "delete_role_failed": "Kunne ikke slette rollen"
     },
     "rooms_admin": {
-      "title": "Rom",
-      "subtitle": "Ordne, opprett og slett romgrupper",
-      "group_permissions_subtitle": "Tillatelser og avslag per gruppe roller",
-      "room_permissions_subtitle": "Overstyringstillatelser per rom (lagt på toppen av rommets gruppe)",
       "back_to_rooms": "Tilbake til rommene",
       "group_permissions_hint": "Angi rolletillatelser for alle rom i denne gruppen. De overstyrer serverens standardverdier. Enkeltrom kan overstyre disse innstillingene.",
       "room_permissions_hint": "Disse innstillingene gjelder bare i dette rommet. De erstatter innstillingene for romgruppen og serveren for samme rolle eller bruker. Hvis bare noen roller skal kunne gjøre noe her, velger du Avvis for everyone og Tillat for disse rollene.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Sikkerhet",
-      "subtitle": "Registreringsbegrensninger og kontobeskyttelse",
       "blocked_usernames": "Blokkerte brukernavn",
       "blocked_usernames_description": "En per linje. Brukere kan ikke registrere seg med disse navnene.",
       "settings_saved": "Innstillinger lagret",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "System",
-      "subtitle": "Megler, JetStream lagring, forbrukere og projeksjonshelse",
       "tabs": {
         "label": "Systemseksjoner",
         "overview": "Oversikt",
@@ -503,8 +483,6 @@
       "livekit_unavailable": "LiveKit-detaljer er ikke tilgjengelige."
     },
     "event_log": {
-      "title": "Hendelseslogg",
-      "subtitle": "Bla gjennom den varige hendelseskildestrømmen (EVT). Skrivebeskyttet – nyttig for feilsøking og som utgangspunkt for revisjonsloggen.",
       "filters": "Filtre",
       "seq": "Sekv",
       "time": "Tid",
@@ -512,7 +490,6 @@
       "aggregate": "Samlet",
       "actor": "Skuespiller",
       "event_title": "Hendelse {sequence}",
-      "event_page_title": "Hendelse {sequence} | Admin",
       "event_subtitle": "Enkeltoppføring fra EVT",
       "loading_event": "Laster inn hendelse ...",
       "metadata": "Metadata",
@@ -541,13 +518,11 @@
     },
     "users": {
       "loading": "Laster brukere...",
-      "login": "Logg på",
       "display_name": "Visningsnavn",
       "email": "E-post",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Invitasjonskoder lar andre bli med på denne serveren.",
       "created_by": "Opprettet av",
       "note_label": "Merknad (valgfritt)",
       "note_placeholder": "Til Alex fra designteamet",
@@ -564,7 +539,7 @@
       "never": "Aldri",
       "revoke": "Trekk tilbake",
       "revoked": "Invitasjonskode tilbakekalt",
-      "revoke_title": "Tilbakekalle kode?",
+      "revoke_title": "Trekk tilbake kode",
       "revoke_description": "Denne koden slutter umiddelbart å gi adgang til nye kontoer.",
       "status": {
         "active": "Aktiv",
@@ -574,18 +549,19 @@
       }
     },
     "jobs": {
-      "title": "Jobber",
-      "subtitle": "Se bakgrunnsjobber, og prøv mislykkede jobber på nytt eller slett dem.",
       "load_failed": "Kunne ikke laste inn jobber.",
       "retry_failed": "Kunne ikke prøve denne jobben på nytt.",
       "delete_failed": "Kunne ikke slette denne jobben.",
-      "delete_title": "Slette denne jobben?",
+      "delete_title": "Slett jobb",
       "delete_message": "Arbeidet i denne jobben blir forkastet. Du kan ikke prøve den på nytt senere.",
       "webhook": "Webhook-levering",
       "media": "Mediebehandling",
       "link_preview_media": "GIF-konvertering for lenkeforhåndsvisninger",
       "neighborhood_refresh": "Oppdatering av nabolaget",
       "message_body_erasure": "Sletting av meldingsinnhold",
+      "emoji_cleanup": "Opprydding i emojier",
+      "emoji_upload_check": "Kontroll av opplastede emojier",
+      "direct_upload_check": "Kontroll av opplastede filer",
       "branding_cleanup": "Opprydding av serverlogoer og bannere",
       "asset_cleanup": "Filopprydding",
       "call_key_cleanup": "Sletting av samtalenøkler",

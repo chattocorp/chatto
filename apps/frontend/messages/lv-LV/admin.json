@@ -12,8 +12,6 @@
       "no_methods": "Nav iespējota neviena reģistrācijas metode. Lietotāji nevar izveidot kontus nevienā režīmā."
     },
     "neighbors": {
-      "title": "Kaimiņi",
-      "subtitle": "Popularizējiet draudzīgus Chatto serverus savā publiskajā katalogā",
       "add_title": "Pievienot kaimiņu",
       "list_title": "Kaimiņi",
       "origin": "Servera adrese",
@@ -32,7 +30,6 @@
       "deleted": "Kaimiņš izdzēsts"
     },
     "common": {
-      "page_title": "{title} | Administrators",
       "server_admin_page_title": "{title} | Servera administrators",
       "loading": "Notiek ielāde...",
       "unknown": "Nezināms",
@@ -48,17 +45,12 @@
       "danger_zone": "Bīstamā zona"
     },
     "moderation": {
-      "title": "Mērenība",
-      "subtitle": "Pārskatīt aktīvos telpu piekļuves apturējumus",
       "suspensions_title": "Telpu apturējumi",
       "loading_suspensions": "Ielādē telpu apturējumus...",
       "empty_suspensions": "Nav aktīvu telpu apturējumu",
       "admin_unavailable": "Administratora piekļuve nav pieejama",
       "lift_failed": "Neizdevās atcelt apturējumu",
       "lift_success": "Apturējums atcelts"
-    },
-    "general": {
-      "subtitle": "Servera identitāte, zīmols un ziņojumi"
     },
     "members": {
       "deactivate": "Deaktivizēt kontu",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Bots vairs nevarēs izmantot šo serveri. Tā API atslēgas un ienākošie tīmekļa āķi nekavējoties pārstās darboties. Tā dati un akreditācijas dati tiks saglabāti. Botu varat atkārtoti aktivizēt vēlāk.",
       "bot_deactivated_description": "Šis bots ir deaktivizēts. Atkārtota aktivizēšana ļauj tā esošajām API atslēgām un ienākošajiem tīmekļa āķiem atkal darboties.",
       "deactivation_failed": "Neizdevās mainīt piekļuvi kontam.",
-      "title": "Biedri",
-      "subtitle": "Skatiet un pārvaldiet servera dalībniekus un viņu lomas",
       "search": "Meklēt dalībniekus",
       "loading": "Notiek dalībnieku ielāde...",
       "loading_more": "Notiek citu dalībnieku ielāde...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Profils, avatārs un lietotājvārds tiks dzēsts. Lietotājvārds vēlāk atkal kļūs pieejams.",
       "consequence_sessions": "Persona tiks izrakstīta visur.",
       "confirm_label": "Ierakstiet {login}, lai apstiprinātu",
-      "submit": "Pastāvīgi dzēst kontu",
       "deleting": "Notiek dzēšana...",
       "failed": "Kontu neizdevās izdzēst.",
       "success": "Konts tika izdzēsts."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "Atļaujas",
-      "subtitle": "Pārvaldiet servera mēroga lomu noklusējuma iestatījumus",
       "create_role_title": "Izveidot lomu",
       "create_role_subtitle": "Izveidojiet šim serverim jaunu lomu",
       "create_role_action": "Izveidot lomu",
@@ -188,10 +176,6 @@
       "delete_role_failed": "Neizdevās izdzēst lomu"
     },
     "rooms_admin": {
-      "title": "Istabas",
-      "subtitle": "Kārtojiet, izveidojiet un dzēsiet telpu grupas",
-      "group_permissions_subtitle": "Atļauju piešķiršana un atteikumi katrai grupai",
-      "room_permissions_subtitle": "Katrai telpai piešķirtās ignorēšanas atļaujas (novietotas virs telpas grupas)",
       "back_to_rooms": "Atpakaļ uz istabām",
       "group_permissions_hint": "Iestatiet lomu atļaujas visām šīs grupas istabām. Tās aizstāj servera noklusējuma iestatījumus. Atsevišķas istabas var aizstāt šos iestatījumus.",
       "room_permissions_hint": "Šie iestatījumi attiecas tikai uz šo istabu. Tie aizstāj istabu grupas un servera iestatījumus tai pašai lomai vai lietotājam. Lai šeit kaut ko atļautu tikai dažām lomām, iestatiet Aizliegt lomai everyone un Atļaut šīm lomām.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Drošība",
-      "subtitle": "Reģistrēšanās ierobežojumi un konta aizsardzība",
       "blocked_usernames": "Bloķētie lietotājvārdi",
       "blocked_usernames_description": "Viens katrā rindā. Lietotāji nevar reģistrēties ar šiem vārdiem.",
       "settings_saved": "Iestatījumi saglabāti",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "Sistēma",
-      "subtitle": "Brokeris, JetStream krātuve, patērētāji un projekcijas veselība",
       "tabs": {
         "label": "Sistēmas sadaļas",
         "overview": "Pārskats",
@@ -515,8 +495,6 @@
       "livekit_unavailable": "LiveKit informācija nav pieejama."
     },
     "event_log": {
-      "title": "Notikumu žurnāls",
-      "subtitle": "Pārlūkojiet ilgstošu notikumu avotu straumi (EVT). Tikai lasāms — noderīga atkļūdošanai un kā sākumpunkts audita žurnālam.",
       "filters": "Filtri",
       "seq": "Seq",
       "time": "Laiks",
@@ -524,7 +502,6 @@
       "aggregate": "Agregāts",
       "actor": "Aktieris",
       "event_title": "Pasākums {sequence}",
-      "event_page_title": "Pasākums {sequence} | Administrators",
       "event_subtitle": "Viena ieeja no EVT",
       "loading_event": "Notiek pasākuma ielāde...",
       "metadata": "Metadati",
@@ -553,13 +530,11 @@
     },
     "users": {
       "loading": "Notiek lietotāju ielāde...",
-      "login": "Pieteikties",
       "display_name": "Parādāmais nosaukums",
       "email": "E-pasts",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Ielūgumu kodi ļauj citiem cilvēkiem pievienoties šim serverim.",
       "created_by": "Izveidoja",
       "note_label": "Piezīme (neobligāta)",
       "note_placeholder": "Aleksam no dizaina komandas",
@@ -576,7 +551,7 @@
       "never": "Nekad",
       "revoke": "Atsaukt",
       "revoked": "Uzaicinājuma kods atsaukts",
-      "revoke_title": "Atsaukt kodu?",
+      "revoke_title": "Atsaukt kodu",
       "revoke_description": "Šis kods nekavējoties pārtrauks atļaut jaunus kontus.",
       "status": {
         "active": "Aktīva",
@@ -586,18 +561,19 @@
       }
     },
     "jobs": {
-      "title": "Uzdevumi",
-      "subtitle": "Skatiet fona uzdevumus un atkārtojiet vai dzēsiet neizdevušos uzdevumus.",
       "load_failed": "Neizdevās ielādēt uzdevumus.",
       "retry_failed": "Neizdevās atkārtot šo uzdevumu.",
       "delete_failed": "Neizdevās dzēst šo uzdevumu.",
-      "delete_title": "Vai dzēst šo uzdevumu?",
+      "delete_title": "Dzēst uzdevumu",
       "delete_message": "Šī uzdevuma darbs tiek atmests. Vēlāk jūs to nevarēsiet atkārtot.",
       "webhook": "Tīmekļa aizķeres piegāde",
       "media": "Multivides apstrāde",
       "link_preview_media": "Saišu priekšskatījumu GIF pārveide",
       "neighborhood_refresh": "Apkaimes atjaunināšana",
       "message_body_erasure": "Ziņojumu satura dzēšana",
+      "emoji_cleanup": "Emocijzīmju tīrīšana",
+      "emoji_upload_check": "Augšupielādēto emocijzīmju pārbaude",
+      "direct_upload_check": "Augšupielādēto failu pārbaude",
       "branding_cleanup": "Servera logotipu un reklāmkarogu tīrīšana",
       "asset_cleanup": "Failu tīrīšana",
       "call_key_cleanup": "Zvanu atslēgu dzēšana",

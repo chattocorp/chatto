@@ -96,6 +96,69 @@ func TestThreadProjection_FollowReadsAreSortedByID(t *testing.T) {
 	}
 }
 
+func TestThreadProjection_AdminEstimateCountsFollowTableOnce(t *testing.T) {
+	p := NewThreadProjection()
+	applyAll(t, p, []*evtv1.Event{
+		threadFollowSnapshotTestEvent("A", "R", "X", "U", true),
+		threadFollowSnapshotTestEvent("B", "R", "X", "V", true),
+		threadFollowSnapshotTestEvent("C", "R", "Y", "U", true),
+		threadFollowSnapshotTestEvent("D", "R", "Y", "V", false),
+	})
+	p.CompleteStartupReplay()
+
+	entries, total, metrics := p.adminProjectionEstimate()
+	followBytes := p.follows.EstimatedBytes()
+	for _, want := range []ProjectionAdminMetric{
+		{Name: "follow_states", Value: 4, Bytes: followBytes},
+		{Name: "follower_refs", Value: 3},
+		{Name: "followed_thread_refs", Value: 3},
+	} {
+		if got := projectionMetricByName(metrics, want.Name); got == nil || *got != want {
+			t.Fatalf("got %+v, want %+v", got, want)
+		}
+	}
+	wantBytes := followBytes + p.principalIDs.EstimatedBytes() + p.eventIDs.EstimatedBytes()
+	if entries != 4 || total < wantBytes {
+		t.Fatalf("got %d entries and %d bytes, want 4 entries and at least %d bytes", entries, total, wantBytes)
+	}
+}
+
+func TestThreadProjection_AnyRoomFollow(t *testing.T) {
+	p := NewThreadProjection()
+	applyAll(t, p, []*evtv1.Event{
+		threadFollowSnapshotTestEvent("A", "R", "X", "U", true),
+		threadFollowSnapshotTestEvent("B", "R", "Y", "U", true),
+		threadFollowSnapshotTestEvent("C", "R", "Z", "U", true),
+		threadFollowSnapshotTestEvent("D", "R", "Z", "U", false),
+		threadFollowSnapshotTestEvent("E", "S", "W", "U", true),
+		threadFollowSnapshotTestEvent("F", "R", "V", "OTHER", true),
+	})
+	var seen []uint64
+	if p.anyRoomFollow("U", "R", func(_ eventHandle, since uint64) bool {
+		seen = append(seen, since)
+		return false
+	}) {
+		t.Fatal("matched when the predicate rejected every follow")
+	}
+	slices.Sort(seen)
+	if !slices.Equal(seen, []uint64{1, 2}) {
+		t.Fatalf("follow starts = %v, want [1 2]", seen)
+	}
+	calls := 0
+	match := func(eventHandle, uint64) bool { calls++; return true }
+	if !p.anyRoomFollow("U", "R", match) || calls != 1 {
+		t.Fatalf("expected one match, got %d calls", calls)
+	}
+	principals, events := p.principalIDs.Len(), p.eventIDs.Len()
+
+	if p.anyRoomFollow("U", "unknown", match) || p.anyRoomFollow("unknown", "R", match) || p.followsBefore("U", "R", "unknown", 99) || p.FollowState("U", "unknown", "X") != ThreadFollowStateNone {
+		t.Fatal("unknown ID matched a follow")
+	}
+	if principals != p.principalIDs.Len() || events != p.eventIDs.Len() {
+		t.Fatal("follow read interned an unknown ID")
+	}
+}
+
 func TestThreadProjectionSnapshotRestoreRejectsInconsistentReplies(t *testing.T) {
 	source := NewThreadProjection()
 	applyAll(t, source, []*evtv1.Event{

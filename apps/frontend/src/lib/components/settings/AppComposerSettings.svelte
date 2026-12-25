@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Panel, ChoiceRow, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { Panel, ChoiceGroup, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import SettingsColumns from './SettingsColumns.svelte';
   import {
@@ -47,49 +47,35 @@
     <SettingsColumns>
       {#snippet start()}
         <Panel
+          optionRows
           fillHeight
           title={m('settings.preferences.editor.title')}
           icon="iconify icon-[uil--edit]"
         >
           <div class="max-w-md">
-            <div
-              class="flex flex-col gap-2"
-              role="radiogroup"
-              aria-label={m('settings.preferences.editor.title')}
-            >
-              {#each editorOptions as option (option.value)}
-                <ChoiceRow
-                  label={option.label}
-                  description={option.description}
-                  selected={userPreferences.composerEditor === option.value}
-                  onclick={() => (userPreferences.composerEditor = option.value)}
-                />
-              {/each}
-            </div>
+            <ChoiceGroup
+              label={m('settings.preferences.editor.title')}
+              options={editorOptions}
+              value={userPreferences.composerEditor}
+              onchange={(value) => (userPreferences.composerEditor = value)}
+            />
           </div>
         </Panel>
       {/snippet}
       {#snippet end()}
         <Panel
+          optionRows
           fillHeight
           title={m('settings.preferences.send_mode.title')}
           icon="iconify icon-[uil--message]"
         >
           <div class="max-w-md">
-            <div
-              class="flex flex-col gap-2"
-              role="radiogroup"
-              aria-label={m('settings.preferences.send_mode.title')}
-            >
-              {#each sendModeOptions as option (option.value)}
-                <ChoiceRow
-                  label={option.label}
-                  description={option.description}
-                  selected={userPreferences.composerSendMode === option.value}
-                  onclick={() => (userPreferences.composerSendMode = option.value)}
-                />
-              {/each}
-            </div>
+            <ChoiceGroup
+              label={m('settings.preferences.send_mode.title')}
+              options={sendModeOptions}
+              value={userPreferences.composerSendMode}
+              onchange={(value) => (userPreferences.composerSendMode = value)}
+            />
           </div>
         </Panel>
       {/snippet}

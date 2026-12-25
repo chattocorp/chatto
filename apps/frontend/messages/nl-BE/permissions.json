@@ -29,6 +29,8 @@
       "user_invite": "Maak en beheer je eigen uitnodigingscodes.",
       "user_manage_accounts": "Gebruikers aanmaken, accountidentiteit bewerken, wachtwoorden opnieuw instellen, geverifieerde e-mails bijvoegen en cooldowns voor inloggen wissen",
       "user_manage_permissions": "Wijzig directe machtigingsoverschrijvingen per gebruiker",
+      "emoji_create": "Aangepaste emoji uploaden",
+      "emoji_manage": "Alle aangepaste emoji beheren",
       "bot_create": "Botaccounts maken",
       "bot_manage": "Alle botaccounts bekijken en beheren",
       "call_start": "Een oproep starten (vereist ook call.join)",

@@ -1,7 +1,7 @@
 # FDR-022: User Profile
 
 **Status:** Active
-**Last reviewed:** 2026-11-27
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -13,7 +13,7 @@ A user's profile carries the public identity they present to the rest of the ser
   press and hold the card. Clicking or tapping the avatar opens presence settings.
 - Member cards also open their Profile Card on right-click or touch long-press.
   A menu that is still loading can be dismissed. If loading fails, the menu offers
-  **Try Again**.
+  **Try again**.
 
 An explicit browser-default time zone is stored as an empty optional value.
 An absent value means no choice has been recorded. Both values use Browser
@@ -61,7 +61,7 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
 - **Public time zone** — a user must explicitly enable time-zone sharing. When sharing is enabled, public user reads include the stored IANA zone and clients show the current local time in the Profile View. When sharing is disabled, public reads and realtime updates omit both values. The account can still use its stored time zone for private formatting.
 - **Profile View** — “View profile” shows the complete public profile as a temporary subview of Members in the current Room Sidebar. It does not navigate or create a DM, and does not require permission to start DMs. The back arrow returns to the current room's Member List. On desktop, the close button hides the sidebar. Below 1024 px viewport width, overlay headers have only the back arrow: return to Members first, then use the Members back arrow to close the sidebar. This also applies inside DMs. Selecting another profile replaces the current subview. Changing rooms or servers clears it. The Profile View shows a larger profile header. Below it, collapsible sections show Actions (the profile commands), About (the bio), and Details (the profile details). Each section remembers its collapsed state for each server on this device. Verified identities show in the header. The Actions section lists the profile commands as menu entries, except “View profile” and “Remove from room” (see Profile commands). For example, the Profile View of a bot shows **Manage bot** to the viewers that FDR-038 allows. The direct-message header retains its information button, including in a self-DM. Closing a profile opened by that button returns to the prior room-extras panel, or hides the Room Sidebar when no panel was open.
 - **Desktop sidebar memory** — On desktop (at least 1024px wide), channels open Members by default, and a one-to-one DM or self-DM opens its profile by default. The browser remembers explicit choices, including closed, separately for each server and conversation within the current page session. Room navigation, reloads, and browser session restoration retain these choices. A fresh page session starts with the defaults; choices from earlier permanent storage are ignored. Putting the PWA in the background does not reset a choice. A saved profile also retains the previous room-extras panel. Mobile panes open only after an explicit action. Automatic and restored desktop views do not open a mobile overlay when the viewport becomes narrow. An explicitly opened Profile View follows the responsive Room Sidebar layout when the viewport changes. A mobile room-extras overlay does not block the room while the viewport is desktop-wide. The overlay opens again when the viewport becomes narrow. Mobile actions do not change the saved desktop choice.
-- **App Preferences** — users can select System, Light, or Dark appearance, overlay or side-by-side thread presentation, a language, a message editor, and send-key behavior. System appearance follows the browser or OS colour-scheme preference. Overlay thread presentation is the default. The app applies these choices to every registered server. The Application Header gear opens the Settings Overview for the active authenticated server. Users can open Appearance from its grid or the sidebar. The unified Settings sidebar puts Appearance, Language, and Composer in an App preferences group. If no authenticated server is available, the same pages use a separate App Preferences sidebar. App Preferences do not sync to another browser or device.
+- **App preferences** — users can select System, Light, or Dark appearance, overlay or side-by-side thread presentation, a language, a message editor, and send-key behavior. System appearance follows the browser or OS colour-scheme preference. Overlay thread presentation is the default. The app applies these choices to every registered server. The Application Header gear opens the Settings Overview for the active authenticated server. Users can open Appearance from its grid or the sidebar. The unified Settings sidebar puts Appearance, Language, and Composer in an App preferences group. If no authenticated server is available, the same pages use a separate App Preferences sidebar. App Preferences do not sync to another browser or device.
 - **AT Protocol handles** — the Profile View shows the handles of linked AT Protocol accounts. See [FDR-058](FDR-058-atproto-sign-in.md).
 - **Profile Card** — opening a user's Profile Card as a popover or bottom sheet shows the compact profile header, followed by one section of commands: Open conversation, then the profile commands, “Copy User ID”, and “Remove from room”, which is always last. The bio, verified identities, and profile details appear only in the Profile View.
 - **Profile header** — the Profile Card and the Profile View share one header. A full-width block with rounded corners, like the server banner, is filled with a blurred copy of the avatar, and the round avatar sits centred on it: 6rem in the Profile Card, and up to 16rem in the Profile View. A small, round, translucent label in the lower corner of the block shows the presence as text with a coloured dot; a bot shows it only while it is active. Below the block, left-aligned, are the display name and the login. Then each fact has its own row with a leading icon: the custom status with its emoji, and the user's assigned roles in role-catalogue order, as one comma-separated text that wraps. A row without data is hidden. In the Profile View, the header also shows verified identities.
@@ -73,13 +73,6 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
 - **Admin overrides** — users with `user.manage-accounts` can update the login, display name, and bio of human profiles, bypass the login cooldown, clear the cooldown so the user can change again before the 30 days expire, and manage an avatar. Profile edits and cooldown resets in member management also accept the caller's own account.
 - **Bot identity management** — an API-key-authenticated bot updates its own login, display name, bio, and avatar through `UserService`. Human owners manage the lifecycle, permissions, API keys, profile, and avatar of their bots. Only `bot.manage` allows reassignment. A human or bot caller with `bot.manage` or `user.manage-accounts` can also change the login, display name, bio, and avatar of a bot. The bot detail page in Server Admin shows a profile editor to the owner and to these managers. A login change by the owner or a bot manager checks and starts the cooldown of the bot. The profile editor asks for confirmation before such a change and locks the username field while the cooldown runs. A login change by an account manager does not check or start the cooldown. Bot custom-status and personal-settings management are not supported.
 
-- **UI Style** — Appearance offers a **Depth** slider for bevel strength from
-  0% to 100% in 10% steps. 50% is the default (0% in the iOS app). 0%, 50%,
-  and 100% match the former Flat, Kinda 3D, and Very 3D modes, and the slider
-  names them at those steps; saved modes migrate to these levels. 0% removes
-  decorative bevels and inset shading; steps above 50% strengthen and widen
-  them. Changes apply immediately across registered servers and remain in
-  this browser. Changes animate unless reduced motion is enabled. The accent choice, focus indicators, and layout do not change.
 - **Contrast** — Appearance offers a **Contrast** slider from 0% to 100% in
   10% steps; half steps saved by earlier versions snap to the nearest 10% step.
   It changes text, surface, and background contrast in both light and dark
@@ -87,7 +80,7 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
   black text on a white background in light mode and white text on a black
   background in dark mode. Clear boundaries separate surfaces. The change
   applies while the slider moves and remains in this browser. Accent, status
-  colours, focus indicators, and surface depth do not change.
+  colours and focus indicators do not change.
 - **Accent colour** — Appearance offers eight colours (Blue, Cyan, Teal, Green,
   Amber, Orange, Pink, and Violet) plus Grey. Cyan is the default when a choice
   is absent or invalid. Changes apply immediately across the app and remain
@@ -102,12 +95,12 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
   (light) and Neutral (dark) are the defaults and keep the original
   appearance. A tone tints backgrounds, surfaces, borders, and text. The app
   uses the tone of the active theme. The tones appear below the accent
-  colours in the **Theme customisation** panel, which also holds the Depth
-  and Contrast sliders. The picker shows only the tones for
+  colours in the **Theme customisation** panel, which also holds the
+  Contrast slider. The picker shows only the tones for
   the active theme, so the user changes the theme to select the other tone.
   Each sample shows the tone with the selected accent. Choices apply immediately, stay in this
   browser, and need no server request or external service. Accent, status
-  colours, contrast, and surface depth do not change. Tone, accent, and contrast
+  colours and contrast do not change. Tone, accent, and contrast
   changes fade briefly unless reduced motion is enabled. An explicit theme
   choice reveals the new palette in a circle from the selected control. Keyboard
   activation starts the circle at the centre of the control. Browsers without
@@ -247,6 +240,12 @@ The startup screen in `app.html` paints before the stylesheet loads, so it canno
 **Why:** A block mosaic glyph fills the complete character cell. Users combine these glyphs into pixel lettering that is about twice as tall as the surrounding text in messages, mentions, and member lists. Other decorative text, such as stylized letters, Box Drawing kaomoji, and Braille, keeps a normal text height and stays permitted. The read rule applies to all clients and bots and does not change stored events. `@chatto/client` applies the same rule to every user in API responses and realtime frames. Clients therefore also show the login for such names when they connect to an older server that does not apply the read rule.
 **Tradeoff:** Users cannot use block shading characters, such as `▓▒░`, for decoration. A user whose stored name is not valid sees the login until they set a new name.
 
+### 20. The app has one flat look
+
+**Decision:** Fills and borders separate surfaces. The app has no decorative gradients, bevels, or inner shadows, and Appearance has no depth setting. A depth choice saved by an earlier version has no effect.
+**Why:** One look is lighter to draw, and each component needs a visual check in one style only.
+**Tradeoff:** Users who chose a 3D style lose it.
+
 ## Permissions
 
 - Human or bot self-edit of an avatar — no explicit permission; only authentication.
@@ -257,5 +256,6 @@ The startup screen in `app.html` paints before the stylesheet loads, so it canno
 
 ## Related
 
+- **Proposed design:** [FDR-071](FDR-071-custom-emoji.md) and [ADR-135](../adr/ADR-135-custom-emoji-catalogue.md) (custom emoji in status).
 - **ADRs:** ADR-007 (per-user encryption with crypto-shredding), ADR-021 (dual asset storage), ADR-065 (runtime JSON client internationalization), ADR-087 (request-time authorization with aggregate OCC), ADR-089 (server content view), ADR-091 (semantic realtime events), ADR-101 (shared client user profiles)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-008 (File Attachments & Video Processing), FDR-011 (User Presence), FDR-018 (Account Lifecycle), FDR-038 (Bot Accounts), FDR-045 (Realtime Event Stream)

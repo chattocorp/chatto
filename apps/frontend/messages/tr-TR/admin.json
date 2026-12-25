@@ -12,8 +12,6 @@
       "no_methods": "Hiçbir kayıt yöntemi etkin değil. Kullanıcılar her iki modda da hesap oluşturamaz."
     },
     "neighbors": {
-      "title": "Komşular",
-      "subtitle": "Dost Chatto sunucularını herkese açık dizininizde tanıtın",
       "add_title": "Komşu ekle",
       "list_title": "Komşular",
       "origin": "Sunucu adresi",
@@ -32,7 +30,6 @@
       "deleted": "Komşu silindi"
     },
     "common": {
-      "page_title": "{title} | Yönetici",
       "server_admin_page_title": "{title} | Sunucu Yöneticisi",
       "loading": "Yükleniyor...",
       "unknown": "Bilinmiyor",
@@ -48,17 +45,12 @@
       "danger_zone": "Tehlikeli Bölge"
     },
     "moderation": {
-      "title": "Moderasyon",
-      "subtitle": "Etkin oda uzaklaştırmalarını incele",
       "suspensions_title": "Oda uzaklaştırmaları",
       "loading_suspensions": "Oda uzaklaştırmaları yükleniyor...",
       "empty_suspensions": "Etkin oda uzaklaştırması yok",
       "admin_unavailable": "Yönetici erişimi kullanılamıyor",
       "lift_failed": "Uzaklaştırma kaldırılamadı",
       "lift_success": "Uzaklaştırma kaldırıldı"
-    },
-    "general": {
-      "subtitle": "Sunucu kimliği, markalama ve mesajlar"
     },
     "members": {
       "deactivate": "Hesabı devre dışı bırak",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Bot artık bu sunucuyu kullanamayacak. API anahtarları ve gelen webhook'ları hemen çalışmayı durduracak. Verileri ve kimlik bilgileri korunacak. Botu daha sonra yeniden etkinleştirebilirsiniz.",
       "bot_deactivated_description": "Bu bot devre dışı. Yeniden etkinleştirme, mevcut API anahtarlarının ve gelen webhook'larının tekrar çalışmasını sağlar.",
       "deactivation_failed": "Hesap erişimi değiştirilemedi.",
-      "title": "Üyeler",
-      "subtitle": "Sunucu üyelerini ve rollerini görüntüleyin ve yönetin",
       "search": "Üye ara",
       "loading": "Üyeler yükleniyor...",
       "loading_more": "Daha fazla üye yükleniyor...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Profil, avatar ve kullanıcı adı silinir. Kullanıcı adı daha sonra yeniden kullanılabilir olur.",
       "consequence_sessions": "Kişi her yerden çıkış yapar.",
       "confirm_label": "Onaylamak için {login} yazın",
-      "submit": "Hesabı kalıcı olarak sil",
       "deleting": "Siliniyor...",
       "failed": "Hesap silinemedi.",
       "success": "Hesap silindi."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "İzinler",
-      "subtitle": "Sunucu genelindeki rol varsayılanlarını yönetin",
       "create_role_title": "Rol Oluştur",
       "create_role_subtitle": "Bu sunucu için yeni bir rol oluştur",
       "create_role_action": "Rol Oluştur",
@@ -188,10 +176,6 @@
       "delete_role_failed": "Rol silinemedi"
     },
     "rooms_admin": {
-      "title": "Odalar",
-      "subtitle": "Oda gruplarını sıralayın, oluşturun ve silin",
-      "group_permissions_subtitle": "Grup başına rol izni verme ve reddetme",
-      "room_permissions_subtitle": "Oda başına geçersiz kılma izinleri (oda grubunun üstüne yerleştirilmiş)",
       "back_to_rooms": "Odalara geri dön",
       "group_permissions_hint": "Bu gruptaki tüm odalar için rol izinlerini ayarlayın. Bunlar sunucunun varsayılan ayarlarını geçersiz kılar. Her oda bu ayarları geçersiz kılabilir.",
       "room_permissions_hint": "Bu ayarlar yalnızca bu odada geçerlidir. Aynı rol veya kullanıcı için oda grubunun ve sunucunun ayarlarının yerini alır. Burada yalnızca bazı rollerin bir işlem yapabilmesi için everyone için Reddet, bu roller için İzin ver ayarlayın.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Güvenlik",
-      "subtitle": "Kayıt kısıtlamaları ve hesap koruması",
       "blocked_usernames": "Engellenen Kullanıcı Adları",
       "blocked_usernames_description": "Her satıra bir tane. Kullanıcılar bu isimlerle kayıt olamazlar.",
       "settings_saved": "Ayarlar kaydedildi",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "Sistem",
-      "subtitle": "Aracı, JetStream depolama, tüketiciler ve projeksiyon sağlığı",
       "tabs": {
         "label": "Sistem bölümleri",
         "overview": "Genel bakış",
@@ -503,8 +483,6 @@
       "livekit_unavailable": "LiveKit ayrıntıları kullanılamıyor."
     },
     "event_log": {
-      "title": "Olay Günlüğü",
-      "subtitle": "Dayanıklı olay kaynağı akışına (EVT) göz atın. Salt okunur - hata ayıklama için ve denetim günlüğü için bir başlangıç ​​noktası olarak kullanışlıdır.",
       "filters": "Filtreler",
       "seq": "Sıra",
       "time": "Zaman",
@@ -512,7 +490,6 @@
       "aggregate": "Agrega",
       "actor": "Aktör",
       "event_title": "Etkinlik {sequence}",
-      "event_page_title": "Etkinlik {sequence} | Yönetici",
       "event_subtitle": "EVT'den tek giriş",
       "loading_event": "Etkinlik yükleniyor...",
       "metadata": "Meta veriler",
@@ -541,13 +518,11 @@
     },
     "users": {
       "loading": "Kullanıcılar yükleniyor...",
-      "login": "Giriş yap",
       "display_name": "Görünen Ad",
       "email": "E-posta",
       "id": "kimlik"
     },
     "invitations": {
-      "management_help": "Davet kodları, diğer kişilerin bu sunucuya katılmasını sağlar.",
       "created_by": "Oluşturan",
       "note_label": "Not (isteğe bağlı)",
       "note_placeholder": "Tasarım ekibinden Alex için",
@@ -564,7 +539,7 @@
       "never": "Asla",
       "revoke": "İptal et",
       "revoked": "Davet kodu iptal edildi",
-      "revoke_title": "Kod iptal edilsin mi?",
+      "revoke_title": "Kodu iptal et",
       "revoke_description": "Bu kod yeni hesaplara izin vermeyi hemen durduracak.",
       "status": {
         "active": "Etkin",
@@ -574,18 +549,19 @@
       }
     },
     "jobs": {
-      "title": "İşler",
-      "subtitle": "Arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin veya silin.",
       "load_failed": "İşler yüklenemedi.",
       "retry_failed": "Bu iş yeniden denenemedi.",
       "delete_failed": "Bu iş silinemedi.",
-      "delete_title": "Bu iş silinsin mi?",
+      "delete_title": "İşi sil",
       "delete_message": "Bu işin çalışması bırakılır. Daha sonra yeniden deneyemezsiniz.",
       "webhook": "Webhook teslimi",
       "media": "Medya işleme",
       "link_preview_media": "Bağlantı önizlemesi GIF dönüştürme",
       "neighborhood_refresh": "Mahalle yenileme",
       "message_body_erasure": "Mesaj içeriğini silme",
+      "emoji_cleanup": "Emoji temizliği",
+      "emoji_upload_check": "Yüklenen emojilerin denetimi",
+      "direct_upload_check": "Yüklenen dosyaların denetimi",
       "branding_cleanup": "Sunucu logolarını ve bannerlarını temizleme",
       "asset_cleanup": "Dosya temizliği",
       "call_key_cleanup": "Arama anahtarı silme",

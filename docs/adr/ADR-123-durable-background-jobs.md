@@ -213,6 +213,11 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 | Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                                                            | Unlimited                   | 1 minute      | 1 per replica                          |
 | Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, report-key deletion, user-key shredding, notification update | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
+The cleanup pool also runs `emoji_cleanup` and `emoji_upload_check` with
+unlimited attempts and a 30-second initial retry delay. The upload check
+starts after one hour (ADR-135). It also runs `direct_upload_check` with the
+same policy, which starts 25 hours after the upload (ADR-138).
+
 Media, cleanup, and key deletion keep the unlimited retries of the workers that
 they replace. A long tool, KMS, or object-store outage must not leave
 attachments unprocessed or keys undeleted. Their timing changes: the workers
@@ -283,7 +288,8 @@ Keep the following execution contracts for the Chatto server:
   has the same policy. This type must ship in the same stable release as that
   pool. An older version that starts removes an unknown type from the filter of
   the shared consumer. The consumer can then pass over a job of that type, which
-  stays queued. No stable version has the pool without this type. A later new
+  stays queued. No stable version has the pool without this type. The same
+  condition applies to `emoji_upload_check` and `direct_upload_check`. A later new
   type needs its own consumer, or a new version of the shared consumer.
 - **Reconciliation and backfill.** A pass discovers work by comparing current
   state. LiveKit observations, upload expiry, read boundaries, pending alerts,

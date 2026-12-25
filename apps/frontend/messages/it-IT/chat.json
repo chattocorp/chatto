@@ -106,6 +106,8 @@
       "upgrade": "Per il supporto completo, chiedi all’amministratore del server di aggiornare alla versione {version} o successiva.",
       "background_jobs_title": "Le attività in background non sono disponibili",
       "background_jobs_description": "Questo server non può mostrare né riprovare le attività in background nelle impostazioni del server.",
+      "custom_status_title": "Stato personale",
+      "custom_status_description": "Questa app non può mostrare o salvare gli stati personali su questo server.",
       "shield_role_selection_title": "Selezione dei ruoli in modalità privilegiata",
       "shield_role_selection_description": "Questo server attiva insieme tutti i privilegi disponibili."
     },
@@ -232,8 +234,8 @@
     "owner_welcome": {
       "title": "Il tuo server è pronto",
       "intro": "Sei il proprietario di questo server. Per proteggere il tuo account, i permessi di proprietario restano disattivati durante l’uso normale.",
-      "shield_active": "La modalità privilegiata è attiva per i prossimi 15 minuti, quindi puoi configurare subito il tuo server. Per riattivarla in seguito, usa il pulsante dello scudo accanto al tuo nome.",
-      "shield_inactive": "Per configurare il tuo server, attiva la modalità privilegiata con il pulsante dello scudo accanto al tuo nome. Resta attiva per 15 minuti.",
+      "shield_active": "La modalità privilegiata è attiva per i prossimi 15 minuti, quindi puoi configurare subito il tuo server. Per riattivarla in seguito, usa il pulsante del lucchetto accanto al tuo nome.",
+      "shield_inactive": "Per configurare il tuo server, attiva la modalità privilegiata con il pulsante del lucchetto accanto al tuo nome. Resta attiva per 15 minuti.",
       "shield_failed": "Impossibile attivare la modalità privilegiata.",
       "next_steps": "Prossimi passi",
       "continue_setup": "Continua la configurazione"

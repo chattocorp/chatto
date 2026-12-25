@@ -80,7 +80,7 @@ it('retries a failed initial query from the editor', async () => {
     .mockRejectedValueOnce(new ConnectError('offline', Code.FailedPrecondition))
     .mockResolvedValue(groups);
   const { view } = mount({ listRoomGroups });
-  await view.getByRole('alert').getByRole('button', { name: 'Try Again' }).click();
+  await view.getByRole('alert').getByRole('button', { name: 'Try again' }).click();
   await expect.element(view.getByRole('link', { name: 'Team' })).toBeVisible();
   expect(listRoomGroups).toHaveBeenCalledTimes(2);
 });

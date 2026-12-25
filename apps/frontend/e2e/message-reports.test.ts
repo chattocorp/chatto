@@ -16,11 +16,11 @@ test('a member reports a message and a moderator dismisses the entry', async ({
   await withServerUser(browser, serverURL, async ({ page: reader, chatPage }) => {
     await chatPage.enterRoom('general');
     await reader.getByText(text, { exact: true }).click({ button: 'right' });
-    await reader.getByText('Report Message', { exact: true }).click();
-    const dialog = reader.getByRole('dialog', { name: 'Report Message' });
+    await reader.getByText('Report message', { exact: true }).click();
+    const dialog = reader.getByRole('dialog', { name: 'Report message' });
     await dialog.locator('select').selectOption({ label: 'Spam' });
     await dialog.locator('textarea').fill('Review this please');
-    await dialog.getByRole('button', { name: 'Report Message' }).click();
+    await dialog.getByRole('button', { name: 'Report message' }).click();
     await expect(dialog).toBeHidden();
   });
   await page.goto(routes.root);
@@ -34,10 +34,10 @@ test('a member reports a message and a moderator dismisses the entry', async ({
   expect(await file.failure()).toBeNull();
   expect(file.suggestedFilename()).toBe('brighton.jpg');
   const takeAction = page.getByRole('button', { name: 'Take action' });
-  await expect(page.getByText('Delete Message', { exact: true })).toBeHidden();
+  await expect(page.getByText('Delete message', { exact: true })).toBeHidden();
   await takeAction.click();
-  await page.getByRole('menuitem', { name: 'Delete Message' }).click();
-  const confirmation = page.getByRole('dialog', { name: 'Delete Message' });
+  await page.getByRole('menuitem', { name: 'Delete message' }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Delete message' });
   await expect(confirmation).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(confirmation).toBeHidden();
@@ -60,8 +60,8 @@ test('a stale report cannot target an edit made while the dialog is open', async
     await withServerUser(browser, serverURL, async ({ page: reader, chatPage: readerChat }) => {
       await readerChat.enterRoom('general');
       await reader.getByText(text, { exact: true }).click({ button: 'right' });
-      await reader.getByText('Report Message', { exact: true }).click();
-      const dialog = reader.getByRole('dialog', { name: 'Report Message' });
+      await reader.getByText('Report message', { exact: true }).click();
+      const dialog = reader.getByRole('dialog', { name: 'Report message' });
       await dialog.locator('select').selectOption({ label: 'Spam' });
 
       await posted.startEdit();
@@ -69,7 +69,7 @@ test('a stale report cannot target an edit made while the dialog is open', async
       await roomPage.completeEdit('Message after edit');
       await roomPage.expectMessageVisible('Message after edit');
 
-      await dialog.getByRole('button', { name: 'Report Message' }).click();
+      await dialog.getByRole('button', { name: 'Report message' }).click();
       await expect(dialog.getByText('This version is no longer available.')).toBeVisible();
     });
   });
@@ -87,10 +87,10 @@ test('an unavailable version still identifies the author and posting time', asyn
     await withServerUser(browser, serverURL, async ({ page: reader, chatPage: readerChat }) => {
       await readerChat.enterRoom('general');
       await reader.getByText(text, { exact: true }).click({ button: 'right' });
-      await reader.getByText('Report Message', { exact: true }).click();
-      const dialog = reader.getByRole('dialog', { name: 'Report Message' });
+      await reader.getByText('Report message', { exact: true }).click();
+      const dialog = reader.getByRole('dialog', { name: 'Report message' });
       await dialog.locator('select').selectOption({ label: 'Spam' });
-      await dialog.getByRole('button', { name: 'Report Message' }).click();
+      await dialog.getByRole('button', { name: 'Report message' }).click();
       await expect(dialog).toBeHidden();
     });
     await posted.delete();

@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
-	"sort"
+	"slices"
 
 	"google.golang.org/protobuf/proto"
 )
@@ -19,24 +19,10 @@ func (p *ContentKeyProjection) Snapshot() ([]byte, error) {
 	defer p.RUnlock()
 	snapshot := &projectionv1.ContentKeyProjectionSnapshot{ReplayGuard: snapshotReplayGuard(p.replayGuard)}
 	snapshot.ShreddedUserIds = sortedMapKeys(p.shreddedUsers)
-	ids := make([]contentKeyID, 0, len(p.keys))
-	for id := range p.keys {
-		ids = append(ids, id)
+	for key := range p.keys.All() {
+		snapshot.Keys = append(snapshot.Keys, key.event(p.users.Resolve(key.user)))
 	}
-	// Keys are ordered by user ID, purpose, and epoch.
-	sort.Slice(ids, func(i, j int) bool {
-		a, b := ids[i], ids[j]
-		if a.user != b.user {
-			return p.users.Resolve(a.user) < p.users.Resolve(b.user)
-		}
-		if a.purpose != b.purpose {
-			return a.purpose < b.purpose
-		}
-		return a.epoch < b.epoch
-	})
-	for _, id := range ids {
-		snapshot.Keys = append(snapshot.Keys, p.keys[id].event(p.users.Resolve(id.user), id))
-	}
+	slices.SortFunc(snapshot.Keys, compareUserDEKs)
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -53,25 +39,19 @@ func (p *ContentKeyProjection) Restore(data []byte) error {
 	}
 	restored := NewContentKeyProjection()
 	restored.replayGuard = guard
-	for _, userID := range snapshot.GetShreddedUserIds() {
-		if userID == "" {
-			return fmt.Errorf("content key snapshot has empty shredded user id")
-		}
-		if _, duplicate := restored.shreddedUsers[userID]; duplicate {
-			return fmt.Errorf("content key snapshot repeats shredded user %q", userID)
-		}
-		restored.shreddedUsers[userID] = struct{}{}
+	if err := insertUniqueIDs(restored.shreddedUsers, snapshot.GetShreddedUserIds(),
+		"content key snapshot has empty shredded user id", "content key snapshot repeats shredded user"); err != nil {
+		return err
 	}
-	seen := make(map[string]struct{}, len(snapshot.GetKeys()))
 	for _, key := range snapshot.GetKeys() {
-		if key.GetUserId() == "" || key.GetEpoch() <= 0 || key.GetContentKeyRef() == "" {
+		if !validUserDEK(key) {
 			return fmt.Errorf("content key snapshot has invalid key")
 		}
-		identity := fmt.Sprintf("%s\x00%d\x00%d", key.GetUserId(), key.GetPurpose(), key.GetEpoch())
-		if _, duplicate := seen[identity]; duplicate {
-			return fmt.Errorf("content key snapshot repeats key %q", identity)
+		if user, known := restored.users.Lookup(key.GetUserId()); known {
+			if _, duplicate := restored.keys.Get(contentKeyID{user, key.GetPurpose(), key.GetEpoch()}); duplicate {
+				return fmt.Errorf("content key snapshot repeats a key")
+			}
 		}
-		seen[identity] = struct{}{}
 		restored.applyDEKGeneratedLocked(key)
 	}
 	p.Lock()

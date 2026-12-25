@@ -80,7 +80,7 @@
     "rooms": "Rum",
     "copy_to_clipboard": "Kopiera till urklipp",
     "copied_to_clipboard": "Kopierat till urklipp",
-    "user_search_placeholder": "Sök efter inloggning eller visningsnamn...",
+    "user_search_placeholder": "Sök efter användarnamn eller visningsnamn...",
     "no_users": "Inga användare hittades",
     "user_id": "Användar-ID",
     "reason": "Anledning",

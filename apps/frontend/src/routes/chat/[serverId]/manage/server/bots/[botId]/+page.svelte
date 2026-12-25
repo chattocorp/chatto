@@ -296,6 +296,7 @@ owner reassignment, deactivation, and deletion actions.
 <FormDialog
   bind:visible={reassignVisible}
   title={m('settings.bots.reassign_owner')}
+  size="sm"
   submitLabel={m('settings.bots.reassign_owner')}
   loading={reassignLoading}
   disabled={!reassignOwnerUserId || reassignOwnerUserId === bot?.ownerUserId}
@@ -334,7 +335,8 @@ owner reassignment, deactivation, and deletion actions.
 <ConfirmDialog
   bind:visible={deleteVisible}
   title={m('settings.bots.delete_title')}
-  actionLabel={m('common.delete')}
+  actionLabel={m('settings.bots.delete_title')}
+  actionIcon="iconify icon-[uil--trash-alt]"
   loading={deleteLoading}
   onconfirm={deleteBot}
   onclose={() => (deleteVisible = false)}

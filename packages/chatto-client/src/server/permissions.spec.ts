@@ -65,6 +65,8 @@ describe('serverPermissionsFromViewer', () => {
     ['room.manage', 'canManageRooms'],
     ['room.remove-member', 'canModerateRooms'],
     ['bot.create', 'canCreateBots'],
+    ['emoji.create', 'canCreateEmojis'],
+    ['emoji.manage', 'canManageEmojis'],
     ['bot.manage', 'canManageBots'],
     ['user.invite', 'canInviteUsers']
   ] as const)('maps effective %s to %s', (permission, flag) => {

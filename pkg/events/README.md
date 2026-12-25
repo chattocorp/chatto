@@ -115,6 +115,14 @@ concurrent ID tables and compact string arenas for projection storage.
 Applications own their lifetime and sharing. The projector does not require
 interning, and handles never enter snapshot or event formats.
 
+The optional [`table`](table/README.md) subpackage stores projection rows by
+primary key and keeps their secondary indexes correct. Use it when a projection
+finds the same rows by more than one key.
+
+The optional `memsize` subpackage estimates the heap memory of values, slices,
+and maps. Use it to report the size of a projection in diagnostics. Its tests
+compare the estimates with the real heap.
+
 Projection implementations must be non-nil pointers. The pointer is an
 ownership invariant: the projector and the application's read side must share
 one mutable state object.
@@ -137,6 +145,9 @@ if err := projector.WaitForStartup(ctx); err != nil {
 ```
 
 `Run` is single-use. After cancellation or failure, construct a new projector.
+If a client request times out and `Run` returns while its context is still
+active, the projector fails. `Err` and pending waits report the failure.
+
 `ProjectorOptions` configures the projector at construction. Invalid options
 make the constructor return an error. The optional consumer identity gives
 each consumer a readable name and description metadata. Use static labels
@@ -250,7 +261,9 @@ components and replays the retained events. Stream identity changes during
 restore fail the run rather than applying state across stream incarnations.
 
 `CaptureSnapshot` takes an apply barrier and captures every component with the
-applied cutoff and stream identity. Storage, encryption, manifests, size
+applied cutoff and stream identity. If the projector failed, capture returns
+the failure. An event that failed to apply can have changed state without
+advancing the cutoff. Storage, encryption, manifests, size
 limits, publication OCC, and cleanup remain application-owned. An application
 can keep a different storage format for single-payload projections. Checkpoint
 implementations must atomically commit their derived state and cutoff, and
@@ -261,6 +274,10 @@ must implement reset/rebuild behavior for an invalid checkpoint.
 Use `SubjectRecordsAfterPage` for potentially long subject histories. Pass the
 returned `LastSequence` as the next cursor; it is an opaque stream position and
 does not expose a JetStream consumer name or storage coordinate.
+
+A page that ends early because of a deletion is normal. If messages get lost or
+do not arrive in time, the call returns an error and no page. Thus `More` is
+false only when the read reached the end of the history.
 
 ```go
 for {

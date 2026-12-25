@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Gérez votre mot de passe, vos adresses courriel et vos méthodes de connexion.",
-        "profile": "Modifiez votre nom, votre avatar et les détails de votre profil.",
+        "account": "Gérez votre mot de passe, vos adresses courriel et vos méthodes de connexion",
+        "profile": "Modifiez votre nom, votre avatar et les détails de votre profil",
         "time": "Choisissez comment ce serveur affiche les dates et les heures pour vous",
         "notifications": "Configurez comment vous recevez les notifications",
-        "language": "Choisissez la langue et la formulation régionale de ce navigateur.",
+        "language": "Choisissez la langue et la formulation régionale de ce navigateur",
         "bots": "Créez des comptes API et contrôlez exactement ce qu'ils peuvent faire",
         "general": "Identité du serveur, image de marque et messages",
         "neighbors": "Publiez des serveurs Chatto amis dans votre répertoire public",
         "members": "Afficher et gérer les membres du serveur et leurs rôles",
-        "registration": "Définissez comment les nouveaux comptes rejoignent ce serveur.",
-        "invitations": "Créez et gérez les codes d’invitation.",
+        "registration": "Définissez comment les nouveaux comptes rejoignent ce serveur",
+        "invitations": "Créez et gérez les codes d’invitation",
         "rooms": "Créer, modifier, organiser et archiver des salles",
-        "moderation": "Examiner les suspensions actives des salons",
-        "roles": "Gérez les rôles et leurs membres.",
+        "moderation": "Examiner les signalements et les suspensions actives des salons",
+        "roles": "Gérez les rôles et leurs membres",
         "permissions": "Gérer les valeurs par défaut des rôles à l'échelle du serveur",
         "security": "Restrictions d'inscription et protection du compte",
-        "appearance": "Personnalisez l’application avec les couleurs, thèmes et options d’affichage.",
-        "composer": "Choisissez votre éditeur et le mode d’envoi des messages.",
-        "voice": "Configurez votre microphone, vos haut-parleurs et vos préférences d’appel.",
-        "system": "Vérifiez l’état du serveur, le stockage et les tâches en arrière-plan.",
-        "event_log": "Explorez les événements du serveur et examinez les changements.",
-        "jobs": "Consultez les tâches en arrière-plan et relancez celles qui ont échoué."
+        "appearance": "Personnalisez l’application avec les couleurs, thèmes et options d’affichage",
+        "composer": "Choisissez votre éditeur et le mode d’envoi des messages",
+        "voice": "Configurez votre microphone, vos haut-parleurs et vos préférences d’appel",
+        "system": "Vérifiez l’état du serveur, le stockage et les tâches en arrière-plan",
+        "event_log": "Explorez les événements du serveur et examinez les changements",
+        "jobs": "Consultez les tâches en arrière-plan, et relancez ou supprimez celles qui ont échoué"
       },
       "title": "Vue d’ensemble",
       "shield_active": "Mode privilégié actif",
-      "shield_notice": "Pour utiliser vos autorisations supplémentaires sur ce serveur, activez le mode privilégié avec le bouton en forme de bouclier à côté de votre nom."
+      "shield_notice": "Pour utiliser vos autorisations supplémentaires sur ce serveur, activez le mode privilégié avec le bouton en forme de cadenas à côté de votre nom."
     },
     "nav": {
       "title": "Paramètres",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Gérer les informations de votre profil",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Déposer l'image",
         "drop_subtitle": "Télécharger en tant qu'avatar",
         "description": "Télécharger un avatar. Les images seront redimensionnées à 512 x 512 pixels.",
-        "uploading": "Téléchargement...",
         "upload": "Télécharger l'avatar",
         "change": "Changer d'avatar",
-        "removing": "Suppression...",
-        "remove": "Supprimer",
-        "invalid_type": "Veuillez choisir un fichier image",
-        "too_large": "L'image doit faire moins de 10 Mo",
         "uploaded": "L'avatar a été téléchargé avec succès",
         "upload_failed": "Échec du téléchargement de l'avatar",
         "removed": "Avatar supprimé",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Heure et région",
-      "subtitle": "Choisissez comment ce serveur affiche les dates et les heures pour vous",
       "theme": {
         "title": "Thème",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Langue",
-        "description": "Choisissez la langue et la formulation régionale de ce navigateur."
+        "title": "Langue"
       },
       "timezone": {
         "title": "Fuseau horaire",
@@ -309,18 +300,9 @@
         "softer": "contraste plus doux",
         "current": "contraste actuel",
         "stronger": "contraste plus marqué"
-      },
-      "depth": {
-        "title": "Style de l’interface",
-        "label": "Profondeur",
-        "flat": "Plat",
-        "three_d": "Un peu 3D",
-        "very_3d": "Très 3D"
       }
     },
     "notifications": {
-      "title": "Notifications",
-      "subtitle": "Configurez comment vous recevez les notifications",
       "push": {
         "title": "Notifications poussées",
         "not_supported": "Les notifications poussées ne sont pas prises en charge dans ce navigateur.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Compte",
-      "subtitle": "Gérer les paramètres de votre compte",
       "info_title": "Renseignements sur le compte",
       "username": "Nom d'utilisateur",
       "display_name": "Nom d'affichage",
@@ -549,23 +529,21 @@
         "disconnect_failed": "Échec de la déconnexion du fournisseur de connexion",
         "disconnect_fresh_auth_required": "Reconnectez-vous avant de déconnecter ce fournisseur.",
         "disconnect_modal": {
-          "title": "Débrancher le fournisseur",
-          "body": "Déconnecter {provider} de ce compte ?",
-          "action": "Déconnecter"
+          "title": "Déconnecter le fournisseur",
+          "body": "Déconnecter {provider} de ce compte ?"
         },
         "disconnect_blocked_modal": {
           "title": "Le fournisseur ne peut pas être débranché",
           "body": "Configurez une autre méthode de connexion prise en charge par ce serveur avant de déconnecter {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Lier {provider}?",
+          "title": "Lier {provider}",
           "body": "Une fois le lien établi, vous pourrez utiliser {provider} pour vous connecter à Chatto. Entrez votre mot de passe Chatto actuel pour continuer.",
           "password": "Mot de passe Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Confirmer le mot de passe",
-          "body": "Entrez votre mot de passe actuel avant de déconnecter le {provider}.",
-          "action": "Déconnecter"
+          "body": "Entrez votre mot de passe actuel avant de déconnecter le {provider}."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Robots",
-      "subtitle": "Créez des comptes API et contrôlez exactement ce qu'ils peuvent faire",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Comptes de robots",
       "deactivated": "Désactivé",
       "deactivated_notice": "Ce bot est désactivé. Le serveur refuse ses clés d’API et ses webhooks entrants jusqu’à ce qu’un administrateur le réactive.",
       "empty_body": "Créez un bot lorsqu'une intégration a besoin de sa propre identité et de ses propres autorisations.",
       "create_permission_required": "Vous pouvez gérer les bots existants, mais vous n’avez pas l’autorisation d’en créer un nouveau.",
       "create": "Créer un robot",
-      "create_title": "Créer un compte de robot",
       "create_failed": "Échec de la création du bot",
       "created": "Bot créé",
       "username": "Nom d'utilisateur",
@@ -691,7 +668,6 @@
         "resume": "Reprendre",
         "revoke": "Révoquer le webhook",
         "revoked": "Webhook révoqué.",
-        "revoke_title": "Révoquer le webhook sortant ?",
         "revoke_description": "Cette action révoque définitivement ce webhook et annule ses tentatives en attente.",
         "limit": "Tu as atteint la limite de 20 webhooks sortants.",
         "history": "Échecs récents",

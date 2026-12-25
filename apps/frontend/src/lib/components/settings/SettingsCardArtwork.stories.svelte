@@ -42,7 +42,7 @@
       </div>
       <div class="flex flex-col gap-2 p-3">
         <span class="font-bold text-text-top">Experiments</span>
-        <p class="min-h-[3lh] text-sm text-muted">Experimental Features</p>
+        <p class="min-h-[3lh] text-sm text-muted">Experimental features</p>
       </div>
     </div>
   </a>
@@ -60,7 +60,7 @@
       href="/chat/-/manage/server/roles"
       icon="iconify icon-[uil--shield]"
       label="Roles"
-      description="Manage roles and their members."
+      description="Manage roles and their members"
     />
     <DestinationCard
       href="/chat/-/manage/server/jobs"

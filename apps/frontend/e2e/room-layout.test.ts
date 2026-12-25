@@ -644,7 +644,7 @@ test.describe('Room Layout', () => {
       await editor.returnToOverview();
       await editor.openLayout();
       const rows = page.locator('ul > li[data-sort-id]');
-      const tabs = page.getByRole('navigation', { name: 'Manage group' });
+      const tabs = page.getByRole('navigation', { name: 'Group settings' });
       const move = async (direction: string) => {
         await editor.menu('announcements');
         await page.getByRole('menuitem', { name: direction }).click();
@@ -693,7 +693,7 @@ test.describe('Room Layout', () => {
         await page.setViewportSize({ width, height: 750 });
         for (const tab of ['General', 'Layout']) {
           await page
-            .getByRole('navigation', { name: 'Manage group' })
+            .getByRole('navigation', { name: 'Group settings' })
             .getByRole('link', { name: tab, exact: true })
             .click();
           const title = page.getByRole('heading', { name, exact: true });
@@ -865,7 +865,7 @@ test.describe('Room Layout', () => {
         await page.getByRole('button', { name: 'Unarchive room Group conversation' }).click();
         await dialog.getByRole('button', { name: 'Unarchive room' }).click();
         await expect(actions).toBeVisible();
-        const tabs = page.getByRole('navigation', { name: 'Manage group' });
+        const tabs = page.getByRole('navigation', { name: 'Group settings' });
         await tabs.getByRole('link', { name: 'General', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Delete group' })).toBeDisabled();
         await tabs.getByRole('link', { name: 'Layout' }).click();
@@ -1133,7 +1133,7 @@ test.describe('Room Layout', () => {
       await withServerUser(browser!, serverURL, async ({ page: page2 }) => {
         // Navigate to Rooms directly — User B should be denied.
         await page2.goto(routes.serverAdminRooms);
-        await expect(page2.getByText('Access Denied', { exact: true })).toBeVisible();
+        await expect(page2.getByText('Access denied', { exact: true })).toBeVisible();
 
         // User B shouldn't see the Rooms nav item (requires room.manage)
         const serverAdminPage2 = new ServerAdminPage(page2);

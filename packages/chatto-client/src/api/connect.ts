@@ -352,4 +352,9 @@ export function isConnectCode(err: unknown, code: Code): boolean {
   return err instanceof ConnectError && err.code === code;
 }
 
+/** Whether the server denied the read or the resource does not exist. A retry cannot fix either. */
+export function isDeniedOrMissing(err: unknown): boolean {
+  return isConnectCode(err, Code.PermissionDenied) || isConnectCode(err, Code.NotFound);
+}
+
 export { Code, ConnectError };

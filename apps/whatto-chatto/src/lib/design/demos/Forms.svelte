@@ -3,7 +3,7 @@
   import Checkbox from '$chatto/ui/form/Checkbox.svelte';
   import Select from '$chatto/ui/form/Select.svelte';
   import TextInput from '$chatto/ui/form/TextInput.svelte';
-  import ChoiceRow from '$chatto/ui/ChoiceRow.svelte';
+  import ChoiceGroup from '$chatto/ui/ChoiceGroup.svelte';
   import SegmentedControl from '$chatto/ui/SegmentedControl.svelte';
 
   let name = $state('release-planning');
@@ -46,16 +46,16 @@
   </div>
 
   <div class="flex flex-col gap-5">
-    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Display theme">
-      <ChoiceRow
-        label="System"
-        description="Follow this device."
-        selected={theme === 'system'}
-        onclick={() => (theme = 'system')}
-      />
-      <ChoiceRow label="Light" selected={theme === 'light'} onclick={() => (theme = 'light')} />
-      <ChoiceRow label="Dark" selected={theme === 'dark'} onclick={() => (theme = 'dark')} />
-    </div>
+    <ChoiceGroup
+      label="Display theme"
+      value={theme}
+      onchange={(value) => (theme = value)}
+      options={[
+        { value: 'system', label: 'System', description: 'Follow this device.' },
+        { value: 'light', label: 'Light' },
+        { value: 'dark', label: 'Dark' }
+      ]}
+    />
     <SegmentedControl
       label="Density"
       value={density}

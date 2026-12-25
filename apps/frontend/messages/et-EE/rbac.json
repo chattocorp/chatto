@@ -10,8 +10,6 @@
       "action": "Kustuta roll"
     },
     "role_form": {
-      "save": "Salvesta",
-      "saving": "Salvestamine...",
       "name": "Nimi",
       "name_placeholder": "nt moderaator",
       "name_description": "Ainult väiketähed. Pärast loomist ei saa muuta.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Haldus",
+      "emoji": "Kohandatud emojid",
       "bot": "Botid",
       "message": "Sõnumid",
       "role": "Rollid",
@@ -138,6 +137,8 @@
       "user_invite": "Loo ja halda enda kutsekoode.",
       "user_manage_accounts": "Lubab kontol luua teistele liikmetele kontosid, muuta konto identiteeti, lähtestada paroole, lisada kinnitatud e-posti aadresse ja tühistada sisselogimise ooteaegu. Samuti lubab see lisada konto ruumi või eemaldada selle ruumist rea Liitunud kaudu.",
       "user_manage_permissions": "Lubab kontol muuta ühe liikme või boti õiguste seadeid otse, rollidest eraldi. Seda on vaja ka inimese kehtivate õiguste nägemiseks.",
+      "emoji_create": "Laadi üles kohandatud emojisid",
+      "emoji_manage": "Asendage või kustutage mis tahes liikme emojisid.",
       "bot_create": "Inimesed loovad endale kuuluvaid bote. Botid loovad bote oma inimesest omanikule. Uutel botidel pole määratud õigusi.",
       "bot_manage": "Kõigi botide, nende võtmete ja omanike haldamine. See hõlmab võtmete väljastamist botidele, kellel on rohkem õigusi kui päringut tegeval kontol. Andke see õigus ainult siis, kui soovite sellise volituse delegeerida.",
       "call_start": "Lubab kontol alustada kõnet ruumis või otsesõnumis. Kõnes osalemiseks vajab see ka call.join õigust.",

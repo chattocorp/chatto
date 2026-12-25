@@ -12,8 +12,6 @@
       "no_methods": "Er zijn geen registratiemethoden ingeschakeld. Gebruikers kunnen in geen van beide modi accounts aanmaken."
     },
     "neighbors": {
-      "title": "Buren",
-      "subtitle": "Promoot bevriende Chatto-servers in je openbare gids",
       "add_title": "Buur toevoegen",
       "list_title": "Buren",
       "origin": "Serveradres",
@@ -32,7 +30,6 @@
       "deleted": "Buur verwijderd"
     },
     "common": {
-      "page_title": "{title} | Beheerder",
       "server_admin_page_title": "{title} | Serverbeheerder",
       "loading": "Laden...",
       "unknown": "Onbekend",
@@ -48,17 +45,12 @@
       "danger_zone": "Gevarenzone"
     },
     "moderation": {
-      "title": "Moderatie",
-      "subtitle": "Actieve schorsingen voor kamers bekijken",
       "suspensions_title": "Kamerschorsingen",
       "loading_suspensions": "Kamerschorsingen laden...",
       "empty_suspensions": "Geen actieve kamerschorsingen",
       "admin_unavailable": "Beheerdertoegang niet beschikbaar",
       "lift_failed": "Schorsing opheffen mislukt",
       "lift_success": "Schorsing opgeheven"
-    },
-    "general": {
-      "subtitle": "Serveridentiteit, branding en berichten"
     },
     "members": {
       "deactivate": "Account deactiveren",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "De bot kan deze server niet meer gebruiken. Zijn API-sleutels en inkomende webhooks werken onmiddellijk niet meer. Zijn gegevens en inloggegevens blijven behouden. Je kunt de bot later opnieuw activeren.",
       "bot_deactivated_description": "Deze bot is gedeactiveerd. Door heractivering werken zijn bestaande API-sleutels en inkomende webhooks weer.",
       "deactivation_failed": "De accounttoegang kon niet worden gewijzigd.",
-      "title": "Leden",
-      "subtitle": "Bekijk en beheer serverleden en hun rollen",
       "search": "Leden zoeken",
       "loading": "Leden laden...",
       "loading_more": "Meer leden laden...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Profiel, avatar en gebruikersnaam worden verwijderd. De gebruikersnaam komt daarna weer beschikbaar.",
       "consequence_sessions": "De persoon wordt overal afgemeld.",
       "confirm_label": "Typ {login} om te bevestigen",
-      "submit": "Account definitief verwijderen",
       "deleting": "Wordt verwijderd...",
       "failed": "Het account kon niet worden verwijderd.",
       "success": "Het account is verwijderd."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "Rechten",
-      "subtitle": "Beheer standaardrollen voor de hele server",
       "create_role_title": "Rol maken",
       "create_role_subtitle": "Maak een nieuwe rol voor deze server",
       "create_role_action": "Rol maken",
@@ -188,10 +176,6 @@
       "delete_role_failed": "Kan rol niet verwijderen"
     },
     "rooms_admin": {
-      "title": "Kamers",
-      "subtitle": "Kamergroepen ordenen, maken en verwijderen",
-      "group_permissions_subtitle": "Toekenning en weigering van rolrechten per groep",
-      "room_permissions_subtitle": "Overschrijvingsrechten per kamer (gelaagd bovenop de groep van de kamer)",
       "back_to_rooms": "Terug naar kamers",
       "group_permissions_hint": "Stel rolrechten in voor alle kamers in deze groep. Deze vervangen de serverstandaarden. Je kunt deze instellingen per kamer overschrijven.",
       "room_permissions_hint": "Deze instellingen gelden alleen in deze kamer. Ze vervangen de instellingen van de kamergroep en de server voor dezelfde rol of gebruiker. Wil je dat alleen bepaalde rollen hier iets mogen, stel dan Weigeren in voor everyone en Toestaan voor die rollen.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Beveiliging",
-      "subtitle": "Aanmeldingsbeperkingen en accountbescherming",
       "blocked_usernames": "Geblokkeerde gebruikersnamen",
       "blocked_usernames_description": "Eén per regel. Gebruikers kunnen zich niet registreren met deze namen.",
       "settings_saved": "Instellingen opgeslagen",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "Systeem",
-      "subtitle": "Broker, JetStream-opslag, consumenten en projectiestatus",
       "tabs": {
         "label": "Systeemonderdelen",
         "overview": "Overzicht",
@@ -503,8 +483,6 @@
       "livekit_unavailable": "LiveKit-details zijn niet beschikbaar."
     },
     "event_log": {
-      "title": "Gebeurtenislogboek",
-      "subtitle": "Blader door de duurzame event-sourcing-stream (EVT). Alleen-lezen - handig voor foutopsporing en als startpunt voor het auditlogboek.",
       "filters": "Filters",
       "seq": "Volg",
       "time": "Tijd",
@@ -512,7 +490,6 @@
       "aggregate": "Samenvoegen",
       "actor": "Acteur",
       "event_title": "Evenement {sequence}",
-      "event_page_title": "Evenement {sequence} | Beheerder",
       "event_subtitle": "Enkele invoer van EVT",
       "loading_event": "Evenement laden...",
       "metadata": "Metagegevens",
@@ -541,13 +518,11 @@
     },
     "users": {
       "loading": "Gebruikers laden...",
-      "login": "Inloggen",
       "display_name": "Weergavenaam",
       "email": "E-mail",
       "id": "Identiteitskaart"
     },
     "invitations": {
-      "management_help": "Met uitnodigingscodes kunnen andere mensen lid worden van deze server.",
       "created_by": "Gemaakt door",
       "note_label": "Notitie (optioneel)",
       "note_placeholder": "Voor Alex van het ontwerpteam",
@@ -564,7 +539,7 @@
       "never": "Nooit",
       "revoke": "Intrekken",
       "revoked": "Uitnodigingscode ingetrokken",
-      "revoke_title": "Code intrekken?",
+      "revoke_title": "Code intrekken",
       "revoke_description": "Deze code geeft onmiddellijk geen toegang meer voor nieuwe accounts.",
       "status": {
         "active": "Actief",
@@ -574,18 +549,19 @@
       }
     },
     "jobs": {
-      "title": "Taken",
-      "subtitle": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw of verwijder ze.",
       "load_failed": "Taken konden niet worden geladen.",
       "retry_failed": "Deze taak kon niet opnieuw worden geprobeerd.",
       "delete_failed": "Deze taak kon niet worden verwijderd.",
-      "delete_title": "Deze taak verwijderen?",
+      "delete_title": "Taak verwijderen",
       "delete_message": "Het werk van deze taak wordt opgegeven. Je kunt de taak later niet opnieuw proberen.",
       "webhook": "Webhookbezorging",
       "media": "Mediaverwerking",
       "link_preview_media": "GIF-conversie voor linkvoorbeelden",
       "neighborhood_refresh": "Buurt vernieuwen",
       "message_body_erasure": "Berichtinhoud wissen",
+      "emoji_cleanup": "Emoji opruimen",
+      "emoji_upload_check": "Emoji-uploads controleren",
+      "direct_upload_check": "Bestandsuploads controleren",
       "branding_cleanup": "Serverlogo’s en banners opruimen",
       "asset_cleanup": "Bestanden opruimen",
       "call_key_cleanup": "Gesprekssleutels verwijderen",

@@ -39,11 +39,12 @@ type compactProjections struct {
 
 // newPrivateCompactProjections gives each projection a private table.
 func newPrivateCompactProjections() *compactProjections {
+	decisions := newDecisionTestView(nil)
 	return &compactProjections{
-		timeline:    NewRoomTimelineProjection(),
-		threads:     NewThreadProjection(),
+		timeline:    decisions.timeline,
+		threads:     decisions.threads,
 		reactions:   NewReactionProjection(),
-		decisions:   newDecisionTestView(nil),
+		decisions:   decisions,
 		contentKeys: NewContentKeyProjection(),
 	}
 }
@@ -59,11 +60,12 @@ func newSharedCompactProjections(foreignIDs int) *compactProjections {
 	for i := range foreignIDs {
 		table.Intern(fmt.Sprintf("FOREIGN-%04d", i))
 	}
+	decisions := newDecisionTestView(table)
 	c := &compactProjections{
-		timeline:    newRoomTimelineProjection(table),
-		threads:     newThreadProjection(table),
+		timeline:    decisions.timeline,
+		threads:     decisions.threads,
 		reactions:   newReactionProjection(table),
-		decisions:   newDecisionTestView(table),
+		decisions:   decisions,
 		contentKeys: NewContentKeyProjection(),
 	}
 	for _, id := range []string{"tada", "heart", "wave", "D1", "R2", "R1", "U5", "U4", "U3", "U2", "U1"} {
@@ -588,18 +590,18 @@ func (c *compactProjections) digest(t *testing.T, h *compactHistory) string {
 		for _, roomID := range h.rooms {
 			scopes := append([]string{""}, h.roots[roomID]...)
 			for _, scope := range scopes {
-				line("decision thread %s %s: followers=%v replies=%d", roomID, scope, s.threadFollowerIDs(roomID, scope), s.badges.replyCount(scope))
+				line("decision thread %s %s: followers=%v replies=%d", roomID, scope, s.threads.ThreadFollowers(roomID, scope), s.threads.postedReplyCount(scope))
 				for _, userID := range h.users {
 					line("decision badge %s %s %s: %v follow=%q", userID, roomID, scope, s.hasBadgeAttention(badgeQuery{
 						userID: userID, roomID: roomID, threadRootEventID: scope, now: now,
-					}), s.badges.followState(userID, roomID, scope))
+					}), s.threads.FollowState(userID, roomID, scope))
 				}
 			}
 		}
 		for _, id := range h.messages {
 			// The message handle depends on the table, so the digest omits it.
 			roomID, rootID, _, audience := s.badgeAudience(id)
-			line("decision audience %s: %s %s %v", id, roomID, rootID, audience)
+			line("decision audience %s: %s %s %v", id, roomID, rootID, uniqueSortedStrings(audience))
 		}
 		return nil
 	}); err != nil {
@@ -653,8 +655,6 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 	h := generateCompactHistory(42, 300)
 	cut := len(h.events) / 2
 	complete := func(c *compactProjections) {
-		c.timeline.CompleteStartupReplay()
-		c.threads.CompleteStartupReplay()
 		c.reactions.CompleteStartupReplay()
 		c.decisions.view.CompleteStartupReplay()
 		c.contentKeys.CompleteStartupReplay()
@@ -674,4 +674,129 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 
 	assertSameSnapshots(t, "restore after startup replay", straight.snapshots(t), resumed.snapshots(t))
 	assertSameDigest(t, "restore after startup replay", straight.digest(t, h), resumed.digest(t, h))
+}
+
+func TestCompactThreadNotificationHistory(t *testing.T) {
+	now := timestamppb.Now()
+	post := func(id string, imported bool) *evtv1.Event {
+		return &evtv1.Event{Id: id, ActorId: "A", CreatedAt: now, Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R", InThread: "T", HistoricalImport: imported}}}
+	}
+	history := []struct {
+		event     *evtv1.Event
+		state     ThreadFollowState
+		since     uint64
+		replies   int
+		attention bool
+	}{
+		{&evtv1.Event{Id: "create", Event: &evtv1.Event_ThreadCreated{ThreadCreated: &evtv1.ThreadCreatedEvent{RoomId: "R", ThreadRootEventId: "T"}}}, ThreadFollowStateNone, 0, 0, false},
+		{post("import", true), ThreadFollowStateNone, 0, 1, false},
+		{threadFollowSnapshotTestEvent("start", "R", "T", "U", true), ThreadFollowStateFollowing, 3, 1, false},
+		{post("live", false), ThreadFollowStateFollowing, 3, 2, true},
+		{threadFollowSnapshotTestEvent("repeat", "R", "T", "U", true), ThreadFollowStateFollowing, 3, 2, true},
+		{threadFollowSnapshotTestEvent("other", "S", "X", "U", true), ThreadFollowStateFollowing, 3, 2, true},
+		{threadFollowSnapshotTestEvent("stop", "R", "T", "U", false), ThreadFollowStateUnfollowed, 0, 2, false},
+		{post("gap", false), ThreadFollowStateUnfollowed, 0, 3, false},
+		{threadFollowSnapshotTestEvent("again", "R", "T", "U", true), ThreadFollowStateFollowing, 9, 3, false},
+		{post("last", false), ThreadFollowStateFollowing, 9, 4, false},
+	}
+	for cut := range len(history) {
+		c := newSharedCompactProjections(5)
+		for i, step := range history {
+			if i == cut {
+				data := c.snapshots(t)
+				c = newSharedCompactProjections(17)
+				c.restore(t, data)
+			}
+			c.apply(t, []*evtv1.Event{step.event}, uint64(i+1))
+			th := c.threads
+			since := th.followLocked("U", "R", "T").since
+			if th.FollowState("U", "R", "T") != step.state || since != step.since {
+				t.Fatalf("restore at %d, step %d: follow state or start differs, since=%d", cut, i, since)
+			}
+			var followers []string
+			var refs []threadFollowRef
+			if step.since != 0 {
+				followers = []string{"U"}
+				refs = append(refs, threadFollowRef{roomID: "R", threadRootEventID: "T"})
+			}
+			if i >= 5 {
+				refs = append(refs, threadFollowRef{roomID: "S", threadRootEventID: "X"})
+			}
+			if !slices.Equal(th.ThreadFollowers("R", "T"), followers) || !slices.Equal(th.FollowedThreadsForUser("U"), refs) {
+				t.Fatalf("step %d: wrong followers or followed threads", i)
+			}
+			root, _ := th.eventIDs.Lookup("T")
+			rows := th.byThread[root]
+			if len(rows) != step.replies || len(rows) > 0 && th.eventIDs.Resolve(rows[0].event) != "import" {
+				t.Fatalf("step %d: wrong reply history", i)
+			}
+			snapshot := notificationDecisionSnapshot{threads: th, badges: c.decisions.badges}
+			if got := snapshot.followedThreadRecipient("U", "live"); got != step.attention {
+				t.Fatalf("step %d: recipient of live=%t", i, got)
+			}
+		}
+	}
+}
+
+func TestCompactBadgeMessageHistory(t *testing.T) {
+	for seed := range uint64(4) {
+		h := generateCompactHistory(seed, 300)
+		c := newSharedCompactProjections(7)
+		posts := map[string]*evtv1.Event{}
+		retracted := map[string]bool{}
+		for i, event := range h.events {
+			if i == len(h.events)/2 {
+				data := c.snapshots(t)
+				c = newSharedCompactProjections(29)
+				c.restore(t, data)
+			}
+			c.apply(t, []*evtv1.Event{event}, uint64(i+1))
+			if event.GetMessagePosted() != nil {
+				posts[event.Id] = event
+			}
+			if id := event.GetMessageRetracted().GetEventId(); posts[id] != nil {
+				retracted[id] = true
+			}
+			if room := event.GetRoomDeleted().GetRoomId(); room != "" {
+				for id, post := range posts {
+					if post.GetMessagePosted().GetRoomId() == room {
+						delete(posts, id)
+					}
+				}
+			}
+			b := c.decisions.badges
+			for id, post := range posts {
+				entry, ok := c.timeline.Get(id)
+				handle, _ := b.eventIDs.Lookup(id)
+				m, found := b.timeline.notificationPost(handle)
+				if !ok || !found || m.seq != entry.StreamSeq || !projectionTime(eventCreatedNanos(post)).Equal(entry.CreatedAt) ||
+					m.roomID != entry.RoomID || b.eventIDs.Resolve(m.thread) != entry.InThreadEventID ||
+					post.GetActorId() != entry.ActorID || m.authorID != messageAuthorID(post) ||
+					m.source != (!entry.HistoricalImport && entry.EchoOfEventID == "" && !entry.CreatedAt.IsZero()) || m.retracted != retracted[id] {
+					t.Fatalf("seed %d step %d: inconsistent Badge metadata for %s", seed, i, id)
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkCompactBadgeRead(b *testing.B) {
+	h := generateCompactHistory(42, 3000)
+	c := newSharedCompactProjections(7)
+	for i, event := range h.events {
+		for _, p := range c.all() {
+			if err := p.Apply(event, uint64(i+1)); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
+	now := fixedTime(h.now)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := range b.N {
+		_ = c.decisions.withCurrent(now, func(s *notificationDecisionSnapshot) error {
+			s.hasBadgeAttention(badgeQuery{userID: h.users[i%len(h.users)], roomID: "R1", now: now})
+			return nil
+		})
+	}
 }

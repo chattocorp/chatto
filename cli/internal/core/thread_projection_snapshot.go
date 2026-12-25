@@ -55,12 +55,13 @@ func (p *ThreadProjection) Snapshot() ([]byte, error) {
 	}
 	sort.Slice(snapshot.Replies, func(i, j int) bool { return snapshot.Replies[i].GetEventId() < snapshot.Replies[j].GetEventId() })
 
-	for key, state := range p.followState {
+	for f := range p.follows.All() {
 		snapshot.Follows = append(snapshot.Follows, &projectionv1.ThreadFollowSnapshot{
-			UserId:            p.principalIDs.Resolve(key.user),
-			RoomId:            p.principalIDs.Resolve(key.room),
-			ThreadRootEventId: p.eventIDs.Resolve(key.root),
-			State:             string(state.public()),
+			UserId:            p.principalIDs.Resolve(f.user),
+			RoomId:            p.principalIDs.Resolve(f.room),
+			ThreadRootEventId: p.eventIDs.Resolve(f.root),
+			State:             string(f.state.public()),
+			Sequence:          f.since,
 		})
 	}
 	sort.Slice(snapshot.Follows, func(i, j int) bool {
@@ -137,14 +138,9 @@ func (p *ThreadProjection) Restore(data []byte) error {
 
 // loadSnapshot fills an empty, unpublished projection from a snapshot.
 func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionSnapshot) error {
-	for _, roomID := range snapshot.GetChannelRoomIds() {
-		if roomID == "" {
-			return fmt.Errorf("Thread projection snapshot has empty channel room id")
-		}
-		if _, duplicate := p.channelRooms[roomID]; duplicate {
-			return fmt.Errorf("Thread projection snapshot repeats channel room %q", roomID)
-		}
-		p.channelRooms[roomID] = struct{}{}
+	if err := insertUniqueIDs(p.channelRooms, snapshot.GetChannelRoomIds(),
+		"Thread projection snapshot has empty channel room id", "Thread projection snapshot repeats channel room"); err != nil {
+		return err
 	}
 	for _, room := range snapshot.GetDirectMessageRooms() {
 		roomID := room.GetRoomId()
@@ -162,10 +158,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			if userID == "" {
 				return fmt.Errorf("Thread projection snapshot has empty DM member id")
 			}
-			if _, duplicate := members[userID]; duplicate {
+			if !insertUnique(members, userID, struct{}{}) {
 				return fmt.Errorf("Thread projection snapshot repeats DM member")
 			}
-			members[userID] = struct{}{}
 		}
 		p.dmRooms[roomID] = members
 	}
@@ -215,10 +210,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 	locations := make(map[eventHandle]entryLocation)
 	for root, entries := range p.byThread {
 		for i, entry := range entries {
-			if _, duplicate := locations[entry.event]; duplicate {
+			if !insertUnique(locations, entry.event, entryLocation{root: root, index: i}) {
 				return fmt.Errorf("Thread projection snapshot repeats timeline entry %q", p.eventIDs.Resolve(entry.event))
 			}
-			locations[entry.event] = entryLocation{root: root, index: i}
 		}
 		p.summaryByThread[root] = &threadSummary{}
 	}
@@ -258,14 +252,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 		}
 	}
 
-	for _, userID := range snapshot.GetShreddedUserIds() {
-		if userID == "" {
-			return fmt.Errorf("Thread projection snapshot has empty shredded user id")
-		}
-		if _, duplicate := p.shreddedUsers[userID]; duplicate {
-			return fmt.Errorf("Thread projection snapshot repeats shredded user %q", userID)
-		}
-		p.shreddedUsers[userID] = struct{}{}
+	if err := insertUniqueIDs(p.shreddedUsers, snapshot.GetShreddedUserIds(),
+		"Thread projection snapshot has empty shredded user id", "Thread projection snapshot repeats shredded user"); err != nil {
+		return err
 	}
 	for root := range p.summaryByThread {
 		p.recomputeSummaryLocked(root)
@@ -283,10 +272,13 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			user:               p.principalIDs.Intern(follow.GetUserId()),
 			threadFollowTarget: threadFollowTarget{room: p.principalIDs.Intern(follow.GetRoomId()), root: p.eventIDs.Intern(follow.GetThreadRootEventId())},
 		}
-		if _, duplicate := p.followState[key]; duplicate {
+		if _, duplicate := p.follows.Get(key); duplicate {
 			return fmt.Errorf("Thread projection snapshot repeats follow state")
 		}
-		p.setThreadFollowStateLocked(follow.GetUserId(), follow.GetRoomId(), follow.GetThreadRootEventId(), state)
+		if (state == ThreadFollowStateFollowing) != (follow.GetSequence() != 0) {
+			return fmt.Errorf("Thread projection snapshot has invalid follow sequence")
+		}
+		p.setThreadFollowStateLocked(follow.GetUserId(), follow.GetRoomId(), follow.GetThreadRootEventId(), state, follow.GetSequence())
 	}
 
 	for _, row := range snapshot.GetInteractions() {
@@ -306,10 +298,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			return fmt.Errorf("Thread projection snapshot interaction has invalid root %q", rootID)
 		}
 		key := threadInteractionKey{user: p.principalIDs.Intern(userID), root: root}
-		if _, duplicate := p.interactions[key]; duplicate {
+		if !insertUnique(p.interactions, key, room) {
 			return fmt.Errorf("Thread projection snapshot repeats interaction")
 		}
-		p.interactions[key] = room
 	}
 
 	if snapshot.GetReplayGuard() == nil {

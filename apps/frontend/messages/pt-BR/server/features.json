@@ -52,6 +52,10 @@
       "name": "Denúncias",
       "description": "Denuncie mensagens à moderação do servidor."
     },
+    "customEmoji": {
+      "name": "Emojis personalizados",
+      "description": "Enviar emojis personalizados"
+    },
     "roomGroupLayout": {
       "name": "Layout do grupo de salas",
       "description": "Organize todas as salas e links de um grupo que você gerencia."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Convites para a sala",
       "description": "Veja os convites pendentes e quem convidou quem no histórico da sala."
+    },
+    "directUploads": {
+      "name": "Envios diretos",
+      "description": "Envie arquivos grandes diretamente ao provedor de armazenamento, se o servidor permitir."
     }
   }
 }

@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "パスワード、メールアドレス、ログイン方法を管理できます。",
-        "profile": "名前、アバター、プロフィールの詳細を更新できます。",
+        "account": "パスワード、メールアドレス、ログイン方法を管理できます",
+        "profile": "名前、アバター、プロフィールの詳細を更新できます",
         "time": "このサーバーでの日付と時刻の表示方法を選択します",
         "notifications": "通知の受信方法を設定する",
-        "language": "このブラウザの言語と地域の文言を選択してください。",
+        "language": "このブラウザの言語と地域の文言を選択してください",
         "bots": "API アカウントを作成し、そのアカウントで実行できる内容を正確に制御します",
         "general": "サーバー ID、ブランド、メッセージ",
         "neighbors": "公開ディレクトリで、交流のある Chatto サーバーを紹介します",
         "members": "サーバーメンバーとそのロールの表示と管理",
-        "registration": "新しいアカウントがこのサーバーに参加する方法を設定します。",
-        "invitations": "招待コードを作成、管理します。",
+        "registration": "新しいアカウントがこのサーバーに参加する方法を設定します",
+        "invitations": "招待コードを作成、管理します",
         "rooms": "ルームの作成、編集、整理、アーカイブ",
-        "moderation": "有効なルームの参加停止を確認",
-        "roles": "役割とそのメンバーを管理します。",
+        "moderation": "通報と有効なルームの参加停止を確認",
+        "roles": "役割とそのメンバーを管理します",
         "permissions": "サーバー全体のロールのデフォルトを管理する",
         "security": "サインアップ制限とアカウント保護",
-        "appearance": "色、テーマ、表示オプションでアプリを好みに合わせられます。",
-        "composer": "メッセージエディターと送信方法を選択できます。",
-        "voice": "マイク、スピーカー、通話の設定ができます。",
-        "system": "サーバーの状態、ストレージ、バックグラウンドタスクを確認できます。",
-        "event_log": "サーバーのイベントを閲覧し、変更を調べられます。",
-        "jobs": "バックグラウンドジョブを確認し、失敗したジョブを再試行します。"
+        "appearance": "色、テーマ、表示オプションでアプリを好みに合わせられます",
+        "composer": "メッセージエディターと送信方法を選択できます",
+        "voice": "マイク、スピーカー、通話の設定ができます",
+        "system": "サーバーの状態、ストレージ、バックグラウンドタスクを確認できます",
+        "event_log": "サーバーのイベントを閲覧し、変更を調べられます",
+        "jobs": "バックグラウンドジョブを確認し、失敗したジョブを再試行または削除します"
       },
       "title": "概要",
       "shield_active": "特権モードが有効",
-      "shield_notice": "このサーバーで追加の権限を使用するには、名前の横にある盾のボタンで特権モードを有効にしてください。"
+      "shield_notice": "このサーバーで追加の権限を使用するには、名前の横にある南京錠のボタンで特権モードを有効にしてください。"
     },
     "nav": {
       "title": "設定",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "プロフィール",
-      "subtitle": "プロフィール情報を管理します",
       "avatar": {
         "title": "アバター",
-        "drop_title": "画像をドロップ",
         "drop_subtitle": "アバターとしてアップロード",
         "description": "アバターをアップロードします。画像は 512x512 ピクセルにサイズ変更されます。",
-        "uploading": "アップロード中...",
         "upload": "アバターをアップロードする",
         "change": "アバター変更",
-        "removing": "削除中...",
-        "remove": "削除",
-        "invalid_type": "画像ファイルを選択してください",
-        "too_large": "画像は 10MB 未満である必要があります",
         "uploaded": "アバターが正常にアップロードされました",
         "upload_failed": "アバターのアップロードに失敗しました",
         "removed": "アバターが削除されました",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "時刻と地域",
-      "subtitle": "このサーバーでの日付と時刻の表示方法を選択します",
       "theme": {
         "title": "テーマ",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "言語",
-        "description": "このブラウザの言語と地域の文言を選択してください。"
+        "title": "言語"
       },
       "timezone": {
         "title": "タイムゾーン",
@@ -309,18 +300,9 @@
         "softer": "弱めのコントラスト",
         "current": "現在のコントラスト",
         "stronger": "強めのコントラスト"
-      },
-      "depth": {
-        "title": "UIスタイル",
-        "label": "奥行き",
-        "flat": "フラット",
-        "three_d": "ちょっと3D",
-        "very_3d": "強い3D"
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "通知の受信方法を設定する",
       "push": {
         "title": "プッシュ通知",
         "not_supported": "このブラウザではプッシュ通知がサポートされていません。",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "アカウント",
-      "subtitle": "アカウント設定を管理します",
       "info_title": "アカウント情報",
       "username": "ユーザー名",
       "display_name": "表示名",
@@ -549,23 +529,21 @@
         "disconnect_failed": "サインオンプロバイダーの切断に失敗しました",
         "disconnect_fresh_auth_required": "このプロバイダーを切断する前に、再度サインインしてください。",
         "disconnect_modal": {
-          "title": "プロバイダーを切断します",
-          "body": "{provider} をこのアカウントから切断しますか?",
-          "action": "切断します"
+          "title": "プロバイダーを切断",
+          "body": "{provider} をこのアカウントから切断しますか?"
         },
         "disconnect_blocked_modal": {
           "title": "プロバイダーを切断できません",
           "body": "{provider}との連携を解除する前に、このサーバーが対応している別のサインイン方法を設定してください。"
         },
         "fresh_auth_modal": {
-          "title": "{provider} を連携しますか？",
+          "title": "{provider} を連携",
           "body": "連携すると、{provider} を使って Chatto にサインインできます。続行するには、現在の Chatto のパスワードを入力してください。",
           "password": "Chatto のパスワード"
         },
         "disconnect_fresh_auth_modal": {
           "title": "パスワードを確認してください",
-          "body": "{provider} を切断する前に、現在のパスワードを入力してください。",
-          "action": "切断します"
+          "body": "{provider} を切断する前に、現在のパスワードを入力してください。"
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "ボット",
-      "subtitle": "API アカウントを作成し、そのアカウントで実行できる内容を正確に制御します",
       "singular": "ボット",
+      "singular_label": "ボット",
       "list_title": "ボット アカウント",
       "deactivated": "無効",
       "deactivated_notice": "このボットは無効化されています。管理者が再有効化するまで、サーバーはその API キーと受信 Webhook を拒否します。",
       "empty_body": "統合に独自の ID と権限が必要な場合は、ボットを作成します。",
       "create_permission_required": "既存のボットは管理できますが、新しいボットを作成する権限がありません。",
       "create": "ボットの作成",
-      "create_title": "ボット アカウントの作成",
       "create_failed": "ボットの作成に失敗しました",
       "created": "ボットが作成されました",
       "username": "ユーザー名",
@@ -691,7 +668,6 @@
         "resume": "再開",
         "revoke": "Webhookを失効",
         "revoked": "Webhookを失効しました。",
-        "revoke_title": "送信Webhookを失効しますか？",
         "revoke_description": "このWebhookを完全に失効し、保留中の再試行をキャンセルします。",
         "limit": "送信Webhookの上限20件に達しました。",
         "history": "最近の失敗",

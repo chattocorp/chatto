@@ -19,7 +19,7 @@ export type ChatModal =
       origin: string;
       sources: Array<{ name: string; origin: string }>;
     }
-  | { type: 'motd'; motd: string }
+  | { type: 'motd'; motd: string; serverId: string }
   /**
    * One image in the shared file viewer: a local diagram snapshot, or the
    * stored media of a link preview, whose public server asset URLs need no

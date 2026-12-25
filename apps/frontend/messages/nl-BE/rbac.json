@@ -10,8 +10,6 @@
       "action": "Rol verwijderen"
     },
     "role_form": {
-      "save": "Opslaan",
-      "saving": "Opslaan...",
       "name": "Naam",
       "name_placeholder": "Bijvoorbeeld moderator",
       "name_description": "Alleen kleine letters. Kan na creatie niet meer worden gewijzigd.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Beheer",
+      "emoji": "Aangepaste emoji",
       "bot": "Bots",
       "message": "Berichten",
       "role": "Rollen",
@@ -138,6 +137,8 @@
       "user_invite": "Maak en beheer je eigen uitnodigingscodes.",
       "user_manage_accounts": "Staat een account toe voor andere leden accounts aan te maken, de accountidentiteit te wijzigen, wachtwoorden opnieuw in te stellen, geverifieerde e-mailadressen toe te voegen en inlogwachttijden te wissen. Het staat ook toe een account met de rij Lid geworden aan een kamer toe te voegen of eruit te verwijderen.",
       "user_manage_permissions": "Staat een account toe de rechteninstellingen van één lid of bot direct te wijzigen, los van rollen. Het is ook nodig om de effectieve rechten van een persoon te zien.",
+      "emoji_create": "Aangepaste emoji uploaden",
+      "emoji_manage": "Vervang of verwijder emoji van alle leden.",
       "bot_create": "Mensen maken bots waarvan zij eigenaar zijn. Bots maken bots voor hun menselijke eigenaar. Nieuwe bots beginnen zonder toegekende rechten.",
       "bot_manage": "Beheer alle bots, inclusief hun sleutels en eigenaren. Dit omvat het uitgeven van sleutels voor bots met meer rechten dan het aanroepende account. Ken dit alleen toe als je die bevoegdheid wilt overdragen.",
       "call_start": "Staat een account toe een gesprek te starten in een kamer of privégesprek. Om aan het gesprek deel te nemen, heeft het ook call.join nodig.",

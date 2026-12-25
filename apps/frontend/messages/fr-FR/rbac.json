@@ -10,8 +10,6 @@
       "action": "Supprimer le rôle"
     },
     "role_form": {
-      "save": "Enregistrer",
-      "saving": "Enregistrement...",
       "name": "Nom",
       "name_placeholder": "par exemple, modérateur",
       "name_description": "Lettres minuscules uniquement. Ne peut pas être modifié après la création.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Administration",
+      "emoji": "Émojis personnalisés",
       "bot": "Bots",
       "message": "Messages",
       "role": "Rôles",
@@ -138,6 +137,8 @@
       "user_invite": "Créer et gérer vos propres codes d’invitation.",
       "user_manage_accounts": "Permet à un compte de créer des comptes, de modifier l’identité d’un compte, de réinitialiser des mots de passe, de joindre des adresses e-mail vérifiées et d’effacer les délais de connexion pour d’autres membres. Elle permet aussi d’ajouter un compte à un salon ou de l’en retirer avec la ligne Rejoint.",
       "user_manage_permissions": "Permet à un compte de modifier directement les paramètres d’autorisation d’un membre ou d’un bot, en dehors des rôles. Elle est aussi nécessaire pour voir les autorisations effectives d’une personne.",
+      "emoji_create": "Importer des émojis personnalisés",
+      "emoji_manage": "Remplacez ou supprimez les émojis de tous les membres.",
       "bot_create": "Les personnes créent des bots dont elles sont propriétaires. Les bots créent des bots pour leur propriétaire humain. Les nouveaux bots ne disposent d’aucune autorisation.",
       "bot_manage": "Gérer tous les bots, leurs clés et leurs propriétaires. Cela permet de créer des clés pour des bots ayant plus d’autorisations que le compte appelant. Accordez cette autorisation uniquement si vous souhaitez déléguer ce pouvoir.",
       "call_start": "Permet à un compte de démarrer un appel dans un salon ou une conversation privée. Il a aussi besoin de call.join pour participer à l’appel.",

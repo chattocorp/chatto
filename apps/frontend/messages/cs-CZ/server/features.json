@@ -52,6 +52,10 @@
       "name": "Hlášení",
       "description": "Nahlaste zprávy moderátorům serveru."
     },
+    "customEmoji": {
+      "name": "Vlastní emoji",
+      "description": "Nahrávat vlastní emoji"
+    },
     "roomGroupLayout": {
       "name": "Rozložení skupiny místností",
       "description": "Uspořádejte všechny místnosti a odkazy ve skupině, kterou spravujete."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Pozvánky do místnosti",
       "description": "Zobrazte nevyřízené pozvánky a v historii místnosti zjistěte, kdo koho pozval."
+    },
+    "directUploads": {
+      "name": "Přímé nahrávání",
+      "description": "Odesílejte velké soubory přímo poskytovateli úložiště, pokud to server umožňuje."
     }
   }
 }

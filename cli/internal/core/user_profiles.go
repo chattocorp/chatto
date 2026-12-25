@@ -628,22 +628,40 @@ func (c *ChattoCore) ClearLoginChangeCooldownAs(ctx context.Context, actorID, us
 // Expiry is modeled on the event itself; readers hide expired statuses without
 // writing auxiliary runtime state.
 func (c *ChattoCore) SetUserCustomStatus(ctx context.Context, userID, emoji, text string, expiresAt *time.Time) (*readmodel.User, error) {
+	return c.SetUserStatusSelection(ctx, userID, emoji, "", text, expiresAt)
+}
+
+// SetUserStatusSelection accepts one Unicode emoji or a stable custom ID.
+func (c *ChattoCore) SetUserStatusSelection(ctx context.Context, userID, emoji, customID, text string, expiresAt *time.Time) (*readmodel.User, error) {
 	if err := c.requireHumanUser(ctx, userID); err != nil {
 		return nil, err
 	}
-	emoji = strings.TrimSpace(emoji)
-	text = strings.TrimSpace(text)
-	if emoji == "" {
-		return nil, ErrCustomStatusEmojiRequired
+	if customID != "" {
+		if emoji != "" {
+			return nil, ErrCustomStatusEmojiInvalid
+		}
+		if _, _, _, err := c.configModel.prepareSubject(ctx, ConfigSubjectServer); err != nil {
+			return nil, err
+		}
+		row := c.CustomEmoji(customID)
+		if row == nil || ReservedEmojiName(row.Name) {
+			return nil, ErrCustomStatusEmojiInvalid
+		}
+	} else {
+		emoji = strings.TrimSpace(emoji)
+		if emoji == "" {
+			return nil, ErrCustomStatusEmojiRequired
+		}
+		if utf8.RuneCountInString(emoji) > MaxCustomStatusEmojiLength {
+			return nil, ErrCustomStatusEmojiTooLong
+		}
+		if !IsValidUnicodeEmoji(emoji) {
+			return nil, ErrCustomStatusEmojiInvalid
+		}
 	}
+	text = strings.TrimSpace(text)
 	if text == "" {
 		return nil, ErrCustomStatusTextRequired
-	}
-	if utf8.RuneCountInString(emoji) > MaxCustomStatusEmojiLength {
-		return nil, ErrCustomStatusEmojiTooLong
-	}
-	if !IsValidUnicodeEmoji(emoji) {
-		return nil, ErrCustomStatusEmojiInvalid
 	}
 	if utf8.RuneCountInString(text) > MaxCustomStatusTextLength {
 		return nil, ErrCustomStatusTextTooLong
@@ -655,9 +673,9 @@ func (c *ChattoCore) SetUserCustomStatus(ctx context.Context, userID, emoji, tex
 		return nil, fmt.Errorf("user not found: %w", err)
 	}
 
-	status := &evtv1.CustomUserStatus{
-		Emoji: emoji,
-		Text:  text,
+	status := &evtv1.CustomUserStatus{Emoji: emoji, Text: text}
+	if customID != "" {
+		status.CustomEmojiId = &customID
 	}
 	if expiresAt != nil {
 		status.ExpiresAt = timestamppb.New(*expiresAt)
@@ -669,7 +687,7 @@ func (c *ChattoCore) SetUserCustomStatus(ctx context.Context, userID, emoji, tex
 			Status: status,
 		},
 	}})
-	if _, err := c.appendUserEvent(ctx, userID, event, "", nil); err != nil {
+	if err := c.appendUserProfileEvent(ctx, userID, event); err != nil {
 		return nil, fmt.Errorf("failed to store custom status: %w", err)
 	}
 

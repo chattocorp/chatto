@@ -454,7 +454,7 @@
     >
       {#snippet header()}
         <th class="table-header-cell">{m('admin.common.user')}</th>
-        <th class="table-header-cell">{m('admin.users.login')}</th>
+        <th class="table-header-cell">{m('common.username')}</th>
         {#if canEditMembership}
           <th class="table-header-cell text-end">
             <span class="sr-only">{m('admin.rooms_admin.remove_member')}</span>
@@ -485,14 +485,16 @@
         </td>
         <td class="px-4 py-3 text-muted">@{member.login}</td>
         {#if canEditMembership}
-          <td class="px-4 py-3 text-end">
+          <td class="w-0 px-4 py-2 text-end">
             <Button
-              variant="danger-secondary"
-              size="sm"
+              size="icon"
+              label={m('admin.rooms_admin.remove_member')}
+              title={m('admin.rooms_admin.remove_member')}
+              variant="danger-ghost"
               disabled={!!addingUserId || !!removingUserId}
               onclick={() => (removeCandidate = member)}
             >
-              {m('admin.rooms_admin.remove_member')}
+              <span aria-hidden="true" class="iconify icon-[uil--user-minus]"></span>
             </Button>
           </td>
         {/if}

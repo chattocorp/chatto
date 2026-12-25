@@ -20,6 +20,10 @@
   import { getAllContexts } from 'svelte';
   import { enhanceEntityLinks } from './messages/enhanceEntityLinks';
 
+  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { userPreferences } from '$lib/state/userPreferences.svelte';
+  import { emojiImages, type EmojiSource } from '$lib/markdownCustomEmojis';
+  const scope = hasServerScope() ? useServerScope() : undefined;
   const enhanceLink = enhanceEntityLinks(getAllContexts());
 
   const fallbackTimestampSettings: TimeFormatSettings = {
@@ -38,6 +42,8 @@
 
   let {
     body,
+    messageEmojiSizes = false,
+    emojiSource = scope?.store,
     artifactOwner,
     members = [],
     mentionStore,
@@ -50,6 +56,10 @@
     onMentionClick
   }: {
     body: string;
+    /** Opt in for chat and thread bodies only. Other Markdown surfaces keep their own scale. */
+    messageEmojiSizes?: boolean;
+    /** Cross-server previews must supply their own source, or null. */
+    emojiSource?: EmojiSource | null;
     /** Loaded message identity that owns reusable images and diagram layouts. */
     artifactOwner?: object;
     members?: RoomMember[];
@@ -149,13 +159,18 @@
     return root.innerHTML;
   }
 
-  // Only source and locale changes need asynchronous Markdown parsing. Room
+  // Only source, rendering mode and locale changes need asynchronous Markdown parsing. Room
   // snapshots can replace mention and role arrays on every new message; they
   // must not send unchanged artwork through the await block's loading branch.
   const sourceBody = $derived(body);
+  const sizeEmoji = $derived(messageEmojiSizes);
   const markdown = $derived.by(() => {
     getLocale();
-    return renderMd(sourceBody, { mentions: true });
+    return renderMd(sourceBody, {
+      mentions: true,
+      customEmojis: true,
+      messageEmojiSizes: sizeEmoji
+    });
   });
 
   /** Apply current message metadata without replacing unchanged Markdown DOM. */
@@ -220,6 +235,7 @@
 <div
   {@attach retainMentions}
   class="prose max-w-none min-w-0"
+  class:message-prose={messageEmojiSizes}
   dir="auto"
   role="presentation"
   onclick={handleContentClick}
@@ -238,7 +254,12 @@
       timestampLocale
     )}
     {#if html !== null}
-      <MarkdownHtml {html} {enhanceLink} {artifactOwner} />
+      <MarkdownHtml
+        {html}
+        emojiImage={emojiImages(emojiSource, userPreferences.reducedMotion)}
+        {enhanceLink}
+        {artifactOwner}
+      />
     {:else}
       {body}
     {/if}

@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Beheer je wachtwoord, e-mailadressen en aanmeldmethoden.",
-        "profile": "Werk je naam, avatar en profielgegevens bij.",
+        "account": "Beheer je wachtwoord, e-mailadressen en aanmeldmethoden",
+        "profile": "Werk je naam, avatar en profielgegevens bij",
         "time": "Kies hoe deze server datums en tijden voor je weergeeft",
         "notifications": "Configureer hoe u meldingen ontvangt",
-        "language": "Kies de taal en regionale bewoording voor deze browser.",
+        "language": "Kies de taal en regionale bewoording voor deze browser",
         "bots": "Maak API-accounts en beheer precies wat ze kunnen doen",
         "general": "Serveridentiteit, branding en berichten",
         "neighbors": "Promoot bevriende Chatto-servers in je openbare gids",
         "members": "Bekijk en beheer serverleden en hun rollen",
-        "registration": "Bepaal hoe nieuwe accounts lid worden van deze server.",
-        "invitations": "Maak en beheer uitnodigingscodes.",
+        "registration": "Bepaal hoe nieuwe accounts lid worden van deze server",
+        "invitations": "Maak en beheer uitnodigingscodes",
         "rooms": "Ruimtes maken, bewerken, ordenen en archiveren",
-        "moderation": "Actieve schorsingen voor kamers bekijken",
-        "roles": "Beheer rollen en hun leden.",
+        "moderation": "Meldingen en actieve schorsingen voor kamers bekijken",
+        "roles": "Beheer rollen en hun leden",
         "permissions": "Beheer standaardrollen voor de hele server",
         "security": "Aanmeldingsbeperkingen en accountbescherming",
-        "appearance": "Maak de app persoonlijk met kleuren, thema’s en weergaveopties.",
-        "composer": "Kies je berichteditor en hoe je berichten verstuurt.",
-        "voice": "Stel je microfoon, luidsprekers en gespreksvoorkeuren in.",
-        "system": "Controleer de serverstatus, opslag en achtergrondtaken.",
-        "event_log": "Bekijk servergebeurtenissen en onderzoek wijzigingen.",
-        "jobs": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw."
+        "appearance": "Maak de app persoonlijk met kleuren, thema’s en weergaveopties",
+        "composer": "Kies je berichteditor en hoe je berichten verstuurt",
+        "voice": "Stel je microfoon, luidsprekers en gespreksvoorkeuren in",
+        "system": "Controleer de serverstatus, opslag en achtergrondtaken",
+        "event_log": "Bekijk servergebeurtenissen en onderzoek wijzigingen",
+        "jobs": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw of verwijder ze"
       },
       "title": "Overzicht",
       "shield_active": "Bevoorrechte modus actief",
-      "shield_notice": "Activeer de bevoorrechte modus met de schildknop naast je naam om je extra rechten op deze server te gebruiken."
+      "shield_notice": "Activeer de bevoorrechte modus met de slotknop naast je naam om je extra rechten op deze server te gebruiken."
     },
     "nav": {
       "title": "Instellingen",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profiel",
-      "subtitle": "Beheer uw profielinformatie",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Afbeelding neerzetten",
         "drop_subtitle": "Upload als je avatar",
         "description": "Upload een avatar. Het formaat van afbeeldingen wordt gewijzigd naar 512 x 512 pixels.",
-        "uploading": "Uploaden...",
         "upload": "Avatar uploaden",
         "change": "Avatar wijzigen",
-        "removing": "Verwijderen...",
-        "remove": "Verwijderen",
-        "invalid_type": "Selecteer een afbeeldingsbestand",
-        "too_large": "Afbeelding moet kleiner zijn dan 10 MB",
         "uploaded": "Avatar succesvol geüpload",
         "upload_failed": "Kan avatar niet uploaden",
         "removed": "Avatar verwijderd",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tijd en regio",
-      "subtitle": "Kies hoe deze server datums en tijden voor je weergeeft",
       "theme": {
         "title": "Thema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Taal",
-        "description": "Kies de taal en regionale bewoording voor deze browser."
+        "title": "Taal"
       },
       "timezone": {
         "title": "Tijdzone",
@@ -309,18 +300,9 @@
         "softer": "zachter contrast",
         "current": "huidig contrast",
         "stronger": "sterker contrast"
-      },
-      "depth": {
-        "title": "Interfacestijl",
-        "label": "Diepte",
-        "flat": "Vlak",
-        "three_d": "Een beetje 3D",
-        "very_3d": "Sterk 3D"
       }
     },
     "notifications": {
-      "title": "Meldingen",
-      "subtitle": "Configureer hoe u meldingen ontvangt",
       "push": {
         "title": "Pushmeldingen",
         "not_supported": "Pushmeldingen worden niet ondersteund in deze browser.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Account",
-      "subtitle": "Beheer uw accountinstellingen",
       "info_title": "Accountgegevens",
       "username": "Gebruikersnaam",
       "display_name": "Weergavenaam",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Meld u opnieuw aan voordat u de verbinding met deze provider verbreekt.",
         "disconnect_modal": {
           "title": "Verbinding met provider verbreken",
-          "body": "{provider} ontkoppelen van dit account?",
-          "action": "Verbinding verbreken"
+          "body": "{provider} ontkoppelen van dit account?"
         },
         "disconnect_blocked_modal": {
           "title": "Provider kan de verbinding niet verbreken",
           "body": "Stel een andere inlogmethode in die door deze server wordt ondersteund voordat u {provider} loskoppelt."
         },
         "fresh_auth_modal": {
-          "title": "{provider} koppelen?",
+          "title": "{provider} koppelen",
           "body": "Na het koppelen kun je met {provider} inloggen bij Chatto. Voer je huidige Chatto-wachtwoord in om door te gaan.",
           "password": "Chatto-wachtwoord"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Bevestig wachtwoord",
-          "body": "Voer uw huidige wachtwoord in voordat u de verbinding met {provider} verbreekt.",
-          "action": "Verbinding verbreken"
+          "body": "Voer uw huidige wachtwoord in voordat u de verbinding met {provider} verbreekt."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Maak API-accounts en beheer precies wat ze kunnen doen",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Bot-accounts",
       "deactivated": "Gedeactiveerd",
       "deactivated_notice": "Deze bot is gedeactiveerd. De server weigert zijn API-sleutels en inkomende webhooks tot een beheerder hem opnieuw activeert.",
       "empty_body": "Maak een bot wanneer een integratie een eigen identiteit en rechten nodig heeft.",
       "create_permission_required": "Je kunt bestaande bots beheren, maar je hebt geen toestemming om een nieuwe te maken.",
       "create": "Bot maken",
-      "create_title": "Bot-account maken",
       "create_failed": "Kan geen bot maken",
       "created": "Bot gemaakt",
       "username": "Gebruikersnaam",
@@ -691,7 +668,6 @@
         "resume": "Hervatten",
         "revoke": "Webhook intrekken",
         "revoked": "Webhook ingetrokken.",
-        "revoke_title": "Uitgaande webhook intrekken?",
         "revoke_description": "Dit trekt deze webhook definitief in en annuleert de resterende herhaalpogingen.",
         "limit": "Je hebt de limiet van 20 uitgaande webhooks bereikt.",
         "history": "Recente fouten",

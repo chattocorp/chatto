@@ -52,6 +52,10 @@
       "name": "Signalements",
       "description": "Signalez des messages aux modérateurs du serveur."
     },
+    "customEmoji": {
+      "name": "Émojis personnalisés",
+      "description": "Importer des émojis personnalisés"
+    },
     "roomGroupLayout": {
       "name": "Disposition du groupe de salons",
       "description": "Organisez tous les salons et les liens d’un groupe que vous gérez."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitations au salon",
       "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."
+    },
+    "directUploads": {
+      "name": "Téléversements directs",
+      "description": "Envoyez les fichiers volumineux directement au fournisseur de stockage, si le serveur le permet."
     }
   }
 }

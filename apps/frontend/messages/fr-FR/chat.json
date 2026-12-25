@@ -106,6 +106,8 @@
       "upgrade": "Pour une prise en charge complète, demandez à l’administrateur du serveur de passer à la version {version} ou ultérieure.",
       "background_jobs_title": "Les tâches en arrière-plan sont indisponibles",
       "background_jobs_description": "Ce serveur ne peut pas afficher ni relancer les tâches en arrière-plan dans les paramètres du serveur.",
+      "custom_status_title": "Statut personnel",
+      "custom_status_description": "Sur ce serveur, cette application ne peut ni afficher ni enregistrer les statuts personnels.",
       "shield_role_selection_title": "Sélection des rôles en mode privilégié",
       "shield_role_selection_description": "Ce serveur active tous les privilèges disponibles ensemble."
     },
@@ -232,8 +234,8 @@
     "owner_welcome": {
       "title": "Votre serveur est prêt",
       "intro": "Vous êtes le propriétaire de ce serveur. Pour protéger votre compte, vos autorisations de propriétaire restent désactivées pendant l’utilisation normale.",
-      "shield_active": "Le mode privilégié est actif pendant les 15 prochaines minutes : vous pouvez configurer votre serveur dès maintenant. Pour le réactiver plus tard, utilisez le bouton en forme de bouclier à côté de votre nom.",
-      "shield_inactive": "Pour configurer votre serveur, activez le mode privilégié avec le bouton en forme de bouclier à côté de votre nom. Il reste actif pendant 15 minutes.",
+      "shield_active": "Le mode privilégié est actif pendant les 15 prochaines minutes : vous pouvez configurer votre serveur dès maintenant. Pour le réactiver plus tard, utilisez le bouton en forme de cadenas à côté de votre nom.",
+      "shield_inactive": "Pour configurer votre serveur, activez le mode privilégié avec le bouton en forme de cadenas à côté de votre nom. Il reste actif pendant 15 minutes.",
       "shield_failed": "Le mode privilégié n’a pas pu être activé.",
       "next_steps": "Prochaines étapes",
       "continue_setup": "Poursuivre la configuration"

@@ -13,8 +13,8 @@
     "replying_to": "Replying to",
     "esc_to_cancel": "to cancel",
     "editing": "Editing message",
-    "send_anyway": "Send Anyway",
-    "role_mention_confirm_title": "Send mention?",
+    "send_anyway": "Send anyway",
+    "role_mention_confirm_title": "Send mention",
     "role_mention_confirm_body": "This message contains a mention that may notify multiple people.",
     "link_url": "Link URL",
     "open_link": "Open link",
@@ -69,11 +69,11 @@
       "date": "Date",
       "hour": "Hour",
       "minute": "Minute",
-      "timezone": "Timezone",
+      "timezone": "Time zone",
       "insert": "Insert",
       "error_required": "Choose a date and time.",
-      "error_timezone": "Choose a valid IANA timezone.",
-      "error_invalid": "Choose a valid date and time for this timezone."
+      "error_timezone": "Choose a valid IANA time zone.",
+      "error_invalid": "Choose a valid date and time for this time zone."
     },
     "mention": {
       "all_room_members": "All room members",

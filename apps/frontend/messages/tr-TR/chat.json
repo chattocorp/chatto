@@ -106,6 +106,8 @@
       "upgrade": "Tam destek için sunucu yöneticisinden {version} veya daha yeni bir sürüme yükseltmesini isteyin.",
       "background_jobs_title": "Arka plan işleri kullanılamıyor",
       "background_jobs_description": "Bu sunucu, sunucu ayarlarında arka plan işlerini gösteremez veya yeniden deneyemez.",
+      "custom_status_title": "Kişisel durum",
+      "custom_status_description": "Bu uygulama bu sunucuda kişisel durumları gösteremez veya kaydedemez.",
       "shield_role_selection_title": "Ayrıcalıklı modda rol seçimi",
       "shield_role_selection_description": "Bu sunucu kullanılabilir tüm ayrıcalıkları aynı anda etkinleştirir."
     },
@@ -232,8 +234,8 @@
     "owner_welcome": {
       "title": "Sunucunuz hazır",
       "intro": "Bu sunucunun sahibisiniz. Hesabınızı korumak için sahip izinleriniz normal kullanım sırasında kapalı kalır.",
-      "shield_active": "Ayrıcalıklı mod sonraki 15 dakika boyunca açık, bu nedenle sunucunuzu şimdi kurabilirsiniz. Daha sonra yeniden açmak için adınızın yanındaki kalkan düğmesini kullanın.",
-      "shield_inactive": "Sunucunuzu kurmak için adınızın yanındaki kalkan düğmesiyle ayrıcalıklı modu etkinleştirin. 15 dakika boyunca açık kalır.",
+      "shield_active": "Ayrıcalıklı mod sonraki 15 dakika boyunca açık, bu nedenle sunucunuzu şimdi kurabilirsiniz. Daha sonra yeniden açmak için adınızın yanındaki kilit düğmesini kullanın.",
+      "shield_inactive": "Sunucunuzu kurmak için adınızın yanındaki kilit düğmesiyle ayrıcalıklı modu etkinleştirin. 15 dakika boyunca açık kalır.",
       "shield_failed": "Ayrıcalıklı mod etkinleştirilemedi.",
       "next_steps": "Sonraki adımlar",
       "continue_setup": "Kuruluma devam edin"

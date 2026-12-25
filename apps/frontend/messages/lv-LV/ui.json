@@ -107,6 +107,14 @@
       "save_changes": "Saglabāt izmaiņas",
       "discard_changes": "Atmest izmaiņas",
       "unsaved_changes": "Jums ir nesaglabātas izmaiņas. Vai atstāt šo lapu un tās atmest?"
+    },
+    "image_upload": {
+      "drop_title": "Nometiet attēlu",
+      "uploading": "Notiek augšupielāde...",
+      "remove": "Noņemt",
+      "removing": "Notiek noņemšana...",
+      "invalid_type": "Lūdzu, atlasiet attēla failu",
+      "too_large": "Attēlam ir jābūt mazākam par 10 MB"
     }
   }
 }

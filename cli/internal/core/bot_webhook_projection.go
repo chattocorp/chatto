@@ -7,6 +7,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -121,9 +122,9 @@ func (p *botWebhookProjection) activeBefore(seq uint64) []*botWebhookEndpoint {
 func (p *botWebhookProjection) estimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var size int64
+	size := stringMapBytes(p.endpoints)
 	for _, e := range p.endpoints {
-		size += int64(proto.Size(e.Configuration))
+		size += memsize.Value(e) + protoBytes(e.Configuration)
 	}
 	return int64(len(p.endpoints)), size, nil
 }

@@ -197,6 +197,10 @@ var (
 	// server state before the server bootstrap has run.
 	ErrServerNotBootstrapped = errors.New("instance not bootstrapped")
 
+	// ErrUploadRouteMismatch is returned when a client sends chunks to a direct
+	// upload or requests part URLs for a chunked upload.
+	ErrUploadRouteMismatch = errors.New("upload uses a different route")
+
 	// ErrRoomArchived is returned when an operation is rejected because the
 	// room is archived. Archived rooms are read-only: no posting, editing,
 	// reactions, or joining.

@@ -335,11 +335,11 @@ describe('ModalContainer remove server modal', () => {
     const { container } = render(ModalContainer);
     await expect
       .element(q(container, '[href="/chat/remote.example.test/settings/account"]'))
-      .toHaveTextContent('Account Settings');
+      .toHaveTextContent('Account settings');
     expect(container.textContent).toContain(
       'Your account and data on the server will not be deleted.'
     );
-    const removeButton = findButton(container, 'Remove Server');
+    const removeButton = findButton(container, 'Remove server');
     removeButton.click();
     removeButton.click();
 
@@ -366,7 +366,7 @@ describe('ModalContainer remove server modal', () => {
     mocks.modal = { type: 'removeServer', serverId: 'remote', spaceName: 'Remote' };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Remove Server');
+    clickButton(container, 'Remove server');
 
     await vi.waitFor(() => {
       expect(mocks.removeServer).toHaveBeenCalledWith('remote');
@@ -386,11 +386,11 @@ describe('ModalContainer remove server modal', () => {
     mocks.unsubscribePushBeforeLeaving.mockRejectedValueOnce(new Error('push cleanup unavailable'));
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Remove Server');
+    clickButton(container, 'Remove server');
 
     await vi.waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith('Network error. Please try again.');
-      expect(findButton(container, 'Remove Server').hasAttribute('aria-busy')).toBe(false);
+      expect(findButton(container, 'Remove server').hasAttribute('aria-busy')).toBe(false);
     });
     expect(mocks.clearLastRoom).not.toHaveBeenCalled();
     expect(mocks.removeServer).not.toHaveBeenCalled();
@@ -483,10 +483,10 @@ describe('ModalContainer message mutation modals', () => {
     );
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete message');
 
     await vi.waitFor(() => {
-      expect(findButton(container, 'Delete').getAttribute('aria-busy')).toBe('true');
+      expect(findButton(container, 'Delete message').getAttribute('aria-busy')).toBe('true');
     });
 
     const replacementModal = {
@@ -498,7 +498,7 @@ describe('ModalContainer message mutation modals', () => {
     setModal(replacementModal);
 
     await vi.waitFor(() => {
-      expect(findButton(container, 'Delete').hasAttribute('aria-busy')).toBe(false);
+      expect(findButton(container, 'Delete message').hasAttribute('aria-busy')).toBe(false);
     });
 
     finishDelete?.();
@@ -519,7 +519,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete message');
 
     await vi.waitFor(() => {
       expect(mocks.deleteMessage).toHaveBeenCalledWith('room-1', 'event-1');
@@ -545,7 +545,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete attachment');
 
     await vi.waitFor(() => {
       expect(mocks.deleteAttachment).toHaveBeenCalledWith('room-1', 'event-1', 'attachment-1');
@@ -570,7 +570,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete link preview');
 
     await vi.waitFor(() => {
       expect(mocks.deleteLinkPreview).toHaveBeenCalledWith(
@@ -601,7 +601,7 @@ describe('ModalContainer message mutation modals', () => {
 
     try {
       const { container } = render(ModalContainer);
-      clickButton(container, 'Delete');
+      clickButton(container, 'Delete message');
 
       await vi.waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
       expect(mocks.applyLocalMessageMutation).not.toHaveBeenCalled();

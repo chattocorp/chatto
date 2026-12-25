@@ -11,6 +11,7 @@
   import { CompactActionButton, Hint, LoadingDots, PaneContent, PaneHeader, Panel } from '$lib/ui';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import ServerBranding from '$lib/components/ServerBranding.svelte';
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
   import type { PublicServerFeature } from '@chatto/client/api/server';
   import { Button } from '$lib/ui/form';
 
@@ -20,6 +21,8 @@
     bannerUrl = null,
     description = null,
     welcomeMessage = null,
+    welcomeEmojis,
+    descriptionEmojis,
     host,
     version,
     compatibility,
@@ -36,6 +39,8 @@
     bannerUrl?: string | null;
     description?: string | null;
     welcomeMessage?: string | null;
+    welcomeEmojis?: ProfileEmojis;
+    descriptionEmojis?: ProfileEmojis;
     /** Configured hostname, including a non-default port. Never a full request URL. */
     host: string;
     version: string;
@@ -58,6 +63,10 @@
     independentSlowMode: {
       title: m('chat.compatibility.independent_slow_mode_title'),
       description: m('chat.compatibility.independent_slow_mode_description')
+    },
+    customStatus: {
+      title: m('chat.compatibility.custom_status_title'),
+      description: m('chat.compatibility.custom_status_description')
     },
     shieldRoleSelection: {
       title: m('chat.compatibility.shield_role_selection_title'),
@@ -98,6 +107,13 @@
         }))
       : [])
   ]);
+  /** Features that need the same release share one heading. Groups keep the feature order. */
+  const featureGroups = $derived(
+    [...new Set(affectedFeatures.map((feature) => feature.requirement))].map((requirement) => ({
+      requirement,
+      features: affectedFeatures.filter((feature) => feature.requirement === requirement)
+    }))
+  );
 </script>
 
 <div class="pane-page">
@@ -111,6 +127,8 @@
           {bannerUrl}
           {description}
           {welcomeMessage}
+          {welcomeEmojis}
+          {descriptionEmojis}
           headingLevel={2}
         />
         <div class="flex min-w-0 flex-col gap-6">
@@ -186,25 +204,23 @@
                 </Hint>
               {/if}
               {#if !loading && affectedFeatures.length > 0}
-                <div class="mt-6 flex flex-col gap-6" data-testid="feature-limitations">
+                <div class="mt-6 flex flex-col gap-4" data-testid="feature-limitations">
                   <h3 class="font-medium text-text">
                     {m('chat.compatibility.affected')} ({affectedFeatures.length})
                   </h3>
-                  {#each affectedFeatures as feature (feature.id)}
-                    <section
-                      id={feature.id}
-                      class="scroll-mt-4"
-                      aria-labelledby={`${feature.id}-title`}
-                    >
-                      <h4
-                        id={`${feature.id}-title`}
-                        class="font-medium break-words text-text"
-                        dir="auto"
-                      >
-                        {feature.title}
-                      </h4>
-                      <p class="mt-2 break-words text-muted" dir="auto">{feature.description}</p>
-                      <p class="mt-2 break-words text-muted">{feature.requirement}</p>
+                  {#each featureGroups as group (group.requirement)}
+                    <section>
+                      <h4 class="text-sm break-words text-muted">{group.requirement}</h4>
+                      <ul class="mt-2 divide-y divide-border surface-box">
+                        {#each group.features as feature (feature.id)}
+                          <li id={feature.id} class="scroll-mt-4 px-3 py-2.5 break-words">
+                            <h5 class="font-medium text-text" dir="auto">{feature.title}</h5>
+                            <p class="mt-0.5 text-sm text-muted" dir="auto">
+                              {feature.description}
+                            </p>
+                          </li>
+                        {/each}
+                      </ul>
                     </section>
                   {/each}
                 </div>

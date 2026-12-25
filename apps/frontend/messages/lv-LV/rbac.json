@@ -10,8 +10,6 @@
       "action": "Dzēst lomu"
     },
     "role_form": {
-      "save": "Saglabāt",
-      "saving": "Notiek saglabāšana...",
       "name": "Vārds",
       "name_placeholder": "piemēram, moderators",
       "name_description": "Tikai mazie burti. Pēc izveides to nevar mainīt.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Administrēšana",
+      "emoji": "Pielāgotas emocijzīmes",
       "bot": "Boti",
       "message": "Ziņojumi",
       "role": "Lomas",
@@ -138,6 +137,8 @@
       "user_invite": "Izveidot un pārvaldīt savus uzaicinājumu kodus.",
       "user_manage_accounts": "Ļauj kontam citiem dalībniekiem izveidot kontus, mainīt konta identitāti, atiestatīt paroles, pievienot verificētas e-pasta adreses un notīrīt pieteikšanās gaidīšanas laikus. Tā ļauj arī pievienot kontu telpai vai noņemt to no telpas ar rindu Pievienojās.",
       "user_manage_permissions": "Ļauj kontam tieši mainīt viena dalībnieka vai bota atļauju iestatījumus neatkarīgi no lomām. Tā ir vajadzīga arī, lai redzētu personas spēkā esošās atļaujas.",
+      "emoji_create": "Augšupielādēt pielāgotas emocijzīmes",
+      "emoji_manage": "Aizstājiet vai dzēsiet jebkura dalībnieka emocijzīmes.",
       "bot_create": "Cilvēki veido botus, kas pieder viņiem. Boti veido botus savam īpašniekam — cilvēkam. Jauniem botiem nav piešķirtu atļauju.",
       "bot_manage": "Pārvaldīt visus botus, to atslēgas un īpašniekus. Tas ietver atslēgu izsniegšanu botiem ar plašākām atļaujām nekā pieprasījumu veicošajam kontam. Piešķiriet šo atļauju tikai tad, ja vēlaties deleģēt šādas pilnvaras.",
       "call_start": "Ļauj kontam sākt zvanu telpā vai tiešajā ziņā. Lai piedalītos zvanā, tam vajadzīga arī call.join.",

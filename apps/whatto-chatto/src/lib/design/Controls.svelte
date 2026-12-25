@@ -63,12 +63,6 @@
     </select>
   </label>
 
-  <label class="flex min-w-[180px] flex-1 items-center gap-2.5">
-    <span class={label}>Depth</span>
-    <input type="range" min="0" max="100" bind:value={settings.depth} class="accent-pink w-full" />
-    <span class="text-dim w-7 text-right font-mono text-[12px]">{settings.depth}</span>
-  </label>
-
   <button
     class="text-dim hover:text-pink flex items-center gap-1.5 text-[13px] transition-colors"
     onclick={() => Object.assign(settings, DEFAULTS, { theme: settings.theme })}

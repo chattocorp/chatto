@@ -12,8 +12,6 @@
       "no_methods": "אין שיטות הרשמה מופעלות. משתמשים אינם יכולים ליצור חשבונות באף אחד מהמצבים."
     },
     "neighbors": {
-      "title": "שכנים",
-      "subtitle": "קדם שרתי Chatto ידידותיים במדריך הציבורי שלך",
       "add_title": "הוספת שכן",
       "list_title": "שכנים",
       "origin": "כתובת השרת",
@@ -32,7 +30,6 @@
       "deleted": "השכן נמחק"
     },
     "common": {
-      "page_title": "{title} | מנהל מערכת",
       "server_admin_page_title": "{title} | מנהל שרת",
       "loading": "טוען...",
       "unknown": "לא ידוע",
@@ -48,17 +45,12 @@
       "danger_zone": "אזור סכנה"
     },
     "moderation": {
-      "title": "ניהול תוכן",
-      "subtitle": "בדיקת השעיות פעילות מחדרים",
       "suspensions_title": "השעיות מחדרים",
       "loading_suspensions": "טוען השעיות מחדרים...",
       "empty_suspensions": "אין השעיות פעילות מחדרים",
       "admin_unavailable": "גישת מנהל לא זמינה",
       "lift_failed": "לא ניתן לבטל את ההשעיה",
       "lift_success": "ההשעיה בוטלה"
-    },
-    "general": {
-      "subtitle": "זהות שרת, מיתוג והודעות"
     },
     "members": {
       "deactivate": "השבתת החשבון",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "הבוט לא יוכל עוד להשתמש בשרת הזה. מפתחות ה-API ו-Webhooks הנכנסים שלו יפסיקו לפעול מיד. הנתונים ופרטי ההזדהות שלו יישמרו. אפשר להפעיל מחדש את הבוט מאוחר יותר.",
       "bot_deactivated_description": "הבוט הזה מושבת. הפעלה מחדש תאפשר למפתחות ה-API ול-Webhooks הנכנסים הקיימים שלו לפעול שוב.",
       "deactivation_failed": "לא ניתן לשנות את הגישה לחשבון.",
-      "title": "חברים",
-      "subtitle": "הצג ונהל את חברי השרת ואת תפקידיהם",
       "search": "חפש חברים",
       "loading": "טוען חברים...",
       "loading_more": "טוען חברים נוספים...",
@@ -143,7 +133,6 @@
       "consequence_profile": "הפרופיל, האווטאר ושם המשתמש נמחקים. שם המשתמש הופך זמין שוב לאחר מכן.",
       "consequence_sessions": "האדם מנותק בכל מקום.",
       "confirm_label": "הקלד {login} לאישור",
-      "submit": "מחיקת החשבון לצמיתות",
       "deleting": "מוחק...",
       "failed": "מחיקת החשבון נכשלה.",
       "success": "החשבון נמחק."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "הרשאות",
-      "subtitle": "נהל ברירות מחדל של תפקידים בשרת",
       "create_role_title": "יצירת תפקיד",
       "create_role_subtitle": "צור תפקיד חדש עבור שרת זה",
       "create_role_action": "יצירת תפקיד",
@@ -188,10 +176,6 @@
       "delete_role_failed": "מחיקת התפקיד נכשלה"
     },
     "rooms_admin": {
-      "title": "חדרים",
-      "subtitle": "סדר, צור ומחק קבוצות חדרים",
-      "group_permissions_subtitle": "מתן הרשאות וסירוב לתפקידים לכל קבוצה",
-      "room_permissions_subtitle": "הרשאות עקיפה לכל חדר, מעל הרשאות קבוצת החדר",
       "back_to_rooms": "חזרה לחדרים",
       "group_permissions_hint": "הגדר הרשאות תפקידים לכל החדרים בקבוצה זו. הן מחליפות את ברירות המחדל של השרת. כל חדר יכול לשנות הגדרות אלה.",
       "room_permissions_hint": "ההגדרות האלה חלות רק בחדר הזה. הן מחליפות את ההגדרות של קבוצת החדרים ושל השרת עבור אותו תפקיד או משתמש. כדי לאפשר רק לחלק מהתפקידים לעשות משהו כאן, הגדר דחה עבור everyone ואפשר עבור התפקידים האלה.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "אבטחה",
-      "subtitle": "הגבלות הרשמה והגנה על חשבון",
       "blocked_usernames": "שמות משתמש חסומים",
       "blocked_usernames_description": "אחד בכל שורה. משתמשים לא יכולים להירשם בשמות אלו.",
       "settings_saved": "ההגדרות נשמרו",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "מערכת",
-      "subtitle": "ברוקר, אחסון JetStream, צרכנים ובריאות הקרנה",
       "tabs": {
         "label": "חלקי המערכת",
         "overview": "סקירה כללית",
@@ -515,8 +495,6 @@
       "livekit_unavailable": "פרטי LiveKit אינם זמינים."
     },
     "event_log": {
-      "title": "יומן אירועים",
-      "subtitle": "עיין בזרם ה-Event-Sourcing העמיד (EVT). לקריאה בלבד - שימושי לניפוי באגים וכנקודת התחלה ליומן הביקורת.",
       "filters": "מסננים",
       "seq": "Seq",
       "time": "זמן",
@@ -524,7 +502,6 @@
       "aggregate": "מצטבר",
       "actor": "שחקן",
       "event_title": "אירוע {sequence}",
-      "event_page_title": "אירוע {sequence} | ניהול",
       "event_subtitle": "כניסה בודדת מ-EVT",
       "loading_event": "טוען אירוע...",
       "metadata": "מטא נתונים",
@@ -553,13 +530,11 @@
     },
     "users": {
       "loading": "טוען משתמשים...",
-      "login": "התחברות",
       "display_name": "שם תצוגה",
       "email": "דוא״ל",
       "id": "מזהה"
     },
     "invitations": {
-      "management_help": "קודי הזמנה מאפשרים לאנשים אחרים להצטרף לשרת הזה.",
       "created_by": "נוצר על ידי",
       "note_label": "הערה (לא חובה)",
       "note_placeholder": "עבור אלכס מצוות העיצוב",
@@ -576,7 +551,7 @@
       "never": "אף פעם",
       "revoke": "ביטול תוקף",
       "revoked": "קוד ההזמנה בוטל",
-      "revoke_title": "לבטל את הקוד?",
+      "revoke_title": "ביטול תוקף הקוד",
       "revoke_description": "קוד זה יפסיק מיד לאפשר יצירת חשבונות חדשים.",
       "status": {
         "active": "פעיל",
@@ -586,18 +561,19 @@
       }
     },
     "jobs": {
-      "title": "משימות",
-      "subtitle": "הצג משימות רקע ונסה שוב או מחק משימות שנכשלו.",
       "load_failed": "לא ניתן לטעון משימות.",
       "retry_failed": "לא ניתן לנסות שוב משימה זו.",
       "delete_failed": "לא ניתן למחוק משימה זו.",
-      "delete_title": "למחוק משימה זו?",
+      "delete_title": "מחיקת משימה",
       "delete_message": "העבודה של משימה זו תינטש. לא תוכל לנסות אותה שוב מאוחר יותר.",
       "webhook": "מסירת Webhook",
       "media": "עיבוד מדיה",
       "link_preview_media": "המרת GIF בתצוגות מקדימות של קישורים",
       "neighborhood_refresh": "רענון השכונה",
       "message_body_erasure": "מחיקת תוכן הודעות",
+      "emoji_cleanup": "ניקוי אימוג׳י",
+      "emoji_upload_check": "בדיקת אימוג׳י שהועלו",
+      "direct_upload_check": "בדיקת קבצים שהועלו",
       "branding_cleanup": "ניקוי סמלים ובאנרים של השרת",
       "asset_cleanup": "ניקוי קבצים",
       "call_key_cleanup": "מחיקת מפתחות שיחה",

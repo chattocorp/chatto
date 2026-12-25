@@ -12,8 +12,6 @@
       "no_methods": "Ükski registreerimisviis pole lubatud. Kasutajad ei saa kummaski režiimis kontosid luua."
     },
     "neighbors": {
-      "title": "Naabrid",
-      "subtitle": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis",
       "add_title": "Lisa naaber",
       "list_title": "Naabrid",
       "origin": "Serveri aadress",
@@ -32,7 +30,6 @@
       "deleted": "Naaber kustutatud"
     },
     "common": {
-      "page_title": "{title} | Haldus",
       "server_admin_page_title": "{title} | Serveri administraator",
       "loading": "Laadimine...",
       "unknown": "Tundmatu",
@@ -48,17 +45,12 @@
       "danger_zone": "Ohutu tsoon"
     },
     "moderation": {
-      "title": "Mõõdukus",
-      "subtitle": "Vaata üle aktiivsed ruumi kasutamise peatamised",
       "suspensions_title": "Ruumide peatamised",
       "loading_suspensions": "Ruumi peatamiste laadimine...",
       "empty_suspensions": "Aktiivseid ruumi peatamisi pole",
       "admin_unavailable": "Administraatori juurdepääs pole saadaval",
       "lift_failed": "Peatamist ei õnnestunud lõpetada",
       "lift_success": "Peatamine lõpetatud"
-    },
-    "general": {
-      "subtitle": "Serveri identiteet, kaubamärk ja sõnumid"
     },
     "members": {
       "deactivate": "Inaktiveeri konto",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "Bot ei saa enam seda serverit kasutada. Tema API-võtmed ja sissetulevad veebihaagid lakkavad kohe töötamast. Tema andmed ja volitused jäävad alles. Saad boti hiljem uuesti aktiveerida.",
       "bot_deactivated_description": "See bot on deaktiveeritud. Uuesti aktiveerimine laseb tema olemasolevatel API-võtmetel ja sissetulevatel veebihaakidel taas töötada.",
       "deactivation_failed": "Konto juurdepääsu ei saanud muuta.",
-      "title": "liikmed",
-      "subtitle": "Saate vaadata ja hallata serveriliikmeid ja nende rolle",
       "search": "Otsige liikmeid",
       "loading": "Liikmete laadimine...",
       "loading_more": "Rohkemate liikmete laadimine...",
@@ -143,7 +133,6 @@
       "consequence_profile": "Profiil, avatar ja kasutajanimi kustutatakse. Kasutajanimi muutub hiljem taas vabaks.",
       "consequence_sessions": "Isik logitakse kõikjal välja.",
       "confirm_label": "Kinnitamiseks kirjuta {login}",
-      "submit": "Kustuta konto jäädavalt",
       "deleting": "Kustutamine...",
       "failed": "Konto kustutamine ebaõnnestus.",
       "success": "Konto kustutati."
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "load",
-      "subtitle": "Hallake kogu serveri rolli vaikeseadeid",
       "create_role_title": "Loo roll",
       "create_role_subtitle": "Looge sellele serverile uus roll",
       "create_role_action": "Loo roll",
@@ -188,10 +176,6 @@
       "delete_role_failed": "Rolli kustutamine ebaõnnestus"
     },
     "rooms_admin": {
-      "title": "Toad",
-      "subtitle": "Järjestage, looge ja kustutage ruumirühmi",
-      "group_permissions_subtitle": "Grupipõhiste rollide lubade andmine ja keelamine",
-      "room_permissions_subtitle": "Ruumipõhised alistamise load (kihina ruumi rühma peal)",
       "back_to_rooms": "Tagasi tubadesse",
       "group_permissions_hint": "Määrake rollide õigused kõigile selle rühma tubadele. Need asendavad serveri vaikeseaded. Üksikud toad saavad need seaded üle kirjutada.",
       "room_permissions_hint": "Need seaded kehtivad ainult selles ruumis. Need asendavad sama rolli või kasutaja puhul ruumirühma ja serveri seaded. Kui soovite, et siin saaksid midagi teha ainult mõned rollid, määrake everyone jaoks Keela ja nende rollide jaoks Luba.",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "Turvalisus",
-      "subtitle": "Registreerumispiirangud ja konto kaitse",
       "blocked_usernames": "Blokeeritud kasutajanimed",
       "blocked_usernames_description": "Üks rea kohta. Kasutajad ei saa nende nimedega registreeruda.",
       "settings_saved": "Seaded salvestatud",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "Süsteem",
-      "subtitle": "Maakler, JetStreami salvestusruum, tarbijad ja projektsiooni tervis",
       "tabs": {
         "label": "Süsteemi jaotised",
         "overview": "Ülevaade",
@@ -503,8 +483,6 @@
       "livekit_unavailable": "LiveKiti üksikasjad pole saadaval."
     },
     "event_log": {
-      "title": "Sündmuste logi",
-      "subtitle": "Sirvige püsivat sündmuste hankimise voogu (EVT). Kirjutuskaitstud – kasulik silumiseks ja auditilogi lähtepunktina.",
       "filters": "Filtrid",
       "seq": "Seq",
       "time": "Aeg",
@@ -512,7 +490,6 @@
       "aggregate": "Agregaat",
       "actor": "Näitleja",
       "event_title": "Sündmus {sequence}",
-      "event_page_title": "Sündmus {sequence} | Admin",
       "event_subtitle": "Üksikkanne EVT-st",
       "loading_event": "Sündmuse laadimine...",
       "metadata": "Metaandmed",
@@ -541,13 +518,11 @@
     },
     "users": {
       "loading": "Kasutajate laadimine...",
-      "login": "Logi sisse",
       "display_name": "Kuvatav nimi",
       "email": "Meil",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Kutsekoodid võimaldavad teistel inimestel selle serveriga liituda.",
       "created_by": "Looja",
       "note_label": "Märkus (valikuline)",
       "note_placeholder": "Alexile disainimeeskonnast",
@@ -564,7 +539,7 @@
       "never": "Mitte kunagi",
       "revoke": "Tühista",
       "revoked": "Kutsekood tühistatud",
-      "revoke_title": "Tühistada kood?",
+      "revoke_title": "Tühista kood",
       "revoke_description": "See kood ei luba enam kohe uusi kontosid luua.",
       "status": {
         "active": "Aktiivne",
@@ -574,18 +549,19 @@
       }
     },
     "jobs": {
-      "title": "Tööd",
-      "subtitle": "Vaadake taustatöid ning proovige ebaõnnestunud töid uuesti või kustutage need.",
       "load_failed": "Töid ei saanud laadida.",
       "retry_failed": "Seda tööd ei saanud uuesti proovida.",
       "delete_failed": "Seda tööd ei saanud kustutada.",
-      "delete_title": "Kas kustutada see töö?",
+      "delete_title": "Kustuta töö",
       "delete_message": "Selle töö tegevus jäetakse pooleli. Te ei saa seda hiljem uuesti proovida.",
       "webhook": "Veebikonksu edastamine",
       "media": "Meedia töötlemine",
       "link_preview_media": "Lingieelvaadete GIF-i teisendamine",
       "neighborhood_refresh": "Naabruskonna värskendamine",
       "message_body_erasure": "Sõnumite sisu kustutamine",
+      "emoji_cleanup": "Emojide puhastamine",
+      "emoji_upload_check": "Üleslaaditud emojide kontroll",
+      "direct_upload_check": "Üleslaaditud failide kontroll",
       "branding_cleanup": "Serveri logode ja bännerite puhastus",
       "asset_cleanup": "Failide puhastamine",
       "call_key_cleanup": "Kõnevõtmete kustutamine",

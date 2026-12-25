@@ -33,9 +33,17 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
   await enable.click();
   const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
   await expect(dialog).toContainText('Choose the roles to activate for 15 minutes.');
-  await expect(dialog.getByRole('button', { name: 'Enable privileged mode' })).toBeDisabled();
+  const owner = dialog.getByRole('checkbox', { name: 'Owner owner', exact: true });
+  const confirm = dialog.getByRole('button', { name: 'Enable privileged mode' });
+  await expect(owner).toBeChecked();
+  await expect(confirm).toBeEnabled();
   await dialog.getByText('owner', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).not.toBeVisible();
+  await enable.click();
+  await expect(owner).toBeChecked();
+  await confirm.click();
 
   const disable = page.getByRole('button', { name: 'Disable privileged mode' });
   await expect(disable).toBeVisible();
@@ -52,7 +60,6 @@ test('owner explicitly activates and deactivates privileged mode', async ({ page
   await expect(roomHeading).toHaveAttribute('data-privileged-mode-mount', 'original');
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -88,7 +95,7 @@ test('Moderation follows effective permission on direct access and mode changes'
   await page.goto(routes.serverAdmin('moderation'));
 
   const moderation = page.getByRole('link', { name: 'Moderation', exact: true });
-  const denied = page.getByText('Access Denied', { exact: true });
+  const denied = page.getByText('Access denied', { exact: true });
   const emptySuspensions = page.getByText('No active room suspensions', { exact: true });
   const enable = page.getByRole('button', { name: 'Enable privileged mode' });
   const disable = page.getByRole('button', { name: 'Disable privileged mode' });
@@ -97,7 +104,6 @@ test('Moderation follows effective permission on direct access and mode changes'
   expect(suspensionRequests).toHaveLength(0);
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -115,7 +121,6 @@ test('Moderation follows effective permission on direct access and mode changes'
   await expect(emptySuspensions).not.toBeVisible();
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -158,7 +163,6 @@ test('owner sees restricted rooms only while privileged mode is active', async (
   await expect(restrictedRoom).not.toBeVisible();
 
   await enable.click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -176,10 +180,10 @@ test('a protected role can be selected without the owner override', async ({
   const owner = await loginAsAdmin(page);
   await serverRolesPage.gotoCreateRole('server');
   await serverRolesPage.fillRoleForm({ name: 'room-helper', displayName: 'Room helper' });
-  await page.getByText('Require Shield Mode', { exact: true }).click();
+  await page.getByText('Require privileged mode', { exact: true }).click();
   await serverRolesPage.submitButton.click();
   await expect(page).toHaveURL(new RegExp(routes.serverAdminRole('room-helper') + '$'));
-  await expect(page.getByRole('checkbox', { name: 'Require Shield Mode' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Require privileged mode' })).toBeChecked();
   await grantPermission(page, 'room-helper', 'room.remove-member');
   await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignRole', {
     userId: owner.id,
@@ -187,7 +191,7 @@ test('a protected role can be selected without the owner override', async ({
   });
   await page.goto(routes.serverAdmin('moderation'));
   await page.getByRole('button', { name: 'Disable privileged mode' }).click();
-  await expect(page.getByText('Access Denied', { exact: true })).toBeVisible();
+  await expect(page.getByText('Access denied', { exact: true })).toBeVisible();
   // A role manager changes protection in a separate session. The mounted page
   // must gain and lose access without navigating or activating the shield.
   await withBootstrapAdminRequest(serverURL, async (admin) => {

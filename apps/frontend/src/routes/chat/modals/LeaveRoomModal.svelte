@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { conversationLeavePrompt, usesMemberNames } from '$lib/render/roomWording';
+  import { usesMemberNames } from '$lib/render/roomWording';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { LeaveRoomModalState } from '$lib/modal';
@@ -9,7 +9,7 @@
   import { clearLastRoom } from '$lib/storage/lastRoom';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
-  import { ConfirmDialog } from '$lib/ui';
+  import LeaveRoomDialog from '$lib/components/chat/LeaveRoomDialog.svelte';
 
   let {
     modal,
@@ -45,28 +45,12 @@
   }
 </script>
 
-<ConfirmDialog
-  title={m(room?.isConversation ? 'room.conversation.leave' : 'room.leave.title')}
-  actionLabel={m(room?.isConversation ? 'room.conversation.leave' : 'room.leave.action')}
-  actionIcon="iconify icon-[uil--sign-out-alt] rtl:-scale-x-100"
+<LeaveRoomDialog
+  name={modal.roomName}
+  isConversation={room?.isConversation}
+  usesMemberNames={usesMemberNames(room, modal.roomName)}
+  canRejoin={room?.viewerCanRejoin}
   loading={leaving}
   onconfirm={leaveRoom}
   {onclose}
->
-  <p>
-    {room?.isConversation
-      ? conversationLeavePrompt(modal.roomName, usesMemberNames(room, modal.roomName))
-      : m('room.leave.prompt', { room: modal.roomName })}
-  </p>
-  <p class="mt-2">
-    {m(
-      room?.isConversation
-        ? 'room.leave.conversation'
-        : room?.viewerCanRejoin === undefined
-          ? 'room.leave.rejoin_unknown'
-          : room.viewerCanRejoin
-            ? 'room.leave.join_later'
-            : 'room.leave.need_invite'
-    )}
-  </p>
-</ConfirmDialog>
+/>

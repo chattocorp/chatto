@@ -52,16 +52,16 @@ describe('Registration settings', () => {
     await expect
       .element(view.getByText('Existing accounts only', { exact: true }))
       .not.toBeInTheDocument();
-    await expect.element(view.getByRole('radio', { name: /^Open Registration/ })).toBeChecked();
+    await expect.element(view.getByRole('radio', { name: /^Open registration/ })).toBeChecked();
     await expect.element(view.getByRole('link', { name: 'Invites' })).not.toBeInTheDocument();
     await expect.element(view.getByRole('table')).not.toBeInTheDocument();
-    await userEvent.click(view.getByRole('radio', { name: /^Invite Code Required/ }));
-    await expect.element(view.getByRole('radio', { name: /^Invite Code Required/ })).toBeChecked();
+    await userEvent.click(view.getByRole('radio', { name: /^Invite code required/ }));
+    await expect.element(view.getByRole('radio', { name: /^Invite code required/ })).toBeChecked();
     expect(settings.updateServerConfig).not.toHaveBeenCalled();
     await userEvent.click(view.getByRole('button', { name: 'Save changes' }));
     await vi.waitFor(() => expect(refreshProfile).toHaveBeenCalledOnce());
     await expect.element(view.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    await expect.element(view.getByRole('radio', { name: /^Invite Code Required/ })).toBeChecked();
+    await expect.element(view.getByRole('radio', { name: /^Invite code required/ })).toBeChecked();
     await expect.element(view.getByRole('link', { name: 'Invites' })).not.toBeInTheDocument();
     expect(settings.updateServerConfig.mock.calls[0][0]).toMatchObject({
       registration: { admission: AccountCreationPolicy.INVITE_ONLY },
@@ -71,9 +71,9 @@ describe('Registration settings', () => {
 
   it('discards an unsaved choice', async () => {
     const view = render(RegistrationPage);
-    await userEvent.click(view.getByRole('radio', { name: /^Invite Code Required/ }));
+    await userEvent.click(view.getByRole('radio', { name: /^Invite code required/ }));
     await userEvent.click(view.getByRole('button', { name: 'Discard changes' }));
-    await expect.element(view.getByRole('radio', { name: /^Open Registration/ })).toBeChecked();
+    await expect.element(view.getByRole('radio', { name: /^Open registration/ })).toBeChecked();
     await expect.element(view.getByRole('button', { name: 'Discard changes' })).toBeDisabled();
     expect(settings.updateServerConfig).not.toHaveBeenCalled();
   });
@@ -101,10 +101,10 @@ describe('Registration settings', () => {
       new ConnectError('Unavailable', Code.Unavailable)
     );
     const view = render(RegistrationPage);
-    await userEvent.click(view.getByRole('radio', { name: /^Invite Code Required/ }));
+    await userEvent.click(view.getByRole('radio', { name: /^Invite code required/ }));
     await userEvent.click(view.getByRole('button', { name: 'Save changes' }));
     await vi.waitFor(() => expect(settings.updateServerConfig).toHaveBeenCalledOnce());
     await expect.element(view.getByRole('button', { name: 'Save changes' })).toBeEnabled();
-    await expect.element(view.getByRole('radio', { name: /^Invite Code Required/ })).toBeChecked();
+    await expect.element(view.getByRole('radio', { name: /^Invite code required/ })).toBeChecked();
   });
 });

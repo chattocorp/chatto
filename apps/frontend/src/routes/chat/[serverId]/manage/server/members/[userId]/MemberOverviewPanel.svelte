@@ -91,7 +91,7 @@
           {#if member.deleted}
             <Pill tone="danger">{m('admin.members.deleted_account')}</Pill>
           {:else if isBot}
-            <Pill tone="action"><span class="capitalize">{m('settings.bots.singular')}</span></Pill>
+            <Pill tone="action">{m('settings.bots.singular_label')}</Pill>
           {:else}
             <Pill tone="success">{m('admin.members.member')}</Pill>
           {/if}

@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Zarządzaj hasłem, adresami e-mail i metodami logowania.",
-        "profile": "Zaktualizuj nazwę, awatar i dane profilu.",
+        "account": "Zarządzaj hasłem, adresami e-mail i metodami logowania",
+        "profile": "Zaktualizuj nazwę, awatar i dane profilu",
         "time": "Wybierz sposób wyświetlania dat i godzin przez ten serwer",
         "notifications": "Skonfiguruj sposób otrzymywania powiadomień",
-        "language": "Wybierz język i sformułowania regionalne dla tej przeglądarki.",
+        "language": "Wybierz język i sformułowania regionalne dla tej przeglądarki",
         "bots": "Twórz konta API i dokładnie kontroluj ich możliwości",
         "general": "Tożsamość serwera, marka i wiadomości",
         "neighbors": "Promuj zaprzyjaźnione serwery Chatto w swoim publicznym katalogu",
         "members": "Przeglądaj i zarządzaj członkami serwera i ich rolami",
-        "registration": "Określ, jak nowe konta dołączają do tego serwera.",
-        "invitations": "Twórz kody zaproszeń i zarządzaj nimi.",
+        "registration": "Określ, jak nowe konta dołączają do tego serwera",
+        "invitations": "Twórz kody zaproszeń i zarządzaj nimi",
         "rooms": "Twórz, edytuj, organizuj i archiwizuj pokoje",
-        "moderation": "Sprawdź aktywne zawieszenia dostępu do pokoi",
-        "roles": "Zarządzaj rolami i ich członkami.",
+        "moderation": "Sprawdź zgłoszenia i aktywne zawieszenia dostępu do pokoi",
+        "roles": "Zarządzaj rolami i ich członkami",
         "permissions": "Zarządzaj domyślnymi rolami na całym serwerze",
         "security": "Ograniczenia rejestracji i ochrona konta",
-        "appearance": "Dostosuj aplikację za pomocą kolorów, motywów i opcji wyświetlania.",
-        "composer": "Wybierz edytor i sposób wysyłania wiadomości.",
-        "voice": "Skonfiguruj mikrofon, głośniki i ustawienia połączeń.",
-        "system": "Sprawdź stan serwera, pamięć i zadania w tle.",
-        "event_log": "Przeglądaj zdarzenia serwera i analizuj zmiany.",
-        "jobs": "Przeglądaj zadania w tle i ponawiaj nieudane zadania."
+        "appearance": "Dostosuj aplikację za pomocą kolorów, motywów i opcji wyświetlania",
+        "composer": "Wybierz edytor i sposób wysyłania wiadomości",
+        "voice": "Skonfiguruj mikrofon, głośniki i ustawienia połączeń",
+        "system": "Sprawdź stan serwera, pamięć i zadania w tle",
+        "event_log": "Przeglądaj zdarzenia serwera i analizuj zmiany",
+        "jobs": "Przeglądaj zadania w tle oraz ponawiaj lub usuwaj nieudane zadania"
       },
       "title": "Przegląd",
       "shield_active": "Tryb uprzywilejowany aktywny",
-      "shield_notice": "Aby użyć dodatkowych uprawnień na tym serwerze, włącz tryb uprzywilejowany przyciskiem tarczy obok swojego imienia."
+      "shield_notice": "Aby użyć dodatkowych uprawnień na tym serwerze, włącz tryb uprzywilejowany przyciskiem kłódki obok swojego imienia."
     },
     "nav": {
       "title": "Ustawienia",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Zarządzaj informacjami w swoim profilu",
       "avatar": {
         "title": "Awatar",
-        "drop_title": "Upuść obraz",
         "drop_subtitle": "Prześlij jako swój awatar",
         "description": "Prześlij awatar. Rozmiar obrazów zostanie zmniejszony do 512 x 512 pikseli.",
-        "uploading": "Przesyłanie...",
         "upload": "Prześlij awatar",
         "change": "Zmień awatar",
-        "removing": "Usuwanie...",
-        "remove": "Usuń",
-        "invalid_type": "Proszę wybrać plik obrazu",
-        "too_large": "Obraz musi mieć mniej niż 10 MB",
         "uploaded": "Awatar został pomyślnie przesłany",
         "upload_failed": "Nie udało się przesłać awatara",
         "removed": "Usunięto awatar",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Czas i region",
-      "subtitle": "Wybierz sposób wyświetlania dat i godzin przez ten serwer",
       "theme": {
         "title": "Temat",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Język",
-        "description": "Wybierz język i sformułowania regionalne dla tej przeglądarki."
+        "title": "Język"
       },
       "timezone": {
         "title": "Strefa czasowa",
@@ -309,18 +300,9 @@
         "softer": "łagodniejszy kontrast",
         "current": "obecny kontrast",
         "stronger": "silniejszy kontrast"
-      },
-      "depth": {
-        "title": "Styl interfejsu",
-        "label": "Głębia",
-        "flat": "Płaski",
-        "three_d": "Trochę 3D",
-        "very_3d": "Wyraźne 3D"
       }
     },
     "notifications": {
-      "title": "Powiadomienia",
-      "subtitle": "Skonfiguruj sposób otrzymywania powiadomień",
       "push": {
         "title": "Powiadomienia push",
         "not_supported": "Powiadomienia push nie są obsługiwane w tej przeglądarce.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Zarządzaj ustawieniami swojego konta",
       "info_title": "Informacje o koncie",
       "username": "Nazwa użytkownika",
       "display_name": "Nazwa wyświetlana",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Zaloguj się ponownie przed odłączeniem tego dostawcy.",
         "disconnect_modal": {
           "title": "Odłącz dostawcę",
-          "body": "Odłączyć {provider} od tego konta?",
-          "action": "Rozłącz"
+          "body": "Odłączyć {provider} od tego konta?"
         },
         "disconnect_blocked_modal": {
           "title": "Nie można odłączyć dostawcy",
           "body": "Przed odłączeniem dostawcy {provider} skonfiguruj inną metodę logowania obsługiwaną przez ten serwer."
         },
         "fresh_auth_modal": {
-          "title": "Połączyć z {provider}?",
+          "title": "Połącz z {provider}",
           "body": "Po połączeniu możesz logować się do Chatto przez {provider}. Aby kontynuować, wpisz swoje obecne hasło do Chatto.",
           "password": "Hasło do Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Potwierdź hasło",
-          "body": "Wprowadź swoje aktualne hasło przed odłączeniem {provider}.",
-          "action": "Rozłącz"
+          "body": "Wprowadź swoje aktualne hasło przed odłączeniem {provider}."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Boty",
-      "subtitle": "Twórz konta API i dokładnie kontroluj ich możliwości",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Konta botów",
       "deactivated": "Nieaktywny",
       "deactivated_notice": "Ten bot jest nieaktywny. Serwer odrzuca jego klucze API i przychodzące webhooki, dopóki administrator go ponownie nie aktywuje.",
       "empty_body": "Utwórz bota, gdy integracja wymaga własnej tożsamości i uprawnień.",
       "create_permission_required": "Możesz zarządzać istniejącymi botami, ale nie masz uprawnień do utworzenia nowego.",
       "create": "Utwórz bota",
-      "create_title": "Utwórz konto bota",
       "create_failed": "Nie udało się utworzyć bota",
       "created": "Bot został utworzony",
       "username": "Nazwa użytkownika",
@@ -691,7 +668,6 @@
         "resume": "Wznów",
         "revoke": "Unieważnij webhook",
         "revoked": "Unieważniono webhook.",
-        "revoke_title": "Unieważnić wychodzący webhook?",
         "revoke_description": "Spowoduje to trwałe unieważnienie webhooka i anulowanie oczekujących ponownych prób.",
         "limit": "Osiągnięto limit 20 wychodzących webhooków.",
         "history": "Ostatnie błędy",

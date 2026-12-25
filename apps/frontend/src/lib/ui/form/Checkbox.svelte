@@ -4,7 +4,7 @@
 Reusable checkbox option row for forms. Use this for settings, toggles, and
 other boolean controls that need a label plus optional helper or error text.
 The complete row shows the selected state, and its square indicator distinguishes
-it from the circular ChoiceRow radio pattern. The row positions the hidden native input so focus stays inside scrolling panes.
+it from the circular ChoiceGroup radio pattern. The row positions the hidden native input so focus stays inside scrolling panes.
 The native checkbox remains in
 the DOM for form semantics, keyboard focus, and screen-reader state.
 -->
@@ -129,13 +129,9 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     </span>
 
     {#if error}
-      <span id={`${id}-error`} role="alert" class="block text-sm text-error select-text"
-        >{error}</span
-      >
+      <span id={`${id}-error`} role="alert" class="option-description text-error">{error}</span>
     {:else if description}
-      <span id={`${id}-description`} class="block text-sm text-muted select-text"
-        >{description}</span
-      >
+      <span id={`${id}-description`} class="option-description text-muted">{description}</span>
     {/if}
   </span>
 </label>

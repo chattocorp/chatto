@@ -106,6 +106,8 @@
       "upgrade": "Täieliku toe saamiseks paluge serveri administraatoril uuendada versioonile {version} või uuemale.",
       "background_jobs_title": "Taustatööd pole saadaval",
       "background_jobs_description": "See server ei saa serveri seadetes taustatöid kuvada ega uuesti proovida.",
+      "custom_status_title": "Isiklik olek",
+      "custom_status_description": "See rakendus ei saa selles serveris isiklikke olekuid kuvada ega salvestada.",
       "shield_role_selection_title": "Rollide valik kõrgendatud õigustega režiimis",
       "shield_role_selection_description": "See server aktiveerib kõik saadaolevad õigused korraga."
     },
@@ -232,8 +234,8 @@
     "owner_welcome": {
       "title": "Teie server on valmis",
       "intro": "Olete selle serveri omanik. Teie konto kaitsmiseks on omaniku õigused tavakasutuse ajal välja lülitatud.",
-      "shield_active": "Privilegeeritud režiim on järgmised 15 minutit sees, nii et saate oma serveri kohe seadistada. Hiljem lülitage see uuesti sisse oma nime kõrval oleva kilbinupuga.",
-      "shield_inactive": "Serveri seadistamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva kilbinupuga. See jääb sisse 15 minutiks.",
+      "shield_active": "Privilegeeritud režiim on järgmised 15 minutit sees, nii et saate oma serveri kohe seadistada. Hiljem lülitage see uuesti sisse oma nime kõrval oleva tabalukunupuga.",
+      "shield_inactive": "Serveri seadistamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva tabalukunupuga. See jääb sisse 15 minutiks.",
       "shield_failed": "Privilegeeritud režiimi ei õnnestunud aktiveerida.",
       "next_steps": "Järgmised sammud",
       "continue_setup": "Jätka seadistamist"

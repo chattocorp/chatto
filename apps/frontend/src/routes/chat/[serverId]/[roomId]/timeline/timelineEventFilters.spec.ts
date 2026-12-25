@@ -1,24 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { messageEvent } from '../messages/messageEventFixture';
-import { filterTimelineActivity, filterTimelineEvents } from './timelineEventFilters';
+import { filterTimelineActivity } from './timelineEventFilters';
 
 const root = messageEvent({ id: 'root' });
-const reply = messageEvent({ id: 'reply', threadRootEventId: 'root' });
-const echo = messageEvent({ id: 'echo', echoOfEventId: 'reply' });
 const join: TimelineEventView = {
   ...root,
   id: 'join',
   event: { kind: TimelineEventKind.UserJoinedRoom, roomId: 'room-1' }
 };
-
-describe('filterTimelineEvents', () => {
-  it('keeps roots and echoes in the room and keeps replies in the thread pane', () => {
-    const events = [root, reply, echo, join];
-    expect(filterTimelineEvents(events, true)).toEqual([root, echo, join]);
-    expect(filterTimelineEvents(events, false)).toEqual(events);
-  });
-});
 
 describe('filterTimelineActivity', () => {
   it('keeps membership activity only for visible actors when enabled', () => {

@@ -13,7 +13,6 @@ import {
   notificationSounds
 } from '$lib/audio/notificationSounds';
 import { Codecs, globalSlot } from '@chatto/client/storage/slot';
-import { Capacitor } from '@capacitor/core';
 import { MediaQuery } from 'svelte/reactivity';
 import {
   applyAnimationPreference,
@@ -195,48 +194,6 @@ export function hexFromComputedColor(value: string): string | null {
   return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/**
- * App-wide bevel strength in percent, in 10% steps. 0, 50, and 100 match the
- * former Flat, Kinda 3D, and Very 3D modes. Keep app.html in sync.
- */
-export const surfaceDepthStep = 10;
-/** The native mobile apps start flat; browser/PWA and desktop retain the Kinda 3D default. */
-export const defaultSurfaceDepth = Capacitor.isNativePlatform() ? 0 : 50;
-
-/** Former named modes, migrated from earlier saved preferences. */
-const legacySurfaceDepths: Readonly<Record<string, number>> = {
-  flat: 0,
-  '3d': 50,
-  'very-3d': 100
-};
-
-/** Reject unknown levels from stored preferences or external callers. */
-export function isSurfaceDepth(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 100 &&
-    value % surfaceDepthStep === 0
-  );
-}
-
-/** Read a saved depth level, migrating the former named modes. */
-function storedSurfaceDepth(value: unknown): number {
-  if (isSurfaceDepth(value)) return value;
-  if (typeof value === 'string' && Object.hasOwn(legacySurfaceDepths, value)) {
-    return legacySurfaceDepths[value];
-  }
-  return defaultSurfaceDepth;
-}
-
-/** Apply bevel strength without changing the palette or light/dark theme. */
-export function applySurfaceDepth(value: number): void {
-  if (typeof document === 'undefined') return;
-  const level = isSurfaceDepth(value) ? value : defaultSurfaceDepth;
-  document.documentElement.style.setProperty('--depth-level', String(level));
-}
-
 /** Keep the saved 20–40 scale so existing browser choices survive the UI label change. */
 export const defaultContrastAge = 30;
 /** The slider moves in 10% steps. Keep app.html in sync. */
@@ -263,7 +220,7 @@ function normalizeContrastAge(value: unknown): number {
   return Math.round(age / contrastAgeStep) * contrastAgeStep;
 }
 
-/** Apply the two palette mixes without changing theme, accent, or depth. */
+/** Apply the two palette mixes without changing theme or accent. */
 export function applyContrastAge(value: number): void {
   if (typeof document === 'undefined') return;
   const age = normalizeContrastAge(value);
@@ -311,8 +268,6 @@ interface AppPreferences {
   lightSurfaceTone: SurfaceTone;
   /** Surface tone for dark appearance. */
   darkSurfaceTone: SurfaceTone;
-  /** Bevel strength from 0 to 100 percent. */
-  surfaceDepth: number;
   /** Neutral palette contrast; 30 preserves the original light and dark colours. */
   contrastAge: number;
   composerEditor: ComposerEditorKind;
@@ -334,7 +289,6 @@ const defaultAppPreferences: AppPreferences = {
   accentColor: defaultAccentColor,
   lightSurfaceTone: defaultSurfaceTones.light,
   darkSurfaceTone: defaultSurfaceTones.dark,
-  surfaceDepth: defaultSurfaceDepth,
   contrastAge: defaultContrastAge,
   composerEditor: 'markdown',
   composerSendMode: 'enter',
@@ -451,7 +405,6 @@ function loadAppPreferences(): AppPreferences {
     darkSurfaceTone: isSurfaceTone(stored.darkSurfaceTone)
       ? stored.darkSurfaceTone
       : defaultSurfaceTones.dark,
-    surfaceDepth: storedSurfaceDepth(stored.surfaceDepth),
     contrastAge: normalizeContrastAge(stored.contrastAge),
     composerEditor: isComposerEditorKind(stored.composerEditor)
       ? stored.composerEditor
@@ -495,7 +448,6 @@ export class UserPreferencesState {
     // the client store starts so hydration cannot leave the palette at default.
     applyContrastAge(this.#preferences.contrastAge);
     applyAnimationPreference(this.#preferences.animations);
-    applySurfaceDepth(this.#preferences.surfaceDepth);
     this.#applySurfaceTones();
     // Read the current system theme again: the early HTML bootstrap can leave
     // a stale theme. Use the same path as a change in the appearance settings.
@@ -571,18 +523,6 @@ export class UserPreferencesState {
     this.#preferences.darkSurfaceTone = isSurfaceTone(value) ? value : defaultSurfaceTones.dark;
     this.#persist();
     this.#applySurfaceTones();
-  }
-
-  /** Bevel strength shared by all servers in this browser. */
-  get surfaceDepth(): number {
-    return this.#preferences.surfaceDepth;
-  }
-
-  set surfaceDepth(value: number) {
-    const depth = isSurfaceDepth(value) ? value : defaultSurfaceDepth;
-    this.#preferences.surfaceDepth = depth;
-    this.#persist();
-    applySurfaceDepth(depth);
   }
 
   /** App-wide palette contrast; 30 preserves the original appearance. */

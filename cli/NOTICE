@@ -78,6 +78,8 @@ Server and CLI Go Components:
   (https://github.com/gorilla) - BSD 3-Clause License
 - Goth OAuth/OIDC authentication (https://github.com/markbates/goth) -
   MIT License
+- gift (https://github.com/disintegration/gift) - MIT License
+  Copyright (c) 2014-2018 Grigory Dryapak
 - imageorient (https://github.com/disintegration/imageorient) - MIT License
 - h265 (https://github.com/gen2brain/h265) - MIT License.
   Copyright (c) 2025 roticv; Copyright (c) 2026 Karpeles Lab Inc.

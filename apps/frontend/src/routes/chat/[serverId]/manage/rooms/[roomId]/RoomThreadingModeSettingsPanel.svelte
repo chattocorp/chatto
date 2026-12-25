@@ -6,7 +6,7 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
 <script lang="ts">
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
-  import { ChoiceRow, Hint, Panel } from '$lib/ui';
+  import { ChoiceGroup, Hint, Panel } from '$lib/ui';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -66,24 +66,13 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
     onDiscard={() => mode.reset()}
   >
     {#snippet children(saving: boolean)}
-      <div
-        class="flex flex-col gap-2"
-        role="radiogroup"
-        aria-label={m('admin.rooms_admin.settings.threading_title')}
-        aria-busy={saving || undefined}
-      >
-        {#each options as option (option.value)}
-          <ChoiceRow
-            label={option.label}
-            description={option.description}
-            selected={mode.value === option.value}
-            disabled={saving}
-            onclick={() => {
-              mode.value = option.value;
-            }}
-          />
-        {/each}
-      </div>
+      <ChoiceGroup
+        label={m('admin.rooms_admin.settings.threading_title')}
+        {options}
+        value={mode.value}
+        disabled={saving}
+        onchange={(value) => (mode.value = value)}
+      />
       <Hint
         >{m(
           room.isConversation

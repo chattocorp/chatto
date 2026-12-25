@@ -44,7 +44,7 @@ test.describe('Managed provider accounts', () => {
         'Your sign-in provider’s username cannot be assigned. Contact the server operator.'
       )
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create Account' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
   });
 
   test('assigns a collision suffix and disables local username edits and unlinking', async ({
@@ -74,8 +74,8 @@ test.describe('Managed provider accounts', () => {
     await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('e2eadmin-2');
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeDisabled();
     await expect(page.getByText('Your sign-in provider sets this username.')).toBeVisible();
-    await expect(page.getByLabel('Display Name')).toBeEnabled();
-    await page.getByRole('button', { name: 'Create Account' }).click();
+    await expect(page.getByLabel('Display name')).toBeEnabled();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
     await page.goto(routes.settingsProfile);
     await expect(page.getByTestId('settings-username')).toHaveValue('e2eadmin-2');
@@ -103,9 +103,9 @@ test.describe('Managed provider accounts', () => {
     });
     await page.goto(flow.confirmUrl);
     await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('e2eadmin-2');
-    await expect(page.getByLabel('Display Name')).toHaveValue('');
+    await expect(page.getByLabel('Display name')).toHaveValue('');
     await authPage.createUserViaApi('e2eadmin-2', 'password123');
-    await page.getByRole('button', { name: 'Create Account' }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
     await page.goto(routes.settingsProfile);
     await expect(page.getByTestId('settings-username')).toHaveValue('e2eadmin-3');
@@ -123,8 +123,8 @@ test.describe('Managed provider accounts', () => {
     await page.goto(flow.confirmUrl);
     await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('john.doe');
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Create Account' })).toBeEnabled();
-    await page.getByRole('button', { name: 'Create Account' }).click();
+    await expect(page.getByRole('button', { name: 'Create account' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
     await page.goto(routes.settingsProfile);
     await expect(page.getByTestId('settings-username')).toHaveValue('john.doe');
@@ -161,9 +161,9 @@ test.describe('External identity confirmation flows', () => {
     });
     await page.goto(flow.confirmUrl);
     await expect(page.getByLabel('Username')).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Create Account' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Create account' })).toBeDisabled();
     await page.getByLabel('Username').fill('john.doe');
-    await expect(page.getByRole('button', { name: 'Create Account' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Create account' })).toBeEnabled();
   });
 
   test('signs in from the origin login page in the same window and resumes its destination', async ({
@@ -241,7 +241,7 @@ test.describe('External identity confirmation flows', () => {
     }, `/chat/-/settings/account?link_provider=discord-main&link_user=${user.id}`);
     const popup = await popupPromise;
     await expect(popup).toHaveURL(/\/sso\/link\?/);
-    await expect(popup.getByRole('heading', { name: 'Link Discord?' })).toBeVisible();
+    await expect(popup.getByRole('heading', { name: 'Link Discord' })).toBeVisible();
     await expect(popup.getByRole('button', { name: 'Toggle sidebar' })).toHaveCount(0);
 
     await popup.getByRole('button', { name: 'Continue with Discord' }).click();
@@ -265,9 +265,9 @@ test.describe('External identity confirmation flows', () => {
     await page.getByRole('link', { name: 'Password', exact: true }).click();
     await expect(page).toHaveURL(/\/login\/password\?redirect=/);
     await expect(page.getByTestId('sign-in-window-header')).toBeVisible();
-    await page.getByLabel('Username or Email').fill(login);
+    await page.getByLabel('Username or email').fill(login);
     await page.getByLabel('Password', { exact: true }).fill('testpassword123');
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
     await expect(page).toHaveURL(/\/sso\/link\?/);
     await expect(page.getByRole('button', { name: 'Continue with Discord' })).toBeVisible();
@@ -321,7 +321,7 @@ test.describe('External identity confirmation flows', () => {
     );
 
     await row.getByRole('button', { name: 'Link', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Link Discord?' });
+    const dialog = page.getByRole('dialog', { name: 'Link Discord' });
     await dialog.getByLabel('Chatto password').fill(user.password);
     expect(context.pages()).toHaveLength(1);
     const popupPromise = page.waitForEvent('popup');
@@ -387,8 +387,8 @@ test.describe('External identity confirmation flows', () => {
     await expect(page.getByRole('heading', { name: /^Join / })).toBeVisible();
     await expect(page.getByText('Signed in with GitHub')).toBeVisible();
     await expect(page.getByLabel('Username')).toHaveValue(login);
-    await expect(page.getByLabel('Display Name')).toHaveValue('GitHub SSO User');
-    await page.getByLabel('Display Name').fill('Chosen SSO Name');
+    await expect(page.getByLabel('Display name')).toHaveValue('GitHub SSO User');
+    await page.getByLabel('Display name').fill('Chosen SSO Name');
     await expect(page.getByRole('link', { name: 'Sign in to existing account' })).toHaveAttribute(
       'href',
       `${flow.confirmUrl}&existing=1`
@@ -404,7 +404,7 @@ test.describe('External identity confirmation flows', () => {
       });
       observer.observe(document.body, { childList: true, characterData: true, subtree: true });
     });
-    await page.getByRole('button', { name: 'Create Account' }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
 
     expect(await page.evaluate(() => sessionStorage.getItem('e2e:invalid-link-flash'))).toBeNull();
@@ -439,10 +439,10 @@ test.describe('External identity confirmation flows', () => {
     await expect(githubRow.getByText('Linked')).toBeVisible();
     await expect(githubRow.locator('[class~="icon-[uil--link-broken]"]')).toBeVisible();
 
-    await page.getByLabel('New Password').fill('newpassword456');
-    await page.getByLabel('Confirm Password').fill('newpassword456');
+    await page.getByLabel('New password').fill('newpassword456');
+    await page.getByLabel('Confirm password').fill('newpassword456');
     await page.getByRole('button', { name: 'Add password' }).click();
-    await expect(page.getByLabel('Current Password')).toBeVisible();
+    await expect(page.getByLabel('Current password')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Change password' })).toBeVisible();
 
     await expect(githubRow.getByRole('button', { name: 'Disconnect' })).toBeEnabled();
@@ -474,7 +474,7 @@ test.describe('External identity confirmation flows', () => {
 
     await page.goto(flow.confirmUrl);
     await expect(page.getByText('Signed in with GitHub')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create Account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
   });
 
   for (const outcome of ['linked', 'denied', 'conflict'] as const) {
@@ -554,14 +554,14 @@ test.describe('External identity confirmation flows', () => {
       await page.getByRole('link', { name: 'Discord', exact: true }).click();
       await page.getByRole('link', { name: 'Sign in to existing account' }).click();
       expect(callback).toBe(destination);
-      await page.getByLabel('Username or Email').fill(user.login);
+      await page.getByLabel('Username or email').fill(user.login);
       await page.getByLabel('Password', { exact: true }).fill(user.password);
-      await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await expect(page.getByText(`@${user.login}`, { exact: true })).toBeVisible();
       await expect(
         page.getByRole('button', { name: 'Create account', exact: true })
       ).not.toBeVisible();
-      await page.getByRole('button', { name: 'Link Account', exact: true }).click();
+      await page.getByRole('button', { name: 'Link account', exact: true }).click();
       // A failed link returns to the saved path with its error code.
       await expect(page).toHaveURL(
         new RegExp(`${destination}${outcome === 'linked' ? '$' : '\\?error='}`)
@@ -617,10 +617,10 @@ test.describe('External identity confirmation flows', () => {
     });
 
     await page.goto(flow.confirmUrl);
-    await expect(page.getByRole('heading', { name: 'Link Account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Link account' })).toBeVisible();
     await expect(page.getByText('Discord verified your identity')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Link Account' }).click();
+    await page.getByRole('button', { name: 'Link account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
 
     await page.goto(routes.settingsAccount);
@@ -674,7 +674,7 @@ test.describe('External identity confirmation flows', () => {
     });
 
     await page.goto(flow.confirmUrl);
-    await page.getByRole('button', { name: 'Link Account' }).click();
+    await page.getByRole('button', { name: 'Link account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
 
     await page.goto(routes.settingsAccount);
@@ -710,7 +710,7 @@ test.describe('External identity confirmation flows', () => {
       );
     });
     await page.goto(flow.confirmUrl);
-    await page.getByRole('button', { name: 'Link Account' }).click();
+    await page.getByRole('button', { name: 'Link account' }).click();
     await confirmRequestStarted;
     await page.waitForURL(routes.login);
   });

@@ -9,6 +9,19 @@
     "tone_dark": "Donker",
     "search_placeholder": "Emoji's zoeken...",
     "no_results": "Geen emoji's gevonden",
-    "recently_used": "Recent gebruikt"
+    "custom": "Aangepaste emoji",
+    "recently_used": "Recent gebruikt",
+    "add": "Emoji toevoegen",
+    "manage": "Serveremoji beheren",
+    "replace": "Afbeelding vervangen",
+    "name": "Naam",
+    "taken": "Naam al in gebruik",
+    "choose": "Kies, sleep of plak een afbeelding",
+    "crop": "Bijsnijden",
+    "zoom": "Zoom",
+    "sample": "Hallo!",
+    "remove": ":{name}: verwijderen?",
+    "delete": "Emoji verwijderen",
+    "wait": "Probeer opnieuw over {seconds} s"
   }
 }

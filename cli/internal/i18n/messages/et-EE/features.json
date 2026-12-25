@@ -52,6 +52,10 @@
       "name": "Teated",
       "description": "Teatage sõnumitest serveri moderaatoritele."
     },
+    "customEmoji": {
+      "name": "Kohandatud emojid",
+      "description": "Laadi üles kohandatud emojisid"
+    },
     "roomGroupLayout": {
       "name": "Tubade rühma paigutus",
       "description": "Järjestage kõik toad ja lingid teie hallatavas rühmas."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
+    },
+    "directUploads": {
+      "name": "Otsesed üleslaadimised",
+      "description": "Saada suured failid otse salvestusteenuse pakkujale, kui server seda lubab."
     }
   }
 }

@@ -1,6 +1,6 @@
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import type { ServerPresence } from '../server/presence.js';
-import { Code, isConnectCode } from '../api/connect.js';
+import { isDeniedOrMissing } from '../api/connect.js';
 import { ReactiveMap, ReactiveSet, computed, signal } from '../reactivity/index.js';
 
 import {
@@ -287,8 +287,7 @@ export class RoomMembersStore {
       } catch (error) {
         // An access denial removes a retained match. A transport failure keeps
         // the last authorized result until the next recovery can recheck it.
-        if (isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound))
-          return null;
+        if (isDeniedOrMissing(error)) return null;
         throw error;
       }
       signal.throwIfAborted();
@@ -401,11 +400,7 @@ export class RoomMembersStore {
     } catch (error) {
       if (loadId === this.#loadId) {
         this.#loadError = error;
-        if (
-          reauthorize ||
-          isConnectCode(error, Code.PermissionDenied) ||
-          isConnectCode(error, Code.NotFound)
-        ) {
+        if (reauthorize || isDeniedOrMissing(error)) {
           this.#memberIds = [];
           this.#standaloneProfiles.clear();
           this.#totalCount = 0;

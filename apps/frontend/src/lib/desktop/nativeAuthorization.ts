@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { oauthPopupResponseFromURL, type OAuthPopupResponse } from '$lib/oauth/popup';
+import { oauthPopupResponseFromURL, type OAuthPopupResponse } from '@chatto/client/auth/oauthPopup';
 import { OAuthPopupError } from '$lib/oauth/popupError';
 
 /** The official mobile client has one exact OAuth identity and callback. */

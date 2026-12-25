@@ -32,8 +32,19 @@ The notification source component keeps a Badge source index. It records
 root messages, thread replies, and the sources that address one user: direct,
 role, `@here`, and `@all` mentions, replies to the user's messages, and
 the first reply in a thread that the user started.
-It also records when each membership, account, universal room, and thread
-follow began. It stores IDs as handles and keeps no message content.
+It also records when each membership, account and universal room began.
+It stores IDs as handles and keeps no message content.
+
+Room Timeline supplies the room, thread and author of a post even after
+the source expires. It records an explicit retraction only if the post
+already exists. Key destruction can hide the content but does not count
+as an explicit retraction for Badge attention.
+
+Threads supplies the current followers and the EVT sequence at which each
+follow began. A repeated follow keeps that sequence. A follow after an
+unfollow starts a new range. The notification source component uses the
+posted reply order from Threads to identify the first reply. An imported or
+retracted first reply still occupies that position.
 
 A source gives a user Badge attention when all of these are true:
 
@@ -88,14 +99,13 @@ Realtime hints remain content-free:
   Following a thread shows only replies posted after the follow.
 - After a user regains read access, unread messages from before and during
   the loss can give attention again.
-- `has_unread` evaluates in memory, in about one microsecond for a room on a
-  production copy.
-- The source index uses more memory. It keeps one compact
-  record for every message, because a later reply or reaction needs the
-  message's author. Its source lists keep the sources of the last 90 days. A
-  periodic sweep removes expired sources from threads that get no new
-  activity. On a production copy
-  the projection grew from about 3 MB to about 12 MB. Its snapshot contract
-  changes, so the first start cold-replays it.
+- The Badge index keeps recent room and thread sources in stream order.
+  Each entry stores the message handle, actor handle, sequence and creation
+  time. Reads can skip old or own posts before checking Timeline. A sweep
+  removes expired sources from quiet threads. Snapshots omit sources older
+  than 90 days relative to the newest indexed source.
+- The admin metric `badge_sources` counts retained room and thread list
+  entries. Timeline owns the full post history. The earlier production
+  measurements of memory and read time predate this change.
 - Existing `notification_unread_marker.*` keys are no longer read or written.
   They expire through their 90-day TTL.

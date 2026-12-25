@@ -12,8 +12,6 @@
       "no_methods": "未啟用任何註冊方式。使用者在兩種模式下都無法建立帳號。"
     },
     "neighbors": {
-      "title": "鄰居",
-      "subtitle": "在你的公開目錄中推廣友好的 Chatto 伺服器",
       "add_title": "新增鄰居",
       "list_title": "鄰居",
       "origin": "伺服器位址",
@@ -32,7 +30,6 @@
       "deleted": "已刪除鄰居"
     },
     "common": {
-      "page_title": "{title} | 管理後台",
       "server_admin_page_title": "{title} | 伺服器管理",
       "loading": "載入中...",
       "unknown": "未知",
@@ -48,17 +45,12 @@
       "danger_zone": "危險區域"
     },
     "moderation": {
-      "title": "內容管理",
-      "subtitle": "檢視生效中的聊天室暫停加入紀錄",
       "suspensions_title": "聊天室暫停加入",
       "loading_suspensions": "正在載入暫停加入紀錄...",
       "empty_suspensions": "沒有生效中的暫停加入紀錄",
       "admin_unavailable": "無法使用管理員存取權限",
       "lift_failed": "無法解除暫停加入",
       "lift_success": "已解除暫停加入"
-    },
-    "general": {
-      "subtitle": "伺服器識別資訊、品牌與訊息"
     },
     "members": {
       "deactivate": "停用帳戶",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "此機器人將無法再使用這個伺服器。其 API 金鑰和傳入 Webhook 將立即停止運作。其資料和憑證將保持不變。你可以稍後重新啟用此機器人。",
       "bot_deactivated_description": "此機器人已停用。重新啟用後，其現有的 API 金鑰和傳入 Webhook 將再次運作。",
       "deactivation_failed": "無法變更帳戶存取權限。",
-      "title": "成員",
-      "subtitle": "檢視及管理伺服器成員與角色",
       "search": "搜尋成員",
       "loading": "正在載入成員...",
       "loading_more": "正在載入更多成員...",
@@ -143,7 +133,6 @@
       "consequence_profile": "個人檔案、頭像和使用者名稱將被刪除。使用者名稱之後會再次開放使用。",
       "consequence_sessions": "對方將在所有地方登出。",
       "confirm_label": "輸入 {login} 以確認",
-      "submit": "永久刪除帳號",
       "deleting": "正在刪除...",
       "failed": "無法刪除帳號。",
       "success": "帳號已刪除。"
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "權限",
-      "subtitle": "管理伺服器全域的角色預設值",
       "create_role_title": "建立角色",
       "create_role_subtitle": "為此伺服器建立新角色",
       "create_role_action": "建立角色",
@@ -188,10 +176,6 @@
       "delete_role_failed": "無法刪除角色"
     },
     "rooms_admin": {
-      "title": "聊天室",
-      "subtitle": "排列、建立和刪除聊天室群組",
-      "group_permissions_subtitle": "各群組的角色權限允許與拒絕設定",
-      "room_permissions_subtitle": "各聊天室的覆寫權限（疊加於聊天室所屬群組之上）",
       "back_to_rooms": "返回聊天室",
       "group_permissions_hint": "設定此群組中所有房間的角色權限。這些設定會覆寫伺服器預設值。每個房間也可以覆寫這些設定。",
       "room_permissions_hint": "這些設定只在此聊天室中生效。對於同一角色或使用者，它們會取代聊天室群組和伺服器的設定。如果只想讓部分角色在這裡執行某項操作，請為 everyone 設定「拒絕」，並為這些角色設定「允許」。",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "安全性",
-      "subtitle": "註冊限制與帳號保護",
       "blocked_usernames": "禁止使用的使用者名稱",
       "blocked_usernames_description": "每行輸入一個。使用者無法使用這些名稱註冊。",
       "settings_saved": "設定已儲存",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "系統",
-      "subtitle": "Broker、JetStream 儲存空間、consumer 與 projection 健康狀態",
       "tabs": {
         "label": "系統區段",
         "overview": "概覽",
@@ -491,8 +471,6 @@
       "livekit_unavailable": "LiveKit 詳細資訊無法使用。"
     },
     "event_log": {
-      "title": "事件記錄",
-      "subtitle": "瀏覽持久化的事件溯源 stream（EVT）。僅供讀取，可用於偵錯，也可作為稽核記錄的起點。",
       "filters": "篩選條件",
       "seq": "序號",
       "time": "時間",
@@ -500,7 +478,6 @@
       "aggregate": "彙總",
       "actor": "執行者",
       "event_title": "事件 {sequence}",
-      "event_page_title": "事件 {sequence} | 管理後台",
       "event_subtitle": "EVT 中的單一項目",
       "loading_event": "正在載入事件...",
       "metadata": "中繼資料",
@@ -529,13 +506,11 @@
     },
     "users": {
       "loading": "正在載入使用者...",
-      "login": "登入名稱",
       "display_name": "顯示名稱",
       "email": "電子郵件",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "邀請碼可讓其他人加入此伺服器。",
       "created_by": "建立者",
       "note_label": "備註（選填）",
       "note_placeholder": "給設計團隊的 Alex",
@@ -552,7 +527,7 @@
       "never": "永不",
       "revoke": "撤銷",
       "revoked": "已撤銷邀請碼",
-      "revoke_title": "撤銷邀請碼？",
+      "revoke_title": "撤銷邀請碼",
       "revoke_description": "此邀請碼將立即停止允許建立新帳號。",
       "status": {
         "active": "有效",
@@ -562,18 +537,19 @@
       }
     },
     "jobs": {
-      "title": "工作",
-      "subtitle": "檢視背景工作，並重試或刪除失敗的工作。",
       "load_failed": "無法載入工作。",
       "retry_failed": "無法重試此工作。",
       "delete_failed": "無法刪除此工作。",
-      "delete_title": "要刪除此工作嗎？",
+      "delete_title": "刪除工作",
       "delete_message": "此工作的作業將被捨棄。你之後無法重試。",
       "webhook": "Webhook 傳送",
       "media": "媒體處理",
       "link_preview_media": "連結預覽 GIF 轉換",
       "neighborhood_refresh": "重新整理鄰里目錄",
       "message_body_erasure": "清除訊息內文",
+      "emoji_cleanup": "清理表情符號",
+      "emoji_upload_check": "檢查上傳的表情符號",
+      "direct_upload_check": "檢查上傳的檔案",
       "branding_cleanup": "清理伺服器標誌和橫幅",
       "asset_cleanup": "檔案清理",
       "call_key_cleanup": "刪除通話金鑰",

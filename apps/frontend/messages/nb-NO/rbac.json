@@ -10,8 +10,6 @@
       "action": "Slett rolle"
     },
     "role_form": {
-      "save": "Lagre",
-      "saving": "Lagrer...",
       "name": "Navn",
       "name_placeholder": "f.eks. moderator",
       "name_description": "Bare små bokstaver. Kan ikke endres etter opprettelse.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Administrasjon",
+      "emoji": "Egne emojier",
       "bot": "Boter",
       "message": "Meldinger",
       "role": "Roller",
@@ -138,6 +137,8 @@
       "user_invite": "Opprett og administrer dine egne invitasjonskoder.",
       "user_manage_accounts": "Lar en konto opprette kontoer, endre kontoidentitet, tilbakestille passord, legge til bekreftede e-postadresser og fjerne innloggingssperrer for andre medlemmer. Den tillater også å legge en konto til i et rom eller fjerne den med raden Ble med.",
       "user_manage_permissions": "Lar en konto endre tillatelsesinnstillingene til ett enkelt medlem eller én bot direkte, utenom roller. Den trengs også for å se de gjeldende tillatelsene til en person.",
+      "emoji_create": "Last opp egne emojier",
+      "emoji_manage": "Bytt ut eller slett emojiene til alle medlemmer.",
       "bot_create": "Mennesker oppretter boter som de selv eier. Boter oppretter boter for sin menneskelige eier. Nye boter starter uten tildelte tillatelser.",
       "bot_manage": "Administrere alle boter, inkludert nøklene og eierne deres. Dette omfatter å utstede nøkler for boter med flere tillatelser enn kontoen som gjør kallet. Gi bare denne tillatelsen hvis du ønsker å delegere denne myndigheten.",
       "call_start": "Lar en konto starte en samtale i et rom eller en direktemelding. Den trenger også call.join for å delta i samtalen.",

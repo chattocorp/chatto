@@ -45,6 +45,8 @@ export type DirectoryRoom = {
   /** Default channel experience used to render the room icon. */
   format?: RoomsListItem['format'];
   viewerCanJoinRoom: boolean;
+  /** Whether the viewer can join again after leaving; undefined when unknown. */
+  viewerCanRejoin?: boolean;
   /** Pending invitation from the canonical room projection; cleared when handled or expired. */
   viewerInvitation?: RoomsListItem['viewerInvitation'];
   /** When the room was created, as an ISO 8601 timestamp; null when unknown. */
@@ -116,6 +118,7 @@ export class RoomDirectoryStore {
         viewerCanJoinRoom:
           room.viewerCanJoinRoom ||
           (room.viewerCanRejoin === true && this.justLeftIds.has(room.id)),
+        viewerCanRejoin: room.viewerCanRejoin,
         viewerInvitation: room.viewerInvitation,
         createdAt: room.createdAt
       }));

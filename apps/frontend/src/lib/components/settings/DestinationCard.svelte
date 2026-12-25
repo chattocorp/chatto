@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import SettingsCardArtwork from './SettingsCardArtwork.svelte';
   import type { Snippet } from 'svelte';
+  import { privilegedModeIcon } from '$lib/components/privilegedModeIcon';
 
   let {
     href,
@@ -21,9 +22,9 @@
     description?: string;
     /** Optional destination-specific illustration; kept decorative by the card. */
     artwork?: Snippet;
-    /** Open Shield Mode to request access to this page. */
+    /** Open privileged mode to request access to this page. */
     requestAccess?: () => void;
-    /** This page uses the active Shield Mode roles. */
+    /** This page uses the active privileged mode roles. */
     shieldActive?: boolean;
     /** Runs when the link is followed, for example to close a containing dialog. */
     onclick?: () => void;
@@ -82,9 +83,11 @@
     <div class="flex min-w-0 flex-1 flex-col gap-2 p-3">
       <span id={titleId} class="text-base font-bold tracking-tight text-text-top"
         >{label}
-        {#if requestAccess}<span class="iconify icon-[uil--shield] align-middle" aria-hidden="true"
+        {#if requestAccess}<span
+            class={['iconify align-middle', privilegedModeIcon(false)]}
+            aria-hidden="true"
           ></span>{:else if shieldActive}<span
-            class="iconify icon-[uil--shield-check] align-middle text-warning"
+            class={['iconify align-middle text-warning', privilegedModeIcon(true)]}
             aria-hidden="true"
           ></span>{/if}</span
       >

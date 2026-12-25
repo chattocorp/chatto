@@ -51,7 +51,7 @@
   --inline-pill-surface: var(--color-surface-emphasized);
   @apply inline-flex max-w-full cursor-pointer items-baseline overflow-hidden align-baseline leading-[1.25] font-normal text-text no-underline transition-[background-color,color] feedback-quick;
   border-radius: var(--inline-pill-radius);
-  /* One dark backing makes all four corners of the raised label visible. */
+  /* A darker backing separates the metadata from the label. */
   background-color: color-mix(in srgb, var(--inline-pill-surface), black var(--inline-pill-shade));
 
   &:hover {
@@ -68,9 +68,6 @@
 @utility inline-pill-main {
   @apply relative inline-flex min-w-0 items-baseline gap-1.5 rounded-[var(--inline-pill-radius)] px-1.5 py-px;
   background-color: var(--inline-pill-surface);
-  box-shadow:
-    0 0 2px 1px rgb(0 0 0 / 45%),
-    0 1px 4px rgb(0 0 0 / 35%);
 
   &:has(> .inline-pill-icon:not(.inline-pill-icon-image)) {
     padding-inline-start: 4px;
@@ -104,13 +101,7 @@
 /* Inset Frame: the shared shell for menus, palettes, and previews.
  * Layout, clipping, elevation, and interactions belong to its consumers. */
 @utility inset-frame {
-  @apply rounded-lg border floating-frame text-text;
-  /* Keep the filled rim at Flat, but fade its outer stroke with depth. */
-  border-color: color-mix(
-    in srgb,
-    var(--color-text) calc(10% * min(1, var(--depth-strength) / 0.75)),
-    transparent
-  );
+  @apply rounded-lg border border-transparent bg-surface text-text;
   /* A default rim must not override a row's attachment-card or p-* spacing. */
   :where(&) {
     @apply p-1;
@@ -118,15 +109,13 @@
 }
 
 @utility inset-content {
-  @apply rounded-md bg-background floating-inset;
+  @apply rounded-md bg-background;
+  outline: 1px solid var(--color-contrast-border);
+  outline-offset: -1px;
 }
 
-/* Preview rims stay filled at Flat; the border and lighting follow depth. */
 @utility preview-frame {
-  @apply overflow-hidden inset-frame shadow-[var(--preview-shadow)];
-  --preview-shadow:
-    0 1px 3px rgb(0 0 0 / calc(0.1 * var(--depth-strength))),
-    0 1px 2px -1px rgb(0 0 0 / calc(0.1 * var(--depth-strength)));
+  @apply overflow-hidden inset-frame;
 }
 
 @utility preview-content {
@@ -171,7 +160,7 @@
  * is hovered or holds keyboard focus; touch input always shows it. It must not
  * cover text: a text row below it uses preview-actions-clearance. */
 @utility preview-actions {
-  @apply absolute end-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/80 p-0.5 shadow-sm backdrop-blur-sm transition-opacity duration-150;
+  @apply absolute end-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface p-0.5 shadow-sm transition-opacity duration-150;
 
   @variant hover-actions {
     @variant compact-input {

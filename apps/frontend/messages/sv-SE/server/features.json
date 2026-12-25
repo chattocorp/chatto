@@ -52,6 +52,10 @@
       "name": "Anmälningar",
       "description": "Anmäl meddelanden till serverns moderatorer."
     },
+    "customEmoji": {
+      "name": "Egna emojier",
+      "description": "Ladda upp egna emojier"
+    },
     "roomGroupLayout": {
       "name": "Layout för rumsgrupp",
       "description": "Ordna alla rum och länkar i en grupp du hanterar."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Rumsinbjudningar",
       "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."
+    },
+    "directUploads": {
+      "name": "Direkta uppladdningar",
+      "description": "Skicka stora filer direkt till lagringsleverantören om servern tillåter det."
     }
   }
 }

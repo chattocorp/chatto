@@ -66,16 +66,12 @@ describe('Invitation codes', () => {
     });
     const view = render(InvitationCodes);
     await userEvent.click(view.getByRole('button', { name: 'Revoke', exact: true }));
-    await expect.element(view.getByRole('dialog', { name: 'Revoke code?' })).toBeVisible();
+    await expect.element(view.getByRole('dialog', { name: 'Revoke code' })).toBeVisible();
     server.permissions.canManageInvites = false;
-    await expect
-      .element(view.getByRole('dialog', { name: 'Revoke code?' }))
-      .not.toBeInTheDocument();
+    await expect.element(view.getByRole('dialog', { name: 'Revoke code' })).not.toBeInTheDocument();
     server.permissions.canManageInvites = true;
     await expect.element(view.getByRole('button', { name: 'Revoke', exact: true })).toBeVisible();
-    await expect
-      .element(view.getByRole('dialog', { name: 'Revoke code?' }))
-      .not.toBeInTheDocument();
+    await expect.element(view.getByRole('dialog', { name: 'Revoke code' })).not.toBeInTheDocument();
     expect(invitations.revokeInvitationCode).not.toHaveBeenCalled();
   });
 

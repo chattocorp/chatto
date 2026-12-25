@@ -30,6 +30,15 @@ describe('LoadRetry', () => {
     expect(onretry).toHaveBeenCalledTimes(2);
   });
 
+  it('shows progress and ignores clicks during an attempt', async () => {
+    const onretry = vi.fn();
+    render(LoadRetry, { props: { onretry, autoRetry: false, retrying: true } });
+    const button = page.getByRole('button').element() as HTMLElement;
+    button.click();
+    expect(onretry).not.toHaveBeenCalled();
+    await expect.element(page.getByRole('alert')).toBeVisible();
+  });
+
   it('waits while the tab is hidden and retries when it becomes visible', () => {
     vi.useFakeTimers();
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
@@ -60,7 +69,7 @@ describe('LoadRetry', () => {
     expect(onretry).not.toHaveBeenCalled();
 
     vi.useRealTimers();
-    await page.getByRole('button', { name: 'Try Again' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     expect(onretry).toHaveBeenCalledOnce();
   });
 
@@ -70,7 +79,7 @@ describe('LoadRetry', () => {
 
     const alert = page.getByRole('alert');
     await expect.element(alert).toHaveTextContent('Network error');
-    await page.getByRole('button', { name: 'Try Again' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
 
     expect(onretry).toHaveBeenCalledOnce();
   });
@@ -88,7 +97,7 @@ describe('LoadRetry', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('Thread unavailable');
     const buttons = page.getByRole('button').elements();
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'Try Again',
+      'Try again',
       'Close thread'
     ]);
     await page.getByRole('button', { name: 'Close thread' }).click();

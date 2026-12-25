@@ -52,6 +52,10 @@
       "name": "Rapporter",
       "description": "Rapporter meldinger til moderatorene på serveren."
     },
+    "customEmoji": {
+      "name": "Egne emojier",
+      "description": "Last opp egne emojier"
+    },
     "roomGroupLayout": {
       "name": "Oppsett av romgruppe",
       "description": "Ordne alle rom og lenker i en gruppe du administrerer."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Rominvitasjoner",
       "description": "Se ventende invitasjoner og hvem som inviterte hvem i romhistorikken."
+    },
+    "directUploads": {
+      "name": "Direkte opplasting",
+      "description": "Send store filer direkte til lagringsleverandøren hvis serveren tillater det."
     }
   }
 }

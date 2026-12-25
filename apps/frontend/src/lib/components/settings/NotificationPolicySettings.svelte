@@ -290,7 +290,7 @@ Rows are notification causes. Columns follow the current navigation layout.
         dir="auto"
         class={[
           column.kind === 'server' ? 'font-semibold' : '',
-          highlighted ? 'text-action' : column.kind === 'roomGroup' ? 'text-text' : 'text-muted'
+          highlighted ? 'text-action' : column.kind === 'room' ? 'text-muted' : 'text-text'
         ]}
         title={column.label}
       >

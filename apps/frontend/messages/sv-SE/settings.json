@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Hantera ditt lösenord, dina e-postadresser och inloggningsmetoder.",
-        "profile": "Uppdatera ditt namn, din avatar och dina profiluppgifter.",
+        "account": "Hantera ditt lösenord, dina e-postadresser och inloggningsmetoder",
+        "profile": "Uppdatera ditt namn, din avatar och dina profiluppgifter",
         "time": "Välj hur den här servern visar datum och tider för dig",
         "notifications": "Konfigurera hur du tar emot aviseringar",
-        "language": "Välj språk och regional formulering för den här webbläsaren.",
+        "language": "Välj språk och regional formulering för den här webbläsaren",
         "bots": "Skapa API-konton och kontrollera exakt vad de kan göra",
         "general": "Serveridentitet, varumärke och meddelanden",
         "neighbors": "Marknadsför vänliga Chatto-servrar i din offentliga katalog",
         "members": "Visa och hantera servermedlemmar och deras roller",
-        "registration": "Bestäm hur nya konton går med på den här servern.",
-        "invitations": "Skapa och hantera inbjudningskoder.",
+        "registration": "Bestäm hur nya konton går med på den här servern",
+        "invitations": "Skapa och hantera inbjudningskoder",
         "rooms": "Skapa, redigera, organisera och arkivera rum",
-        "moderation": "Granska aktiva avstängningar från rum",
-        "roles": "Hantera roller och deras medlemmar.",
+        "moderation": "Granska anmälningar och aktiva avstängningar från rum",
+        "roles": "Hantera roller och deras medlemmar",
         "permissions": "Hantera standardinställningar för serveromfattande roller",
         "security": "Registreringsbegränsningar och kontoskydd",
-        "appearance": "Anpassa appen med färger, teman och visningsalternativ.",
-        "composer": "Välj meddelanderedigerare och hur du skickar meddelanden.",
-        "voice": "Ställ in mikrofon, högtalare och samtalsinställningar.",
-        "system": "Kontrollera serverstatus, lagring och bakgrundsuppgifter.",
-        "event_log": "Utforska serverhändelser och undersök ändringar.",
-        "jobs": "Visa bakgrundsjobb och försök igen med misslyckade jobb."
+        "appearance": "Anpassa appen med färger, teman och visningsalternativ",
+        "composer": "Välj meddelanderedigerare och hur du skickar meddelanden",
+        "voice": "Ställ in mikrofon, högtalare och samtalsinställningar",
+        "system": "Kontrollera serverstatus, lagring och bakgrundsuppgifter",
+        "event_log": "Utforska serverhändelser och undersök ändringar",
+        "jobs": "Visa bakgrundsjobb och försök igen med eller ta bort misslyckade jobb"
       },
       "title": "Översikt",
       "shield_active": "Privilegierat läge aktivt",
-      "shield_notice": "Aktivera privilegierat läge med sköldknappen bredvid ditt namn för att använda dina extra behörigheter på den här servern."
+      "shield_notice": "Aktivera privilegierat läge med hänglåsknappen bredvid ditt namn för att använda dina extra behörigheter på den här servern."
     },
     "nav": {
       "title": "Inställningar",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Profil",
-      "subtitle": "Hantera din profilinformation",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Släpp bilden",
         "drop_subtitle": "Ladda upp som din avatar",
         "description": "Ladda upp en avatar. Bilderna kommer att ändras till 512x512 pixlar.",
-        "uploading": "Laddar upp...",
         "upload": "Ladda upp avatar",
         "change": "Byt avatar",
-        "removing": "Tar bort...",
-        "remove": "Ta bort",
-        "invalid_type": "Välj en bildfil",
-        "too_large": "Bilden måste vara mindre än 10 MB",
         "uploaded": "Avatar har laddats upp",
         "upload_failed": "Det gick inte att ladda upp avatar",
         "removed": "Avatar borttagen",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Tid och region",
-      "subtitle": "Välj hur den här servern visar datum och tider för dig",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Språk",
-        "description": "Välj språk och regional formulering för den här webbläsaren."
+        "title": "Språk"
       },
       "timezone": {
         "title": "Tidszon",
@@ -309,18 +300,9 @@
         "softer": "mjukare kontrast",
         "current": "nuvarande kontrast",
         "stronger": "starkare kontrast"
-      },
-      "depth": {
-        "title": "Gränssnittsstil",
-        "label": "Djup",
-        "flat": "Platt",
-        "three_d": "Lite 3D",
-        "very_3d": "Tydlig 3D"
       }
     },
     "notifications": {
-      "title": "Aviseringar",
-      "subtitle": "Konfigurera hur du tar emot aviseringar",
       "push": {
         "title": "Push-meddelanden",
         "not_supported": "Push-meddelanden stöds inte i den här webbläsaren.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Konto",
-      "subtitle": "Hantera dina kontoinställningar",
       "info_title": "Kontoinformation",
       "username": "Användarnamn",
       "display_name": "Visningsnamn",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Logga in igen innan du kopplar bort den här leverantören.",
         "disconnect_modal": {
           "title": "Koppla bort leverantör",
-          "body": "Vill du koppla bort {provider} från det här kontot?",
-          "action": "Koppla bort"
+          "body": "Vill du koppla bort {provider} från det här kontot?"
         },
         "disconnect_blocked_modal": {
           "title": "Leverantören kan inte kopplas bort",
           "body": "Konfigurera en annan inloggningsmetod som den här servern stöder innan du kopplar bort {provider}."
         },
         "fresh_auth_modal": {
-          "title": "Länka {provider}?",
+          "title": "Länka {provider}",
           "body": "När du har länkat {provider} kan du använda tjänsten för att logga in på Chatto. Ange ditt nuvarande Chatto-lösenord för att fortsätta.",
           "password": "Chatto-lösenord"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Bekräfta lösenord",
-          "body": "Ange ditt nuvarande lösenord innan du kopplar från {provider}.",
-          "action": "Koppla bort"
+          "body": "Ange ditt nuvarande lösenord innan du kopplar från {provider}."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "Bots",
-      "subtitle": "Skapa API-konton och kontrollera exakt vad de kan göra",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Botkonton",
       "deactivated": "Inaktiverad",
       "deactivated_notice": "Den här boten är inaktiverad. Servern avvisar dess API-nycklar och inkommande webhooks tills en administratör återaktiverar den.",
       "empty_body": "Skapa en bot när en integration behöver sin egen identitet och behörigheter.",
       "create_permission_required": "Du kan hantera befintliga bottar, men du har inte behörighet att skapa en ny.",
       "create": "Skapa bot",
-      "create_title": "Skapa botkonto",
       "create_failed": "Det gick inte att skapa bot",
       "created": "Botten skapad",
       "username": "Användarnamn",
@@ -691,7 +668,6 @@
         "resume": "Återuppta",
         "revoke": "Återkalla webhook",
         "revoked": "Webhook återkallad.",
-        "revoke_title": "Återkalla utgående webhook?",
         "revoke_description": "Detta återkallar webhooken permanent och avbryter väntande återförsök.",
         "limit": "Du har nått gränsen på 20 utgående webhooks.",
         "history": "Senaste fel",

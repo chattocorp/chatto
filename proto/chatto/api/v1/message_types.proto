@@ -109,7 +109,7 @@ message MessageAttachment {
 // This state is scoped to the current message and includes whether the current
 // user has reacted with the same emoji.
 message MessageReaction {
-  // Emoji or reaction key.
+  // Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key.
   string emoji = 1;
   // Number of users who reacted with this emoji.
   int32 count = 2;

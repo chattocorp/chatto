@@ -18,7 +18,8 @@ export type AdminNavPermissions = Pick<
   | 'canAssignRoles'
   | 'canAdminViewAudit'
   | 'canAdminViewSystem'
->;
+> &
+  Partial<Pick<ServerPermissions, 'canCreateEmojis' | 'canManageEmojis'>>;
 
 export type AdminNavItem = {
   href: string;
@@ -26,9 +27,9 @@ export type AdminNavItem = {
   icon: string;
   /** Short explanation displayed on the Settings Overview card. */
   description: string;
-  /** Opens Shield Mode for a page available only in the preview. */
+  /** Opens privileged mode for a page available only in the preview. */
   requestAccess?: () => void;
-  /** The selected Shield Mode roles grant access to this destination. */
+  /** The selected privileged mode roles grant access to this destination. */
   shieldActive?: boolean;
 };
 
@@ -63,6 +64,12 @@ const ADMIN_DESTINATIONS = {
     label: m('chat.management_nav.members'),
     description: m('settings.overview.descriptions.members'),
     icon: 'iconify icon-[uil--users-alt]'
+  }),
+  emoji: (serverId) => ({
+    href: resolve('/chat/[serverId]/manage/server/emoji', { serverId }),
+    label: m('emoji.custom'),
+    description: m('emoji.manage'),
+    icon: 'iconify icon-[uil--smile]'
   }),
   bots: (serverId) => ({
     href: resolve('/chat/[serverId]/manage/server/bots', { serverId }),
@@ -132,10 +139,12 @@ export function getAdminNavItems({
   serverSegment,
   permissions,
   preview,
+  ownsEmoji = false,
   limitedFeatures = []
 }: {
   serverSegment: string;
   permissions: AdminNavPermissions;
+  ownsEmoji?: boolean;
   /** The server previews ordinary permissions while active and all protected roles while inactive. */
   preview?: {
     active: boolean;
@@ -167,6 +176,7 @@ export function getAdminNavItems({
   add('members', (p) => p.canAdminViewUsers);
   // A signed-in human can manage an existing bot they own after bot.create is revoked.
   items.push(adminNavItem('bots', serverSegment));
+  add('emoji', (p) => !!(ownsEmoji || p.canCreateEmojis || p.canManageEmojis));
   add('rooms', (p) => p.canManageRooms);
   add('moderation', (p) => p.canModerateRooms);
   add('roles', (p) => p.canAdminManageRoles || p.canAssignRoles);

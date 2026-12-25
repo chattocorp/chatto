@@ -5,7 +5,6 @@
   import { rememberActionFocus } from '$lib/utils/focusIfLost';
   import { resolve } from '$app/paths';
   import {
-    ConfirmDialog,
     EmptyState,
     FormDialog,
     LoadingDots,
@@ -22,6 +21,7 @@
   import type { AdminRoomGroup } from '$lib/api/adminRoomLayout';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
+  import DeleteRoomGroupDialog from '../room-groups/DeleteRoomGroupDialog.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   let {
     layout,
@@ -121,7 +121,10 @@
   >
 {/snippet}
 <div class="pane-page">
-  <PaneHeader title={m('admin.rooms_admin.title')} subtitle={m('admin.rooms_admin.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.rooms')}
+    subtitle={m('settings.overview.descriptions.rooms')}
+  />
   <PaneContent>
     <div class="flex flex-col gap-6">
       {#if layout.error && !layout.initialized}<LoadRetry
@@ -177,14 +180,12 @@
   </PaneContent>
 </div>
 {#if target}
-  <ConfirmDialog
-    title={m('room.management.delete_group')}
-    actionLabel={m('room.management.delete_group')}
+  <DeleteRoomGroupDialog
+    name={target.name}
     loading={saving}
     onconfirm={deleteGroup}
     onclose={() => (deleting = undefined)}
-    >{m('room.management.delete_group_prompt', { name: target.name })}</ConfirmDialog
-  >
+  />
 {/if}
 {#if createGroupDialogVisible}
   <FormDialog

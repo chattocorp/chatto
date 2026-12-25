@@ -79,7 +79,8 @@ message AssetCreatedEvent {
   string user_id = 7;
 
   // SHA-256 digest of the original uploaded binary, lowercase hexadecimal.
-  // Empty for legacy assets and generated derivatives.
+  // The server verified this digest. Empty for legacy assets, generated
+  // derivatives and direct uploads, whose bytes the server does not receive.
   string sha256 = 8;
 
   // Time after which an unattached room-scoped upload may be deleted. Ignored

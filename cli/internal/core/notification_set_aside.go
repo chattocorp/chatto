@@ -57,13 +57,12 @@ func (m *NotificationMaterializer) runSetAside(ctx context.Context, delivery eve
 	occurrences := m.core.notificationOccurrences
 	stored := occurrences.projection.Projection().sourceOccurrences(event.GetId())
 	var ended []*notificationv1.NotificationOccurrence
-	if err := m.withCurrent(ctx, time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
-		for _, occurrence := range stored {
+	if err := m.readAt(ctx, time.Now().UTC()).batches(len(stored), func(snapshot *notificationDecisionSnapshot, start, end int) {
+		for _, occurrence := range stored[start:end] {
 			if snapshot.recipientLeft(occurrence) {
 				ended = append(ended, occurrence)
 			}
 		}
-		return nil
 	}); err != nil {
 		return err
 	}
@@ -103,7 +102,7 @@ func (p *NotificationProjection) sourceOccurrences(sourceEventID string) []*noti
 	p.RLock()
 	defer p.RUnlock()
 	var matches []*notificationv1.NotificationOccurrence
-	for _, row := range p.rows.byID {
+	for row := range p.rows.byID.All() {
 		if p.rows.sourceEventID(row) == sourceEventID {
 			matches = append(matches, p.rows.occurrence(row))
 		}

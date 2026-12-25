@@ -10,8 +10,6 @@
       "action": "Elimina ruolo"
     },
     "role_form": {
-      "save": "Salva",
-      "saving": "Salvataggio...",
       "name": "Nome",
       "name_placeholder": "ad esempio, moderatore",
       "name_description": "Solo lettere minuscole. Non può essere modificato dopo la creazione.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Amministrazione",
+      "emoji": "Emoji personalizzate",
       "bot": "Bot",
       "message": "Messaggi",
       "role": "Ruoli",
@@ -138,6 +137,8 @@
       "user_invite": "Crea e gestisci i tuoi codici di invito.",
       "user_manage_accounts": "Consente a un account di creare account, modificare l’identità di un account, reimpostare password, collegare indirizzi email verificati e azzerare i tempi di attesa di accesso di altri membri. Consente anche di aggiungere un account a una stanza o di rimuoverlo con la riga Iscritto.",
       "user_manage_permissions": "Consente a un account di modificare direttamente le impostazioni di autorizzazione di un singolo membro o bot, al di fuori dei ruoli. È anche necessaria per vedere le autorizzazioni effettive di una persona.",
+      "emoji_create": "Carica emoji personalizzate",
+      "emoji_manage": "Sostituisci o elimina le emoji di qualsiasi membro.",
       "bot_create": "Le persone creano bot di loro proprietà. I bot creano bot per il proprio proprietario umano. I nuovi bot iniziano senza autorizzazioni.",
       "bot_manage": "Gestire tutti i bot, incluse le chiavi e i proprietari. Questo consente di emettere chiavi per bot con più autorizzazioni dell’account chiamante. Concedi questa autorizzazione solo se vuoi delegare tale autorità.",
       "call_start": "Consente a un account di avviare una chiamata in una stanza o in un messaggio diretto. Per partecipare alla chiamata serve anche call.join.",

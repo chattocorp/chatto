@@ -3,7 +3,7 @@
 
 Welcomes the owner after first-run setup. When setup marked the onboarding
 as pending, the dialog takes the mark once the origin session's viewer is
-ready, activates Shield Mode, and suggests the first configuration tasks.
+ready, activates privileged mode, and suggests the first configuration tasks.
 Renders nothing on other servers or later visits.
 -->
 <script lang="ts">
@@ -17,6 +17,7 @@ Renders nothing on other servers or later visits.
   import { toastError } from '$lib/utils/errorMessage';
   import DestinationCard from '../settings/DestinationCard.svelte';
   import { adminNavItem } from './adminNav';
+  import { privilegedModeIcon } from '$lib/components/privilegedModeIcon';
 
   const scope = useServerScope();
   const store = scope.store;
@@ -53,11 +54,11 @@ Renders nothing on other servers or later visits.
   <div class="flex flex-col gap-6" data-testid="owner-welcome">
     <p>{m('chat.owner_welcome.intro')}</p>
     {#if privilegedMode?.active}
-      <Hint tone="success" icon="icon-[uil--shield-check]">
+      <Hint tone="success" icon={privilegedModeIcon(true)}>
         {m('chat.owner_welcome.shield_active')}
       </Hint>
     {:else if shieldFailed}
-      <Hint tone="warning" icon="icon-[uil--shield]">
+      <Hint tone="warning" icon={privilegedModeIcon(false)}>
         {m('chat.owner_welcome.shield_inactive')}
       </Hint>
     {/if}

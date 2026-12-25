@@ -52,6 +52,10 @@
       "name": "Ziņojumi",
       "description": "Ziņojiet par ziņām servera moderatoriem."
     },
+    "customEmoji": {
+      "name": "Pielāgotas emocijzīmes",
+      "description": "Augšupielādēt pielāgotas emocijzīmes"
+    },
     "roomGroupLayout": {
       "name": "Istabu grupas izkārtojums",
       "description": "Sakārtojiet visas istabas un saites jūsu pārvaldītajā grupā."
@@ -59,6 +63,10 @@
     "pendingInvitees": {
       "name": "Uzaicinājumi uz telpu",
       "description": "Skatiet neatbildētos uzaicinājumus un telpas vēsturē uzziniet, kurš kuru uzaicināja."
+    },
+    "directUploads": {
+      "name": "Tiešā augšupielāde",
+      "description": "Sūtiet lielus failus tieši krātuves nodrošinātājam, ja serveris to atļauj."
     }
   }
 }

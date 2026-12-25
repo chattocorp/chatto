@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -16,6 +17,13 @@ type CallParticipant struct {
 	Source   evtv1.CallParticipantEventSource
 }
 
+type callParticipantRow struct {
+	roomID string
+	CallParticipant
+}
+
+func (r callParticipantRow) roomUserKey() roomUserKey { return roomUserKey{r.roomID, r.UserID} }
+
 type CallSession struct {
 	// StartSequence identifies the call start for membership and notification checks.
 	StartSequence uint64
@@ -30,9 +38,9 @@ type CallSession struct {
 // reconciliation appends more facts instead of mutating the projection directly.
 type CallStateProjection struct {
 	events.MemoryProjection
-	rooms       map[string]map[string]CallParticipant
-	activeCalls map[string]CallSession
-	roomSeq     map[string]uint64
+	participants roomUserTable[callParticipantRow]
+	activeCalls  map[string]CallSession
+	roomSeq      map[string]uint64
 }
 
 type CallRoomSnapshot struct {
@@ -43,9 +51,9 @@ type CallRoomSnapshot struct {
 
 func NewCallStateProjection() *CallStateProjection {
 	return &CallStateProjection{
-		rooms:       make(map[string]map[string]CallParticipant),
-		activeCalls: make(map[string]CallSession),
-		roomSeq:     make(map[string]uint64),
+		participants: newRoomUserTable[callParticipantRow](),
+		activeCalls:  make(map[string]CallSession),
+		roomSeq:      make(map[string]uint64),
 	}
 }
 
@@ -84,7 +92,7 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 			Source:        source,
 		}
 		p.activeCalls[roomID] = session
-		delete(p.rooms, roomID)
+		p.participants.byRoom.DeleteAll(roomID)
 	case *evtv1.Event_VoiceCallParticipantJoined:
 		if event.GetActorId() == "" {
 			return nil
@@ -98,38 +106,31 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if callID == "" {
 			callID = p.activeCalls[roomID].CallID
 		}
-		if p.rooms[roomID] == nil {
-			p.rooms[roomID] = make(map[string]CallParticipant)
-		}
-		existing, exists := p.rooms[roomID][event.GetActorId()]
+		existing, exists := p.participants.Get(roomUserKey{roomID, event.GetActorId()})
 		if exists && joinedAt == 0 {
 			joinedAt = existing.JoinedAt
 		}
 		if exists && joinedAt == existing.JoinedAt && callParticipantSourcePriority(existing.Source) > callParticipantSourcePriority(source) {
 			source = existing.Source
 		}
-		p.rooms[roomID][event.GetActorId()] = CallParticipant{
+		p.participants.Put(callParticipantRow{roomID, CallParticipant{
 			UserID:   event.GetActorId(),
 			CallID:   callID,
 			JoinedAt: joinedAt,
 			Source:   source,
-		}
+		}})
 	case *evtv1.Event_VoiceCallParticipantLeft:
 		if event.GetActorId() == "" {
 			return nil
 		}
-		if participants := p.rooms[roomID]; participants != nil {
-			callID := e.VoiceCallParticipantLeft.GetCallId()
-			if existing, ok := participants[event.GetActorId()]; ok && (callID == "" || existing.CallID == "" || existing.CallID == callID) {
-				delete(participants, event.GetActorId())
-			}
-			if len(participants) == 0 {
-				delete(p.rooms, roomID)
-			}
+		key := roomUserKey{roomID, event.GetActorId()}
+		callID := e.VoiceCallParticipantLeft.GetCallId()
+		if existing, ok := p.participants.Get(key); ok && (callID == "" || existing.CallID == "" || existing.CallID == callID) {
+			p.participants.Delete(key)
 		}
 	case *evtv1.Event_VoiceCallEnded:
 		if active := p.activeCalls[roomID]; e.VoiceCallEnded.GetCallId() == "" || active.CallID == "" || active.CallID == e.VoiceCallEnded.GetCallId() {
-			delete(p.rooms, roomID)
+			p.participants.byRoom.DeleteAll(roomID)
 			delete(p.activeCalls, roomID)
 		}
 	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
@@ -137,17 +138,15 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if !ok || left.UserID == "" {
 			return nil
 		}
-		if participants := p.rooms[roomID]; participants != nil {
-			if _, ok := participants[left.UserID]; ok {
-				delete(participants, left.UserID)
-				if len(participants) == 0 {
-					delete(p.rooms, roomID)
-					delete(p.activeCalls, roomID)
-				}
+		key := roomUserKey{roomID, left.UserID}
+		if _, ok := p.participants.Get(key); ok {
+			p.participants.Delete(key)
+			if p.participants.byRoom.Count(roomID) == 0 {
+				delete(p.activeCalls, roomID)
 			}
 		}
 	case *evtv1.Event_RoomDeleted:
-		delete(p.rooms, roomID)
+		p.participants.byRoom.DeleteAll(roomID)
 		delete(p.activeCalls, roomID)
 	}
 	return nil
@@ -183,11 +182,7 @@ func (p *CallStateProjection) Participants(roomID string) []CallParticipant {
 func (p *CallStateProjection) admissionSnapshot(roomID string) (CallRoomSnapshot, int) {
 	p.RLock()
 	defer p.RUnlock()
-	total := 0
-	for _, participants := range p.rooms {
-		total += len(participants)
-	}
-	return p.roomSnapshotLocked(roomID), total
+	return p.roomSnapshotLocked(roomID), p.participants.Len()
 }
 
 func (p *CallStateProjection) RoomSnapshot(roomID string) CallRoomSnapshot {
@@ -212,13 +207,13 @@ func (p *CallStateProjection) ActiveCall(roomID string) (CallSession, bool) {
 }
 
 func (p *CallStateProjection) participantsLocked(roomID string) []CallParticipant {
-	participants := p.rooms[roomID]
-	if len(participants) == 0 {
+	count := p.participants.byRoom.Count(roomID)
+	if count == 0 {
 		return nil
 	}
-	out := make([]CallParticipant, 0, len(participants))
-	for _, participant := range participants {
-		out = append(out, participant)
+	out := make([]CallParticipant, 0, count)
+	for row := range p.participants.byRoom.Find(roomID) {
+		out = append(out, row.CallParticipant)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].JoinedAt == out[j].JoinedAt {
@@ -232,34 +227,20 @@ func (p *CallStateProjection) participantsLocked(roomID string) []CallParticipan
 func (p *CallStateProjection) ActiveRoomIDs() []string {
 	p.RLock()
 	defer p.RUnlock()
-	if len(p.rooms) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(p.rooms))
-	for roomID, participants := range p.rooms {
-		if len(participants) > 0 {
-			out = append(out, roomID)
-		}
-	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(p.participants.byRoom.Keys())
 }
 
 func (p *CallStateProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var participants int64
-	var bytes int64
-	for roomID, users := range p.rooms {
-		bytes += projectionMapEntryOverhead + int64(len(roomID))
-		for userID := range users {
-			participants++
-			bytes += projectionMapEntryOverhead + int64(len(userID)) + 32
-		}
+	participants := int64(p.participants.Len())
+	bytes := p.participants.EstimatedBytes()
+	for row := range p.participants.All() {
+		bytes += int64(len(row.roomID) + len(row.UserID) + len(row.CallID))
 	}
 	return participants, bytes, []ProjectionAdminMetric{
 		{Name: "active_calls", Value: int64(len(p.activeCalls)), Bytes: 0},
-		{Name: "active_rooms", Value: int64(len(p.rooms)), Bytes: 0},
+		{Name: "active_rooms", Value: int64(p.participants.byRoom.Len()), Bytes: 0},
 		{Name: "participants", Value: participants, Bytes: bytes},
 	}
 }

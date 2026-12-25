@@ -40,6 +40,11 @@ export class RecentEmojisStore {
       .slice(0, MAX_RECENT_REACTIONS);
   }
 
+  /** A reused name must not inherit another image's position in either list. */
+  recordCustom(id: string): void {
+    this.record('custom:' + id);
+  }
+
   /** Record a selection from any full emoji picker. */
   record(emoji: string): void {
     this.recent = [emoji, ...this.recent.filter((previous) => previous !== emoji)].slice(
@@ -50,7 +55,8 @@ export class RecentEmojisStore {
   }
 
   /** Record a message reaction-picker choice, independent of the request result. */
-  recordReaction(emoji: string): void {
+  recordReaction(value: string, customId?: string): void {
+    const emoji = customId ? 'custom:' + customId : value;
     if (!isCustomReaction(emoji)) return;
     this.reactions = [emoji, ...this.reactions.filter((previous) => previous !== emoji)].slice(
       0,

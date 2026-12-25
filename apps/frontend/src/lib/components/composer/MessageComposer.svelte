@@ -17,9 +17,9 @@
   import { serverUi } from '$lib/state/server/serverUi';
   import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
   import { m } from '$lib/i18n/messages';
+  import AttachmentDescriptionDialog from '$lib/components/AttachmentDescriptionDialog.svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ConfirmDialog, FormDialog, CompactActionButton } from '$lib/ui';
-  import { TextArea } from '$lib/ui/form';
+  import { ConfirmDialog, CompactActionButton } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { useRoomMembersStore, getComposerContext } from '$lib/state/room';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
@@ -103,24 +103,11 @@
   const composerId = $props.id();
   const formattingToolbarId = `${composerId}-formatting-toolbar`;
   let descriptionAttachmentIndex = $state<number | null>(null);
-  let attachmentDescription = $state('');
-  const attachmentDescriptionLength = $derived(Array.from(attachmentDescription.trim()).length);
-  const attachmentDescriptionTooLong = $derived(attachmentDescriptionLength > 1000);
 
-  function openAttachmentDescription(index: number) {
-    descriptionAttachmentIndex = index;
-    attachmentDescription = composer.attachments.filesWithUrls[index]?.description ?? '';
-  }
-
-  function closeAttachmentDescription() {
+  function saveAttachmentDescription(description: string) {
+    if (descriptionAttachmentIndex === null) return;
+    composer.attachments.setDescription(descriptionAttachmentIndex, description);
     descriptionAttachmentIndex = null;
-    attachmentDescription = '';
-  }
-
-  function saveAttachmentDescription() {
-    if (descriptionAttachmentIndex === null || attachmentDescriptionTooLong) return;
-    composer.attachments.setDescription(descriptionAttachmentIndex, attachmentDescription);
-    closeAttachmentDescription();
   }
 
   $effect(() => {
@@ -142,6 +129,7 @@
     (href) => composer.linkPreviews.fetchingURLs.has(href)
   );
   const composer = new MessageComposerState({
+    emojiSource: stores,
     draftReplies: serverUi(stores).draftReplies,
     getRoomId: () => roomId,
     getThreadRootEventId: () => inThread,
@@ -287,7 +275,7 @@
     disabled={composer.submission.loading}
     getSubmissionStatus={(file) => composer.submission.attachmentStatus(file)}
     onremove={(index) => composer.attachments.removeFile(index)}
-    ondescription={openAttachmentDescription}
+    ondescription={(index) => (descriptionAttachmentIndex = index)}
   />
 
   {#if canAttach && !composer.isEditing}
@@ -474,24 +462,12 @@
 {/if}
 
 {#if descriptionAttachmentIndex !== null}
-  <FormDialog
-    visible
-    title={m('room.attachment.description_title')}
-    disabled={attachmentDescriptionTooLong}
-    onsubmit={saveAttachmentDescription}
-    onclose={closeAttachmentDescription}
-  >
-    <TextArea
-      id={`${composerId}-attachment-description`}
-      label={m('room.attachment.description_label')}
-      description={m('room.attachment.description_help')}
-      rows={5}
-      bind:value={attachmentDescription}
-      error={attachmentDescriptionTooLong
-        ? m('room.attachment.description_too_long', { max: 1000 })
-        : undefined}
-    />
-  </FormDialog>
+  <AttachmentDescriptionDialog
+    initialDescription={composer.attachments.filesWithUrls[descriptionAttachmentIndex]
+      ?.description ?? ''}
+    onsave={saveAttachmentDescription}
+    onclose={() => (descriptionAttachmentIndex = null)}
+  />
 {/if}
 
 {#if latestThread}

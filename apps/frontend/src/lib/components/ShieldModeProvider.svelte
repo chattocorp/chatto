@@ -1,4 +1,4 @@
-<!-- @component Owns the Shield Mode dialog and deadline for one server session. -->
+<!-- @component Owns the privileged mode dialog and deadline for one server session. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -8,6 +8,7 @@
   import { FormDialog } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
+  import { privilegedModeIcon } from './privilegedModeIcon';
 
   let { children }: { children: Snippet } = $props();
   const scope = useServerScope();
@@ -26,7 +27,7 @@
   function openShieldDialog(onActivated?: () => void) {
     if (privilegedModeLoading || privilegedMode?.active || !privilegedMode?.available) return;
     afterActivation = onActivated;
-    selectedRoles = [];
+    selectedRoles = availableRoles.length === 1 ? [...availableRoles] : [];
     if (availableRoles.length) void activeStore.mentionRoles.load();
     privilegedModeDialogVisible = true;
   }
@@ -80,7 +81,7 @@
   disabled={!privilegedMode?.available ||
     (!!privilegedMode?.roleSelection && !selectedAvailableRoles.length)}
   submitLabel={m('chat.privileged_mode.enable')}
-  submitIcon="iconify icon-[uil--shield-check]"
+  submitIcon={`iconify ${privilegedModeIcon(true)}`}
   loading={privilegedModeLoading}
   onsubmit={() => void setPrivilegedMode(true)}
   oncloserequest={() => (afterActivation = undefined)}

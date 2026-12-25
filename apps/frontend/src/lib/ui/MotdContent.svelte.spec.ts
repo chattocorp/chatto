@@ -26,7 +26,7 @@ describe('MOTD preview', () => {
     anchor.addEventListener('click', (event) => event.preventDefault(), { once: true });
     await link.click();
     expect(onclick).not.toHaveBeenCalled();
-    await rendered.getByRole('button', { name: 'Message of the Day' }).click({
+    await rendered.getByRole('button', { name: 'Message of the day' }).click({
       position: { x: 4, y: 4 }
     });
     expect(onclick).toHaveBeenCalledOnce();

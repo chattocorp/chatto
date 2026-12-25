@@ -35,32 +35,32 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Gestiona tu contraseña, direcciones de correo y métodos de inicio de sesión.",
-        "profile": "Actualiza tu nombre, avatar y detalles del perfil.",
+        "account": "Gestiona tu contraseña, direcciones de correo y métodos de inicio de sesión",
+        "profile": "Actualiza tu nombre, avatar y detalles del perfil",
         "time": "Elige cómo muestra este servidor las fechas y horas para ti",
         "notifications": "Configura cómo recibes notificaciones",
-        "language": "Elija el idioma y la redacción regional para este navegador.",
+        "language": "Elija el idioma y la redacción regional para este navegador",
         "bots": "Crea cuentas API y controla exactamente lo que pueden hacer",
         "general": "Identidad del servidor, marca y mensajes",
         "neighbors": "Publica servidores de Chatto amigos en tu directorio público",
         "members": "Ver y administrar los miembros del servidor y sus roles",
-        "registration": "Controla cómo se unen las cuentas nuevas a este servidor.",
-        "invitations": "Crea y gestiona códigos de invitación.",
+        "registration": "Controla cómo se unen las cuentas nuevas a este servidor",
+        "invitations": "Crea y gestiona códigos de invitación",
         "rooms": "Crear, editar, organizar y archivar salas",
-        "moderation": "Revisar las suspensiones activas de salas",
-        "roles": "Gestiona los roles y sus miembros.",
+        "moderation": "Revisar las denuncias y las suspensiones activas de salas",
+        "roles": "Gestiona los roles y sus miembros",
         "permissions": "Administrar los valores predeterminados de roles en todo el servidor",
         "security": "Restricciones de registro y protección de cuenta",
-        "appearance": "Personaliza la aplicación con colores, temas y opciones de visualización.",
-        "composer": "Elige tu editor y cómo envías los mensajes.",
-        "voice": "Configura tu micrófono, altavoces y preferencias de llamadas.",
-        "system": "Comprueba el estado del servidor, el almacenamiento y las tareas en segundo plano.",
-        "event_log": "Explora los eventos del servidor e investiga los cambios.",
-        "jobs": "Consulta las tareas en segundo plano y reintenta las fallidas."
+        "appearance": "Personaliza la aplicación con colores, temas y opciones de visualización",
+        "composer": "Elige tu editor y cómo envías los mensajes",
+        "voice": "Configura tu micrófono, altavoces y preferencias de llamadas",
+        "system": "Comprueba el estado del servidor, el almacenamiento y las tareas en segundo plano",
+        "event_log": "Explora los eventos del servidor e investiga los cambios",
+        "jobs": "Consulta las tareas en segundo plano y reintenta o elimina las fallidas"
       },
       "title": "Resumen",
       "shield_active": "Modo privilegiado activo",
-      "shield_notice": "Para usar tus permisos adicionales en este servidor, activa el modo privilegiado con el botón del escudo junto a tu nombre."
+      "shield_notice": "Para usar tus permisos adicionales en este servidor, activa el modo privilegiado con el botón del candado junto a tu nombre."
     },
     "nav": {
       "title": "Configuración",
@@ -84,19 +84,12 @@
     },
     "profile": {
       "title": "Perfil",
-      "subtitle": "Administra la información de tu perfil",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Soltar imagen",
         "drop_subtitle": "Subir como tu avatar",
         "description": "Sube un avatar. Las imágenes cambiarán de tamaño a 512x512 píxeles.",
-        "uploading": "Subiendo...",
         "upload": "Subir Avatar",
         "change": "Cambiar Avatar",
-        "removing": "Eliminando...",
-        "remove": "Eliminar",
-        "invalid_type": "Por favor seleccione un archivo de imagen",
-        "too_large": "La imagen debe tener menos de 10MB",
         "uploaded": "Avatar subido exitosamente",
         "upload_failed": "No se pudo cargar el avatar",
         "removed": "Avatar eliminado",
@@ -175,7 +168,6 @@
     },
     "preferences": {
       "title": "Hora y región",
-      "subtitle": "Elige cómo muestra este servidor las fechas y horas para ti",
       "theme": {
         "title": "Tema",
         "system": {
@@ -240,8 +232,7 @@
         }
       },
       "language": {
-        "title": "Idioma",
-        "description": "Elija el idioma y la redacción regional para este navegador."
+        "title": "Idioma"
       },
       "timezone": {
         "title": "Zona horaria",
@@ -309,18 +300,9 @@
         "softer": "contraste más suave",
         "current": "contraste actual",
         "stronger": "contraste más intenso"
-      },
-      "depth": {
-        "title": "Estilo de la interfaz",
-        "label": "Profundidad",
-        "flat": "Plano",
-        "three_d": "Un poco 3D",
-        "very_3d": "Muy 3D"
       }
     },
     "notifications": {
-      "title": "Notificaciones",
-      "subtitle": "Configura cómo recibes notificaciones",
       "push": {
         "title": "Notificaciones push",
         "not_supported": "Las notificaciones push no son compatibles con este navegador.",
@@ -463,8 +445,6 @@
       }
     },
     "account": {
-      "title": "Cuenta",
-      "subtitle": "Administra la configuración de tu cuenta",
       "info_title": "Información de la cuenta",
       "username": "Nombre de usuario",
       "display_name": "Nombre para mostrar",
@@ -550,22 +530,20 @@
         "disconnect_fresh_auth_required": "Inicie sesión nuevamente antes de desconectar este proveedor.",
         "disconnect_modal": {
           "title": "Desconectar proveedor",
-          "body": "¿Desconectar {provider} de esta cuenta?",
-          "action": "Desconectar"
+          "body": "¿Desconectar {provider} de esta cuenta?"
         },
         "disconnect_blocked_modal": {
           "title": "El proveedor no se puede desconectar",
           "body": "Configura otro método de inicio de sesión compatible con este servidor antes de desconectar {provider}."
         },
         "fresh_auth_modal": {
-          "title": "¿Vincular {provider}?",
+          "title": "Vincular {provider}",
           "body": "Una vez vinculado, podrás usar {provider} para iniciar sesión en Chatto. Introduce tu contraseña actual de Chatto para continuar.",
           "password": "Contraseña de Chatto"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Confirmar contraseña",
-          "body": "Ingresa tu contraseña actual antes de desconectar {provider}.",
-          "action": "Desconectar"
+          "body": "Ingresa tu contraseña actual antes de desconectar {provider}."
         }
       },
       "delete_modal": {
@@ -583,15 +561,14 @@
     },
     "bots": {
       "title": "bots",
-      "subtitle": "Crea cuentas API y controla exactamente lo que pueden hacer",
       "singular": "robot",
+      "singular_label": "Robot",
       "list_title": "Cuentas de bot",
       "deactivated": "Desactivado",
       "deactivated_notice": "Este bot está desactivado. El servidor rechaza sus claves de API y webhooks entrantes hasta que un administrador lo reactive.",
       "empty_body": "Crea un bot cuando una integración necesite su propia identidad y permisos.",
       "create_permission_required": "Puedes administrar los bots existentes, pero no tienes permiso para crear uno nuevo.",
       "create": "Crear robot",
-      "create_title": "Crear cuenta de bot",
       "create_failed": "Error al crear el bot",
       "created": "Bot creado",
       "username": "Nombre de usuario",
@@ -691,7 +668,6 @@
         "resume": "Reanudar",
         "revoke": "Revocar webhook",
         "revoked": "Webhook revocado.",
-        "revoke_title": "¿Revocar el webhook saliente?",
         "revoke_description": "Esto revoca permanentemente este webhook y cancela sus reintentos pendientes.",
         "limit": "Has alcanzado el límite de 20 webhooks salientes.",
         "history": "Fallos recientes",

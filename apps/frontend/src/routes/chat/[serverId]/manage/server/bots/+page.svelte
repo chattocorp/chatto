@@ -173,7 +173,10 @@
 <PageTitle title={m('admin.common.server_admin_page_title', { title: m('settings.bots.title') })} />
 
 <div class="pane-page">
-  <PaneHeader title={m('settings.bots.title')} subtitle={m('settings.bots.subtitle')} />
+  <PaneHeader
+    title={m('settings.bots.title')}
+    subtitle={m('settings.overview.descriptions.bots')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
@@ -216,7 +219,7 @@
           loadMoreRoot={scrollContainer}
         >
           {#snippet header()}
-            <th class="table-header-cell">{m('settings.bots.singular')}</th>
+            <th class="table-header-cell">{m('settings.bots.singular_label')}</th>
             <th class="table-header-cell">{m('settings.bots.username')}</th>
             <th class="table-header-cell">{m('settings.bots.owner')}</th>
           {/snippet}
@@ -268,9 +271,10 @@
 
 <FormDialog
   bind:visible={createVisible}
-  title={m('settings.bots.create_title')}
+  title={m('settings.bots.create')}
+  size="sm"
   submitLabel={m('settings.bots.create')}
-  submitIcon="iconify icon-[uil--robot]"
+  submitIcon="iconify icon-[uil--plus]"
   loading={createLoading}
   disabled={!normalizedCreateLogin || !!createLoginError || !createDisplayName.trim()}
   error={createError}

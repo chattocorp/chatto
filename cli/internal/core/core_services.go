@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go"
@@ -66,11 +67,26 @@ func assembleCore(
 		mentionables:     newMentionablesModel(projections.mentionables),
 		invitationModel:  newInvitationModel(projections.invitations, cfg.SecretKey),
 		oauthClientModel: newOAuthClientModel(projections.oauthClients),
-		s3Client:         infra.s3Client,
-		serverOrigins:    serverOrigins,
-		EventPublisher:   infra.eventPublisher,
-		projections:      projections.registrations,
-		bootDone:         make(chan struct{}),
+		// A switch to NATS can leave emoji and direct uploads in S3. Open the
+		// former backend only when a record needs it, without creating a bucket.
+		configuredS3: sync.OnceValues(func() (*S3Client, error) {
+			if infra.s3Client != nil {
+				return infra.s3Client, nil
+			}
+			client, err := NewS3Client(cfg.Assets.S3)
+			if err != nil {
+				return nil, fmt.Errorf("open previous S3 storage: %w", err)
+			}
+			if client == nil {
+				return nil, fmt.Errorf("S3 client not configured")
+			}
+			return client, nil
+		}),
+		s3Client:       infra.s3Client,
+		serverOrigins:  serverOrigins,
+		EventPublisher: infra.eventPublisher,
+		projections:    projections.registrations,
+		bootDone:       make(chan struct{}),
 	}
 }
 
@@ -111,6 +127,9 @@ func initializeCoreServices(
 	}
 	if err := core.configureMessageBodyErasure(); err != nil {
 		return fmt.Errorf("configure message body erasure: %w", err)
+	}
+	if err := core.configureEmojiCleanup(); err != nil {
+		return fmt.Errorf("configure emoji cleanup: %w", err)
 	}
 	if err := core.configureBrandingCleanup(); err != nil {
 		return fmt.Errorf("configure branding cleanup: %w", err)

@@ -9,6 +9,8 @@ independent of presence and hides itself after its expiry timestamp.
 - `showText` - Whether to show the status text next to the emoji.
 -->
 <script lang="ts">
+  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import { formatCustomStatusText } from '$lib/customStatusTemplates';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
@@ -32,8 +34,14 @@ independent of presence and hides itself after its expiry timestamp.
     return new Date(status.expiresAt).getTime() > Date.now() ? status : null;
   });
   const displayText = $derived(activeStatus?.text ? formatCustomStatusText(activeStatus.text) : '');
+  const scope = hasServerScope() ? useServerScope() : undefined;
+  const label = $derived(
+    activeStatus?.customEmojiId
+      ? scope?.store.customEmojis?.byId.get(activeStatus.customEmojiId)?.display?.name
+      : activeStatus?.emoji
+  );
   const title = $derived(
-    activeStatus ? `${activeStatus.emoji}${displayText ? ` ${displayText}` : ''}` : undefined
+    activeStatus ? `${label ?? ''}${displayText ? ` ${displayText}` : ''}` : undefined
   );
 </script>
 
@@ -51,7 +59,9 @@ independent of presence and hides itself after its expiry timestamp.
     role="img"
     aria-label={title}
   >
-    <span aria-hidden="true">{activeStatus.emoji}</span>
+    <span aria-hidden="true"
+      ><ServerEmoji id={activeStatus.customEmojiId} fallback={activeStatus.emoji} /></span
+    >
     {#if showText && displayText}
       <bdi class="min-w-0 truncate">{displayText}</bdi>
     {/if}

@@ -5,13 +5,13 @@
   import { resolve } from '$app/paths';
   import { createAdminJobsAPI, JobRetryAvailability, JobStatus } from '$lib/api/adminJobs';
   import { m } from '$lib/i18n/messages';
+  import DeleteJobDialog from '../DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
   import {
-    ConfirmDialog,
     DetailItem,
     DetailList,
     Hint,
@@ -68,14 +68,14 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.page_title', {
-    title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('admin.jobs.title')
+  title={m('admin.common.server_admin_page_title', {
+    title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')
   })}
 />
 
 <div class="pane-page">
   <PaneHeader
-    title={jobQuery.data ? jobTypeLabel(jobQuery.data) : m('admin.jobs.title')}
+    title={jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')}
     subtitle={m('admin.jobs.detail_subtitle')}
     {backHref}
   />
@@ -147,18 +147,13 @@
         </Panel>
 
         {#if confirmingDelete}
-          <ConfirmDialog
-            title={m('admin.jobs.delete_title')}
-            actionLabel={m('common.delete')}
-            actionIcon="iconify icon-[uil--trash-alt]"
+          <DeleteJobDialog
             onconfirm={() => {
               confirmingDelete = false;
               jobActions.delete(job);
             }}
             onclose={() => (confirmingDelete = false)}
-          >
-            {m('admin.jobs.delete_message')}
-          </ConfirmDialog>
+          />
         {/if}
       {/if}
     </div>

@@ -10,8 +10,6 @@
       "action": "Rolle löschen"
     },
     "role_form": {
-      "save": "Speichern",
-      "saving": "Wird gespeichert...",
       "name": "Name",
       "name_placeholder": "z. B. moderator",
       "name_description": "Nur Kleinbuchstaben. Kann nach der Erstellung nicht geändert werden.",
@@ -100,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Administration",
+      "emoji": "Eigene Emoji",
       "bot": "Bots",
       "message": "Nachrichten",
       "role": "Rollen",
@@ -138,6 +137,8 @@
       "user_invite": "Eigene Einladungscodes erstellen und verwalten.",
       "user_manage_accounts": "Erlaubt einem Konto, für andere Mitglieder Konten zu erstellen, die Kontoidentität zu ändern, Passwörter zurückzusetzen, verifizierte E-Mail-Adressen hinzuzufügen und Anmeldesperren aufzuheben. Außerdem erlaubt sie, ein Konto über die Zeile „Beigetreten“ zu einem Raum hinzuzufügen oder daraus zu entfernen.",
       "user_manage_permissions": "Erlaubt einem Konto, die Berechtigungseinstellungen eines einzelnen Mitglieds oder Bots direkt zu ändern, unabhängig von Rollen. Sie ist außerdem nötig, um die wirksamen Berechtigungen einer Person zu sehen.",
+      "emoji_create": "Eigene Emoji hochladen",
+      "emoji_manage": "Ersetze oder lösche auch Emoji anderer Mitglieder.",
       "bot_create": "Menschen erstellen Bots, die ihnen gehören. Bots erstellen Bots für ihren menschlichen Owner. Neue Bots starten ohne erteilte Berechtigungen.",
       "bot_manage": "Alle Bots verwalten, einschließlich ihrer Schlüssel und Owner. Dazu gehört das Ausstellen von Schlüsseln für Bots mit mehr Berechtigungen als das aufrufende Konto. Erteile diese Berechtigung nur, wenn du diese Befugnis übertragen möchtest.",
       "call_start": "Erlaubt einem Konto, einen Anruf in einem Raum oder einer Direktnachricht zu starten. Um am Anruf teilzunehmen, braucht es außerdem call.join.",

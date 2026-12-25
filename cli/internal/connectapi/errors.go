@@ -50,6 +50,7 @@ var connectErrorCodes = []struct {
 		core.ErrLoginAlreadyTaken,
 		core.ErrEmailAlreadyVerified,
 		core.ErrExternalIdentityAlreadyClaimed,
+		core.ErrEmojiNameTaken,
 		core.ErrRoleAlreadyExists,
 		core.ErrNeighborAlreadyExists,
 	}},
@@ -109,6 +110,7 @@ var connectErrorCodes = []struct {
 	{connect.CodeFailedPrecondition, []error{
 		core.ErrCallParticipationRequired,
 		core.ErrRoomArchived,
+		core.ErrUploadRouteMismatch,
 		core.ErrRoomThreadingPolicy,
 		core.ErrEditWindowExpired,
 		core.ErrFreshAuthRequired,

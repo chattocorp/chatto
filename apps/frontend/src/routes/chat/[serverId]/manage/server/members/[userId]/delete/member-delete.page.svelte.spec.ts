@@ -131,14 +131,14 @@ describe('server member delete modal', () => {
   it('stops the flow when a realtime removal of the member arrives', async () => {
     const rendered = await renderPage();
     await settle();
-    expect(rendered.container.textContent).toContain('Danger Zone');
+    expect(rendered.container.textContent).toContain('Danger zone');
 
     removeRegisteredAdminUserQueries('server-1', 'alice');
     flushSync();
     await settle();
 
     expect(rendered.container.textContent).toContain('Member not found');
-    expect(rendered.container.textContent).not.toContain('Danger Zone');
+    expect(rendered.container.textContent).not.toContain('Danger zone');
     expect(api.deleteUser).not.toHaveBeenCalled();
   });
 
@@ -154,7 +154,7 @@ describe('server member delete modal', () => {
     flushSync();
 
     const submit = [...rendered.container.querySelectorAll('button')].find((candidate) =>
-      candidate.textContent?.includes('Permanently delete account')
+      candidate.textContent?.includes('Delete member')
     ) as HTMLButtonElement;
     submit.click();
     await vi.waitFor(() => expect(api.deleteUser).toHaveBeenCalledOnce());
@@ -181,7 +181,7 @@ describe('server member delete modal', () => {
     flushSync();
 
     const submit = [...rendered.container.querySelectorAll('button')].find((candidate) =>
-      candidate.textContent?.includes('Permanently delete account')
+      candidate.textContent?.includes('Delete member')
     ) as HTMLButtonElement;
     submit.click();
     await vi.waitFor(() => expect(api.deleteUser).toHaveBeenCalledOnce());
@@ -234,7 +234,7 @@ describe('server member delete modal', () => {
     flushSync();
 
     const submit = [...rendered.container.querySelectorAll('button')].find((candidate) =>
-      candidate.textContent?.includes('Permanently delete account')
+      candidate.textContent?.includes('Delete member')
     ) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
 
@@ -263,7 +263,7 @@ describe('server member delete modal', () => {
     expect(rendered.container.querySelector('#member-delete-password')).toBeNull();
 
     const submit = [...rendered.container.querySelectorAll('button')].find((candidate) =>
-      candidate.textContent?.includes('Permanently delete account')
+      candidate.textContent?.includes('Delete member')
     ) as HTMLButtonElement;
     submit.click();
     await settle();
@@ -285,12 +285,12 @@ describe('server member delete modal', () => {
     flushSync();
 
     const submit = [...rendered.container.querySelectorAll('button')].find((candidate) =>
-      candidate.textContent?.includes('Permanently delete account')
+      candidate.textContent?.includes('Delete member')
     ) as HTMLButtonElement;
     submit.click();
     await vi.waitFor(() => expect(rendered.container.textContent).toContain('permission denied'));
     // The form stays for retry; no navigation happened.
-    expect(rendered.container.textContent).toContain('Danger Zone');
+    expect(rendered.container.textContent).toContain('Danger zone');
     expect(mocks.goto).not.toHaveBeenCalled();
   });
 });

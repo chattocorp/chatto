@@ -106,6 +106,8 @@
       "upgrade": "Para obter suporte completo, peça ao administrador do servidor para atualizar para {version} ou posterior.",
       "background_jobs_title": "As tarefas em segundo plano não estão disponíveis",
       "background_jobs_description": "Este servidor não pode mostrar nem repetir tarefas em segundo plano nas definições do servidor.",
+      "custom_status_title": "Estado pessoal",
+      "custom_status_description": "Esta aplicação não consegue mostrar nem guardar estados pessoais neste servidor.",
       "shield_role_selection_title": "Seleção de funções no modo privilegiado",
       "shield_role_selection_description": "Este servidor ativa todos os privilégios disponíveis ao mesmo tempo."
     },
@@ -232,8 +234,8 @@
     "owner_welcome": {
       "title": "O seu servidor está pronto",
       "intro": "É o proprietário deste servidor. Para proteger a sua conta, as suas permissões de proprietário ficam desativadas durante a utilização normal.",
-      "shield_active": "O modo privilegiado está ativo durante os próximos 15 minutos, pelo que pode configurar o seu servidor agora. Para o ativar novamente mais tarde, utilize o botão de escudo junto ao seu nome.",
-      "shield_inactive": "Para configurar o seu servidor, ative o modo privilegiado com o botão de escudo junto ao seu nome. Fica ativo durante 15 minutos.",
+      "shield_active": "O modo privilegiado está ativo durante os próximos 15 minutos, pelo que pode configurar o seu servidor agora. Para o ativar novamente mais tarde, utilize o botão do cadeado junto ao seu nome.",
+      "shield_inactive": "Para configurar o seu servidor, ative o modo privilegiado com o botão do cadeado junto ao seu nome. Fica ativo durante 15 minutos.",
       "shield_failed": "Não foi possível ativar o modo privilegiado.",
       "next_steps": "Próximos passos",
       "continue_setup": "Continuar a configuração"

@@ -12,8 +12,6 @@
       "no_methods": "未启用任何注册方式。用户在两种模式下都无法创建账户。"
     },
     "neighbors": {
-      "title": "邻居",
-      "subtitle": "在你的公开目录中推广友好的 Chatto 服务器",
       "add_title": "添加邻居",
       "list_title": "邻居",
       "origin": "服务器地址",
@@ -32,7 +30,6 @@
       "deleted": "已删除邻居"
     },
     "common": {
-      "page_title": "{title} | 管理后台",
       "server_admin_page_title": "{title} | 服务器管理",
       "loading": "加载中...",
       "unknown": "未知",
@@ -48,17 +45,12 @@
       "danger_zone": "危险区域"
     },
     "moderation": {
-      "title": "内容管理",
-      "subtitle": "查看生效中的聊天室暂停加入记录",
       "suspensions_title": "聊天室暂停加入",
       "loading_suspensions": "正在加载暂停加入记录...",
       "empty_suspensions": "没有生效中的暂停加入记录",
       "admin_unavailable": "管理员访问权限不可用",
       "lift_failed": "无法解除暂停加入",
       "lift_success": "已解除暂停加入"
-    },
-    "general": {
-      "subtitle": "服务器标识、品牌和消息"
     },
     "members": {
       "deactivate": "停用账户",
@@ -68,8 +60,6 @@
       "bot_deactivate_description": "该机器人将无法再使用此服务器。其 API 密钥和传入 Webhook 将立即停止工作。其数据和凭据将保持不变。你可以稍后重新激活该机器人。",
       "bot_deactivated_description": "该机器人已停用。重新激活后，其现有的 API 密钥和传入 Webhook 将再次生效。",
       "deactivation_failed": "无法更改账户访问权限。",
-      "title": "成员",
-      "subtitle": "查看和管理服务器成员及其角色",
       "search": "搜索成员",
       "loading": "正在加载成员...",
       "loading_more": "正在加载更多成员...",
@@ -143,7 +133,6 @@
       "consequence_profile": "个人资料、头像和用户名将被删除。用户名之后会重新开放使用。",
       "consequence_sessions": "对方将在所有位置退出登录。",
       "confirm_label": "输入 {login} 以确认",
-      "submit": "永久删除账号",
       "deleting": "正在删除...",
       "failed": "无法删除该账号。",
       "success": "该账号已删除。"
@@ -158,7 +147,6 @@
     },
     "permissions": {
       "title": "权限",
-      "subtitle": "管理服务器范围内的角色默认设置",
       "create_role_title": "创建角色",
       "create_role_subtitle": "为此服务器创建新角色",
       "create_role_action": "创建角色",
@@ -188,10 +176,6 @@
       "delete_role_failed": "删除角色失败"
     },
     "rooms_admin": {
-      "title": "聊天室",
-      "subtitle": "排列、创建和删除聊天室群组",
-      "group_permissions_subtitle": "各群组的角色权限允许和拒绝项",
-      "room_permissions_subtitle": "各聊天室的覆盖权限（叠加在聊天室所属群组之上）",
       "back_to_rooms": "返回聊天室",
       "group_permissions_hint": "设置此分组中所有房间的角色权限。这些设置会覆盖服务器默认值。每个房间也可以覆盖这些设置。",
       "room_permissions_hint": "这些设置仅在此聊天室中生效。对于同一角色或用户，它们会取代聊天室分组和服务器的设置。如果只想让部分角色在这里执行某项操作，请为 everyone 设置“拒绝”，并为这些角色设置“允许”。",
@@ -267,8 +251,6 @@
       }
     },
     "security": {
-      "title": "安全",
-      "subtitle": "注册限制和账号保护",
       "blocked_usernames": "禁用的用户名",
       "blocked_usernames_description": "每行输入一个。用户无法使用这些名称注册。",
       "settings_saved": "设置已保存",
@@ -286,8 +268,6 @@
       }
     },
     "system": {
-      "title": "系统",
-      "subtitle": "Broker、JetStream 存储、consumer 和 projection 健康状态",
       "tabs": {
         "label": "系统分区",
         "overview": "概览",
@@ -491,8 +471,6 @@
       "livekit_unavailable": "LiveKit 详细信息不可用。"
     },
     "event_log": {
-      "title": "事件日志",
-      "subtitle": "浏览持久化的事件溯源 stream（EVT）。只读，可用于调试，也可作为审计日志的起点。",
       "filters": "筛选条件",
       "seq": "序号",
       "time": "时间",
@@ -500,7 +478,6 @@
       "aggregate": "聚合",
       "actor": "执行者",
       "event_title": "事件 {sequence}",
-      "event_page_title": "事件 {sequence} | 管理后台",
       "event_subtitle": "EVT 中的单个条目",
       "loading_event": "正在加载事件...",
       "metadata": "元数据",
@@ -529,13 +506,11 @@
     },
     "users": {
       "loading": "正在加载用户...",
-      "login": "登录名",
       "display_name": "显示名称",
       "email": "邮箱",
       "id": "ID"
     },
     "invitations": {
-      "management_help": "邀请码可让其他人加入此服务器。",
       "created_by": "创建者",
       "note_label": "备注（可选）",
       "note_placeholder": "给设计团队的 Alex",
@@ -552,7 +527,7 @@
       "never": "永不",
       "revoke": "撤销",
       "revoked": "已撤销邀请码",
-      "revoke_title": "撤销邀请码？",
+      "revoke_title": "撤销邀请码",
       "revoke_description": "此邀请码将立即停止允许创建新账号。",
       "status": {
         "active": "有效",
@@ -562,18 +537,19 @@
       }
     },
     "jobs": {
-      "title": "任务",
-      "subtitle": "查看后台任务，并重试或删除失败的任务。",
       "load_failed": "无法加载任务。",
       "retry_failed": "无法重试此任务。",
       "delete_failed": "无法删除此任务。",
-      "delete_title": "删除此任务？",
+      "delete_title": "删除任务",
       "delete_message": "此任务的工作将被放弃。你以后无法重试。",
       "webhook": "Webhook 投递",
       "media": "媒体处理",
       "link_preview_media": "链接预览 GIF 转换",
       "neighborhood_refresh": "刷新邻里目录",
       "message_body_erasure": "擦除消息正文",
+      "emoji_cleanup": "清理表情",
+      "emoji_upload_check": "检查上传的表情",
+      "direct_upload_check": "检查上传的文件",
       "branding_cleanup": "清理服务器徽标和横幅",
       "asset_cleanup": "文件清理",
       "call_key_cleanup": "删除通话密钥",

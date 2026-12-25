@@ -1009,14 +1009,14 @@ test('Authling publication needs the digests of both platforms', (t) => {
   }
 });
 
-const stableRelease = (version, published_at = '2026-12-01T04:17:00Z') => ({
+const stableRelease = (version) => ({
   tag_name: `v${version}`,
-  published_at,
+  published_at: '2026-12-01T04:17:00Z',
   draft: false,
   prerelease: false
 });
 
-/** Run promotion on December 15 with a fixed clock, paginated releases and a stub registry. */
+/** Run promotion with stubbed GitHub releases and registry images. */
 function promoteImages(
   t,
   {
@@ -1029,13 +1029,12 @@ function promoteImages(
     serverVersion,
     armVersion,
     currentRelease,
-    args = []
+    args = channel === 'stable' ? [expectedVersion] : []
   } = {}
 ) {
   return run(t, script(`promote-${channel}-images.sh`), {
     args,
-    stubs: `date() { echo "$NOW"; }
-gh() {
+    stubs: `gh() {
   if [[ "$*" == "api repos/chattocorp/chatto/releases/tags/v"* ]]; then
     if [[ -n "$CURRENT_RELEASE" ]]; then
       printf '%s' "$CURRENT_RELEASE"
@@ -1087,7 +1086,6 @@ docker() {
       GH_REPO: 'chattocorp/chatto',
       IMAGE_NAMESPACE: 'ghcr.io/chattocorp',
       PUBLISH: String(publish),
-      NOW: String(Date.parse('2026-12-15T04:17:00Z') / 1000),
       PAGES: pages.map((page) => JSON.stringify(page)).join('\n'),
       CLIENT_DIGEST: amd64Digest,
       SERVER_DIGEST: arm64Digest,
@@ -1218,73 +1216,21 @@ test('next skips drafts, inconsistent prerelease flags and tags from other produ
   );
 });
 
-test('release, daily and manual promotion use the same selection from main', () => {
+test('only manual dispatch on main can promote a specific stable version', () => {
   const promotion = workflow('promote-stable-images.yml');
-  assert.equal(promotion.jobs.promote.steps[0].with.ref, 'main');
-  assert.deepEqual(promotion.on, {
-    release: { types: ['published'] },
-    workflow_run: {
-      workflows: [ci.name],
-      types: ['completed'],
-      branches: ['main', 'release-[0-9]*']
-    },
-    schedule: [{ cron: '17 4 * * *' }],
-    workflow_dispatch: null
-  });
-  assert.equal(
-    promotion.jobs.promote.steps.at(-1).run,
-    'bash tools/release/promote-stable-images.sh'
-  );
-});
-
-test('promotion accepts maintenance CI from this repository and rejects untrusted runs', () => {
-  const job = workflow('promote-stable-images.yml').jobs.promote;
-  const repository = 'chattocorp/chatto';
-  const runs = (event_name, event = {}, overrides = {}) =>
-    evaluate(job, {
-      github: { repository, ref: 'refs/heads/main', event_name, event, ...overrides }
-    });
-  const maintenance = (overrides = {}) =>
-    runs('workflow_run', {
-      workflow_run: {
-        head_repository: { full_name: repository },
-        event: 'push',
-        head_branch: 'release-0.6',
-        ...overrides
-      }
-    });
-  assert.equal(maintenance(), true);
-  assert.equal(maintenance({ event: 'workflow_dispatch', head_branch: 'main' }), true);
-  assert.equal(maintenance({ event: 'push', head_branch: 'main' }), false);
-  assert.equal(maintenance({ event: 'workflow_dispatch', head_branch: 'release-0.6' }), false);
-  assert.equal(maintenance({ event: 'pull_request' }), false);
-  assert.equal(maintenance({ head_repository: { full_name: 'fork/chatto' } }), false);
-  assert.equal(maintenance({ head_branch: 'feature' }), false);
-  assert.equal(runs('schedule'), true);
-  assert.equal(runs('workflow_dispatch'), true);
-  assert.equal(runs('workflow_dispatch', {}, { ref: 'refs/heads/feature' }), false);
-  assert.equal(runs('schedule', {}, { repository: 'fork/chatto' }), false);
-  const published = (release) =>
-    runs('release', { release }, { ref: 'refs/tags/' + release.tag_name });
-  assert.equal(published(stableRelease('0.6.10')), true);
-  assert.equal(published({ ...stableRelease('0.6.11'), prerelease: true }), false);
-  assert.equal(published({ ...stableRelease('0.6.11'), tag_name: 'authling/v0.6.11' }), false);
-});
-
-test('neither prerelease metadata nor a prerelease tag can start a line or supply a patch', (t) => {
-  const pages = [
-    [
-      stableRelease('0.10.0'),
-      stableRelease('0.10.1-rc.1'),
-      { ...stableRelease('0.10.2'), prerelease: true },
-      stableRelease('0.11.0-beta.1'),
-      { ...stableRelease('0.12.0'), prerelease: true },
-      stableRelease('0.11.1', '2026-12-15T00:00:00Z'),
-      stableRelease('0.12.1', '2026-12-15T00:00:00Z')
-    ]
-  ];
-  const { calls } = promoteStable(t, { pages });
-  assert.ok(calls[2].includes('chatto:stable-0.10.0 '));
+  assert.deepEqual(Object.keys(promotion.on), ['workflow_dispatch']);
+  const { version } = promotion.on.workflow_dispatch.inputs;
+  assert.equal(version.required, true);
+  assert.equal(version.type, 'string');
+  const job = promotion.jobs.promote;
+  const github = { repository: 'chattocorp/chatto', ref: 'refs/heads/main' };
+  assert.equal(evaluate(job, { github }), true);
+  assert.equal(evaluate(job, { github: { ...github, ref: 'refs/heads/release-0.6' } }), false);
+  assert.equal(evaluate(job, { github: { ...github, repository: 'fork/chatto' } }), false);
+  assert.equal(job.steps[0].with.ref, 'main');
+  const step = job.steps.at(-1);
+  assert.equal(step.env.VERSION, '${{ inputs.version }}');
+  assert.equal(step.run, 'bash tools/release/promote-stable-images.sh "$VERSION"');
 });
 
 test('promotion stops before publication if the release or source image is no longer final', (t) => {
@@ -1306,12 +1252,9 @@ test('promotion stops before publication if the release or source image is no lo
   );
 });
 
-test('stable promotion selects the highest eligible version across pages at exactly 14 days', (t) => {
+test('stable promotion publishes only the requested version, frontend first', (t) => {
   const { calls } = promoteStable(t, {
-    pages: [
-      [stableRelease('0.11.0', '2026-12-01T04:17:01Z'), stableRelease('0.9.9')],
-      [stableRelease('0.10.0'), stableRelease('0.9.10', '2026-11-30T00:00:00Z')]
-    ]
+    pages: [[stableRelease('0.11.0'), stableRelease('0.10.1'), stableRelease('0.10.0')]]
   });
   assert.deepEqual(calls, [
     `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto-client:stable-0.10.0 ghcr.io/chattocorp/chatto-client@${amd64Digest}`,
@@ -1321,54 +1264,40 @@ test('stable promotion selects the highest eligible version across pages at exac
   ]);
 });
 
-test('a fresh hotfix follows the current line until the next line reaches 14 days', (t) => {
-  const fresh = '2026-12-15T04:16:00Z';
-  for (const [firstFinal, expected] of [
-    ['2026-12-01T04:17:01Z', '0.6.10'],
-    ['2026-12-01T04:17:00Z', '0.7.2']
-  ]) {
-    const pages = [
-      [
-        stableRelease('0.7.2', fresh),
-        stableRelease('0.6.10', fresh),
-        stableRelease('1.6.0', fresh)
-      ],
-      [stableRelease('0.7.0', firstFinal), stableRelease('0.6.9'), stableRelease('0.7.0-beta.1')]
-    ];
-    const { calls } = promoteStable(t, { pages, expectedVersion: expected });
-    assert.equal(calls.length, 4);
-    assert.ok(calls[0].includes(`chatto-client:stable-${expected} `));
-    assert.ok(calls[2].includes(`chatto:stable-${expected} `));
-  }
-});
-
 test('stable promotion skips registry writes in a dry run', (t) => {
   assert.deepEqual(promoteStable(t, { publish: false }).calls, []);
 });
 
-test('stable promotion skips ineligible releases without a registry write', (t) => {
-  const release = stableRelease('0.11.0');
-  const pages = [
-    [
-      { ...release, draft: true },
-      { ...release, prerelease: true },
-      { ...release, published_at: null },
-      { ...release, tag_name: 'authling/v1.0.0' },
-      stableRelease('0.11.0-rc.1'),
-      stableRelease('0.011.0'),
-      stableRelease('0.11.0', '2026-12-01T04:17:01Z')
-    ]
-  ];
-  assert.deepEqual(promoteStable(t, { pages }).calls, []);
-  assert.deepEqual(promoteStable(t, { pages: [[]] }).calls, []);
+test('stable promotion requires exactly one canonical final version', (t) => {
+  for (const args of [
+    [],
+    [''],
+    ['0.6.2', '0.6.3'],
+    ['v0.6.2'],
+    ['0.06.2'],
+    ['0.6.2-rc.1'],
+    ['latest']
+  ]) {
+    assert.throws(
+      () => promoteStable(t, { args }),
+      (error) => error.stderr.toString().includes('Supply one final Chatto version')
+    );
+  }
 });
 
-test('stable promotion fails on a release lookup error or a version override', (t) => {
+test('stable promotion requires a published release for the requested tag', (t) => {
   assert.throws(() => promoteStable(t, { pages: [] }));
-  assert.throws(
-    () => promoteStable(t, { args: ['0.11.0'] }),
-    (error) => error.stderr.toString().includes('Supply no arguments')
-  );
+  const release = stableRelease('0.10.0');
+  for (const currentRelease of [
+    { ...release, draft: true },
+    { ...release, published_at: null },
+    stableRelease('0.10.1')
+  ]) {
+    assert.throws(
+      () => promoteStable(t, { currentRelease }),
+      (error) => error.stderr.toString().includes('must still be a published Chatto release')
+    );
+  }
 });
 
 test('stable promotion preserves matching tags and completes a partial promotion', (t) => {
@@ -1403,4 +1332,19 @@ test('stable promotion rejects a tag that points to different content', (t) => {
     (error) =>
       error.stderr.toString().includes('stable-0.10.0 already exists with a different digest')
   );
+});
+
+test('maintenance patches use a separate PR head for each release line', () => {
+  const prepare = workflow('bump-releases.yml');
+  assert.deepEqual(prepare.on.push.branches, ['main', 'release-[0-9]+.[0-9]+']);
+  const { bump, maintenance } = prepare.jobs;
+  assert.equal(bump.if, "github.ref == 'refs/heads/main'");
+  const patch = maintenance.steps.find((step) => step.id === 'patch');
+  assert.match(patch.run, /\.bump == "patch"/);
+  assert.match(patch.run, /sweet bump \.$/m);
+  const pr = maintenance.steps.find((step) =>
+    step.uses?.startsWith('peter-evans/create-pull-request@')
+  );
+  assert.equal(pr.with.base, '${{ github.ref_name }}');
+  assert.equal(pr.with.branch, 'sweet/maintenance-${{ github.ref_name }}');
 });

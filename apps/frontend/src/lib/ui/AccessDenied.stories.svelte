@@ -31,7 +31,7 @@
       title="#leadership"
       message="You do not have permission to join this room."
       backHref="/chat"
-      backLabel="Return to Server"
+      backLabel="Return to server"
     />
   </div>
 </Story>
