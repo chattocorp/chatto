@@ -177,7 +177,7 @@
 }
 
 @utility selectable-list-item {
-  @apply rounded-md transition-colors feedback-quick hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply rounded-md transition-colors feedback-quick hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
 }
 
 /* Compact framed surface for inline rows inside forms, dialogs, and settings. */

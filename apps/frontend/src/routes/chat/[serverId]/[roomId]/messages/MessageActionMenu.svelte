@@ -134,8 +134,8 @@ surface-specific sizing and menu semantics.
       class={[
         'flex h-10 w-10 cursor-pointer items-center justify-center',
         isSheet
-          ? 'rounded-full text-xl active:bg-surface'
-          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]'
+          ? 'rounded-full text-xl active:bg-surface-hover'
+          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96]'
       ]}
       onclick={() => handleReaction(emoji)}
       aria-label={m('room.message.actions.react_with', { emoji })}
@@ -152,8 +152,8 @@ surface-specific sizing and menu semantics.
       class={[
         'flex h-10 w-10 cursor-pointer items-center justify-center text-muted',
         isSheet
-          ? 'rounded-full text-xl active:bg-surface'
-          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]'
+          ? 'rounded-full text-xl active:bg-surface-hover'
+          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96]'
       ]}
       onclick={() => {
         onOpenEmojiPicker();

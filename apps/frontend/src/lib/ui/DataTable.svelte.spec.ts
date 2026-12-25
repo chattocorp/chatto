@@ -98,13 +98,13 @@ describe('DataTable.hoverable', () => {
   it('applies hover bg by default', async () => {
     const { container } = renderTable();
     const tr = container.querySelector('tbody tr') as HTMLElement;
-    expect(tr.className).toContain('hover:bg-surface/70');
+    expect(tr.className).toContain('hover:bg-surface-hover/70');
   });
 
   it('omits hover bg when hoverable=false', async () => {
     const { container } = renderTable({ hoverable: false });
     const tr = container.querySelector('tbody tr') as HTMLElement;
-    expect(tr.className).not.toContain('hover:bg-surface/70');
+    expect(tr.className).not.toContain('hover:bg-surface-hover/70');
   });
 
   it('renders rich empty content instead of the fallback message', () => {
