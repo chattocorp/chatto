@@ -562,6 +562,43 @@ describe('room management page identity and realtime authority', () => {
     expect(thread.value).toBe('0');
   });
 
+  it('saves the room format only when its form submits', async () => {
+    const room = { ...managedRoom('general'), format: RoomFormat.CHAT };
+    mocks.getRoom.mockResolvedValue(room);
+    mocks.updateRoom.mockImplementation(async () => {
+      mocks.getRoom.mockResolvedValue({ ...room, format: RoomFormat.CALL });
+      return { id: room.id, name: room.name, format: RoomFormat.CALL };
+    });
+    const { container } = renderSections('general');
+    await settle();
+
+    const select = container.querySelector('#room-format') as HTMLSelectElement;
+    const selectCall = () => {
+      select.value = 'call';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+    };
+    expect(formAction(container, '#room-format')).toBeDisabled();
+    selectCall();
+    await settle();
+    expect(mocks.updateRoom).not.toHaveBeenCalled();
+
+    formAction(container, '#room-format', 'Discard changes').click();
+    flushSync();
+    expect(select).toHaveValue('chat');
+
+    selectCall();
+    submitSection(container, '#room-format');
+    await vi.waitFor(() =>
+      expect(mocks.updateRoom).toHaveBeenCalledExactlyOnceWith({
+        roomId: 'shared-room',
+        format: RoomFormat.CALL
+      })
+    );
+    await vi.waitFor(() => expect(formAction(container, '#room-format')).toBeDisabled());
+    expect(select).toHaveValue('call');
+  });
+
   it('saves a threading mode only when its form submits', async () => {
     serveRoom(managedRoom('general'));
     const { container } = renderSections('general');
