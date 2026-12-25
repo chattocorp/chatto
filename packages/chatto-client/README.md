@@ -125,7 +125,9 @@ The first consumer starts a read at the latest realtime boundary, or waits
 for catch-up if there is no boundary yet. Consumers share the list and its
 updates across reconnects. The last release clears the list and counts and
 stops automatic reads. Calling the same release function again is safe.
-Explicit requests such as `notifications.fetch()` still work. Reading a
+A failed first read sets `error` without closing the connection. Call
+`server.notifications.fetch()` to retry immediately. Without a consumer, an
+explicit fetch loads the list once and automatic updates stay off. Reading a
 property never starts a request. With the default `'eager'` setting, releasing
 a consumer leaves automatic updates enabled.
 

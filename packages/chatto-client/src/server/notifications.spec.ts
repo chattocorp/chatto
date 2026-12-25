@@ -187,6 +187,36 @@ describe('NotificationStore', () => {
     expect(store.loading).toBe(true);
   });
 
+  it('keeps a failed delete from loading notifications after release', async () => {
+    const api = makeAPI();
+    const deletion = deferred<number>();
+    api.batchDeleteNotificationOccurrences.mockReturnValueOnce(deletion.promise);
+    const store = new NotificationStore(api, () => {});
+    const release = store.retain();
+    store.replaceOccurrenceProjection(notificationPage(page([mention('n1')])));
+    const pending = store.deleteOccurrences(['n1']);
+    release();
+    deletion.reject(new Error('delete failed'));
+    await expect(pending).rejects.toThrow('delete failed');
+    expect(api.listNotificationOccurrences).not.toHaveBeenCalled();
+    expect(store.hasLoaded).toBe(false);
+  });
+
+  it('does not retry or install a page after release, even if retained again', async () => {
+    const api = makeAPI();
+    const result = deferred<NotificationOccurrencePage>();
+    api.listNotificationOccurrences.mockReturnValueOnce(result.promise);
+    const store = new NotificationStore(api, () => {});
+    const release = store.retain();
+    const pending = store.fetchPage(50);
+    release();
+    store.retain();
+    result.resolve(notificationPage(page([mention('late')])));
+    expect((await pending).occurrences).toEqual([]);
+    expect(api.listNotificationOccurrences).toHaveBeenCalledTimes(1);
+    expect(store.occurrences).toEqual([]);
+  });
+
   it('scrubs deleted notification actors', () => {
     const store = new NotificationStore(makeAPI());
     store.replaceOccurrenceProjection(notificationPage(page([mention('n1')])));

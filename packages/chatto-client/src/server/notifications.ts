@@ -341,6 +341,7 @@ export class NotificationStore {
     this.#errorSignal.set(value);
   }
 
+  #disposed = false;
   #consumers = 0;
   #generation = 0;
 
@@ -354,20 +355,25 @@ export class NotificationStore {
   /** Keep the list and counts current until the returned function is called.
    * Consumers share one load. The last release clears on-demand data. */
   retain(): () => void {
-    if (!this.onRetain) return () => {};
+    if (!this.onRetain || this.#disposed) return () => {};
     if (++this.#consumers === 1) {
       this.loading = true;
       untrack(this.onRetain);
     }
     let released = false;
     return () => {
-      if (released) return;
+      if (released || this.#disposed) return;
       released = true;
       if (--this.#consumers === 0) {
-        this.#generation++;
         batch(() => this.#clearProjection(true));
       }
     };
+  }
+
+  /** End the subscription lifetime even if a consumer still holds this store. */
+  dispose(): void {
+    this.#disposed = true;
+    if (this.onDemand) batch(() => this.#clearProjection(false));
   }
 
   /** Whether automatic reads require a consumer. */
@@ -377,6 +383,7 @@ export class NotificationStore {
 
   /** Internal lifetime of automatic reads. A later retain cannot reuse an old response. */
   get demandGeneration(): number | undefined {
+    if (this.#disposed) return undefined;
     return !this.onRetain || this.#consumers > 0 ? this.#generation : undefined;
   }
 
@@ -431,6 +438,11 @@ export class NotificationStore {
   }
 
   #clearProjection(released: boolean): void {
+    if (this.onDemand) {
+      this.#generation++;
+      this.#firstPageRequest = undefined;
+      this.#failedMutationReconciliation = undefined;
+    }
     this.#reconciliation = undefined;
     this.#lastSuccessfulReadAt = null;
     this.pushRevision++;
@@ -552,7 +564,9 @@ export class NotificationStore {
   }
 
   async #refresh(showLoading: boolean) {
+    const lifetime = this.#generation;
     if (this.#pendingMutationCount > 0) await this.#waitForPendingMutations();
+    if (lifetime !== this.#generation) return;
     const generation = ++this.#fetchGeneration;
     if (showLoading) this.loading = true;
     this.error = null;
@@ -585,16 +599,20 @@ export class NotificationStore {
     }
   }
 
-  async #fetchPage(offset: number): Promise<NotificationOccurrencePage> {
+  async #fetchPage(
+    offset: number,
+    lifetime = this.#generation
+  ): Promise<NotificationOccurrencePage> {
     if (this.#pendingMutationCount > 0) await this.#waitForPendingMutations();
+    if (lifetime !== this.#generation) return emptyNotificationPage();
     const authoritativeGeneration = this.#authoritativeGeneration;
     const page = await this.#api.listNotificationOccurrences(50, offset);
+    if (lifetime !== this.#generation) return emptyNotificationPage();
     if (
       authoritativeGeneration !== this.#authoritativeGeneration ||
       this.#pendingMutationCount > 0
     ) {
-      if (this.#pendingMutationCount > 0) await this.#waitForPendingMutations();
-      return await this.#fetchPage(offset);
+      return await this.#fetchPage(offset, lifetime);
     }
     const safePage = this.#privacySafePage(page);
     if (offset === 0) this.#replaceSafeOccurrenceProjection(safePage);
@@ -610,10 +628,12 @@ export class NotificationStore {
 
   /** Load the remaining pages before an action selects all read occurrences. */
   async fetchAllPages(): Promise<void> {
-    while (this.hasMore) {
+    const lifetime = this.#generation;
+    while (this.hasMore && lifetime === this.#generation) {
       const offset = this.consumedCount;
       const generation = this.#authoritativeGeneration;
       await this.fetchPage(offset);
+      if (lifetime !== this.#generation) return;
       if (offset > 0 && generation !== this.#authoritativeGeneration) {
         // A replacement can discard intermediate pages. Start again instead
         // of treating the retried append's offset as a complete prefix.
@@ -637,6 +657,7 @@ export class NotificationStore {
     notificationIds: string[],
     knownCounts?: { unread: number; importantUnread: number; roomId?: string | null }
   ): Promise<void> {
+    const lifetime = this.#generation;
     const uniqueIds = [...new Set(notificationIds)];
     const removedIds = new Set(uniqueIds);
     const removedOccurrences = this.occurrences.filter((occurrence) =>
@@ -697,13 +718,14 @@ export class NotificationStore {
       this.#endMutation();
     }
     if (mutationFailed) {
-      await this.#reconcileAfterFailedMutation(mutationError);
+      await this.#reconcileAfterFailedMutation(lifetime, mutationError);
       throw mutationError;
     }
   }
 
   /** Delete every current occurrence optimistically for this server. */
   async deleteAllOccurrences(): Promise<void> {
+    const lifetime = this.#generation;
     this.#fetchGeneration++;
     this.#beginMutation();
     this.#pendingDeletionById.clear();
@@ -729,7 +751,7 @@ export class NotificationStore {
       this.#endMutation();
     }
     if (mutationFailed) {
-      await this.#reconcileAfterFailedMutation(mutationError);
+      await this.#reconcileAfterFailedMutation(lifetime, mutationError);
       throw mutationError;
     }
   }
@@ -814,6 +836,7 @@ export class NotificationStore {
 
   /** Mark one occurrence read optimistically, then reconcile authoritative state. */
   async markRead(notificationId: string): Promise<boolean> {
+    const lifetime = this.#generation;
     const occurrence = this.occurrences.find((candidate) => candidate.id === notificationId);
     if (!occurrence) {
       this.#fetchGeneration++;
@@ -830,7 +853,7 @@ export class NotificationStore {
         this.#endMutation();
       }
       if (mutationFailed) {
-        await this.#reconcileAfterFailedMutation(mutationError);
+        await this.#reconcileAfterFailedMutation(lifetime, mutationError);
         throw mutationError;
       }
       return true;
@@ -879,7 +902,7 @@ export class NotificationStore {
       this.#endMutation();
     }
     // Only the catch path reaches this point; success returns inside `try`.
-    await this.#reconcileAfterFailedMutation();
+    await this.#reconcileAfterFailedMutation(lifetime);
     return false;
   }
 
@@ -968,9 +991,10 @@ export class NotificationStore {
     this.roomImportantUnreadCounts = important;
   }
 
-  async #reconcileAfterFailedMutation(originalError?: unknown): Promise<void> {
+  async #reconcileAfterFailedMutation(lifetime: number, originalError?: unknown): Promise<void> {
+    if (lifetime !== this.#generation) return;
     if (!this.#failedMutationReconciliation) {
-      const reconciliation = this.#runFailedMutationReconciliation();
+      const reconciliation = this.#runFailedMutationReconciliation(lifetime);
       this.#failedMutationReconciliation = reconciliation;
       const clearReconciliation = () => {
         if (this.#failedMutationReconciliation === reconciliation) {
@@ -994,9 +1018,10 @@ export class NotificationStore {
       : occurrence;
   }
 
-  async #runFailedMutationReconciliation(): Promise<void> {
-    while (true) {
+  async #runFailedMutationReconciliation(lifetime: number): Promise<void> {
+    while (lifetime === this.#generation) {
       if (this.#pendingMutationCount > 0) await this.#waitForPendingMutations();
+      if (lifetime !== this.#generation) return;
       const authoritativeGeneration = this.#authoritativeGeneration;
       const page = await this.#api.listNotificationOccurrences(50, 0);
       if (
@@ -1009,6 +1034,19 @@ export class NotificationStore {
       return;
     }
   }
+}
+
+/** An obsolete page must not return rows from a previous lifetime. */
+function emptyNotificationPage(): NotificationOccurrencePage {
+  return {
+    occurrences: [],
+    totalCount: 0,
+    unreadCount: 0,
+    importantUnreadCount: 0,
+    roomUnreadCounts: {},
+    roomImportantUnreadCounts: {},
+    hasMore: false
+  };
 }
 
 function earliestNotificationOccurrenceExpiry(

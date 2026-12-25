@@ -944,6 +944,49 @@ describe('On-demand notifications', () => {
   const reads = () =>
     apiMocks.readRealtimeResource.mock.calls.filter(([family]) => family === 'notifications');
 
+  it('stops loading on disposal even with outstanding consumers', () => {
+    const store = createStore();
+    const release = store.notifications.retain();
+    store.dispose();
+    expect(store.notifications.loading).toBe(false);
+    release();
+    store.notifications.retain();
+    expect(store.notifications.loading).toBe(false);
+  });
+
+  it('discards a permission read after the last release', async () => {
+    const store = createStore();
+    const release = store.notifications.retain();
+    const list = deferred<RealtimeResourceUpdate[]>();
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'notifications' ? list.promise : []
+    );
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({ event: { case: 'viewerPermissionsChanged', value: {} } })
+      })
+    );
+    await vi.waitFor(() => expect(reads()).toHaveLength(1));
+    release();
+    list.resolve(page(9));
+    await store.waitForRealtimeReconciliation();
+    expect(store.notifications.unreadNotificationCount).toBe(0);
+    expect(store.notifications.hasLoaded).toBe(false);
+  });
+
+  it('still blocks cursor advancement when an event read fails', async () => {
+    const store = createStore();
+    store.notifications.retain();
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'notifications' ? page(1) : []
+    );
+    await store.completeRealtimeCatchUp('ready');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    apiMocks.readRealtimeResource.mockRejectedValueOnce(new Error('hint failed'));
+    hint(store);
+    await expect(store.waitForRealtimeReconciliation()).rejects.toThrow('hint failed');
+  });
+
   it('skips catch-up, hints and safety reads until retained and shares demand across consumers', async () => {
     const store = createStore();
     const safety = vi.mocked(createNotificationAPI).mock.results.at(-1)!.value

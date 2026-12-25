@@ -2538,7 +2538,7 @@ export class ServerStateStore {
     // does not stop the privacy cleanup below.
     this.#events.dispose.emit();
     this.#disposed = true;
-    if (this.notifications.onDemand) this.notifications.resetProjectionState();
+    this.notifications.dispose();
     clearTimeout(this.#invitationExpiryTimer);
     this.#realtime.getBus(this.serverId)?.clearReducer(this.realtimeProjectionHandler);
     this.customEmojis.reset();

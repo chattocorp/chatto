@@ -57,7 +57,7 @@ beforeEach(() => {
       received.push({ method, body: new Uint8Array(init.body as ArrayBuffer) });
       const body =
         method === 'ViewerService/GetViewer'
-          ? new GetViewerResponse({ user: { profile: { id: 'bot' } } }).toBinary()
+          ? new Uint8Array(new GetViewerResponse({ user: { profile: { id: 'bot' } } }).toBinary())
           : method === 'MessageService/CreateMessage'
             ? new Uint8Array(new CreateMessageResponse({ message: { id: 'reply' } }).toBinary())
             : new Uint8Array();
