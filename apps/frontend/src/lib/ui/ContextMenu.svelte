@@ -65,58 +65,6 @@ picker uses it to fill the sheet width.
     presentation === 'sheet' ||
       (presentation === 'auto' && prefersTouchActions() && !supportsHoverActions())
   );
-  let bounds = $derived(
-    anchor && 'getBoundingClientRect' in anchor ? anchor.getBoundingClientRect() : anchor
-  );
-
-  // The top layer can outlive the view underneath it, even when that view is inert.
-  function dismissOnViewChange(node: HTMLElement) {
-    if (useSheet) return;
-    const dismiss = () => onclose();
-    function onToggle(event: Event) {
-      if (
-        event.target instanceof HTMLDialogElement &&
-        (event as ToggleEvent).newState === 'open' &&
-        !event.target.contains(node)
-      )
-        dismiss();
-    }
-    document.addEventListener('chatto:dismiss-floating-menus', dismiss);
-    document.addEventListener('beforetoggle', onToggle, true);
-    return () => {
-      document.removeEventListener('chatto:dismiss-floating-menus', dismiss);
-      document.removeEventListener('beforetoggle', onToggle, true);
-    };
-  }
-
-  // Scroll events alone miss layout shifts (for example a loaded image).
-  // Only watch a live trigger while its floating menu is mounted.
-  function followTrigger() {
-    if (useSheet || !(anchor instanceof HTMLElement)) return;
-    const trigger = anchor;
-    let frame: number;
-    function update() {
-      if (!trigger.isConnected || trigger.closest('[inert]')) {
-        onclose();
-        return;
-      }
-      const rect = trigger.getBoundingClientRect();
-      if (rect.left !== bounds?.left || rect.top !== bounds.top || rect.bottom !== bounds.bottom) {
-        bounds = rect;
-      }
-      frame = requestAnimationFrame(update);
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) onclose();
-    });
-    observer.observe(trigger);
-    frame = requestAnimationFrame(update);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }
-
   let inline = $state.raw<Snippet>();
   // A floating menu already has its role on the popover. In a dialog or
   // sheet the commands need their own menu container.
@@ -158,8 +106,6 @@ picker uses it to fill the sheet width.
 {#snippet content()}
   <div
     class="flex flex-col gap-1"
-    {@attach dismissOnViewChange}
-    {@attach followTrigger}
     data-menu-presentation={useSheet ? 'sheet' : 'floating'}
     role={innerMenu ? 'menu' : undefined}
     aria-label={innerMenu ? ariaLabel : undefined}
@@ -177,7 +123,7 @@ picker uses it to fill the sheet width.
 {:else}
   <FloatingPopover
     {position}
-    anchor={bounds}
+    {anchor}
     {role}
     {ariaLabel}
     class={['min-w-48 overlay-enter menu', className]}

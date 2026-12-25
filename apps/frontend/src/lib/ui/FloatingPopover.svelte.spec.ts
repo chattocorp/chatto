@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
 import { testSnippet } from '$lib/test-utils';
+import ContextMenu from './ContextMenu.svelte';
 import FloatingPopover from './FloatingPopover.svelte';
 
 it.each(['left', 'right'])('overlaps the parent frame at the %s viewport edge', async (edge) => {
@@ -88,4 +89,33 @@ it('keeps a stable position when its content is wider than the viewport', async 
     lefts.add(popover.style.left);
   }
   expect([...lefts]).toEqual(['8px']);
+});
+
+it('keeps a followed menu above its trigger while it fits on both sides', async () => {
+  const anchor = document.body.appendChild(document.createElement('button'));
+  anchor.style.cssText = 'position:fixed;left:40px;bottom:10px;width:30px;height:30px';
+  try {
+    const { container } = render(ContextMenu, {
+      props: {
+        anchor,
+        onclose: vi.fn(),
+        presentation: 'floating',
+        children: testSnippet('<div class="h-16">Actions</div>')
+      }
+    });
+    await tick();
+    const menu = container.querySelector<HTMLElement>('[popover]')!;
+    const bottom = () => parseFloat(menu.style.top) + menu.offsetHeight;
+    const gap = anchor.getBoundingClientRect().top - bottom();
+    expect(gap).toBeGreaterThan(0);
+    anchor.style.bottom = '50%';
+    await vi.waitFor(() => expect(bottom()).toBeCloseTo(anchor.getBoundingClientRect().top - gap));
+    anchor.style.bottom = 'auto';
+    anchor.style.top = '10px';
+    await vi.waitFor(() =>
+      expect(parseFloat(menu.style.top)).toBeCloseTo(anchor.getBoundingClientRect().bottom + gap)
+    );
+  } finally {
+    anchor.remove();
+  }
 });

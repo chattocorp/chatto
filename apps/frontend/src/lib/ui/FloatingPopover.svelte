@@ -13,7 +13,7 @@ this with their own semantics and styling; reach for them first.
 
 Positioning modes (exactly one is required):
 
-- **`anchor`** — anchor rect with `{ top, bottom, left }`. The popover
+- **`anchor`** — live element or a rectangle with `{ top, bottom, left }`. The popover
   is placed below the anchor by default, or above when `anchorPlacement`
   is `"top"`, with fallback to the opposite side if there is no room. It
   is horizontally clamped to the viewport. For a submenu use "side" and
@@ -23,8 +23,9 @@ Positioning modes (exactly one is required):
   `alignRight` / `centerX` flags. Used for cursor-driven menus.
 
 When `anchor`, `position`, or the popover's rendered size change, the
-popover repositions reactively — callers wanting "follow the trigger on
-scroll" can simply update the prop on scroll.
+popover repositions reactively. With a live element and `onclose`, it
+follows the element, keeps its vertical side while it fits and closes
+when the trigger leaves the view.
 
 If `onclose` is provided, the popover dismisses itself when the user
 clicks/taps outside or, by default, scrolls a container that isn't part
@@ -47,7 +48,7 @@ handling because its dismissal contract varies between tooltips and menus.
 
   let {
     position,
-    anchor,
+    anchor: target,
     anchorPlacement = 'bottom',
     open = true,
     animate = false,
@@ -62,7 +63,7 @@ handling because its dismissal contract varies between tooltips and menus.
     children
   }: {
     position?: { x: number; y: number; alignRight?: boolean; centerX?: boolean };
-    anchor?: { top: number; bottom: number; left: number; right?: number } | null;
+    anchor?: HTMLElement | { top: number; bottom: number; left: number; right?: number } | null;
     anchorPlacement?: 'top' | 'bottom' | 'side';
     open?: boolean;
     /** Zoom-fade when mounted or removed by a parent's conditional block. */
@@ -85,6 +86,63 @@ handling because its dismissal contract varies between tooltips and menus.
   } = $props();
 
   let node: HTMLDivElement | undefined;
+  let previousPlacement: { trigger: HTMLElement; above: boolean } | undefined;
+
+  let anchor = $derived(
+    target && 'getBoundingClientRect' in target
+      ? open
+        ? target.getBoundingClientRect()
+        : null
+      : target
+  );
+
+  // The top layer can outlive the view underneath it, even when that view is inert.
+  function dismissOnViewChange(node: HTMLElement) {
+    if (!open || !onclose || scrollDismissal !== 'user') return;
+    const dismiss = () => onclose();
+    function onToggle(event: Event) {
+      if (
+        event.target instanceof HTMLDialogElement &&
+        (event as ToggleEvent).newState === 'open' &&
+        !event.target.contains(node)
+      )
+        dismiss();
+    }
+    document.addEventListener('chatto:dismiss-floating-menus', dismiss);
+    document.addEventListener('beforetoggle', onToggle, true);
+    return () => {
+      document.removeEventListener('chatto:dismiss-floating-menus', dismiss);
+      document.removeEventListener('beforetoggle', onToggle, true);
+    };
+  }
+
+  // Scroll events alone miss layout shifts (for example a loaded image).
+  // Only watch a live trigger while its floating menu is mounted.
+  function followTrigger() {
+    if (!open || !onclose || !(target instanceof HTMLElement)) return;
+    const trigger = target;
+    let frame: number;
+    function update() {
+      if (!trigger.isConnected || trigger.closest('[inert]')) {
+        onclose?.();
+        return;
+      }
+      const rect = trigger.getBoundingClientRect();
+      if (rect.left !== anchor?.left || rect.top !== anchor.top || rect.bottom !== anchor.bottom) {
+        anchor = rect;
+      }
+      frame = requestAnimationFrame(update);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) onclose();
+    });
+    observer.observe(trigger);
+    frame = requestAnimationFrame(update);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }
 
   function zoomFade(
     element: Element,
@@ -124,21 +182,20 @@ handling because its dismissal contract varies between tooltips and menus.
     } else if (anchor) {
       const fitsBelow = anchor.bottom + GAP + height <= window.innerHeight - PADDING;
       const fitsAbove = anchor.top - GAP - height >= PADDING;
-      const preferAbove = anchorPlacement === 'top';
-
-      // Anchor mode: honor preferred side, fall back to the opposite side,
-      // then pin inside the viewport.
-      if (preferAbove && fitsAbove) {
-        top = anchor.top - GAP - height;
-      } else if (!preferAbove && fitsBelow) {
-        top = anchor.bottom + GAP;
-      } else if (fitsAbove) {
-        top = anchor.top - GAP - height;
-      } else if (fitsBelow) {
-        top = anchor.bottom + GAP;
-      } else {
-        top = Math.max(PADDING, window.innerHeight - PADDING - height);
-      }
+      // A new post can make room below a menu that opened above the author.
+      // Keep that side until it no longer fits, so actions do not jump across the trigger.
+      const preferAbove =
+        previousPlacement && previousPlacement.trigger === target
+          ? previousPlacement.above
+          : anchorPlacement === 'top';
+      const above = fitsAbove && (preferAbove || !fitsBelow);
+      if (above) top = anchor.top - GAP - height;
+      else if (fitsBelow) top = anchor.bottom + GAP;
+      else top = Math.max(PADDING, window.innerHeight - PADDING - height);
+      previousPlacement =
+        target instanceof HTMLElement && (above || fitsBelow)
+          ? { trigger: target, above }
+          : undefined;
       left = anchor.left;
       left = Math.max(PADDING, Math.min(left, window.innerWidth - PADDING - width));
     } else if (position) {
@@ -194,6 +251,7 @@ handling because its dismissal contract varies between tooltips and menus.
     void anchorPlacement;
     void position;
 
+    if (!open || previousPlacement?.trigger !== target) previousPlacement = undefined;
     if (!open) {
       if (popover.matches(':popover-open')) popover.hidePopover();
       return;
@@ -228,7 +286,12 @@ handling because its dismissal contract varies between tooltips and menus.
       onclose();
     };
     const handleScrollKey = (e: KeyboardEvent) => {
-      if (popover.contains(e.target as Node)) return;
+      // A combobox keeps focus in its input while the listbox handles arrow keys.
+      if (
+        popover.contains(e.target as Node) ||
+        (target instanceof HTMLInputElement && target === e.target)
+      )
+        return;
       if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
         return;
       }
@@ -262,6 +325,8 @@ handling because its dismissal contract varies between tooltips and menus.
   {@attach syncPopover}
   {@attach observePopoverSize}
   {@attach closeOnOutsideInteraction}
+  {@attach dismissOnViewChange}
+  {@attach followTrigger}
   {id}
   popover="manual"
   class={['fixed inset-auto z-50 m-0', !open && 'hidden', className]}

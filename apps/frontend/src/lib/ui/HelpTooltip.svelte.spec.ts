@@ -63,10 +63,15 @@ describe('HelpTooltip', () => {
     expect(popover()).toBeNull();
   });
 
-  it('pins the popover open when the trigger is clicked, ignoring mouseleave', () => {
+  it('keeps a pinned popover open on mouseleave and automatic scroll', async () => {
     const { trigger, popover } = setup();
 
     trigger.click();
+    flushSync();
+    expect(popover()).not.toBeNull();
+
+    await new Promise(requestAnimationFrame);
+    document.body.dispatchEvent(new Event('scroll'));
     flushSync();
     expect(popover()).not.toBeNull();
 

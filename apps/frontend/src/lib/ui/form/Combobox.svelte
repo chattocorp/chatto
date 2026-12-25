@@ -80,7 +80,6 @@
   let inputEl = $state<HTMLInputElement>();
   let open = $state(false);
   let selectedIndex = $state(0);
-  let anchor = $state<{ top: number; bottom: number; left: number } | null>(null);
 
   const selectedValues = $derived(new Set(selectedItems.map(getValue)));
   const options = $derived(
@@ -93,16 +92,10 @@
   );
   const showPopover = $derived(open && !disabled && (loading || options.length > 0 || text !== ''));
 
-  function updateAnchor() {
-    const rect = inputEl?.getBoundingClientRect();
-    anchor = rect ? { top: rect.top, bottom: rect.bottom, left: rect.left } : null;
-  }
-
   function openMenu() {
     if (disabled) return;
     selectedIndex = 0;
     open = true;
-    updateAnchor();
   }
 
   function handleInput(event: Event) {
@@ -111,7 +104,6 @@
     if (!multiple) value = allowFreeform ? text : '';
     selectedIndex = 0;
     open = true;
-    updateAnchor();
     ontextchange?.(text);
   }
 
@@ -288,7 +280,8 @@
 
 <FloatingPopover
   open={showPopover}
-  {anchor}
+  anchor={inputEl}
+  scrollDismissal="user"
   role="listbox"
   id={`${id}-listbox`}
   class="w-80 menu"

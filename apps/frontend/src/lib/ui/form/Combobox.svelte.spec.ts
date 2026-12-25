@@ -43,7 +43,7 @@ describe('Combobox', () => {
     expect(ontextchange).toHaveBeenLastCalledWith('');
   });
 
-  it('selects an option with the keyboard', async () => {
+  it('keeps keyboard selection working when the page scrolls by itself', async () => {
     const onselect = vi.fn();
     const { container } = render(Combobox<(typeof items)[number]>, {
       props: {
@@ -58,6 +58,11 @@ describe('Combobox', () => {
 
     const field = input(container);
     field.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
+    flushSync();
+    await new Promise(requestAnimationFrame);
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    expect(field.getAttribute('aria-expanded')).toBe('true');
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     flushSync();
