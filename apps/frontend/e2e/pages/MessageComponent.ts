@@ -39,7 +39,11 @@ export class MessageComponent {
     // In narrow panes that toolbar can cover the content's centre.
     await this.locator.hover({ position: { x: 4, y: 4 } });
     await this.locator.locator('.message-content-stack').click({ button: 'right' });
-    await expect(this.contextMenu).toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
+    // The menu shell opens before its lazy-loaded content. Callers read the
+    // content without retries, so wait for an action that every message has.
+    await expect(this.contextMenu.getByRole('menuitem', { name: 'Copy message link' })).toBeVisible(
+      { timeout: TIMEOUTS.REALTIME_EVENT }
+    );
   }
 
   /**
@@ -111,6 +115,10 @@ export class MessageComponent {
     await this.contextMenu.getByLabel('More reactions').click({ timeout: TIMEOUTS.REALTIME_EVENT });
     await expect(this.page.getByPlaceholder('Search emojis...')).toBeVisible();
     await this.page.getByRole('button', { name: emoji, exact: true }).first().click();
+    // An emoji with skin tones reacts only after a tone choice. The choice
+    // renders during the click, so an immediate visibility read is enough.
+    const defaultTone = this.page.locator('[data-emoji-tone="0"]');
+    if (await defaultTone.isVisible()) await defaultTone.click();
   }
 
   /**
