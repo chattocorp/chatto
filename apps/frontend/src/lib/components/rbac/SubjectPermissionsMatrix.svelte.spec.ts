@@ -84,6 +84,38 @@ it('highlights the hovered permission row and scope column', () => {
   );
 });
 
+it('mutes only the room headings', () => {
+  const { container } = render(SubjectPermissionsMatrix, {
+    props: {
+      data: {
+        ...data,
+        scopes: [
+          ...data.scopes,
+          { id: 'dm', label: 'Direct messages', kind: 'DM' as const, parentGroupId: '' },
+          { id: 'room:1', label: 'random', kind: 'ROOM' as const, parentGroupId: 'general' }
+        ],
+        cells: [
+          ...data.cells,
+          ...['dm', 'room:1'].map((scopeId) => ({
+            permission: 'message.post',
+            scopeId,
+            override: 'NONE' as const,
+            effective: 'ALLOW' as const
+          }))
+        ]
+      },
+      onCycle: vi.fn()
+    }
+  });
+  const heading = (scope: string) =>
+    container.querySelector<HTMLElement>(`th[data-scope="${scope}"] span[title]`)!.className;
+
+  for (const scope of ['server', 'group:general', 'dm']) {
+    expect(heading(scope)).toContain('text-text');
+  }
+  expect(heading('room:1')).toContain('text-muted');
+});
+
 it('renders one compact matrix grouped and ordered by internal permission IDs', () => {
   const { container } = render(SubjectPermissionsMatrix, {
     props: {

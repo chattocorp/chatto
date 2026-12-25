@@ -647,8 +647,10 @@ independent of the active theme.
 
 The token name describes intent, not visual intensity. Use `action` for the
 recommended path and `neutral-action` for an emphasized control that should not
-compete with it. Retired `accent` and `primary` color utilities are rejected by
-the design-system guardrail.
+compete with it. `neutral-action` is a fill: do not use it for text or icons,
+because it is too dark on dark surfaces. Use `text` or `muted` instead. The
+design-system guardrail rejects `text-neutral-action` and the retired `accent`
+and `primary` color utilities.
 
 Focused form fields use the action colour for their border without an additional
 glow. Invalid fields follow the same treatment with the error-coloured border.
