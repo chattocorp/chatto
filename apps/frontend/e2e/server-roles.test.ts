@@ -281,7 +281,7 @@ test.describe('Server Roles Management', () => {
       await usePrimaryServerViaAPI(page);
       const receiver = await page.context().newPage();
       const clients = [page, receiver];
-      const snapshots = [0, 0];
+      const catchUps = [0, 0];
       const connections = [0, 0];
       const refreshes = [0, 0];
       const errors: string[] = [];
@@ -298,9 +298,9 @@ test.describe('Server Roles Management', () => {
           socket.on('framereceived', ({ payload }) => {
             if (
               typeof payload !== 'string' &&
-              RealtimeServerFrame.fromBinary(payload).frame.case === 'snapshot'
+              RealtimeServerFrame.fromBinary(payload).frame.case === 'caughtUp'
             ) {
-              snapshots[index]++;
+              catchUps[index]++;
             }
           });
         });
@@ -310,7 +310,7 @@ test.describe('Server Roles Management', () => {
       const originalFilters = await Promise.all(
         clients.map((client) => client.getByTestId('permission-filter').elementHandle())
       );
-      const before = [...snapshots];
+      const before = [...catchUps];
       const connectionsBefore = [...connections];
       const readsBefore = [...refreshes];
       const selector = perRole
@@ -328,7 +328,7 @@ test.describe('Server Roles Management', () => {
             (node) => node === document.querySelector('[data-testid="permission-filter"]')
           )
         ).toBe(true);
-        expect(snapshots[index]).toBe(before[index]);
+        expect(catchUps[index]).toBe(before[index]);
         expect(connections[index]).toBe(connectionsBefore[index]);
       }
       expect(errors).toEqual([]);
@@ -378,7 +378,7 @@ test.describe('Server Roles Management', () => {
     expect(errors).toEqual([]);
   });
 
-  test('another user role assignment and a role rename update the UI without a snapshot', async ({
+  test('another user role assignment and a role rename update the UI without another catch-up', async ({
     serverRolesPage
   }) => {
     const { page } = serverRolesPage;
@@ -389,7 +389,7 @@ test.describe('Server Roles Management', () => {
       name: roleName,
       displayName: 'Before rename'
     });
-    let snapshots = 0;
+    let catchUps = 0;
     let assignments = 0;
     let updates = 0;
     const errors: string[] = [];
@@ -398,14 +398,14 @@ test.describe('Server Roles Management', () => {
       socket.on('framereceived', ({ payload }) => {
         if (typeof payload === 'string') return;
         const frame = RealtimeServerFrame.fromBinary(payload).frame;
-        if (frame.case === 'snapshot') snapshots++;
+        if (frame.case === 'caughtUp') catchUps++;
         if (frame.case === 'event' && frame.value.event.case === 'roleAssigned') assignments++;
         if (frame.case === 'event' && frame.value.event.case === 'roleUpdated') updates++;
       })
     );
     await serverRolesPage.gotoEditRole(server.id, roleName);
     await serverRolesPage.selectSection('Members');
-    const before = snapshots;
+    const before = catchUps;
     await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignRole', {
       userId: other.id!,
       roleName
@@ -418,9 +418,9 @@ test.describe('Server Roles Management', () => {
       updateMask: 'displayName'
     });
     await expect.poll(() => updates).toBe(1);
-    // The Members header updates without replacing the server snapshot.
+    // The Members header updates in place.
     await expect(page.getByText('After rename', { exact: true })).toBeVisible();
-    expect(snapshots).toBe(before);
+    expect(catchUps).toBe(before);
     expect(errors).toEqual([]);
   });
 
@@ -807,7 +807,7 @@ test.describe('Server Roles Management', () => {
         userId: viewer.user.profile.id,
         roleName
       });
-      let snapshots = 0;
+      let catchUps = 0;
       let viewerReads = 0;
       const errors: string[] = [];
       page.on('response', (response) => {
@@ -818,13 +818,13 @@ test.describe('Server Roles Management', () => {
         socket.on('framereceived', ({ payload }) => {
           if (
             typeof payload !== 'string' &&
-            RealtimeServerFrame.fromBinary(payload).frame.case === 'snapshot'
+            RealtimeServerFrame.fromBinary(payload).frame.case === 'caughtUp'
           )
-            snapshots++;
+            catchUps++;
         })
       );
       await serverRolesPage.gotoEditRole(server.id, roleName);
-      const before = snapshots;
+      const before = catchUps;
       const readsBefore = viewerReads;
       const shell = await page
         .getByRole('button', { name: 'Toggle sidebar', exact: true })
@@ -841,7 +841,7 @@ test.describe('Server Roles Management', () => {
       const deletion = serverRolesPage.deleteCurrentRole();
       try {
         await expect.poll(() => viewerReads).toBeGreaterThan(readsBefore);
-        expect(snapshots).toBe(before);
+        expect(catchUps).toBe(before);
         expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
       } finally {
         release();

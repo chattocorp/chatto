@@ -307,11 +307,8 @@ for (const recovery of ['resume', 'expired cursor', 'interrupted resume'] as con
     await expect(page.getByText(room.body, { exact: true })).toHaveCount(1);
     await roomPage.sendMessage(`Posting restored after ${recovery}`);
     expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
-    const fallback = test.info().project.metadata.onDemandClient
-      ? RealtimeRecovery.LIVE_ONLY
-      : RealtimeRecovery.SNAPSHOT;
     expect(recoveries).toContain(
-      recovery === 'expired cursor' ? fallback : RealtimeRecovery.RESUMED
+      recovery === 'expired cursor' ? RealtimeRecovery.LIVE_ONLY : RealtimeRecovery.RESUMED
     );
     expect(recoveries.length).toBeGreaterThanOrEqual(2);
     if (recovery === 'interrupted resume') expect(interrupted).toBe(true);
@@ -397,7 +394,7 @@ for (const serverDriven of [false, true]) {
     await loginAsAdminAndUsePrimaryServer(page);
     const room = await restrictedRoom(page);
     // Shorten actual stored authority, then load a socket and UI that both accept
-    // that deadline. Ten seconds leaves room for snapshot hydration on CI.
+    // that deadline. Ten seconds leaves room for catch-up on CI.
     const response = await page.request.post('/auth/test/privileged-mode-deadline', {
       data: { remainingMs: 10_000 }
     });

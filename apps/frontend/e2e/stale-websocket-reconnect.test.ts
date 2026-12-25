@@ -46,7 +46,6 @@ for (const mobile of [false, true]) {
     chatPage,
     roomPage
   }) => {
-    const onDemand = test.info().project.metadata.onDemandClient;
     const initialStates: RealtimeInitialState[] = [];
     const recoveries: RealtimeRecovery[] = [];
     let snapshots = 0;
@@ -93,11 +92,9 @@ for (const mobile of [false, true]) {
     await chatPage.goto();
     await chatPage.enterRoom('general');
     await waitForRoomReady(page, 'general');
-    const initialState = onDemand ? RealtimeInitialState.LIVE_ONLY : RealtimeInitialState.SNAPSHOT;
-    const fallback = onDemand ? RealtimeRecovery.LIVE_ONLY : RealtimeRecovery.SNAPSHOT;
-    expect(initialStates[0]).toBe(initialState);
-    expect(recoveries[0]).toBe(fallback);
-    expect(snapshots).toBe(onDemand ? 0 : 1);
+    expect(initialStates[0]).toBe(RealtimeInitialState.LIVE_ONLY);
+    expect(recoveries[0]).toBe(RealtimeRecovery.LIVE_ONLY);
+    expect(snapshots).toBe(0);
     const root = `snapshot-root-${Date.now()}`;
     await roomPage.sendMessage(root);
     await roomPage.getMessage(root).openThread();
@@ -142,9 +139,9 @@ for (const mobile of [false, true]) {
     expireCursor = true;
     await simulateBackgroundResumeAndReconnect(page);
     await expect.poll(() => !!releaseCatchUp).toBe(true);
-    expect(initialStates.at(-1)).toBe(initialState);
-    expect(recoveries.at(-1)).toBe(fallback);
-    expect(snapshots).toBe(onDemand ? 0 : 2);
+    expect(initialStates.at(-1)).toBe(RealtimeInitialState.LIVE_ONLY);
+    expect(recoveries.at(-1)).toBe(RealtimeRecovery.LIVE_ONLY);
+    expect(snapshots).toBe(0);
     await expect(page.getByTestId('room-main-pane')).toBeVisible();
     await expect(
       page.getByTestId('thread-pane').getByText('snapshot reply', { exact: true })

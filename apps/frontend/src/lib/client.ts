@@ -6,15 +6,12 @@
  * The frontend has exactly one client. Import it, or its parts, from here.
  */
 
-import { createClient, createOnDemandClient } from '@chatto/client';
+import { createOnDemandClient } from '@chatto/client';
 import { createIndexedDbUserDirectoryStorage } from '$lib/storage/userDirectoryStorage';
 import { connectQueryCaches } from '$lib/query/cacheRegistry';
 import { serverUi } from '$lib/state/server/serverUi';
 
-// Playwright sets this flag before app startup in its on-demand project only.
-const onDemand = (globalThis as { __chattoTestOnDemand?: boolean }).__chattoTestOnDemand === true;
-const create = onDemand ? createOnDemandClient : createClient;
-export const client = create({
+export const client = createOnDemandClient({
   storage: 'device',
   originServer: true,
   liveServers: 'selected',
@@ -29,7 +26,6 @@ export const client = create({
 client.registry.watchStores((store) => {
   serverUi(store);
   const detach = connectQueryCaches(store);
-  if (!onDemand) return detach;
 
   // The bundled UI expects these resources for the lifetime of the server.
   const releases = [

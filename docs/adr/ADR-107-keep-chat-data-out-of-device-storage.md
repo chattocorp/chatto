@@ -32,8 +32,8 @@ messages. No stable release included the feature.
 
 The client does not store chat data on the device. Server projections,
 timelines, member lists, notification state, and the realtime resume cursor
-exist only in memory. Each page load starts without a cursor and receives a
-fresh snapshot from the server.
+exist only in memory. Each page load starts without a cursor and reads
+fresh state from the server.
 
 Device storage keeps the server catalogue, authentication records, and UI
 preferences such as the last room and pane widths. It keeps no messages,

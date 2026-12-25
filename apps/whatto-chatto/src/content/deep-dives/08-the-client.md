@@ -35,7 +35,7 @@ Some data must disappear at a known moment: the user loses access to a room, an 
 
 ## The web app on top
 
-The web app is a single-page application. It is built to static files and embedded in the server executable (ADR-018). It creates exactly one client. A component reads server data directly from the stores of the client.
+The web app is a single-page application. It is built to static files and embedded in the server executable (ADR-018). It creates one client with `createOnDemandClient()`. For each server, the app retains the room list, notifications, active calls, runtime settings and custom emojis until it releases the server store. A component reads server data directly from the stores of the client.
 
 The app keeps its own state next to each server: sidebar navigation, search sessions, scroll positions, and the voice call. This state is not in the package, because a bot does not need it.
 
@@ -66,7 +66,7 @@ A browser app can use `createBrowserAuth()` to sign in to a remote server in a p
 
 The client does not store chat data on the device (ADR-107). Messages, member lists, and notification state exist only in memory. Device storage holds the server catalogue, the authentication records, and UI preferences, such as pane widths.
 
-A copy on disk would keep private data on the device, and each privacy boundary would need a deletion on disk. The cost of this decision is clear. After a reload, the app shows loading states until the server sends a new snapshot.
+A copy on disk would keep private data on the device, and each privacy boundary would need a deletion on disk. The cost of this decision is clear. After a reload, the app shows loading states until the client reads fresh data from the server.
 
 There is one exception: the public user directory (ADR-130). The web app holds the profile of each user of a server, so that a search for a user is local and the typed text does not go to a server. To read every user again after each reload is expensive on a large server. Thus, the web app keeps these public profiles on the device, and after a reload it asks the server only for the users that changed. The copy has no presence, no messages, and no account data. The client deletes it at sign-out and when the server is removed. A bot does not load the directory unless it asks for it.
 

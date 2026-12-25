@@ -154,6 +154,9 @@ the Vitest browser setup, and in Storybook.
   requests `SNAPSHOT`. The on-demand factory requests `LIVE_ONLY` because
   it reads retained resources at the catch-up boundary. Both use the same
   reset and recovery path when replay is unavailable (ADR-091).
+  The bundled frontend uses the on-demand factory. For each server store,
+  it retains rooms and groups, notifications, active calls, runtime settings
+  and custom emojis until the store detaches.
 - Client options select the storage (`memory`, the default, or `device`), the
   origin server with its cookie session, and the live servers (`all`, the
   default, or one `selected` server). A process can have one client with

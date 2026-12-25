@@ -69,11 +69,11 @@ the stream to build and maintain its local server projection.
   new local projection generation. Late reads from an earlier generation must
   not replace newer state.
 - The bundled client keeps the same viewer's room and timeline mounted while
-  it hydrates a warm snapshot. It updates the view in place after fresh
+  it refreshes data after a gap. It updates the view in place after fresh
   resources arrive. Reconnect changes the layout only when the displayed data
   changes. A changed or rejected viewer clears the private view.
 - The client keeps its projection and resume cursor in memory only. A page
-  load starts with a snapshot. See
+  load starts without a cursor and reads fresh state. See
   [ADR-107](../adr/ADR-107-keep-chat-data-out-of-device-storage.md).
 - Public user profiles remain separate from the verified account. Account
   settings wait for complete live account data before they initialise drafts;
@@ -115,14 +115,13 @@ authorized shape.
 ### 2. Initial state is explicit
 
 **Decision:** A subscription selects `SNAPSHOT` or `LIVE_ONLY`. The bundled
-frontend selects `SNAPSHOT`. The server sends an exact authorized snapshot of
-`ServerContentView` before events after the same boundary. An event-only bot
-selects `LIVE_ONLY` and uses ConnectRPC only when it needs a resource.
-**Why:** One WebSocket replica can capture the content snapshot and event
-boundary together. Clients do not have to coordinate a bootstrap across
-replicas. Integrations that need only events do not receive the snapshot.
-**Tradeoff:** The WebSocket protocol contains a small snapshot wrapper. The
-snapshot must stay bounded and must not become a second resource hierarchy.
+frontend selects `LIVE_ONLY` and reads current resources at the catch-up
+boundary. An event-only bot can use the same subscription without requesting
+the room list. Snapshot clients still receive one authorized snapshot.
+**Why:** The frontend already refreshes its resources during catch-up. It
+can use the same reads on the first connection and after a gap.
+**Tradeoff:** The frontend avoids duplicate snapshot data but depends on
+several requests. If a required read fails, the client retries recovery.
 
 ### 3. Resume repairs recent connection gaps
 
@@ -135,11 +134,12 @@ separate from event-log export.
 miss intermediate transitions. A live-only client must fetch any required
 current state through ConnectRPC.
 
-### 4. One exact snapshot and one event boundary close the startup interval
+### 4. Both initial states use the same event boundary
 
 **Decision:** The WebSocket replica registers for live delivery and captures
-an exact snapshot at EVT boundary `E`. It sends one atomic `snapshot` frame
-and then `caught_up(E)`. Buffered durable events after `E` follow in order.
+EVT boundary `E`. On fallback, only snapshot clients receive an atomic
+`snapshot` frame at `E`. Both modes receive `caught_up(E)`. Buffered durable
+events after `E` follow in order.
 The snapshot reuses canonical `chatto.api.v1` resource messages.
 
 The snapshot contains the public server profile, complete visible room
@@ -168,18 +168,18 @@ owns their failure handling. Work from a replaced connection must not consume
 an error that the current connection needs to stop cursor advancement. A failed
 read keeps the last complete cursor so the next connection can replay the change.
 
-After every catch-up, the bundled frontend reads notifications and other
-latest-value state. After snapshot fallback, it also reloads only mounted room
-or thread timelines. Unmounted timelines remain lazy. A new snapshot
+During full catch-up, the bundled frontend reads notifications and other
+latest-value state. After a gap, it also reloads only mounted room
+or thread timelines. Unmounted timelines remain lazy. A projection reset
 invalidates any late response from an earlier projection generation.
 
 ### 5. Cursor-bearing and cursorless activity have different recovery
 
 **Decision:** Public events with cursors can resume from EVT. Cursorless
-activity is live-only. After every `caught_up`, the bundled client reconciles
+activity is live-only. During full catch-up, the bundled client reconciles
 the current server runtime state, viewer, rooms, notifications, and displayed
 user presence through cursor-bounded resource reads. It replaces mounted
-timelines only after snapshot fallback. Durable replay already repairs their
+timelines only after a gap. Durable replay already repairs their
 changes.
 **Why:** Typing and presence transitions have no useful historical meaning.
 Durable domain changes need ordering and short-gap recovery.

@@ -97,14 +97,14 @@ the next full catch-up starts it again. A resumed stream does not repeat it.
 On-demand profile reads stay available. After a complete load, a catch-up
 reads again only the members of loaded member lists, direct message
 participants, and the viewer. The presence of the other users can be out of
-date after a reconnect, until their next presence event. After a snapshot
+date after a reconnect, until their next presence event. After a reset
 that keeps the view, the load reads by ID each known user that it did not
 return, and removes the accounts that this read omits. The bundled frontend
 enables the option; a bot usually does not. See
 [ADR-101](../../../docs/adr/ADR-101-shared-client-user-profiles.md).
 Against a server that has `UserService.SyncUsers`, the load is a sync. The
 store keeps the sync cursor with its users. The first load has no cursor and
-lists every user. A later load, after a snapshot that keeps the view, sends
+lists every user. A later load, after a reset that keeps the view, sends
 the cursor and gets only the users that changed, with the deleted accounts as
 IDs. If the server does not accept the cursor, it lists every user and the
 store checks the users that the listing did not return. A server without the
@@ -262,35 +262,35 @@ The last release invalidates outstanding results, including permission reads.
 Emoji reads use the catalogue's own cancellation and retry logic. Servers
 without that RPC report `unsupported`.
 
-The bundled frontend selects `SNAPSHOT`. A cold snapshot resets its server
-projection. A warm replacement keeps the prior room and timeline view while
-it applies the resource families from the new snapshot frame.
+The bundled frontend uses `createOnDemandClient()` and selects `LIVE_ONLY`.
+It retains the room directory, notifications, active calls, runtime settings
+and custom emojis for the lifetime of each server store. It releases all
+five when the store detaches.
 A confirmed resume after a privileged mode change refreshes room access and
 room groups in both clients. It skips unrelated active call and runtime
 reads. The emoji catalogue still checks permissions. See
 [FDR-046](../../../docs/fdr/FDR-046-privileged-mode.md).
 During full catch-up, including ordinary resumes, the bundled frontend replaces the server
-runtime state, viewer, visible rooms, room groups, notifications, and displayed user
+runtime state, viewer, visible rooms, room groups, active calls, notifications, and displayed user
 presence with cursor-bounded ConnectRPC results. It replaces mounted timelines
-only after snapshot fallback because durable replay already repairs timeline
+only after a gap because durable replay already repairs timeline
 changes. It saves the `caught_up` cursor only after this reconciliation and all
 earlier event-triggered resource reads succeed.
 Event and heartbeat cursors wait for pending reads without starting this
 auxiliary refresh. Thus a replay runs one auxiliary refresh at `caught_up`,
 not one refresh per event.
-If the socket closes during a snapshot, the client has no resume cursor and
-requests a new snapshot.
+If recovery after a gap fails, the next connection starts without a cursor.
 
 A warm replacement keeps the normal route visible. Fresh room permissions
 remove access to affected rooms; cursor-bounded timeline reads replace retained
 message windows when they complete. An interrupted replacement leaves the
-prior view visible while the client requests another snapshot. The client
+prior view visible while the client retries the reads. The client
 keeps each projection and its resume cursor in memory only. A page load starts
-without a cursor and requests a snapshot. See
+without a cursor and reads current data. See
 [ADR-107](../../../docs/adr/ADR-107-keep-chat-data-out-of-device-storage.md).
 The runtime coordinator starts realtime and notification sync when viewer
 verification succeeds. Room and DM selectors keep retained data displayable
-during warm snapshot hydration and retry. Actions stay gated by verified
+during recovery and retry. Actions stay gated by verified
 authority. Verified origin authentication also starts browser-session renewal.
 The chat root installs origin-session termination handling from the registry's
 verified viewer, even when the route still has no loaded viewer. When the
@@ -359,8 +359,8 @@ cursor.
 After account deletion, the frontend rejects that user's profile in later
 user-resource responses before it updates local state or notifies other consumers.
 This applies to profile refreshes, DM user reads, and catch-up user batches.
-The deletion record stays in memory until the next exact snapshot resets the
-projection. Reads from an earlier reset generation cannot update that snapshot.
+The deletion record stays in memory until the next reset of the
+projection. Reads from an earlier reset generation cannot update the new projection.
 
 The server does not close the connection for an account deletion. Thus the
 client discards that user's content itself when it gets the deletion event.
@@ -479,10 +479,10 @@ original reply after projection readiness. Canonical edit and reaction events
 refresh loaded echo rows through their original-message links. No extra
 durable echo edit is required.
 
-## Snapshot recovery and timelines
+## Recovery and timelines
 
 Room and thread timelines are not unconditional bootstrap families. The
-frontend reloads each mounted timeline at the snapshot boundary through
+frontend reloads each mounted timeline after a gap at the catch-up boundary through
 `RoomService` or `ThreadService`. A read caused by a later durable event uses
 that event's cursor as its minimum boundary. Files and pins retain independent
 paginated reads for their collection membership. Changes to their message
@@ -605,7 +605,7 @@ reaction groups. The client reads affected loaded messages again at the
 latest received cursor. An image replacement keeps the name and ID.
 
 Permission changes reload action availability. Deleted creators lose their
-link. A warm snapshot retains visible rows until the new scan completes.
+link. A warm reset retains visible rows until the new scan completes.
 Account reset and disposal abort reads and clear the catalogue. An older
 server can return `UNIMPLEMENTED`. The client retries after a version change.
 No image bytes or catalogue entries go into device storage.

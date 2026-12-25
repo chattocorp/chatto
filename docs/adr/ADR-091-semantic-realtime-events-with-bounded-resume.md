@@ -72,7 +72,7 @@ The implementation and future protocol changes must preserve these invariants:
    disconnect. It is not a promise of indefinite history or an audit log.
 8. **Unsafe recovery is explicit.** A missing, invalid, expired, unsafe, or
    expensive cursor does not cause partial replay or an unbounded scan. A
-   projection client receives an authorized snapshot. A live-only client starts
+   snapshot client receives an authorized snapshot. A live-only client starts
    at a stated current boundary and receives no historical events.
 9. **Realtime clients do not own NATS consumers.** Live delivery uses the
    process-wide hub. Resume uses bounded direct EVT reads. Chatto does not
@@ -134,12 +134,13 @@ viewer permissions remain separate resource data.
 
 The bundled frontend keeps one authenticated, server-scoped projection. A
 subscription explicitly selects `SNAPSHOT` or `LIVE_ONLY` initial state. The
-frontend selects `SNAPSHOT`. A simple bot can select `LIVE_ONLY` and use
-ConnectRPC for resources that it needs. The snapshot avoids a fan-out of
-startup resource requests. It uses one atomic snapshot frame with a bounded
-set of resource families and keeps large collections lazy.
+frontend selects `LIVE_ONLY` and reads its retained resources through
+ConnectRPC at the catch-up boundary. This avoids receiving data in a
+snapshot that the frontend reads again during catch-up. Startup now depends
+on several requests. Clients that select `SNAPSHOT` still receive one
+atomic frame with a bounded set of resource families.
 
-After the snapshot, the frontend applies semantic public events to its local
+After catch-up, the frontend applies semantic public events to its local
 projection. ConnectRPC remains available for commands, explicit reads,
 pagination, history, and data that the client loads on demand. A client does
 not need the snapshot when it only wants new events.
@@ -179,7 +180,7 @@ The bundled client keeps its normal mounted chat view during a warm reconnect.
 An expired cursor starts replacement reads while the prior rooms and timeline
 remain visible. Fresh resources replace them and verified access loss removes
 affected content. The client keeps its resume cursor in memory only, so a page
-load starts with a snapshot. See
+load starts with fresh resource reads. See
 [ADR-107](ADR-107-keep-chat-data-out-of-device-storage.md).
 
 Role and permission changes have public semantic events in both live delivery
@@ -238,10 +239,9 @@ Bot authors receive domain events that describe Chatto activity instead of a
 frontend cache protocol. The same event vocabulary works for the bundled
 frontend, alternate clients, and future reliable delivery mechanisms.
 
-The bundled frontend keeps the main benefit of ADR-051: one server-scoped
-projection can bootstrap and converge without many startup reads. It now has a
-clear snapshot path and a semantic event reducer instead of one projection
-mutation format for every phase.
+The bundled frontend keeps one projection per server. It reads the same
+resources on startup and after a gap. It can later release resources that
+the user interface no longer needs without changing the subscription.
 
 Additive protobuf event variants become easier to evolve. A client can ignore
 an event type that it does not use because the envelope still gives it the
