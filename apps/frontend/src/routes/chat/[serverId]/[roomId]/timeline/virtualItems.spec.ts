@@ -412,13 +412,12 @@ describe('buildVirtualItems older page error', () => {
     items.filter((item) => item.type !== 'day-separator').map((item) => item.key);
 
   it('shows the notice where the missing rows belong', () => {
-    const build = (hasReachedStart: boolean, root: string | null) =>
-      keys(buildVirtualItems(rows('a', 'b'), null, hasReachedStart, false, true, root));
-    expect(build(false, null)).toEqual(['older-page-error', 'a', 'b']);
-    expect(build(false, 'a')).toEqual(['a', 'older-page-error', 'b']);
+    const build = (root: string | null) =>
+      keys(buildVirtualItems(rows('a', 'b'), null, false, false, true, root));
+    expect(build(null)).toEqual(['older-page-error', 'a', 'b']);
+    expect(build('a')).toEqual(['a', 'older-page-error', 'b']);
     // A thread can show its replies before its root is loaded.
-    expect(build(false, 'root')).toEqual(['older-page-error', 'a', 'b']);
-    expect(build(true, null)).toEqual(['a', 'b']);
+    expect(build('root')).toEqual(['older-page-error', 'a', 'b']);
   });
 
   it('shows the notice when the window has no visible rows', () => {

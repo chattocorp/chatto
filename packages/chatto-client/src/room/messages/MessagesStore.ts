@@ -272,6 +272,8 @@ export class MessagesStore {
   }
   set hasReachedStart(value) {
     this.#hasReachedStartSignal.set(value);
+    // No older page is missing.
+    if (value) this.#olderPageErrorSignal.set(null);
   }
   /**
    * The anchor that a reset or a failed jump kept. After a reset, the
@@ -396,7 +398,8 @@ export class MessagesStore {
   readonly #olderPageErrorSignal = signal<unknown>(null);
   /**
    * The error of the latest failed {@link loadMore}, or null. It stays during
-   * another attempt. A loaded page or a replaced window clears it. Reactive.
+   * another attempt. It clears when its page is no longer the next one: that
+   * page loaded, or the edge of the window changed. Reactive.
    */
   get olderPageError(): unknown {
     return this.#olderPageErrorSignal.get();
@@ -934,15 +937,18 @@ export class MessagesStore {
       if (!page || this.isStale(loadId) || this.#projectionAccessRevoked) {
         return false;
       }
-      this.#olderPageErrorSignal.set(null);
-      // The read gave a cursor for the start of the trimmed window.
-      if (trimAnchor) this.#trimAnchor = null;
+      // Observers see one change: a thread first prepends, then sorts its root back.
+      batch(() => {
+        this.#olderPageErrorSignal.set(null);
+        // The read gave a cursor for the start of the trimmed window.
+        if (trimAnchor) this.#trimAnchor = null;
 
-      if (page.startCursor) this.oldestCursor = page.startCursor;
-      const added = this.prependEvents(this.unmaskEvents(page.events));
-      if (source.scope === 'thread') this.events = source.sort(this.events);
-      const cursorMoved = !!page.startCursor && page.startCursor !== before;
-      if (!page.hasOlder || (added === 0 && !cursorMoved)) this.hasReachedStart = true;
+        if (page.startCursor) this.oldestCursor = page.startCursor;
+        const added = this.prependEvents(this.unmaskEvents(page.events));
+        if (source.scope === 'thread') this.events = source.sort(this.events);
+        const cursorMoved = !!page.startCursor && page.startCursor !== before;
+        if (!page.hasOlder || (added === 0 && !cursorMoved)) this.hasReachedStart = true;
+      });
       return true;
     } catch (error) {
       if (this.isStale(loadId) || error instanceof StaleResponseError) return false;
@@ -1053,6 +1059,7 @@ export class MessagesStore {
       this.events = kept;
       this.oldestCursor = undefined;
       this.hasReachedStart = false;
+      this.#olderPageErrorSignal.set(null);
       this.#trimAnchor = kept[0]!.id;
     });
   }
@@ -1265,6 +1272,7 @@ export class MessagesStore {
         forwardSnapshot: forwardCursor !== null,
         reconciledEventId: forwardCursor === null ? anchor : null
       });
+      if (forwardCursor !== null) this.#newerPageErrorSignal.set(null);
       if (anchor === null && this.#needsLatestWindow && this.loadError === null) {
         // The latest page joined or replaced the historical window. Discard a
         // pending read of the page after the old window.

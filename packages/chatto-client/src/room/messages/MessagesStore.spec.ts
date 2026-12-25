@@ -2284,6 +2284,33 @@ describe('MessagesStore — room lifecycle ownership', () => {
       store.dispose();
     });
 
+    it('clears the older error when a joined refresh reaches the start', async () => {
+      const { store, getRoomEvents } = await failedPages();
+      getRoomEvents.mockResolvedValue({
+        ...pageFromEvent(threadMessageEvent('m10')),
+        hasOlder: false
+      });
+      await store.refreshCurrentWindow(null);
+      expect(store.hasReachedStart).toBe(true);
+      expect(store.olderPageError).toBeNull();
+      store.dispose();
+    });
+
+    it('clears only the newer error when a forward refresh loads that page', async () => {
+      const { store, getRoomEvents } = await failedPages();
+      getRoomEvents.mockResolvedValue({
+        ...pageFromEvent(threadMessageEvent('m11')),
+        endCursor: 'after-m11',
+        hasOlder: true,
+        hasNewer: true
+      });
+      await store.refreshCurrentWindow('m10', true);
+      expect(store.rootEvents.map((event) => event.id)).toEqual(['m10', 'm11']);
+      expect(store.newerPageError).toBeNull();
+      expect(store.olderPageError).toBe(offline);
+      store.dispose();
+    });
+
     it('ignores the failure of a page that a jump superseded', async () => {
       const { store, getRoomEvents, getRoomEventsAround } = await historicalRoomStore();
       getRoomEventsAround.mockResolvedValue(pageFromEvent(threadMessageEvent('m20')));
@@ -5524,6 +5551,29 @@ describe('MessagesStore — following window trim', () => {
     expect(store.events[0]?.id).toBe(`m${firstKept}`);
     expect(store.hasReachedStart).toBe(false);
     store.dispose();
+  });
+
+  it('clears the error of an older page when a trim moves that edge', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { store } = await followingStore({
+      getRoomEvents: vi
+        .fn<RoomTimelineAPI['getRoomEvents']>()
+        .mockResolvedValueOnce({
+          ...pageFromEvent(message(1)),
+          startCursor: 'before-m1',
+          hasOlder: true
+        })
+        .mockRejectedValue(new ConnectError('offline', Code.Unavailable))
+    });
+    await store.loadMore();
+    expect(store.olderPageError).not.toBeNull();
+    ingest(store, 2, threshold);
+    expect(store.olderPageError).not.toBeNull();
+    ingest(store, threshold + 1, threshold + 1);
+    expect(store.events).toHaveLength(retained);
+    expect(store.olderPageError).toBeNull();
+    store.dispose();
+    consoleError.mockRestore();
   });
 
   it('keeps every row while the view shows older events', async () => {

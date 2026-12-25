@@ -83,10 +83,9 @@ export function buildVirtualItems(
   }
 
   const olderPageError: VirtualItem = { type: 'older-page-error', key: 'older-page-error' };
-  const showOlderPageError = olderPageFailed && !hasReachedStart;
   const startsWithRoot =
     threadRootEventId !== null && eventsWithMeta[0]?.event.id === threadRootEventId;
-  if (showOlderPageError && !startsWithRoot) items.push(olderPageError);
+  if (olderPageFailed && !startsWithRoot) items.push(olderPageError);
 
   for (const item of eventsWithMeta) {
     const { event, isFirstInGroup, showDaySeparator, dayLabel } = item;
@@ -129,7 +128,7 @@ export function buildVirtualItems(
       event,
       isFirstInGroup
     });
-    if (showOlderPageError && startsWithRoot && event.id === threadRootEventId) {
+    if (olderPageFailed && startsWithRoot && event.id === threadRootEventId) {
       items.push(olderPageError);
     }
   }
