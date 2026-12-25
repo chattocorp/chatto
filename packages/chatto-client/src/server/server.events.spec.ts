@@ -133,13 +133,11 @@ it('repairs on-demand state at a live-only boundary without a snapshot frame', a
   server.onReset(resets);
   server.onUserDeleted(deleted);
   const boundary = async (cursor: string, recovery: RealtimeRecovery) => {
-    sockets
-      .at(-1)!
-      .onmessage?.({
-        data: new RealtimeServerFrame({
-          frame: { case: 'caughtUp', value: { cursor, recovery } }
-        }).toBinary()
-      });
+    sockets.at(-1)!.onmessage?.({
+      data: new RealtimeServerFrame({
+        frame: { case: 'caughtUp', value: { cursor, recovery } }
+      }).toBinary()
+    });
     await vi.waitFor(() => expect(server.status).toBe('connected'));
   };
   sockets[0].onopen?.();
