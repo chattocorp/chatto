@@ -9,22 +9,29 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/encryption"
-	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-var mentionablesSnapshotContractID = snapshotContractID("v2", &projectionv1.MentionablesProjectionSnapshot{})
+var mentionablesSnapshotContractID = snapshotContractID("v3", &projectionv1.MentionablesProjectionSnapshot{})
 
 func (*MentionablesProjection) SnapshotContractID() string {
 	return mentionablesSnapshotContractID
 }
 
-func (p *MentionablesProjection) snapshotLoginSource(event *evtv1.Event) (mentionableLoginSource, error) {
-	source := p.loginSource(event)
-	if event.GetId() == "" || source.userID == "" || source.key == nil {
-		return source, fmt.Errorf("mentionables snapshot has invalid login source for user %q, event %q", source.userID, event.GetId())
+// Validate the source before resolving a key. Even a shredded login must
+// have valid authentication context and a matching key event in the snapshot.
+// Capture only inspects projected state under the apply barrier.
+func (p *MentionablesProjection) snapshotLoginSource(userID string, login *projectedUserPII) (mentionableLoginSource, error) {
+	if login == nil {
+		return mentionableLoginSource{}, fmt.Errorf("mentionables snapshot has no login for user %q", userID)
 	}
-	return source, nil
+	key := p.deks.pii(userID, login.encrypted.GetContentKeyEpoch())
+	if userID == "" || login.eventID == "" || key == nil || login.purpose != "login" ||
+		(login.eventType != evtstream.EventUserAccountCreated && login.eventType != evtstream.EventUserLoginChanged) {
+		return mentionableLoginSource{}, fmt.Errorf("mentionables snapshot has invalid login source for user %q, event %q", userID, login.eventID)
+	}
+	return mentionableLoginSource{userID: userID, login: login, key: key}, nil
 }
 
 func (p *MentionablesProjection) Snapshot() ([]byte, error) {
@@ -35,14 +42,12 @@ func (p *MentionablesProjection) Snapshot() ([]byte, error) {
 	for _, claim := range slices.SortedFunc(p.claims.All(), func(a, b mentionableClaim) int { return strings.Compare(a.owner.id, b.owner.id) }) {
 		switch claim.owner.kind {
 		case mentionableOwnerUser:
-			source, err := p.snapshotLoginSource(claim.login)
-			if err != nil {
+			if _, err := p.snapshotLoginSource(claim.owner.id, claim.login); err != nil {
 				return nil, err
 			}
-			if source.userID != claim.owner.id {
-				return nil, fmt.Errorf("mentionables snapshot has unmatched login source for user %q, event %q", claim.owner.id, claim.login.GetId())
-			}
-			snapshot.UserLoginSources = append(snapshot.UserLoginSources, proto.Clone(claim.login).(*evtv1.Event))
+			snapshot.UserLoginSources = append(snapshot.UserLoginSources, &projectionv1.MentionableUserLoginSnapshot{
+				UserId: claim.owner.id, Login: snapshotProjectedUserPII(claim.login),
+			})
 		case mentionableOwnerRole:
 			snapshot.RoleNames = append(snapshot.RoleNames, claim.owner.id)
 		}
@@ -63,15 +68,19 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		return fmt.Errorf("mentionables snapshot has invalid or repeated key")
 	}
 	seenUsers := make(map[string]struct{}, len(snapshot.GetUserLoginSources()))
-	for _, event := range snapshot.GetUserLoginSources() {
-		source, err := restored.snapshotLoginSource(event)
+	for _, row := range snapshot.GetUserLoginSources() {
+		value, err := restoreProjectedUserPII(row.GetLogin())
+		if err != nil {
+			return fmt.Errorf("mentionables snapshot login: %w", err)
+		}
+		source, err := restored.snapshotLoginSource(row.GetUserId(), value)
 		if err != nil {
 			return err
 		}
 		if !insertUnique(seenUsers, source.userID, struct{}{}) {
 			return fmt.Errorf("mentionables snapshot repeats user %q", source.userID)
 		}
-		login, err := source.resolve(restored.dekResolver, event.GetId())
+		login, err := source.resolve(restored.dekResolver)
 		if errors.Is(err, encryption.ErrKeyNotFound) {
 			// A shredding request after the cutoff can destroy the key before
 			// restart. Cold replay also skips this login (ADR-007).
@@ -79,9 +88,9 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		}
 		key := mentionableLookupKey(login)
 		if err != nil || key == "" {
-			return fmt.Errorf("mentionables snapshot login source could not be restored for user %q, event %q", source.userID, event.GetId())
+			return fmt.Errorf("mentionables snapshot login source could not be restored for user %q, event %q", source.userID, value.eventID)
 		}
-		restored.setUserLogin(source.userID, key, event)
+		restored.setUserLogin(source.userID, key, value)
 	}
 	seenRoles := make(map[string]struct{}, len(snapshot.GetRoleNames()))
 	if err := insertUniqueIDs(seenRoles, snapshot.GetRoleNames(),
