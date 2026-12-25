@@ -2,4 +2,4 @@
 type: fix
 ---
 
-On desktop, the message menu now stays open when the conversation moves by itself, for example when a new message arrives or an image loads. It still closes when you scroll the conversation.
+On desktop, menus and pickers now stay open when the conversation moves by itself, for example when a new message arrives or an image loads. This applies to the message menu, user menus, sidebar menus, the emoji and timestamp pickers of the message composer, and the list of suggestions when you invite people to a room. The timestamp picker keeps what you entered. Menus and pickers still close when you scroll the conversation, and a user menu closes when the name or picture that opened it moves out of view.

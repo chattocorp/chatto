@@ -1267,6 +1267,41 @@ Let the `ContextMenu` gap separate sibling sections. Do not draw a hairline
 divider inside a section because it conflicts with the standard surface-gap
 separator.
 
+### Floating placement and dismissal
+
+A timeline can scroll without user input, for example when a message arrives or
+an image loads. This movement must not close a menu that the user is using.
+Select the placement of a floating surface first. The placement decides the
+`scrollDismissal` mode:
+
+| Placement                         | Use                                                                    | Mode     |
+| --------------------------------- | ---------------------------------------------------------------------- | -------- |
+| `anchor` with the trigger element | Default for a surface that a button or other visible element opens.    | `"user"` |
+| `position` with a point           | Context click. The surface stays at that point when the content moves. | `"user"` |
+| `anchor` with a saved rectangle   | Static layouts only. The surface cannot follow its trigger.            | `"all"`  |
+
+`ContextMenu` uses `"user"` by default. Set `"all"` when you pass a saved
+rectangle. `FloatingPopover` uses `"all"` by default, for hover surfaces and
+other temporary hints. Set `"user"` when the user opens the surface by click or
+types in its trigger, as `Combobox` and a pinned `HelpTooltip` do.
+
+These rules apply to a floating surface that has an `onclose` callback:
+
+- A pointer press outside closes it in each mode. This includes the scrollbar.
+- `"all"` also closes it on each scroll outside, with or without user input.
+- `"user"` ignores automatic scrolling. It closes the surface on a wheel or a
+  scroll key outside, on navigation, and when a dialog opens over it. Keys in
+  the surface, or in the input that is its trigger, do not close it.
+- A surface with a trigger element follows that element. It stays above or below
+  the element while it fits there. It closes when the element is removed,
+  becomes inert or moves out of view.
+- A surface at a point does not know its target. The owner must close it when the
+  target disappears, for example when a message is deleted.
+- `ContextMenu` closes on Escape. A caller of `FloatingPopover` must handle
+  Escape itself.
+
+Sheets keep the dismissal rules of `BottomSheet`.
+
 ### Detail lists
 
 Show read-only labels and values with `DetailList` and one `DetailItem` for
