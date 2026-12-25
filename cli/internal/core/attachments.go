@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -136,6 +137,50 @@ func (c *MediaModel) uploadAttachmentBinary(
 	return attachment, err
 }
 
+// inspectedDocument reports which non-image uploads need a prefix check
+// before storage. These must go through Chatto even when direct S3 is enabled.
+func inspectedDocument(contentType string) bool {
+	mediaType, _, _ := strings.Cut(contentType, ";")
+	return mediaType == "application/pdf" || mediaType == "text/plain"
+}
+
+// checkedDocumentType reads at most the bytes used by http.DetectContentType.
+// The caller rewinds the reader before storing the original file.
+func checkedDocumentType(reader io.ReadSeeker, contentType string) (string, error) {
+	if _, err := reader.Seek(0, io.SeekStart); err != nil {
+		return "", err
+	}
+	prefix, err := io.ReadAll(io.LimitReader(reader, 512))
+	if err != nil {
+		return "", err
+	}
+	declared, _, _ := strings.Cut(contentType, ";")
+	if declared == "application/pdf" {
+		prefix = bytes.TrimSpace(bytes.TrimPrefix(prefix, []byte("\xef\xbb\xbf")))
+	}
+	detected, _, _ := strings.Cut(http.DetectContentType(prefix), ";")
+	if detected != declared {
+		return FallbackContentType, nil
+	}
+	return contentType, nil
+}
+
+// Preserve compatible aliases and parameters, but never let a filename
+// override the format that the image decoder actually read.
+func inspectedImageType(contentType, format string) string {
+	declared, _, _ := strings.Cut(contentType, ";")
+	if declared == "image/"+format || (format == "png" && declared == "image/apng") ||
+		(format == "heic" && declared == "image/heif") {
+		return contentType
+	}
+	switch format {
+	case "jpeg", "png", "gif", "webp", "heic":
+		return "image/" + format
+	default:
+		return FallbackContentType
+	}
+}
+
 // storeSeekableAttachmentBinary stores size bytes from reader under a new
 // asset ID and returns the rendered Attachment proto. For an image content
 // type, it reads only the image headers to get the dimensions, then streams
@@ -160,6 +205,13 @@ func (c *MediaModel) storeSeekableAttachmentBinary(
 		}
 		if err != nil {
 			return nil, assets.ImageInfo{}, fmt.Errorf("failed to process image: %w", err)
+		}
+		contentType = inspectedImageType(contentType, image.Format)
+	} else if inspectedDocument(contentType) {
+		var err error
+		contentType, err = checkedDocumentType(reader, contentType)
+		if err != nil {
+			return nil, assets.ImageInfo{}, fmt.Errorf("inspect attachment: %w", err)
 		}
 	}
 	if _, err := reader.Seek(0, io.SeekStart); err != nil {

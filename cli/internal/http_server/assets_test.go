@@ -515,7 +515,10 @@ func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
 					if state.Creation == nil {
 						t.Fatal("missing asset declaration")
 					}
-					if enabled && mimeType != "image/gif" {
+					if mimeType == "image/gif" && a.GetContentType() != "image/png" {
+						t.Fatal("expected the inspected PNG type")
+					}
+					if enabled {
 						if !state.Creation.GetNeedsVideoProcessing() || state.VideoManifest == nil || state.VideoManifest.Started == nil {
 							t.Fatal("missing APNG processing request")
 						}
@@ -913,6 +916,35 @@ func TestAsset_OriginalDownload(t *testing.T) {
 			}
 			env.login(t, "downloaduser", "password123")
 			client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			for _, tc := range []struct {
+				name, declared, want string
+				data                 []byte
+			}{
+				{"binary text", "text/plain; charset=utf-8", core.FallbackContentType, []byte("abc\x00def")},
+				{"false PDF", "application/pdf", core.FallbackContentType, []byte("ordinary text")},
+				{"renamed PNG", "image/jpeg", "image/png", createAssetTestPNG(t, 3, 4)},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					_, attachment := env.postAssetMessageWithAttachmentContentType(t, room.Id, "upload", tc.data, "file", tc.declared)
+					if attachment.GetContentType() != tc.want {
+						t.Fatalf("stored type = %q, want %q", attachment.GetContentType(), tc.want)
+					}
+					resp, err := client.Get(env.url(attachment.GetAssetUrl().GetUrl()))
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer resp.Body.Close()
+					if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != tc.want {
+						t.Fatalf("download status %d, type %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+					}
+					if tc.want == core.FallbackContentType {
+						assertSandboxedOriginalAttachment(t, resp, tc.want)
+					}
+					if body, err := io.ReadAll(resp.Body); err != nil || !bytes.Equal(body, tc.data) {
+						t.Fatal("download did not preserve the original bytes")
+					}
+				})
+			}
 			t.Run("inline PDF", func(t *testing.T) {
 				const filename = "Bericht ü.pdf"
 				_, attachment := env.postAssetMessageWithAttachmentContentType(t, room.Id, "preview", []byte("%PDF-1.4"), filename, "application/pdf")
