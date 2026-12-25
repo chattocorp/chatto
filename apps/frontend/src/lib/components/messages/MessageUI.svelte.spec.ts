@@ -136,6 +136,18 @@ it('clears private results before a new session subscribes', async () => {
   expect(stop).toHaveBeenCalledOnce();
 });
 
+it('reports uncertainty on a lost response and clears it on a late replacement', async () => {
+  const { rendered, submit, update } = setup();
+  submit.mockRejectedValueOnce(new ConnectError('lost', Code.Unavailable));
+  await rendered.getByRole('button', { name: 'Pizza' }).click();
+  await expect.element(rendered.getByRole('status')).toHaveTextContent('No confirmation');
+  update(available('counts', results));
+  await tick();
+  expect(rendered.container.textContent).toContain('You voted');
+  expect(rendered.container.textContent).not.toContain('No confirmation');
+  expect(submit).toHaveBeenCalledOnce();
+});
+
 it('does not confirm a vote when no reply arrives', async () => {
   const { rendered, submit } = setup();
   const choice = rendered.getByRole('button', { name: 'Sushi' });

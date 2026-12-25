@@ -553,7 +553,7 @@
     {/snippet}
 
     {#snippet afterBody()}
-      {#if msg?.hasUI && !isDeleted && stores instanceof Server}
+      {#if msg?.hasUI && !isDeleted && stores instanceof Server && !stores.sessionEnded}
         {@const originalId = msg.echoOfEventId || event.id}
         {#key JSON.stringify([roomId, originalId])}
           <MessageUI

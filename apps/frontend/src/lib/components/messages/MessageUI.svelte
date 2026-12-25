@@ -1,6 +1,7 @@
 <!-- The parent keys this instance by room and original message, including for echoes. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { isNetworkError } from '@chatto/client/api/connect';
   import { Code, ConnectError } from '@connectrpc/connect';
   import type {
     LiveMessageUIHandle,
@@ -38,6 +39,7 @@
   let pending = $state.raw<{ id: string; until: number; focus: boolean }>();
   let feedback = $state('');
   let announcement = $state('');
+  let stale = $state(false);
   let generation = 0;
 
   // Return focus only if the user has not moved to another control.
@@ -64,7 +66,8 @@
         : undefined;
       const id = focused ?? (pending?.focus ? pending.id : undefined);
       pending = undefined;
-      if (next.status !== 'available') feedback = '';
+      if (next.status !== 'available' || !stale) feedback = '';
+      stale = false;
       announcement = next.status === 'available' ? m('room.genui.updated') : '';
       if (id && next.status === 'available') void restoreFocus(id);
     }
@@ -109,6 +112,7 @@
     if (archived || pending || display.status !== 'available') return;
     const click = { id, until: Date.now() + 5000, focus: region.contains(document.activeElement) };
     pending = click;
+    stale = false;
     feedback = '';
     announcement = '';
     try {
@@ -116,14 +120,13 @@
       await handle.submit(display.view, id);
     } catch (error) {
       if (pending !== click) return;
-      finish(
-        error instanceof ConnectError && error.code === Code.FailedPrecondition
-          ? m('room.genui.changed')
-          : errorMessage(
-              error instanceof ConnectError ? error : undefined,
-              m('room.genui.uncertain')
-            )
-      );
+      stale = error instanceof ConnectError && error.code === Code.FailedPrecondition;
+      if (stale) finish(m('room.genui.changed'));
+      else if (isNetworkError(error)) finish(m('room.genui.uncertain'));
+      else
+        finish(
+          errorMessage(error instanceof ConnectError ? error : undefined, m('room.genui.uncertain'))
+        );
     }
   }
 </script>

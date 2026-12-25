@@ -1375,6 +1375,12 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
     server.connection.setRealtimeConnectionStatus('connecting');
     server.connection.setRealtimeConnectionStatus('connected');
     await expect.element(rendered.getByRole('button', { name: 'second' })).toBeEnabled();
+    client.registry.handleAuthenticationRequired('genui');
+    await tick();
+    expect(rendered.container.textContent).not.toContain('second');
+    revision = 'renewed';
+    client.registry.clearAuthenticationRequired('genui');
+    await expect.element(rendered.getByRole('button', { name: 'renewed' })).toBeEnabled();
     await rendered.unmount();
   } finally {
     client.close();

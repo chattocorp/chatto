@@ -52,7 +52,7 @@ export interface MessageAttachmentInfo {
   description?: string;
 }
 
-/** A thread message with text, attachments, or both; non-message events are left out. */
+/** A thread message can contain text, attachments or UI. */
 export interface ThreadMessage {
   /** Interactive content is loaded separately. */
   hasUi?: boolean;
@@ -61,7 +61,7 @@ export interface ThreadMessage {
   /** The author's display name, or login when no display name is set. */
   authorName?: string;
   authorLogin?: string;
-  /** The message text. Empty for a message with attachments only. */
+  /** The message text. Empty for a message with only attachments or UI. */
   body: string;
   /** Files attached to the message. Absent when there are none. */
   attachments?: MessageAttachmentInfo[];

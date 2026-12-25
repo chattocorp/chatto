@@ -439,8 +439,12 @@ func (c *ChattoCore) setMessageUI(ctx context.Context, user, room, id, expected 
 		}
 		if !entry.UIAttached {
 			// A readable encrypted body can be empty, as with attachment-only posts.
-			if _, err := c.GetMessageBody(ctx, entry.EventID); err != nil {
+			body, err := c.GetFullMessageBody(ctx, entry.EventID)
+			if err != nil {
 				return empty, err
+			}
+			if body == nil {
+				return empty, ErrMessageNotFound
 			}
 		}
 		if err = r.apply(ctx, c, entry, changes); err != nil {
