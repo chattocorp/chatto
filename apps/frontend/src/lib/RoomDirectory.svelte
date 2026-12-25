@@ -328,12 +328,12 @@
     {#snippet titleContent()}<bdi class="wrap-anywhere">{group.name}</bdi>{/snippet}
     {#snippet actions()}
       {#if group.viewerCanManageGroup}
-        {@const settings = m('room_list.open_group_settings')}
+        {@const label = `${m('room_list.open_group_settings')}: ${group.name}`}
         <Button
           size="compact"
           variant="secondary"
-          label={`${settings}: ${group.name}`}
-          title={settings}
+          {label}
+          title={label}
           href={resolve('/chat/[serverId]/manage/room-groups/[groupId]', {
             serverId: serverSegment,
             groupId: group.id

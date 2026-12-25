@@ -204,7 +204,7 @@ describe('RoomDirectory', () => {
     await expect.element(name).not.toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('distinguishes group settings links while keeping the same localised hint', async () => {
+  it('uses each group settings link’s localised name as its hover hint', async () => {
     const { getByRole } = render(Harness, {
       initialRooms: [],
       roomGroups: ['Studio', 'Lobby'].map((name) => ({
@@ -219,9 +219,10 @@ describe('RoomDirectory', () => {
       ] as const) {
         await loadLocaleMessages(locale);
         for (const group of ['Studio', 'Lobby']) {
+          const name = `${label}: ${group}`;
           await expect
-            .element(getByRole('link', { name: `${label}: ${group}`, exact: true }))
-            .toHaveAttribute('title', label);
+            .element(getByRole('link', { name, exact: true }))
+            .toHaveAttribute('title', name);
         }
       }
     } finally {
@@ -255,7 +256,7 @@ describe('RoomDirectory', () => {
       ]
     });
     const settings = getByRole('link', { name: 'Group settings: Lobby', exact: true });
-    await expect.element(settings).toHaveAttribute('title', 'Group settings');
+    await expect.element(settings).toHaveAttribute('title', 'Group settings: Lobby');
     await expect.element(settings).toHaveAttribute('href', '/chat/-/manage/room-groups/b');
     await expect.element(page.getByText('No rooms in this group yet.').first()).toBeVisible();
     await getByRole('textbox').fill('  board  ');
