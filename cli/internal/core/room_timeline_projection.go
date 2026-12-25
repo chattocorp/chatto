@@ -73,7 +73,8 @@ type roomTimelineState struct {
 	// attachment/asset references. It lets room file reads page over current
 	// file-bearing messages instead of decrypting every message body in a room.
 	attachmentMessageIDsByRoom map[string][]string
-	attachmentMessageRoom      map[string]string
+	// The reverse lookup skips a room scan for messages without attachments.
+	attachmentMessageRoom map[string]string
 	// echoLinks maps an original message's event_id to the event_ids
 	// of any echoes pointing at it. Maintained as MessagePostedEvents
 	// with EchoOfEventId arrive. Content reads resolve the original;
@@ -1255,15 +1256,8 @@ func (p *RoomTimelineProjection) refreshAttachmentMessageLocked(roomID, eventID 
 		p.removeAttachmentMessageLocked(eventID)
 		return
 	}
-	entry, _ := p.entryByEventIDLocked(eventID)
-	if entry == nil {
-		return
-	}
-	p.addAttachmentMessageLocked(roomID, eventID, entry.StreamSeq)
-}
-
-func (p *RoomTimelineProjection) addAttachmentMessageLocked(roomID, eventID string, streamSeq uint64) {
-	if roomID == "" || eventID == "" {
+	row := p.rowLocked(eventID)
+	if row == nil {
 		return
 	}
 	if existingRoom := p.attachmentMessageRoom[eventID]; existingRoom != "" {
@@ -1275,26 +1269,17 @@ func (p *RoomTimelineProjection) addAttachmentMessageLocked(roomID, eventID stri
 
 	ids := p.attachmentMessageIDsByRoom[roomID]
 	insertAt := len(ids)
+	// New posts append. An edit can add attachments to an older post.
 	if len(ids) > 0 {
-		last, _ := p.entryByEventIDLocked(ids[len(ids)-1])
-		if last != nil && last.StreamSeq <= streamSeq {
-			ids = append(ids, eventID)
-			p.attachmentMessageIDsByRoom[roomID] = ids
-			p.attachmentMessageRoom[eventID] = roomID
-			return
-		}
-		for i, existingID := range ids {
-			existing, _ := p.entryByEventIDLocked(existingID)
-			if existing == nil || existing.StreamSeq > streamSeq {
-				insertAt = i
-				break
-			}
+		last := p.rowLocked(ids[len(ids)-1])
+		if last == nil || last.streamSeq > row.streamSeq {
+			insertAt = slices.IndexFunc(ids, func(id string) bool {
+				existing := p.rowLocked(id)
+				return existing == nil || existing.streamSeq > row.streamSeq
+			})
 		}
 	}
-	ids = append(ids, "")
-	copy(ids[insertAt+1:], ids[insertAt:])
-	ids[insertAt] = eventID
-	p.attachmentMessageIDsByRoom[roomID] = ids
+	p.attachmentMessageIDsByRoom[roomID] = slices.Insert(ids, insertAt, eventID)
 	p.attachmentMessageRoom[eventID] = roomID
 }
 
@@ -1304,12 +1289,8 @@ func (p *RoomTimelineProjection) removeAttachmentMessageLocked(eventID string) {
 		return
 	}
 	ids := p.attachmentMessageIDsByRoom[roomID]
-	for i, existingID := range ids {
-		if existingID != eventID {
-			continue
-		}
-		ids = append(ids[:i], ids[i+1:]...)
-		break
+	if i := slices.Index(ids, eventID); i >= 0 {
+		ids = slices.Delete(ids, i, i+1)
 	}
 	if len(ids) == 0 {
 		delete(p.attachmentMessageIDsByRoom, roomID)
