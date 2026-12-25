@@ -248,6 +248,25 @@ describe('SystemEvent', () => {
     expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, name.element());
   });
 
+  it('waits for the native context menu on touch instead of starting a separate timer', () => {
+    const onOpenUser = vi.fn();
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
+    render(SystemEvent, { props: { event, onOpenUser } });
+    const name = page.getByRole('button', { name: 'Alice', exact: true }).element();
+    vi.useFakeTimers();
+    try {
+      name.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerType: 'touch', isPrimary: true })
+      );
+      vi.advanceTimersByTime(600);
+      expect(onOpenUser).not.toHaveBeenCalled();
+      name.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      expect(onOpenUser).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens the user menu from the actor avatar', async () => {
     const onOpenUser = vi.fn();
     const event = systemEvent(TimelineEventKind.CallStarted, 'Alice');

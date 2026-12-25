@@ -38,7 +38,7 @@ export class MessageLongPressGesture {
     );
   }
 
-  start(onLongPress = this.#onLongPress): void {
+  start(): void {
     this.cancel();
     window.addEventListener('touchend', this.#handlePressEnd, true);
     window.addEventListener('touchcancel', this.#handlePressEnd, true);
@@ -52,7 +52,7 @@ export class MessageLongPressGesture {
       this.#longPressTimer = null;
       this.#fired = true;
       this.active = false;
-      onLongPress();
+      this.#onLongPress();
       // A new press clears the guard, so immediate intentional taps still work.
       this.#guardOpeningClick();
     }, LONG_PRESS_MS);

@@ -158,14 +158,7 @@
     )
       return;
     if (actionOverlayKind === 'sheet') return;
-    const member = mentionedMember(event.target);
-    if (member) {
-      const touch = 'touches' in event ? event.touches[0] : event;
-      const position = { x: touch.clientX, y: touch.clientY };
-      longPress.start(() => onOpenUser?.(member, { position, presentation: 'sheet' }));
-    } else {
-      longPress.start();
-    }
+    longPress.start();
   }
 
   function handleTouchEnd() {
@@ -384,12 +377,11 @@
     if (target.actor) onOpenUser?.(target.actor, trigger);
   }
 
-  function showAttributionAuthor(trigger: UserMenuTrigger) {
+  function showAttributionAuthor(trigger: HTMLElement) {
     if (attributionPreview?.actor) onOpenUser?.(attributionPreview.actor, trigger);
   }
 
   const actorMenu = userMenuTrigger(showActor);
-  const attributionMenu = userMenuTrigger(showAttributionAuthor);
 
   function showPopoverForMember(userId: string, anchor: HTMLElement) {
     const member = members.find((candidate) => candidate.id === userId);
@@ -530,7 +522,6 @@
             : null}
           onJump={jumpToAttributionTarget}
           onAuthorClick={(e) => showAttributionAuthor(e.currentTarget as HTMLElement)}
-          authorMenu={attributionMenu}
         />
       {/if}
     {/snippet}

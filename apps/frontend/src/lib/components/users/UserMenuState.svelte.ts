@@ -4,11 +4,22 @@ import { contextMenuTrigger, type ContextMenuTriggerDetails } from '$lib/ui';
 
 export type UserMenuTrigger = HTMLElement | ContextMenuTriggerDetails;
 
-/** Native keyboard context menus can report synthetic pointer coordinates. */
-export function userMenuTrigger(open: (trigger: UserMenuTrigger) => void): Attachment<HTMLElement> {
-  const pointer = contextMenuTrigger(open);
+/** Timeline buttons rely on native contextmenu. Other hosts also recognize a held touch. */
+export function userMenuTrigger(
+  open: (trigger: UserMenuTrigger) => void,
+  options?: { longPress: boolean }
+): Attachment<HTMLElement> {
+  const pointer = options?.longPress
+    ? contextMenuTrigger(open)
+    : (node: HTMLElement) =>
+        on(node, 'contextmenu', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          open({ position: { x: event.clientX, y: event.clientY }, presentation: 'auto' });
+        });
   return (node) => {
     const detach = pointer(node);
+    // Keyboard context menus can report synthetic pointer coordinates.
     const off = on(node, 'keydown', (event) => {
       if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
       event.preventDefault();
@@ -71,15 +82,18 @@ export class UserMenuState<T> {
 
   /** Resolve the target when a right-click or touch long-press occurs. */
   trigger(getTarget: () => T | null) {
-    return userMenuTrigger((trigger) => {
-      const target = getTarget();
-      if (target === null) return;
-      this.onopen?.();
-      this.#selection =
-        trigger instanceof HTMLElement
-          ? { target, anchor: trigger, presentation: 'auto' }
-          : { target, ...trigger };
-    });
+    return userMenuTrigger(
+      (trigger) => {
+        const target = getTarget();
+        if (target === null) return;
+        this.onopen?.();
+        this.#selection =
+          trigger instanceof HTMLElement
+            ? { target, anchor: trigger, presentation: 'auto' }
+            : { target, ...trigger };
+      },
+      { longPress: true }
+    );
   }
 
   /** Bound callback for dismissal and host actions that replace the menu. */

@@ -518,7 +518,7 @@ describe('MessageEvent action model integration', () => {
     await expect.element(rendered.getByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens the user sheet instead of message actions on a mention long press', async () => {
+  it('keeps message actions available on a mention long press', async () => {
     const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const body = q(container, '[data-testid="message-body"]')!;
     body.innerHTML = '<span class="mention" data-user-id="target-user">@Target User</span>';
@@ -531,13 +531,12 @@ describe('MessageEvent action model integration', () => {
       })
     );
     vi.advanceTimersByTime(500);
+    mention.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     mention.dispatchEvent(new Event('touchend', { bubbles: true }));
     flushSync();
     vi.useRealTimers();
-    await vi.waitFor(() =>
-      expect(document.querySelector('dialog[open]')?.textContent).toContain('Target User')
-    );
-    expect(actionSheetButton(container, 'Copy message link')).toBeUndefined();
+    await vi.waitFor(() => expect(actionSheetButton(container, 'Copy message link')).toBeTruthy());
+    expect(q(container, '[data-testid="user-menu-profile"]')).toBeNull();
   });
 
   it('keeps the emoji picker open when its row unmounts', async () => {
