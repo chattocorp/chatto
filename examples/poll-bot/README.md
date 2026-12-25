@@ -59,6 +59,11 @@ array of the question and choices must fit in 600 UTF-8 bytes. The example
 stops accepting new voters at 24 to bound the size of each update. Existing
 voters can still change their votes.
 
+If a voter leaves or deletes their account, their vote still counts.
+The bot normally publishes all results together. When Chatto denies a
+batch, the bot splits it to skip inaccessible recipients. Remaining voters
+can then see updates at slightly different times.
+
 ## Storage and recovery
 
 The bot knows how each person voted. SQLite stores the question,

@@ -6,10 +6,12 @@ import type { Page, WebSocketRoute } from '@playwright/test';
 import {
   connectPost,
   getRoomIdByNameViaConnect,
-  postMessageViaConnect
+  postMessageViaConnect,
+  waitForUserDeletedViaConnect
 } from './fixtures/connectHelpers';
 import { withServerUser } from './fixtures/serverUser';
 import { grantPermission, loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
+import { AccountPage } from './pages';
 import { thread } from './routes';
 import { expect, test } from './setup';
 
@@ -143,6 +145,30 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
       await total(page, 'Sushi', 0);
       await total(page, 'Burgers', 1);
       await total(page, 'Pizza', 1);
+      // Deletion can invalidate a batch even if the bot was offline.
+      for (const offline of [false, true]) {
+        await withServerUser(
+          browser!,
+          serverURL,
+          async ({ page: guest, user, chatPage: guestChat }) => {
+            await guestChat.enterRoom('general');
+            await guest.goto(thread(roomId, root));
+            await button(guest, 'Sushi').click();
+            await total(page, 'Sushi', offline ? 2 : 1);
+            await total(guest, 'Sushi', offline ? 2 : 1);
+            if (offline) await stop();
+            const account = new AccountPage(guest);
+            await account.goto();
+            await account.deleteAccount();
+            await waitForUserDeletedViaConnect(page, user.id!);
+            if (offline) stop = await start();
+          }
+        );
+      }
+      await button(page, 'Change vote').click();
+      await button(page, 'Pizza').click();
+      await total(bob, 'Pizza', 2);
+      await total(bob, 'Sushi', 2);
       expect(await events()).toEqual(replies);
       await connectPost(page, 'chatto.api.v1.MessageService/DeleteMessage', { roomId, eventId });
       for (const viewer of viewers) await expect(viewer.getByRole('meter')).toHaveCount(0);

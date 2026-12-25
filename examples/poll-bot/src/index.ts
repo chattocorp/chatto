@@ -1,6 +1,7 @@
-import { createClient, type GenUIInteraction } from '@chatto/client';
+import { createClient, type GenUIInteraction, type MessageUIViewChange } from '@chatto/client';
+import { Code, isConnectCode } from '@chatto/client/api/connect';
 import { allViews, parsePoll, shared } from './poll.ts';
-import { Store } from './store.ts';
+import { DatabaseMismatch, Store } from './store.ts';
 
 const serverUrl = process.env.POLL_BOT_URL;
 const apiKey = process.env.POLL_BOT_API_KEY;
@@ -40,8 +41,27 @@ async function run(store: Store) {
     const batch =
       saved.dirty || publication.status === 'unavailable' ? allViews(saved.poll) : changes;
     if (!batch.length) return;
-    const result = await handle.update(batch, { expectedRevision: publication.revision ?? null });
-    if (result.status === 'available') store.published(messageId);
+    let revision = publication.revision ?? null;
+    // A deleted account can invalidate a whole batch, even if the bot missed
+    // the deletion. Split only a definite denial. Preserve CAS across writes.
+    async function publish(views: MessageUIViewChange[]): Promise<void> {
+      try {
+        const result = await handle.update(views, { expectedRevision: revision });
+        if (result.status !== 'available') throw new Error('Poll unavailable');
+        revision = result.revision;
+      } catch (error) {
+        if (!isConnectCode(error, Code.PermissionDenied)) throw error;
+        if (views.length === 1) {
+          if (!views[0]!.userId) throw error;
+          return;
+        }
+        const middle = Math.floor(views.length / 2);
+        await publish(views.slice(0, middle));
+        await publish(views.slice(middle));
+      }
+    }
+    await publish(batch);
+    if (revision !== (publication.revision ?? null)) store.published(messageId);
     else warn();
   }
 
@@ -81,17 +101,19 @@ async function run(store: Store) {
 
 try {
   const { viewerId } = await server.ready();
+  const url = new URL(serverUrl);
   const store = new Store(
     process.env.POLL_BOT_DB ?? 'polls.sqlite',
-    JSON.stringify([serverUrl, viewerId])
+    JSON.stringify([url.origin + url.pathname.replace(/\/+$/, ''), viewerId])
   );
   try {
     await run(store);
   } finally {
     store.close();
   }
-} catch {
-  warn();
+} catch (error) {
+  if (error instanceof DatabaseMismatch) console.error(error.message);
+  else warn();
   process.exitCode = 1;
 } finally {
   client.close();

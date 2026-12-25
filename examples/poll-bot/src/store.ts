@@ -1,6 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import { apply, type Poll } from './poll.ts';
 
+export class DatabaseMismatch extends Error {
+  constructor() {
+    super('Use a separate poll database for each server and bot.');
+  }
+}
+
 export class Store {
   private db: DatabaseSync;
 
@@ -19,7 +25,7 @@ export class Store {
     this.db.prepare('INSERT OR IGNORE INTO identity VALUES (1, ?)').run(owner);
     if (this.db.prepare('SELECT owner FROM identity').get()?.owner !== owner) {
       this.db.close();
-      throw new Error('Use a separate poll database for each server and bot.');
+      throw new DatabaseMismatch();
     }
   }
 
