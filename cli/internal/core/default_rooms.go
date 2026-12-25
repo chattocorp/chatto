@@ -69,20 +69,25 @@ const maxDefaultRooms = 50
 
 func (c *ChattoCore) defaultJoins(ctx context.Context, userID string) ([]string, error) {
 	ctx = withPrivilegedModeEvaluation(ctx, userID, false)
+	// Account creation already guards the entire EVT tail. Wait for the
+	// projections once. A concurrent change forces the composer to run again.
+	positions, err := c.authorization.authorizationInputPositions(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.authorization.waitForAuthorizationInputs(ctx, positions); err != nil {
+		return nil, err
+	}
 	var joined []string
-	err := c.authorizeAtStableRoomInputs(ctx, func() error {
-		joined = joined[:0]
-		for _, id := range c.roomModel.directory.Projection().Catalog.defaultRoomIDs(true) {
-			ok, err := c.authorization.canJoinRoomAt(ctx, userID, KindChannel, id)
-			if err != nil {
-				return err
-			}
-			if ok {
-				joined = append(joined, id)
-			}
+	for _, id := range c.roomModel.directory.Projection().Catalog.defaultRoomIDs(true) {
+		ok, err := c.authorization.canJoinRoomAt(ctx, userID, KindChannel, id)
+		if err != nil {
+			return nil, err
 		}
-		return nil
-	})
+		if ok {
+			joined = append(joined, id)
+		}
+	}
 	slices.Sort(joined)
-	return joined, err
+	return joined, nil
 }

@@ -199,9 +199,20 @@ func TestDefaultRoomJoinAcrossReplicas(t *testing.T) {
 	other, err := first.CreateRoom(ctx, SystemActorID, KindChannel, "", "other", "")
 	require.NoError(t, err)
 	grantUniversalManagementForTest(t, ctx, first, manager.Id, other.Id)
-	_, err = first.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: manager.Id, RoomID: other.Id, DefaultRoom: new(true)})
-	require.NoError(t, err)
-	user, err := second.CreateUser(ctx, manager.Id, "new-member", "Person", "")
+	attempts := 0
+	user, err := second.createUserWithOptions(ctx, manager.Id, "new-member", "Person", "", userCreationOptions{
+		authorize: func() error {
+			attempts++
+			if attempts == 1 {
+				// Change the catalog on another replica after signup captured
+				// its EVT position. The whole batch must be rebuilt exactly once per retry.
+				_, err := first.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: manager.Id, RoomID: other.Id, DefaultRoom: new(true)})
+				return err
+			}
+			return nil
+		},
+	})
+	require.GreaterOrEqual(t, attempts, 2)
 	require.NoError(t, err)
 	for _, id := range []string{general, other.Id} {
 		require.True(t, second.roomModel.hasExplicitRoomMembership(id, user.Id))

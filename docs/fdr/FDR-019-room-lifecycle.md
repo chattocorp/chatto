@@ -295,11 +295,12 @@ member management. Revoking a creator's grant does not remove allows from
 roles. An older replica writes no creator grants. Stop old replicas before
 you start this version. Creator grants are not an ownership record.
 
-### 19. Universal is a server decision
+### 19. Universal and Default room require server permission
 
 **Decision:** Creating a Universal room, or turning Universal on or off on
 an existing room, needs `server.manage`, in addition to `room.create` in the
-group or `room.manage` on the room. An unchanged value and other edits keep
+group or `room.manage` on the room. Changing Default room also needs both
+`server.manage` and `room.manage`. An unchanged value and other edits keep
 the room-level rule. The check runs again with stable authorization inputs
 on each commit attempt, because a concurrent change can turn an unchanged
 value into a change.
@@ -346,6 +347,19 @@ with `room.manage` on the room can add any person as a member, also
 themselves, if the room is not archived and the person has no active room
 suspension. A manager of only one group sees all its private rooms in the
 Layout tab (FDR-017).
+
+### 21. Commit default joins with the account
+
+**Decision:** The server writes the account and its eligible default room joins
+in one atomic batch. If another replica changes a room or its permissions
+before the write, the server evaluates the joins again.
+**Why:** The choice affects every new person. Each membership is an ordinary
+join that the person can end. A later permission change does not add members.
+**Rejected alternatives:** A crash between account creation and separate
+join commands could leave a new person out of rooms. A delayed or repeated
+background job could undo a leave or a moderator's removal.
+**Tradeoff:** Each default room can add one fact to the account creation
+batch. The limit of 50 keeps this extra work bounded.
 
 ## Permissions
 

@@ -940,6 +940,28 @@ describe('room management page identity and realtime authority', () => {
     expect(container.querySelector('#room-settings-universal')).toBeNull();
   });
 
+  it('keeps a pending default room choice when the name is saved', async () => {
+    serveRoom(managedRoom('general', { defaultRoom: false }));
+    const { container } = renderSections('general');
+    await settle();
+    const setting = container.querySelector('#room-settings-default') as HTMLInputElement;
+    setting.click();
+    const name = container.querySelector('#room-settings-name') as HTMLInputElement;
+    name.value = 'renamed';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    submitSection(container, '#room-settings-name');
+    await vi.waitFor(() => expect(mocks.success).toHaveBeenCalledWith('Room updated'));
+    expect(setting.checked).toBe(true);
+    submitSection(container, '#room-settings-default');
+    await vi.waitFor(() =>
+      expect(mocks.updateRoom).toHaveBeenLastCalledWith({
+        roomId: 'shared-room',
+        defaultRoom: true
+      })
+    );
+  });
+
   it('submits Universal without resetting a dirty name draft', async () => {
     serveRoom(managedRoom('general'));
     const { container } = renderSections('general');

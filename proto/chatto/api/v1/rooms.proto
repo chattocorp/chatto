@@ -539,7 +539,7 @@ service RoomService {
   // Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Updates the selected fields together. The caller needs room.manage
-  // on the room. Turning Universal on or off also requires server.manage.
+  // on the room. Changing Universal or Default room also requires server.manage.
   // A patch that leaves Universal unchanged needs no extra permission.
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   // Archives a room so it is hidden from active room lists. The caller must be

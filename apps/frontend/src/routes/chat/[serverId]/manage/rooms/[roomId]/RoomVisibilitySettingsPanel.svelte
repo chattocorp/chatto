@@ -24,14 +24,15 @@ Visibility of a room. Each checkbox edits a local draft until the form submits.
   const { store } = useServerScope();
   const editable = $derived(store.permissions.loaded && store.permissions.canManageServer);
   const original = $derived(room.isUniversal);
+  const originalDefault = $derived(room.defaultRoom);
   // Drop the draft on permission loss and keep showing the saved value.
   let draft = $derived(editable ? original : undefined);
   const universal = $derived(draft ?? original);
-  let defaultDraft = $derived(editable ? room.defaultRoom : undefined);
-  const defaultRoom = $derived(defaultDraft ?? room.defaultRoom);
+  let defaultDraft = $derived(editable ? originalDefault : undefined);
+  const defaultRoom = $derived(defaultDraft ?? originalDefault);
   let form = $state<SettingsForm>();
   const changed = $derived(
-    editable && (universal !== original || (!universal && defaultRoom !== room.defaultRoom))
+    editable && (universal !== original || (!universal && defaultRoom !== originalDefault))
   );
 
   /** Lets the page guard navigation without copying the section's draft state. */
@@ -41,7 +42,7 @@ Visibility of a room. Each checkbox edits a local draft until the form submits.
 
   function discard(): void {
     draft = original;
-    defaultDraft = room.defaultRoom;
+    defaultDraft = originalDefault;
   }
 </script>
 
@@ -68,7 +69,7 @@ Visibility of a room. Each checkbox edits a local draft until the form submits.
       onSave={() =>
         onSave({
           ...(universal !== original && { universal }),
-          ...(!universal && defaultRoom !== room.defaultRoom && { defaultRoom })
+          ...(!universal && defaultRoom !== originalDefault && { defaultRoom })
         })}
       onDiscard={discard}
     >
