@@ -551,6 +551,7 @@
       "message_body_erasure": "擦除消息正文",
       "emoji_cleanup": "清理表情",
       "emoji_upload_check": "检查上传的表情",
+      "direct_upload_check": "检查上传的文件",
       "branding_cleanup": "清理服务器徽标和横幅",
       "asset_cleanup": "文件清理",
       "call_key_cleanup": "删除通话密钥",

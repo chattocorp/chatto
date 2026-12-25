@@ -67,15 +67,15 @@ func assembleCore(
 		mentionables:     newMentionablesModel(projections.mentionables),
 		invitationModel:  newInvitationModel(projections.invitations, cfg.SecretKey),
 		oauthClientModel: newOAuthClientModel(projections.oauthClients),
-		// A switch to NATS can leave emoji in S3. Open the former backend
-		// only when a recorded pointer needs it, without creating a bucket.
-		emojiS3: sync.OnceValues(func() (*S3Client, error) {
+		// A switch to NATS can leave emoji and direct uploads in S3. Open the
+		// former backend only when a record needs it, without creating a bucket.
+		configuredS3: sync.OnceValues(func() (*S3Client, error) {
 			if infra.s3Client != nil {
 				return infra.s3Client, nil
 			}
 			client, err := NewS3Client(cfg.Assets.S3)
 			if err != nil {
-				return nil, fmt.Errorf("open previous emoji storage: %w", err)
+				return nil, fmt.Errorf("open previous S3 storage: %w", err)
 			}
 			if client == nil {
 				return nil, fmt.Errorf("S3 client not configured")

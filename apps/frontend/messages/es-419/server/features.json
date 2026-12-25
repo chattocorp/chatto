@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitaciones a la sala",
       "description": "Consulta las invitaciones pendientes y quién invitó a quién en el historial de la sala."
+    },
+    "directUploads": {
+      "name": "Subidas directas",
+      "description": "Envía archivos grandes directamente al proveedor de almacenamiento, si el servidor lo permite."
     }
   }
 }

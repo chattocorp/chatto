@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."
+    },
+    "directUploads": {
+      "name": "Directe uploads",
+      "description": "Stuur grote bestanden rechtstreeks naar de opslagprovider, als de server dat toestaat."
     }
   }
 }

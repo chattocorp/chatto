@@ -123,7 +123,8 @@ ownership in its Go doc comment.
   URLs, and transforms.
 - [`AssetModel`](../../cli/internal/core/asset_model.go): asset lifecycle facts.
 - [`AssetUploadModel`](../../cli/internal/core/asset_uploads.go): chunked
-  upload sessions.
+  upload sessions and [direct S3 uploads](../../cli/internal/core/asset_uploads_direct.go)
+  (ADR-138).
 - [`RoomInvitationModel`](../../cli/internal/core/room_invitations.go): room
   invitations (FDR-051).
 

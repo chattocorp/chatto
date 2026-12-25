@@ -34,6 +34,10 @@ lists every durable consumer for the owner-only diagnostics.
   `emoji_cleanup` through `chatto-effect-handoff-v2`. Before each upload,
   [emoji storage](../../cli/internal/core/emoji_storage.go) schedules
   `emoji_upload_check` to remove abandoned objects.
+- Abandoned direct uploads: before each S3 multipart upload,
+  [direct uploads](../../cli/internal/core/asset_uploads_direct.go) schedule
+  `direct_upload_check`, which removes the parts and an unrecorded object
+  (ADR-138).
 - Server branding replacement cleanup: logo and banner facts;
   `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;

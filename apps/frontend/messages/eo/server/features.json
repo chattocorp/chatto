@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitoj al ĉambro",
       "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
+    },
+    "directUploads": {
+      "name": "Rektaj alŝutoj",
+      "description": "Sendu grandajn dosierojn rekte al la konserva provizanto, se la servilo permesas tion."
     }
   }
 }

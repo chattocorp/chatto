@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
+    },
+    "directUploads": {
+      "name": "Otsesed üleslaadimised",
+      "description": "Saada suured failid otse salvestusteenuse pakkujale, kui server seda lubab."
     }
   }
 }

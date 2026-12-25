@@ -563,6 +563,7 @@
       "message_body_erasure": "Mesaj içeriğini silme",
       "emoji_cleanup": "Emoji temizliği",
       "emoji_upload_check": "Yüklenen emojilerin denetimi",
+      "direct_upload_check": "Yüklenen dosyaların denetimi",
       "branding_cleanup": "Sunucu logolarını ve bannerlarını temizleme",
       "asset_cleanup": "Dosya temizliği",
       "call_key_cleanup": "Arama anahtarı silme",

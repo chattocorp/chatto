@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "房间邀请",
       "description": "查看待回复的邀请，并在房间历史记录中查看谁邀请了谁。"
+    },
+    "directUploads": {
+      "name": "直接上传",
+      "description": "如果服务器允许，可将大文件直接发送到存储服务商。"
     }
   }
 }

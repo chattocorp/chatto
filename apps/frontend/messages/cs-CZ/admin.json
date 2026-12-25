@@ -587,6 +587,7 @@
       "message_body_erasure": "Výmaz obsahu zpráv",
       "emoji_cleanup": "Úklid emoji",
       "emoji_upload_check": "Kontrola nahraných emoji",
+      "direct_upload_check": "Kontrola nahraných souborů",
       "branding_cleanup": "Úklid log a bannerů serveru",
       "asset_cleanup": "Čištění souborů",
       "call_key_cleanup": "Mazání klíčů hovorů",

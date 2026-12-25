@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Inviti alla stanza",
       "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."
+    },
+    "directUploads": {
+      "name": "Caricamenti diretti",
+      "description": "Invia i file di grandi dimensioni direttamente al fornitore di archiviazione, se il server lo consente."
     }
   }
 }

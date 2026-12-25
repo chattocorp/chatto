@@ -1181,12 +1181,40 @@ Current server-side state for one room-scoped attachment upload.
 | `upload_id` | `string` | Upload session ID. |
 | `room_id` | `string` | Room the resulting attachment asset will belong to. |
 | `status` | [`AssetUploadStatus`](#chatto-api-v1-AssetUploadStatus) | Current upload status. |
-| `committed_offset` | `int64` | Number of bytes committed so far. |
+| `committed_offset` | `int64` | Number of bytes committed so far. Always zero for a direct upload. |
 | `size` | `int64` | Total declared file size in bytes. |
-| `max_chunk_size` | `int32` | Maximum accepted chunk size in bytes. |
+| `max_chunk_size` | `int32` | Maximum accepted chunk size in bytes. Zero for a direct upload. |
 | `sha256` | `string` | SHA-256 digest of the complete file, lowercase hexadecimal. |
-| `expires_at` | `google.protobuf.Timestamp` | Upload expiry. Each committed chunk extends it while the upload is open. Clients should create a new upload after this time. |
+| `expires_at` | `google.protobuf.Timestamp` | Upload expiry. While the upload is open, each committed chunk extends it to 15 minutes from that time. An open direct upload expires 24 hours after its creation, and nothing extends it. Clients should create a new upload after this time. |
 | `asset_id` | `string` | Asset ID after completion. |
+| `direct` | [`DirectAssetUpload`](#chatto-api-v1-DirectAssetUpload) | Present if the client must send the file directly to the storage provider. Absent if the client must send chunks with UploadChunk. The value does not change during an upload. |
+
+<a id="chatto-api-v1-AssetUploadPartUrl"></a>
+
+### AssetUploadPartUrl
+
+Signed URL that accepts one part of a direct upload.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `part_number` | `int32` | Part number. |
+| `url` | `string` | URL for one HTTP PUT request with the bytes of the part as its body. Content-Length must equal size. Do not use chunked transfer encoding, and do not send an Authorization header or cookies. Any 2xx response means that the part is stored. Treat the URL as a secret. |
+| `size` | `int64` | Exact number of bytes that the URL accepts. |
+| `expires_at` | `google.protobuf.Timestamp` | Time after which the storage provider rejects the URL. |
+
+<a id="chatto-api-v1-DirectAssetUpload"></a>
+
+### DirectAssetUpload
+
+Parameters of an upload that sends the file directly to the storage provider
+of the server. The file is split into parts of equal size, and the last part
+contains the remaining bytes. Part n starts at byte (n - 1) * part_size. Send
+parts in any order, also in parallel. Sending a part again replaces it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `part_size` | `int64` | Size in bytes of each part except the last. |
+| `part_count` | `int32` | Number of parts. Part numbers start at 1 and end at this value. |
 
 <a id="chatto-api-v1-Bot"></a>
 
@@ -2097,7 +2125,7 @@ are never returned. Requires effective server.manage.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Stable opaque job ID, preserved across manual retries. |
-| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
+| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check, direct_upload_check, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
 | `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
 | `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
 | `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |

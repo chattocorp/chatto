@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Raumeinladungen",
       "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
+    },
+    "directUploads": {
+      "name": "Direkte Uploads",
+      "description": "Sende große Dateien direkt an den Speicheranbieter, wenn der Server es erlaubt."
     }
   }
 }

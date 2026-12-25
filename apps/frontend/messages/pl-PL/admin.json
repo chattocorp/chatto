@@ -587,6 +587,7 @@
       "message_body_erasure": "Usuwanie treści wiadomości",
       "emoji_cleanup": "Czyszczenie emoji",
       "emoji_upload_check": "Sprawdzanie przesłanych emoji",
+      "direct_upload_check": "Sprawdzanie przesłanych plików",
       "branding_cleanup": "Czyszczenie logo i banerów serwera",
       "asset_cleanup": "Czyszczenie plików",
       "call_key_cleanup": "Usuwanie kluczy połączeń",

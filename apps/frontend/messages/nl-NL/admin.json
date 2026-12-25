@@ -563,6 +563,7 @@
       "message_body_erasure": "Berichtinhoud wissen",
       "emoji_cleanup": "Emoji opruimen",
       "emoji_upload_check": "Emoji-uploads controleren",
+      "direct_upload_check": "Bestandsuploads controleren",
       "branding_cleanup": "Serverlogo’s en banners opruimen",
       "asset_cleanup": "Bestanden opruimen",
       "call_key_cleanup": "Gesprekssleutels verwijderen",

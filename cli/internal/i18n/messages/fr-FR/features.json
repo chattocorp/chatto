@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitations au salon",
       "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."
+    },
+    "directUploads": {
+      "name": "Envois directs",
+      "description": "Envoyez les fichiers volumineux directement au fournisseur de stockage, si le serveur le permet."
     }
   }
 }
