@@ -4,7 +4,7 @@
 /* Chat message row primitives. These keep the hover-highlight shell and its
    child content stack aligned across the app and Storybook fixtures. */
 @utility message-row {
-  @apply relative flex gap-4 px-2 pt-1 pb-1 select-none hover:bg-surface desktop-presentation:mx-2 desktop-presentation:rounded-md desktop-presentation:pe-8;
+  @apply relative flex gap-4 px-2 pt-1 pb-1 select-none hover:bg-surface-hover desktop-presentation:mx-2 desktop-presentation:rounded-md desktop-presentation:pe-8;
 }
 
 @utility inline-end-overlay-shadow {
@@ -60,8 +60,8 @@
 
 @utility sidebar-item {
   @apply relative flex w-full shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-1 py-1 text-text;
-  @apply transition-[background-color,color] feedback-quick hover:bg-surface hover:text-text active:bg-surface-emphasized;
-  @apply focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply transition-[background-color,color] feedback-quick hover:bg-surface-hover hover:text-text active:bg-surface-emphasized;
+  @apply focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
 
   /* A current route declares itself semantically. The shared item then gives
    * every sidebar navigation surface the same quiet action-coloured treatment. */

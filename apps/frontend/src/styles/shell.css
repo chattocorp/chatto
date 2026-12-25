@@ -1,8 +1,11 @@
 /* Application shell, composer surface, server gutter, floating frames, sidebar drawer, menus, and the command palette.
  * Imported by src/app.css. Keep the import order: later rules can override earlier ones. */
 
+/* The fill disappears into the pane at high contrast, so the surface gains an edge. */
 @utility shell-surface {
   @apply rounded-xl bg-surface;
+  outline: 1px solid var(--color-contrast-border);
+  outline-offset: -1px;
 }
 
 /* Standalone shell actions align with the composer and user card. */
@@ -200,11 +203,11 @@
 
 @utility menu-item {
   @apply select-none;
-  @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded px-3 py-1.5 text-start transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96];
+  @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded px-3 py-1.5 text-start transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96];
 }
 
 @utility menu-item-active {
-  @apply bg-surface;
+  @apply bg-surface-hover;
 }
 
 /* The layout of a menu entry: a leading icon column, a gap, and the padding
@@ -229,8 +232,8 @@
 @utility menu-entry {
   @apply menu-entry-layout select-none;
   @apply relative shrink-0 cursor-pointer overflow-hidden rounded-md text-text;
-  @apply transition-[background-color,color] feedback-quick hover:bg-surface hover:text-text active:bg-surface-emphasized;
-  @apply focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply transition-[background-color,color] feedback-quick hover:bg-surface-hover hover:text-text active:bg-surface-emphasized;
+  @apply focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
   @apply disabled:cursor-not-allowed disabled:opacity-50;
 
   &[aria-disabled='true'] {

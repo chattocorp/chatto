@@ -41,7 +41,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
 {#snippet replyInRoomButton()}
   {#if action.replyInRoom}
     <button
-      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface hover:text-text active:scale-[0.96]"
+      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
       onclick={action.replyInRoom}
       aria-label={action.replyInRoomLabel}
     >
@@ -54,7 +54,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
 {#snippet replyThreadButton()}
   {#if action.replyThread}
     <button
-      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface hover:text-text active:scale-[0.96]"
+      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
       onclick={action.replyThread}
       aria-label={action.replyThreadLabel}
     >
@@ -82,7 +82,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
       {#each quickReactions as entry (entry.name)}
         {@const emoji = entry.name}
         <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]"
+          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96]"
           onclick={() => action.toggleReaction(emoji)}
           aria-label={action.hasReacted(emoji)
             ? m('room.message.actions.remove_reaction', { emoji })
@@ -96,7 +96,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
       {/each}
       {#if onOpenEmojiPicker}
         <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface hover:text-text active:scale-[0.96]"
+          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
           onclick={onOpenEmojiPicker}
           aria-label={m('room.message.actions.more_reactions')}
         >
@@ -113,7 +113,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
 
       {#if action.canEdit}
         <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface hover:text-text active:scale-[0.96]"
+          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
           onclick={action.edit}
           aria-label={m('room.message.actions.edit')}
         >
@@ -123,7 +123,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
 
       {#if onOpenMenu}
         <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface hover:text-text active:scale-[0.96]"
+          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
           onclick={onOpenMenu}
           aria-label={m('room.message.actions.more')}
         >

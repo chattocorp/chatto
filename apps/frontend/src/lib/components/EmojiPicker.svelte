@@ -132,7 +132,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
     {#each entries as entry (entry.name)}
       <button
         type="button"
-        class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface active:bg-surface compact-density:min-h-8 compact-density:text-base"
+        class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface-hover active:bg-surface-hover compact-density:min-h-8 compact-density:text-base"
         onclick={(event) => {
           if (entry.custom) selectCustom(entry);
           else if (isRecent) selectEmoji(entry.emoji);
@@ -205,7 +205,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
                 {m('emoji.custom')}
                 {#if canUpload}<button
                     type="button"
-                    class="flex size-9 cursor-pointer items-center justify-center rounded hover:bg-surface"
+                    class="flex size-9 cursor-pointer items-center justify-center rounded hover:bg-surface-hover"
                     title={m('emoji.add')}
                     aria-label={m('emoji.add')}
                     onclick={() => {
@@ -229,7 +229,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
               {#each cat.emojis as entry (entry.name)}
                 <button
                   type="button"
-                  class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface active:bg-surface compact-density:min-h-8 compact-density:text-base"
+                  class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface-hover active:bg-surface-hover compact-density:min-h-8 compact-density:text-base"
                   onclick={(event) => chooseEmoji(entry, event.currentTarget)}
                   title={entry.name}
                 >

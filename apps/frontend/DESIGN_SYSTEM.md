@@ -1057,6 +1057,9 @@ Surfaces form a small semantic ladder:
 - `surface-emphasized` separates hover states and nested rows from their
   surrounding surface.
 - `surface-strong` provides firmer contrast for compact framed UI.
+- `surface-hover` fills hovered, focused and keyboard-selected rows. It is equal
+  to `surface` up to 50% contrast and becomes firmer above. Do not use `surface`
+  for these states, because it is equal to `background` at 100%.
 - `surface-selected` is reserved for persistent selection. Pair it with an
   action-colored indicator when selection must be obvious at a glance.
 - In light mode, reserve white for form fields or an explicitly reviewed
@@ -1155,7 +1158,10 @@ themes. Action colours keep their separate contrast.
 At 100%, light uses black text on a white background with dark boundaries.
 Dark uses white text on a black background with light boundaries. The app frame
 and inset panel edges use the same clear boundary. Range rails use the
-shared input boundary.
+shared input boundary. Fills are then almost equal, so a control must not
+depend on its fill alone. Secondary buttons, the selected segment, and
+`shell-surface` gain an edge from `--color-contrast-border`, which is
+transparent up to 50%.
 
 `RangeField` draws its slider from control primitives instead of native
 browser chrome: a slim rail, a fill in the primary action colour,

@@ -21,10 +21,13 @@
   @apply control-frame border-text/10 bg-surface/60;
 }
 
-/* The selected segment contrasts with its track. */
+/* The selected segment contrasts with its track. High contrast makes both fills
+ * equal in light themes, so the segment also gains an edge. */
 @utility segmented-selection {
   @apply rounded-lg;
   background-color: var(--segmented-fill);
+  outline: 1px solid var(--color-contrast-border);
+  outline-offset: -1px;
 }
 
 @utility btn {
@@ -200,7 +203,7 @@
 }
 
 @utility btn-secondary {
-  @apply btn bg-surface-emphasized/60 text-text;
+  @apply btn border-(--color-contrast-border) bg-surface-emphasized/60 text-text;
   @apply hover:bg-surface-emphasized active:bg-surface-strong;
 }
 
@@ -531,7 +534,7 @@
 @utility option-row {
   @apply flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-start leading-5;
   @apply transition-[background-color,border-color] feedback-quick;
-  @apply hover:border-input-border hover:bg-surface;
+  @apply hover:border-input-border hover:bg-surface-hover;
 }
 
 @utility option-row-selected {
