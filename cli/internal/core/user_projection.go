@@ -132,58 +132,17 @@ func (p *UserProjection) Subjects() []string {
 }
 
 func (p *UserProjection) Apply(event *evtv1.Event, seq uint64) error {
-	if event == nil {
-		return nil
+	mutation, err := p.Prepare(event, seq)
+	if err != nil {
+		// Standalone Apply has always recorded failed attempts. The content
+		// view uses Prepare directly and records only committed events.
+		p.Lock()
+		p.replayGuard.seenOrMark(event, seq)
+		p.Unlock()
+		return err
 	}
-	p.Lock()
-	defer p.Unlock()
-	if p.replayGuard.seenOrMark(event, seq) {
-		return nil
-	}
-
-	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_UserDekGenerated:
-		p.applyDEKGenerated(e.UserDekGenerated)
-	case *evtv1.Event_UserAccountCreated:
-		return p.applyAccountCreated(event.GetId(), e.UserAccountCreated, event.GetCreatedAt())
-	case *evtv1.Event_BotOwnerReassigned:
-		p.applyBotOwnerReassigned(e.BotOwnerReassigned)
-	case *evtv1.Event_UserLoginChanged:
-		return p.applyLoginChanged(event.GetId(), e.UserLoginChanged, event.GetCreatedAt())
-	case *evtv1.Event_UserDisplayNameChanged:
-		p.applyDisplayNameChanged(event.GetId(), e.UserDisplayNameChanged)
-	case *evtv1.Event_UserBioChanged:
-		p.applyBioChanged(event.GetId(), e.UserBioChanged)
-	case *evtv1.Event_UserAvatarSet:
-		p.applyAvatarSet(e.UserAvatarSet)
-	case *evtv1.Event_UserAvatarCleared:
-		p.applyAvatarCleared(e.UserAvatarCleared)
-	case *evtv1.Event_AssetCreated:
-		p.applyAssetCreated(e.AssetCreated)
-	case *evtv1.Event_AssetDeleted:
-		p.applyAssetDeleted(e.AssetDeleted)
-	case *evtv1.Event_UserVerifiedEmailAdded:
-		return p.applyVerifiedEmailAdded(event.GetId(), e.UserVerifiedEmailAdded, event.GetCreatedAt())
-	case *evtv1.Event_UserPrimaryEmailChanged:
-		p.applyPrimaryEmailChanged(e.UserPrimaryEmailChanged)
-	case *evtv1.Event_UserServerPreferencesChanged:
-		p.applyServerPreferencesChanged(e.UserServerPreferencesChanged)
-	case *evtv1.Event_UserLoginCooldownStarted:
-		p.applyLoginCooldownStarted(e.UserLoginCooldownStarted, event.GetCreatedAt())
-	case *evtv1.Event_UserLoginCooldownCleared:
-		p.applyLoginCooldownCleared(e.UserLoginCooldownCleared)
-	case *evtv1.Event_UserCustomStatusSet:
-		p.applyCustomStatusSet(e.UserCustomStatusSet)
-	case *evtv1.Event_UserCustomStatusCleared:
-		p.applyCustomStatusCleared(e.UserCustomStatusCleared)
-	case *evtv1.Event_UserAccountDeleted:
-		p.applyAccountDeleted(e.UserAccountDeleted)
-	case *evtv1.Event_UserAccountDeactivationChanged:
-		p.applyAccountDeactivationChanged(e.UserAccountDeactivationChanged)
-	case *evtv1.Event_UserKeyShreddingRequested:
-		p.applyKeyShredded(e.UserKeyShreddingRequested.GetUserId())
-	case *evtv1.Event_UserKeyShredded:
-		p.applyKeyShredded(e.UserKeyShredded.GetUserId())
+	if mutation != nil {
+		mutation.Commit()
 	}
 	return nil
 }
@@ -336,21 +295,6 @@ func (p *UserProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
 	p.deks.store(e)
 }
 
-func (p *UserProjection) applyAccountCreated(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
-	if e == nil || e.GetUserId() == "" || e.GetEncryptedLogin() == nil || e.GetEncryptedDisplayName() == nil {
-		return nil
-	}
-	login, ok, err := p.userPIIStringLocked(context.Background(), eventID, e.GetUserId(), evtstream.EventUserAccountCreated, "login", e.GetEncryptedLogin())
-	if err != nil {
-		return err
-	}
-	if !ok || login == "" {
-		return nil
-	}
-	p.applyAccountCreatedWithLogin(eventID, e, envelopeCreatedAt, login)
-	return nil
-}
-
 func (p *UserProjection) applyAccountCreatedWithLogin(eventID string, e *evtv1.UserAccountCreatedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
 	loginHash := userPIILookupHash(login)
 	u := p.ensureUserLocked(e.GetUserId())
@@ -379,21 +323,6 @@ func (p *UserProjection) applyBotOwnerReassigned(e *evtv1.BotOwnerReassignedEven
 	}
 	u.user.BotOwnerUserId = e.GetOwnerUserId()
 	p.botOwners.set(u.user)
-}
-
-func (p *UserProjection) applyLoginChanged(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
-	if e == nil || e.GetUserId() == "" || e.GetEncryptedLogin() == nil {
-		return nil
-	}
-	login, ok, err := p.userPIIStringLocked(context.Background(), eventID, e.GetUserId(), evtstream.EventUserLoginChanged, "login", e.GetEncryptedLogin())
-	if err != nil {
-		return err
-	}
-	if !ok || login == "" {
-		return nil
-	}
-	p.applyLoginChangedWithLogin(eventID, e, envelopeCreatedAt, login)
-	return nil
 }
 
 func (p *UserProjection) applyLoginChangedWithLogin(eventID string, e *evtv1.UserLoginChangedEvent, envelopeCreatedAt *timestamppb.Timestamp, login string) {
@@ -482,21 +411,6 @@ func (p *UserProjection) applyAvatarCleared(e *evtv1.UserAvatarClearedEvent) {
 	}
 	u := p.ensureUserLocked(e.GetUserId())
 	p.replaceAvatarLocked(u, nil)
-}
-
-func (p *UserProjection) applyVerifiedEmailAdded(eventID string, e *evtv1.UserVerifiedEmailAddedEvent, envelopeCreatedAt *timestamppb.Timestamp) error {
-	if e == nil || e.GetUserId() == "" || e.GetEncryptedEmail() == nil {
-		return nil
-	}
-	email, ok, err := p.userPIIStringLocked(context.Background(), eventID, e.GetUserId(), evtstream.EventUserVerifiedEmailAdded, "email", e.GetEncryptedEmail())
-	if err != nil {
-		return err
-	}
-	if !ok || email == "" {
-		return nil
-	}
-	p.applyVerifiedEmailAddedWithEmail(eventID, e, envelopeCreatedAt, email)
-	return nil
 }
 
 func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evtv1.UserVerifiedEmailAddedEvent, envelopeCreatedAt *timestamppb.Timestamp, email string) {

@@ -503,8 +503,11 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 	// The process cache still has the key. Drop it, as its lifetime does.
 	p.dekResolver.ForgetUser("U1")
 	changed := loginChanged(t, contentKey, "E4", "U1", "Alice2")
-	err = p.Apply(userEvent("E4", time.Now(), changed), 5)
+	event := userEvent("E4", time.Now(), changed)
+	_, err = p.Prepare(event, 5)
 	require.ErrorContains(t, err, "KMS unavailable")
+	require.ErrorContains(t, p.Apply(event, 5), "KMS unavailable", "failed preparation must allow a retry")
+	require.NoError(t, p.Apply(event, 5), "standalone Apply must ignore the duplicate")
 	require.True(t, p.LoginExists("Alice"), "failed projection apply must preserve the prior lookup")
 	require.False(t, p.LoginExists("Alice2"))
 	user, ok, err := p.GetContext(context.Background(), "U1")
