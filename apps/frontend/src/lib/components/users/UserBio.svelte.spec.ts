@@ -11,13 +11,10 @@ describe('UserBio', () => {
       props: { bio: '**Builds useful bots.** Visit [Chatto](https://chatto.dev).' }
     });
 
-    await vi.waitFor(
-      () => {
-        expect(q(container, 'strong')?.textContent).toBe('Builds useful bots.');
-        expect(q(container, 'a')?.getAttribute('href')).toBe('https://chatto.dev');
-      },
-      { timeout: 5_000 }
-    );
+    await vi.waitFor(() => {
+      expect(q(container, 'strong')?.textContent).toBe('Builds useful bots.');
+      expect(q(container, 'a')?.getAttribute('href')).toBe('https://chatto.dev');
+    });
   });
 
   it('renders message Markdown blocks and timestamp controls', async () => {
@@ -44,12 +41,9 @@ describe('UserBio', () => {
       props: { bio: '<img src=x onerror=alert(1)> safe' }
     });
 
-    await vi.waitFor(
-      () => {
-        expect(q(container, '[data-testid="user-bio"]')?.textContent).toContain('<img');
-      },
-      { timeout: 5_000 }
-    );
+    await vi.waitFor(() => {
+      expect(q(container, '[data-testid="user-bio"]')?.textContent).toContain('<img');
+    });
     expect(q(container, 'img')).toBeNull();
   });
 });
