@@ -97,6 +97,10 @@ export function apply(poll: Poll, userId: string, action: string): MessageUIView
     vote.editing = !vote.editing;
     return [{ userId, document: personal(poll, vote) }];
   }
+  // A returning voter may see the shared form after a rebuild. Restore
+  // their own view without counting a second vote.
+  if (vote && poll.options.some((_, i) => action === 'vote-' + i))
+    return [{ userId, document: personal(poll, vote) }];
   if (vote && !vote.editing) return [];
   const choice = poll.options.findIndex((_, i) => action === (vote ? 'pick-' : 'vote-') + i);
   if (choice < 0 || (!vote && poll.votes.length >= capacity)) return [];

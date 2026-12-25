@@ -35,7 +35,9 @@ test('one choice per voter, only personal results and no hidden counts', () => {
     apply(poll, 'alice', 'vote-0').map((c) => c.userId),
     ['alice']
   );
-  assert.deepEqual(apply(poll, 'alice', 'vote-1'), []);
+  const previous = allViews(poll)[1];
+  assert.deepEqual(apply(poll, 'alice', 'vote-1'), [previous]);
+  assert.equal(poll.votes[0]?.choice, 0);
   assert.deepEqual(shared(poll), form);
   assert.deepEqual(
     apply(poll, 'bob', 'vote-1').map((c) => c.userId),
@@ -83,7 +85,7 @@ test('a repeated interaction cannot reopen editing after cancel', (t) => {
   const click = (id: string, action: string) => db.record('m', read().poll, id, 'alice', action);
   click('1', 'vote-0');
   assert.equal(read().dirty, true);
-  db.published('m');
+  db.setDirty('m', false);
   assert.equal(read().dirty, false);
   click('2', 'change');
   click('3', 'cancel');

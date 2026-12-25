@@ -55,8 +55,8 @@ export class Store {
       .get(message, room);
     if (row) return { poll: JSON.parse(String(row.state)) as Poll, dirty: !!row.dirty };
   }
-  published(message: string) {
-    this.db.prepare('UPDATE polls SET dirty=0 WHERE message=?').run(message);
+  setDirty(message: string, dirty: boolean) {
+    this.db.prepare('UPDATE polls SET dirty=? WHERE message=?').run(Number(dirty), message);
   }
 
   // Commit the duplicate guard and the new tally together before the network write.

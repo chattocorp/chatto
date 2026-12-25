@@ -17,29 +17,41 @@ function warn() {
 }
 
 async function run(store: Store) {
+  // Avoid paying for the same denied batch on every vote. A new click
+  // proves that the voter can see the poll again.
+  const denied = new Map<string, Set<string>>();
+  function forget(messageId: string) {
+    denied.delete(messageId);
+    store.remove(messageId);
+  }
   server.onEvent(({ event }) => {
     if (
       event.case === 'messageRetracted' ||
       (event.case === 'messageUiAttachmentChanged' && event.value.removed)
     )
-      store.remove(event.value.messageEventId);
+      forget(event.value.messageEventId);
   });
 
   async function sync(target: { roomId: string; messageId: string } | GenUIInteraction) {
     const { messageId, roomId } = target;
     const handle = server.messageUI({ roomId, messageId });
     const publication = await handle.getPublication();
-    if (publication?.status === 'removed') return store.remove(messageId);
+    if (publication?.status === 'removed') return forget(messageId);
     if (publication?.status !== 'available' && publication?.status !== 'unavailable') return;
     const saved = store.read(messageId, roomId);
     if (!saved) return;
+    const skipped = denied.get(messageId) ?? new Set<string>();
+    if ('action' in target) skipped.delete(target.actorId);
     const changes =
       'action' in target
         ? store.record(messageId, saved.poll, target.id, target.actorId, target.action.id)
         : [];
     // Rebuild every audience if the previous publish was interrupted.
-    const batch =
-      saved.dirty || publication.status === 'unavailable' ? allViews(saved.poll) : changes;
+    const rebuild = saved.dirty || publication.status === 'unavailable';
+    if (rebuild) store.setDirty(messageId, true);
+    const batch = (rebuild ? allViews(saved.poll) : changes).filter(
+      (view) => !view.userId || !skipped.has(view.userId)
+    );
     if (!batch.length) return;
     let revision = publication.revision ?? null;
     // A deleted account can invalidate a whole batch, even if the bot missed
@@ -52,7 +64,10 @@ async function run(store: Store) {
       } catch (error) {
         if (!isConnectCode(error, Code.PermissionDenied)) throw error;
         if (views.length === 1) {
-          if (!views[0]!.userId) throw error;
+          const userId = views[0]!.userId;
+          if (!userId) throw error;
+          skipped.add(userId);
+          denied.set(messageId, skipped);
           return;
         }
         const middle = Math.floor(views.length / 2);
@@ -61,7 +76,7 @@ async function run(store: Store) {
       }
     }
     await publish(batch);
-    if (revision !== (publication.revision ?? null)) store.published(messageId);
+    if (revision !== (publication.revision ?? null)) store.setDirty(messageId, false);
     else warn();
   }
 
