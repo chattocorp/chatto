@@ -190,7 +190,7 @@
 {#if createGroupDialogVisible}
   <FormDialog
     visible
-    title={m('room.management.create_group')}
+    title={m('room.management.new_group')}
     size="sm"
     loading={saving}
     submitLabel={m('room.management.create_group')}

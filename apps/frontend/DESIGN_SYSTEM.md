@@ -412,7 +412,8 @@ Use the standard dialog family for focused tasks:
 Name the action in the title, without a question mark, such as "Delete bot".
 Use the same words on the button that commits the action. A different label is
 correct when it adds information, such as "Send anyway". Edit dialogs end with
-"Save".
+"Save". When the button that opens the dialog says "New", the title repeats it
+and the commit button says "Create", such as "New group" and "Create group".
 
 All three components own responsive presentation. Below 768 px, task
 dialogs become full-width bottom sheets only when a coarse pointer is available.
