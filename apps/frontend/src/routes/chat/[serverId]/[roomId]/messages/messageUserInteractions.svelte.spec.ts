@@ -47,16 +47,16 @@ describe('MessageUserInteractionState', () => {
 
   it('tracks the selected user and current membership independently', () => {
     const state = new MessageUserInteractionState(() => [member]);
-    const rect = new DOMRect(1, 2, 3, 4);
+    const trigger = document.createElement('button');
 
     expect(state.hasCurrentMember('missing')).toBe(false);
     expect(state.hasCurrentMember(member.id)).toBe(true);
-    state.showUser(member, rect);
+    state.showUser(member, trigger);
     expect(state.user).toEqual(member);
-    expect(state.anchorRect).toBe(rect);
+    expect(state.anchor).toBe(trigger);
 
     state.close();
     expect(state.user).toBeNull();
-    expect(state.anchorRect).toBeNull();
+    expect(state.anchor).toBeNull();
   });
 });

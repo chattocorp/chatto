@@ -202,6 +202,7 @@
         </Button>
         {#if menu?.id === entry.id}
           <ContextMenu
+            scrollDismissal="all"
             anchor={menu.anchor}
             ariaLabel={m('room.moderation.take_action')}
             onclose={closeMenu}

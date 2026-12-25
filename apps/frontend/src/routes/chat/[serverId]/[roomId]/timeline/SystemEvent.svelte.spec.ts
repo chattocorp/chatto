@@ -226,13 +226,13 @@ describe('SystemEvent', () => {
 
     const name = page.getByRole('button', { name: 'Alice', exact: true });
     await name.click();
-    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(HTMLElement));
 
     const contextMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     name.element().dispatchEvent(contextMenu);
     expect(contextMenu.defaultPrevented).toBe(true);
     expect(onOpenUser).toHaveBeenCalledTimes(2);
-    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, expect.any(HTMLElement));
   });
 
   it('opens the user menu from the actor avatar', async () => {
@@ -241,7 +241,7 @@ describe('SystemEvent', () => {
     render(SystemEvent, { props: { event, onOpenUser } });
 
     await page.getByRole('button', { name: 'alice', exact: true }).click();
-    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(HTMLElement));
   });
 
   it('keeps the actor name and avatar static without a user menu handler', () => {

@@ -90,7 +90,7 @@ identity, body rendering, and row geometry consistent.
     roleHandles?: string[];
     timestampSettings?: TimeFormatSettings;
     timestampLocale?: string;
-    onMentionClick?: (userId: string, anchorRect: DOMRect) => void;
+    onMentionClick?: (userId: string, anchor: HTMLElement) => void;
     onActorClick?: (event: MouseEvent) => void;
     onActorContextMenu?: (event: MouseEvent) => void;
     onActorTouchStart?: (event: TouchEvent) => void;

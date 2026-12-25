@@ -2,7 +2,7 @@ import { contextMenuTrigger, type ContextMenuTriggerDetails } from '$lib/ui';
 
 type MenuSelection<T> = {
   target: T;
-  anchorRect?: { top: number; bottom: number; left: number };
+  anchor?: HTMLElement;
   position?: ContextMenuTriggerDetails['position'];
   presentation: ContextMenuTriggerDetails['presentation'];
 };
@@ -33,11 +33,10 @@ export class UserMenuState<T> {
 
   /** Open at a button or other clicked element. */
   open(target: T, event: MouseEvent): void {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     this.onopen?.();
     this.#selection = {
       target,
-      anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left },
+      anchor: event.currentTarget as HTMLElement,
       presentation: 'auto'
     };
   }

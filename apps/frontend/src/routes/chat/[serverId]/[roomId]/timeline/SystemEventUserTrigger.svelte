@@ -15,13 +15,13 @@ content. Without `onOpenUser`, the content renders unchanged.
     children
   }: {
     user: UserAvatarUserView;
-    onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
+    onOpenUser?: (user: UserAvatarUserView, anchor: HTMLElement) => void;
     class?: ClassValue;
     children: Snippet;
   } = $props();
 
   function openUser(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    onOpenUser?.(user, event.currentTarget.getBoundingClientRect());
+    onOpenUser?.(user, event.currentTarget);
   }
 </script>
 

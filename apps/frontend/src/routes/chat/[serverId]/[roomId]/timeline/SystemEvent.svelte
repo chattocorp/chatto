@@ -26,7 +26,7 @@
     activeCallId?: string | null;
     onOpenCall?: () => void;
     /** Opens the user context menu for the actor; names stay static when unset. */
-    onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
+    onOpenUser?: (user: UserAvatarUserView, anchor: HTMLElement) => void;
   } = $props();
 
   const wording = useRoomWording();

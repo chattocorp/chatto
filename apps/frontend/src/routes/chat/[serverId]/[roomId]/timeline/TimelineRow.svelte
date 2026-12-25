@@ -43,7 +43,7 @@
     getOpenThreadHandler: (event: TimelineEventView) => OpenThreadHandler | undefined;
     activeCallId: string | null;
     onOpenCall: (() => void) | undefined;
-    openUserMenu: (user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) => void;
+    openUserMenu: (user: UserAvatarUserView | RoomMember, anchor: HTMLElement | null) => void;
     messagePlaybackHandler: (key: string) => (active: boolean) => void;
     threadingMode: RoomThreadingMode;
     isSystemGroupExpanded: (events: TimelineEventView[]) => boolean;

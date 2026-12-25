@@ -32,7 +32,7 @@
     onOpenThread?: OpenThreadHandler;
     activeCallId?: string | null;
     onOpenCall?: () => void;
-    onOpenUser?: (user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) => void;
+    onOpenUser?: (user: UserAvatarUserView | RoomMember, anchor: HTMLElement | null) => void;
     /** Report whether any message attachment needs playback retention. */
     onPlaybackChange?: (active: boolean) => void;
     threadingMode?: RoomThreadingMode;

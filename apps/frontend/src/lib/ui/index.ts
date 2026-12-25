@@ -67,6 +67,7 @@ export { menuKeyboard } from './menuKeyboard';
 export { default as MenuSubmenu } from './MenuSubmenu.svelte';
 export { contextMenuTrigger, type ContextMenuTriggerDetails } from './contextMenuTrigger.svelte';
 export {
+  dismissFloatingMenus,
   provideMenuContext,
   useMenuContext,
   type MenuContext,

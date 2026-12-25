@@ -175,7 +175,7 @@
   // Message action overlays live outside the virtualized rows, so they stay open when
   // the row of their message unmounts.
   const actionOverlays = new MessageActionOverlayState();
-  function openUserMenu(user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) {
+  function openUserMenu(user: UserAvatarUserView | RoomMember, anchor: HTMLElement | null) {
     // On small screens the member list may never have opened. Check the
     // author's current membership before offering a participant removal.
     if (
@@ -186,7 +186,7 @@
     ) {
       stores.loadRoomMembers(roomId);
     }
-    userInteractions.showUser(user, anchorRect);
+    userInteractions.showUser(user, anchor);
   }
   const userSettings = $derived(timeFormatSettingsFor(currentUser.user?.settings));
   const activeLocale = $derived(getLocale());
@@ -269,9 +269,9 @@
     })
   );
 
-  // The room timeline stays mounted behind a thread. Its menu must not
+  // The room timeline stays mounted behind a thread. Its overlays must not
   // float over the new view after a shortcut or history navigation.
-  afterNavigate(() => actionOverlays.close({ kind: 'menu' }));
+  afterNavigate(() => actionOverlays.close());
 
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.

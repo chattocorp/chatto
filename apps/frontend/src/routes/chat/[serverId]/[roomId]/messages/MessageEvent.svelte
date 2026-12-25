@@ -70,7 +70,7 @@
     /** The timeline's message action overlays. The row requests overlays from it. */
     actionOverlays: MessageActionOverlayState;
     onOpenThread?: OpenThreadHandler;
-    onOpenUser?: (user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) => void;
+    onOpenUser?: (user: UserAvatarUserView | RoomMember, anchor: HTMLElement | null) => void;
     /** Report whether any message attachment needs playback retention. */
     onPlaybackChange?: (active: boolean) => void;
     threadingMode?: RoomThreadingMode;
@@ -238,7 +238,7 @@
       members.some((member) => member.id === mentionedUserId)
     ) {
       actionOverlays.close({ kind: 'menu', eventId: event.id });
-      showPopoverForMember(mentionedUserId, mention.getBoundingClientRect());
+      showPopoverForMember(mentionedUserId, mention);
       return;
     }
     const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -374,9 +374,9 @@
     showPopoverForUser(target.actor, e);
   }
 
-  function showPopoverForMember(userId: string, anchorRect: DOMRect) {
+  function showPopoverForMember(userId: string, anchor: HTMLElement) {
     const member = members.find((candidate) => candidate.id === userId);
-    if (member) onOpenUser?.(member, anchorRect);
+    if (member) onOpenUser?.(member, anchor);
   }
 
   function showPopoverForAttributionAuthor(e: MouseEvent) {
@@ -386,7 +386,7 @@
   function showPopoverForUser(user: UserAvatarUserView | RoomMember | null, event: MouseEvent) {
     if (!user) return;
     const button = (event.target as HTMLElement).closest('button');
-    onOpenUser?.(user, button?.getBoundingClientRect() ?? null);
+    onOpenUser?.(user, button);
   }
 
   function jumpToAttributionTarget() {

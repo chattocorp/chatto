@@ -41,7 +41,7 @@
   import { AppUiState, provideAppUiState } from '$lib/state/appUi.svelte';
   import ServerRuntimeCoordinator from '$lib/state/server/ServerRuntimeCoordinator.svelte';
   import { ToastContainer } from '$lib/ui/toast';
-  import { AppHeader, Frame } from '$lib/ui';
+  import { AppHeader, dismissFloatingMenus, Frame } from '$lib/ui';
   import AppCallControls from '$lib/components/voice/AppCallControls.svelte';
   import '../app.css';
   import { desktopUpdates } from '$lib/desktop/updates.svelte';
@@ -75,6 +75,7 @@
   beforeNavigate(() => navigationVisits.leave());
   let stopPageFade = () => {};
   onNavigate(({ from, to }) => {
+    dismissFloatingMenus();
     stopPageFade();
     stopViewTransition();
     // Query, hash, and shallow overlay changes keep the current page steady.

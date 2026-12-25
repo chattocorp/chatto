@@ -147,7 +147,7 @@
     {actionOverlays}
     {threadingMode}
     {onOpenThread}
-    onOpenUser={(user, anchorRect) => userInteractions.showUser(user, anchorRect)}
+    onOpenUser={(user, anchor) => userInteractions.showUser(user, anchor)}
   />
 {/if}
 

@@ -37,7 +37,7 @@
   type ActiveTimestamp = {
     epochSeconds: number;
     date: Date;
-    anchor: { top: number; bottom: number; left: number };
+    anchor: HTMLElement;
   };
 
   let {
@@ -71,7 +71,7 @@
     viewerLogin?: string;
     timestampSettings?: TimeFormatSettings;
     timestampLocale?: string;
-    onMentionClick?: (userId: string, anchorRect: DOMRect) => void;
+    onMentionClick?: (userId: string, anchor: HTMLElement) => void;
   } = $props();
   const resolvedMembers = $derived(mentionStore?.mentionMembers ?? members);
   const mentionHandles = $derived(
@@ -209,12 +209,11 @@
       const epochSeconds = Number(timestamp.dataset.timestampEpoch);
       if (!Number.isSafeInteger(epochSeconds)) return;
       event.preventDefault();
-      const rect = timestamp.getBoundingClientRect();
       liveNow.setTime(Date.now());
       activeTimestamp = {
         epochSeconds,
         date: new Date(epochSeconds * 1000),
-        anchor: { top: rect.top, bottom: rect.bottom, left: rect.left }
+        anchor: timestamp
       };
       return;
     }
@@ -225,7 +224,7 @@
       const userId = mention.dataset.userId;
       if (userId && onMentionClick) {
         event.preventDefault();
-        onMentionClick(userId, mention.getBoundingClientRect());
+        onMentionClick(userId, mention);
       }
       return;
     }

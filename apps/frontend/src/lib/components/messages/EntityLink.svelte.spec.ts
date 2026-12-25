@@ -632,6 +632,12 @@ describe('entity links in messages', () => {
         new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })
       );
     await vi.waitFor(() => expect(container.textContent).toContain(action));
+    const link = container.querySelector<HTMLElement>('.entity-link')!;
+    link.style.transform = 'translateX(32px)';
+    await vi.waitFor(() => {
+      const menu = container.querySelector<HTMLElement>('[popover]')!;
+      expect(parseFloat(menu.style.left)).toBeCloseTo(link.getBoundingClientRect().left, 0);
+    });
   });
 
   it('keeps server menu links out of prose styling and copies the public server URL', async () => {

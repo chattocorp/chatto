@@ -9,7 +9,7 @@ both modes.
 
 **Props:**
 - `user` - The user to display (must include id, login, displayName, presenceStatus)
-- `anchorRect` - Bounding rect of the trigger element (used for desktop positioning)
+- `anchor` - Live trigger element (used for desktop positioning)
 - `position` - Viewport point used by right-click and long-press triggers
 - `presentation` - Optional floating/sheet presentation selected by the trigger
 - `canSendMessage` - Whether to show the "Open conversation" command
@@ -48,7 +48,7 @@ both modes.
 
   let {
     user,
-    anchorRect,
+    anchor,
     position,
     presentation = 'auto',
     canSendMessage = false,
@@ -77,7 +77,7 @@ both modes.
       /** The status the host knows; live profile updates take precedence. */
       customStatus?: CustomUserStatus | null;
     };
-    anchorRect?: { top: number; bottom: number; left: number } | null;
+    anchor?: HTMLElement | null;
     position?: { x: number; y: number };
     presentation?: 'auto' | 'floating' | 'sheet';
     canSendMessage?: boolean;
@@ -118,7 +118,7 @@ both modes.
 
 <ContextMenu
   {position}
-  anchor={anchorRect}
+  {anchor}
   {presentation}
   role="dialog"
   ariaLabel={m('chat.user_menu.profile')}

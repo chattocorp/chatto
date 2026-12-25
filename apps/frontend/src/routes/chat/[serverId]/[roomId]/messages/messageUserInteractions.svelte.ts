@@ -3,11 +3,11 @@ import type { RoomMember } from '$lib/state/room';
 
 export class MessageUserInteractionState {
   user = $state<RoomMember | null>(null);
-  anchorRect = $state<DOMRect | null>(null);
+  anchor = $state<HTMLElement | null>(null);
 
   constructor(private readonly getMembers: () => RoomMember[]) {}
 
-  showUser(user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null): void {
+  showUser(user: UserAvatarUserView | RoomMember, anchor: HTMLElement | null): void {
     this.user =
       this.getMembers().find((candidate) => candidate.id === user.id) ??
       ({
@@ -21,7 +21,7 @@ export class MessageUserInteractionState {
         customStatus: user.customStatus,
         presenceStatus: user.presenceStatus
       } satisfies RoomMember);
-    this.anchorRect = anchorRect;
+    this.anchor = anchor;
   }
 
   hasCurrentMember(userId: string): boolean {
@@ -30,6 +30,6 @@ export class MessageUserInteractionState {
 
   close(): void {
     this.user = null;
-    this.anchorRect = null;
+    this.anchor = null;
   }
 }

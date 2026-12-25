@@ -21,7 +21,7 @@
     expanded: boolean;
     onExpandedChange: (expanded: boolean) => void;
     /** Opens the user context menu for an actor; names stay static when unset. */
-    onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
+    onOpenUser?: (user: UserAvatarUserView, anchor: HTMLElement) => void;
   } = $props();
 
   const wording = useRoomWording();

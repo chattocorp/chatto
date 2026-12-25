@@ -78,10 +78,10 @@ Hosts the message author's profile menu and member actions outside the virtual l
   <LoadRetry {onretry} />
 {/snippet}
 
-{#if interactions.user && interactions.anchorRect}
+{#if interactions.user && interactions.anchor}
   {#await loadUserContextMenu(userContextMenuLoadAttempt)}
     <ContextMenu
-      anchor={interactions.anchorRect}
+      anchor={interactions.anchor}
       ariaLabel={m('common.loading')}
       onclose={() => interactions.close()}
     >
@@ -90,7 +90,7 @@ Hosts the message author's profile menu and member actions outside the virtual l
   {:then { default: UserContextMenu }}
     <UserContextMenu
       user={interactions.user}
-      anchorRect={interactions.anchorRect}
+      anchor={interactions.anchor}
       canSendMessage={canStartDMs && !interactions.user.deleted}
       {isConversation}
       canBanFromRoom={isOtherMember && canBanRoomMembers}
@@ -104,7 +104,7 @@ Hosts the message author's profile menu and member actions outside the virtual l
     />
   {:catch}
     <ContextMenu
-      anchor={interactions.anchorRect}
+      anchor={interactions.anchor}
       role="alertdialog"
       ariaLabel={m('common.error.generic')}
       onclose={() => interactions.close()}
