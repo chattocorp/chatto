@@ -887,3 +887,69 @@ func TestThreadProjectionRoomDeletionAfterRestore(t *testing.T) {
 		})
 	}
 }
+
+func TestThreadProjectionSnapshotHistoricalRoots(t *testing.T) {
+	for _, root := range []string{"ECHO", "REPLY"} {
+		t.Run(root, func(t *testing.T) {
+			p := NewThreadProjection()
+			applyAll(t, p, []*evtv1.Event{
+				roomCreatedTimelineEvent("ROOM", "R", "one", 1),
+				postedEvent(postedOpts{envelopeID: "ROOT", roomID: "R", actorID: "U1", at: 2}),
+				postedEvent(postedOpts{envelopeID: "REPLY", roomID: "R", actorID: "U2", inThread: "ROOT", at: 3}),
+				postedEvent(postedOpts{envelopeID: "ECHO", roomID: "R", actorID: "U2", echoOfEventID: "REPLY", echoFromThreadRootEventID: "ROOT", at: 4}),
+				threadCreatedEvent("THREAD", "R", root, "U3", 5),
+				postedEvent(postedOpts{envelopeID: "NESTED", roomID: "R", actorID: "U3", inThread: root, at: 6,
+					mentions: []*evtv1.MessageMention{directThreadMention("U4")}}),
+			})
+			p.CompleteStartupReplay()
+			data, err := p.Snapshot()
+			require.NoError(t, err)
+			restored := NewThreadProjection()
+			require.NoError(t, restored.Restore(data))
+			again, err := restored.Snapshot()
+			require.NoError(t, err)
+			require.Equal(t, data, again)
+
+			for _, id := range []string{"ROOT", root} {
+				require.Equal(t, p.ThreadEvents(id), restored.ThreadEvents(id))
+				require.Equal(t, p.ThreadMetadata(id, ""), restored.ThreadMetadata(id, ""))
+				require.Equal(t, p.ParticipantIDs(id, ""), restored.ParticipantIDs(id, ""))
+			}
+			for id, want := range map[string]string{"REPLY": "ROOT", "ECHO": "ROOT", "NESTED": root} {
+				got, ok := restored.ThreadRootForMessage("R", id)
+				require.True(t, ok)
+				require.Equal(t, want, got)
+			}
+			require.True(t, restored.HasInteraction("U4", "R", root))
+			require.NoError(t, restored.Apply(roomDeletedEvent("R"), 7))
+			require.Zero(t, restored.ThreadCount())
+			require.Empty(t, restored.replyRoots)
+			require.False(t, restored.HasInteraction("U4", "R", root))
+			_, ok := restored.ThreadRootForMessage("R", root)
+			require.False(t, ok)
+		})
+	}
+}
+
+func TestThreadProjectionSnapshotPreservesAppliedReplyOrder(t *testing.T) {
+	p := NewThreadProjection()
+	post := func(id, root string, seq uint64) {
+		t.Helper()
+		require.NoError(t, p.Apply(postedEvent(postedOpts{envelopeID: id, roomID: "R", actorID: "U", inThread: root}), seq))
+	}
+	// Startup deduplicates by ID and keeps replies in application order.
+	post("FIRST", "Z", 2)
+	post("SECOND", "Z", 1)
+	p.CompleteStartupReplay()
+	// Live delivery deduplicates by sequence. Root A sorts before Z in the
+	// snapshot, but a retraction of FIRST must still target its later post.
+	post("FIRST", "A", 3)
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewThreadProjection()
+	require.NoError(t, restored.Restore(data))
+	require.Equal(t, p.ThreadEvents("Z"), restored.ThreadEvents("Z"))
+	require.NoError(t, restored.Apply(retractedEvent("REMOVE", "FIRST", "R", "U", "", 4), 4))
+	require.Equal(t, 2, restored.ReplyCount("Z"))
+	require.Zero(t, restored.ReplyCount("A"))
+}

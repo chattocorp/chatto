@@ -179,6 +179,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 		"Thread projection snapshot has empty shredded user id", "Thread projection snapshot repeats shredded user"); err != nil {
 		return err
 	}
+	// A historical reply or channel echo can itself root a thread. Its
+	// message reference still points to the original thread. Restore threads
+	// and interactions independently of that reference, as Apply does.
 	for _, thread := range snapshot.GetThreads() {
 		rootID := thread.GetRootEventId()
 		if rootID == "" || thread.GetRoomId() == "" {
@@ -189,12 +192,9 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			return fmt.Errorf("Thread projection snapshot repeats thread %q", rootID)
 		}
 		summary := p.ensureThreadLocked(root, thread.GetRoomId())
-		if ref, ok := p.messageRefs.get(root); ok && (ref.room != summary.room || ref.root != root) {
-			return fmt.Errorf("Thread projection snapshot has inconsistent root %q", rootID)
-		}
 		entries := make([]threadEntry, 0, len(thread.GetEntries()))
 		for _, row := range thread.GetEntries() {
-			if row.GetEventId() == "" || row.GetStreamSequence() == 0 {
+			if row.GetEventId() == "" {
 				return fmt.Errorf("Thread projection snapshot has invalid entry in thread %q", rootID)
 			}
 			entry := threadEntry{
@@ -203,15 +203,7 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 				actor:     p.principalIDs.Intern(row.GetActorId()),
 				retracted: row.GetRetracted(),
 			}
-			if !insertUnique(p.replyRoots, entry.event, root) {
-				return fmt.Errorf("Thread projection snapshot repeats timeline entry %q", row.GetEventId())
-			}
-			if ref, ok := p.messageRefs.get(entry.event); ok && (ref.room != summary.room || ref.root != root) {
-				return fmt.Errorf("Thread projection snapshot has inconsistent reply %q", row.GetEventId())
-			}
-			if len(entries) > 0 && entry.streamSeq <= entries[len(entries)-1].streamSeq {
-				return fmt.Errorf("Thread projection snapshot has unordered replies in thread %q", rootID)
-			}
+			p.restoreReplyRoot(root, entry)
 			if at := row.GetCreatedAt(); at != nil {
 				if err := at.CheckValid(); err != nil {
 					return fmt.Errorf("Thread projection snapshot reply %q timestamp: %w", row.GetEventId(), err)
@@ -257,10 +249,6 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 		}
 		room := p.principalIDs.Intern(roomID)
 		root := p.eventIDs.Intern(rootID)
-		rootRef, rootExists := p.messageRefs.get(root)
-		if !rootExists || rootRef.room != room || rootRef.root != root {
-			return fmt.Errorf("Thread projection snapshot interaction has invalid root %q", rootID)
-		}
 		key := threadInteractionKey{user: p.principalIDs.Intern(userID), root: root}
 		if !insertUnique(p.interactions, key, room) {
 			return fmt.Errorf("Thread projection snapshot repeats interaction")
@@ -276,6 +264,20 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 	}
 	p.replayGuard = guard
 	return nil
+}
+
+// After startup the replay guard can accept a reused reply ID at a later
+// sequence. Apply keeps the last root. Snapshots group replies by root, so
+// compare sequences only when the same ID occurs under different roots.
+func (p *ThreadProjection) restoreReplyRoot(root eventHandle, entry threadEntry) {
+	if previous := p.replyRoots[entry.event]; previous != 0 && previous != root {
+		for _, other := range p.byThread[previous] {
+			if other.event == entry.event && other.streamSeq > entry.streamSeq {
+				return
+			}
+		}
+	}
+	p.replyRoots[entry.event] = root
 }
 
 func sortedMapKeys[V any](values map[string]V) []string {

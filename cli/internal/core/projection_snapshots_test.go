@@ -641,11 +641,11 @@ func TestProjectionRestoreRejectsEmptyAndRepeatedKeys(t *testing.T) {
 		{"DM member", threads, func(id string) proto.Message {
 			return &projectionv1.ThreadProjectionSnapshot{DirectMessageRooms: []*projectionv1.RoomMembershipSnapshot{{RoomId: "R", UserIds: []string{"x", id}}}}
 		}, "Thread projection snapshot has empty DM member id", "Thread projection snapshot repeats DM member"},
-		{"thread entry", threads, func(id string) proto.Message {
-			return &projectionv1.ThreadProjectionSnapshot{Threads: []*projectionv1.ThreadSnapshot{{
-				RoomId: "R", RootEventId: "T", Entries: []*projectionv1.ThreadTimelineEntrySnapshot{{EventId: "x", StreamSequence: 1}, {EventId: id, StreamSequence: 2}},
-			}}}
-		}, `Thread projection snapshot has invalid entry in thread "T"`, `Thread projection snapshot repeats timeline entry "x"`},
+		{"thread root", threads, func(id string) proto.Message {
+			return &projectionv1.ThreadProjectionSnapshot{Threads: []*projectionv1.ThreadSnapshot{
+				{RoomId: "R", RootEventId: "x"}, {RoomId: "R", RootEventId: id},
+			}}
+		}, "Thread projection snapshot has incomplete thread identity", `Thread projection snapshot repeats thread "x"`},
 		{"thread shredded user", threads, func(id string) proto.Message {
 			return &projectionv1.ThreadProjectionSnapshot{ShreddedUserIds: []string{"x", id}}
 		}, "Thread projection snapshot has empty shredded user id", `Thread projection snapshot repeats shredded user "x"`},
