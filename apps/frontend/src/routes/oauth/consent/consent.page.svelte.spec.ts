@@ -234,7 +234,7 @@ describe('OAuth consent client identity', () => {
     );
     const { getByText, getByRole } = render(ConsentPage);
     await expect
-      .element(getByText('This authorization request could not be verified.'))
+      .element(getByText('This authorisation request could not be verified.'))
       .toBeVisible();
     await expect
       .element(getByRole('button', { name: 'Allow access', exact: true }))
@@ -295,7 +295,7 @@ describe('OAuth consent client identity', () => {
       await expect
         .element(
           getByText(
-            'A newer authorization request replaced this one. Go back to the app and start again.'
+            'A newer authorisation request replaced this one. Go back to the app and start again.'
           )
         )
         .toBeVisible();

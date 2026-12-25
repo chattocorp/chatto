@@ -3,6 +3,12 @@
     "sidebar": {
       "maximize_call": "Maximize call",
       "minimize_call": "Minimize call"
+    },
+    "format": {
+      "description": "Choose how the room is organized."
+    },
+    "conversation": {
+      "format_description": "Choose how the conversation is organized."
     }
   }
 }
