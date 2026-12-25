@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import HelpTooltip from './HelpTooltip.svelte';
@@ -79,6 +80,17 @@ describe('HelpTooltip', () => {
     trigger.dispatchEvent(new MouseEvent('mouseleave'));
     flushSync();
     expect(popover()).not.toBeNull();
+  });
+
+  it('lets Space on the trigger pin and then close the tooltip', async () => {
+    const { trigger, popover } = setup();
+    trigger.focus();
+    await userEvent.keyboard(' ');
+    await new Promise(requestAnimationFrame);
+    expect(popover()).not.toBeNull();
+
+    await userEvent.keyboard(' ');
+    expect(popover()).toBeNull();
   });
 
   it('a second click unpins and closes the popover', () => {

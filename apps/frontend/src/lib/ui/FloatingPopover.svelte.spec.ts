@@ -119,3 +119,47 @@ it('keeps a followed menu above its trigger while it fits on both sides', async 
     anchor.remove();
   }
 });
+
+function observeVisibility(anchor: HTMLElement) {
+  return new Promise<boolean>((resolve) => {
+    const observer = new IntersectionObserver((entries) => {
+      observer.disconnect();
+      resolve(entries.at(-1)!.isIntersecting);
+    });
+    observer.observe(anchor);
+  });
+}
+
+it.each(['above', 'below'])(
+  'waits for a trigger starting %s the viewport before dismissing on exit',
+  async (side) => {
+    const anchor = document.body.appendChild(document.createElement('button'));
+    const outside = side === 'above' ? '-200px' : 'calc(100vh + 200px)';
+    anchor.style.cssText = `position:fixed;left:40px;top:${outside};width:30px;height:30px`;
+    const onclose = vi.fn();
+    try {
+      const { container } = render(FloatingPopover, {
+        props: {
+          anchor,
+          onclose,
+          scrollDismissal: 'user',
+          children: testSnippet('<button>Actions</button>')
+        }
+      });
+      await tick();
+      expect(await observeVisibility(anchor)).toBe(false);
+      expect(onclose).not.toHaveBeenCalled();
+      const button = container.querySelector('button')!;
+      const box = button.getBoundingClientRect();
+      expect(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)).toBe(button);
+
+      anchor.style.top = '50%';
+      expect(await observeVisibility(anchor)).toBe(true);
+      expect(onclose).not.toHaveBeenCalled();
+      anchor.style.top = outside;
+      await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+    } finally {
+      anchor.remove();
+    }
+  }
+);

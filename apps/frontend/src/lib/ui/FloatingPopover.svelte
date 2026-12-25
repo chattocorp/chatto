@@ -25,7 +25,7 @@ Positioning modes (exactly one is required):
 When `anchor`, `position`, or the popover's rendered size change, the
 popover repositions reactively. With a live element and `onclose`, it
 follows the element, keeps its vertical side while it fits and closes
-when the trigger leaves the view.
+when the trigger leaves the view after being visible.
 
 If `onclose` is provided, the popover dismisses itself when the user
 clicks/taps outside or, by default, scrolls a container that isn't part
@@ -133,8 +133,11 @@ handling because its dismissal contract varies between tooltips and menus.
       }
       frame = requestAnimationFrame(update);
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) onclose();
+    // Keyboard activation can open a menu before its trigger enters the viewport.
+    let seen = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.at(-1)!.isIntersecting) seen = true;
+      else if (seen) onclose();
     });
     observer.observe(trigger);
     frame = requestAnimationFrame(update);
@@ -189,9 +192,12 @@ handling because its dismissal contract varies between tooltips and menus.
           ? previousPlacement.above
           : anchorPlacement === 'top';
       const above = fitsAbove && (preferAbove || !fitsBelow);
+      const maxTop = window.innerHeight - PADDING - height;
       if (above) top = anchor.top - GAP - height;
       else if (fitsBelow) top = anchor.bottom + GAP;
-      else top = Math.max(PADDING, window.innerHeight - PADDING - height);
+      else top = maxTop;
+      // Keep the actions reachable even if the trigger starts offscreen.
+      top = Math.max(PADDING, Math.min(top, maxTop));
       previousPlacement =
         target instanceof HTMLElement && (above || fitsBelow)
           ? { trigger: target, above }
@@ -286,10 +292,13 @@ handling because its dismissal contract varies between tooltips and menus.
       onclose();
     };
     const handleScrollKey = (e: KeyboardEvent) => {
-      // A combobox keeps focus in its input while the listbox handles arrow keys.
+      // Space activates the trigger on keyup. A combobox also keeps its
+      // navigation keys in the input while the listbox is open.
       if (
         popover.contains(e.target as Node) ||
-        (target instanceof HTMLInputElement && target === e.target)
+        (target instanceof HTMLElement &&
+          target.contains(e.target as Node) &&
+          (target instanceof HTMLInputElement || e.key === ' '))
       )
         return;
       if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
