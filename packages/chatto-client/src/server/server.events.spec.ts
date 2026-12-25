@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { CreateMessageRequest, CreateMessageResponse } from '@chatto/api-types/api/v1/messages_pb';
-import { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
+import { RealtimeEvent, RealtimeRecovery } from '@chatto/api-types/realtime/v1/realtime_pb';
 import type { ConnectAPIConfig } from '../api/connect.js';
 import type { CurrentUser } from '../api/viewer.js';
 import type { RealtimeStatus } from '../messaging/types.js';
@@ -101,6 +101,7 @@ describe('consumeEvents', () => {
       }
     });
     reset(); // the initial snapshot
+    chatto.realtimeSync.markCaughtUp('first', 0, RealtimeRecovery.SNAPSHOT);
     setStatus('connected');
     emit(dmEvent('first'));
     emit(dmEvent('second'));
@@ -112,6 +113,7 @@ describe('consumeEvents', () => {
     reset();
     expect(statuses.at(-1)).toEqual({ state: 'ready', gap: false });
     setStatus('connecting');
+    chatto.realtimeSync.markCaughtUp('next', 0, RealtimeRecovery.SNAPSHOT);
     setStatus('connected');
     expect(statuses).toEqual([
       { state: 'connecting' },

@@ -178,7 +178,7 @@ export class ServerStateStore {
   #invitationExpiryTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #realtime: EventBusManager;
   #latestEventCursor: string | undefined;
-  /** Minimum cursor for snapshot reads triggered by or mounted after a realtime event. */
+  /** Minimum read boundary from the latest event or caught_up frame. */
   get latestEventCursor(): string | undefined {
     return this.#latestEventCursor;
   }
@@ -678,6 +678,7 @@ export class ServerStateStore {
     inactivePoll = false
   ): Promise<void> {
     if (this.#privacyCleanupFailed) throw new Error('Private data cleanup did not complete');
+    this.#latestEventCursor = cursor;
     if (authorizationRefreshGeneration !== undefined && !this.#realtimeSnapshotPending) {
       await this.completePrivilegedModeRefresh(cursor, authorizationRefreshGeneration);
       this.customEmojis.catchUp(cursor, this.projection.server?.version, true, inactivePoll);

@@ -336,6 +336,53 @@ describe('eventBusManager realtime transport', () => {
     );
   });
 
+  it('reports gaps independently of snapshot resets and retains history across resync', async () => {
+    vi.useFakeTimers();
+    const sync = new RealtimeProjectionSyncState();
+    const recovered = vi.fn();
+    sync.recovered.subscribe(recovered);
+    startLiveBus(new FakeServerConnection(), { sync });
+    const finish = async (recovery: RealtimeRecovery, cursor: string, gap: boolean) => {
+      const socket = sockets.at(-1)!;
+      socket.open();
+      await socket.receive(
+        serverFrame({ case: 'caughtUp', value: new RealtimeCaughtUp({ recovery, cursor }) })
+      );
+      expect(recovered).toHaveBeenLastCalledWith({ recovery, cursor, gap });
+      socket.serverClose();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    await finish(RealtimeRecovery.LIVE_ONLY, 'cold', false);
+    await finish(RealtimeRecovery.RESUMED, 'empty', false);
+    await finish(RealtimeRecovery.LIVE_ONLY, 'fallback', true);
+    sync.reset();
+    await finish(RealtimeRecovery.SNAPSHOT, 'resync', true);
+  });
+
+  it('reports lost history after an event on an interrupted first catch-up', async () => {
+    vi.useFakeTimers();
+    const sync = new RealtimeProjectionSyncState();
+    const recovered = vi.fn();
+    sync.recovered.subscribe(recovered);
+    startLiveBus(new FakeServerConnection(), { sync });
+    const first = sockets.at(-1)!;
+    first.open();
+    await first.receive(cursorlessFrame());
+    first.serverClose();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(recovered).not.toHaveBeenCalled();
+    const second = sockets.at(-1)!;
+    second.open();
+    await second.receive(snapshotFrame());
+    await second.receive(
+      serverFrame({
+        case: 'caughtUp',
+        value: new RealtimeCaughtUp({ recovery: RealtimeRecovery.SNAPSHOT, cursor: 'replacement' })
+      })
+    );
+    expect(recovered).toHaveBeenCalledWith(expect.objectContaining({ gap: true }));
+  });
+
   it('resumes socket reconnects only after the projection reducer applied the cursor', async () => {
     vi.useFakeTimers();
     const projectionHandler = vi.fn();

@@ -511,6 +511,7 @@ export class EventBusManager {
                 const resetGeneration = sync.resetGeneration;
                 try {
                   dispatchRealtimeEvent(frame.frame.value);
+                  sync.recordDelivery();
                 } catch (error) {
                   console.error(`[eventBus:${serverId}] projection reducer failed`, error);
                   sync.markStale();
@@ -568,7 +569,11 @@ export class EventBusManager {
                 reconnectAttempts = 0;
                 catchUpComplete = true;
                 caughtUpSocket = nextSocket;
-                sync.markCaughtUp(frame.frame.value.cursor, authorizationRefreshGeneration);
+                sync.markCaughtUp(
+                  frame.frame.value.cursor,
+                  authorizationRefreshGeneration,
+                  frame.frame.value.recovery
+                );
                 resolvePoll(true);
                 if (mode === 'polling') {
                   mode = 'dormant';

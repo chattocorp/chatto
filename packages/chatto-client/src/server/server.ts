@@ -734,12 +734,12 @@ export class Server extends ServerStateStore {
       inbox.queue.push(event);
       inbox.wake?.();
     });
-    const stopResets = this.onSnapshot(({ gap }) => {
+    const stopRecovery = this.realtimeSync.recovered.subscribe(({ gap }) => {
       if (gap) inbox.pendingGap = true;
     });
     inbox.close = () => {
       stopEvents();
-      stopResets();
+      stopRecovery();
     };
     return inbox;
   }
