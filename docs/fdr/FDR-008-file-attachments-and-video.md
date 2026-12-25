@@ -218,7 +218,7 @@ For PDF and plain text, inspect up to the first 512 bytes. Keep the canonical ty
 
 **Why:** A filename can give a valid image the wrong type. Correcting it keeps the preview. The check for documents keeps a mismatched file out of inline PDF or plain text delivery without losing the file.
 
-**Tradeoff:** The prefix check can classify a text file that starts with markup as a generic file. It cannot verify a whole document or detect malware. Audio and video types are unchanged.
+**Tradeoff:** A PDF must start with `%PDF-` after an optional UTF-8 byte order mark and whitespace. Readers may accept other leading bytes, but Chatto serves those files as generic files. For text, check for binary control bytes unless the file starts with a UTF-16 byte order mark. This keeps markup and short file signatures in ordinary text readable. The check cannot verify a whole document or detect malware. Audio and video types are unchanged.
 
 ## Permissions
 

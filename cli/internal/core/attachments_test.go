@@ -305,6 +305,31 @@ func TestChattoCore_UploadAttachment_S3(t *testing.T) {
 	}
 }
 
+func TestAttachmentTypeStoredInS3(t *testing.T) {
+	core, _, client := setupTestCoreWithS3(t)
+	ctx := testContext(t)
+	for _, tc := range []struct{ declared, want string }{
+		{"image/jpeg", "image/png"},
+		{"application/pdf", FallbackContentType},
+		{"text/plain", FallbackContentType},
+	} {
+		t.Run(tc.declared, func(t *testing.T) {
+			data := createTestPNG(2, 2)
+			a, err := core.mediaModel.uploadAttachmentBinary(ctx, "room", "file", tc.declared, bytes.NewReader(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			info, err := client.StatObject(ctx, a.Storage.GetS3().Key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.ContentType != tc.want || a.ContentType != tc.want {
+				t.Fatalf("S3 type %q, attachment type %q, want %q", info.ContentType, a.ContentType, tc.want)
+			}
+		})
+	}
+}
+
 func TestChattoCore_UploadAttachment_S3PathPrefixKeepsStoredKeyLogical(t *testing.T) {
 	core, _, s3Client, rawS3Client, _ := setupTestCoreWithS3PathPrefix(t, "tenant-a/chatto")
 	ctx := testContext(t)

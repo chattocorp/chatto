@@ -338,9 +338,10 @@ the same time.
 
 Chatto checks new image uploads and corrects the type if the decoder recognizes
 a different image format. It keeps the original filename and bytes. For PDF
-and plain text files, Chatto checks up to the first 512 bytes. If the detected
-type differs, Chatto stores the file as `application/octet-stream`. Existing
-attachments keep their stored types.
+and plain text files, Chatto checks up to the first 512 bytes. It looks for a
+PDF header or checks plain text for binary control bytes. If the check fails,
+Chatto stores the file as `application/octet-stream`. Existing attachments
+keep their stored types.
 
 Chatto does not scan uploads for malware. As the server operator, you are
 responsible for malware scanning.

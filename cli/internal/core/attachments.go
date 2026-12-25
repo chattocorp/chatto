@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -144,7 +143,7 @@ func inspectedDocument(contentType string) bool {
 	return mediaType == "application/pdf" || mediaType == "text/plain"
 }
 
-// checkedDocumentType reads at most the bytes used by http.DetectContentType.
+// checkedDocumentType checks the first 512 bytes of PDF and plain text uploads.
 // The caller rewinds the reader before storing the original file.
 func checkedDocumentType(reader io.ReadSeeker, contentType string) (string, error) {
 	if _, err := reader.Seek(0, io.SeekStart); err != nil {
@@ -155,12 +154,24 @@ func checkedDocumentType(reader io.ReadSeeker, contentType string) (string, erro
 		return "", err
 	}
 	declared, _, _ := strings.Cut(contentType, ";")
-	if declared == "application/pdf" {
+	switch declared {
+	case "application/pdf":
 		prefix = bytes.TrimSpace(bytes.TrimPrefix(prefix, []byte("\xef\xbb\xbf")))
-	}
-	detected, _, _ := strings.Cut(http.DetectContentType(prefix), ";")
-	if detected != declared {
-		return FallbackContentType, nil
+		if !bytes.HasPrefix(prefix, []byte("%PDF-")) {
+			return FallbackContentType, nil
+		}
+	case "text/plain":
+		// UTF-16 uses zero bytes for ASCII. Otherwise use the WHATWG MIME
+		// sniffing definition of binary data bytes. Short file signatures
+		// such as "BM" also occur at the start of ordinary text.
+		if bytes.HasPrefix(prefix, []byte("\xfe\xff")) || bytes.HasPrefix(prefix, []byte("\xff\xfe")) {
+			return contentType, nil
+		}
+		for _, b := range prefix {
+			if b <= 0x08 || b == 0x0b || (b >= 0x0e && b <= 0x1a) || (b >= 0x1c && b <= 0x1f) {
+				return FallbackContentType, nil
+			}
+		}
 	}
 	return contentType, nil
 }
