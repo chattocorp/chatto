@@ -1549,6 +1549,31 @@ describe('MessageComposer', () => {
       await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
     });
 
+    it.each(['Tab', 'Enter'])(
+      'wraps and confirms with %s when search returns the same members',
+      async (key) => {
+        roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
+        const search = deferred<RoomMember[]>();
+        mentionSearchMock.mockReturnValue(search.promise);
+        const { container } = renderMessageComposer({ roomId: 'mention-wrap-after-search' });
+        const editor = await findEditor(container);
+        await typeEditorKeys(editor, '@ali');
+        await vi.waitFor(() => expect(mentionSearchMock).toHaveBeenCalledWith('ali'));
+        await userEvent.keyboard('{ArrowDown}');
+        await vi.waitFor(() =>
+          expect(container.querySelector('.menu-item-active')?.textContent).toContain('@alicia')
+        );
+
+        // Even when every result is already loaded, the popup receives a new list.
+        search.resolve(roomStateMock.members);
+        await search.promise;
+        await tick();
+        await userEvent.keyboard(`{ArrowDown}{${key}}`);
+        await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
+        expect(mutationMock).not.toHaveBeenCalled();
+      }
+    );
+
     it('keeps the chosen mention when search results arrive before it is confirmed', async () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
       const search = deferred<RoomMember[]>();
