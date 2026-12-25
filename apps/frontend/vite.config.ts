@@ -180,7 +180,8 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
   // that wait for an AudioContext time out. Simulated output runs at a steady
   // rate and makes no sound.
   const launchOptions = { args: ['--disable-audio-output'] };
-  const browser = {
+  // Vitest writes the project name into the instance, so each project needs its own.
+  const browserOptions = () => ({
     enabled: true,
     headless: !process.env.SHOW_BROWSER,
     // Do not inherit `server.host`. On macOS, a server on all addresses can
@@ -188,7 +189,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
     // then opens the page of that server, and the run stops without tests.
     api: { host: 'localhost' },
     instances: [{ browser: 'chromium' as const }]
-  };
+  });
 
   return {
     expect: { requireAssertions: true },
@@ -198,7 +199,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
         test: {
           name: 'client',
           browser: {
-            ...browser,
+            ...browserOptions(),
             provider: playwright({ launchOptions })
           },
           include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
@@ -238,7 +239,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
         test: {
           name: 'storybook',
           browser: {
-            ...browser,
+            ...browserOptions(),
             // Avoid measuring text contrast during motion-aware entrance transitions.
             provider: playwright({ launchOptions, contextOptions: { reducedMotion: 'reduce' } })
           }
