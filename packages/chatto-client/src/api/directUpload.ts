@@ -109,7 +109,7 @@ export async function sendFileParts(
       )
     );
     const url = partUrls[0]?.url;
-    if (!url) throw new Error('upload did not return a part URL');
+    if (!url?.startsWith('https://')) throw new Error('upload did not return a secure part URL');
     await putPart(url, body, timeoutMs, stop.signal);
   }
 
@@ -172,6 +172,7 @@ async function putPart(url: string, body: Blob, timeoutMs: number, stop: AbortSi
       body,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
+      redirect: 'error',
       signal: AbortSignal.any([timeout.signal, stop])
     });
     // Read the empty body, so that the browser can use the connection again.

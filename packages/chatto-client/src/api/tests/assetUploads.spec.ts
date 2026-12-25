@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetUploadService } from '@chatto/api-types/api/v1/asset_uploads_connect';
 import { createAssetUploadAPI } from '../assetUploads.js';
 import { fakeServer, mockService, receivedRequest } from '../../testing/fakeServer.js';
+import { settle } from '../../testing/timers.js';
 
 const mocks = mockService(AssetUploadService);
 const api = () =>
@@ -25,18 +26,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-
-/** Drive retry timers while preserving rejection handling before timers run. */
-async function settle<T>(promise: Promise<T>): Promise<T> {
-  const result = promise.then(
-    (value) => ({ value }),
-    (error: unknown) => ({ error })
-  );
-  await vi.runAllTimersAsync();
-  const outcome = await result;
-  if ('error' in outcome) throw outcome.error;
-  return outcome.value;
-}
 
 describe('createAssetUploadAPI', () => {
   it('preserves every byte when a chunk is stored but its acknowledgement is lost', async () => {

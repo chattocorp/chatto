@@ -3,22 +3,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Code, ConnectError } from '@connectrpc/connect';
+import { isNetworkError } from './connect.js';
 
 /** Retries after the first attempt of one upload request. */
 export const maxUploadRetries = 4;
 
 /** Retry transport failures and temporary server pressure, never authorization or validation errors. */
 export function isTransientUploadError(error: unknown): boolean {
-  const err = ConnectError.from(error);
+  if (isNetworkError(error)) return true;
+  const { code } = ConnectError.from(error);
   return (
-    err.code === Code.Unavailable ||
-    err.code === Code.DeadlineExceeded ||
-    err.code === Code.ResourceExhausted ||
-    err.code === Code.Aborted ||
+    code === Code.ResourceExhausted ||
+    code === Code.Aborted ||
     // The server maps storage failures, including session OCC conflicts, to Internal.
-    err.code === Code.Internal ||
-    // Connect wraps fetch network failures as Unknown with a TypeError cause.
-    (err.code === Code.Unknown && err.cause instanceof TypeError)
+    code === Code.Internal
   );
 }
 

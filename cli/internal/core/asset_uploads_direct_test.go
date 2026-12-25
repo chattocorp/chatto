@@ -179,14 +179,29 @@ func TestDirectUploadRouteSelection(t *testing.T) {
 			})
 			input := e.input()
 			change(&input)
+			jobs := e.checkJobs()
 			upload, err := e.core.AssetUploads().CreateUpload(e.ctx, input)
 			require.NoError(t, err)
 			require.Nil(t, upload.Direct)
 			require.EqualValues(t, DefaultAssetUploadChunkSize, upload.MaxChunkSize)
 			require.WithinDuration(t, time.Now().Add(defaultAssetUploadSessionTTL), upload.ExpiresAt, time.Minute)
 			require.Zero(t, e.s3.MultipartUploads())
+			if name == "check denied" {
+				require.Equal(t, jobs, e.checkJobs(), "a job without the permission would retry forever")
+			}
 		})
 	}
+}
+
+// checkJobs returns the number of stored facts of check jobs.
+func (e *directUploadEnv) checkJobs() (facts uint64) {
+	e.t.Helper()
+	for _, subject := range e.core.jobs.FilterSubjects(jobTypeDirectUploadCheck) {
+		info, err := e.core.storage.jobsStream.Info(e.ctx, jetstream.WithSubjectFilter(subject))
+		require.NoError(e.t, err)
+		facts += uint64(len(info.State.Subjects))
+	}
+	return facts
 }
 
 func (e *directUploadEnv) deny(method, queryKey string) {
@@ -240,21 +255,6 @@ func (js *loseAssetCreatedAck) Publish(ctx context.Context, subject string, data
 	return ack, err
 }
 
-// beforeAssetCreated runs once immediately before the first asset creation fact
-// is published, after the publisher found an empty aggregate.
-type beforeAssetCreated struct {
-	jetstream.JetStream
-	run func()
-}
-
-func (js *beforeAssetCreated) Publish(ctx context.Context, subject string, data []byte, opts ...jetstream.PublishOpt) (*jetstream.PubAck, error) {
-	if run := js.run; run != nil && strings.HasSuffix(subject, "."+evtstream.EventAssetCreated) {
-		js.run = nil
-		run()
-	}
-	return js.JetStream.Publish(ctx, subject, data, opts...)
-}
-
 func (e *directUploadEnv) assetFacts(upload *AssetUploadSession) (facts uint64) {
 	e.t.Helper()
 	info, err := e.core.storage.serverEvtStream.Info(e.ctx, jetstream.WithSubjectFilter(evtstream.AssetAggregate(upload.Direct.AssetID).AllEventsFilter()))
@@ -281,6 +281,19 @@ func TestDirectUploadCompletionCanRepeat(t *testing.T) {
 		require.True(t, e.stored(upload), "a failed completion must keep the object")
 		_, err = e.complete(e.ctx, upload)
 		require.NoError(t, err)
+	})
+
+	t.Run("acknowledgement lost", func(t *testing.T) {
+		upload := e.create()
+		e.send(upload, 1, 2, 3)
+		e.core.EventPublisher = evtstream.NewPublisher(&loseAssetCreatedAck{e.core.js}, e.core.storage.serverEvtStream, testCoreLogger())
+		_, err := e.complete(e.ctx, upload)
+		e.core.EventPublisher = publisher
+		require.Error(t, err)
+		completed, err := e.complete(e.ctx, upload)
+		require.NoError(t, err)
+		require.Equal(t, upload.Direct.AssetID, completed.AssetID)
+		require.EqualValues(t, 1, e.assetFacts(upload))
 	})
 
 	t.Run("acknowledgement lost, then deleted", func(t *testing.T) {
@@ -316,38 +329,41 @@ func TestDirectUploadCompletionCanRepeat(t *testing.T) {
 		}
 		require.EqualValues(t, 1, e.assetFacts(upload))
 	})
-
-	t.Run("another completion records first", func(t *testing.T) {
-		upload := e.create()
-		e.send(upload, 1, 2, 3)
-		js := &beforeAssetCreated{JetStream: e.core.js, run: func() {
-			e.core.EventPublisher = publisher
-			_, err := e.complete(e.ctx, upload)
-			require.NoError(t, err)
-		}}
-		e.core.EventPublisher = evtstream.NewPublisher(js, e.core.storage.serverEvtStream, testCoreLogger())
-		completed, err := e.complete(e.ctx, upload)
-		require.NoError(t, err)
-		require.Equal(t, upload.Direct.AssetID, completed.AssetID)
-		require.EqualValues(t, 1, e.assetFacts(upload))
-	})
 }
 
 func TestDirectUploadRejectsChangedStorage(t *testing.T) {
 	e := newDirectUploadEnv(t)
 	upload := e.create()
 	e.send(upload, 1, 2, 3)
-	client := e.core.s3Client
-	client.bucket = "another-bucket"
+	client, assets := e.core.s3Client, &e.core.config.Assets
+	original, originalBackend := *client, assets.StorageBackend
+	for name, change := range map[string]func(){
+		"bucket":  func() { client.bucket = "another-bucket" },
+		"prefix":  func() { client.pathPrefix = "moved" },
+		"HTTP":    func() { client.https = false },
+		"backend": func() { assets.StorageBackend = config.StorageBackendNATS },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(func() { *client, assets.StorageBackend = original, originalBackend })
+			change()
+			_, err := e.core.AssetUploads().CreateUploadPartURLs(e.ctx, e.userID, upload.UploadID, []int32{1})
+			require.ErrorIs(t, err, ErrInvalidArgument)
+			_, err = e.complete(e.ctx, upload)
+			require.ErrorIs(t, err, ErrInvalidArgument)
+			require.Zero(t, e.assetFacts(upload))
+		})
+	}
 	_, err := e.complete(e.ctx, upload)
-	require.ErrorIs(t, err, ErrInvalidArgument)
-	client.bucket = "test-bucket"
-	client.pathPrefix = "moved"
-	_, err = e.complete(e.ctx, upload)
-	require.ErrorIs(t, err, ErrInvalidArgument)
-	client.pathPrefix = "tenant/chatto"
-	_, err = e.complete(e.ctx, upload)
 	require.NoError(t, err)
+}
+
+func TestMultipartErrorOmitsUploadID(t *testing.T) {
+	e := newDirectUploadEnv(t)
+	upload := e.create()
+	e.s3.Close()
+	err := e.core.s3Client.abortMultipartUpload(e.ctx, upload.Direct.S3)
+	require.ErrorContains(t, err, "abort multipart upload")
+	require.NotContains(t, err.Error(), upload.Direct.S3.UploadID)
 }
 
 func TestDirectUploadCheckRemovesAbandonedData(t *testing.T) {

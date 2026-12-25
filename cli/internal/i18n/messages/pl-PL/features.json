@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Zaproszenia do pokoju",
       "description": "Sprawdź oczekujące zaproszenia i zobacz w historii pokoju, kto kogo zaprosił."
+    },
+    "directUploads": {
+      "name": "Bezpośrednie przesyłanie",
+      "description": "Wysyłaj duże pliki bezpośrednio do dostawcy przestrzeni dyskowej, jeśli serwer na to pozwala."
     }
   }
 }

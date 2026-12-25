@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -17,9 +18,7 @@ import (
 )
 
 // s3MaxParts is the S3 limit for the parts of one multipart upload.
-const (
-	s3MaxParts = 10_000
-)
+const s3MaxParts = 10_000
 
 // s3MultipartRef identifies one S3 multipart upload. It holds the physical key,
 // so later calls do not depend on the configured path prefix.
@@ -29,54 +28,76 @@ type s3MultipartRef struct {
 	UploadID string `json:"upload_id"`
 }
 
-// s3Part is one stored part of a multipart upload.
-type s3Part struct {
-	Number int32
-	Size   int64
-	ETag   string
-}
-
 func (s *S3Client) createMultipartUpload(ctx context.Context, bucket, physicalKey, contentType string) (s3MultipartRef, error) {
 	out, err := s.client.CreateMultipartUpload(ctx, &s3.CreateMultipartUploadInput{
 		Bucket: aws.String(bucket), Key: aws.String(physicalKey), ContentType: aws.String(contentType),
 	})
 	if err != nil {
-		return s3MultipartRef{}, fmt.Errorf("create multipart upload: %w", err)
+		return s3MultipartRef{}, multipartError("create multipart upload", err)
 	}
 	return s3MultipartRef{Bucket: bucket, Key: physicalKey, UploadID: aws.ToString(out.UploadId)}, nil
 }
 
 // listParts returns all stored parts in the order of their numbers.
-func (s *S3Client) listParts(ctx context.Context, ref s3MultipartRef) ([]s3Part, error) {
-	var parts []s3Part
+func (s *S3Client) listParts(ctx context.Context, ref s3MultipartRef) ([]types.Part, error) {
+	var parts []types.Part
 	pages := s3.NewListPartsPaginator(s.client, &s3.ListPartsInput{
 		Bucket: aws.String(ref.Bucket), Key: aws.String(ref.Key), UploadId: aws.String(ref.UploadID),
 	})
 	for pages.HasMorePages() {
 		page, err := pages.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("list multipart upload parts: %w", err)
+			return nil, multipartError("list multipart upload parts", err)
 		}
-		for _, part := range page.Parts {
-			parts = append(parts, s3Part{Number: aws.ToInt32(part.PartNumber), Size: aws.ToInt64(part.Size), ETag: aws.ToString(part.ETag)})
-		}
+		parts = append(parts, page.Parts...)
 	}
 	return parts, nil
 }
 
-func (s *S3Client) completeMultipartUpload(ctx context.Context, ref s3MultipartRef, parts []s3Part) error {
-	completed := make([]types.CompletedPart, len(parts))
-	for i, part := range parts {
-		completed[i] = types.CompletedPart{PartNumber: aws.Int32(part.Number), ETag: aws.String(part.ETag)}
+// finishMultipartUpload completes a multipart upload in the configured bucket
+// and prefix. The stored parts must be contiguous and have the declared total
+// size. It succeeds if an earlier call already created the object with that size.
+func (s *S3Client) finishMultipartUpload(ctx context.Context, ref s3MultipartRef, size int64) error {
+	var lastErr error
+	for range 3 {
+		parts, err := s.listParts(ctx, ref)
+		if isNoSuchUploadError(err) {
+			stored, err := s.StatObject(ctx, s.logicalKey(ref.Key))
+			if IsNoSuchKeyError(err) || (err == nil && stored.Size != size) {
+				return invalidArgument("upload is incomplete")
+			}
+			return err
+		}
+		if err != nil {
+			return err
+		}
+		var total int64
+		completed := make([]types.CompletedPart, len(parts))
+		for i, part := range parts {
+			if aws.ToInt32(part.PartNumber) != int32(i+1) {
+				return invalidArgument("upload is incomplete")
+			}
+			total += aws.ToInt64(part.Size)
+			completed[i] = types.CompletedPart{PartNumber: part.PartNumber, ETag: part.ETag}
+		}
+		if total != size {
+			return invalidArgument("upload is incomplete")
+		}
+		_, err = s.client.CompleteMultipartUpload(ctx, &s3.CompleteMultipartUploadInput{
+			Bucket: aws.String(ref.Bucket), Key: aws.String(ref.Key), UploadId: aws.String(ref.UploadID),
+			MultipartUpload: &types.CompletedMultipartUpload{Parts: completed},
+		})
+		if err == nil {
+			return nil
+		}
+		lastErr = multipartError("complete multipart upload", err)
+		// A part can be replaced after the listing, and another completion can
+		// finish first. List again in both cases.
+		if !hasS3ErrorCode(err, "InvalidPart") && !isNoSuchUploadError(err) {
+			return lastErr
+		}
 	}
-	_, err := s.client.CompleteMultipartUpload(ctx, &s3.CompleteMultipartUploadInput{
-		Bucket: aws.String(ref.Bucket), Key: aws.String(ref.Key), UploadId: aws.String(ref.UploadID),
-		MultipartUpload: &types.CompletedMultipartUpload{Parts: completed},
-	})
-	if err != nil {
-		return fmt.Errorf("complete multipart upload: %w", err)
-	}
-	return nil
+	return lastErr
 }
 
 // abortMultipartUpload deletes the stored parts. S3 can keep a part that was in
@@ -87,7 +108,7 @@ func (s *S3Client) abortMultipartUpload(ctx context.Context, ref s3MultipartRef)
 		Bucket: aws.String(ref.Bucket), Key: aws.String(ref.Key), UploadId: aws.String(ref.UploadID),
 	})
 	if err != nil && !isNoSuchUploadError(err) {
-		return fmt.Errorf("abort multipart upload: %w", err)
+		return multipartError("abort multipart upload", err)
 	}
 	return nil
 }
@@ -102,7 +123,7 @@ func (s *S3Client) multipartUploadsForKey(ctx context.Context, bucket, physicalK
 	for pages.HasMorePages() {
 		page, err := pages.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("list multipart uploads: %w", err)
+			return nil, multipartError("list multipart uploads", err)
 		}
 		for _, upload := range page.Uploads {
 			if aws.ToString(upload.Key) == physicalKey {
@@ -128,25 +149,16 @@ func (s *S3Client) presignPartURL(ctx context.Context, ref s3MultipartRef, numbe
 	return resp.URL, nil
 }
 
-func (s *S3Client) statPhysicalObject(ctx context.Context, bucket, physicalKey string) (int64, error) {
-	stat, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(physicalKey)})
-	if err != nil {
-		return 0, fmt.Errorf("stat object: %w", err)
+// multipartError names the operation. It removes the request URL from a
+// transport error, because its query contains the upload ID.
+func multipartError(operation string, err error) error {
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
+		err = urlErr.Err
 	}
-	return aws.ToInt64(stat.ContentLength), nil
-}
-
-func (s *S3Client) deletePhysicalObject(ctx context.Context, bucket, physicalKey string) error {
-	if _, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(bucket), Key: aws.String(physicalKey)}); err != nil {
-		return fmt.Errorf("delete object: %w", err)
-	}
-	return nil
+	return fmt.Errorf("%s: %w", operation, err)
 }
 
 func isNoSuchUploadError(err error) bool { return hasS3ErrorCode(err, "NoSuchUpload") }
-
-// isInvalidPartError reports that a part changed after the caller listed it.
-func isInvalidPartError(err error) bool { return hasS3ErrorCode(err, "InvalidPart") }
 
 func hasS3ErrorCode(err error, code string) bool {
 	apiErr, ok := errors.AsType[smithy.APIError](err)

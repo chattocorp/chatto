@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Rumsinbjudningar",
       "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."
+    },
+    "directUploads": {
+      "name": "Direkta uppladdningar",
+      "description": "Skicka stora filer direkt till lagringsleverantören om servern tillåter det."
     }
   }
 }

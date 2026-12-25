@@ -38,7 +38,7 @@ const (
 )
 
 // AssetUploadDirect holds the parameters of the direct route to S3. A session
-// keeps them, so a configuration change affects only new sessions.
+// keeps them, so a change of the DirectUploads setting affects only new sessions.
 type AssetUploadDirect struct {
 	// AssetID is allocated at creation, because the object key contains it. The
 	// asset exists only after completion.
@@ -77,37 +77,41 @@ func (m *AssetUploadModel) startDirectUpload(ctx context.Context, session *Asset
 	client := m.core.s3Client
 	assetID := NewAssetID()
 	bucket, key := client.Bucket(), client.physicalKey(S3KeyAttachment(assetID))
+	startCtx, cancel := context.WithTimeout(ctx, directUploadStartTimeout)
+	defer cancel()
+	useChunks := func(err error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		m.core.logger.Warn("S3 did not accept a direct upload; using chunks", "error", err)
+		return nil
+	}
+	// The check job needs this listing. Try it before the job exists, because a
+	// job without the permission would retry forever.
+	if _, err := client.multipartUploadsForKey(startCtx, bucket, key); err != nil {
+		return useChunks(err)
+	}
 	payload, err := proto.Marshal(&jobv1.DirectUploadCheck{AssetId: assetID, Bucket: bucket, ObjectKey: key})
 	if err != nil {
 		return err
 	}
-	// Accept the job first. After a crash, nothing else refers to the upload.
+	// Accept the job before S3 stores anything. After a crash, nothing else
+	// refers to the upload.
 	if err := m.core.jobs.Enqueue(ctx, jobqueue.Spec{
 		ID: jobqueue.ID(jobTypeDirectUploadCheck, assetID), Type: jobTypeDirectUploadCheck, Payload: payload,
 		MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: assetCleanupRetryDelay, NotBefore: now.Add(directUploadCheckDelay),
 	}); err != nil {
 		return fmt.Errorf("schedule direct upload check: %w", err)
 	}
-
-	startCtx, cancel := context.WithTimeout(ctx, directUploadStartTimeout)
-	defer cancel()
 	ref, err := client.createMultipartUpload(startCtx, bucket, key, session.ContentType)
-	if err == nil {
-		if _, err = client.listParts(startCtx, ref); err == nil {
-			_, err = client.multipartUploadsForKey(startCtx, bucket, key)
-		}
-		if err != nil {
-			abortCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), directUploadAbortTimeout)
-			_ = client.abortMultipartUpload(abortCtx, ref)
-			cancel()
-		}
-	}
 	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		m.core.logger.Warn("S3 did not accept a direct upload; using chunks", "error", err)
-		return nil
+		return useChunks(err)
+	}
+	if _, err := client.listParts(startCtx, ref); err != nil {
+		abortCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), directUploadAbortTimeout)
+		defer cancel()
+		_ = client.abortMultipartUpload(abortCtx, ref)
+		return useChunks(err)
 	}
 	partSize := directPartSize(session.Size)
 	session.Direct = &AssetUploadDirect{
@@ -116,6 +120,18 @@ func (m *AssetUploadModel) startDirectUpload(ctx context.Context, session *Asset
 	session.MaxChunkSize = 0
 	session.ExpiresAt = now.Add(directUploadSessionTTL)
 	return nil
+}
+
+// directUploadClient returns the client for an open direct upload. It fails if
+// the storage configuration changed so that a signed URL would not use HTTPS or
+// Chatto could not read the asset. Cleanup uses configuredS3 instead.
+func (m *AssetUploadModel) directUploadClient(direct *AssetUploadDirect) (*S3Client, error) {
+	client := m.core.s3Client
+	if !m.core.ShouldUseS3() || !client.https || client.Bucket() != direct.S3.Bucket ||
+		client.physicalKey(S3KeyAttachment(direct.AssetID)) != direct.S3.Key {
+		return nil, invalidArgument("storage configuration changed during the upload")
+	}
+	return client, nil
 }
 
 // directPartSize returns the smallest multiple of directUploadPartSize that
@@ -150,7 +166,7 @@ func (m *AssetUploadModel) CreateUploadPartURLs(ctx context.Context, actorID, up
 	if err := m.authorizeUpload(ctx, actorID, session.RoomID); err != nil {
 		return nil, err
 	}
-	client, err := m.core.configuredS3()
+	client, err := m.directUploadClient(direct)
 	if err != nil {
 		return nil, err
 	}
@@ -176,23 +192,17 @@ func (m *AssetUploadModel) completeDirectUpload(ctx context.Context, session *As
 	if err := m.authorizeUpload(ctx, session.ActorID, session.RoomID); err != nil {
 		return nil, nil, err
 	}
-	client, err := m.core.configuredS3()
+	direct := session.Direct
+	client, err := m.directUploadClient(direct)
 	if err != nil {
 		return nil, nil, err
-	}
-	direct := session.Direct
-	objectKey := S3KeyAttachment(direct.AssetID)
-	if client.Bucket() != direct.S3.Bucket || client.physicalKey(objectKey) != direct.S3.Key {
-		// Chatto reads assets only from the configured bucket and prefix, so an
-		// asset at the former location would not be readable.
-		return nil, nil, invalidArgument("storage configuration changed during the upload")
 	}
 	if err := client.finishMultipartUpload(ctx, direct.S3, session.Size); err != nil {
 		return nil, nil, err
 	}
 	attachment := &evtv1.Attachment{
 		Id: direct.AssetID, RoomId: session.RoomID, Filename: session.Filename, ContentType: session.ContentType, Size: session.Size,
-		Storage: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_S3{S3: &evtv1.S3Asset{Key: objectKey, Bucket: new(direct.S3.Bucket)}}},
+		Storage: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_S3{S3: &evtv1.S3Asset{Key: S3KeyAttachment(direct.AssetID), Bucket: new(direct.S3.Bucket)}}},
 	}
 	// Chatto did not verify the declared digest, so the record omits it.
 	created, err := m.core.assetModel.recordDirectUploadAsset(ctx, session.ActorID, session.RoomID, attachment, assetCreatedMetadata{
@@ -220,43 +230,6 @@ func (m *AssetUploadModel) completeDirectUpload(ctx context.Context, session *As
 		session = current
 	}
 	return m.completedUpload(session)
-}
-
-// finishMultipartUpload completes a multipart upload whose stored parts are
-// contiguous and have the declared total size. It succeeds if an earlier call
-// already created the object with that size.
-func (s *S3Client) finishMultipartUpload(ctx context.Context, ref s3MultipartRef, size int64) error {
-	var lastErr error
-	for range 3 {
-		parts, err := s.listParts(ctx, ref)
-		if isNoSuchUploadError(err) {
-			stored, err := s.statPhysicalObject(ctx, ref.Bucket, ref.Key)
-			if IsNoSuchKeyError(err) || (err == nil && stored != size) {
-				return invalidArgument("upload is incomplete")
-			}
-			return err
-		}
-		if err != nil {
-			return err
-		}
-		var total int64
-		for i, part := range parts {
-			if part.Number != int32(i+1) {
-				return invalidArgument("upload is incomplete")
-			}
-			total += part.Size
-		}
-		if total != size {
-			return invalidArgument("upload is incomplete")
-		}
-		lastErr = s.completeMultipartUpload(ctx, ref, parts)
-		// A part can be replaced after the listing, and another completion can
-		// finish first. List again in both cases.
-		if lastErr == nil || (!isInvalidPartError(lastErr) && !isNoSuchUploadError(lastErr)) {
-			return lastErr
-		}
-	}
-	return lastErr
 }
 
 // abortDirectUpload releases the stored parts early. The check job is

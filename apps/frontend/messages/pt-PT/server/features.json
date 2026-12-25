@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Convites para a sala",
       "description": "Consulte os convites pendentes e veja quem convidou quem no histórico da sala."
+    },
+    "directUploads": {
+      "name": "Carregamentos diretos",
+      "description": "Envie ficheiros grandes diretamente para o fornecedor de armazenamento, se o servidor o permitir."
     }
   }
 }

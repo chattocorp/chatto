@@ -125,39 +125,30 @@ func newAssetCreatedEvent(actorID, ownerID, roomID string, attachment *evtv1.Att
 // error (ADR-138).
 func (s *AssetModel) recordDirectUploadAsset(ctx context.Context, ownerID, roomID string, attachment *evtv1.Attachment, metadata assetCreatedMetadata) (*evtv1.AssetCreatedEvent, error) {
 	event := newAssetCreatedEvent(ownerID, ownerID, roomID, attachment, nil, metadata)
-	assetID := attachment.GetId()
-	agg := evtstream.AssetAggregate(assetID)
-	filter := agg.AllEventsFilter()
-	subject := agg.SubjectFor(event)
-	// After a conflict, the second pass finds the event of the other writer.
-	for range 2 {
+	agg := evtstream.AssetAggregate(attachment.GetId())
+	filter, subject := agg.AllEventsFilter(), agg.SubjectFor(event)
+	seq, appendErr := s.EventPublisher.AppendAt(ctx, subject, event, events.ExpectFilterSeq(filter, 0))
+	position := events.SubjectPosition(subject, seq)
+	if errors.Is(appendErr, events.ErrConflict) {
 		tail, err := s.EventPublisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return nil, err
 		}
 		if !tail.IsZero() {
-			if err := s.waitForAssets(ctx, tail); err != nil {
-				return nil, err
-			}
-			created, ok := s.AssetCreation(assetID)
-			if !ok {
-				return nil, ErrNotFound
-			}
-			return created, nil
+			position, appendErr = tail, nil
 		}
-		seq, err := s.EventPublisher.AppendAt(ctx, subject, event, events.ExpectFilterSeq(filter, 0))
-		if errors.Is(err, events.ErrConflict) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("publish asset creation event: %w", err)
-		}
-		if err := s.waitForAssets(ctx, events.SubjectPosition(subject, seq)); err != nil {
-			return nil, err
-		}
-		return event.GetAssetCreated(), nil
 	}
-	return nil, fmt.Errorf("publish asset creation event: %w", events.ErrConflict)
+	if appendErr != nil {
+		return nil, fmt.Errorf("publish asset creation event: %w", appendErr)
+	}
+	if err := s.waitForAssets(ctx, position); err != nil {
+		return nil, err
+	}
+	created, ok := s.AssetCreation(attachment.GetId())
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return created, nil
 }
 
 func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) error {

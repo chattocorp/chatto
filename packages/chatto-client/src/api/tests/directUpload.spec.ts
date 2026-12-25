@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetUploadService } from '@chatto/api-types/api/v1/asset_uploads_connect';
 import { createAssetUploadAPI } from '../assetUploads.js';
 import { fakeServer, mockService } from '../../testing/fakeServer.js';
+import { settle } from '../../testing/timers.js';
 
 const mocks = mockService(AssetUploadService);
 const put = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
@@ -58,13 +59,13 @@ const storedContent = () =>
     .map(([, text]) => text)
     .join('');
 
-async function settle<T>(promise: Promise<T>): Promise<T> {
-  const result = Promise.allSettled([promise]);
-  await vi.runAllTimersAsync();
-  const [outcome] = await result;
-  if (outcome.status === 'rejected') throw outcome.reason;
-  return outcome.value;
-}
+/** Uploads the same file several times at once through one API instance. */
+const uploadFiles = (count: number, uploads = api()) =>
+  settle(
+    Promise.all(
+      Array.from({ length: count }, () => uploads.uploadAttachment({ roomId: 'R1', file }))
+    )
+  );
 
 describe('direct uploads', () => {
   it('sends every byte in parts without credentials and reports progress', async () => {
@@ -79,7 +80,8 @@ describe('direct uploads', () => {
     expect(init).toMatchObject({
       method: 'PUT',
       credentials: 'omit',
-      referrerPolicy: 'no-referrer'
+      referrerPolicy: 'no-referrer',
+      redirect: 'error'
     });
     expect(init.headers).toBeUndefined();
     expect((init.body as Blob).type).toBe('');
@@ -90,22 +92,26 @@ describe('direct uploads', () => {
   });
 
   it.each([
-    { partMs: 100, most: 4 },
-    { partMs: 20_000, most: 1 }
-  ])('has at most $most parts in transfer when a part takes $partMs ms', async (test) => {
-    let active = 0;
-    const seen: number[] = [];
-    put.mockImplementation(async () => {
-      seen.push(++active);
-      await new Promise((resolve) => setTimeout(resolve, test.partMs));
-      active--;
-      return ok();
-    });
-    await settle(api().uploadAttachment({ roomId: 'R1', file }));
-    expect(put).toHaveBeenCalledTimes(8);
-    expect(seen.slice(0, 2)).toEqual([1, 1]);
-    expect(Math.max(...seen)).toBe(test.most);
-  });
+    { files: 1, partMs: 100, most: 4 },
+    { files: 1, partMs: 20_000, most: 1 },
+    { files: 3, partMs: 100, most: 4 }
+  ])(
+    'has at most $most parts in transfer for $files file(s) when a part takes $partMs ms',
+    async ({ files, partMs, most }) => {
+      let active = 0;
+      const seen: number[] = [];
+      put.mockImplementation(async () => {
+        seen.push(++active);
+        await new Promise((resolve) => setTimeout(resolve, partMs));
+        active--;
+        return ok();
+      });
+      await uploadFiles(files);
+      expect(put).toHaveBeenCalledTimes(8 * files);
+      expect(seen.slice(0, 2)).toEqual([1, 1]);
+      expect(Math.max(...seen)).toBe(most);
+    }
+  );
 
   it.each([
     ['a network error', () => Promise.reject(new TypeError('Failed to fetch')), 2],
@@ -132,35 +138,22 @@ describe('direct uploads', () => {
     }
   );
 
-  it('uses chunks if the first part is too slow, without a second attempt', async () => {
-    put.mockImplementation(
-      (_url, init) =>
-        new Promise((_resolve, reject) =>
-          init.signal!.addEventListener('abort', () => reject(new Error('aborted')))
-        )
-    );
-    await settle(api().uploadAttachment({ roomId: 'R1', file }));
-    expect(put).toHaveBeenCalledOnce();
-    expect(mocks.uploadChunk).toHaveBeenCalled();
-  });
-
-  it('limits parts over all files that upload together', async () => {
-    let active = 0;
-    const seen: number[] = [];
-    put.mockImplementation(async () => {
-      seen.push(++active);
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      active--;
-      return ok();
-    });
-    const uploads = api();
-    await settle(
-      Promise.all([1, 2, 3].map(() => uploads.uploadAttachment({ roomId: 'R1', file })))
-    );
-    expect(put).toHaveBeenCalledTimes(24);
-    expect(seen.slice(0, 2)).toEqual([1, 1]);
-    expect(Math.max(...seen)).toBe(4);
-  });
+  it.each([1, 3])(
+    'tries a provider that does not answer only once for %i file(s)',
+    async (files) => {
+      put.mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) =>
+            init.signal!.addEventListener('abort', () => reject(new Error('aborted')))
+          )
+      );
+      await uploadFiles(files);
+      expect(put).toHaveBeenCalledOnce();
+      expect(mocks.completeUpload.mock.calls.map(([request]) => request.uploadId)).toEqual(
+        Array(files).fill('chunked')
+      );
+    }
+  );
 
   it('does not send more parts at once because a short last part was fast', async () => {
     let active = 0;
@@ -173,8 +166,8 @@ describe('direct uploads', () => {
       return ok();
     });
     const uploads = api();
-    await settle(uploads.uploadAttachment({ roomId: 'R1', file }));
-    await settle(Promise.all([1, 2].map(() => uploads.uploadAttachment({ roomId: 'R1', file }))));
+    await uploadFiles(1, uploads);
+    await uploadFiles(2, uploads);
     expect(most).toBe(1);
   });
 
@@ -187,31 +180,9 @@ describe('direct uploads', () => {
       });
       return ok();
     });
-    const uploads = api();
-    await settle(
-      Promise.all([1, 2, 3].map(() => uploads.uploadAttachment({ roomId: 'R1', file })))
-    );
+    await uploadFiles(3);
     expect(put).toHaveBeenCalledTimes(24);
     expect(mocks.uploadChunk).not.toHaveBeenCalled();
-  });
-
-  it('does not try the provider again for files that wait after it was unreachable', async () => {
-    put.mockImplementation(
-      (_url, init) =>
-        new Promise((_resolve, reject) =>
-          init.signal!.addEventListener('abort', () => reject(new Error('aborted')))
-        )
-    );
-    const uploads = api();
-    await settle(
-      Promise.all([1, 2, 3].map(() => uploads.uploadAttachment({ roomId: 'R1', file })))
-    );
-    expect(put).toHaveBeenCalledOnce();
-    expect(mocks.completeUpload.mock.calls.map(([request]) => request.uploadId)).toEqual([
-      'chunked',
-      'chunked',
-      'chunked'
-    ]);
   });
 
   it('gets a part URL again when the first request does not answer', async () => {
@@ -277,10 +248,14 @@ describe('direct uploads', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it('fails if the server returns no part URL', async () => {
-    mocks.createUploadPartUrls.mockReturnValue({});
-    await expect(settle(api().uploadAttachment({ roomId: 'R1', file }))).rejects.toThrow(
-      'part URL'
-    );
-  });
+  it.each([{}, { partUrls: [{ partNumber: 1, url: 'http://s3.test/1' }] }])(
+    'does not send a part without an HTTPS URL: %o',
+    async (response) => {
+      mocks.createUploadPartUrls.mockReturnValue(response);
+      await expect(settle(api().uploadAttachment({ roomId: 'R1', file }))).rejects.toThrow(
+        'secure part URL'
+      );
+      expect(put).not.toHaveBeenCalled();
+    }
+  );
 });

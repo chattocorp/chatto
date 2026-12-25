@@ -111,8 +111,9 @@ type AssetUploadSession struct {
 }
 
 // AssetUploadModel owns attachment upload sessions on the chunked and the direct
-// route, temporary object assembly, and the expiry of pending assets. RunCleanup is a process-local
-// periodic pass; a later pass finds the state that an earlier pass missed.
+// route, temporary object assembly, and the expiry of pending assets. RunCleanup
+// is a process-local periodic pass; a later pass finds the state that an earlier
+// pass missed.
 type AssetUploadModel struct {
 	core *ChattoCore
 }
