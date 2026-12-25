@@ -960,6 +960,47 @@ describe('On-demand resources', () => {
     })
   ];
 
+  it.each(['rooms', 'roomGroups', 'activeCalls', 'serverState', 'notifications'] as const)(
+    'retries a failed retained %s read before completing catch-up',
+    async (failed) => {
+      const store = createStore();
+      store.roomList.retain();
+      store.activeCalls.retain();
+      store.serverState.retain();
+      store.notifications.retain();
+      apiMocks.readRealtimeResource.mockImplementation(async (family, cursor) => {
+        if (family === failed && cursor === 'first') throw new Error('unavailable');
+        return [];
+      });
+
+      await expect(store.completeRealtimeCatchUp('first')).rejects.toThrow('unavailable');
+      await store.completeRealtimeCatchUp('retry');
+      store.realtimeSync.markCaughtUp('retry');
+      expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith(failed, 'retry');
+      expect(store.roomList.hasLoaded).toBe(true);
+    }
+  );
+
+  it('reloads an open timeline when an already loaded directory grants access', async () => {
+    const store = createStore();
+    store.roomList.retain();
+    await store.completeRealtimeCatchUp('first');
+    store.realtimeSync.markCaughtUp('first');
+    const timeline = store.rooms.messages('new');
+    const hydrate = vi.spyOn(timeline, 'hydrateRealtimeProjection');
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'rooms' ? [roomResource([room('new')])] : []
+    );
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'grant',
+        event: new RealtimeEvent({ event: { case: 'roomCreated', value: { roomId: 'new' } } })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+    expect(hydrate).toHaveBeenCalledOnce();
+  });
+
   it('refreshes only the directory on a confirmed privilege resume', async () => {
     const store = createStore();
     store.roomList.retain();

@@ -256,8 +256,8 @@ The client records presence events even while a profile is loading.
 A fallback rechecks cached accounts for deletions. The complete user directory remains opt-in.
 
 For queued projection reads, the first retain and realtime hints share the refresh queue. A hint
-during a read schedules another read. A failed initial load sets the store
-error. A read required by an event still participates in cursor recovery.
+during a read schedules another read. A failed read started by a consumer after connection sets the store
+error. A failed catch-up or event read blocks the cursor and triggers a retry.
 The last release invalidates outstanding results, including permission reads.
 Emoji reads use the catalogue's own cancellation and retry logic. Servers
 without that RPC report `unsupported`.

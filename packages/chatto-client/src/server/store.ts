@@ -774,13 +774,16 @@ export class ServerStateStore {
     // On-demand loads use the same queue as hints, including when a host
     // releases and retains the list again while catch-up is in flight.
     if (this.#onDemand) {
-      this.refreshOptionalResources(cursor, ['rooms', 'roomGroups', 'activeCalls', 'serverState']);
-      this.refreshRealtimeResource(
-        'notifications',
-        cursor,
-        undefined,
-        !this.notifications.hasLoaded
-      );
+      // A retained resource is part of catch-up. Only a consumer-started
+      // read after connection can fail without blocking the cursor.
+      for (const family of [
+        'rooms',
+        'roomGroups',
+        'activeCalls',
+        'serverState',
+        'notifications'
+      ] as const)
+        this.refreshRealtimeResource(family, cursor);
     }
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
@@ -1327,7 +1330,10 @@ export class ServerStateStore {
       }
     };
     requireCurrent();
-    if (this.#onDemand) this.refreshOptionalResources(cursor, ['rooms', 'roomGroups']);
+    if (this.#onDemand) {
+      this.refreshRealtimeResource('rooms', cursor);
+      this.refreshRealtimeResource('roomGroups', cursor);
+    }
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
       (['rooms', 'roomGroups'] as const)
@@ -1953,6 +1959,7 @@ export class ServerStateStore {
         canReadAllMessages &&
         (this.#realtimeSnapshotPending ||
           (this.#onDemand &&
+            !this.#directory.ready &&
             !this.#rooms.timelines(roomId).some((timeline) => timeline.needsAccessRestore)))
       )
         continue;
@@ -2087,21 +2094,6 @@ export class ServerStateStore {
       replace: update.replace,
       removedRoomIds: update.removedRoomIds.filter((id) => this.ownsRoom(id))
     });
-  }
-
-  private refreshOptionalResources(
-    cursor: string,
-    families: readonly ('rooms' | 'roomGroups' | 'activeCalls' | 'serverState')[]
-  ) {
-    for (const family of families) {
-      const first = !this.projectionDemand(family)?.ready;
-      this.refreshRealtimeResource(
-        family,
-        cursor,
-        undefined,
-        first && (family !== 'rooms' || !this.accessRoomIds().size)
-      );
-    }
   }
 
   private projectionDemand(family: RealtimeResourceFamily) {

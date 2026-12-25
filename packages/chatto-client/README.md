@@ -135,7 +135,10 @@ release();
 The first consumer starts a read at the latest realtime boundary, or waits
 for catch-up if there is no boundary yet. Consumers share updates across reconnects.
 The last release clears the resource and stops automatic reads. Calling the same release function again is safe.
-A failed first read sets `error` without closing the connection. Call
+Catch-up retries the connection if a retained directory, active calls,
+runtime settings or notifications read fails. The emoji catalogue handles
+errors separately. After connection, a first read started by `retain()`
+sets `error` on failure and keeps the connection open. Call
 `server.notifications.fetch()` to retry immediately. Without a consumer, an
 explicit fetch loads the list once and automatic updates stay off. Reading a
 property never starts a request. With `createClient()`, releasing
