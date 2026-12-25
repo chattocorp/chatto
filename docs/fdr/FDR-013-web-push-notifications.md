@@ -1,7 +1,7 @@
 # FDR-013: Web Push Notifications
 
 **Status:** Active
-**Last reviewed:** 2026-10-28
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -158,7 +158,7 @@ Existing stored endpoints receive the same checks when used. Accounts can keep a
 
 **Why:** Subscription endpoints cross an authenticated input boundary into server-side network access. Dial-time address checks cover direct internal URLs, changed DNS answers, existing records, and multi-address hostnames; refusing redirects prevents a public endpoint from handing delivery to a private destination. Generic errors remove the response-reading side channel, while the shared throttle and fan-out cap bound deliberate request amplification.
 
-**Tradeoff:** Non-HTTPS, redirecting, private-network, or proxy-only push services are unsupported, and unusual providers cannot return diagnostic bodies through the test RPC. These endpoints are outside the browser Web Push delivery contract; operators still retain status-only push diagnostics.
+**Tradeoff:** Non-HTTPS, redirecting, private-network, or proxy-only push services are unsupported, and unusual providers cannot return diagnostic bodies through the test RPC. These endpoints are outside the browser Web Push delivery contract; operators can see the HTTP status. At debug level, each attempt also shows a provider label and a known rejection code when available. Chatto omits unrecognized codes and free-form text because they can contain private data.
 
 ### 13. Subscription expiry
 
