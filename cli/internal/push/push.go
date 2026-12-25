@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"io"
 	"net"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -321,6 +322,12 @@ type SendResult struct {
 	Error      error
 	// Gone indicates the subscription is no longer valid and should be deleted
 	Gone bool
+}
+
+// AuthorizationRejected ends retries for this alert only. A server
+// configuration error can cause the provider to reject a valid subscription.
+func (r *SendResult) AuthorizationRejected() bool {
+	return r.HTTPStatus == http.StatusUnauthorized || r.HTTPStatus == http.StatusForbidden
 }
 
 // Send sends a push notification to a single subscription.

@@ -114,6 +114,7 @@ Keys and other records:
 
 ## MEMORY_CACHE keys
 
+- [`push_rejected.{recipientHmac}.{occurrenceHmac}.{revisionHmac}`](../../cli/internal/core/push.go): empty value, TTL until the alert deadline. HTTP 401 or 403 for one subscription revision.
 - `rate_limit.{bucket}.{hmac}`: 8-byte GCRA timestamp, TTL until the key is
   idle. Shared rate-limit state
   ([`rate_limits.go`](../../cli/internal/core/rate_limits.go), ADR-131).

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/nats-io/nats.go/jetstream"
 
@@ -969,4 +970,30 @@ func TestPushSubscriptionIsolation(t *testing.T) {
 			t.Errorf("userB should still have 1 subscription after userA deletes, got %d", len(userBSubs))
 		}
 	})
+}
+
+func TestPushAlertRejectionCacheFailure(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	alert := &notificationv1.NotificationOccurrence{RecipientId: "recipient", Id: "notification", AlertExpiresAt: timestamppb.New(time.Now().Add(time.Minute))}
+	sub := PushSubscriptionRecord{revision: 42}
+	failed, cancel := context.WithCancel(ctx)
+	cancel()
+	c.RememberPushRejection(failed, alert, sub)
+	if c.PushAlertRejected(ctx, alert, sub) {
+		t.Fatal("failed write suppressed delivery")
+	}
+	c.RememberPushRejection(ctx, alert, sub)
+	if !c.PushAlertRejected(ctx, alert, sub) {
+		t.Fatal("missing rejection marker")
+	}
+	if c.PushAlertRejected(failed, alert, sub) {
+		t.Fatal("failed read suppressed delivery")
+	}
+	alert.AlertExpiresAt = timestamppb.New(time.Now().Add(-time.Second))
+	sub.revision++
+	c.RememberPushRejection(ctx, alert, sub)
+	if c.PushAlertRejected(ctx, alert, sub) {
+		t.Fatal("stored marker for expired alert")
+	}
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/push"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats.go"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLogPushTestDelivery(t *testing.T) {
@@ -189,11 +190,8 @@ func (s *recordingNotificationPushSender) SendToManyMapped(
 	return s.results(subscriptions)
 }
 
-func setupNotificationPushTestCore(t *testing.T) (*core.ChattoCore, *nats.Conn, context.Context) {
+func startPushReplica(t *testing.T, ctx context.Context, nc *nats.Conn) *core.ChattoCore {
 	t.Helper()
-	_, nc := testutil.StartNATS(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	t.Cleanup(cancel)
 	chattoCore, err := core.NewChattoCore(ctx, nc, config.CoreConfig{
 		SecretKey: "notification-push-handler-test-secret",
 		Assets:    config.AssetsConfig{SigningSecret: "notification-push-handler-test-assets"},
@@ -207,26 +205,21 @@ func setupNotificationPushTestCore(t *testing.T) (*core.ChattoCore, *nats.Conn, 
 	chattoCore.SetNotificationAlertHandler(func(context.Context, *notificationv1.NotificationOccurrence) error {
 		return errors.New("hold notification alert for direct handler test")
 	})
-	runCtx, stop := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- chattoCore.Run(runCtx) }()
-	t.Cleanup(func() {
-		stop()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("ChattoCore.Run did not stop")
-		}
-	})
-	if err := chattoCore.WaitForBoot(ctx); err != nil {
-		t.Fatalf("WaitForBoot: %v", err)
-	}
-	return chattoCore, nc, ctx
+	testutil.StartService(t, "push replica", chattoCore.Run, chattoCore.WaitForBoot)
+	return chattoCore
 }
 
 func notificationPushFixture(t *testing.T, messageCount int) (*core.ChattoCore, context.Context, *readmodel.User, *readmodel.User, *notificationv1.NotificationOccurrence) {
 	t.Helper()
-	chattoCore, nc, ctx := setupNotificationPushTestCore(t)
+	_, nc := testutil.StartNATS(t)
+	return pushFixtureOn(t, nc, messageCount)
+}
+
+func pushFixtureOn(t *testing.T, nc *nats.Conn, messageCount int) (*core.ChattoCore, context.Context, *readmodel.User, *readmodel.User, *notificationv1.NotificationOccurrence) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	t.Cleanup(cancel)
+	chattoCore := startPushReplica(t, ctx, nc)
 	alice, err := chattoCore.CreateUser(ctx, core.SystemActorID, "push-handler-alice", "Alice", "password")
 	if err != nil {
 		t.Fatalf("CreateUser alice: %v", err)
@@ -403,4 +396,124 @@ func TestNotificationAlertHandlerRejectsTransferredEndpoint(t *testing.T) {
 	if !errors.Is(err, core.ErrNotificationAlertSuppressed) || sender.calls != 0 {
 		t.Fatalf("transferred handler = (%v, %d calls), want suppressed without provider", err, sender.calls)
 	}
+}
+
+func TestNotificationAlertAuthorizationRejection(t *testing.T) {
+	c, ctx, user, _, alert := notificationPushFixture(t, 2)
+	const endpoint = "https://push.example.test/device"
+	_, err := c.SavePushSubscription(ctx, user.Id, endpoint, "key", "auth", "browser")
+	require.NoError(t, err)
+	alerts, err := c.NotificationOccurrences().List(ctx, user.Id)
+	require.NoError(t, err)
+	require.Len(t, alerts, 2)
+	status := 401
+	rejected := errors.New("authorization rejected")
+	sender := &recordingNotificationPushSender{results: func(subs []*runtimestatev1.PushSubscription) []*push.SendResult {
+		require.Len(t, subs, 1)
+		if status == 201 {
+			return []*push.SendResult{{Endpoint: endpoint, Success: true}}
+		}
+		return []*push.SendResult{{Endpoint: endpoint, HTTPStatus: status, Error: rejected}}
+	}}
+	logger := log.New(io.Discard)
+	handler := notificationAlertHandler(c, config.ChattoConfig{}, sender, logger)
+	for _, a := range alerts {
+		require.ErrorIs(t, handler(ctx, a), core.ErrNotificationAlertSuppressed)
+		records, err := c.GetUserPushSubscriptions(ctx, user.Id)
+		require.NoError(t, err)
+		require.Len(t, records, 1)
+		require.False(t, c.PushAlertRejected(ctx, a, records[0]))
+		status = 403
+	}
+	require.Equal(t, 2, sender.calls)
+	require.ErrorIs(t, pushTestHandler(c, config.ChattoConfig{}, sender, logger)(ctx, user.Id), rejected)
+	status = 201
+	require.NoError(t, handler(ctx, alert))
+}
+
+func TestNotificationAlertMixedFailureAcrossReplicas(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	c, ctx, user, _, alert := pushFixtureOn(t, nc, 2)
+	const rejected = "https://push.example.test/rejected"
+	const transient = "https://push.example.test/transient"
+	save := func(endpoint string) {
+		_, err := c.SavePushSubscription(ctx, user.Id, endpoint, "key", "auth", "browser")
+		require.NoError(t, err)
+	}
+	save(rejected)
+	save(transient)
+	failure := errors.New("temporary failure")
+	status := 503
+	sender := &recordingNotificationPushSender{results: func(subs []*runtimestatev1.PushSubscription) []*push.SendResult {
+		var results []*push.SendResult
+		for _, sub := range subs {
+			result := &push.SendResult{Endpoint: sub.GetEndpoint(), HTTPStatus: status, Error: failure}
+			if sub.GetEndpoint() == rejected {
+				result.HTTPStatus = 403
+				result.Error = errors.New("rejected")
+			} else if status == 201 {
+				result.Success = true
+				result.Error = nil
+			}
+			results = append(results, result)
+		}
+		return results
+	}}
+	logger := log.New(io.Discard)
+	require.ErrorIs(t, notificationAlertHandler(c, config.ChattoConfig{}, sender, logger)(ctx, alert), failure)
+	require.Len(t, sender.inputs[0], 2)
+	conn, err := nats.Connect(nats.DefaultURL, nats.InProcessServer(ns))
+	require.NoError(t, err)
+	t.Cleanup(conn.Close)
+	replica := startPushReplica(t, ctx, conn)
+	retry := notificationAlertHandler(replica, config.ChattoConfig{}, sender, logger)
+	for _, status = range []int{429, 0, 400} {
+		require.ErrorIs(t, retry(ctx, alert), failure)
+		inputs := sender.inputs[sender.calls-1]
+		require.Len(t, inputs, 1)
+		require.Equal(t, transient, inputs[0].GetEndpoint())
+	}
+	status = 201
+	require.NoError(t, pushTestHandler(replica, config.ChattoConfig{}, sender, logger)(ctx, user.Id))
+	require.Len(t, sender.inputs[sender.calls-1], 2)
+	alerts, err := replica.NotificationOccurrences().List(ctx, user.Id)
+	require.NoError(t, err)
+	require.Len(t, alerts, 2)
+	for _, other := range alerts {
+		if other.GetId() != alert.GetId() {
+			require.NoError(t, retry(ctx, other))
+			require.Len(t, sender.inputs[sender.calls-1], 2)
+		}
+	}
+	save(rejected)
+	require.NoError(t, retry(ctx, alert))
+	require.Len(t, sender.inputs[sender.calls-1], 2)
+	records, err := c.GetUserPushSubscriptions(ctx, user.Id)
+	require.NoError(t, err)
+	require.Len(t, records, 2)
+	for _, record := range records {
+		require.False(t, c.PushAlertRejected(ctx, alert, record))
+	}
+}
+
+func TestNotificationGoneResponseKeepsNewSave(t *testing.T) {
+	c, ctx, user, _, alert := notificationPushFixture(t, 1)
+	const endpoint = "https://push.example.test/refreshed"
+	save := func() {
+		_, err := c.SavePushSubscription(ctx, user.Id, endpoint, "key", "auth", "browser")
+		require.NoError(t, err)
+	}
+	save()
+	gone := errors.New("gone")
+	sender := &recordingNotificationPushSender{results: func(subs []*runtimestatev1.PushSubscription) []*push.SendResult {
+		save()
+		return []*push.SendResult{{Endpoint: endpoint, HTTPStatus: 410, Gone: true, Error: gone}}
+	}}
+	logger := log.New(io.Discard)
+	require.ErrorIs(t, notificationAlertHandler(c, config.ChattoConfig{}, sender, logger)(ctx, alert), core.ErrNotificationAlertSuppressed)
+	require.ErrorIs(t, pushTestHandler(c, config.ChattoConfig{}, sender, logger)(ctx, user.Id), gone)
+	records, err := c.GetUserPushSubscriptions(ctx, user.Id)
+	require.NoError(t, err)
+	require.Len(t, records, 1)
+	require.Equal(t, 2, sender.calls)
 }

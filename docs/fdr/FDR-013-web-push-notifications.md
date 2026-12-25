@@ -26,7 +26,7 @@ persistent notification system (see FDR-012).
 - On iOS/iPadOS, Web Push is available only for Home Screen web apps on supported versions. In a browser tab on these systems, the server notification settings show Home Screen guidance. Chatto treats Web Push as a notification trigger rather than authoritative app state.
 - Stored subscription fields are bounded: endpoint 4,096 bytes, public key 256 bytes, auth secret 128 bytes, user agent 512 bytes, and client host 255 bytes.
 - Push endpoints must be absolute HTTPS URLs without user information or fragments. Delivery bypasses environment proxies, rejects redirects, and blocks private and other special-use network addresses after resolving the hostname immediately before connecting.
-- An account can have up to 16 active subscriptions on each server. Every current subscription is attempted for pushes originating from that server. Once any endpoint accepts an occurrence, Chatto does not retry the complete device set only because another endpoint failed. This behavior prevents duplicate pushes on healthy devices.
+- An account can have up to 16 active subscriptions on each server. Chatto tries each current subscription on the first attempt. Once any endpoint accepts an occurrence, Chatto does not retry the complete device set only because another endpoint failed. This behavior prevents duplicate pushes on healthy devices.
 - An incoming-call push opens the room, including when the call has already ended. Delivery checks the active call, current membership and call permission, and the effective Direct calls or Room calls setting. Call pushes use the existing provider deadline.
 - Push payloads include a mutable declarative-compatible notification envelope with a title, a message preview truncated to at most 100 Unicode characters including its ellipsis and preferring a nearby word boundary, and a navigation URL. They do not include a numeric app badge. The legacy root fields remain present so older Chatto service workers can display the same notification during upgrades.
 - User-visible notification pushes request high-urgency delivery so mobile push services can wake sleeping devices promptly.
@@ -45,7 +45,7 @@ persistent notification system (see FDR-012).
 - Clicking or manually dismissing a native notification does not change the occurrence inside Chatto. Attention state changes only through Chatto's read and delete actions or through covered room/thread read state.
 - While Chatto is running, it asks the browser to close matching OS notifications after confirmed read or delete actions. It checks again after notification state updates, app focus, network recovery, and a regular push received by a visible app. Each check matches the sending server and recipient account.
 - Cleanup preserves unread notifications. It also preserves uncertain results after failed requests or partial notification pages. Older payloads without account metadata remain visible until the user closes them. Closing an OS notification is best-effort and depends on browser support.
-- Expired or invalid subscriptions (browsers report 404/410 on push delivery) are cleaned up automatically.
+- Chatto removes the subscription that received HTTP 404 or 410. It keeps a newer save. HTTP 401 or 403 stops retries for that subscription for the current alert only.
 - Chatto never delivers to a subscription older than 180 days since its most recent save. Each read of an account's subscriptions removes that account's expired records, including inert records that another account took over. Push delivery and registration both do this read.
 - Deleting the user account removes all push subscriptions. Cleanup is tied to
   the durable account-deletion fact, retries across crashes and partial
@@ -80,11 +80,13 @@ validation can still suppress it.
 **Why:** VAPID is the standard for Web Push. Self-managed keys mean the operator's server is the only entity that can send push notifications to its users — no third-party relay. A notice in notification settings explains why push is unavailable when the server is unconfigured.
 **Tradeoff:** Operators have to generate keys and configure them. The setup docs cover this; it's a one-time cost.
 
-### 4. Automatic cleanup of expired subscriptions
+### 4. Provider rejections and subscription cleanup
 
-**Decision:** When a push delivery returns 404/410, the server removes that subscription record.
-**Why:** Browsers expire subscriptions over time (uninstalled PWA, revoked permission, expired keys). Without cleanup, the subscription store would grow forever with dead entries, wasting send attempts.
-**Tradeoff:** A transient 410 from a flaky push provider would prematurely delete an active subscription. The provider's contract is that 410 means "gone for good", so we trust it.
+**Decision:** A regular or test push that returns HTTP 404 or 410 removes only the subscription as it was when sent. HTTP 401 or 403 keeps the subscription even after repeated rejections. If no device accepts a regular alert, Chatto retries temporary failures such as HTTP 429, server errors and network errors. It skips subscriptions that received 401 or 403 for this alert. A new alert, a new save or a manual test can try again.
+
+**Why:** A provider can reject a valid subscription because the server has incorrect VAPID settings. Removing it would prevent delivery after the operator corrects the settings.
+
+**Tradeoff:** A provider can reject one request for each new alert until the problem is fixed. Loss of temporary retry state can cause another request for the same alert. To limit log volume, regular 401 and 403 responses appear only at debug level. Operators can also use a manual test to see the status.
 
 ### 5. Native notification state is presentation-only
 
