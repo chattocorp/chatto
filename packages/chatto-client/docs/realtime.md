@@ -265,7 +265,11 @@ without that RPC report `unsupported`.
 The bundled frontend selects `SNAPSHOT`. A cold snapshot resets its server
 projection. A warm replacement keeps the prior room and timeline view while
 it applies the resource families from the new snapshot frame.
-After every `caught_up`, including a successful resume, it replaces the server
+A confirmed resume after a privileged mode change refreshes room access and
+room groups in both clients. It skips unrelated active call and runtime
+reads. The emoji catalogue still checks permissions. See
+[FDR-046](../../../docs/fdr/FDR-046-privileged-mode.md).
+During full catch-up, including ordinary resumes, the bundled frontend replaces the server
 runtime state, viewer, visible rooms, room groups, notifications, and displayed user
 presence with cursor-bounded ConnectRPC results. It replaces mounted timelines
 only after snapshot fallback because durable replay already repairs timeline

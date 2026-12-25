@@ -774,7 +774,7 @@ export class ServerStateStore {
     // On-demand loads use the same queue as hints, including when a host
     // releases and retains the list again while catch-up is in flight.
     if (this.#onDemand) {
-      this.refreshOptionalResources(cursor);
+      this.refreshOptionalResources(cursor, ['rooms', 'roomGroups', 'activeCalls', 'serverState']);
       this.refreshRealtimeResource(
         'notifications',
         cursor,
@@ -1327,7 +1327,7 @@ export class ServerStateStore {
       }
     };
     requireCurrent();
-    if (this.#onDemand) this.refreshOptionalResources(cursor);
+    if (this.#onDemand) this.refreshOptionalResources(cursor, ['rooms', 'roomGroups']);
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
       (['rooms', 'roomGroups'] as const)
@@ -2089,8 +2089,11 @@ export class ServerStateStore {
     });
   }
 
-  private refreshOptionalResources(cursor: string) {
-    for (const family of ['rooms', 'roomGroups', 'activeCalls', 'serverState'] as const) {
+  private refreshOptionalResources(
+    cursor: string,
+    families: readonly ('rooms' | 'roomGroups' | 'activeCalls' | 'serverState')[]
+  ) {
+    for (const family of families) {
       const first = !this.projectionDemand(family)?.ready;
       this.refreshRealtimeResource(
         family,

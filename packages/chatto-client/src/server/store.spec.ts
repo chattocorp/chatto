@@ -960,6 +960,44 @@ describe('On-demand resources', () => {
     })
   ];
 
+  it('refreshes only the directory on a confirmed privilege resume', async () => {
+    const store = createStore();
+    store.roomList.retain();
+    store.activeCalls.retain();
+    store.serverState.retain();
+    await store.completeRealtimeCatchUp('ready');
+    store.realtimeSync.markCaughtUp('ready');
+    apiMocks.readRealtimeResource.mockClear();
+
+    await store.completeRealtimeCatchUp('shield', store.realtimeSync.invalidateAuthorization());
+    expect(apiMocks.readRealtimeResource.mock.calls).toEqual([
+      ['rooms', 'shield'],
+      ['roomGroups', 'shield']
+    ]);
+  });
+
+  it('still checks open rooms on a privilege resume without a directory', async () => {
+    const store = createStore();
+    await store.completeRealtimeCatchUp('ready');
+    store.realtimeSync.markCaughtUp('ready');
+    apiMocks.readRealtimeRooms.mockResolvedValue(access('A'));
+    store.rooms.messages('A');
+    await store.waitForRealtimeReconciliation();
+    apiMocks.readRealtimeResource.mockClear();
+    apiMocks.readRealtimeRooms.mockRejectedValueOnce(new Error('timeout'));
+
+    await expect(
+      store.completeRealtimeCatchUp('shield', store.realtimeSync.invalidateAuthorization())
+    ).rejects.toThrow('timeout');
+    expect(apiMocks.readRealtimeResource).not.toHaveBeenCalled();
+    expect(store.realtimeSync.authorizationRefreshRequired).toBe(true);
+    expect(store.realtimeSync.phase).toBe('stale');
+    apiMocks.readRealtimeRooms.mockClear();
+    await store.completeRealtimeCatchUp('recovered');
+    expect(apiMocks.readRealtimeRooms).toHaveBeenCalledOnce();
+    expect(store.projection.rooms.has('A')).toBe(true);
+  });
+
   it('reloads a cleared timeline when a permission check succeeds on retry', async () => {
     const store = createStore();
     await store.completeRealtimeCatchUp('ready');

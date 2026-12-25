@@ -130,6 +130,25 @@ mise test-e2e
 - Use stable selectors (`data-testid` where needed) and unique message/body text.
 - Monitor browser console/page errors in e2e when touching runtime behavior.
 
+### On-demand client
+
+Run the focused realtime browser suite with the experimental client:
+
+```sh
+mise test-e2e-on-demand
+```
+
+[The Playwright configuration](playwright.on-demand.config.ts) uses the same
+embedded frontend as the default tests. The browser fixture sets a flag before
+the app starts in each context, including other users' windows. The flag is
+never saved. Normal runs use `createClient()`.
+
+The test app retains the room list, notifications, active calls, server
+settings and custom emojis for each server's lifetime. This checks that the
+UI works without a snapshot. Client unit tests cover selective loading.
+The reconnect tests check the subscription, snapshot frames and recovery on
+cold start and after cursor expiry in both configurations.
+
 ## Storybook
 
 - Add or update stories for reusable components in `src/lib/ui/`,

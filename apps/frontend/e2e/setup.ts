@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { test as base, type BrowserContext } from '@playwright/test';
 import {
   startServer,
   stopServer,
@@ -37,6 +37,21 @@ export const test = base.extend<{
   server: ServerInfo; // Test-scoped: one server per test
   serverOptions: StartServerOptions; // Override to pass custom options (e.g. env vars) to the server
 }>({
+  // Include additional contexts opened by multi-user tests, on every origin.
+  browser: async ({ browser }, use, workerInfo) => {
+    if (!workerInfo.project.metadata.onDemandClient) return use(browser);
+    const install = (context: BrowserContext) =>
+      context.addInitScript(() => {
+        Object.assign(globalThis, { __chattoTestOnDemand: true });
+      });
+    browser.on('context', install);
+    try {
+      await use(browser);
+    } finally {
+      browser.off('context', install);
+    }
+  },
+
   // Option fixture: tests can override via test.use({ serverOptions: { ... } })
   serverOptions: [{}, { option: true }],
 
