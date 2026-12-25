@@ -775,8 +775,11 @@ export class NotificationStore {
     roomId: string,
     options: RoomNotificationResolveOptions = {}
   ): Promise<RoomNotificationLookup> {
+    const lifetime = this.#generation;
+    const cancelled = { ok: false, totalCount: null, notification: null } as const;
     try {
       if (this.#pendingMutationCount > 0) await this.#waitForPendingMutations();
+      if (lifetime !== this.#generation) return cancelled;
       const authoritativeGeneration = this.#authoritativeGeneration;
       if (this.revokedRoomIds.has(roomId) && !this.#roomInvitations.has(roomId)) {
         return { ok: true, totalCount: 0, notification: null };
@@ -787,11 +790,11 @@ export class NotificationStore {
       let hasMore = false;
       do {
         const page = await this.#api.listNotificationOccurrences(50, offset);
+        if (lifetime !== this.#generation) return cancelled;
         if (
           authoritativeGeneration !== this.#authoritativeGeneration ||
           this.#pendingMutationCount > 0
         ) {
-          if (this.#pendingMutationCount > 0) await this.#waitForPendingMutations();
           return await this.fetchRoomNotification(roomId, options);
         }
         if (this.revokedRoomIds.has(roomId) && !this.#roomInvitations.has(roomId)) {
@@ -828,6 +831,7 @@ export class NotificationStore {
         notification
       };
     } catch (e) {
+      if (lifetime !== this.#generation) return cancelled;
       this.error = e;
       console.error('Failed to fetch room notification:', e);
       return { ok: false, totalCount: null, notification: null };

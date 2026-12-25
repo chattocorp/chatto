@@ -559,6 +559,22 @@ describe('NotificationStore', () => {
     expect(store.hasMore).toBe(false);
   });
 
+  it.each(['success', 'failure'])('ignores a room lookup %s after release', async (outcome) => {
+    const api = makeAPI();
+    const response = deferred<NotificationOccurrencePage>();
+    api.listNotificationOccurrences.mockReturnValueOnce(response.promise);
+    const store = new NotificationStore(api, () => {});
+    const release = store.retain();
+    const lookup = store.fetchRoomNotification('r1');
+    release();
+    if (outcome === 'success') response.resolve(notificationPage(page([mention('late')])));
+    else response.reject(new Error('late failure'));
+    expect((await lookup).ok).toBe(false);
+    expect(api.listNotificationOccurrences).toHaveBeenCalledTimes(1);
+    expect(store.occurrences).toEqual([]);
+    expect(store.error).toBeNull();
+  });
+
   it('fetchRoomNotification returns the newest room-scoped notification and caches it', async () => {
     const roomMention = mention('room-mention');
     const store = new NotificationStore(makeAPI({ notifications: page([roomMention]) }));
