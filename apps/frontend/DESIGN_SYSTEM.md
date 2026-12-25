@@ -447,14 +447,16 @@ their intended order.
 
 Use `secondary` for Cancel, `action` for the recommended path, and a semantic
 tone such as `danger` only when the action has that meaning. Use an
-action-specific icon on the committing action. Do not add an icon to Cancel
-by default. The primary slot does not enable Enter activation: use a native
+action-specific icon on the committing action: a trash can to delete, a plus
+sign to create or add, and an archive box to archive. Do not add an icon to
+Cancel by default. The primary slot does not enable Enter activation: use a native
 submit button or `Button`'s `defaultAction` where appropriate. Reserve `footer`
 and `footerDetails` for specialized viewer controls. The prop types prevent
 combining a custom footer with semantic actions. `footerDetails` requires `footer`.
 
-Use the `sm` baseline size for short confirmations, `md` for ordinary custom
-dialogs, and `lg` for dense content such as screen selection. Footer actions
+Use the `sm` baseline size for short confirmations and for forms with a few
+plain fields. Use `md` for forms with previews, uploads or longer content and
+for ordinary custom dialogs, and `lg` for dense content such as screen selection. Footer actions
 can make each size wider on desktop. Keep the desktop viewport gutter. Do not add a
 feature-specific width to a task dialog. Use `xl` only for a media viewer or a
 browsing grid that grows with its content, such as the server directory in the
@@ -539,6 +541,9 @@ Follow these defaults:
   assistive technology with the field component's `labelHidden` option.
 - Use the default padded `Panel` for forms, prose, summaries, and grouped
   controls. Use `noPadding` when the child owns its work-plane treatment.
+- Use `optionRows` when the only content is a `ChoiceGroup` or `Checkbox` rows.
+  The smaller inset puts the indicators below the panel icon and the labels
+  below the panel title. Keep the default padding when the panel has other content.
   `DataTable` rows are flush and use dividers. A `selectable-list` keeps its
   standard `p-1` inset and `gap-1` so separately rounded rows have clear boundaries.
 - Render loading, error, and empty states inside the panel whose content they
@@ -597,8 +602,12 @@ state ownership, not the visual treatment of their forms.
 - Let the panel span the content column. Apply `max-w-*` to the fields or form
   inside it when a shorter line length improves usability, not to the panel
   shell itself.
+- Put the submit button of a panel form at the end edge, below all fields and
+  hints that apply to it. Put the discard or cancel button before it.
 - Use `FormSection` only to subdivide a single panel whose controls submit or
   operate as one group. It is not a substitute for the page-level panel frame.
+- Give each settings page a `PaneHeader` subtitle. Use the description of its
+  Overview card, and write it without a full stop.
 - Stack independent settings panels with the standard `gap-6`, and never nest
   one `Panel` inside another.
 - Use `SettingsColumns` from `$lib/components/settings` for a page with two or
@@ -937,7 +946,7 @@ and the hover shimmer on server and accent artwork.
 | Utility              | Use                                                                                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `control-frame`      | Border and corners of inputs, segmented tracks, and progress rails.                                                                                            |
-| `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle.                                                                                        |
+| `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle. `option-description` supplies the help or error text below the label.                  |
 | `shell-surface`      | User card and call participant cards.                                                                                                                          |
 | `shell-action`       | Standalone native buttons in the bottom row, such as Start call. Uses the shell surface and the 48 px minimum height of the composer and user card.            |
 | `chat-input-surface` | Composer and sidebar search fields; the same `shell-surface` as the user card.                                                                                 |

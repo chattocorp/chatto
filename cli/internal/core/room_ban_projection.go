@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"iter"
 	"sort"
 	"time"
 
@@ -24,15 +25,15 @@ func (b RoomBan) Active(now time.Time) bool {
 	return b.ExpiresAt == nil || b.ExpiresAt.After(now)
 }
 
+func (b RoomBan) roomUserKey() roomUserKey { return roomUserKey{b.RoomID, b.UserID} }
+
 type RoomBanProjection struct {
 	events.MemoryProjection
-	byRoom map[string]map[string]RoomBan
+	rows roomUserTable[RoomBan]
 }
 
 func NewRoomBanProjection() *RoomBanProjection {
-	return &RoomBanProjection{
-		byRoom: make(map[string]map[string]RoomBan),
-	}
+	return &RoomBanProjection{rows: newRoomUserTable[RoomBan]()}
 }
 
 func (p *RoomBanProjection) Subjects() []string {
@@ -64,12 +65,7 @@ func (p *RoomBanProjection) Apply(event *evtv1.Event, _ uint64) error {
 			t := ts.AsTime()
 			expiresAt = &t
 		}
-		users := p.byRoom[roomID]
-		if users == nil {
-			users = make(map[string]RoomBan)
-			p.byRoom[roomID] = users
-		}
-		users[userID] = RoomBan{
+		p.rows.Put(RoomBan{
 			EventID:     event.GetId(),
 			RoomID:      roomID,
 			UserID:      userID,
@@ -77,38 +73,25 @@ func (p *RoomBanProjection) Apply(event *evtv1.Event, _ uint64) error {
 			Reason:      reason,
 			CreatedAt:   createdAt,
 			ExpiresAt:   expiresAt,
-		}
+		})
 	case *evtv1.Event_RoomMemberUnbanned:
-		p.removeLocked(e.RoomMemberUnbanned.GetRoomId(), e.RoomMemberUnbanned.GetUserId())
+		p.rows.Delete(roomUserKey{e.RoomMemberUnbanned.GetRoomId(), e.RoomMemberUnbanned.GetUserId()})
 	case *evtv1.Event_RoomDeleted:
-		delete(p.byRoom, e.RoomDeleted.GetRoomId())
+		p.rows.byRoom.DeleteAll(e.RoomDeleted.GetRoomId())
 	default:
 	}
 	return nil
 }
 
-func (p *RoomBanProjection) removeLocked(roomID, userID string) {
-	users := p.byRoom[roomID]
-	if users == nil {
-		return
-	}
-	delete(users, userID)
-	if len(users) == 0 {
-		delete(p.byRoom, roomID)
-	}
-}
-
 func (p *RoomBanProjection) IsActive(roomID, userID string, now time.Time) bool {
-	p.RLock()
-	defer p.RUnlock()
-	ban, ok := p.byRoom[roomID][userID]
-	return ok && ban.Active(now)
+	_, ok := p.ActiveBan(roomID, userID, now)
+	return ok
 }
 
 func (p *RoomBanProjection) ActiveBan(roomID, userID string, now time.Time) (RoomBan, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	ban, ok := p.byRoom[roomID][userID]
+	ban, ok := p.rows.Get(roomUserKey{roomID, userID})
 	if !ok || !ban.Active(now) {
 		return RoomBan{}, false
 	}
@@ -120,29 +103,19 @@ func (p *RoomBanProjection) ActiveBan(roomID, userID string, now time.Time) (Roo
 func (p *RoomBanProjection) ActiveBans(now time.Time) []RoomBan {
 	p.RLock()
 	defer p.RUnlock()
-	out := []RoomBan{}
-	for _, users := range p.byRoom {
-		for _, ban := range users {
-			if ban.Active(now) {
-				out = append(out, ban)
-			}
-		}
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
-			return out[i].EventID < out[j].EventID
-		}
-		return out[i].CreatedAt.After(out[j].CreatedAt)
-	})
-	return out
+	return activeBans(p.rows.All(), now)
 }
 
 // ActiveRoomBans uses the same stable order as ActiveBans within one room.
 func (p *RoomBanProjection) ActiveRoomBans(roomID string, now time.Time) []RoomBan {
 	p.RLock()
 	defer p.RUnlock()
+	return activeBans(p.rows.byRoom.Find(roomID), now)
+}
+
+func activeBans(rows iter.Seq[RoomBan], now time.Time) []RoomBan {
 	out := []RoomBan{}
-	for _, ban := range p.byRoom[roomID] {
+	for ban := range rows {
 		if ban.Active(now) {
 			out = append(out, ban)
 		}

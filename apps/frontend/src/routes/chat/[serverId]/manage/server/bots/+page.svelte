@@ -272,8 +272,9 @@
 <FormDialog
   bind:visible={createVisible}
   title={m('settings.bots.create_title')}
+  size="sm"
   submitLabel={m('settings.bots.create')}
-  submitIcon="iconify icon-[uil--robot]"
+  submitIcon="iconify icon-[uil--plus]"
   loading={createLoading}
   disabled={!normalizedCreateLogin || !!createLoginError || !createDisplayName.trim()}
   error={createError}

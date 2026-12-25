@@ -122,7 +122,6 @@
       "joined_group_many": "Pievienojās {count} telpām {group}",
       "left": "Jūs pametāt istabu #{room}",
       "left_generic": "Jūs pametāt istabu",
-      "leave_confirm": "Vai tiešām vēlaties atstāt #{room}?",
       "invited": "Uzaicināts",
       "filter_label": "Rādīt telpas",
       "filter_all": "Visas",

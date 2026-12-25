@@ -76,7 +76,7 @@ as in a native radio group.
       <span class="min-w-0">
         <span class={['block', selected && 'font-medium']}>{option.label}</span>
         {#if option.description}
-          <span class="block text-sm text-muted select-text">{option.description}</span>
+          <span class="option-description text-muted">{option.description}</span>
         {/if}
       </span>
     </button>

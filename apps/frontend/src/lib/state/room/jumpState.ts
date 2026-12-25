@@ -1,6 +1,6 @@
 /** The pane owns the scroll target. Its message store owns the loaded window. */
 import { signal } from '@chatto/client/reactivity';
-import type { MessagesStore } from '@chatto/client/room/messages/MessagesStore';
+import type { JumpResult, MessagesStore } from '@chatto/client/room/messages/MessagesStore';
 
 export class JumpToMessageState {
   readonly #scrollToEventIdSignal = signal<string | null>(null);
@@ -25,11 +25,10 @@ export class JumpToMessageState {
   }
 
   /** Scroll to a message once the store has a window that contains it. */
-  async show(store: MessagesStore, eventId: string): Promise<boolean> {
-    const result = await store.jumpToMessage(eventId);
-    if (result.status === 'superseded') return false;
-    this.scrollToEventId = result.status === 'missing' ? null : eventId;
-    return result.status !== 'missing';
+  async show(store: MessagesStore, eventId: string): Promise<JumpResult['status']> {
+    const { status } = await store.jumpToMessage(eventId);
+    if (status !== 'superseded') this.scrollToEventId = status === 'missing' ? null : eventId;
+    return status;
   }
 
   /** Cancel any outstanding scroll to a message in this pane. */

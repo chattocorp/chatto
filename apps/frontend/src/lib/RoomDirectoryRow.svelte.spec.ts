@@ -2,6 +2,7 @@ import '../app.css';
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { RoomDirectoryStore } from '$lib/state/server/roomDirectory';
+import { previewDirectory, previewRoom } from '$lib/test-utils/roomDirectory';
 import RoomDirectoryRow from './RoomDirectoryRow.svelte';
 
 it('does not reclaim focus if the viewer moved on while Leave was pending', async () => {
@@ -37,4 +38,23 @@ it('does not reclaim focus if the viewer moved on while Leave was pending', asyn
   await expect.element(getByRole('button', { name: 'Join design' })).toBeVisible();
   await expect.element(next).toHaveFocus();
   expect(focusFallback).not.toHaveBeenCalled();
+});
+
+it.each([
+  [true, 'You can rejoin later.'],
+  [false, 'You will need a new invitation to join this room.'],
+  [undefined, 'You may need a new invitation to rejoin.']
+])('explains rejoining before leaving with permission=%s', async (viewerCanRejoin, hint) => {
+  const directory = previewDirectory([
+    previewRoom('design', { viewerIsMember: true, viewerCanRejoin })
+  ]);
+  const { getByRole } = render(RoomDirectoryRow, {
+    directory,
+    serverSegment: '-',
+    room: directory.allRooms[0],
+    focusFallback: vi.fn()
+  });
+
+  await getByRole('button', { name: 'Joined: leave design' }).click();
+  await expect.element(getByRole('dialog')).toHaveTextContent(hint);
 });

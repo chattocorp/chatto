@@ -123,7 +123,6 @@
       "joined_group_many": "Присоединился к {count} комнатам в {group}",
       "left": "Вы покинули комнату #{room}",
       "left_generic": "Вы покинули комнату",
-      "leave_confirm": "Вы уверены, что хотите покинуть #{room}?",
       "invited": "Приглашение",
       "filter_label": "Показать комнаты",
       "filter_all": "Все",

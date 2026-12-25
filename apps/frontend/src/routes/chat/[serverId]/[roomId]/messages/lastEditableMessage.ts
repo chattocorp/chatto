@@ -3,6 +3,7 @@ import {
   type TimelineEventView
 } from '@chatto/client/timeline/timelineEvents';
 import type { EditableMessage, RoomPermissions } from '$lib/state/room';
+import { resolveMessageEventReferences } from './messageEventModel';
 
 type FindLastEditableMessageOptions = {
   events: TimelineEventView[];
@@ -31,21 +32,17 @@ export function findLastEditableMessage({
     if (message.body == null) continue;
     if (nowMs - new Date(event.createdAt).getTime() >= editWindowMs) continue;
 
-    const isEcho = !!message.echoOfEventId;
-    const eventId = isEcho ? message.echoOfEventId! : event.id;
-    const threadRootEventId = isEcho
-      ? (message.echoFromThreadRootEventId ?? null)
-      : (message.threadRootEventId ?? null);
-    const channelEchoEventId = isEcho ? event.id : (message.channelEchoEventId ?? null);
-    const canAddChannelEcho =
-      !!threadRootEventId && roomPermissions.canEchoMessage && roomPermissions.canPostMessage;
+    const refs = resolveMessageEventReferences(event.id, message);
+    const threadRootEventId = refs.editThreadRootEventId;
+    const channelEchoEventId = refs.editChannelEchoEventId;
 
     return {
-      eventId,
+      eventId: refs.editEventId,
       body: message.body,
       threadRootEventId,
       channelEchoEventId,
-      canAddChannelEcho,
+      canAddChannelEcho:
+        !!threadRootEventId && roomPermissions.canEchoMessage && roomPermissions.canPostMessage,
       canRemoveChannelEcho: !!threadRootEventId && !!channelEchoEventId
     };
   }

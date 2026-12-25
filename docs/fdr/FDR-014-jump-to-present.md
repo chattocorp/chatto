@@ -1,7 +1,7 @@
 # FDR-014: Jump to Present
 
 **Status:** Active
-**Last reviewed:** 2026-12-21
+**Last reviewed:** 2026-12-24
 
 ## Overview
 
@@ -16,6 +16,8 @@ When a user is reading older messages in a room — either because they scrolled
 - The button shows the date of the first visible message ("Yesterday | Jump to Present", "March 12 | Jump to Present").
 - When new messages arrive while the user is scrolled up, the button label switches from "Jump to present" to "New messages".
 - The button auto-dismisses when the user is back near the bottom (within ~50px). In jumped mode, it also dismisses if the user has scrolled all the way to the bottom and all newer messages have loaded.
+- When the user posts a message while the timeline shows a window around a historical message, the timeline loads the latest messages and shows the posted message.
+- When a jump to a message fails, the timeline shows an error and returns to the position from before the jump.
 - The button fades in and out smoothly to avoid flicker.
 - When the user opens a room or a thread with unread messages, the timeline shows the "New messages" separator at the top of the viewport. The button then shows, because the user is not at the latest messages. If all unread messages fit in the viewport, the timeline stays at the latest message. If the user opens the room or thread at a specific message, for example from a link, a search result, or a notification, the timeline shows that message instead.
 - The "New messages" separator sits above the first message from another user after the read position. System rows, such as joins, and the user's own messages do not start it.
@@ -61,7 +63,7 @@ When a user is reading older messages in a room — either because they scrolled
 
 ### 7. Preserve position when older messages arrive
 
-**Decision:** During older-page loading, keep the position from the end only when the loaded window changes at its start and keeps the same last event. New messages that arrive at the end during the request keep normal start anchoring. The timeline disables browser scroll anchoring so that only the virtualizer and the timeline's explicit scroll actions control the position.
+**Decision:** During older-page loading, keep the position from the end only when the loaded window changes at its start and keeps the same last event. New messages that arrive at the end during the request keep normal start anchoring. A thread keeps its root message above the replies, so the start of its window is the first reply. The timeline disables browser scroll anchoring so that only the virtualizer and the timeline's explicit scroll actions control the position.
 **Why:** A pending history request does not mean that every concurrent update adds older messages. Treating a new message as an older page can move the content that the user is reading.
 **Tradeoff:** This check does not treat window replacement or changes at both ends as a simple prepend.
 
@@ -70,6 +72,12 @@ When a user is reading older messages in a room — either because they scrolled
 **Decision:** When a room window follows the latest message and holds more than 500 events, the client removes its oldest events. It keeps at least the latest 300 events, and the kept window starts at a message. A window that shows older messages, a jumped window, and a thread are not trimmed. Removed messages that kept messages reply to stay available as reply previews. When the user scrolls up past the start of a trimmed window, the client reads the page around its first message and keeps the older events of that page. Then it continues with the cursor of that page. If that message is gone, the client tries the next kept message.
 **Why:** Without a limit, a room that stays open for days keeps every live message. Each new message, edit, or reaction then costs time for each kept row, and the client can become slow (issue #3852). Page cursors are opaque, so the client cannot make a cursor for the new start of the window. A read around a kept message gives a correct cursor without a change to the API.
 **Tradeoff:** The first older page after a trim needs a read around a message instead of a cursor read. This read occurs only when the user scrolls up. History that the user scrolled through earlier is read again.
+
+### 9. Continue to page at the edge of the window
+
+**Decision:** The timeline loads the next page when the viewport is near an edge of the loaded window. After a page changes the window, the timeline checks the edge again without a scroll. A window that is too short to scroll loads pages until its rows fill the viewport. Around a historical message, it loads older and newer messages. After a failed page, the timeline waits until the reader scrolls or the rows change.
+**Why:** A page can contain only hidden rows, such as membership events or deleted messages. Then the viewport stays at the edge and the browser sends no scroll event. Without the second check, the history appears to end.
+**Tradeoff:** A long run of hidden rows causes several page requests in sequence.
 
 ## Related
 

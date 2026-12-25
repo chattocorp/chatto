@@ -11,11 +11,18 @@ import {
 } from './EventListVirtualizerMock.svelte';
 import { loadLocaleMessages, m } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
-import type { JumpToMessageState } from '$lib/state/room';
+import type { ComposerContext, JumpToMessageState } from '$lib/state/room';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { ReactiveMap, signal } from '@chatto/client/reactivity';
 import { Room } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
+
+const highlightFor = (eventId: string) => ({
+  roomId: 'room-1',
+  threadRootEventId: null,
+  eventId,
+  notificationIds: []
+});
 
 describe('EventList hidden-page backfill', () => {
   it.each([false, true])('continues through deleted pages (empty history: %s)', async (empty) => {
@@ -458,6 +465,18 @@ describe('EventList jump completion', () => {
     await expect.element(page.getByText('msg-retained', { exact: true })).toBeVisible();
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
+  it('shows the retry below a retained thread root after a failed read', async () => {
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['msg-root'],
+        permalinkThreadRootEventId: 'msg-root',
+        scrollToEventId: null,
+        loadError: new ConnectError('offline', Code.Unavailable)
+      }
+    });
+    await expect.element(page.getByText('msg-root', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: m('common.retry') })).toBeVisible();
+  });
   it.each([Code.NotFound, Code.PermissionDenied])(
     'shows the empty message without a retry for code %s',
     async (code) => {
@@ -542,7 +561,6 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['msg-new'],
         scrollToEventId: 'msg-old',
-        pendingHighlightId: 'msg-old',
         highlightRequest: {
           roomId: 'room-1',
           threadRootEventId: null,
@@ -556,7 +574,6 @@ describe('EventList jump completion', () => {
     await rendered.rerender({
       eventIds: ['msg-new'],
       scrollToEventId: 'msg-new',
-      pendingHighlightId: null,
       highlightRequest: null,
       onComplete
     });
@@ -699,13 +716,15 @@ describe('EventList jump completion', () => {
     expect(loadLatest).toHaveBeenCalledOnce();
   });
 
-  it('supersedes a pending historical read when the reader returns to present', async () => {
+  it('cancels a pending jump without another read when the reader returns to present', async () => {
     const loadLatest = vi.fn(async () => true);
+    const onCancelJump = vi.fn();
     const view = render(EventListTestHarness, {
       props: {
         eventIds: ['latest'],
         scrollToEventId: 'latest',
-        onJumpToPresent: loadLatest
+        onJumpToPresent: loadLatest,
+        onCancelJump
       }
     });
     const button = page.getByTestId('jump-to-present');
@@ -713,7 +732,9 @@ describe('EventList jump completion', () => {
     // A second jump has started but its page has not arrived yet.
     await view.rerender({ isLoading: true, scrollToEventId: null });
     (button.element() as HTMLButtonElement).click();
-    expect(loadLatest).toHaveBeenCalledOnce();
+    expect(onCancelJump).toHaveBeenCalledOnce();
+    // The latest rows are still loaded.
+    expect(loadLatest).not.toHaveBeenCalled();
   });
 
   it('keeps the button at the bottom of a historical window', async () => {
@@ -881,7 +902,7 @@ describe('EventList jump completion', () => {
         needsLatestWindow: true,
         onJumpToPresent,
         onPresentRequested,
-        pendingHighlightId: 'suppress-normal-auto-scroll'
+        highlightRequest: highlightFor('msg-target')
       }
     });
 
@@ -906,13 +927,49 @@ describe('EventList jump completion', () => {
       eventIds: [],
       isLoading: true,
       scrollToEventId: null,
-      pendingHighlightId: null
+      highlightRequest: null
     });
     scroller.dispatchEvent(new WheelEvent('wheel'));
     expect(scrollToBottom).not.toHaveBeenCalled();
     finishLoading?.(true);
     await rendered.rerender({ eventIds: ['latest'], isLoading: false, needsLatestWindow: false });
     await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
+    scrollToBottom.mockRestore();
+  });
+
+  it('leaves a historical window when the viewer posts a message', async () => {
+    let composer: ComposerContext | undefined;
+    const onCancelJump = vi.fn();
+    const onJumpToPresent = vi.fn(async () => true);
+    const onPresentRequested = vi.fn();
+    const rendered = render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        needsLatestWindow: true,
+        onJumpToPresent,
+        onPresentRequested,
+        onCancelJump,
+        onComposerReady: (context: ComposerContext) => (composer = context)
+      }
+    });
+    await vi.waitFor(() => expect(composer).toBeDefined());
+
+    composer!.scrollState.requestScrollToBottom();
+    expect(onJumpToPresent).toHaveBeenCalledOnce();
+    expect(onPresentRequested).toHaveBeenCalledOnce();
+
+    // At the present, posting scrolls without another read.
+    await rendered.rerender({ eventIds: ['old', 'posted'], needsLatestWindow: false });
+    const scroller = rendered.container.querySelector<HTMLElement>(
+      '[data-testid="messages-container"]'
+    )!;
+    const scrollToBottom = vi.spyOn(scroller, 'scrollTop', 'set');
+    composer!.scrollState.requestScrollToBottom();
+    await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
+    expect(onJumpToPresent).toHaveBeenCalledOnce();
+    // A jump that is still loading must not replace the window with the post.
+    expect(onCancelJump).toHaveBeenCalledOnce();
     scrollToBottom.mockRestore();
   });
 
@@ -1160,7 +1217,7 @@ describe('EventList unread entry landing', () => {
         eventIds,
         scrollToEventId: null,
         unreadAfterEventId: 'msg-2',
-        pendingHighlightId: 'msg-3'
+        highlightRequest: highlightFor('msg-3')
       }
     });
     const bottomScroll = observeBottomScroll(rendered.container);
@@ -1172,7 +1229,7 @@ describe('EventList unread entry landing', () => {
       eventIds,
       scrollToEventId: null,
       unreadAfterEventId: 'msg-2',
-      pendingHighlightId: null
+      highlightRequest: null
     });
     await vi.waitFor(() => expect(bottomScroll).toHaveBeenCalled());
     await nextFrames();

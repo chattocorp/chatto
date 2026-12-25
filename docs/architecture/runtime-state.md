@@ -94,8 +94,8 @@ Messages, assets, and previews:
   (ADR-117).
 - `message_import.{systemActorId}.{uuid}`: protobuf `MessagePostClaim`,
   30 minutes. Operator historical import claim.
-- `asset_upload.{uploadId}`: JSON, 15 minutes while open, 24 hours when
-  complete. Attachment upload session.
+- `asset_upload.{uploadId}`: JSON, 15 minutes after the last committed chunk
+  while open, 24 hours when complete. Attachment upload session.
 - `link_preview.{urlHash}`: protobuf `CachedLinkPreview`, 24 hours (1 hour
   after a failed fetch).
 - `link_preview_token.{hmac}`: JSON, 30 minutes. Composer link-preview token.

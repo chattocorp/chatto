@@ -15,6 +15,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 
 	"google.golang.org/protobuf/proto"
@@ -37,10 +38,12 @@ func (p *ModerationProjection) Subjects() []string {
 func (p *ModerationProjection) estimate() (int64, int64, []ProjectionAdminMetric) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	var size int64
+	// The keys and the order share the ID strings of the submissions.
+	size := memsize.Map(p.open) + memsize.Map(p.byMessage) + memsize.Slice(p.order)
 	for _, g := range p.open {
+		size += memsize.Slice(g.submissions)
 		for _, e := range g.submissions {
-			size += int64(proto.Size(e))
+			size += protoBytes(e)
 		}
 	}
 	return int64(len(p.open)), size, nil

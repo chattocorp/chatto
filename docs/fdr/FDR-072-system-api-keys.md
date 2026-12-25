@@ -70,5 +70,5 @@ Only configured keys from allowed addresses can act as the system. Personal and 
 
 ## Related
 
-- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), ADR-045, ADR-085, ADR-087
+- **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-045, ADR-085, ADR-087
 - **FDRs:** FDR-028, FDR-053, FDR-070

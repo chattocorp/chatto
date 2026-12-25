@@ -5314,7 +5314,6 @@ describe('ServerStateStore unified realtime resources', () => {
   it.each([false, true])('uses cached realtime authors (bot: %s)', async (isBot) => {
     const store = makeStore(new FakeServerConnection([]));
     const messages = store.rooms.messages('R1');
-    vi.spyOn(messages, 'refreshPostedMessage').mockResolvedValue(false);
     await flushPromises();
     const ingest = vi.spyOn(messages, 'ingestEvent');
     store.projection.users.set(

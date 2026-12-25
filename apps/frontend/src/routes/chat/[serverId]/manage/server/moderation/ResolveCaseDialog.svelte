@@ -24,6 +24,7 @@
 <FormDialog
   visible
   title={decisionLabel(selected.action)}
+  size="sm"
   submitLabel={decisionLabel(selected.action)}
   submitTone={selected.action === Action.DISMISS ? 'action' : 'danger'}
   loading={busy}

@@ -78,7 +78,7 @@ A service is a thin transport layer. The operation itself, with its permission c
 
 ## Who makes the request?
 
-The CLI uses the same ConnectRPC services as other clients (ADR-138). Chatto distinguishes a person, a bot and the system. A person can use a session or a personal API key. The `ApiKeyService` manages keys for people and bots.
+The CLI uses the same ConnectRPC services as other clients (ADR-139). Chatto distinguishes a person, a bot and the system. A person can use a session or a personal API key. The `ApiKeyService` manages keys for people and bots.
 
 A system key has no account. The server checks its configured address ranges and permits only specific methods. On those methods, the system bypasses permission checks. Rules such as keeping the last sign-in method still apply. The server records the configured key name on writes (FDR-072).
 

@@ -53,9 +53,10 @@ Chatto's pre-1.0 API remains experimental.
 - The origin server serves its own frontend and has no version check.
 - For a remote server, Server information also lists product features that
   need a newer bundled frontend. Both directions use one Affected features
-  list, with the same row layout and one combined count. The upgrade notice
-  identifies which side needs an update. Each entry shows the server's feature name,
-  explanation, and the Chatto release that introduced support. One notice
+  list, with the same row layout and one combined count. The list groups
+  features under the app or server release that they require. The upgrade notice
+  identifies which side needs an update. Each entry shows the server's feature name
+  and explanation. One notice
   shows the current app version and asks the user to update the app or ask
   the administrator of the server that provides it. This advice never blocks
   a connection. Permissions and server settings still control feature access.

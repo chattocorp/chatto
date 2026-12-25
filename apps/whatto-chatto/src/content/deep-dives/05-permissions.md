@@ -45,7 +45,7 @@ The entitlement is not always in effect. In an interactive session, the owner ov
 
 Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
 
-A personal API key has its own selection of protected roles (ADR-138 and FDR-070). A key with a protected role must have an expiry. The owner override requires an explicit selection of `owner`. If the user loses a selected role, the key loses it too. A later assignment does not restore it.
+A personal API key has its own selection of protected roles (ADR-139 and FDR-070). A key with a protected role must have an expiry. The owner override requires an explicit selection of `owner`. If the user loses a selected role, the key loses it too. A later assignment does not restore it.
 
 ## Private rooms, direct messages, and the permission to read
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 // pass first; they check the stored fields even when Buf sees a deleted file.
 const oldEventValuesPath = 'chatto/core/evt/v1/models.proto';
 
-// ADR-138 retires this entire local RPC surface. No stored records use it.
+// ADR-139 retires this entire local RPC surface. No stored records use it.
 // Buf does not supply a path for these FILE_NO_DELETE diagnostics.
 const retiredOperatorFiles = new Set(
   ['assets', 'imports', 'messages', 'rooms', 'seed', 'users'].map(

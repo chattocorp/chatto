@@ -146,7 +146,7 @@ archive size or record-count limit. One JSON record is limited to 1 MiB.
 
 ## Related
 
-- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), [ADR-119](../adr/ADR-119-portable-history-interchange.md), ADR-042
+- **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), [ADR-119](../adr/ADR-119-portable-history-interchange.md), ADR-042
 - **FDRs:** FDR-002 (Replies & Threads), FDR-004 (Message Editing & Deletion),
   FDR-005 (Reactions), FDR-018 (Account Lifecycle), FDR-019 (Room Lifecycle),
   FDR-028 (Operator CLI), FDR-040 (Backup and Restore)

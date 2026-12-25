@@ -121,7 +121,6 @@
       "joined_group_many": "{group} の {count} ルームに参加しました",
       "left": "#{room}から退出しました",
       "left_generic": "部屋を出ました",
-      "leave_confirm": "#{room} を退会してもよろしいですか?",
       "invited": "招待済み",
       "filter_label": "ルームを表示",
       "filter_all": "すべて",

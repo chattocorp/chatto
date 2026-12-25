@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"runtime/pprof"
@@ -206,6 +207,42 @@ func BenchmarkProjectionRetainedHeap(b *testing.B) {
 			})
 		}
 	}
+}
+
+// TestProjectionEstimatesMatchHeap fails if an estimate omits state that uses
+// much memory. It measures in a new process that runs only this test. In a
+// shared process, state that earlier tests release later changes the result.
+func TestProjectionEstimatesMatchHeap(t *testing.T) {
+	const childEnv = "CHATTO_TEST_HEAP_CHILD"
+	if os.Getenv(childEnv) == "" {
+		command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestProjectionEstimatesMatchHeap$", "-test.v")
+		command.Env = append(os.Environ(), childEnv+"=1")
+		output, err := command.CombinedOutput()
+		if err != nil || !strings.Contains(string(output), "--- PASS: TestProjectionEstimatesMatchHeap") {
+			t.Fatalf("heap comparison failed: %v\n%s", err, output)
+		}
+		return
+	}
+
+	heap := func() int64 {
+		var stats runtime.MemStats
+		runtime.GC()
+		runtime.GC()
+		runtime.ReadMemStats(&stats)
+		return int64(stats.HeapAlloc)
+	}
+	fixture := newProjectionBenchmarkFixture(t, 60_000)
+	before := heap()
+	targets, err := replayProjectionBenchmarkFixture(fixture, "infallible_content_view")
+	if err != nil {
+		t.Fatal(err)
+	}
+	used, estimate := heap()-before, targets[0].estimate()
+	if estimate < used*8/10 || estimate > used*12/10 {
+		t.Errorf("estimate = %d bytes, heap = %d bytes, want a difference of at most 20%%", estimate, used)
+	}
+	runtime.KeepAlive(targets)
+	runtime.KeepAlive(fixture)
 }
 
 func TestProjectionBenchmarkFixture(t *testing.T) {
@@ -486,8 +523,9 @@ func newProjectionBenchmarkTargets(scope string) ([]projectionBenchmarkTarget, e
 	case "reactions":
 		return []projectionBenchmarkTarget{newTarget(NewReactionProjection())}, nil
 	case "notification_decisions":
-		p := newDecisionTestView(nil)
-		target := newContentViewBenchmarkTarget(p.view, nil, p.rooms, p.groups, p.rbac, p.config, p.badges.timeline, p.threads, p.NotificationSourceProjection)
+		eventIDs := newEventIDTable()
+		p := newDecisionTestView(eventIDs)
+		target := newContentViewBenchmarkTarget(p.view, eventIDs, p.rooms, p.groups, p.rbac, p.config, p.badges.timeline, p.threads, p.NotificationSourceProjection)
 		target.projection = p
 		return []projectionBenchmarkTarget{target}, nil
 	case "assets":

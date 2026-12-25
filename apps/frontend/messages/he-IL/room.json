@@ -122,7 +122,6 @@
       "joined_group_many": "הצטרפו לחדרי {count} ב-{group}",
       "left": "עזבת את #{room}",
       "left_generic": "עזבת את החדר",
-      "leave_confirm": "האם אתה בטוח שאתה רוצה לעזוב את #{room}?",
       "invited": "הוזמנת",
       "filter_label": "הצג חדרים",
       "filter_all": "הכול",

@@ -125,7 +125,6 @@
       "joined_group_many": "انضم إلى غرف {count} في {group}",
       "left": "غادرت #{room}",
       "left_generic": "غادرت الغرفة",
-      "leave_confirm": "هل أنت متأكد أنك تريد مغادرة #{room}؟",
       "invited": "مدعو",
       "filter_label": "اعرض الغرف",
       "filter_all": "الكل",

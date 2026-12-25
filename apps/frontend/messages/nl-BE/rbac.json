@@ -10,8 +10,6 @@
       "action": "Rol verwijderen"
     },
     "role_form": {
-      "save": "Opslaan",
-      "saving": "Opslaan...",
       "name": "Naam",
       "name_placeholder": "Bijvoorbeeld moderator",
       "name_description": "Alleen kleine letters. Kan na creatie niet meer worden gewijzigd.",

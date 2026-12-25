@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/subtle"
 	"sort"
-	"sync"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -21,17 +20,11 @@ import (
 // projection value.
 type UserAuthProjection struct {
 	events.MemoryProjection
-	users                   map[string]*projectedUserAuth
-	identityIndex           map[string]string
-	replayGuard             projectionReplayGuard
-	nextBotAPIKeyWatcherID  uint64
-	botAPIKeyWatchersByUser map[string]map[uint64]botAPIKeyWatcher
-	accountAccessWatchers   map[string]map[chan struct{}]struct{}
-}
-
-type botAPIKeyWatcher struct {
-	verifier    []byte
-	invalidated chan struct{}
+	users             map[string]*projectedUserAuth
+	identityClaims    digestClaims
+	replayGuard       projectionReplayGuard
+	botAPIKeyWatchers accessWatchers
+	accountWatchers   accessWatchers
 }
 
 type projectedUserAuth struct {
@@ -64,10 +57,11 @@ type projectedBotIncomingWebhook struct {
 
 func newUserAuthProjection() *UserAuthProjection {
 	return &UserAuthProjection{
-		users:                   make(map[string]*projectedUserAuth),
-		identityIndex:           make(map[string]string),
-		replayGuard:             newProjectionReplayGuard(),
-		botAPIKeyWatchersByUser: make(map[string]map[uint64]botAPIKeyWatcher),
+		users:             make(map[string]*projectedUserAuth),
+		identityClaims:    newDigestClaims(),
+		replayGuard:       newProjectionReplayGuard(),
+		botAPIKeyWatchers: newAccessWatchers(),
+		accountWatchers:   newAccessWatchers(),
 	}
 }
 
@@ -168,17 +162,14 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 			u.deactivated = value.GetDeactivated()
 			// Both transitions invalidate proofs issued before the transition.
 			u.changeGeneration(seq)
-			for watcher := range p.accountAccessWatchers[value.GetUserId()] {
-				close(watcher)
-			}
-			delete(p.accountAccessWatchers, value.GetUserId())
+			p.accountWatchers.end(value.GetUserId())
 			if value.GetDeactivated() {
-				p.closeBotAPIKeyWatchersLocked(value.GetUserId())
+				p.botAPIKeyWatchers.end(value.GetUserId())
 				// Resolve current ownership at the transition. A bot can have
 				// changed owners since its realtime connection opened.
 				for botID, bot := range p.users {
 					if bot.isBot && bot.botOwnerUserID == value.GetUserId() {
-						p.closeBotAPIKeyWatchersLocked(botID)
+						p.botAPIKeyWatchers.end(botID)
 					}
 				}
 			}
@@ -202,9 +193,6 @@ func (p *UserAuthProjection) ensureUserLocked(userID string) *projectedUserAuth 
 	if u == nil {
 		u = &projectedUserAuth{}
 		p.users[userID] = u
-	}
-	if u.externalIdentities == nil {
-		u.externalIdentities = make(map[string]ExternalIdentity)
 	}
 	if u.oauthConsent == nil {
 		u.oauthConsent = make(map[string]struct{})
@@ -236,35 +224,12 @@ func (p *UserAuthProjection) applyPasswordHashChanged(e *evtv1.UserPasswordHashC
 // Current servers write UserExternalIdentityLinkedEvent and do not write this
 // fact.
 func (p *UserAuthProjection) applyOIDCSubjectLinked(e *evtv1.UserOIDCSubjectLinkedEvent) {
-	if e == nil || e.GetUserId() == "" {
-		return
-	}
-	hash := e.GetSubjectHash()
-	if hash == "" && e.GetIssuer() != "" && e.GetSubject() != "" {
-		hash = ExternalIdentityHash(e.GetIssuer(), e.GetSubject())
-	}
-	if hash == "" {
-		return
-	}
-	u := p.ensureUserLocked(e.GetUserId())
-	if u.deleted {
-		return
-	}
-	p.identityIndex[hash] = e.GetUserId()
-	u.externalIdentities[hash] = ExternalIdentity{ProviderID: "oidc", ProviderType: "oidc", Issuer: e.GetIssuer(), Subject: e.GetSubject(), SubjectHash: hash}
+	p.linkExternalIdentity(e.GetUserId(), ExternalIdentity{
+		ProviderID: "oidc", ProviderType: "oidc", Issuer: e.GetIssuer(), Subject: e.GetSubject(), SubjectHash: e.GetSubjectHash(),
+	})
 }
 
 func (p *UserAuthProjection) applyExternalIdentityLinked(e *evtv1.UserExternalIdentityLinkedEvent) {
-	if e == nil || e.GetUserId() == "" {
-		return
-	}
-	hash := e.GetSubjectHash()
-	if hash == "" && e.GetIssuer() != "" && e.GetSubject() != "" {
-		hash = ExternalIdentityHash(e.GetIssuer(), e.GetSubject())
-	}
-	if hash == "" {
-		return
-	}
 	providerID := e.GetProviderId()
 	if providerID == "" {
 		providerID = e.GetIssuer()
@@ -273,22 +238,38 @@ func (p *UserAuthProjection) applyExternalIdentityLinked(e *evtv1.UserExternalId
 	if providerType == "" {
 		providerType = providerID
 	}
-	u := p.ensureUserLocked(e.GetUserId())
+	p.linkExternalIdentity(e.GetUserId(), ExternalIdentity{
+		ProviderID: providerID, ProviderType: providerType, Issuer: e.GetIssuer(), Subject: e.GetSubject(), SubjectHash: e.GetSubjectHash(),
+	})
+}
+
+func (p *UserAuthProjection) linkExternalIdentity(userID string, identity ExternalIdentity) {
+	if userID == "" {
+		return
+	}
+	if identity.SubjectHash == "" && identity.Issuer != "" && identity.Subject != "" {
+		identity.SubjectHash = ExternalIdentityHash(identity.Issuer, identity.Subject)
+	}
+	if identity.SubjectHash == "" {
+		return
+	}
+	u := p.ensureUserLocked(userID)
 	if u.deleted {
 		return
 	}
-	p.identityIndex[hash] = e.GetUserId()
-	u.externalIdentities[hash] = ExternalIdentity{
-		ProviderID: providerID, ProviderType: providerType, Issuer: e.GetIssuer(), Subject: e.GetSubject(), SubjectHash: hash,
+	if u.externalIdentities == nil {
+		u.externalIdentities = make(map[string]ExternalIdentity)
 	}
+	p.identityClaims.Put(digestClaim{identity.SubjectHash, userID})
+	u.externalIdentities[identity.SubjectHash] = identity
 }
 
 func (p *UserAuthProjection) applyExternalIdentityUnlinked(e *evtv1.UserExternalIdentityUnlinkedEvent, seq uint64) {
 	if e == nil || e.GetUserId() == "" || e.GetSubjectHash() == "" {
 		return
 	}
-	if p.identityIndex[e.GetSubjectHash()] == e.GetUserId() {
-		delete(p.identityIndex, e.GetSubjectHash())
+	if claim, ok := p.identityClaims.Get(e.GetSubjectHash()); ok && claim.userID == e.GetUserId() {
+		p.identityClaims.Delete(e.GetSubjectHash())
 	}
 	u := p.ensureUserLocked(e.GetUserId())
 	if u.deleted {
@@ -338,13 +319,13 @@ func (p *UserAuthProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEven
 	u.deleted = true
 	u.changeGeneration(seq)
 	u.passwordHash = nil
-	u.externalIdentities = make(map[string]ExternalIdentity)
+	u.externalIdentities = nil
 	u.oauthConsent = make(map[string]struct{})
 	u.botAPIKeys = make(map[string]projectedBotAPIKey)
 	u.botAPIKeyCreatedAt = time.Time{}
 	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
-	p.closeBotAPIKeyWatchersLocked(e.GetUserId())
-	p.deleteIdentityIndexLocked(e.GetUserId())
+	p.botAPIKeyWatchers.end(e.GetUserId())
+	p.identityClaims.byUser.DeleteAll(e.GetUserId())
 }
 
 func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
@@ -355,13 +336,13 @@ func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
 	u.deleted = true
 	u.changeGeneration(seq)
 	u.passwordHash = nil
-	u.externalIdentities = make(map[string]ExternalIdentity)
+	u.externalIdentities = nil
 	u.oauthConsent = make(map[string]struct{})
 	u.botAPIKeys = make(map[string]projectedBotAPIKey)
 	u.botAPIKeyCreatedAt = time.Time{}
 	u.botIncomingWebhooks = make(map[string]projectedBotIncomingWebhook)
-	p.closeBotAPIKeyWatchersLocked(userID)
-	p.deleteIdentityIndexLocked(userID)
+	p.botAPIKeyWatchers.end(userID)
+	p.identityClaims.byUser.DeleteAll(userID)
 }
 
 func (p *UserAuthProjection) applyBotAPIKeyCreated(e *evtv1.BotApiKeyCreatedEvent, createdAt *timestamppb.Timestamp) {
@@ -393,16 +374,7 @@ func (p *UserAuthProjection) applyBotAPIKeyRotated(e *evtv1.BotApiKeyRotatedEven
 		return
 	}
 	nextVerifier := e.GetVerifier()
-	for watcherID, watcher := range p.botAPIKeyWatchersByUser[e.GetUserId()] {
-		if bytes.Equal(watcher.verifier, nextVerifier) {
-			continue
-		}
-		close(watcher.invalidated)
-		delete(p.botAPIKeyWatchersByUser[e.GetUserId()], watcherID)
-	}
-	if len(p.botAPIKeyWatchersByUser[e.GetUserId()]) == 0 {
-		delete(p.botAPIKeyWatchersByUser, e.GetUserId())
-	}
+	p.botAPIKeyWatchers.endMatching(e.GetUserId(), func(verifier string) bool { return verifier != string(nextVerifier) })
 	u.botAPIKeys = map[string]projectedBotAPIKey{
 		normalizedBotAPIKeyID(e.GetKeyId()): {
 			name: normalizedBotAPIKeyName(e.GetName()), verifier: append([]byte(nil), nextVerifier...),
@@ -445,16 +417,7 @@ func (p *UserAuthProjection) revokeBotAPIKeyLocked(userID string, u *projectedUs
 		return
 	}
 	delete(u.botAPIKeys, keyID)
-	for watcherID, watcher := range p.botAPIKeyWatchersByUser[userID] {
-		if !bytes.Equal(watcher.verifier, credential.verifier) {
-			continue
-		}
-		close(watcher.invalidated)
-		delete(p.botAPIKeyWatchersByUser[userID], watcherID)
-	}
-	if len(p.botAPIKeyWatchersByUser[userID]) == 0 {
-		delete(p.botAPIKeyWatchersByUser, userID)
-	}
+	p.botAPIKeyWatchers.endMatching(userID, func(verifier string) bool { return verifier == string(credential.verifier) })
 }
 
 func (p *UserAuthProjection) applyBotIncomingWebhookCreated(e *evtv1.BotIncomingWebhookCreatedEvent, createdAt *timestamppb.Timestamp) {
@@ -627,8 +590,8 @@ func (p *UserAuthProjection) BotIncomingWebhookCredentials(userID string) []BotI
 // check share the projection lock, so a concurrent revocation cannot leave a
 // stale realtime connection unwatched.
 func (p *UserAuthProjection) watchBotAPIKeyInvalidated(userID string, verifier []byte) (<-chan struct{}, func()) {
-	invalidated := make(chan struct{})
 	p.Lock()
+	defer p.Unlock()
 	active := false
 	if _, ok := p.botAPIKeyAccessLocked(userID); ok {
 		for _, credential := range p.users[userID].botAPIKeys {
@@ -638,37 +601,7 @@ func (p *UserAuthProjection) watchBotAPIKeyInvalidated(userID string, verifier [
 			}
 		}
 	}
-	if !active {
-		close(invalidated)
-		p.Unlock()
-		return invalidated, func() {}
-	}
-	p.nextBotAPIKeyWatcherID++
-	watcherID := p.nextBotAPIKeyWatcherID
-	watchers := p.botAPIKeyWatchersByUser[userID]
-	if watchers == nil {
-		watchers = make(map[uint64]botAPIKeyWatcher)
-		p.botAPIKeyWatchersByUser[userID] = watchers
-	}
-	watchers[watcherID] = botAPIKeyWatcher{
-		verifier:    append([]byte(nil), verifier...),
-		invalidated: invalidated,
-	}
-	p.Unlock()
-
-	var cancelOnce sync.Once
-	return invalidated, func() {
-		cancelOnce.Do(func() {
-			p.Lock()
-			if watchers := p.botAPIKeyWatchersByUser[userID]; watchers != nil {
-				delete(watchers, watcherID)
-				if len(watchers) == 0 {
-					delete(p.botAPIKeyWatchersByUser, userID)
-				}
-			}
-			p.Unlock()
-		})
-	}
+	return p.botAPIKeyWatchers.watch(p, active, userID, string(verifier))
 }
 
 // BotAPIKeyAccess returns the owner of a bot and reports whether the bot and
@@ -690,26 +623,11 @@ func (p *UserAuthProjection) botAPIKeyAccessLocked(botID string) (string, bool) 
 	return u.botOwnerUserID, owner != nil && !owner.deactivated
 }
 
-func (p *UserAuthProjection) closeBotAPIKeyWatchersLocked(userID string) {
-	for _, watcher := range p.botAPIKeyWatchersByUser[userID] {
-		close(watcher.invalidated)
-	}
-	delete(p.botAPIKeyWatchersByUser, userID)
-}
-
-func (p *UserAuthProjection) deleteIdentityIndexLocked(userID string) {
-	for hash, owner := range p.identityIndex {
-		if owner == userID {
-			delete(p.identityIndex, hash)
-		}
-	}
-}
-
 func (p *UserAuthProjection) ExternalIdentityOwnerID(issuer, subject string) (string, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	userID := p.identityIndex[ExternalIdentityHash(issuer, subject)]
-	return userID, userID != ""
+	claim, ok := p.identityClaims.Get(ExternalIdentityHash(issuer, subject))
+	return claim.userID, ok
 }
 
 // ExternalIdentityAuthentication returns the identity owner and the exact
@@ -719,12 +637,12 @@ func (p *UserAuthProjection) ExternalIdentityOwnerID(issuer, subject string) (st
 func (p *UserAuthProjection) ExternalIdentityAuthentication(issuer, subject string) (string, uint64, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	userID := p.identityIndex[ExternalIdentityHash(issuer, subject)]
-	user := p.users[userID]
-	if userID == "" || user == nil || user.deleted {
+	claim, ok := p.identityClaims.Get(ExternalIdentityHash(issuer, subject))
+	user := p.users[claim.userID]
+	if !ok || user == nil || user.deleted {
 		return "", 0, false
 	}
-	return userID, user.authGeneration, true
+	return claim.userID, user.authGeneration, true
 }
 
 func (p *UserAuthProjection) ExternalIdentities(userID string) []ExternalIdentity {
@@ -788,15 +706,11 @@ func (p *UserAuthProjection) HasOAuthConsent(userID, redirectOrigin string) bool
 func (p *UserAuthProjection) VerifiedAccountIDs() []string {
 	p.RLock()
 	defer p.RUnlock()
-	seen := make(map[string]struct{})
-	for _, userID := range p.identityIndex {
+	out := make([]string, 0, p.identityClaims.byUser.Len())
+	for userID := range p.identityClaims.byUser.Keys() {
 		if u := p.users[userID]; u != nil && !u.deleted {
-			seen[userID] = struct{}{}
+			out = append(out, userID)
 		}
-	}
-	out := make([]string, 0, len(seen))
-	for userID := range seen {
-		out = append(out, userID)
 	}
 	sort.Strings(out)
 	return out
@@ -805,5 +719,5 @@ func (p *UserAuthProjection) VerifiedAccountIDs() []string {
 func (p *UserAuthProjection) IdentityCount() int {
 	p.RLock()
 	defer p.RUnlock()
-	return len(p.identityIndex)
+	return p.identityClaims.Len()
 }

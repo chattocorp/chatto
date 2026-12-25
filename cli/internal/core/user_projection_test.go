@@ -21,6 +21,64 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
+func TestUserAuthProjectionIdentityCollision(t *testing.T) {
+	hash := ExternalIdentityHash("issuer", "subject")
+	for _, remove := range []string{"unlink", "delete", "request shredding", "shred"} {
+		for _, userID := range []string{"first", "last"} {
+			t.Run(remove+"/"+userID, func(t *testing.T) {
+				p := newUserAuthProjection()
+				p.applyOIDCSubjectLinked(&evtv1.UserOIDCSubjectLinkedEvent{
+					UserId: "first", Issuer: "issuer", Subject: "subject",
+				})
+				p.applyExternalIdentityLinked(&evtv1.UserExternalIdentityLinkedEvent{
+					UserId: "last", Issuer: "issuer", Subject: "subject", SubjectHash: hash,
+				})
+
+				checkOwner := func(want string) {
+					t.Helper()
+					owner, claimed := p.ExternalIdentityOwnerID("issuer", "subject")
+					require.Equal(t, want, owner)
+					require.Equal(t, want != "", claimed)
+					authID, _, ok := p.ExternalIdentityAuthentication("issuer", "subject")
+					require.Equal(t, want, authID)
+					require.Equal(t, claimed, ok)
+					if claimed {
+						require.Equal(t, []string{want}, p.VerifiedAccountIDs())
+						require.Equal(t, 1, p.IdentityCount())
+					} else {
+						require.Empty(t, p.VerifiedAccountIDs())
+						require.Zero(t, p.IdentityCount())
+					}
+				}
+				checkOwner("last")
+				require.Len(t, p.ExternalIdentities("first"), 1)
+				require.Len(t, p.ExternalIdentities("last"), 1)
+
+				event := &evtv1.Event{Id: "remove"}
+				switch remove {
+				case "unlink":
+					event.Event = &evtv1.Event_UserExternalIdentityUnlinked{UserExternalIdentityUnlinked: &evtv1.UserExternalIdentityUnlinkedEvent{UserId: userID, SubjectHash: hash}}
+				case "delete":
+					event.Event = &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: userID}}
+				case "request shredding":
+					event.Event = &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: userID}}
+				case "shred":
+					event.Event = &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: userID}}
+				}
+				require.NoError(t, p.Apply(event, 3))
+				require.Nil(t, p.ExternalIdentities(userID))
+				if userID == "last" {
+					checkOwner("")
+					require.Len(t, p.ExternalIdentities("first"), 1)
+				} else {
+					checkOwner("last")
+					require.Len(t, p.ExternalIdentities("last"), 1)
+				}
+			})
+		}
+	}
+}
+
 func TestUserAuthProjectionUnlinkCredentialReplay(t *testing.T) {
 	for _, preserve := range []bool{false, true} {
 		t.Run(fmt.Sprintf("preserve=%t", preserve), func(t *testing.T) {
@@ -69,11 +127,7 @@ func BenchmarkUserProjectionGetReferences(b *testing.B) {
 			login:       newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", encryptedLogin),
 			displayName: newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", encryptedDisplayName),
 		}
-		p.dekEvents[userID] = map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent{
-			evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII: {
-				1: {UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"},
-			},
-		}
+		p.deks.store(&evtv1.UserDEKGeneratedEvent{UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"})
 	}
 
 	for _, method := range []string{"hydrate-profiles", "active-ids", "admin-metadata"} {
@@ -215,11 +269,7 @@ func addHydratableTestUser(t *testing.T, p *UserProjection, key []byte, userID s
 		login:       newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", encryptedLogin),
 		displayName: newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", encryptedDisplayName),
 	}
-	p.dekEvents[userID] = map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent{
-		evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII: {
-			1: {UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek." + userID},
-		},
-	}
+	p.deks.store(&evtv1.UserDEKGeneratedEvent{UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek." + userID})
 }
 
 func TestUserProjectionUsersContextHydratesConcurrently(t *testing.T) {

@@ -121,7 +121,6 @@
       "joined_group_many": "{count} Räumen in {group} beigetreten",
       "left": "#{room} verlassen",
       "left_generic": "Raum verlassen",
-      "leave_confirm": "Möchtest du #{room} wirklich verlassen?",
       "invited": "Eingeladen",
       "filter_label": "Räume anzeigen",
       "filter_all": "Alle",

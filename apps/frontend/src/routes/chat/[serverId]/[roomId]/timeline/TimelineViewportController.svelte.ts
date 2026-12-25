@@ -1,8 +1,3 @@
-export type BottomScrollToken = {
-  operationId: number;
-  roomId: string;
-};
-
 export type TimelineScrollObservation = {
   offset: number;
   scrollSize: number;
@@ -16,13 +11,15 @@ export type TimelineScrollResult = {
   reachedBottom: boolean;
 };
 
+/** A timeline that settles within this distance of its bottom follows new messages. */
+export const NEAR_BOTTOM_PX = 50;
 const USER_SCROLL_INTENT_MS = 250;
 const SCROLL_UP_LOCK_MS = 150;
 
 /**
  * Owns timeline viewport intent independently of DOM and Virtua operations.
  *
- * Components report explicit input transitions and use bottom-scroll tokens
+ * Components report explicit input transitions and use bottom-scroll operation IDs
  * to fence async DOM work. Browser measurements, timers, and scrolling remain
  * at the component boundary.
  */
@@ -121,7 +118,10 @@ export class TimelineViewportController {
    * the short virtualizer-correction lock.
    */
   requestBottom(): void {
+    this.cancelBottomScroll();
     this.#unreadLanding = 'idle';
+    this.initialScrollDone = false;
+    this.#previousOffset = null;
     this.followBottom();
     // A scroll correction after the click is not part of an earlier gesture.
     this.#userScrollIntentAt = 0;
@@ -136,14 +136,7 @@ export class TimelineViewportController {
   }
 
   settleJump(distanceFromBottom: number): void {
-    if (distanceFromBottom < 50) this.followBottom();
-  }
-
-  prepareJumpToPresent(): void {
-    this.cancelBottomScroll();
-    this.requestBottom();
-    this.initialScrollDone = false;
-    this.#previousOffset = null;
+    if (distanceFromBottom < NEAR_BOTTOM_PX) this.followBottom();
   }
 
   markUserScrollIntent(now = Date.now()): void {
@@ -193,7 +186,7 @@ export class TimelineViewportController {
     if (this.#unreadLanding !== 'running') return;
     this.#unreadLanding = 'idle';
     if (distanceFromBottom === null) return;
-    if (distanceFromBottom < 50) {
+    if (distanceFromBottom < NEAR_BOTTOM_PX) {
       this.followBottom();
     } else {
       this.stopFollowingBottom();
@@ -234,33 +227,21 @@ export class TimelineViewportController {
 
   reconcileAfterTabResume(distanceFromBottom: number): void {
     if (!this.shouldScrollToBottom || !this.initialScrollDone) return;
-    if (distanceFromBottom > 50) this.stopFollowingBottom();
+    if (distanceFromBottom > NEAR_BOTTOM_PX) this.stopFollowingBottom();
   }
 
-  beginBottomScroll(roomId: string): BottomScrollToken {
-    return {
-      operationId: ++this.#bottomScrollOperation,
-      roomId
-    };
+  /** Start a bottom scroll that supersedes earlier ones. Returns its operation ID. */
+  beginBottomScroll(): number {
+    return ++this.#bottomScrollOperation;
   }
 
-  canContinueBottomScroll(
-    token: BottomScrollToken,
-    currentRoomId: string,
-    canScrollToBottom: boolean
-  ): boolean {
-    return (
-      token.operationId === this.#bottomScrollOperation &&
-      token.roomId === currentRoomId &&
-      canScrollToBottom &&
-      this.shouldScrollToBottom
-    );
+  /** False once user input, a jump, a room change, or a newer scroll superseded the operation. */
+  canContinueBottomScroll(operation: number): boolean {
+    return operation === this.#bottomScrollOperation && this.shouldScrollToBottom;
   }
 
-  completeBottomScroll(token: BottomScrollToken): void {
-    if (token.operationId === this.#bottomScrollOperation) {
-      this.initialScrollDone = true;
-    }
+  completeBottomScroll(operation: number): void {
+    if (operation === this.#bottomScrollOperation) this.initialScrollDone = true;
   }
 
   cancelBottomScroll(): void {

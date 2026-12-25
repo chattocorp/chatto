@@ -8,16 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/pkg/events"
-)
-
-const (
-	projectionMapEntryOverhead   int64 = 64
-	projectionSliceEntryOverhead int64 = 24
-	projectionIntIndexBytes      int64 = 8
-	// projectionCompactMapEntryOverhead approximates the per-entry cost of a
-	// map with small pointer-free keys, excluding the key itself: control
-	// bytes, load-factor slack, and value padding.
-	projectionCompactMapEntryOverhead int64 = 16
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // ProjectionAdminState is the operator-facing runtime state for one
@@ -170,10 +161,11 @@ func (c *ChattoCore) ProjectionAdminStates(ctx context.Context) ([]ProjectionAdm
 func (p *RoomCatalogProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bytes int64
+	bytes := stringMapBytes(p.rooms)
 	var archived int64
-	for id, room := range p.rooms {
-		bytes += projectionMapEntryOverhead + int64(len(id)+len(room.name)+len(room.description)) + 8
+	for _, room := range p.rooms {
+		bytes += memsize.Value(room) + memsize.Value(room.createdAt) + memsize.Value(room.threadSlowModeSeconds) + memsize.Value(room.notice)
+		bytes += int64(len(room.name) + len(room.description) + len(room.purpose))
 		if room.archived {
 			archived++
 		}
@@ -218,57 +210,63 @@ func (p *RoomDirectoryProjection) adminProjectionEstimate() (int64, int64, []Pro
 func (p *RoomBanProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bans, bytes int64
-	for roomID, users := range p.byRoom {
-		bytes += projectionMapEntryOverhead + int64(len(roomID))
-		for userID, ban := range users {
-			bans++
-			bytes += projectionMapEntryOverhead + int64(len(userID)+len(ban.EventID)+len(ban.ModeratorID)+len(ban.Reason)) + 32
-		}
+	bans := int64(p.rows.Len())
+	bytes := p.rows.EstimatedBytes()
+	for ban := range p.rows.All() {
+		bytes += int64(len(ban.RoomID) + len(ban.UserID) + len(ban.EventID) + len(ban.ModeratorID) + len(ban.Reason))
 	}
 	return bans, bytes, []ProjectionAdminMetric{
 		{Name: "active_bans", Value: bans, Bytes: bytes},
-		{Name: "rooms_with_bans", Value: int64(len(p.byRoom)), Bytes: 0},
+		{Name: "rooms_with_bans", Value: int64(p.rows.byRoom.Len()), Bytes: 0},
 	}
 }
 
 func (p *ConfigProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var values int64
-	var notificationPolicyValues, notificationPolicyPayloadBytes, neighborPayloadBytes int64
-	if p.server.serverName != "" {
+	var values, notificationPolicyValues int64
+	server := &p.server
+	bytes := int64(len(server.serverName)+len(server.description)+len(server.welcomeMessage)+len(server.motd)) +
+		protoBytes(server.logo) + protoBytes(server.banner)
+	if server.serverName != "" {
 		values++
 	}
-	if p.server.description != "" {
+	if server.description != "" {
 		values++
 	}
-	if p.server.welcomeMessage != "" {
+	if server.welcomeMessage != "" {
 		values++
 	}
-	if p.server.motd != "" {
+	if server.motd != "" {
 		values++
 	}
-	if p.server.blockedUsernames != nil {
+	if server.blockedUsernames != nil {
+		bytes += memsize.Value(server.blockedUsernames) + int64(len(*server.blockedUsernames))
 		values++
 	}
-	if p.server.logo != nil {
+	if server.logo != nil {
 		values++
 	}
-	if p.server.banner != nil {
+	if server.banner != nil {
 		values++
 	}
-	var emojiBytes int64
-	for _, row := range p.server.emojis.rows {
-		emojiBytes += 2*projectionMapEntryOverhead + int64(proto.Size(row)+len(row.Name)+len(row.Id))
+	// The keys and the ordered list share the ID and name strings of the rows.
+	emojiBytes := memsize.Map(server.emojis.rows) + memsize.Map(server.emojis.names) + memsize.Slice(server.emojis.ids)
+	for _, row := range server.emojis.rows {
+		emojiBytes += protoBytes(row)
 	}
-	values += int64(len(p.server.emojis.rows))
-	values += int64(len(p.server.neighbors)) * 3
-	for _, neighbor := range p.server.neighbors {
-		neighborPayloadBytes += projectionMapEntryOverhead + int64(len(neighbor.ID)+len(neighbor.Origin)+len(neighbor.Revision))
+	values += int64(len(server.emojis.rows))
+	values += int64(len(server.neighbors)) * 3
+	neighborBytes := memsize.Map(server.neighbors)
+	for _, neighbor := range server.neighbors {
+		neighborBytes += int64(len(neighbor.ID) + len(neighbor.Origin) + len(neighbor.Revision))
 	}
+	userBytes := stringMapBytes(p.users)
+	var policyBytes int64
 	for _, u := range p.users {
+		userBytes += memsize.Value(u) + memsize.Value(u.timezone) + memsize.Value(u.timeFormat)
 		if u.timezone != nil {
+			userBytes += int64(len(*u.timezone))
 			values++
 		}
 		if u.timeFormat != nil {
@@ -277,67 +275,62 @@ func (p *ConfigProjection) adminProjectionEstimate() (int64, int64, []Projection
 		serverPolicyValues := notificationDeliveryModeFieldCount(u.serverModes)
 		values += serverPolicyValues
 		notificationPolicyValues += serverPolicyValues
-		if u.serverModes != nil {
-			notificationPolicyPayloadBytes += int64(proto.Size(u.serverModes))
-		}
-		for groupID, modes := range u.roomGroupModesByGroup {
+		policyBytes += protoBytes(u.serverModes) + stringMapBytes(u.roomGroupModesByGroup) + stringMapBytes(u.roomModesByRoom)
+		for _, modes := range u.roomGroupModesByGroup {
 			policyValues := notificationDeliveryModeFieldCount(modes)
 			values += policyValues
 			notificationPolicyValues += policyValues
-			notificationPolicyPayloadBytes += projectionMapEntryOverhead + int64(len(groupID)) + int64(proto.Size(modes))
+			policyBytes += protoBytes(modes)
 		}
-		for roomID, modes := range u.roomModesByRoom {
+		for _, modes := range u.roomModesByRoom {
 			policyValues := notificationDeliveryModeFieldCount(modes)
 			values += policyValues
 			notificationPolicyValues += policyValues
-			notificationPolicyPayloadBytes += projectionMapEntryOverhead + int64(len(roomID)) + int64(proto.Size(modes))
+			policyBytes += protoBytes(modes)
 		}
 	}
 	subjects := int64(len(p.users))
-	if p.server.serverName != "" ||
-		p.server.description != "" ||
-		p.server.welcomeMessage != "" ||
-		p.server.motd != "" ||
-		p.server.blockedUsernames != nil ||
-		p.server.logo != nil ||
-		p.server.banner != nil ||
-		len(p.server.emojis.rows) > 0 || len(p.server.neighbors) > 0 {
+	if server.serverName != "" ||
+		server.description != "" ||
+		server.welcomeMessage != "" ||
+		server.motd != "" ||
+		server.blockedUsernames != nil ||
+		server.logo != nil ||
+		server.banner != nil ||
+		len(server.emojis.rows) > 0 || len(server.neighbors) > 0 {
 		subjects++
 	}
-	bytes := values*projectionMapEntryOverhead + notificationPolicyPayloadBytes + neighborPayloadBytes + emojiBytes
+	bytes += emojiBytes + neighborBytes + userBytes + policyBytes
 	return values, bytes, []ProjectionAdminMetric{
 		{Name: "subjects", Value: subjects, Bytes: 0},
 		{Name: "values", Value: values, Bytes: bytes},
-		{Name: "notification_policy_values", Value: notificationPolicyValues, Bytes: notificationPolicyValues*projectionMapEntryOverhead + notificationPolicyPayloadBytes},
-		{Name: "custom_emojis", Value: int64(len(p.server.emojis.rows)), Bytes: emojiBytes},
-		{Name: "neighbors", Value: int64(len(p.server.neighbors)), Bytes: neighborPayloadBytes},
+		{Name: "notification_policy_values", Value: notificationPolicyValues, Bytes: policyBytes},
+		{Name: "custom_emojis", Value: int64(len(server.emojis.rows)), Bytes: emojiBytes},
+		{Name: "neighbors", Value: int64(len(server.neighbors)), Bytes: neighborBytes},
 	}
 }
 
 func (p *RBACProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var roleBytes int64
-	for name, role := range p.roles {
-		roleBytes += projectionMapEntryOverhead + int64(len(name))
+	roleBytes := stringMapBytes(p.roles)
+	for _, role := range p.roles {
+		roleBytes += memsize.Value(role)
 		if role != nil {
-			roleBytes += int64(unsafe.Sizeof(*role)) + int64(len(role.Name)+len(role.DisplayName)+len(role.Description))
+			roleBytes += int64(len(role.Name) + len(role.DisplayName) + len(role.Description))
 		}
 	}
-	var assignmentBytes, assignments int64
-	for userID, roles := range p.assignments {
-		assignmentBytes += projectionMapEntryOverhead + int64(len(userID))
-		for roleName := range roles {
-			assignments++
-			assignmentBytes += projectionMapEntryOverhead + int64(len(roleName))
-		}
+	assignments := int64(p.assignments.Len())
+	assignmentBytes := p.assignments.EstimatedBytes()
+	for assignment := range p.assignments.All() {
+		assignmentBytes += int64(len(assignment.userID) + len(assignment.roleName) + len(assignment.ownerIssuer) + len(assignment.eventID))
 	}
-	var decisionBytes int64
+	decisionBytes := memsize.Map(p.decisions)
 	for key, decision := range p.decisions {
-		decisionBytes += projectionMapEntryOverhead + int64(len(key.scope)+len(key.scopeID)+len(key.subject)+len(key.permission)+len(decision))
+		decisionBytes += int64(len(key.scope) + len(key.scopeID) + len(key.subject) + len(key.permission) + len(decision))
 	}
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	retainedEventIDsBytes := estimateStringSetBytes(retainedEventIDs)
+	retainedEventIDsBytes := stringMapBytes(retainedEventIDs)
 	totalEntries := int64(len(p.roles)) + assignments + int64(len(p.decisions))
 	totalBytes := roleBytes + assignmentBytes + decisionBytes + retainedEventIDsBytes
 	return totalEntries, totalBytes, []ProjectionAdminMetric{
@@ -352,14 +345,19 @@ func (p *RBACProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 func (p *RoomGroupProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bytes, roomRefs int64
-	for id, group := range p.groups {
-		groupBytes := projectionMapEntryOverhead + int64(len(id)+len(group.name)+len(group.description))
-		for _, roomID := range group.roomIDs {
-			roomRefs++
-			groupBytes += projectionSliceEntryOverhead + int64(len(roomID))
+	// Assignments use the ID strings of the groups and their room lists.
+	bytes := stringMapBytes(p.groups) + memsize.Map(p.assignments)
+	var roomRefs int64
+	for _, group := range p.groups {
+		roomRefs += int64(len(group.roomIDs))
+		bytes += memsize.Value(group) + int64(len(group.name)+len(group.description))
+		bytes += stringSliceBytes(group.roomIDs) + memsize.Slice(group.entries) + stringMapBytes(group.links)
+		for _, entry := range group.entries {
+			bytes += protoBytes(entry)
 		}
-		bytes += groupBytes
+		for _, link := range group.links {
+			bytes += memsize.Value(link) + int64(len(link.Id)+len(link.Label)+len(link.Url))
+		}
 	}
 	return int64(len(p.groups)), bytes, []ProjectionAdminMetric{
 		{Name: "groups", Value: int64(len(p.groups)), Bytes: bytes},
@@ -370,10 +368,7 @@ func (p *RoomGroupProjection) adminProjectionEstimate() (int64, int64, []Project
 func (p *RoomLayoutProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var bytes int64
-	for _, groupID := range p.groupIDs {
-		bytes += projectionSliceEntryOverhead + int64(len(groupID))
-	}
+	bytes := stringSliceBytes(p.groupIDs)
 	return int64(len(p.groupIDs)), bytes, []ProjectionAdminMetric{
 		{Name: "ordered_groups", Value: int64(len(p.groupIDs)), Bytes: bytes},
 	}
@@ -398,22 +393,22 @@ func (p *RoomTimelineProjection) adminProjectionEstimate() (int64, int64, []Proj
 	p.RLock()
 	defer p.RUnlock()
 	var entries int64
-	var roomIndexBytes int64
-	for roomID, roomEntries := range p.byRoom {
-		roomIndexBytes += projectionMapEntryOverhead + int64(len(roomID)) + int64(cap(roomEntries))*4
+	roomIndexBytes := stringMapBytes(p.byRoom)
+	for _, roomEntries := range p.byRoom {
+		roomIndexBytes += memsize.Slice(roomEntries)
 		entries += int64(len(roomEntries))
 	}
-	rawBytes := int64(cap(p.entries)) * int64(unsafe.Sizeof(timelineRow{}))
+	rawBytes := memsize.Slice(p.entries)
 	sharedIDBytes := p.rooms.EstimatedBytes() + p.users.EstimatedBytes()
 
-	var messagePostIndexBytes, messagePosts int64
-	for roomID, roomEntries := range p.messagePostsByRoom {
-		messagePostIndexBytes += projectionMapEntryOverhead + int64(len(roomID))
+	messagePostIndexBytes := stringMapBytes(p.messagePostsByRoom)
+	var messagePosts int64
+	for _, roomEntries := range p.messagePostsByRoom {
 		messagePosts += int64(len(roomEntries))
-		messagePostIndexBytes += int64(cap(roomEntries)) * 4
+		messagePostIndexBytes += memsize.Slice(roomEntries)
 	}
 
-	eventIndexBytes := int64(cap(p.rowByEvent)) * 4
+	eventIndexBytes := memsize.Slice(p.rowByEvent)
 	var indexedEvents int64
 	for _, row := range p.rowByEvent {
 		if row != 0 {
@@ -425,9 +420,8 @@ func (p *RoomTimelineProjection) adminProjectionEstimate() (int64, int64, []Proj
 		eventIDBytes = p.eventIDs.EstimatedBytes()
 	}
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	appliedEventIDsBytes := estimateStringSetBytes(retainedEventIDs)
-	var bodyStateBytes, activeBodyReferenceBytes, activeBodyReferences, supersededSeqBytes, supersededSeqs int64
-	bodyStateBytes = int64(cap(p.bodyStates))*int64(unsafe.Sizeof(timelineBodyState{})) + p.bodyEventIDs.EstimatedBytes()
+	appliedEventIDsBytes := stringMapBytes(retainedEventIDs)
+	var activeBodyReferenceBytes, activeBodyReferences, supersededSeqs int64
 	countBody := func(state timelineBodyState) {
 		if state.currentSequence == 0 {
 			return
@@ -440,59 +434,54 @@ func (p *RoomTimelineProjection) adminProjectionEstimate() (int64, int64, []Proj
 	for _, state := range p.bodyStates {
 		countBody(state)
 	}
-	for eventID, state := range p.orphanBodyStates {
-		bodyStateBytes += projectionMapEntryOverhead + int64(len(eventID)) + int64(unsafe.Sizeof(timelineBodyState{}))
+	for _, state := range p.orphanBodyStates {
 		countBody(state)
 	}
+	supersededSeqBytes := memsize.Map(p.bodyHistory) + stringMapBytes(p.orphanBodyHistory)
 	for _, history := range p.bodyHistory {
-		bytes := projectionMapEntryOverhead + 4 + int64(unsafe.Sizeof(history)) + int64(cap(history))*8
-		bodyStateBytes += bytes
 		supersededSeqs += int64(len(history))
-		supersededSeqBytes += bytes
+		supersededSeqBytes += memsize.Slice(history)
 	}
-	for eventID, history := range p.orphanBodyHistory {
-		bytes := projectionMapEntryOverhead + int64(len(eventID)) + int64(unsafe.Sizeof(history)) + int64(cap(history))*8
-		bodyStateBytes += bytes
+	for _, history := range p.orphanBodyHistory {
 		supersededSeqs += int64(len(history))
-		supersededSeqBytes += bytes
+		supersededSeqBytes += memsize.Slice(history)
 	}
-	var retractedBytes int64
-	for eventID := range p.retractedFlags {
-		retractedBytes += projectionMapEntryOverhead + int64(len(eventID))
+	bodyStateBytes := memsize.Slice(p.bodyStates) + p.bodyEventIDs.EstimatedBytes() + stringMapBytes(p.orphanBodyStates) + supersededSeqBytes
+	retainedBodyBytes := stringMapBytes(p.retainedBodies)
+	// The keys share their room and actor strings with other state.
+	latestRootPostBytes := memsize.Map(p.latestRootPostAt)
+	attachmentIndexBytes := stringMapBytes(p.attachmentMessageIDsByRoom) + stringMapBytes(p.attachmentMessageRoom)
+	for _, messageIDs := range p.attachmentMessageIDsByRoom {
+		// The strings are the keys of attachmentMessageRoom.
+		attachmentIndexBytes += memsize.Slice(messageIDs)
 	}
-	var tombstonedAtBytes int64
-	for eventID := range p.tombstonedAt {
-		tombstonedAtBytes += projectionMapEntryOverhead + int64(len(eventID)) + 24
+	retractedBytes := stringMapBytes(p.retractedFlags)
+	tombstonedAtBytes := stringMapBytes(p.tombstonedAt)
+	shreddedAtBytes := stringMapBytes(p.shreddedAt)
+	hiddenEchoBytes := stringMapBytes(p.hiddenEchoes)
+	echoBytes := stringMapBytes(p.echoLinks)
+	var echoLinks int64
+	for _, echoes := range p.echoLinks {
+		echoLinks += int64(len(echoes))
+		echoBytes += stringSliceBytes(echoes)
 	}
-	var shreddedAtBytes int64
-	for userID := range p.shreddedAt {
-		shreddedAtBytes += projectionMapEntryOverhead + int64(len(userID)) + 24
-	}
-	hiddenEchoBytes := estimateStringSetBytes(p.hiddenEchoes)
-	var echoBytes, echoLinks int64
-	for eventID, echoes := range p.echoLinks {
-		echoBytes += projectionMapEntryOverhead + int64(len(eventID))
-		for _, echoID := range echoes {
-			echoLinks++
-			echoBytes += projectionSliceEntryOverhead + int64(len(echoID))
+	shreddedUserBytes := stringMapBytes(p.shreddedUsers)
+	pinnedMessageBytes := stringMapBytes(p.pinnedMessagesByRoom)
+	var pinnedMessages int64
+	for _, pins := range p.pinnedMessagesByRoom {
+		pinnedMessages += int64(len(pins))
+		pinnedMessageBytes += stringMapBytes(pins)
+		for _, pin := range pins {
+			pinnedMessageBytes += int64(len(pin.PinEventID) + len(pin.RoomID) + len(pin.MessageEventID))
 		}
 	}
-	shreddedUserBytes := estimateStringSetBytes(p.shreddedUsers)
-	var pinnedMessageBytes, pinnedMessages int64
-	for roomID, pins := range p.pinnedMessagesByRoom {
-		pinnedMessageBytes += projectionMapEntryOverhead + int64(len(roomID))
-		for messageID, pin := range pins {
-			pinnedMessages++
-			pinnedMessageBytes += projectionMapEntryOverhead + int64(len(messageID)+len(pin.PinEventID)+len(pin.RoomID)+len(pin.MessageEventID)) + 8
-		}
-	}
-	var latestPinBytes int64
-	for roomID, latest := range p.latestPinByRoom {
-		latestPinBytes += projectionMapEntryOverhead + int64(len(roomID)+len(latest.PinEventID)) + 8
+	latestPinBytes := stringMapBytes(p.latestPinByRoom)
+	for _, latest := range p.latestPinByRoom {
+		latestPinBytes += int64(len(latest.PinEventID))
 	}
 
 	totalBytes := rawBytes + sharedIDBytes + roomIndexBytes + messagePostIndexBytes + eventIndexBytes + eventIDBytes +
-		appliedEventIDsBytes + bodyStateBytes + retractedBytes +
+		appliedEventIDsBytes + bodyStateBytes + retainedBodyBytes + latestRootPostBytes + attachmentIndexBytes + retractedBytes +
 		tombstonedAtBytes + shreddedAtBytes + hiddenEchoBytes + echoBytes + shreddedUserBytes +
 		pinnedMessageBytes + latestPinBytes
 	return entries, totalBytes, []ProjectionAdminMetric{
@@ -511,6 +500,9 @@ func (p *RoomTimelineProjection) adminProjectionEstimate() (int64, int64, []Proj
 		{Name: "body_state_index", Value: int64(len(p.bodyStates) + len(p.orphanBodyStates)), Bytes: bodyStateBytes},
 		{Name: "active_body_references", Value: activeBodyReferences, Bytes: activeBodyReferenceBytes},
 		{Name: "superseded_body_event_seqs", Value: supersededSeqs, Bytes: supersededSeqBytes},
+		{Name: "retained_bodies", Value: int64(len(p.retainedBodies)), Bytes: retainedBodyBytes},
+		{Name: "latest_root_posts", Value: int64(len(p.latestRootPostAt)), Bytes: latestRootPostBytes},
+		{Name: "attachment_messages", Value: int64(len(p.attachmentMessageRoom)), Bytes: attachmentIndexBytes},
 		{Name: "retracted_flags", Value: int64(len(p.retractedFlags)), Bytes: retractedBytes},
 		{Name: "tombstoned_at_index", Value: int64(len(p.tombstonedAt)), Bytes: tombstonedAtBytes},
 		{Name: "shredded_at_index", Value: int64(len(p.shreddedAt)), Bytes: shreddedAtBytes},
@@ -525,9 +517,10 @@ func (p *RoomTimelineProjection) adminProjectionEstimate() (int64, int64, []Proj
 func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var entries, rawBytes, replies int64
+	rawBytes := memsize.Map(p.byThread)
+	var entries, replies int64
 	for _, threadEntries := range p.byThread {
-		rawBytes += projectionCompactMapEntryOverhead + 4 + projectionSliceEntryOverhead + int64(cap(threadEntries))*int64(unsafe.Sizeof(threadEntry{}))
+		rawBytes += memsize.Slice(threadEntries)
 		for _, entry := range threadEntries {
 			entries++
 			if entry.event != 0 {
@@ -535,26 +528,30 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 			}
 		}
 	}
-	replyBytes := int64(len(p.replyRoots)) * (projectionCompactMapEntryOverhead + 8)
-	var threadSummaryBytes, summaryParticipants int64
+	replyBytes := memsize.Map(p.replyRoots)
+	threadSummaryBytes := memsize.Map(p.summaryByThread)
+	var summaryParticipants int64
 	for _, summary := range p.summaryByThread {
-		threadSummaryBytes += projectionCompactMapEntryOverhead + 12 + int64(unsafe.Sizeof(threadSummary{}))
 		if summary == nil {
 			continue
 		}
 		summaryParticipants += int64(len(summary.participants))
-		threadSummaryBytes += int64(cap(summary.participants))*int64(unsafe.Sizeof(threadParticipant{})) + int64(len(summary.participantIndex))*(projectionCompactMapEntryOverhead+12)
+		threadSummaryBytes += memsize.Value(summary) + memsize.Slice(summary.participants) + memsize.Map(summary.participantIndex)
 	}
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	appliedEventIDsBytes := estimateStringSetBytes(retainedEventIDs)
-	shreddedUserBytes := estimateStringSetBytes(p.shreddedUsers)
+	appliedEventIDsBytes := stringMapBytes(retainedEventIDs)
+	shreddedUserBytes := stringMapBytes(p.shreddedUsers)
 	followStates := int64(p.follows.Len())
 	followBytes := p.follows.EstimatedBytes()
 	var activeFollows int64
 	for user := range p.followedByUser.Keys() {
 		activeFollows += int64(p.followedByUser.Count(user))
 	}
-	channelRoomBytes := estimateStringSetBytes(p.channelRooms)
+	channelRoomBytes := stringMapBytes(p.channelRooms)
+	dmRoomBytes := stringMapBytes(p.dmRooms)
+	for _, members := range p.dmRooms {
+		dmRoomBytes += stringMapBytes(members)
+	}
 	idTableBytes := p.principalIDs.EstimatedBytes()
 	if !p.sharedEventIDs {
 		idTableBytes += p.eventIDs.EstimatedBytes()
@@ -565,10 +562,10 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 			messageRefs++
 		}
 	}
-	messageRefBytes := int64(len(p.messageRefs)) * int64(unsafe.Sizeof(threadMessageRef{}))
-	interactionBytes := int64(len(p.interactions)) * (int64(unsafe.Sizeof(threadInteractionKey{})) + 4 + projectionCompactMapEntryOverhead)
+	messageRefBytes := memsize.Slice(p.messageRefs)
+	interactionBytes := memsize.Map(p.interactions)
 	totalEntries := entries + followStates + messageRefs + int64(len(p.interactions))
-	totalBytes := rawBytes + replyBytes + threadSummaryBytes + appliedEventIDsBytes + shreddedUserBytes + followBytes + channelRoomBytes + idTableBytes + messageRefBytes + interactionBytes
+	totalBytes := rawBytes + replyBytes + threadSummaryBytes + appliedEventIDsBytes + shreddedUserBytes + followBytes + channelRoomBytes + dmRoomBytes + idTableBytes + messageRefBytes + interactionBytes
 	return totalEntries, totalBytes, []ProjectionAdminMetric{
 		{Name: "threads", Value: int64(len(p.byThread)), Bytes: 0},
 		{Name: "thread_entries", Value: entries, Bytes: rawBytes},
@@ -579,6 +576,7 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 		{Name: "follower_refs", Value: activeFollows, Bytes: 0},
 		{Name: "followed_thread_refs", Value: activeFollows, Bytes: 0},
 		{Name: "channel_rooms", Value: int64(len(p.channelRooms)), Bytes: channelRoomBytes},
+		{Name: "direct_message_rooms", Value: int64(len(p.dmRooms)), Bytes: dmRoomBytes},
 		{Name: "interned_ids", Value: int64(p.principalIDs.Len()) + privateEventIDCount(p.sharedEventIDs, p.eventIDs), Bytes: idTableBytes},
 		{Name: "message_thread_refs", Value: messageRefs, Bytes: messageRefBytes},
 		{Name: "interaction_refs", Value: int64(len(p.interactions)), Bytes: interactionBytes},
@@ -591,11 +589,11 @@ func (p *ThreadProjection) adminProjectionEstimate() (int64, int64, []Projection
 func (p *ReactionProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var active, emojiGroups, bytes int64
+	bytes := memsize.Map(p.byMessage)
+	var active, emojiGroups int64
 	for _, reactions := range p.byMessage {
-		bytes += projectionCompactMapEntryOverhead + 4 + projectionSliceEntryOverhead
 		active += int64(len(reactions))
-		bytes += int64(cap(reactions)) * int64(unsafe.Sizeof(reactionProjectionEntry{}))
+		bytes += memsize.Slice(reactions)
 		// Reactions are sorted by emoji, so each emoji change starts a group.
 		for i, reaction := range reactions {
 			bytes += int64(len(reaction.source))
@@ -608,9 +606,9 @@ func (p *ReactionProjection) adminProjectionEstimate() (int64, int64, []Projecti
 	if !p.sharedEventIDs {
 		idTableBytes += p.messages.EstimatedBytes()
 	}
-	echoBytes := int64(len(p.echoOriginal)) * (projectionCompactMapEntryOverhead + 8)
+	echoBytes := memsize.Map(p.echoOriginal)
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	seenBytes := estimateStringSetBytes(retainedEventIDs)
+	seenBytes := stringMapBytes(retainedEventIDs)
 	reactionBytes := bytes
 	bytes += idTableBytes + echoBytes + seenBytes
 	return active, bytes, []ProjectionAdminMetric{
@@ -627,11 +625,16 @@ func (p *ReactionProjection) adminProjectionEstimate() (int64, int64, []Projecti
 func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var users, deleted, verifiedEmails, bytes int64
-	for userID, user := range p.users {
-		userBytes := projectionMapEntryOverhead + int64(len(userID))
+	bytes := stringMapBytes(p.users) + memsize.Map(p.avatarIndex)
+	piiBytes := func(pii *projectedUserPII) int64 {
+		if pii == nil {
+			return 0
+		}
+		return memsize.Value(pii) + int64(len(pii.eventID)) + protoBytes(pii.encrypted)
+	}
+	var users, deleted, verifiedEmails int64
+	for _, user := range p.users {
 		if user == nil {
-			bytes += userBytes
 			continue
 		}
 		if user.deleted {
@@ -641,92 +644,81 @@ func (p *UserProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 		}
 		if user.user != nil {
 			value := user.user
-			userBytes += int64(unsafe.Sizeof(*value)) + int64(len(value.Id)+len(value.Login)+len(value.DisplayName)+len(value.Bio)+len(value.BotOwnerUserId))
-			userBytes += int64(proto.Size(value.CreatedAt) + proto.Size(value.CustomStatus))
+			bytes += memsize.Value(value) + int64(len(value.Id)+len(value.Login)+len(value.DisplayName)+len(value.Bio)+len(value.BotOwnerUserId))
+			bytes += memsize.Value(value.CreatedAt) + protoBytes(value.CustomStatus)
 		}
-		for _, pii := range []*projectedUserPII{user.login, user.displayName} {
-			if pii != nil {
-				userBytes += int64(len(pii.eventID)+len(pii.eventType)+len(pii.purpose)) + int64(proto.Size(pii.encrypted))
-			}
-		}
-		if user.avatar != nil {
-			userBytes += int64(proto.Size(user.avatar))
-		}
-		for hash, email := range user.verifiedEmail {
+		bytes += memsize.Value(user) + int64(len(user.loginHash)) + protoBytes(user.avatar) + protoBytes(user.preferences)
+		bytes += piiBytes(user.login) + piiBytes(user.displayName) + piiBytes(user.bio) + stringMapBytes(user.verifiedEmail)
+		for _, email := range user.verifiedEmail {
 			verifiedEmails++
-			userBytes += projectionMapEntryOverhead + int64(len(hash)) + 8
-			if email.pii != nil {
-				userBytes += int64(len(email.pii.eventID)+len(email.pii.eventType)+len(email.pii.purpose)) + int64(proto.Size(email.pii.encrypted))
-			}
+			bytes += piiBytes(email.pii)
 		}
-		if user.preferences != nil {
-			userBytes += int64(proto.Size(user.preferences))
-		}
-		bytes += userBytes
 	}
-	loginBytes := int64(len(p.loginIndex)) * projectionMapEntryOverhead
-	for login, userID := range p.loginIndex {
-		loginBytes += int64(len(login) + len(userID))
-	}
-	emailBytes := p.emailClaims.EstimatedBytes()
-	for claim := range p.emailClaims.All() {
-		emailBytes += int64(len(claim.digest) + len(claim.userID))
-	}
+	// The user IDs are the keys of users.
+	loginBytes := stringMapBytes(p.loginIndex)
+	emailBytes := p.emailClaims.estimatedBytes()
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	seenBytes := estimateStringSetBytes(retainedEventIDs)
+	seenBytes := stringMapBytes(retainedEventIDs)
 	// Bot ownership uses the ID strings already counted in the profiles.
-	bytes += loginBytes + emailBytes + seenBytes + p.botOwners.EstimatedBytes()
+	keyBytes := p.deks.estimatedBytes()
+	bytes += loginBytes + emailBytes + keyBytes + seenBytes + p.botOwners.EstimatedBytes()
 	return users, bytes, []ProjectionAdminMetric{
 		{Name: "users", Value: users, Bytes: 0},
 		{Name: "deleted_users", Value: deleted, Bytes: 0},
 		{Name: "verified_emails", Value: verifiedEmails, Bytes: 0},
 		{Name: "login_index", Value: int64(len(p.loginIndex)), Bytes: loginBytes},
 		{Name: "email_index", Value: int64(p.emailClaims.Len()), Bytes: emailBytes},
+		{Name: "encryption_keys", Value: int64(p.deks.Len()), Bytes: keyBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}
 }
 
+func (claims digestClaims) estimatedBytes() int64 {
+	bytes := claims.EstimatedBytes()
+	for claim := range claims.All() {
+		bytes += int64(len(claim.digest) + len(claim.userID))
+	}
+	return bytes
+}
+
 func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var active, credentials, identities, consents, bytes int64
-	for userID, user := range p.users {
-		userBytes := projectionMapEntryOverhead + int64(len(userID))
+	bytes := stringMapBytes(p.users)
+	var active, credentials, identities, consents int64
+	for _, user := range p.users {
 		if user == nil {
-			bytes += userBytes
 			continue
 		}
+		bytes += memsize.Value(user) + memsize.Slice(user.passwordHash)
+		bytes += stringMapBytes(user.personalKeys)
+		for _, key := range user.personalKeys {
+			bytes += memsize.Value(key) + protoBytes(key.fact) + int64(len(key.eventID))
+		}
+		bytes += stringMapBytes(user.botAPIKeys) + stringMapBytes(user.botIncomingWebhooks) + stringMapBytes(user.externalIdentities) + stringMapBytes(user.oauthConsent)
 		if !user.deleted {
 			active++
 		}
 		if len(user.passwordHash) > 0 {
 			credentials++
-			userBytes += projectionSliceEntryOverhead + int64(len(user.passwordHash))
 		}
-		for hash, identity := range user.externalIdentities {
-			identities++
-			userBytes += projectionMapEntryOverhead + int64(len(hash)+len(identity.ProviderID)+len(identity.ProviderType)+len(identity.Issuer)+len(identity.Subject)+len(identity.SubjectHash))
+		identities += int64(len(user.externalIdentities))
+		consents += int64(len(user.oauthConsent))
+		for _, identity := range user.externalIdentities {
+			bytes += int64(len(identity.ProviderID) + len(identity.ProviderType) + len(identity.Issuer) + len(identity.Subject) + len(identity.SubjectHash))
 		}
-		for origin := range user.oauthConsent {
-			consents++
-			userBytes += projectionMapEntryOverhead + int64(len(origin))
-		}
-		bytes += userBytes
 	}
-	indexBytes := int64(len(p.identityIndex)) * projectionMapEntryOverhead
-	for hash, userID := range p.identityIndex {
-		indexBytes += int64(len(hash) + len(userID))
-	}
+	indexBytes := p.identityClaims.estimatedBytes()
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	seenBytes := estimateStringSetBytes(retainedEventIDs)
+	seenBytes := stringMapBytes(retainedEventIDs)
 	bytes += indexBytes + seenBytes
 	return active, bytes, []ProjectionAdminMetric{
 		{Name: "active_accounts", Value: active, Bytes: 0},
 		{Name: "password_credentials", Value: credentials, Bytes: 0},
 		{Name: "external_identities", Value: identities, Bytes: 0},
 		{Name: "oauth_consents", Value: consents, Bytes: 0},
-		{Name: "external_identity_index", Value: int64(len(p.identityIndex)), Bytes: indexBytes},
+		{Name: "external_identity_index", Value: int64(p.identityClaims.Len()), Bytes: indexBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}
@@ -735,26 +727,22 @@ func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []Projecti
 func (p *ContentKeyProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	users := make(map[userHandle]struct{})
-	bytes := p.users.EstimatedBytes()
-	for id, record := range p.keys {
-		users[id.user] = struct{}{}
-		bytes += projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(id)+unsafe.Sizeof(record))
+	bytes := p.users.EstimatedBytes() + p.keys.EstimatedBytes() + stringMapBytes(p.algorithms)
+	purposes := make(map[contentKeyID]struct{})
+	for record := range p.keys.All() {
+		purposes[contentKeyID{user: record.user, purpose: record.purpose}] = struct{}{}
 		bytes += int64(len(record.contentKeyRef) + len(record.wrappingKeyRef) + cap(record.wrappingMetadata))
 	}
-	for algorithm := range p.algorithms {
-		bytes += projectionMapEntryOverhead + int64(len(algorithm))
-	}
-	activeBytes := int64(len(p.activeEpoch)) * (projectionCompactMapEntryOverhead + int64(unsafe.Sizeof(contentKeyPurposeID{})) + 4)
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
-	seenBytes := estimateStringSetBytes(retainedEventIDs)
-	epochs := int64(len(p.keys))
-	total := bytes + activeBytes + seenBytes
+	seenBytes := stringMapBytes(retainedEventIDs)
+	epochs := int64(p.keys.Len())
+	shreddedUserBytes := stringMapBytes(p.shreddedUsers)
+	total := bytes + shreddedUserBytes + seenBytes
 	return epochs, total, []ProjectionAdminMetric{
-		{Name: "users", Value: int64(len(users)), Bytes: 0},
-		{Name: "purposes", Value: int64(len(p.activeEpoch)), Bytes: 0},
+		{Name: "users", Value: int64(p.keys.byUser.Len()), Bytes: 0},
+		{Name: "purposes", Value: int64(len(purposes)), Bytes: 0},
 		{Name: "dek_epochs", Value: epochs, Bytes: bytes},
-		{Name: "active_epochs", Value: int64(len(p.activeEpoch)), Bytes: activeBytes},
+		{Name: "shredded_users", Value: int64(len(p.shreddedUsers)), Bytes: shreddedUserBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}
@@ -769,10 +757,25 @@ func privateEventIDCount(shared bool, table *eventIDTable) int64 {
 	return int64(table.Len())
 }
 
-func estimateStringSetBytes(values map[string]struct{}) int64 {
-	var bytes int64
-	for value := range values {
-		bytes += projectionMapEntryOverhead + int64(len(value))
+// stringMapBytes estimates the size of m and the text of its keys. It excludes
+// data that the values point to.
+func stringMapBytes[V any](m map[string]V) int64 {
+	bytes := memsize.Map(m)
+	for key := range m {
+		bytes += int64(len(key))
 	}
 	return bytes
 }
+
+// stringSliceBytes estimates the size of values and their text.
+func stringSliceBytes(values []string) int64 {
+	bytes := memsize.Slice(values)
+	for _, value := range values {
+		bytes += int64(len(value))
+	}
+	return bytes
+}
+
+// protoBytes estimates the size of a decoded message. Its structs and separate
+// strings need about three times its encoded size.
+func protoBytes(message proto.Message) int64 { return 3 * int64(proto.Size(message)) }

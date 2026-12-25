@@ -110,7 +110,7 @@ func (p *RBACProjection) personalRoleBindings(userID string, names []string) ([]
 	var result []*evtv1.PersonalApiKeyRole
 	for i, name := range names {
 		role := p.roles[name]
-		assignment := p.assignments[userID][name]
+		assignment, _ := p.assignments.Get(rbacAssignmentKey{userID, name})
 		if role == nil || !role.RequiresShieldMode || assignment.eventID == "" || i > 0 && name == names[i-1] {
 			return nil, invalidArgument("select distinct assigned protected roles")
 		}
@@ -126,7 +126,8 @@ func (c *ChattoCore) personalRoles(k *personalKeyRecord) []string {
 	var roles []string
 	for _, binding := range k.fact.ProtectedRoles {
 		name := binding.GetRoleName()
-		if binding.GetAssignmentEventId() != "" && p.assignments[k.fact.UserId][name].eventID == binding.AssignmentEventId {
+		assignment, _ := p.assignments.Get(rbacAssignmentKey{k.fact.UserId, name})
+		if binding.GetAssignmentEventId() != "" && assignment.eventID == binding.AssignmentEventId {
 			roles = append(roles, name)
 		}
 	}

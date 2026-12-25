@@ -526,7 +526,6 @@
       "id": "ID"
     },
     "invitations": {
-      "management_help": "Invite codes let other people join this server.",
       "created_by": "Created by",
       "note_label": "Note (optional)",
       "note_placeholder": "For Alex from the design team",

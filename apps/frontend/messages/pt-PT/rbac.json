@@ -10,8 +10,6 @@
       "action": "Apagar função"
     },
     "role_form": {
-      "save": "Guardar",
-      "saving": "A guardar...",
       "name": "Nome",
       "name_placeholder": "por exemplo, moderador",
       "name_description": "Apenas letras minúsculas. Não pode ser alterado após a criação.",

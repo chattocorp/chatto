@@ -14,7 +14,7 @@
     subtitle={m('settings.app_preferences.subtitle')}
   />
   <PaneContent>
-    <Panel title={m('settings.experiments.title')} icon="iconify icon-[uil--flask]">
+    <Panel optionRows title={m('settings.experiments.title')} icon="iconify icon-[uil--flask]">
       <div class="max-w-md">
         <Checkbox
           id="new-message-header"

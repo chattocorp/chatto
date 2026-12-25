@@ -10,8 +10,6 @@
       "action": "Supprimer le rôle"
     },
     "role_form": {
-      "save": "Enregistrer",
-      "saving": "Enregistrement...",
       "name": "Nom",
       "name_placeholder": "par exemple, modérateur",
       "name_description": "Lettres minuscules uniquement. Ne peut pas être modifié après la création.",

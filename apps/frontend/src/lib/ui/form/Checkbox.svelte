@@ -129,13 +129,9 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     </span>
 
     {#if error}
-      <span id={`${id}-error`} role="alert" class="block text-sm text-error select-text"
-        >{error}</span
-      >
+      <span id={`${id}-error`} role="alert" class="option-description text-error">{error}</span>
     {:else if description}
-      <span id={`${id}-description`} class="block text-sm text-muted select-text"
-        >{description}</span
-      >
+      <span id={`${id}-description`} class="option-description text-muted">{description}</span>
     {/if}
   </span>
 </label>

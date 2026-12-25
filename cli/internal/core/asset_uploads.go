@@ -22,8 +22,10 @@ import (
 )
 
 const (
-	assetUploadKeyPrefix             = "asset_upload."
-	assetUploadTempObjectPrefix      = "asset-upload."
+	assetUploadKeyPrefix        = "asset_upload."
+	assetUploadTempObjectPrefix = "asset-upload."
+	// defaultAssetUploadSessionTTL is the time that an open session stays
+	// valid without a new chunk. Each committed chunk starts it again.
 	defaultAssetUploadSessionTTL     = 15 * time.Minute
 	defaultPendingAttachmentAssetTTL = 24 * time.Hour
 	assetUploadCleanupInterval       = 5 * time.Minute
@@ -211,6 +213,7 @@ func (m *AssetUploadModel) UploadChunk(ctx context.Context, input AssetUploadChu
 	}
 	session.ChunkKeys = append(session.ChunkKeys, chunkKey)
 	session.CommittedOffset += int64(len(input.Content))
+	session.ExpiresAt = time.Now().Add(defaultAssetUploadSessionTTL)
 	if err := m.updateUpload(ctx, session, revision); err != nil {
 		_ = m.core.storage.serverAssets.Delete(ctx, chunkKey)
 		return nil, err
@@ -263,7 +266,9 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 		assetActorID = SystemActorID
 	}
 	if err := m.core.assetModel.recordUploadedPendingAttachmentAsset(ctx, assetActorID, session.ActorID, session.RoomID, attachment, session.SHA256, pendingExpiresAt, needsVideoProcessing); err != nil {
-		m.core.mediaModel.DeleteAttachmentFromStorage(ctx, attachment)
+		// Also delete the binary when the commit is uncertain. The client never
+		// received this asset ID, and a committed pending asset expires.
+		m.core.mediaModel.deleteUnrecordedAttachment(ctx, attachment)
 		return nil, nil, err
 	}
 	session.Status = AssetUploadStatusCompleted
@@ -364,6 +369,9 @@ func (m *AssetUploadModel) cleanupExpiredUploadSessions(ctx context.Context, now
 	return nil
 }
 
+// cleanupOrphanUploadChunks deletes old temporary chunks that no open session
+// owns. Age alone is not sufficient, because each chunk extends its session and
+// a slow upload can stay open for longer than assetUploadOrphanChunkMaxAge.
 func (m *AssetUploadModel) cleanupOrphanUploadChunks(ctx context.Context, now time.Time) error {
 	objects, err := m.core.storage.serverAssets.List(ctx)
 	if err != nil {
@@ -373,8 +381,22 @@ func (m *AssetUploadModel) cleanupOrphanUploadChunks(ctx context.Context, now ti
 		return fmt.Errorf("list asset upload chunks: %w", err)
 	}
 	cutoff := now.Add(-assetUploadOrphanChunkMaxAge)
+	openUploads := make(map[string]bool)
 	for _, info := range objects {
 		if info == nil || !strings.HasPrefix(info.Name, assetUploadTempObjectPrefix) || info.ModTime.After(cutoff) {
+			continue
+		}
+		uploadID, _, _ := strings.Cut(strings.TrimPrefix(info.Name, assetUploadTempObjectPrefix), ".")
+		open, checked := openUploads[uploadID]
+		if !checked {
+			session, _, err := m.loadUpload(ctx, uploadID)
+			if err != nil && !errors.Is(err, ErrNotFound) {
+				return fmt.Errorf("check owner of asset upload chunk: %w", err)
+			}
+			open = err == nil && session.Status == AssetUploadStatusOpen
+			openUploads[uploadID] = open
+		}
+		if open {
 			continue
 		}
 		if err := m.core.storage.serverAssets.Delete(ctx, info.Name); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {

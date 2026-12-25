@@ -1,4 +1,4 @@
-# ADR-138: Use Typed Principals on the Public API
+# ADR-139: Use Typed Principals on the Public API
 
 **Status:** Accepted
 **Date:** 2026-12-23

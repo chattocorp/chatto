@@ -35,6 +35,7 @@ for grant := range activeByOwner.Find("account-42") {
 `Insert` keeps an existing row and reports false. `Put` replaces it. An index
 function that returns false keeps the row out of that index. `First` is for an
 index in which at most one row can match. The table does not enforce this.
+`DeleteAll` on an index removes all rows with one index key from the table.
 
 ## Memory
 

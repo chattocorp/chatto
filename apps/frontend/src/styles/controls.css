@@ -529,13 +529,18 @@
 /* Option rows, shared by Checkbox and ChoiceGroup. The components
  * own the indicator shape and any error colours. */
 @utility option-row {
-  @apply flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-start leading-5;
+  @apply flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-start leading-5;
   @apply transition-[background-color,border-color] feedback-quick;
   @apply hover:border-input-border hover:bg-surface;
 }
 
 @utility option-row-selected {
   @apply border-action bg-action/10 hover:border-action hover:bg-action/10;
+}
+
+/* Help or error text below the label of an option row. */
+@utility option-description {
+  @apply mt-1 block text-sm select-text;
 }
 
 @utility option-indicator {

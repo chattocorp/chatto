@@ -28,7 +28,11 @@
   />
 
   <PaneContent>
-    <Panel title={m('settings.preferences.language.title')} icon="iconify icon-[uil--language]">
+    <Panel
+      optionRows
+      title={m('settings.preferences.language.title')}
+      icon="iconify icon-[uil--language]"
+    >
       <div class="max-w-md">
         <ChoiceGroup
           label={m('settings.preferences.language.title')}

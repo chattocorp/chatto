@@ -28,11 +28,14 @@ removes related rows together. Follow these rules:
 
 - Store each change with `Put`. Reads return copies, so no code can change an
   indexed field without the index. A forgotten `Put` loses the change.
+- Remove related rows with `DeleteAll` on an index.
 - Use interned IDs in rows and keys when many rows repeat them.
 - Keep the projection lock, event rules, and snapshot codec in the projection.
   Snapshots contain rows. The restore inserts them and thus builds the indexes.
 - Use `EstimatedBytes` for the memory estimate of the projection. The table
   knows its own layout. A test compares the estimate with the real heap.
+  For ordinary maps, slices, and single values, use the `memsize` package. Do
+  not use a fixed size for each entry.
 
 Do not use a table for the row storage of Room Timeline. Its layout uses dense
 event handles and has special memory limits. Do not add a query language,
@@ -43,6 +46,22 @@ The Users projection stores email claims by digest with an index by user,
 and bots by ID with an index by owner.
 It keeps maps for profiles that change in place, login claims with one
 lookup key, and avatar reference counts.
+The RBAC projection stores role assignments by user and role, with indexes by
+user and by role. The Mentionables projection stores one claim for each owner,
+with an index by handle.
+Room bans and call participants have an index by room. External identity claims
+have an index by user, and the message owners of assets have an index by author.
+The Users and Mentionables projections share one table type for the encryption
+keys of user data. The Content Keys projection has its own compact rows. Both
+have an index by user, because key shredding removes all keys of a user.
+
+Keep ordinary maps when a table does not remove duplicate state:
+
+- Data with one lookup key, such as roles and room catalog entries.
+- Ordered lists, such as reactions, room groups, and attachment messages.
+- Lists that a snapshot stores as facts, such as the children of an asset.
+- Data where a second index costs more memory than a rare scan costs time, such
+  as thread interactions.
 
 ### Measurements
 
@@ -84,6 +103,43 @@ With 10,989 active follows on the production copy, the Threads projection
 retained 9.94 MB with indexes by thread and by user, down from 10.04 MB with
 separate maps. In a stress test with 200 users and 5,000 active follows each,
 the table needed about 16% more memory than the maps (80 MB versus 69 MB).
+
+A synthetic test with 20,000 users and 40,000 role assignments compared the
+RBAC and Mentionables projections. The list of users with a role took 55 µs,
+down from 1.5 to 2.2 ms. Role assignments retained the same 7.6 MB, and
+mention handles retained 33.2 MB, down from 39.4 MB. The replay of role
+assignments took 16 to 26 ms, up from about 9 ms.
+
+We compared role assignments, mention handles, room bans, call participants,
+external identity claims, and asset owners in one run on the production copy.
+Reads were the same at four points of the history. Snapshot bytes were also the
+same, and each version restored the snapshots of the other. User Auth has no
+snapshots. Reads also matched after each of 2,944 events for calls, bans, and
+room changes.
+
+| Retained heap on the production copy | Separate maps | Table   |
+| ------------------------------------ | ------------- | ------- |
+| Mentionables                         | 5.22 MB       | 4.52 MB |
+| Assets                               | 4.00 MB       | 3.85 MB |
+| User Auth                            | 1.05 MB       | 0.95 MB |
+| Room directory, including bans       | 1.02 MB       | 1.05 MB |
+| RBAC                                 | 0.03 MB       | 0.04 MB |
+| Call state                           | 0.03 MB       | 0.06 MB |
+
+Replay times were the same. The copy had only 5 role assignments, 1 ban, and 56
+external identities. For these, the synthetic histories are the main evidence.
+With 50,000 synthetic accounts, external identity claims needed 3% more memory
+when half of the accounts had a link, and 7% more when all had one.
+
+With 20,000 synthetic users and two encryption keys each, Users retained
+13.0 MB, down from 20.5 MB. Mentionables retained 11.3 MB, down from 18.8 MB,
+and Content Keys 8.6 MB, down from 9.0 MB. The removal of the content keys of
+one user took 2 to 3 µs, down from 0.4 to 0.5 ms.
+
+On the production copy, with 4,498 encryption keys, Users retained 5.93 MB,
+down from 6.74 MB. Mentionables retained 3.71 MB, down from 4.52 MB, and
+Content Keys 0.95 MB, down from 1.05 MB. Snapshot bytes and reads were the
+same, and each version restored the snapshots of the other.
 
 ## Alternatives
 

@@ -1,8 +1,4 @@
-import {
-  TimelineEventKind,
-  timelineEventKind,
-  type TimelineEventView
-} from '@chatto/client/timeline/timelineEvents';
+import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import type { EventWithMeta } from '../messages/messageGrouping';
 
 export type SystemGroupKind = 'join' | 'leave';
@@ -25,25 +21,13 @@ export type VirtualItem =
       events: TimelineEventView[];
     };
 
-function getSystemGroupKind(event: TimelineEventView): SystemGroupKind | null {
-  switch (timelineEventKind(event.event)) {
+/** An attributed join or removal is null: it needs its own row, even between two others. */
+function getSystemGroupKind({ event }: TimelineEventView): SystemGroupKind | null {
+  switch (event.kind) {
     case TimelineEventKind.UserJoinedRoom:
-      if (
-        event.event.kind === TimelineEventKind.UserJoinedRoom &&
-        event.event.addedBy !== undefined
-      ) {
-        return null;
-      }
-      return 'join';
+      return event.addedBy === undefined ? 'join' : null;
     case TimelineEventKind.UserLeftRoom:
-      // An attributed removal needs its own row, even between two leaves.
-      if (
-        event.event.kind === TimelineEventKind.UserLeftRoom &&
-        event.event.removedBy !== undefined
-      ) {
-        return null;
-      }
-      return 'leave';
+      return event.removedBy === undefined ? 'leave' : null;
     default:
       return null;
   }

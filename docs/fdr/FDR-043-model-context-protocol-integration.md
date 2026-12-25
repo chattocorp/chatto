@@ -436,7 +436,7 @@ relationships. The operation remains the source of truth.
 
 ## Related
 
-- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), ADR-024 (opaque bearer tokens), ADR-042 (protobuf-first public API),
+- **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-024 (opaque bearer tokens), ADR-042 (protobuf-first public API),
   ADR-044 (ConnectRPC service conventions), ADR-045 (public API stability
   tiers), ADR-071 (CIMD-identified OAuth clients), ADR-079 (renewable bearer
   sessions), ADR-080 (message-read permission), ADR-085 (user-scoped MCP

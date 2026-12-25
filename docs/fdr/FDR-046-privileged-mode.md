@@ -157,7 +157,7 @@ gap can remain stale until a later event or full recovery.
 
 ## Related
 
-- **ADRs:** [ADR-138](../adr/ADR-138-public-api-principals.md), ADR-040, ADR-052, ADR-079, ADR-081, ADR-087, ADR-096, ADR-105
+- **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-040, ADR-052, ADR-079, ADR-081, ADR-087, ADR-096, ADR-105
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-004 (Message Editing &
   Deletion), FDR-021 (Admin Dashboard), FDR-023 (Authentication & Sessions),
   FDR-031 (Client–Server Compatibility Discovery), FDR-038 (Bot Accounts)

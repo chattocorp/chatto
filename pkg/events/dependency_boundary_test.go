@@ -45,15 +45,15 @@ func TestPackageDependenciesArePortable(t *testing.T) {
 
 // The utility subpackages must not depend on this package, NATS, or any other
 // module, so applications can use them without these dependencies. They can
-// share internal helpers that follow the same rule.
+// share memsize, which follows the same rule.
 func TestUtilityPackagesImportOnlyStandardLibrary(t *testing.T) {
-	for _, directory := range []string{"intern", "table", "internal/memsize"} {
+	for _, directory := range []string{"intern", "table", "memsize"} {
 		imported, err := build.Default.ImportDir(directory, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, importPath := range imported.Imports {
-			if !isStandardLibraryImport(importPath, directory) && importPath != frameworkImportPath+"/internal/memsize" {
+			if !isStandardLibraryImport(importPath, directory) && importPath != frameworkImportPath+"/memsize" {
 				t.Errorf("%s imports unapproved package %q", directory, importPath)
 			}
 		}

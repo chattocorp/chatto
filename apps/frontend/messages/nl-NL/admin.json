@@ -526,7 +526,6 @@
       "id": "Identiteitskaart"
     },
     "invitations": {
-      "management_help": "Met uitnodigingscodes kunnen andere mensen lid worden van deze server.",
       "created_by": "Gemaakt door",
       "note_label": "Notitie (optioneel)",
       "note_placeholder": "Voor Alex van het ontwerpteam",

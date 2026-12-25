@@ -10,8 +10,6 @@
       "action": "Usuń rolę"
     },
     "role_form": {
-      "save": "Zapisz",
-      "saving": "Zapisywanie...",
       "name": "Nazwa",
       "name_placeholder": "np. moderator",
       "name_description": "Tylko małe litery. Nie można zmienić po utworzeniu.",
