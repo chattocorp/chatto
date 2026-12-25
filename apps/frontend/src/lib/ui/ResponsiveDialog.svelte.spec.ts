@@ -222,8 +222,8 @@ describe('responsive task dialogs', () => {
         handle.focus();
         await userEvent.keyboard('{Enter}');
       }
-      await tick();
-      expect(dialog.classList.contains('closing')).toBe(true);
+      // The closing state is short. A slow key press can return after the sheet closed.
+      await expect.poll(() => dialog.open).toBe(false);
     }
   );
 
