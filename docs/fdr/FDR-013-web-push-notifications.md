@@ -152,13 +152,13 @@ request, or until the user dismisses it.
 
 ### 12. Restricted outbound push delivery
 
-**Decision:** Chatto accepts only absolute HTTPS push endpoints and uses a dedicated outbound client that does not use environment proxies or follow redirects. Every connection resolves the hostname once, rejects the whole result if any address is private or special-use, and connects directly to a validated address. Provider response bodies and low-level request errors are not returned to callers or written to push logs.
+**Decision:** Chatto accepts only absolute HTTPS push endpoints and uses a dedicated outbound client that does not use environment proxies or follow redirects. Every connection resolves the hostname once, rejects the whole result if any address is private or special-use, and connects directly to a validated address. Chatto never returns provider response bodies or low-level request errors to callers. It keeps both out of logs. At debug level, Chatto can extract a known rejection code from a response and log that code with the provider label, HTTP status and endpoint hash.
 
 Existing stored endpoints receive the same checks when used. Accounts can keep at most 16 active subscriptions, delivery attempts at most those 16 endpoints, and test notifications are admitted once per 10-second shared window.
 
 **Why:** Subscription endpoints cross an authenticated input boundary into server-side network access. Dial-time address checks cover direct internal URLs, changed DNS answers, existing records, and multi-address hostnames; refusing redirects prevents a public endpoint from handing delivery to a private destination. Generic errors remove the response-reading side channel, while the shared throttle and fan-out cap bound deliberate request amplification.
 
-**Tradeoff:** Non-HTTPS, redirecting, private-network, or proxy-only push services are unsupported, and unusual providers cannot return diagnostic bodies through the test RPC. These endpoints are outside the browser Web Push delivery contract; operators can see the HTTP status. At debug level, each attempt also shows a provider label and a known rejection code when available. Chatto omits unrecognized codes and free-form text because they can contain private data.
+**Tradeoff:** Non-HTTPS, redirecting, private-network, or proxy-only push services are unsupported, and unusual providers cannot return diagnostic bodies through the test RPC. These endpoints are outside the browser Web Push delivery contract. Operators can still see the HTTP status when Chatto omits an unknown code or free-form text to protect private data.
 
 ### 13. Subscription expiry
 
