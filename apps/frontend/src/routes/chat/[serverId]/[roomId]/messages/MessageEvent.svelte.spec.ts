@@ -475,22 +475,68 @@ describe('MessageEvent action model integration', () => {
     expect(menuButton(rendered.container, 'Copy message link')).toBeUndefined();
   });
 
-  it('keeps the user menu open when its source message unmounts', async () => {
-    const event = messageEvent();
+  it.each(['mention', 'author'])(
+    'keeps the %s context menu on the same user when its source message unmounts',
+    async (source) => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+      const event = messageEvent({ actorId: 'target-user' });
+      const rendered = render(MessageEventTestHarness, { props: { event } });
+      const body = q(rendered.container, '[data-testid="message-body"]')!;
+      body.innerHTML = '<span class="mention" data-user-id="target-user">@Target User</span>';
+      const trigger = q(
+        rendered.container,
+        source === 'author' ? '[data-testid="author"]' : '.mention'
+      )!;
+      trigger.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+          clientX: 40,
+          clientY: 60
+        })
+      );
+      await expect.element(rendered.getByTestId('copy-user-id')).toBeVisible();
+
+      await rendered.rerender({ event, showMessage: false });
+      expect(rendered.container.querySelector('[data-testid="message-row"]')).toBeNull();
+      // A live trigger would dismiss the menu on the next animation frame.
+      await new Promise(requestAnimationFrame);
+      await tick();
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Target User');
+      await rendered.getByTestId('copy-user-id').click();
+      expect(writeText).toHaveBeenCalledWith('target-user');
+    }
+  );
+
+  it('closes a clicked user menu when its source message unmounts', async () => {
+    const event = messageEvent({ actorId: 'target-user' });
     const rendered = render(MessageEventTestHarness, { props: { event } });
-    const body = q(rendered.container, '[data-testid="message-body"]')!;
-    body.innerHTML = '<span class="mention" data-user-id="target-user">@Target User</span>';
-    q(body, '.mention')!.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-    );
-    await vi.waitFor(() =>
-      expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Target User')
-    );
-
+    await rendered.getByTestId('author').click();
+    await expect.element(rendered.getByTestId('copy-user-id')).toBeVisible();
     await rendered.rerender({ event, showMessage: false });
+    await expect.element(rendered.getByRole('dialog')).not.toBeInTheDocument();
+  });
 
-    expect(rendered.container.querySelector('[data-testid="message-row"]')).toBeNull();
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Target User');
+  it('keeps message actions available on a mention long press', async () => {
+    const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const body = q(container, '[data-testid="message-body"]')!;
+    body.innerHTML = '<span class="mention" data-user-id="target-user">@Target User</span>';
+    const mention = q(body, '.mention')!;
+    vi.useFakeTimers();
+    mention.dispatchEvent(
+      new TouchEvent('touchstart', {
+        bubbles: true,
+        touches: [new Touch({ identifier: 1, target: mention, clientX: 50, clientY: 60 })]
+      })
+    );
+    vi.advanceTimersByTime(500);
+    mention.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    mention.dispatchEvent(new Event('touchend', { bubbles: true }));
+    flushSync();
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(actionSheetButton(container, 'Copy message link')).toBeTruthy());
+    expect(q(container, '[data-testid="user-menu-profile"]')).toBeNull();
   });
 
   it('keeps the emoji picker open when its row unmounts', async () => {

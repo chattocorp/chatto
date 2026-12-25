@@ -88,7 +88,72 @@ test.describe('Message hover toolbar', () => {
     });
   });
 
-  test('history navigation between room and thread dismisses the previous message menu', async ({
+  for (const surface of ['timestamp', 'emoji', 'presence', 'author']) {
+    test(`the ${surface} popover stays open when a new post scrolls the timeline`, async ({
+      page,
+      browser,
+      serverURL
+    }) => {
+      const { roomPage } = await loginAndEnterRoom(page);
+      const roomId = await getRoomIdByNameViaConnect(page, 'general');
+      await postMessagesViaConnect(
+        page,
+        roomId,
+        Array.from({ length: 30 }, (_, i) => `Earlier post ${i}`)
+      );
+
+      await withServerUser(browser, serverURL, async ({ user, chatPage, roomPage: sender }) => {
+        await chatPage.goto();
+        await chatPage.enterRoom('general');
+        await sender.sendMessage('First post');
+        await roomPage.expectMessageVisible('First post');
+        const timeline = page.getByTestId('messages-container');
+        const scrollTop = () => timeline.evaluate((el) => el.scrollTop);
+        await expect.poll(scrollTop).toBeGreaterThan(0);
+
+        const dialog = page.locator('[popover][role="dialog"]');
+        const date = dialog.locator('input[type=date]');
+        if (surface === 'timestamp') {
+          await page.getByRole('button', { name: 'Formatting options' }).click();
+          await page.getByRole('button', { name: 'Insert timestamp' }).click();
+          await date.fill('2031-07-14');
+          await dialog.locator('[name=timestamp-hour]').selectOption('13');
+          await dialog.locator('[name=timestamp-minute]').selectOption('46');
+          await dialog.locator('[name=timestamp-timezone]').fill('Europe/Berlin');
+        } else if (surface === 'emoji') {
+          await page.getByRole('button', { name: 'Insert emoji' }).click();
+          await expect(dialog.getByPlaceholder('Search emojis...')).toBeVisible();
+        } else if (surface === 'presence') {
+          await page.getByTestId('current-user-presence-menu').click();
+        } else {
+          await timeline
+            .getByRole('article')
+            .filter({ hasText: 'First post' })
+            .getByRole('button', { name: user.displayName })
+            .first()
+            .click();
+          await expect(dialog.getByTestId('user-menu-profile')).toBeVisible();
+        }
+        await expect(dialog).toBeVisible();
+        const before = await scrollTop();
+        await sender.sendMessage('Second post');
+        await roomPage.expectMessageVisible('Second post');
+        await expect.poll(scrollTop).toBeGreaterThan(before);
+
+        await expect(dialog).toBeVisible();
+        if (surface === 'timestamp') {
+          await expect(date).toHaveValue('2031-07-14');
+          await expect(dialog.locator('[name=timestamp-hour]')).toHaveValue('13');
+          await expect(dialog.locator('[name=timestamp-minute]')).toHaveValue('46');
+          await expect(dialog.locator('[name=timestamp-timezone]')).toHaveValue('Europe/Berlin');
+        }
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+      });
+    });
+  }
+
+  test('history navigation between room and thread dismisses message menus and reaction pickers', async ({
     page
   }) => {
     const { roomPage } = await loginAndEnterRoom(page);
@@ -107,6 +172,16 @@ test.describe('Message hover toolbar', () => {
     await page.goForward();
     await roomPage.expectTextInThreadPane('Thread reply');
     await expect(menu).toHaveCount(0);
+
+    await page.goBack();
+    await expect(roomPage.threadPane).toHaveCount(0);
+    await root.locator.locator('.message-content-stack').click({ button: 'right' });
+    await menu.getByLabel('More reactions').first().click();
+    const picker = page.locator('[popover][role="dialog"]');
+    await expect(picker.getByPlaceholder('Search emojis...')).toBeVisible();
+    await page.goForward();
+    await roomPage.expectTextInThreadPane('Thread reply');
+    await expect(picker).toHaveCount(0);
 
     const reply = roomPage.getThreadMessage('Thread reply');
     await reply.locator.locator('.message-content-stack').click({ button: 'right' });

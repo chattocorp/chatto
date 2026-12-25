@@ -52,7 +52,7 @@ describe('MessageUserOverlays', () => {
 
   async function openAuthorMenu(canBanRoomMembers: boolean, members: RoomMember[] = [member]) {
     const interactions = new MessageUserInteractionState(() => members);
-    interactions.showUser(member, new DOMRect(20, 20, 40, 40));
+    interactions.showUser(member, document.body);
     const view = render(MessageUserOverlays, {
       props: {
         interactions,
@@ -124,7 +124,7 @@ describe('MessageUserOverlays', () => {
       resolveUserMenu = resolve;
     });
     const interactions = new MessageUserInteractionState(() => [member]);
-    interactions.showUser(member, new DOMRect(20, 20, 40, 40));
+    interactions.showUser(member, { position: { x: 25, y: 30 }, presentation: 'auto' });
 
     render(MessageUserOverlays, {
       props: {
@@ -142,11 +142,14 @@ describe('MessageUserOverlays', () => {
       expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
     });
 
+    const loading = document.querySelector<HTMLElement>('[popover]')!;
+    expect(loading.style.left).toBe('25px');
+    expect(loading.style.top).toBe('30px');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     await vi.waitFor(() => {
       expect(interactions.user).toBeNull();
-      expect(interactions.anchorRect).toBeNull();
+      expect(interactions.placement).toBeNull();
     });
 
     resolveUserMenu({
@@ -156,7 +159,7 @@ describe('MessageUserOverlays', () => {
 
   it('shows a dismissible dialog while the deferred ban modal is loading', async () => {
     const interactions = new MessageUserInteractionState(() => [member]);
-    interactions.showUser(member, new DOMRect(20, 20, 40, 40));
+    interactions.showUser(member, document.body);
 
     render(MessageUserOverlays, {
       props: {

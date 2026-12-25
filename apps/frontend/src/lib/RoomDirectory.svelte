@@ -475,6 +475,7 @@
 
 {#if groupMenu && creationGroups.length > 1}
   <ContextMenu
+    scrollDismissal="all"
     anchor={groupMenu.anchor}
     presentation="floating"
     ariaLabel={m('room.directory.new_room')}

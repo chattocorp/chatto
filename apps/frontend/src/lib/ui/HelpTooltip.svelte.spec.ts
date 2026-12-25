@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import HelpTooltip from './HelpTooltip.svelte';
@@ -63,10 +64,15 @@ describe('HelpTooltip', () => {
     expect(popover()).toBeNull();
   });
 
-  it('pins the popover open when the trigger is clicked, ignoring mouseleave', () => {
+  it('keeps a pinned popover open on mouseleave and automatic scroll', async () => {
     const { trigger, popover } = setup();
 
     trigger.click();
+    flushSync();
+    expect(popover()).not.toBeNull();
+
+    await new Promise(requestAnimationFrame);
+    document.body.dispatchEvent(new Event('scroll'));
     flushSync();
     expect(popover()).not.toBeNull();
 
@@ -74,6 +80,17 @@ describe('HelpTooltip', () => {
     trigger.dispatchEvent(new MouseEvent('mouseleave'));
     flushSync();
     expect(popover()).not.toBeNull();
+  });
+
+  it('lets Space on the trigger pin and then close the tooltip', async () => {
+    const { trigger, popover } = setup();
+    trigger.focus();
+    await userEvent.keyboard(' ');
+    await new Promise(requestAnimationFrame);
+    expect(popover()).not.toBeNull();
+
+    await userEvent.keyboard(' ');
+    expect(popover()).toBeNull();
   });
 
   it('a second click unpins and closes the popover', () => {

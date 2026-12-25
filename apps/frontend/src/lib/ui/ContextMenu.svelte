@@ -12,12 +12,12 @@ when the menu uses a sheet or there is no space beside the parent.
 
 **Props:**
 - `position` - Viewport coordinates {x, y} for point-based positioning (context menus)
-- `anchor` - Element rect {top, bottom, left} for anchor-based positioning (popovers)
+- `anchor` - A live trigger element, or a fixed rectangle for static layouts
 - `role` - ARIA role (default: "menu")
 - `ariaLabel` - ARIA label for the container
 - `presentation` - "auto" uses input capability, "floating" or "sheet" forces a mode
 - `class` - Additional CSS classes for the outer container (floating mode only)
-- `scrollDismissal` - Which outside scrolling interactions dismiss the floating presentation
+- `scrollDismissal` - Outside user input dismisses by default. Use "all" for fixed rectangles that cannot follow their trigger.
 - `onclose` - Callback when the menu should be dismissed
 
 In floating mode, exactly one of `position` or `anchor` must be provided. In sheet mode, both are
@@ -41,14 +41,14 @@ picker uses it to fill the sheet width.
     ariaLabel,
     presentation = 'auto',
     class: className,
-    scrollDismissal = 'all',
+    scrollDismissal = 'user',
     onclose,
     onmouseenter,
     onmouseleave,
     children
   }: {
     position?: { x: number; y: number; alignRight?: boolean; centerX?: boolean };
-    anchor?: { top: number; bottom: number; left: number } | null;
+    anchor?: HTMLElement | { top: number; bottom: number; left: number } | null;
     role?: string;
     ariaLabel?: string;
     presentation?: ContextMenuPresentation;

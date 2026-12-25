@@ -1,5 +1,10 @@
 import { createContext, type Snippet } from 'svelte';
 
+/** The shell dismisses floating menus before it replaces their view. */
+export function dismissFloatingMenus() {
+  document.dispatchEvent(new Event('chatto:dismiss-floating-menus'));
+}
+
 export type MenuPresentation = 'floating' | 'sheet';
 
 export type MenuContext = {

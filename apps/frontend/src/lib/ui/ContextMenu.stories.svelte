@@ -23,17 +23,9 @@
 </script>
 
 <script lang="ts">
-  let trigger: HTMLButtonElement;
-  let open = $state(false);
+  let trigger = $state<HTMLButtonElement>();
   let sheetOpen = $state(false);
   let proseOpen = $state(true);
-  let anchor = $state<{ top: number; bottom: number; left: number } | null>(null);
-
-  function openMenu() {
-    const rect = trigger.getBoundingClientRect();
-    anchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
-    open = true;
-  }
 </script>
 
 <Story
@@ -54,19 +46,21 @@
     await expect(canvas.queryByRole('menu', { name: 'Example actions' })).not.toBeInTheDocument();
   }}
 >
-  <button bind:this={trigger} type="button" class="btn-action" onclick={openMenu}>Open menu</button>
+  <button type="button" class="btn-action" onclick={(event) => (trigger = event.currentTarget)}
+    >Open menu</button
+  >
 
-  {#if open}
+  {#if trigger}
     <ContextMenu
-      {anchor}
+      anchor={trigger}
       presentation="floating"
       ariaLabel="Example actions"
-      onclose={() => (open = false)}
+      onclose={() => (trigger = undefined)}
     >
       <MenuSection>
-        <MenuItem icon="icon-[uil--edit]" onclick={() => (open = false)}>Edit</MenuItem>
-        <MenuItem icon="icon-[uil--copy]" onclick={() => (open = false)}>Copy</MenuItem>
-        <MenuItem icon="icon-[uil--trash]" tone="danger" onclick={() => (open = false)}>
+        <MenuItem icon="icon-[uil--edit]" onclick={() => (trigger = undefined)}>Edit</MenuItem>
+        <MenuItem icon="icon-[uil--copy]" onclick={() => (trigger = undefined)}>Copy</MenuItem>
+        <MenuItem icon="icon-[uil--trash]" tone="danger" onclick={() => (trigger = undefined)}>
           Delete
         </MenuItem>
       </MenuSection>

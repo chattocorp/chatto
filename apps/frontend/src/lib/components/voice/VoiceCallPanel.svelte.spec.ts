@@ -248,6 +248,10 @@ it('updates network warnings independently of microphone activity and clears the
     .not.toBeInTheDocument();
   await screen.getByRole('button', { name: 'Connection lost', exact: true }).click();
   await expect.element(screen.getByRole('dialog', { name: 'Connection lost' })).toBeInTheDocument();
+  await new Promise(requestAnimationFrame);
+  document.body.dispatchEvent(new Event('scroll'));
+  flushSync();
+  await expect.element(screen.getByRole('dialog', { name: 'Connection lost' })).toBeInTheDocument();
   flushSync(() => {
     call.participants = call.participants.map((p) => ({ ...p, connectionQuality: 'excellent' }));
   });

@@ -19,11 +19,13 @@
     isMessagePostedEvent,
     type TimelineEventView
   } from '@chatto/client/timeline/timelineEvents';
-  import type { MessagesStore, RoomMember } from '$lib/state/room';
+  import type { MessagesStore } from '$lib/state/room';
   import { getComposerContext, getRoomMentionMembers, getRoomPermissions } from '$lib/state/room';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import MessageUserOverlays from '../messages/MessageUserOverlays.svelte';
-  import { MessageUserInteractionState } from '../messages/messageUserInteractions.svelte';
+  import {
+    MessageUserInteractionState,
+    type OpenMessageUser
+  } from '../messages/messageUserInteractions.svelte';
   import MessageActionOverlays from '../messages/MessageActionOverlays.svelte';
   import { MessageActionOverlayState } from '../messages/messageActionOverlayState.svelte';
   import { isDeletedMessage } from '../messages/messageEventModel';
@@ -175,7 +177,7 @@
   // Message action overlays live outside the virtualized rows, so they stay open when
   // the row of their message unmounts.
   const actionOverlays = new MessageActionOverlayState();
-  function openUserMenu(user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) {
+  const openUserMenu: OpenMessageUser = (user, trigger) => {
     // On small screens the member list may never have opened. Check the
     // author's current membership before offering a participant removal.
     if (
@@ -186,8 +188,8 @@
     ) {
       stores.loadRoomMembers(roomId);
     }
-    userInteractions.showUser(user, anchorRect);
-  }
+    userInteractions.showUser(user, trigger);
+  };
   const userSettings = $derived(timeFormatSettingsFor(currentUser.user?.settings));
   const activeLocale = $derived(getLocale());
   const firstVisibleDate = $derived(
@@ -269,9 +271,9 @@
     })
   );
 
-  // The room timeline stays mounted behind a thread. Its menu must not
+  // The room timeline stays mounted behind a thread. Its overlays must not
   // float over the new view after a shortcut or history navigation.
-  afterNavigate(() => actionOverlays.close({ kind: 'menu' }));
+  afterNavigate(() => actionOverlays.close());
 
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.
@@ -661,7 +663,7 @@
   }
 
   function handleJumpToPresentClick() {
-    actionOverlays.close({ kind: 'menu' });
+    actionOverlays.close();
     goToPresent();
     onReachedBottom?.();
   }

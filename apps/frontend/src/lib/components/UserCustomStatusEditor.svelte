@@ -66,7 +66,7 @@
   let statusText = $state(initialText(localStatus));
   // svelte-ignore state_referenced_locally
   let statusExpiresAt = $state(initialExpiresAt(localStatus));
-  let emojiPickerAnchor = $state<{ top: number; bottom: number; left: number } | null>(null);
+  let emojiPickerAnchor = $state<HTMLElement | null>(null);
   let isSaving = $state(false);
   let isClearing = $state(false);
   let error = $state('');
@@ -208,8 +208,7 @@
   }
 
   function openEmojiPicker(event: MouseEvent) {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    emojiPickerAnchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
+    emojiPickerAnchor = event.currentTarget as HTMLElement;
   }
 
   function handleEmojiSelect(emoji: string, id?: string) {

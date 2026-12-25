@@ -1,4 +1,9 @@
 <script lang="ts">
+  import {
+    userMenuTrigger,
+    type UserMenuTrigger
+  } from '$lib/components/users/UserMenuState.svelte';
+  import type { OpenMessageUser } from './messageUserInteractions.svelte';
   import { provideLinkPreview } from '$lib/components/messages/linkPreviewContext';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { untrack } from 'svelte';
@@ -12,11 +17,9 @@
     getMentionRoles,
     getComposerContext,
     type MessagesStore,
-    type RoomMember,
     type QuoteInsertionContent
   } from '$lib/state/room';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
 
   const serverScope = useServerScope();
   const stores = serverScope.store;
@@ -70,7 +73,7 @@
     /** The timeline's message action overlays. The row requests overlays from it. */
     actionOverlays: MessageActionOverlayState;
     onOpenThread?: OpenThreadHandler;
-    onOpenUser?: (user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) => void;
+    onOpenUser?: OpenMessageUser;
     /** Report whether any message attachment needs playback retention. */
     onPlaybackChange?: (active: boolean) => void;
     threadingMode?: RoomThreadingMode;
@@ -219,8 +222,15 @@
     openActionOverlay({ kind: 'emoji', position, presentation: 'auto' });
   }
 
+  function mentionedMember(target: EventTarget | null) {
+    const mention =
+      target instanceof Element ? target.closest<HTMLElement>('.mention[data-user-id]') : null;
+    if (!mention || !messageBodySelectionRoot?.contains(mention)) return;
+    return members.find((member) => member.id === mention.dataset.userId);
+  }
+
   function openMenuFromMessage(e: MouseEvent) {
-    if (e.shiftKey) return;
+    if (e.defaultPrevented || e.shiftKey) return;
     e.preventDefault();
     // A long-press contextmenu can land inside the preview that just opened.
     // Its DOM is still in this row, but the overlay owns this interaction.
@@ -228,17 +238,10 @@
     // Browsers may synthesize this event during a touch long press, including
     // on hybrid devices; that gesture already owns the action sheet.
     if (longPress.pending || actionOverlayKind === 'sheet') return;
-    const mention =
-      e.target instanceof Element ? e.target.closest<HTMLElement>('.mention[data-user-id]') : null;
-    const mentionedUserId = mention?.dataset.userId;
-    if (
-      mention &&
-      messageBodySelectionRoot?.contains(mention) &&
-      mentionedUserId &&
-      members.some((member) => member.id === mentionedUserId)
-    ) {
+    const member = mentionedMember(e.target);
+    if (member) {
       actionOverlays.close({ kind: 'menu', eventId: event.id });
-      showPopoverForMember(mentionedUserId, mention.getBoundingClientRect());
+      onOpenUser?.(member, { position: { x: e.clientX, y: e.clientY }, presentation: 'auto' });
       return;
     }
     const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -370,23 +373,19 @@
     })
   );
 
-  function showPopoverForActor(e: MouseEvent) {
-    showPopoverForUser(target.actor, e);
+  function showActor(trigger: UserMenuTrigger) {
+    if (target.actor) onOpenUser?.(target.actor, trigger);
   }
 
-  function showPopoverForMember(userId: string, anchorRect: DOMRect) {
+  function showAttributionAuthor(trigger: HTMLElement) {
+    if (attributionPreview?.actor) onOpenUser?.(attributionPreview.actor, trigger);
+  }
+
+  const actorMenu = userMenuTrigger(showActor);
+
+  function showPopoverForMember(userId: string, anchor: HTMLElement) {
     const member = members.find((candidate) => candidate.id === userId);
-    if (member) onOpenUser?.(member, anchorRect);
-  }
-
-  function showPopoverForAttributionAuthor(e: MouseEvent) {
-    showPopoverForUser(attributionPreview?.actor ?? null, e);
-  }
-
-  function showPopoverForUser(user: UserAvatarUserView | RoomMember | null, event: MouseEvent) {
-    if (!user) return;
-    const button = (event.target as HTMLElement).closest('button');
-    onOpenUser?.(user, button?.getBoundingClientRect() ?? null);
+    if (member) onOpenUser?.(member, anchor);
   }
 
   function jumpToAttributionTarget() {
@@ -488,13 +487,8 @@
     timestampSettings={userSettings}
     timestampLocale={activeLocale}
     onMentionClick={showPopoverForMember}
-    onActorClick={showPopoverForActor}
-    onActorTouchStart={(e) => e.stopPropagation()}
-    onActorContextMenu={(e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      showPopoverForActor(e);
-    }}
+    onActorClick={(e) => showActor(e.currentTarget as HTMLElement)}
+    {actorMenu}
     ontouchstart={handleTouchStart}
     ontouchend={handleTouchEnd}
     ontouchmove={handleTouchMove}
@@ -527,7 +521,7 @@
             ? activeCallRooms.getParticipantCallPresence(roomId, attributionPreview.actor.id)
             : null}
           onJump={jumpToAttributionTarget}
-          onAuthorClick={showPopoverForAttributionAuthor}
+          onAuthorClick={(e) => showAttributionAuthor(e.currentTarget as HTMLElement)}
         />
       {/if}
     {/snippet}

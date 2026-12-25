@@ -929,7 +929,7 @@ describe('MessageContent component', () => {
       expect(mentionStore.hasRequestedList).toBe(false);
       expect(mentionStore.members).toEqual([]);
       q(first.container, '.mention')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(onMentionClick).toHaveBeenCalledWith('alice', expect.any(DOMRect));
+      expect(onMentionClick).toHaveBeenCalledWith('alice', expect.any(HTMLElement));
       await first.rerender({ body: '`@alice` @all', mentionStore, roleHandles: [] });
       await expect.poll(() => q(first.container, '.mention-broadcast')?.textContent).toBe('@all');
       expect(rooms.listMembers).toHaveBeenCalledTimes(1);
@@ -1000,7 +1000,7 @@ describe('MessageContent component', () => {
 
       q(container, 'span.mention')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-      expect(onMentionClick).toHaveBeenCalledWith('u_alice', expect.any(DOMRect));
+      expect(onMentionClick).toHaveBeenCalledWith('u_alice', expect.any(HTMLElement));
     });
 
     it('uses the supplied viewer identity for self-mention highlighting', async () => {
