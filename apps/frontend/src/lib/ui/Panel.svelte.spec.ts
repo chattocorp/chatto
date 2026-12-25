@@ -186,6 +186,23 @@ describe('Panel inset structure', () => {
     expect(frame.className).toContain('p-1');
   });
 
+  it('wraps several actions inside a narrow panel', () => {
+    const button = (label: string) => `<button style="width: 160px">${label}</button>`;
+    const { container } = render(Panel, {
+      title: 'Bot',
+      actions: testSnippet(
+        `<div style="display: contents">${['Reassign', 'Deactivate', 'Delete'].map(button).join('')}</div>`
+      ),
+      children: testSnippet('<div>Content</div>')
+    });
+    container.style.width = '390px';
+
+    const panel = container.querySelector('[data-panel]')!.getBoundingClientRect();
+    for (const action of container.querySelectorAll('button')) {
+      expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(panel.right);
+    }
+  });
+
   it('renders a rich subtitle snippet', async () => {
     const { container } = render(Panel, {
       props: {

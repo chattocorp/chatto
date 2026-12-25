@@ -1,7 +1,10 @@
 import '../../../app.css';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { TOUCH_ONLY_QUERY } from '$lib/utils/inputMediaQueries';
 import ShortcutTextInput from './ShortcutTextInput.svelte';
+
+afterEach(() => vi.restoreAllMocks());
 
 it('focuses and selects its value when its Command/Control shortcut is pressed', () => {
   const { container } = render(ShortcutTextInput, {
@@ -51,4 +54,24 @@ it('leaves disabled inputs alone', () => {
 
   expect(shortcut.defaultPrevented).toBe(false);
   expect(document.activeElement).not.toBe(input);
+});
+
+it('hides the shortcut hint on touch-only devices', () => {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+    // `all` always matches, so the touch query reads as true.
+    matchMedia(query.includes(TOUCH_ONLY_QUERY) ? 'all' : query)
+  );
+  const { container } = render(ShortcutTextInput, {
+    props: {
+      id: 'touch-filter',
+      label: 'Filter permissions',
+      placeholder: 'Filter permissions...',
+      shortcutKey: '/'
+    }
+  });
+
+  expect(container.querySelector<HTMLInputElement>('#touch-filter')!.placeholder).toBe(
+    'Filter permissions...'
+  );
 });

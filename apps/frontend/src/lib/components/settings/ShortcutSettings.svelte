@@ -117,7 +117,7 @@
   {@const label = shortcutLabel(action)}
   {@const chord = shortcutPreferences.bindings[action]}
   {@const menuLabel = m('room.message.actions.more') + ' · ' + label}
-  <div class="group flex items-center gap-1 px-1">
+  <div class="group flex items-center gap-1 px-1 max-md:px-0">
     <button
       type="button"
       class={[
