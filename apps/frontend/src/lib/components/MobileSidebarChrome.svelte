@@ -11,6 +11,11 @@
   const dragging = $derived(sidebarNav.dragOffset !== null);
   const mobileClosed = $derived(sidebarNav.drawerClosed);
 
+  // A touch that outlasts the closing backdrop can generate a click on the room beneath it.
+  function handleBackdropTouchEnd(event: TouchEvent) {
+    if (mobileClosed && event.cancelable) event.preventDefault();
+  }
+
   /** Use the work plane's actual width for drawer transforms and swipe progress. */
   function observePanelWidth(node: HTMLDivElement) {
     const update = () => sidebarNav.setPanelWidth(node.clientWidth);
@@ -41,6 +46,7 @@
     disabled={mobileClosed}
     tabindex={mobileClosed ? -1 : 0}
     aria-hidden={mobileClosed}
+    ontouchend={handleBackdropTouchEnd}
     onclick={() => sidebarNav.close()}
     aria-label={m('common.close_sidebar')}
   ></button>
