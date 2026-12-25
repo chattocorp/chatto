@@ -38,8 +38,8 @@ Read only your effective view. Missing attachments return NOT_FOUND.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `event_id` | `string` | No field description provided. |
+| `room_id` | `string` | Room containing the message. |
+| `event_id` | `string` | Original message or echo ID. |
 
 
 <a id="chatto-api-v1-GetMessageUIResponse"></a>
@@ -50,7 +50,7 @@ Result of GetMessageUI.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `view` | [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | No field description provided. |
+| `view` | [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | Only the caller’s effective view. |
 
 
 <a id="chatto-api-v1-MessageService-BatchGetMessageUIs"></a>
@@ -71,8 +71,8 @@ Read up to 20 effective views. Omit inaccessible or missing messages.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `event_ids` | `repeated string` | No field description provided. |
+| `room_id` | `string` | Room containing the message. |
+| `event_ids` | `repeated string` | Distinct IDs of messages or echoes in this room. |
 
 
 <a id="chatto-api-v1-BatchGetMessageUIsResponse"></a>
@@ -83,7 +83,7 @@ Result of BatchGetMessageUIs.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `views` | repeated [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | No field description provided. |
+| `views` | repeated [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | Request order, keyed by original ID. Match echoes through echo_of_event_id. Requesting both an original and its echo returns two entries. |
 
 
 <a id="chatto-api-v1-MessageService-GetMessageUIPublication"></a>
@@ -104,8 +104,8 @@ Read revision and availability as the original author.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `event_id` | `string` | No field description provided. |
+| `room_id` | `string` | Room containing the message. |
+| `event_id` | `string` | Original message or echo ID. |
 
 
 <a id="chatto-api-v1-GetMessageUIPublicationResponse"></a>
@@ -116,7 +116,7 @@ Result of GetMessageUIPublication.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | No field description provided. |
+| `publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | Current author-only availability and revision. |
 
 
 <a id="chatto-api-v1-MessageService-SetMessageUI"></a>
@@ -137,8 +137,8 @@ Attach once or replace or clear views atomically as the author with genui.publis
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `event_id` | `string` | No field description provided. |
+| `room_id` | `string` | Room containing the message. |
+| `event_id` | `string` | Original message or echo ID. |
 | `expected_revision` | `optional string` | Omit for first attachment or recovery of a missing snapshot only. Refresh publication metadata on conflict and recompute from application state. |
 | `changes` | repeated [`MessageUIChange`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIChange) | At most one operation per audience. On recovery, supply the complete set of views. |
 
@@ -151,7 +151,7 @@ Result of SetMessageUI.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | No field description provided. |
+| `publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | Current author-only availability and revision. |
 
 
 <a id="chatto-api-v1-MessageService-DeleteMessageUI"></a>
@@ -172,8 +172,8 @@ Permanently remove UI as the author or a moderator with message.manage.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `event_id` | `string` | No field description provided. |
+| `room_id` | `string` | Room containing the message. |
+| `event_id` | `string` | Original message or echo ID. |
 
 
 <a id="chatto-api-v1-DeleteMessageUIResponse"></a>

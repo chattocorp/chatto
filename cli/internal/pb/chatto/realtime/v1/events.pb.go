@@ -1455,15 +1455,17 @@ func (x *VoiceCallEndedEvent) GetCallId() string {
 	return ""
 }
 
-// Refresh the effective view for this original message. A cursorless
-// change carries no contents. Refresh mounted views on every reconnect.
+// Durable attachment or permanent removal of UI on the original message.
 type MessageUIAttachmentChangedEvent struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	RoomId         string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	MessageEventId string                 `protobuf:"bytes,2,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
-	Removed        bool                   `protobuf:"varint,3,opt,name=removed,proto3" json:"removed,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the original message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message ID, including for echoes.
+	MessageEventId string `protobuf:"bytes,2,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
+	// True is final. Discard any outstanding read.
+	Removed       bool `protobuf:"varint,3,opt,name=removed,proto3" json:"removed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MessageUIAttachmentChangedEvent) Reset() {
@@ -1517,11 +1519,13 @@ func (x *MessageUIAttachmentChangedEvent) GetRemoved() bool {
 	return false
 }
 
-// Cursorless notice to refetch the current authorized document.
+// Cursorless notice to refetch the authorized view. Refresh after every reconnect.
 type MessageUIChangedEvent struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	RoomId         string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	MessageEventId string                 `protobuf:"bytes,2,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the original message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message ID, including for echoes.
+	MessageEventId string `protobuf:"bytes,2,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }

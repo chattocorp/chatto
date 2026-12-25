@@ -446,25 +446,24 @@ Read the message resource for current content and interactions.
 
 ### MessageUIAttachmentChangedEvent
 
-Refresh the effective view for this original message. A cursorless
-change carries no contents. Refresh mounted views on every reconnect.
+Durable attachment or permanent removal of UI on the original message.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `message_event_id` | `string` | No field description provided. |
-| `removed` | `bool` | No field description provided. |
+| `room_id` | `string` | Room containing the original message. |
+| `message_event_id` | `string` | Original message ID, including for echoes. |
+| `removed` | `bool` | True is final. Discard any outstanding read. |
 
 <a id="chatto-realtime-v1-MessageUIChangedEvent"></a>
 
 ### MessageUIChangedEvent
 
-Cursorless notice to refetch the current authorized document.
+Cursorless notice to refetch the authorized view. Refresh after every reconnect.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `message_event_id` | `string` | No field description provided. |
+| `room_id` | `string` | Room containing the original message. |
+| `message_event_id` | `string` | Original message ID, including for echoes. |
 
 <a id="chatto-realtime-v1-MessageUnpinnedEvent"></a>
 

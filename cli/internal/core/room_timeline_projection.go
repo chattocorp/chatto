@@ -514,7 +514,9 @@ func (p *RoomTimelineProjection) entryAtLocked(idx int) *TimelineEntry {
 		ThreadRootEventID: p.eventIDs.Resolve(row.threadRoot),
 		InThreadEventID:   p.eventIDs.Resolve(inThread),
 		EchoOfEventID:     p.eventIDs.Resolve(row.echoOf),
-		HistoricalImport:  row.flags.has(timelineImported), UIAttached: row.flags.has(timelineUIAttached), UIRemoved: row.flags.has(timelineUIRemoved),
+		HistoricalImport:  row.flags.has(timelineImported),
+		UIAttached:        row.flags.has(timelineUIAttached),
+		UIRemoved:         row.flags.has(timelineUIRemoved),
 	}
 }
 

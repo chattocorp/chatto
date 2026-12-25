@@ -1279,23 +1279,28 @@ export class VoiceCallEndedEvent extends Message<VoiceCallEndedEvent> {
 }
 
 /**
- * Refresh the effective view for this original message. A cursorless
- * change carries no contents. Refresh mounted views on every reconnect.
+ * Durable attachment or permanent removal of UI on the original message.
  *
  * @generated from message chatto.realtime.v1.MessageUIAttachmentChangedEvent
  */
 export class MessageUIAttachmentChangedEvent extends Message<MessageUIAttachmentChangedEvent> {
   /**
+   * Room containing the original message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Original message ID, including for echoes.
+   *
    * @generated from field: string message_event_id = 2;
    */
   messageEventId = "";
 
   /**
+   * True is final. Discard any outstanding read.
+   *
    * @generated from field: bool removed = 3;
    */
   removed = false;
@@ -1331,17 +1336,21 @@ export class MessageUIAttachmentChangedEvent extends Message<MessageUIAttachment
 }
 
 /**
- * Cursorless notice to refetch the current authorized document.
+ * Cursorless notice to refetch the authorized view. Refresh after every reconnect.
  *
  * @generated from message chatto.realtime.v1.MessageUIChangedEvent
  */
 export class MessageUIChangedEvent extends Message<MessageUIChangedEvent> {
   /**
+   * Room containing the original message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Original message ID, including for echoes.
+   *
    * @generated from field: string message_event_id = 2;
    */
   messageEventId = "";

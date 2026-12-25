@@ -314,6 +314,7 @@ describe('TimelineSync', () => {
           value: new MessagePostedEvent({
             roomId: 'R1',
             bodyPlaintext: 'hello',
+            hasUi: true,
             inReplyTo: 'E0',
             threadRootEventId: 'ROOT',
             echoOfEventId: 'ECHO',
@@ -344,6 +345,7 @@ describe('TimelineSync', () => {
         channelEchoEventId: null,
         deletedAt: null,
         pinned: false,
+        hasUI: true,
         threadExists: false,
         replyCount: 0,
         lastReplyAt: null,

@@ -7,25 +7,35 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Empty, Message, proto3 } from "@bufbuild/protobuf";
 
 /**
+ * Whether the producer can update the latest snapshot.
+ *
  * @generated from enum chatto.api.v1.MessageUIPublicationState
  */
 export enum MessageUIPublicationState {
   /**
+   * Unknown state. Fetch publication metadata again.
+   *
    * @generated from enum value: MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED = 0;
    */
   MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED = 0,
 
   /**
+   * Update the retained snapshot with its revision.
+   *
    * @generated from enum value: MESSAGE_UI_PUBLICATION_STATE_AVAILABLE = 1;
    */
   MESSAGE_UI_PUBLICATION_STATE_AVAILABLE = 1,
 
   /**
+   * Recover all views together. Use the revision when present.
+   *
    * @generated from enum value: MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
    */
   MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2,
 
   /**
+   * Final state. The author cannot publish again.
+   *
    * @generated from enum value: MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
    */
   MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3,
@@ -45,21 +55,29 @@ proto3.util.setEnumType(MessageUIPublicationState, "chatto.api.v1.MessageUIPubli
  */
 export enum MessageUIInteraction {
   /**
+   * Unknown. Keep controls disabled.
+   *
    * @generated from enum value: MESSAGE_UI_INTERACTION_UNSPECIFIED = 0;
    */
   MESSAGE_UI_INTERACTION_UNSPECIFIED = 0,
 
   /**
+   * A ready handler can receive actions from this reader.
+   *
    * @generated from enum value: MESSAGE_UI_INTERACTION_ALLOWED = 1;
    */
   MESSAGE_UI_INTERACTION_ALLOWED = 1,
 
   /**
+   * The reader cannot submit actions.
+   *
    * @generated from enum value: MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2;
    */
   MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2,
 
   /**
+   * No ready handler. Keep controls disabled.
+   *
    * @generated from enum value: MESSAGE_UI_INTERACTION_UNAVAILABLE = 3;
    */
   MESSAGE_UI_INTERACTION_UNAVAILABLE = 3,
@@ -183,11 +201,15 @@ export class MessageUI extends Message<MessageUI> {
   viewId?: string;
 
   /**
+   * The complete effective document. Absent when only fallback text is available.
+   *
    * @generated from field: chatto.api.v1.GenUIDocument document = 3;
    */
   document?: GenUIDocument;
 
   /**
+   * Whether the reader can activate controls.
+   *
    * @generated from field: chatto.api.v1.MessageUIInteraction interaction = 4;
    */
   interaction = MessageUIInteraction.MESSAGE_UI_INTERACTION_UNSPECIFIED;
@@ -234,12 +256,16 @@ export class MessageUIChange extends Message<MessageUIChange> {
    */
   audience: {
     /**
+     * Target readers without a personal override.
+     *
      * @generated from field: google.protobuf.Empty shared = 1;
      */
     value: Empty;
     case: "shared";
   } | {
     /**
+     * Target a single account. This grants no message access.
+     *
      * @generated from field: string user_id = 2;
      */
     value: string;
@@ -251,12 +277,16 @@ export class MessageUIChange extends Message<MessageUIChange> {
    */
   operation: {
     /**
+     * Replace the entire selected document.
+     *
      * @generated from field: chatto.api.v1.GenUIDocument replace = 3;
      */
     value: GenUIDocument;
     case: "replace";
   } | {
     /**
+     * Clear only this audience. A personal clear restores the shared view.
+     *
      * @generated from field: google.protobuf.Empty clear = 4;
      */
     value: Empty;
@@ -301,11 +331,15 @@ export class MessageUIChange extends Message<MessageUIChange> {
  */
 export class GetMessageUIRequest extends Message<GetMessageUIRequest> {
   /**
+   * Room containing the message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Original message or echo ID.
+   *
    * @generated from field: string event_id = 2;
    */
   eventId = "";
@@ -346,6 +380,8 @@ export class GetMessageUIRequest extends Message<GetMessageUIRequest> {
  */
 export class GetMessageUIResponse extends Message<GetMessageUIResponse> {
   /**
+   * Only the caller’s effective view.
+   *
    * @generated from field: chatto.api.v1.MessageUI view = 1;
    */
   view?: MessageUI;
@@ -385,11 +421,15 @@ export class GetMessageUIResponse extends Message<GetMessageUIResponse> {
  */
 export class BatchGetMessageUIsRequest extends Message<BatchGetMessageUIsRequest> {
   /**
+   * Room containing the message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Distinct IDs of messages or echoes in this room.
+   *
    * @generated from field: repeated string event_ids = 2;
    */
   eventIds: string[] = [];
@@ -430,6 +470,9 @@ export class BatchGetMessageUIsRequest extends Message<BatchGetMessageUIsRequest
  */
 export class BatchGetMessageUIsResponse extends Message<BatchGetMessageUIsResponse> {
   /**
+   * Request order, keyed by original ID. Match echoes through echo_of_event_id.
+   * Requesting both an original and its echo returns two entries.
+   *
    * @generated from field: repeated chatto.api.v1.MessageUI views = 1;
    */
   views: MessageUI[] = [];
@@ -469,11 +512,15 @@ export class BatchGetMessageUIsResponse extends Message<BatchGetMessageUIsRespon
  */
 export class GetMessageUIPublicationRequest extends Message<GetMessageUIPublicationRequest> {
   /**
+   * Room containing the message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Original message or echo ID.
+   *
    * @generated from field: string event_id = 2;
    */
   eventId = "";
@@ -514,6 +561,8 @@ export class GetMessageUIPublicationRequest extends Message<GetMessageUIPublicat
  */
 export class GetMessageUIPublicationResponse extends Message<GetMessageUIPublicationResponse> {
   /**
+   * Current author-only availability and revision.
+   *
    * @generated from field: chatto.api.v1.MessageUIPublication publication = 1;
    */
   publication?: MessageUIPublication;
@@ -553,11 +602,15 @@ export class GetMessageUIPublicationResponse extends Message<GetMessageUIPublica
  */
 export class SetMessageUIRequest extends Message<SetMessageUIRequest> {
   /**
+   * Room containing the message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Original message or echo ID.
+   *
    * @generated from field: string event_id = 2;
    */
   eventId = "";
@@ -615,6 +668,8 @@ export class SetMessageUIRequest extends Message<SetMessageUIRequest> {
  */
 export class SetMessageUIResponse extends Message<SetMessageUIResponse> {
   /**
+   * Current author-only availability and revision.
+   *
    * @generated from field: chatto.api.v1.MessageUIPublication publication = 1;
    */
   publication?: MessageUIPublication;
@@ -654,11 +709,15 @@ export class SetMessageUIResponse extends Message<SetMessageUIResponse> {
  */
 export class DeleteMessageUIRequest extends Message<DeleteMessageUIRequest> {
   /**
+   * Room containing the message.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Original message or echo ID.
+   *
    * @generated from field: string event_id = 2;
    */
   eventId = "";

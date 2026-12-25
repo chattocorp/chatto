@@ -49,17 +49,11 @@ func (s *messageService) BatchGetMessageUIs(ctx context.Context, req *connect.Re
 		return nil, err
 	}
 	result := new(api.BatchGetMessageUIsResponse)
-	if len(req.Msg.EventIds) > 20 {
-		return nil, core.ErrLimitExceeded
+	views, err := s.api.core.BatchGetMessageUIs(ctx, caller.UserID, req.Msg.RoomId, req.Msg.EventIds)
+	if err != nil {
+		return nil, err
 	}
-	for _, id := range req.Msg.EventIds {
-		v, err := s.api.core.GetMessageUI(ctx, caller.UserID, req.Msg.RoomId, id)
-		if errors.Is(err, core.ErrMessageNotFound) || errors.Is(err, core.ErrPermissionDenied) || errors.Is(err, core.ErrNotRoomMember) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
+	for _, v := range views {
 		result.Views = append(result.Views, effectiveView(v))
 	}
 	return connect.NewResponse(result), nil

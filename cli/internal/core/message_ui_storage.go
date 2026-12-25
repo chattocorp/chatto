@@ -65,6 +65,10 @@ func (r *uiRecord) open(ctx context.Context, c *ChattoCore, user, view string, b
 
 func uiKey(room, id string) string { return uiPrefix + room + "." + id }
 
+func uiUnavailable(err error) bool {
+	return errors.Is(err, encryption.ErrKeyNotFound) || errors.Is(err, encryption.ErrDecryptionFailed)
+}
+
 func (c *ChattoCore) loadUI(ctx context.Context, entry *TimelineEntry) (*uiRecord, error) {
 	r := &uiRecord{key: uiKey(entry.RoomID, entry.EventID), author: timelineEntryMessageAuthorID(entry)}
 	item, err := c.storage.runtimeStateKV.Get(ctx, r.key)
@@ -83,6 +87,9 @@ func (c *ChattoCore) loadUI(ctx context.Context, entry *TimelineEntry) (*uiRecor
 		return r, nil
 	}
 	raw, err := r.open(ctx, c, r.author, "", box)
+	if err != nil && !uiUnavailable(err) {
+		return nil, err
+	}
 	if err != nil {
 		return r, nil
 	}

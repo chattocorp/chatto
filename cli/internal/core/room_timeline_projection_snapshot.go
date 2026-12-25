@@ -147,8 +147,10 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 			ThreadRootEventID: row.GetThreadRootEventId(),
 			EchoOfEventID:     row.GetEchoOfEventId(),
 			InThreadEventID:   row.GetInThreadEventId(),
-			HistoricalImport:  row.GetHistoricalImport(), UIAttached: row.GetUiAttached(), UIRemoved: row.UiAttached != nil && !row.GetUiAttached(),
-			MessageAuthorID: row.GetMessageAuthorId(),
+			HistoricalImport:  row.GetHistoricalImport(),
+			UIAttached:        row.GetUiAttached(),
+			UIRemoved:         row.UiAttached != nil && !row.GetUiAttached(),
+			MessageAuthorID:   row.GetMessageAuthorId(),
 		}
 		if _, duplicate := restored.rowIndexLocked(entry.EventID); duplicate {
 			return fmt.Errorf("room timeline snapshot repeats event %q", entry.EventID)

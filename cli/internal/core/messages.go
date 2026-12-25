@@ -1322,6 +1322,9 @@ func (c *ChattoCore) EditMessage(ctx context.Context, actorID string, kind RoomK
 			}
 			return string(plaintext), nil
 		}
+		if strings.TrimSpace(newBody) == "" && c.roomModel.messageHydrationState(eventID).HasUI {
+			return "", invalidArgument("UI requires fallback text")
+		}
 		return newBody, nil
 	})
 	if err != nil {

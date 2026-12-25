@@ -19,18 +19,27 @@ message MessageUIPublication {
   MessageUIPublicationState state = 2;
 }
 
+// Whether the producer can update the latest snapshot.
 enum MessageUIPublicationState {
+  // Unknown state. Fetch publication metadata again.
   MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED = 0;
+  // Update the retained snapshot with its revision.
   MESSAGE_UI_PUBLICATION_STATE_AVAILABLE = 1;
+  // Recover all views together. Use the revision when present.
   MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
+  // Final state. The author cannot publish again.
   MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
 }
 
 // Only ALLOWED enables interaction. No action handler is available in v1 yet.
 enum MessageUIInteraction {
+  // Unknown. Keep controls disabled.
   MESSAGE_UI_INTERACTION_UNSPECIFIED = 0;
+  // A ready handler can receive actions from this reader.
   MESSAGE_UI_INTERACTION_ALLOWED = 1;
+  // The reader cannot submit actions.
   MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2;
+  // No ready handler. Keep controls disabled.
   MESSAGE_UI_INTERACTION_UNAVAILABLE = 3;
 }
 
@@ -40,7 +49,9 @@ message MessageUI {
   string event_id = 1;
   // Present only with a document. Opaque, scoped to this effective view.
   optional string view_id = 2;
+  // The complete effective document. Absent when only fallback text is available.
   GenUIDocument document = 3;
+  // Whether the reader can activate controls.
   MessageUIInteraction interaction = 4;
 }
 
@@ -48,52 +59,68 @@ message MessageUI {
 message MessageUIChange {
   oneof audience {
     option (buf.validate.oneof).required = true;
+    // Target readers without a personal override.
     google.protobuf.Empty shared = 1;
+    // Target a single account. This grants no message access.
     string user_id = 2 [(buf.validate.field).string.min_len = 1];
   }
   oneof operation {
     option (buf.validate.oneof).required = true;
+    // Replace the entire selected document.
     GenUIDocument replace = 3;
+    // Clear only this audience. A personal clear restores the shared view.
     google.protobuf.Empty clear = 4;
   }
 }
 
 // Read only your effective view. Missing attachments return NOT_FOUND.
 message GetMessageUIRequest {
+  // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
   string event_id = 2 [(buf.validate.field).string.min_len = 1];
 }
 
 // Result of GetMessageUI.
 message GetMessageUIResponse {
+  // Only the caller’s effective view.
   MessageUI view = 1;
 }
 
 // Read up to 20 effective views. Omit inaccessible or missing messages.
 message BatchGetMessageUIsRequest {
+  // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Distinct IDs of messages or echoes in this room.
   repeated string event_ids = 2 [(buf.validate.field).repeated = {min_items: 1 max_items: 20 unique: true items: {string: {min_len: 1}}}];
 }
 
 // Result of BatchGetMessageUIs.
 message BatchGetMessageUIsResponse {
+  // Request order, keyed by original ID. Match echoes through echo_of_event_id.
+  // Requesting both an original and its echo returns two entries.
   repeated MessageUI views = 1;
 }
 
 // Read revision and availability as the original author.
 message GetMessageUIPublicationRequest {
+  // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
   string event_id = 2 [(buf.validate.field).string.min_len = 1];
 }
 
 // Result of GetMessageUIPublication.
 message GetMessageUIPublicationResponse {
+  // Current author-only availability and revision.
   MessageUIPublication publication = 1;
 }
 
 // Attach once or replace or clear views atomically as the author with genui.publish.
 message SetMessageUIRequest {
+  // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
   string event_id = 2 [(buf.validate.field).string.min_len = 1];
   // Omit for first attachment or recovery of a missing snapshot only.
   // Refresh publication metadata on conflict and recompute from application state.
@@ -104,12 +131,15 @@ message SetMessageUIRequest {
 
 // Result of SetMessageUI.
 message SetMessageUIResponse {
+  // Current author-only availability and revision.
   MessageUIPublication publication = 1;
 }
 
 // Permanently remove UI as the author or a moderator with message.manage.
 message DeleteMessageUIRequest {
+  // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
   string event_id = 2 [(buf.validate.field).string.min_len = 1];
 }
 

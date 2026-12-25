@@ -15,6 +15,8 @@ func TestMessageUIService(t *testing.T) {
 	room := env.createJoinedRoom("ui-test").Id
 	ctx := withCaller(env.ctx, env.viewer)
 	require.NoError(t, env.core.GrantRoomPermission(ctx, core.SystemActorID, room, core.RoleEveryone, core.PermGenUIPublish))
+	_, err := env.messages.CreateMessage(ctx, connect.NewRequest(&api.CreateMessageRequest{RoomId: room, Body: "fallback", Ui: &api.GenUIDocument{}}))
+	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
 	doc := &api.GenUIDocument{Json: `{"version":1,"root":{"type":"text","text":"shared"}}`}
 	post, err := env.messages.CreateMessage(ctx, connect.NewRequest(&api.CreateMessageRequest{RoomId: room, Body: "fallback", Ui: doc}))
 	require.NoError(t, err)
@@ -28,7 +30,7 @@ func TestMessageUIService(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, doc.Json, view.Msg.View.Document.Json)
 	require.Equal(t, api.MessageUIInteraction_MESSAGE_UI_INTERACTION_UNAVAILABLE, view.Msg.View.Interaction)
-	batch, err := env.messages.BatchGetMessageUIs(ctx, connect.NewRequest(&api.BatchGetMessageUIsRequest{RoomId: room, EventIds: []string{id, "absent"}}))
+	batch, err := env.messages.BatchGetMessageUIs(ctx, connect.NewRequest(&api.BatchGetMessageUIsRequest{RoomId: room, EventIds: []string{"absent", id}}))
 	require.NoError(t, err)
 	require.Len(t, batch.Msg.Views, 1)
 	require.Equal(t, view.Msg.View.GetViewId(), batch.Msg.Views[0].GetViewId())

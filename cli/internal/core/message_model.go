@@ -163,13 +163,8 @@ type MessageModel struct {
 // requires message.post. Echoing a thread reply additionally
 // requires message.echo and message.post.
 func (s *MessageModel) PostMessage(ctx context.Context, input MessagePostInput) (*MessagePostResult, error) {
-	if input.InitialUI != "" {
-		if strings.TrimSpace(input.Body) == "" {
-			return nil, invalidArgument("UI requires fallback text")
-		}
-		if err := validateUIDocument(input.InitialUI); err != nil {
-			return nil, err
-		}
+	if input.InitialUI != "" && strings.TrimSpace(input.Body) == "" {
+		return nil, invalidArgument("UI requires fallback text")
 	}
 	claim, err := s.claimMessagePost(ctx, input)
 	if err != nil {
@@ -202,6 +197,16 @@ func messagePostResult(event *evtv1.Event) *MessagePostResult {
 	return &MessagePostResult{Event: event}
 }
 
+func (s *MessageModel) validateInitialUI(ctx context.Context, input MessagePostInput, kind RoomKind) error {
+	if err := s.core.requireUIPublisher(ctx, input.ActorID, kind, input.RoomID); err != nil {
+		return err
+	}
+	if err := s.core.limitUI(ctx, input.ActorID, ""); err != nil {
+		return err
+	}
+	return validateUIDocument(input.InitialUI)
+}
+
 func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, claim *messagePostClaim) (*MessagePostResult, error) {
 	if input.LinkPreviewToken != "" {
 		preview, err := s.core.ResolveLinkPreviewToken(ctx, input.LinkPreviewToken)
@@ -226,11 +231,10 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 
 	options := make([]PostMessageOption, 0, 2)
 	if input.InitialUI != "" {
-		if err := s.core.requireUIPublisher(ctx, input.ActorID, kind, input.RoomID); err != nil {
-			return nil, err
-		}
-		if err := s.core.limitUI(ctx, input.ActorID, ""); err != nil {
-			return nil, err
+		if claim == nil || !claim.uiValidated {
+			if err := s.validateInitialUI(ctx, input, kind); err != nil {
+				return nil, err
+			}
 		}
 		options = append(options, func(o *postMessageOptions) { o.hasUI = true })
 	}
@@ -269,7 +273,9 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 	if input.InitialUI != "" && (claim == nil || claim.committed == nil) {
 		// The message has committed. The caller reads publication availability
 		// separately, including when a failed initial write needs recovery.
-		_, _ = s.core.setMessageUI(ctx, input.ActorID, input.RoomID, event.GetId(), "", []UIChange{{Document: input.InitialUI}}, true)
+		if _, err := s.core.setMessageUI(ctx, input.ActorID, input.RoomID, event.GetId(), "", []UIChange{{Document: input.InitialUI}}, true, s.core.commitUIAttachment); err != nil {
+			s.core.logger.Warn("message committed without initial UI publication")
+		}
 	}
 	return &MessagePostResult{Event: event}, nil
 }

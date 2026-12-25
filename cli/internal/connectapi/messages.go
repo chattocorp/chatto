@@ -20,6 +20,9 @@ func (s *messageService) CreateMessage(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 
+	if req.Msg.Ui != nil && req.Msg.Ui.Json == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("empty UI document"))
+	}
 	descriptions := make([]core.MessageAttachmentDescriptionInput, 0, len(req.Msg.GetAttachmentDescriptions()))
 	for _, description := range req.Msg.GetAttachmentDescriptions() {
 		if description == nil {

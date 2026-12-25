@@ -1396,8 +1396,8 @@ Current effective view. An empty view means use the fallback text.
 | --- | --- | --- |
 | `event_id` | `string` | Canonical original message ID, including for an echo. |
 | `view_id` | `optional string` | Present only with a document. Opaque, scoped to this effective view. |
-| `document` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | No field description provided. |
-| `interaction` | [`MessageUIInteraction`](#chatto-api-v1-MessageUIInteraction) | No field description provided. |
+| `document` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | The complete effective document. Absent when only fallback text is available. |
+| `interaction` | [`MessageUIInteraction`](#chatto-api-v1-MessageUIInteraction) | Whether the reader can activate controls. |
 
 <a id="chatto-api-v1-MessageUIChange"></a>
 
@@ -1407,10 +1407,10 @@ One complete replacement or explicit clear. Select exactly one audience.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `audience.shared` | `google.protobuf.Empty` | No field description provided. |
-| `audience.user_id` | `string` | No field description provided. |
-| `operation.replace` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | No field description provided. |
-| `operation.clear` | `google.protobuf.Empty` | No field description provided. |
+| `audience.shared` | `google.protobuf.Empty` | Target readers without a personal override. |
+| `audience.user_id` | `string` | Target a single account. This grants no message access. |
+| `operation.replace` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | Replace the entire selected document. |
+| `operation.clear` | `google.protobuf.Empty` | Clear only this audience. A personal clear restores the shared view. |
 
 <a id="chatto-api-v1-MessageUIPublication"></a>
 
@@ -2899,23 +2899,23 @@ Only ALLOWED enables interaction. No action handler is available in v1 yet.
 
 | Name | Number | Description |
 | --- | --- | --- |
-| `MESSAGE_UI_INTERACTION_UNSPECIFIED` | `0` | No value description provided. |
-| `MESSAGE_UI_INTERACTION_ALLOWED` | `1` | No value description provided. |
-| `MESSAGE_UI_INTERACTION_PERMISSION_DENIED` | `2` | No value description provided. |
-| `MESSAGE_UI_INTERACTION_UNAVAILABLE` | `3` | No value description provided. |
+| `MESSAGE_UI_INTERACTION_UNSPECIFIED` | `0` | Unknown. Keep controls disabled. |
+| `MESSAGE_UI_INTERACTION_ALLOWED` | `1` | A ready handler can receive actions from this reader. |
+| `MESSAGE_UI_INTERACTION_PERMISSION_DENIED` | `2` | The reader cannot submit actions. |
+| `MESSAGE_UI_INTERACTION_UNAVAILABLE` | `3` | No ready handler. Keep controls disabled. |
 
 <a id="chatto-api-v1-MessageUIPublicationState"></a>
 
 ### MessageUIPublicationState
 
-No enum description provided.
+Whether the producer can update the latest snapshot.
 
 | Name | Number | Description |
 | --- | --- | --- |
-| `MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED` | `0` | No value description provided. |
-| `MESSAGE_UI_PUBLICATION_STATE_AVAILABLE` | `1` | No value description provided. |
-| `MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE` | `2` | No value description provided. |
-| `MESSAGE_UI_PUBLICATION_STATE_REMOVED` | `3` | No value description provided. |
+| `MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED` | `0` | Unknown state. Fetch publication metadata again. |
+| `MESSAGE_UI_PUBLICATION_STATE_AVAILABLE` | `1` | Update the retained snapshot with its revision. |
+| `MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE` | `2` | Recover all views together. Use the revision when present. |
+| `MESSAGE_UI_PUBLICATION_STATE_REMOVED` | `3` | Final state. The author cannot publish again. |
 
 <a id="chatto-api-v1-MessageReportCategory"></a>
 

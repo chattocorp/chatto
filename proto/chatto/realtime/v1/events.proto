@@ -246,17 +246,21 @@ message VoiceCallEndedEvent {
   string call_id = 2;
 }
 
-// Refresh the effective view for this original message. A cursorless
-// change carries no contents. Refresh mounted views on every reconnect.
+// Durable attachment or permanent removal of UI on the original message.
 message MessageUIAttachmentChangedEvent {
+  // Room containing the original message.
   string room_id = 1;
+  // Original message ID, including for echoes.
   string message_event_id = 2;
+  // True is final. Discard any outstanding read.
   bool removed = 3;
 }
 
-// Cursorless notice to refetch the current authorized document.
+// Cursorless notice to refetch the authorized view. Refresh after every reconnect.
 message MessageUIChangedEvent {
+  // Room containing the original message.
   string room_id = 1;
+  // Original message ID, including for echoes.
   string message_event_id = 2;
 }
 

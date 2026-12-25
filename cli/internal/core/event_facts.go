@@ -198,7 +198,8 @@ func (c *ChattoCore) MessageReadProtectedEventRoomID(event *evtv1.Event) (string
 		*evtv1.Event_MessageEdited,
 		*evtv1.Event_MessageRetracted,
 		*evtv1.Event_MessageBody,
-		*evtv1.Event_MessageUiAttachmentChanged, *evtv1.Event_MessagePinned,
+		*evtv1.Event_MessageUiAttachmentChanged,
+		*evtv1.Event_MessagePinned,
 		*evtv1.Event_MessageUnpinned,
 		*evtv1.Event_ThreadCreated,
 		*evtv1.Event_ThreadFollowed,
@@ -429,7 +430,8 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_VoiceCallEnded:
 		return true
 	case *evtv1.Event_MessageEdited, *evtv1.Event_MessageRetracted,
-		*evtv1.Event_MessageUiAttachmentChanged, *evtv1.Event_MessagePinned, *evtv1.Event_MessageUnpinned,
+		*evtv1.Event_MessageUiAttachmentChanged,
+		*evtv1.Event_MessagePinned, *evtv1.Event_MessageUnpinned,
 		*evtv1.Event_ThreadCreated,
 		*evtv1.Event_RoomUniversalChanged,
 		*evtv1.Event_RoomSlowModeChanged,

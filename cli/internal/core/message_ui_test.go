@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -219,4 +220,34 @@ func TestMessageUIBotDelegation(t *testing.T) {
 	require.NoError(t, c.requireUIPublisher(ctx, id, KindChannel, in.RoomID))
 	require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, in.RoomID, in.ActorID, PermGenUIPublish))
 	require.Error(t, c.requireUIPublisher(ctx, id, KindChannel, in.RoomID))
+}
+
+func TestMessageUIRoomConflictAndFallback(t *testing.T) {
+	c, _, in := setupMessageRetry(t)
+	ctx := testContext(t)
+	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
+	post, err := c.Messages().PostMessage(ctx, in)
+	require.NoError(t, err)
+	id := post.Event.Id
+	attempts := 0
+	appendDuringFirstAttempt := func(ctx context.Context, user string, entry *TimelineEntry, attempt messageAppendAttempt, remove bool) error {
+		attempts++
+		if attempts == 1 {
+			_, err := c.Messages().PostMessage(ctx, MessagePostInput{RoomID: in.RoomID, ActorID: user, Body: "unrelated post"})
+			require.NoError(t, err)
+		}
+		return c.commitUIAttachment(ctx, user, entry, attempt, remove)
+	}
+	_, err = c.setMessageUI(ctx, in.ActorID, in.RoomID, id, "", []UIChange{{Document: voteUI}}, false, appendDuringFirstAttempt)
+	require.NoError(t, err)
+	require.Equal(t, 2, attempts)
+	edit := func() error {
+		_, _, err := c.Messages().UpdateMessage(ctx, MessageUpdateInput{ActorID: in.ActorID, RoomID: in.RoomID, EventID: id, Body: new("  ")})
+		return err
+	}
+	require.ErrorIs(t, edit(), ErrInvalidArgument)
+	attempts = 0
+	require.NoError(t, c.deleteMessageUI(ctx, in.ActorID, in.RoomID, id, appendDuringFirstAttempt))
+	require.Equal(t, 2, attempts)
+	require.NoError(t, edit())
 }

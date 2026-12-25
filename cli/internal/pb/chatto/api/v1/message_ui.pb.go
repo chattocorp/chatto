@@ -23,13 +23,18 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Whether the producer can update the latest snapshot.
 type MessageUIPublicationState int32
 
 const (
+	// Unknown state. Fetch publication metadata again.
 	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED MessageUIPublicationState = 0
-	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_AVAILABLE   MessageUIPublicationState = 1
+	// Update the retained snapshot with its revision.
+	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_AVAILABLE MessageUIPublicationState = 1
+	// Recover all views together. Use the revision when present.
 	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE MessageUIPublicationState = 2
-	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_REMOVED     MessageUIPublicationState = 3
+	// Final state. The author cannot publish again.
+	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_REMOVED MessageUIPublicationState = 3
 )
 
 // Enum value maps for MessageUIPublicationState.
@@ -79,10 +84,14 @@ func (MessageUIPublicationState) EnumDescriptor() ([]byte, []int) {
 type MessageUIInteraction int32
 
 const (
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_UNSPECIFIED       MessageUIInteraction = 0
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_ALLOWED           MessageUIInteraction = 1
+	// Unknown. Keep controls disabled.
+	MessageUIInteraction_MESSAGE_UI_INTERACTION_UNSPECIFIED MessageUIInteraction = 0
+	// A ready handler can receive actions from this reader.
+	MessageUIInteraction_MESSAGE_UI_INTERACTION_ALLOWED MessageUIInteraction = 1
+	// The reader cannot submit actions.
 	MessageUIInteraction_MESSAGE_UI_INTERACTION_PERMISSION_DENIED MessageUIInteraction = 2
-	MessageUIInteraction_MESSAGE_UI_INTERACTION_UNAVAILABLE       MessageUIInteraction = 3
+	// No ready handler. Keep controls disabled.
+	MessageUIInteraction_MESSAGE_UI_INTERACTION_UNAVAILABLE MessageUIInteraction = 3
 )
 
 // Enum value maps for MessageUIInteraction.
@@ -235,8 +244,10 @@ type MessageUI struct {
 	// Canonical original message ID, including for an echo.
 	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// Present only with a document. Opaque, scoped to this effective view.
-	ViewId        *string              `protobuf:"bytes,2,opt,name=view_id,json=viewId,proto3,oneof" json:"view_id,omitempty"`
-	Document      *GenUIDocument       `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
+	ViewId *string `protobuf:"bytes,2,opt,name=view_id,json=viewId,proto3,oneof" json:"view_id,omitempty"`
+	// The complete effective document. Absent when only fallback text is available.
+	Document *GenUIDocument `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
+	// Whether the reader can activate controls.
 	Interaction   MessageUIInteraction `protobuf:"varint,4,opt,name=interaction,proto3,enum=chatto.api.v1.MessageUIInteraction" json:"interaction,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -402,10 +413,12 @@ type isMessageUIChange_Audience interface {
 }
 
 type MessageUIChange_Shared struct {
+	// Target readers without a personal override.
 	Shared *emptypb.Empty `protobuf:"bytes,1,opt,name=shared,proto3,oneof"`
 }
 
 type MessageUIChange_UserId struct {
+	// Target a single account. This grants no message access.
 	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3,oneof"`
 }
 
@@ -418,10 +431,12 @@ type isMessageUIChange_Operation interface {
 }
 
 type MessageUIChange_Replace struct {
+	// Replace the entire selected document.
 	Replace *GenUIDocument `protobuf:"bytes,3,opt,name=replace,proto3,oneof"`
 }
 
 type MessageUIChange_Clear struct {
+	// Clear only this audience. A personal clear restores the shared view.
 	Clear *emptypb.Empty `protobuf:"bytes,4,opt,name=clear,proto3,oneof"`
 }
 
@@ -431,9 +446,11 @@ func (*MessageUIChange_Clear) isMessageUIChange_Operation() {}
 
 // Read only your effective view. Missing attachments return NOT_FOUND.
 type GetMessageUIRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	EventId       string                 `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message or echo ID.
+	EventId       string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -484,8 +501,9 @@ func (x *GetMessageUIRequest) GetEventId() string {
 
 // Result of GetMessageUI.
 type GetMessageUIResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	View          *MessageUI             `protobuf:"bytes,1,opt,name=view,proto3" json:"view,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only the caller’s effective view.
+	View          *MessageUI `protobuf:"bytes,1,opt,name=view,proto3" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -529,9 +547,11 @@ func (x *GetMessageUIResponse) GetView() *MessageUI {
 
 // Read up to 20 effective views. Omit inaccessible or missing messages.
 type BatchGetMessageUIsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	EventIds      []string               `protobuf:"bytes,2,rep,name=event_ids,json=eventIds,proto3" json:"event_ids,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Distinct IDs of messages or echoes in this room.
+	EventIds      []string `protobuf:"bytes,2,rep,name=event_ids,json=eventIds,proto3" json:"event_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -582,8 +602,10 @@ func (x *BatchGetMessageUIsRequest) GetEventIds() []string {
 
 // Result of BatchGetMessageUIs.
 type BatchGetMessageUIsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Views         []*MessageUI           `protobuf:"bytes,1,rep,name=views,proto3" json:"views,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Request order, keyed by original ID. Match echoes through echo_of_event_id.
+	// Requesting both an original and its echo returns two entries.
+	Views         []*MessageUI `protobuf:"bytes,1,rep,name=views,proto3" json:"views,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,9 +649,11 @@ func (x *BatchGetMessageUIsResponse) GetViews() []*MessageUI {
 
 // Read revision and availability as the original author.
 type GetMessageUIPublicationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	EventId       string                 `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message or echo ID.
+	EventId       string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -680,8 +704,9 @@ func (x *GetMessageUIPublicationRequest) GetEventId() string {
 
 // Result of GetMessageUIPublication.
 type GetMessageUIPublicationResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Publication   *MessageUIPublication  `protobuf:"bytes,1,opt,name=publication,proto3" json:"publication,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Current author-only availability and revision.
+	Publication   *MessageUIPublication `protobuf:"bytes,1,opt,name=publication,proto3" json:"publication,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -725,9 +750,11 @@ func (x *GetMessageUIPublicationResponse) GetPublication() *MessageUIPublication
 
 // Attach once or replace or clear views atomically as the author with genui.publish.
 type SetMessageUIRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	RoomId  string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	EventId string                 `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message or echo ID.
+	EventId string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// Omit for first attachment or recovery of a missing snapshot only.
 	// Refresh publication metadata on conflict and recompute from application state.
 	ExpectedRevision *string `protobuf:"bytes,3,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
@@ -797,8 +824,9 @@ func (x *SetMessageUIRequest) GetChanges() []*MessageUIChange {
 
 // Result of SetMessageUI.
 type SetMessageUIResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Publication   *MessageUIPublication  `protobuf:"bytes,1,opt,name=publication,proto3" json:"publication,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Current author-only availability and revision.
+	Publication   *MessageUIPublication `protobuf:"bytes,1,opt,name=publication,proto3" json:"publication,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -842,9 +870,11 @@ func (x *SetMessageUIResponse) GetPublication() *MessageUIPublication {
 
 // Permanently remove UI as the author or a moderator with message.manage.
 type DeleteMessageUIRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	EventId       string                 `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room containing the message.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Original message or echo ID.
+	EventId       string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

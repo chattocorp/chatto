@@ -99,6 +99,7 @@ export class TimelineSync {
         new Message({
           roomId: posted.roomId,
           body: posted.bodyPlaintext,
+          hasUi: posted.hasUi,
           inReplyTo: posted.inReplyTo,
           threadRootEventId: posted.threadRootEventId,
           echoOfEventId: posted.echoOfEventId,
