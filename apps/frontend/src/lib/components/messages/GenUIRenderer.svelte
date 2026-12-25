@@ -88,6 +88,4 @@
   {/if}
 {/snippet}
 
-<div class="max-w-prose min-w-0">
-  {@render node(content.root)}
-</div>
+{@render node(content.root)}

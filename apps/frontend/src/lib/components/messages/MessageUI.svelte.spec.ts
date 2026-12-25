@@ -15,7 +15,7 @@ function available(id: string, input: unknown): MessageUIState {
   return { status: 'available', view: { id, document: result.document } };
 }
 
-function setup(initial = available('choices', voting), archived = false) {
+function setup(initial = available('choices', voting), archived = false, onlyContent = true) {
   let receive!: (state: MessageUIState) => void;
   let reset!: Parameters<Server['onReset']>[0];
   const submit = vi.fn(async () => ({ interactionId: 'click' }));
@@ -39,7 +39,7 @@ function setup(initial = available('choices', voting), archived = false) {
     }))
   };
   const rendered = render(MessageUI, {
-    props: { server, roomId: 'room', messageId: 'original', archived, onlyContent: true }
+    props: { server, roomId: 'room', messageId: 'original', archived, onlyContent }
   });
   return {
     rendered,
@@ -51,6 +51,32 @@ function setup(initial = available('choices', voting), archived = false) {
     reset: () => reset({ privacy: true, retainView: false })
   };
 }
+
+it.each([true, false])(
+  'frames live views and hides empty frames (UI only: %s)',
+  async (onlyContent) => {
+    const { rendered, update } = setup({ status: 'loading' }, false, onlyContent);
+    const group = rendered.container.querySelector<HTMLElement>('[role="group"]')!;
+    await tick();
+    expect(group.hidden).toBe(!onlyContent);
+    for (const state of [
+      available('choices', voting),
+      available('counts', results),
+      { status: 'unavailable' } as const
+    ]) {
+      update(state);
+      await tick();
+      expect(group.checkVisibility()).toBe(true);
+      const style = getComputedStyle(group);
+      expect(style.borderTopStyle).toBe('solid');
+      expect(parseFloat(style.borderTopWidth)).toBeGreaterThan(0);
+      expect(parseFloat(style.paddingInlineStart)).toBeGreaterThan(0);
+    }
+    update({ status: 'removed' });
+    await tick();
+    expect(group.checkVisibility()).toBe(false);
+  }
+);
 
 it('submits the rendered view via keyboard and locks all controls until a new view arrives', async () => {
   const { rendered, server, submit, update } = setup();

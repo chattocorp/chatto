@@ -13,7 +13,9 @@ decides who can vote and what results each person can see.
 ## Behavior
 
 - Render the six v1 primitives inline after any message text, before file
-  attachments. Rows wrap. Show the author. A message can have only UI.
+  attachments. Chatto draws one padded frame around each view, including
+  UI-only messages. Keep the frame during live updates. Leave ordinary
+  message text and attachments outside it. Rows wrap. Show the author. A message can have only UI.
   For UI-only messages, use “Interactive message” in previews and desktop
   alerts with a loaded message. Never copy a view into a preview or a report.
   Push alerts can omit the body. Older clients can show a deleted message.

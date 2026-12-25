@@ -133,7 +133,8 @@
 
 <div
   bind:this={region}
-  class="min-w-0 py-1"
+  class="my-1 max-w-prose min-w-0 panel-shell p-3"
+  hidden={display.status === 'removed' || (display.status === 'loading' && !onlyContent)}
   role="group"
   aria-label={m('room.genui.label')}
   tabindex="-1"
@@ -165,7 +166,7 @@
       >{m('room.genui.label')} · {m('common.action_unavailable')}</span
     >
   {/if}
-  <div role="status" class="text-sm text-muted">
+  <div role="status" class={['text-sm text-muted', feedback && 'mt-2']}>
     {feedback}<span class="sr-only">{announcement}</span>
   </div>
 </div>
