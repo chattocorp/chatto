@@ -41,6 +41,14 @@ message AssetUpload {
   string asset_id = 9;
 }
 
+// Upload on behalf of an existing account. Only system keys may set this.
+message ImportUploadContext {
+  // Mapped author who will own the attachment.
+  string author_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Allow historical uploads to archived channels.
+  bool historical = 2;
+}
+
 // Request to start a room-scoped attachment upload.
 message CreateUploadRequest {
   reserved 6, 7;
@@ -58,6 +66,8 @@ message CreateUploadRequest {
   string sha256 = 5 [(buf.validate.field).string = {
     pattern: "^[a-f0-9]{64}$"
   }];
+  // Required for a system key. Forbidden for account credentials.
+  ImportUploadContext import_context = 8;
 }
 
 // Response after creating an upload.
@@ -125,14 +135,17 @@ message CancelUploadResponse {
 }
 
 // Creates room-scoped attachment assets through chunked ConnectRPC uploads.
+// System uploads can be resumed by any configured system key. Account
+// credentials cannot access them, including those of the mapped author.
 service AssetUploadService {
-  // Starts a room-scoped attachment upload for the authenticated user.
+  // Starts a room-scoped attachment upload for the caller or mapped author.
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
   // Appends one chunk at the upload's current committed offset.
   rpc UploadChunk(UploadChunkRequest) returns (UploadChunkResponse);
   // Reads current upload state for retry or resume.
   rpc GetUpload(GetUploadRequest) returns (GetUploadResponse);
   // Verifies the completed upload and creates the attachment asset.
+  // System keys receive asset metadata without URLs or video processing state.
   rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
   // Cancels an incomplete upload and releases temporary storage.
   rpc CancelUpload(CancelUploadRequest) returns (CancelUploadResponse);

@@ -93,8 +93,10 @@ func (c *ChattoCore) requireCanManageUserIdentity(ctx context.Context, actorID, 
 	if actorID == targetUserID {
 		return target, nil
 	}
-	if _, err := c.GetUser(ctx, actorID); err != nil {
-		return nil, err
+	if !systemAuthority(ctx, actorID) {
+		if _, err := c.GetUser(ctx, actorID); err != nil {
+			return nil, err
+		}
 	}
 	canManageAccounts, err := c.CanManageUserAccounts(ctx, actorID)
 	if err != nil {

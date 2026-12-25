@@ -28,7 +28,7 @@ func (a *API) requireFreshCredential(ctx context.Context, caller Caller, current
 // upgrade the credential may persist fresh-auth status afterward.
 func (a *API) verifyFreshCredential(ctx context.Context, caller Caller, currentPassword string) (authctx.RuntimeCredential, bool, error) {
 	credential, ok := authctx.CredentialForContext(ctx)
-	if !ok || credential.UserID != caller.UserID {
+	if !ok || !credential.Kind.IsSession() || credential.UserID != caller.UserID {
 		return credential, false, core.ErrFreshAuthRequired
 	}
 

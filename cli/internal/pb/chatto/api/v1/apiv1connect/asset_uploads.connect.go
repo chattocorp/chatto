@@ -52,13 +52,14 @@ const (
 
 // AssetUploadServiceClient is a client for the chatto.api.v1.AssetUploadService service.
 type AssetUploadServiceClient interface {
-	// Starts a room-scoped attachment upload for the authenticated user.
+	// Starts a room-scoped attachment upload for the caller or mapped author.
 	CreateUpload(context.Context, *connect.Request[v1.CreateUploadRequest]) (*connect.Response[v1.CreateUploadResponse], error)
 	// Appends one chunk at the upload's current committed offset.
 	UploadChunk(context.Context, *connect.Request[v1.UploadChunkRequest]) (*connect.Response[v1.UploadChunkResponse], error)
 	// Reads current upload state for retry or resume.
 	GetUpload(context.Context, *connect.Request[v1.GetUploadRequest]) (*connect.Response[v1.GetUploadResponse], error)
 	// Verifies the completed upload and creates the attachment asset.
+	// System keys receive asset metadata without URLs or video processing state.
 	CompleteUpload(context.Context, *connect.Request[v1.CompleteUploadRequest]) (*connect.Response[v1.CompleteUploadResponse], error)
 	// Cancels an incomplete upload and releases temporary storage.
 	CancelUpload(context.Context, *connect.Request[v1.CancelUploadRequest]) (*connect.Response[v1.CancelUploadResponse], error)
@@ -144,13 +145,14 @@ func (c *assetUploadServiceClient) CancelUpload(ctx context.Context, req *connec
 
 // AssetUploadServiceHandler is an implementation of the chatto.api.v1.AssetUploadService service.
 type AssetUploadServiceHandler interface {
-	// Starts a room-scoped attachment upload for the authenticated user.
+	// Starts a room-scoped attachment upload for the caller or mapped author.
 	CreateUpload(context.Context, *connect.Request[v1.CreateUploadRequest]) (*connect.Response[v1.CreateUploadResponse], error)
 	// Appends one chunk at the upload's current committed offset.
 	UploadChunk(context.Context, *connect.Request[v1.UploadChunkRequest]) (*connect.Response[v1.UploadChunkResponse], error)
 	// Reads current upload state for retry or resume.
 	GetUpload(context.Context, *connect.Request[v1.GetUploadRequest]) (*connect.Response[v1.GetUploadResponse], error)
 	// Verifies the completed upload and creates the attachment asset.
+	// System keys receive asset metadata without URLs or video processing state.
 	CompleteUpload(context.Context, *connect.Request[v1.CompleteUploadRequest]) (*connect.Response[v1.CompleteUploadResponse], error)
 	// Cancels an incomplete upload and releases temporary storage.
 	CancelUpload(context.Context, *connect.Request[v1.CancelUploadRequest]) (*connect.Response[v1.CancelUploadResponse], error)

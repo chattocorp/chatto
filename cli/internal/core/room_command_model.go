@@ -147,7 +147,12 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	// A private room without a group is a conversation (ADR-134). The DM
 	// permission controls it, as for DMs. Other rooms need room.create in
 	// their group.
-	conversation := input.GroupID == ""
+	system := systemAuthority(ctx, input.ActorID)
+	if system && input.Private {
+		return nil, invalidArgument("a private room requires an account creator")
+	}
+	// System provisioning without a group uses the first ordered group.
+	conversation := input.GroupID == "" && !system
 	if conversation && !input.Private {
 		return nil, invalidArgument("a public room requires a room group")
 	}

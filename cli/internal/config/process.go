@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -277,26 +276,6 @@ type ShieldsConfig struct {
 // DiagnosticsConfig controls opt-in local/operator diagnostics.
 type DiagnosticsConfig struct {
 	StartupCPUProfile string `toml:"startup_cpu_profile,commented" env:"CHATTO_DIAGNOSTICS_STARTUP_CPU_PROFILE" comment:"Write a Go CPU profile covering process startup through core boot to this path. Disabled when empty."`
-}
-
-// OperatorAPIConfig controls the local root-equivalent operator API socket.
-type OperatorAPIConfig struct {
-	Enabled    bool   `toml:"enabled" env:"CHATTO_OPERATOR_API_ENABLED" comment:"Enable the local operator API Unix socket. Default: false."`
-	SocketPath string `toml:"socket_path,commented" env:"CHATTO_OPERATOR_API_SOCKET_PATH" comment:"Unix socket path for local operator commands. Default: /tmp/chatto/operator.sock."`
-	SocketMode string `toml:"socket_mode,omitempty" env:"CHATTO_OPERATOR_API_SOCKET_MODE"`
-}
-
-const (
-	defaultOperatorAPISocketPath = "/tmp/chatto/operator.sock"
-	OperatorAPISocketMode        = os.FileMode(0o600)
-)
-
-// SocketPathOrDefault returns the configured operator API socket path.
-func (c OperatorAPIConfig) SocketPathOrDefault() string {
-	if strings.TrimSpace(c.SocketPath) == "" {
-		return defaultOperatorAPISocketPath
-	}
-	return strings.TrimSpace(c.SocketPath)
 }
 
 // BindAddressOrDefault returns the metrics bind address, defaulting to localhost.

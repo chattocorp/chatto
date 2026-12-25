@@ -156,6 +156,55 @@ export class AssetUpload extends Message<AssetUpload> {
 }
 
 /**
+ * Upload on behalf of an existing account. Only system keys may set this.
+ *
+ * @generated from message chatto.api.v1.ImportUploadContext
+ */
+export class ImportUploadContext extends Message<ImportUploadContext> {
+  /**
+   * Mapped author who will own the attachment.
+   *
+   * @generated from field: string author_id = 1;
+   */
+  authorId = "";
+
+  /**
+   * Allow historical uploads to archived channels.
+   *
+   * @generated from field: bool historical = 2;
+   */
+  historical = false;
+
+  constructor(data?: PartialMessage<ImportUploadContext>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ImportUploadContext";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "author_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "historical", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ImportUploadContext {
+    return new ImportUploadContext().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ImportUploadContext {
+    return new ImportUploadContext().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ImportUploadContext {
+    return new ImportUploadContext().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ImportUploadContext | PlainMessage<ImportUploadContext> | undefined, b: ImportUploadContext | PlainMessage<ImportUploadContext> | undefined): boolean {
+    return proto3.util.equals(ImportUploadContext, a, b);
+  }
+}
+
+/**
  * Request to start a room-scoped attachment upload.
  *
  * @generated from message chatto.api.v1.CreateUploadRequest
@@ -196,6 +245,13 @@ export class CreateUploadRequest extends Message<CreateUploadRequest> {
    */
   sha256 = "";
 
+  /**
+   * Required for a system key. Forbidden for account credentials.
+   *
+   * @generated from field: chatto.api.v1.ImportUploadContext import_context = 8;
+   */
+  importContext?: ImportUploadContext;
+
   constructor(data?: PartialMessage<CreateUploadRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -209,6 +265,7 @@ export class CreateUploadRequest extends Message<CreateUploadRequest> {
     { no: 3, name: "content_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "size", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 5, name: "sha256", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "import_context", kind: "message", T: ImportUploadContext },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateUploadRequest {

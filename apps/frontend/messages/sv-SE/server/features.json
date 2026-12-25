@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Rumsinbjudningar",
       "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."
+    },
+    "apiKeys": {
+      "name": "API-nycklar",
+      "description": "Hantera personliga API-nycklar och API-nycklar för botar."
     }
   }
 }

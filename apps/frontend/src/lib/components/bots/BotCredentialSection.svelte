@@ -37,6 +37,7 @@
     items,
     labels,
     createIcon,
+    readOnly,
     limit = 20,
     createFields,
     oncreateopen,
@@ -48,6 +49,7 @@
     items: BotCredentialSectionItem[];
     labels: BotCredentialSectionLabels;
     createIcon: string;
+    readOnly?: { message?: string };
     limit?: number;
     /** Optional integration fields. Receives whether credential issuance is pending. */
     createFields?: Snippet<[boolean]>;
@@ -115,32 +117,34 @@
   {items}
   empty={labels.empty}
 >
-  {#snippet actions()}
-    <Button size="sm" disabled={atLimit} onclick={openCreate}>
-      <span class={createIcon} aria-hidden="true"></span>
-      {labels.create}
-    </Button>
-  {/snippet}
+  {#snippet actions()}{#if !readOnly}
+      <Button size="sm" disabled={atLimit} onclick={openCreate}>
+        <span class={createIcon} aria-hidden="true"></span>
+        {labels.create}
+      </Button>
+    {/if}{/snippet}
   {#snippet details(item)}
     <BotIntegrationDetails name={item.name}>
       <DetailItem label={labels.createdAt}>{item.createdAt}</DetailItem>
       <DetailItem label={labels.lastUsed}>{item.lastUsed}</DetailItem>
     </BotIntegrationDetails>
   {/snippet}
-  {#snippet itemActions(item)}
-    <Button
-      size="sm"
-      variant="danger-secondary"
-      label={labels.revoke}
-      title={labels.revoke}
-      onclick={() => openRevoke(item.id)}
-    >
-      <span class="iconify icon-[uil--times-circle]" aria-hidden="true"></span>
-    </Button>
-  {/snippet}
+  {#snippet itemActions(item)}{#if !readOnly}
+      <Button
+        size="sm"
+        variant="danger-secondary"
+        label={labels.revoke}
+        title={labels.revoke}
+        onclick={() => openRevoke(item.id)}
+      >
+        <span class="iconify icon-[uil--times-circle]" aria-hidden="true"></span>
+      </Button>
+    {/if}{/snippet}
   {#snippet footer()}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted">
-        {labels.limitReached}
+    {#if readOnly?.message || (!readOnly && atLimit)}<div
+        class="border-t border-border px-5 py-3 text-muted"
+      >
+        {readOnly?.message ?? labels.limitReached}
       </div>{/if}
   {/snippet}
 </BotIntegrationSection>

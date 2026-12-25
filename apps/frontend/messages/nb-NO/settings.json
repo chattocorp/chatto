@@ -559,6 +559,13 @@
         "confirm_label": "Skriv DELETE for å bekrefte",
         "confirm_placeholder": "DELETE",
         "deleting": "Sletter..."
+      },
+      "keys": {
+        "description": "Nøkler handler på dine vegne. Valgte roller krever en utløpsdato. Eierrollen gir full tilgang.",
+        "sign_out": "Dette tilbakekaller også alle dine personlige API-nøkler.",
+        "sign_in": "Logg inn på denne serveren igjen for å opprette en nøkkel.",
+        "expires": "Utløper",
+        "roles": "Roller"
       }
     },
     "bots": {

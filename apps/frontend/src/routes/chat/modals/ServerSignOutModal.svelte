@@ -44,5 +44,8 @@
         ? 'chat.server_gutter.sign_out_all_prompt'
         : 'chat.server_gutter.sign_out_this_prompt'
     )}
+    {#if signOutAll && serverRegistry.tryGetStore(serverId)?.serverInfo.supportsApiKeys}
+      {m('settings.account.keys.sign_out')}
+    {/if}
   </p>
 </FormDialog>

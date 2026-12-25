@@ -1,5 +1,7 @@
 # ADR-085: Provide User-Scoped Agent Integration through MCP
 
+> [ADR-139](ADR-139-public-api-principals.md) amends the target design. Socket removal retires the proposed local socket bridge. System keys cannot authenticate to MCP.
+
 **Date:** 2026-08-29
 
 **Status:** Accepted

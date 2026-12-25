@@ -27,6 +27,14 @@ directory `./data`, the asset worker enabled, SMTP port `587`, and random secret
 Set the same choices and provide secrets for an equivalent ENV-only deployment.
 Commented values are examples; they do not override runtime defaults.
 
+## System API keys
+
+<EnvVar name="CHATTO_SYSTEM_API_KEYS" toml="system_api_keys" default="[]">
+  JSON array of objects with `name`, `key_hash` and `allowed_cidrs`. Replaces
+  all TOML entries. Use `[]` to disable access. An empty string is invalid.
+  See [System API keys](/guides/operations/security/#system-api-keys).
+</EnvVar>
+
 ## General
 
 <EnvVar name="CHATTO_LOG_LEVEL" toml="general.log_level" default="info">
@@ -226,15 +234,12 @@ See [Enabling Search](/guides/operations/search/) for a complete setup guide, an
   Write a Go CPU profile covering process startup through core boot to this path. Useful for local projection replay benchmarking; disabled when empty.
 </EnvVar>
 
-## Operator API
+## CLI access
 
-<EnvVar name="CHATTO_OPERATOR_API_ENABLED" toml="operator_api.enabled" default="false">
-  Enable the local root-equivalent Operator API Unix socket for `chatto operator ...` commands. The public web listener never serves this API.
-</EnvVar>
-
-<EnvVar name="CHATTO_OPERATOR_API_SOCKET_PATH" toml="operator_api.socket_path" default="/tmp/chatto/operator.sock">
-  Unix socket path for local operator commands. The socket mode is fixed at `0600`; Docker users should normally run `chatto operator ...` inside the running container with `docker exec`.
-</EnvVar>
+The [CLI](/guides/operations/operator-cli/) reads `CHATTO_SERVER_URL` and
+`CHATTO_API_KEY` from its environment. Keep the bearer key out of the server
+environment. Configure [system keys](/guides/operations/security/#system-api-keys)
+on the server with their hashes and allowed address ranges.
 
 ## Core
 
@@ -254,7 +259,7 @@ See [Enabling Search](/guides/operations/search/) for a complete setup guide, an
 
 <EnvVar name="CHATTO_CORE_SKIP_SETUP_WIZARD" toml="core.skip_setup_wizard" default="false">
   Disable the first-run web setup wizard. Use this for installations where you
-  create accounts through the local operator API. The flag does not change or
+  create accounts with a system key. The flag does not change or
   reset durable initialization state. Use the same value on all replicas.
   Existing servers skip the wizard automatically.
 </EnvVar>

@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Convites para a sala",
       "description": "Veja os convites pendentes e quem convidou quem no histórico da sala."
+    },
+    "apiKeys": {
+      "name": "Chaves API",
+      "description": "Gerencie chaves de API pessoais e de bots."
     }
   }
 }

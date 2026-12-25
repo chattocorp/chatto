@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "房间邀请",
       "description": "查看待回复的邀请，并在房间历史记录中查看谁邀请了谁。"
+    },
+    "apiKeys": {
+      "name": "API 密钥",
+      "description": "管理个人和机器人的 API 密钥。"
     }
   }
 }

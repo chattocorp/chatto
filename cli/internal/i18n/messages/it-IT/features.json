@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Inviti alla stanza",
       "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."
+    },
+    "apiKeys": {
+      "name": "Chiavi API",
+      "description": "Gestisci le chiavi API personali e dei bot."
     }
   }
 }

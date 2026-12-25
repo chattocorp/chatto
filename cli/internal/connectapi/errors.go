@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/charmbracelet/log"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/pkg/events"
 )
@@ -197,6 +198,14 @@ func internalErrorLoggingInterceptor() connect.Interceptor {
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			res, err := next(ctx, req)
+			// Use the mapped RPC result. gRPC can return HTTP 200 on failure.
+			if principal, state := authctx.PrincipalForContext(ctx); state == authctx.PrincipalValid && principal.Kind == authctx.PrincipalSystem {
+				result := "ok"
+				if err != nil {
+					result = connect.CodeOf(err).String()
+				}
+				log.Info("System API request", "system_key", principal.SystemKeyName, "procedure", req.Spec().Procedure, "result", result)
+			}
 			if err != nil && connect.CodeOf(err) == connect.CodeInternal {
 				logInternalConnectError(internalServerCause(err), "procedure", req.Spec().Procedure)
 			}

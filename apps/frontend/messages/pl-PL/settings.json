@@ -559,6 +559,13 @@
         "confirm_label": "Wpisz DELETE, aby potwierdzić",
         "confirm_placeholder": "DELETE",
         "deleting": "Usuwanie..."
+      },
+      "keys": {
+        "description": "Klucze działają w Twoim imieniu. Wybrane role wymagają daty ważności. Właściciel ma pełny dostęp.",
+        "sign_out": "Spowoduje to też unieważnienie wszystkich Twoich osobistych kluczy API.",
+        "sign_in": "Zaloguj się ponownie na tym serwerze, aby utworzyć klucz.",
+        "expires": "Wygasa",
+        "roles": "Role"
       }
     },
     "bots": {

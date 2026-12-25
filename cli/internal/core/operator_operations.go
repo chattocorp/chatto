@@ -28,6 +28,9 @@ type operatorOperation struct {
 	subject, fingerprint, resource string
 }
 
+// Public imports honor legacy socket receipts. The method string, JSON field
+// names and order, timestamp representation and nil slices are part of the
+// stored identity. Preserve them when changing the input types or adapters.
 func (c *ChattoCore) operatorOperation(ctx context.Context, key, method string, input any) (*operatorOperation, error) {
 	id, err := uuid.Parse(key)
 	if err != nil || len(key) != 36 || id == uuid.Nil {
@@ -99,7 +102,7 @@ func (c *ChattoCore) CreateHistoricalOperatorUser(ctx context.Context, key, logi
 		display = LoginDisplayName(login)
 	}
 	user, err := c.createUserWithOptions(ctx, SystemActorID, login, display, "", userCreationOptions{
-		importEmails: nonemptyOperatorEmail(email), importReceipt: o.receipt, importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
+		trustedEmails: nonemptyOperatorEmail(email), importReceipt: o.receipt, importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
 	})
 	if err != nil {
 		if loadErr := o.load(ctx); loadErr != nil {
@@ -167,7 +170,7 @@ func (c *ChattoCore) ImportHistoricalUser(ctx context.Context, key string, input
 	user, err := c.createUserWithOptions(ctx, SystemActorID, input.Login, display, "", userCreationOptions{
 		isBot: input.BotOwnerID != "", botOwnerID: input.BotOwnerID, credentialFreeBot: true,
 		initialDeactivated: input.Deactivated, authorize: authorize,
-		importEmails: nonemptyOperatorEmail(input.Email), importReceipt: o.receipt,
+		trustedEmails: nonemptyOperatorEmail(input.Email), importReceipt: o.receipt,
 		importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
 	})
 	if err != nil {

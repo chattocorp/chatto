@@ -90,6 +90,14 @@ See the [BotService reference](/reference/connectrpc-api/bots/) for API methods.
 
 ## Create and revoke API keys
 
+For integrations that manage keys, replace `BotService.CreateBotApiKey` and
+`BotService.RevokeBotApiKey` with `CreateApiKey` and `RevokeApiKey` on
+[ApiKeyService](/reference/connectrpc-api/api-keys/). Set `botUserId` on each
+request. Read the new credential from `secret`. Call `ListApiKeys` to refresh
+the list after a change. `BotService.CreateBot` still issues the first key.
+Older servers without the `apiKeys` feature show the list in the current app
+but cannot manage keys through it.
+
 A bot can have at most 20 active API keys. Create one named key for each
 integration. To replace a key, create a new key, move the integration to it,
 and revoke the old key. Revocation immediately makes only that key invalid and

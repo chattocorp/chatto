@@ -3,14 +3,15 @@ package cmd
 import (
 	"bytes"
 	"context"
-	"fmt"
-	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"connectrpc.com/authn"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -28,7 +29,7 @@ func TestRootDoesNotPrintUsageOnError(t *testing.T) {
 	var out bytes.Buffer
 	rootCmd.SetOut(&out)
 	rootCmd.SetErr(&out)
-	rootCmd.SetArgs([]string{"operator", "user", "create", "ignored", "--login", "alice"})
+	rootCmd.SetArgs([]string{"user", "create", "ignored", "--login", "alice"})
 	t.Cleanup(func() {
 		rootCmd.SetOut(os.Stdout)
 		rootCmd.SetErr(os.Stderr)
@@ -41,78 +42,6 @@ func TestRootDoesNotPrintUsageOnError(t *testing.T) {
 	}
 	if strings.Contains(out.String(), "Usage:") {
 		t.Fatalf("unexpected usage output on error:\n%s", out.String())
-	}
-}
-
-func TestResolveOperatorAPIClientConfigUsesConfigSocket(t *testing.T) {
-	resetOperatorGlobals(t)
-	operatorConfigFile = writeOperatorTestConfig(t, "/tmp/config-operator.sock")
-
-	got, err := resolveOperatorAPIClientConfig()
-	if err != nil {
-		t.Fatalf("resolveOperatorAPIClientConfig(): %v", err)
-	}
-	if got.socketPath != "/tmp/config-operator.sock" {
-		t.Fatalf("socketPath = %q, want config path", got.socketPath)
-	}
-	if got.connectBaseURL != "http://chatto-operator/api/connect" {
-		t.Fatalf("connectBaseURL = %q, want Unix-socket base URL", got.connectBaseURL)
-	}
-}
-
-func TestResolveOperatorAPIClientConfigEnvOverridesConfigSocket(t *testing.T) {
-	resetOperatorGlobals(t)
-	operatorConfigFile = writeOperatorTestConfig(t, "/tmp/config-operator.sock")
-	t.Setenv("CHATTO_OPERATOR_API_SOCKET_PATH", "/tmp/env-operator.sock")
-
-	got, err := resolveOperatorAPIClientConfig()
-	if err != nil {
-		t.Fatalf("resolveOperatorAPIClientConfig(): %v", err)
-	}
-	if got.socketPath != "/tmp/env-operator.sock" {
-		t.Fatalf("socketPath = %q, want env path", got.socketPath)
-	}
-}
-
-func TestResolveOperatorAPIClientConfigOverridesSkipInvalidConfig(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		set  func(*testing.T)
-		want string
-	}{
-		{"flag", func(t *testing.T) {
-			t.Setenv("CHATTO_OPERATOR_API_SOCKET_PATH", "/tmp/env-operator.sock")
-			operatorSocketPath = "/tmp/flag-operator.sock"
-		}, "/tmp/flag-operator.sock"},
-		{"environment", func(t *testing.T) { t.Setenv("CHATTO_OPERATOR_API_SOCKET_PATH", "/tmp/env-operator.sock") }, "/tmp/env-operator.sock"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			resetOperatorGlobals(t)
-			operatorConfigFile = t.TempDir() + "/chatto.toml"
-			if err := os.WriteFile(operatorConfigFile, []byte("[broken"), 0o600); err != nil {
-				t.Fatalf("write invalid config: %v", err)
-			}
-			tc.set(t)
-
-			got, err := resolveOperatorAPIClientConfig()
-			if err != nil {
-				t.Fatalf("resolveOperatorAPIClientConfig(): %v", err)
-			}
-			if got.socketPath != tc.want {
-				t.Fatalf("socketPath = %q, want %q", got.socketPath, tc.want)
-			}
-		})
-	}
-}
-
-func TestResolveOperatorAPIClientConfigInvalidFallbackConfig(t *testing.T) {
-	resetOperatorGlobals(t)
-	operatorConfigFile = t.TempDir() + "/chatto.toml"
-	if err := os.WriteFile(operatorConfigFile, []byte("[broken"), 0o600); err != nil {
-		t.Fatalf("write invalid config: %v", err)
-	}
-	if _, err := resolveOperatorAPIClientConfig(); err == nil {
-		t.Fatal("resolveOperatorAPIClientConfig() error = nil, want invalid config error")
 	}
 }
 
@@ -154,10 +83,10 @@ func TestOperatorOutputUsesProvidedWriter(t *testing.T) {
 }
 
 type operatorCLITestEnv struct {
-	ctx        context.Context
-	core       *core.ChattoCore
-	server     *http.Server
-	socketPath string
+	ctx    context.Context
+	core   *core.ChattoCore
+	server *http.Server
+	url    string
 }
 
 func newOperatorCLITestEnv(t testing.TB) *operatorCLITestEnv {
@@ -190,32 +119,24 @@ func newOperatorCLITestEnvWithConfig(t testing.TB, cfg config.ChattoConfig) *ope
 		t.Fatalf("CreateServerRole cli-extra-role: %v", err)
 	}
 
-	socketPath := fmt.Sprintf("/tmp/chatto-operator-%d.sock", time.Now().UnixNano())
 	mux := http.NewServeMux()
-	api := connectapi.New(c, cfg, "test")
-	for _, handler := range api.OperatorHandlers() {
-		serviceHandler := handler.Handler
-		mux.Handle(connectapi.Prefix+handler.ServicePath, http.StripPrefix(connectapi.Prefix, serviceHandler))
-	}
-	listener, err := net.Listen("unix", socketPath)
-	if err != nil {
-		t.Fatalf("listen operator socket: %v", err)
+	for _, handler := range connectapi.New(c, cfg, "test").Handlers() {
+		mux.Handle(connectapi.Prefix+handler.ServicePath, http.StripPrefix(connectapi.Prefix, handler.Handler))
 	}
 	server := &http.Server{Handler: mux}
-	done := make(chan error, 1)
-	go func() { done <- server.Serve(listener) }()
-	t.Cleanup(func() {
-		_ = server.Close()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("operator test server did not stop within timeout")
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer test-cli" {
+			http.Error(w, "authentication required", 401)
+			return
 		}
-		_ = os.Remove(socketPath)
-	})
-
-	env := &operatorCLITestEnv{ctx: ctx, core: c, server: server, socketPath: socketPath}
-	operatorSocketPath = socketPath
+		ctx := authctx.WithSystem(r.Context(), "cli-test")
+		principal, _ := authctx.PrincipalForContext(ctx)
+		server.Handler.ServeHTTP(w, r.WithContext(authn.SetInfo(ctx, principal)))
+	}))
+	t.Cleanup(ts.Close)
+	t.Setenv("CHATTO_SERVER_URL", ts.URL)
+	t.Setenv("CHATTO_API_KEY", "test-cli")
+	env := &operatorCLITestEnv{ctx: ctx, core: c, server: server, url: ts.URL}
 	operatorOutputJSON = false
 	return env
 }
@@ -245,7 +166,7 @@ func (env *operatorCLITestEnv) run(t testing.TB, args ...string) string {
 	t.Helper()
 	out, err := env.execute(t, args...)
 	if err != nil {
-		t.Fatalf("chatto %s: %v\noutput:\n%s", strings.Join(args, " "), err, out)
+		t.Fatalf("chatto %s: %v", args[0], err)
 	}
 	return out
 }
@@ -270,7 +191,7 @@ func (env *operatorCLITestEnv) execute(t testing.TB, args ...string) (string, er
 		_ = r.Close()
 	}()
 
-	operatorSocketPath = env.socketPath
+	t.Setenv("CHATTO_SERVER_URL", env.url)
 	operatorOutputJSON = false
 
 	var out bytes.Buffer
@@ -308,46 +229,45 @@ func resetFlagSet(flags *pflag.FlagSet) {
 
 func resetOperatorGlobals(t testing.TB) {
 	t.Helper()
-	oldConfigFile := operatorConfigFile
-	oldSocketPath := operatorSocketPath
-	oldEnv := make(map[string]*string)
-	for _, entry := range os.Environ() {
-		name, _, ok := strings.Cut(entry, "=")
-		if !ok {
-			continue
-		}
-		if name == "CHATTO_OPERATOR_API_SOCKET_PATH" {
-			value := os.Getenv(name)
-			oldEnv[name] = &value
-			if err := os.Unsetenv(name); err != nil {
-				t.Fatalf("unset %s: %v", name, err)
-			}
-		}
-	}
-	t.Cleanup(func() {
-		operatorConfigFile = oldConfigFile
-		operatorSocketPath = oldSocketPath
-		for name, value := range oldEnv {
-			if value == nil {
-				_ = os.Unsetenv(name)
-			} else {
-				_ = os.Setenv(name, *value)
-			}
-		}
-	})
-	operatorConfigFile = ""
-	operatorSocketPath = ""
+	t.Setenv("CHATTO_SERVER_URL", "")
+	t.Setenv("CHATTO_API_KEY", "")
 }
 
-func writeOperatorTestConfig(t *testing.T, socketPath string) string {
-	t.Helper()
-	path := t.TempDir() + "/chatto.toml"
-	body := `[operator_api]
-enabled = true
-socket_path = "` + socketPath + `"
-`
-	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
-		t.Fatalf("write config: %v", err)
+func TestAPIDestination(t *testing.T) {
+	t.Setenv("CHATTO_API_KEY", "test-key")
+	for _, bad := range []string{"", "http://example.org", "http://localhost", "https://user:password@example.org", "https://example.org?q", "https://example.org#", "https://example.org/path", "https://example.org:65536", "https://[::1%25lo0]"} {
+		t.Setenv("CHATTO_SERVER_URL", bad)
+		if _, _, err := apiDestination(); err == nil || strings.Contains(err.Error(), "password") {
+			t.Fatal("expected safe URL error")
+		}
 	}
-	return path
+	for raw, want := range map[string]string{"HTTPS://EXAMPLE.ORG:443/": "https://example.org", "http://[::1]:80": "http://[::1]", "http://127.0.0.1:8080/": "http://127.0.0.1:8080"} {
+		t.Setenv("CHATTO_SERVER_URL", raw)
+		if got, _, err := apiDestination(); err != nil || got != want {
+			t.Fatalf("destination %q: %v", got, err)
+		}
+	}
+	t.Setenv("CHATTO_API_KEY", "")
+	if _, _, err := apiDestination(); err == nil {
+		t.Fatal("accepted missing key")
+	}
+}
+
+func TestCLIRefusesRedirects(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/redirected" {
+			t.Error("followed redirect")
+		}
+		http.Redirect(w, r, "/redirected", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+	t.Setenv("CHATTO_SERVER_URL", server.URL)
+	t.Setenv("CHATTO_API_KEY", "test-key")
+	c, base, err := newOperatorHTTPClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = c.Get(base); err == nil || strings.Contains(err.Error(), "test-key") {
+		t.Fatal("expected safe redirect error")
+	}
 }

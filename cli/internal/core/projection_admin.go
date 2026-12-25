@@ -323,7 +323,7 @@ func (p *RBACProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 	assignments := int64(p.assignments.Len())
 	assignmentBytes := p.assignments.EstimatedBytes()
 	for assignment := range p.assignments.All() {
-		assignmentBytes += int64(len(assignment.userID) + len(assignment.roleName) + len(assignment.ownerIssuer))
+		assignmentBytes += int64(len(assignment.userID) + len(assignment.roleName) + len(assignment.ownerIssuer) + len(assignment.eventID))
 	}
 	decisionBytes := memsize.Map(p.decisions)
 	for key, decision := range p.decisions {
@@ -692,6 +692,10 @@ func (p *UserAuthProjection) adminProjectionEstimate() (int64, int64, []Projecti
 			continue
 		}
 		bytes += memsize.Value(user) + memsize.Slice(user.passwordHash)
+		bytes += stringMapBytes(user.personalKeys)
+		for _, key := range user.personalKeys {
+			bytes += memsize.Value(key) + protoBytes(key.fact) + int64(len(key.eventID))
+		}
 		bytes += stringMapBytes(user.botAPIKeys) + stringMapBytes(user.botIncomingWebhooks) + stringMapBytes(user.externalIdentities) + stringMapBytes(user.oauthConsent)
 		if !user.deleted {
 			active++

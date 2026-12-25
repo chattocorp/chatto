@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitaciones a la sala",
       "description": "Consulta las invitaciones pendientes y quién invitó a quién en el historial de la sala."
+    },
+    "apiKeys": {
+      "name": "Claves API",
+      "description": "Gestiona las claves de API personales y de bots."
     }
   }
 }

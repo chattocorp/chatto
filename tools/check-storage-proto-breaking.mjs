@@ -7,6 +7,14 @@ import { fileURLToPath } from 'node:url';
 // pass first; they check the stored fields even when Buf sees a deleted file.
 const oldEventValuesPath = 'chatto/core/evt/v1/models.proto';
 
+// ADR-139 retires this entire local RPC surface. No stored records use it.
+// Buf does not supply a path for these FILE_NO_DELETE diagnostics.
+const retiredOperatorFiles = new Set(
+  ['assets', 'imports', 'messages', 'rooms', 'seed', 'users'].map(
+    (name) => 'Previously present file "chatto/operator/v1/' + name + '.proto" was deleted.'
+  )
+);
+
 // Fields that no release contains, removed after review. A server that runs
 // `main` can store them only in records that expire within an hour.
 const reviewedEmailDeliveryRemovals = new Set([
@@ -23,6 +31,9 @@ const reviewedEmailDeliveryRemovals = new Set([
  */
 export function isReviewedStorageChange(diagnostic) {
   return (
+    (diagnostic.type === 'FILE_NO_DELETE' &&
+      diagnostic.path === undefined &&
+      retiredOperatorFiles.has(diagnostic.message)) ||
     (diagnostic.type === 'FILE_NO_DELETE' &&
       (diagnostic.path === undefined || diagnostic.path === oldEventValuesPath) &&
       diagnostic.message === `Previously present file "${oldEventValuesPath}" was deleted.`) ||

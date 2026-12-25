@@ -1,29 +1,48 @@
 ---
 title: Operator CLI
-description: Manage accounts, channel rooms, and attachment uploads with the local chatto operator CLI.
+description: Manage accounts, channel rooms, and attachment uploads with the Chatto CLI.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-`chatto operator` provides local, root-equivalent account administration, channel room management, and attachment upload. Use it to create the first account on a server, recover access, or manage channels and files from a script.
+Use the public ConnectRPC API to create the first account, recover access and
+manage accounts, rooms and files from scripts.
 
-The CLI talks to the running Chatto server over a Unix socket. It does not connect directly to NATS and does not use a Chatto login, bearer token, cookie, or RBAC role.
+## Connect to a server
 
-## Enable the Operator API
+Set `CHATTO_SERVER_URL` to the server origin without a path. Use HTTPS.
+For a direct local connection you can use an HTTP loopback IP such as
+`http://127.0.0.1:4000`. The CLI does not follow redirects or use proxy
+environment variables. The server receives your IP address and the bearer key.
 
-The Operator API is disabled by default. Enable it in `chatto.toml`, then start or restart Chatto:
+Supply `CHATTO_API_KEY` through the process environment. Keep it out of command
+arguments, server configuration, logs and shell history. For example, in Bash:
 
-```toml
-[operator_api]
-enabled = true
-socket_path = "/tmp/chatto/operator.sock"
+```sh
+export CHATTO_SERVER_URL=https://chat.example.com
+read -rs -p 'API key: ' CHATTO_API_KEY
+export CHATTO_API_KEY
+chatto user list --json
+unset CHATTO_API_KEY
 ```
 
-The socket mode is always `0600`. Its parent directory must be owned by the Chatto process user and must not be accessible to other users. Chatto refuses to start if these checks fail.
+Personal and bot keys use account permissions. Use a
+[system key](/guides/operations/security/#system-api-keys) for recovery,
+account creation, verified email and identity administration, email searches,
+password changes, the full room list, mapped uploads and imports. Account
+keys cannot satisfy a fresh sign-in check. Treat a system key as root access.
 
-<Aside type="danger" title="Socket access is root-equivalent">
-  Anyone who can access the operator socket can create accounts, set passwords, assign roles, and delete accounts. Never publish the socket over TCP or mount it into an untrusted container.
-</Aside>
+## Migrate scripts
+
+Replace `chatto operator user list` with `chatto user list`. Remove
+`operator` in the same way for room, asset, message and import commands.
+Remove the old socket and configuration flags. The CLI reads only the two
+environment variables above. The server no longer opens a Unix socket.
+Before you upgrade, record the old socket path for unfinished imports.
+Use the new binary to generate a [system key](/guides/operations/security/#system-api-keys).
+Configure the hash and allowed addresses before starting the new server.
+Remove `[operator_api]` and all `CHATTO_OPERATOR_API_*` settings.
+Update scripts and the server together. Test access with `chatto user list`.
 
 ## Import a portable archive
 
@@ -31,15 +50,15 @@ The importer reads a directory in draft v1 of the Chatto Import/Export Format (C
 It does not accept a Slack export directly.
 
 ```sh
-chatto operator import ./archive --validate-only \
+chatto import ./archive --validate-only \
   --channel-prefix old- --username-suffix -imported
 
-chatto operator import ./archive --accept-omissions \
+chatto import ./archive --accept-omissions \
   --channel-prefix old- --username-suffix -imported
 ```
 
 Validation checks local files and destination compatibility without server writes.
-The server must be running with the Operator API enabled. Both commands use the
+The server must be running with a configured system key. Both commands use the
 same naming options. Channel and username prefixes and suffixes are optional;
 defaults preserve source names. Invalid names and collisions stop validation.
 
@@ -49,9 +68,17 @@ repeat the command with the same archive and options. The CLI saves a private
 progress journal in your user cache directory. Use `--progress PATH` to select
 another file. Preserve the journal for retries, including after completion.
 Changed input cannot use the same journal. Do not reuse a journal with a
-replacement server at the same socket path. The journal contains IDs and hashes,
+replacement server at the same URL. The journal contains IDs and hashes,
 not message bodies or copies of files. The CLI sends individual resource
-requests to the Operator API; it does not send the archive as one request.
+requests to the public API.
+
+To resume a socket-era import, verify that the URL points to the same server.
+Add `--resume-operator-socket PATH` with the exact previous socket path and
+keep the same `--progress` option, if any. This option locates the journal
+without connecting to a socket. It retains operation keys and binds progress to
+the new URL after an authenticated check. Validation alone leaves the binding unchanged. For a separate import to another server, choose a new file with `--progress PATH`. Repeat the option when the journal uses the old default location.
+The old CLI can no longer resume it. A custom socket path may be impossible to
+detect. Omitting the option can start a second import.
 
 The importer supports public channels, human and bot accounts, known message
 creation times, and available local files. New human accounts require usernames.
@@ -98,7 +125,7 @@ Declared losses require `--accept-omissions`. Generic export is not available ye
 1. Create the account with a unique login:
 
    ```sh
-   chatto operator user create \
+   chatto user create \
      --login alice \
      --display-name "Alice" \
      --verified-email alice@example.com
@@ -111,12 +138,12 @@ Declared losses require `--accept-omissions`. Generic export is not available ye
 3. If the account should have an explicit role, assign one at creation time or afterwards:
 
    ```sh
-   chatto operator user create \
+   chatto user create \
      --login alice \
      --role admin \
      --role moderator
 
-   chatto operator user role add USER_ID admin
+   chatto user role add USER_ID admin
    ```
 </Steps>
 
@@ -128,12 +155,12 @@ Read passwords from standard input or a restricted file for automation:
 
 ```sh
 printf '%s\n' "$CHATTO_USER_PASSWORD" | \
-  chatto operator user create \
+  chatto user create \
     --login alice \
     --display-name "Alice" \
     --password-stdin
 
-chatto operator user create \
+chatto user create \
   --login alice \
   --password-file /run/secrets/alice-password
 ```
@@ -149,12 +176,12 @@ When the command is not attached to a terminal and you provide no password optio
 List users or inspect one account:
 
 ```sh
-chatto operator user list
-chatto operator user list --search alice
-chatto operator user list --search alice@example.com
-chatto operator user get USER_ID
-chatto operator user get --login alice
-chatto operator user get --email alice@example.com
+chatto user list
+chatto user list --search alice
+chatto user list --search alice@example.com
+chatto user get USER_ID
+chatto user get --login alice
+chatto user get --email alice@example.com
 ```
 
 Use `user get --login` or `user get --email` to find one account by its exact login or verified email address. A script can use either command to recover a user ID after an interrupted run. Supply exactly one selector: `USER_ID`, `--login`, or `--email`.
@@ -162,8 +189,8 @@ Use `user get --login` or `user get --email` to find one account by its exact lo
 Search matches logins and display names, or an exact verified email address. `list` returns 20 users by default and supports offset pagination:
 
 ```sh
-chatto operator user list --limit 100 --offset 0
-chatto operator user list --limit 100 --offset 100
+chatto user list --limit 100 --offset 0
+chatto user list --limit 100 --offset 100
 ```
 
 The maximum limit is 100. Human-readable output ends with `total` and `has_more` values so you can tell whether another page exists.
@@ -173,9 +200,9 @@ The maximum limit is 100. Human-readable output ends with `total` and `has_more`
 List channel rooms, including archived rooms:
 
 ```sh
-chatto operator room list
-chatto operator room list --name general
-chatto operator room list --name general --json
+chatto room list
+chatto room list --name general
+chatto room list --name general --json
 ```
 
 `--name` matches the exact stored channel name. If more than one room has that name, the command returns each room with its own ID. Results include the room ID, name, group ID, description, and archived state. Use the ID to identify a room in later commands.
@@ -183,8 +210,8 @@ chatto operator room list --name general --json
 The command returns 20 rooms by default. Use `--limit` and `--offset` to read more, up to 100 rooms per page:
 
 ```sh
-chatto operator room list --limit 100 --offset 0
-chatto operator room list --limit 100 --offset 100
+chatto room list --limit 100 --offset 0
+chatto room list --limit 100 --offset 100
 ```
 
 Rooms appear in room ID order. Human-readable output ends with `total` and `has_more`. Pages are live reads, so room changes between requests can shift offsets. You can repeat the command safely.
@@ -194,8 +221,8 @@ Rooms appear in room ID order. Human-readable output ends with `total` and `has_
 Create a channel in the first room group, or select a group by ID:
 
 ```sh
-chatto operator room create --name "project-chat" --description "Project discussion"
-chatto operator room create --name "team-chat" --group-id GROUP_ID
+chatto room create --name "project-chat" --description "Project discussion"
+chatto room create --name "team-chat" --group-id GROUP_ID
 ```
 
 The command returns the room ID, name, group ID, archived state, and description. Use `--json` when a script needs the full response. Chatto checks the name and description as it does for rooms created in the app.
@@ -207,7 +234,7 @@ An import script can save the returned Chatto room ID alongside its source room 
 Add an existing user to a channel room by Chatto ID:
 
 ```sh
-chatto operator room member add --room-id ROOM_ID --user-id USER_ID
+chatto room member add --room-id ROOM_ID --user-id USER_ID
 ```
 
 The command returns both IDs. Use `--json` to get the member record. Repeating the command for a current member succeeds without adding a second membership. Chatto rejects missing users or rooms, DM rooms, archived rooms, universal rooms, and users with an active room suspension.
@@ -217,7 +244,7 @@ The command returns both IDs. Use `--json` to get the member record. Repeating t
 Upload a file for an existing Chatto user and channel room:
 
 ```sh
-chatto operator asset upload \
+chatto asset upload \
   --room-id ROOM_ID \
   --author-id USER_ID \
   --file /path/to/exported-image.png
@@ -234,7 +261,7 @@ If an upload command returns an error, it attempts to cancel the incomplete uplo
 Import one message for an existing Chatto user and channel room:
 
 ```sh
-chatto operator message import \
+chatto message import \
   --room-id ROOM_ID --author-id USER_ID \
   --created-at 2022-08-18T11:11:11.147Z \
   --body-file /path/to/exported-message.txt
@@ -257,7 +284,7 @@ Save the UUID and first-attempt time before sending, and save the returned messa
 To establish an empty thread on a new root, add `--create-thread`. To import a reply inside a thread, use the existing root's ID:
 
 ```sh
-chatto operator message import \
+chatto message import \
   --room-id ROOM_ID --author-id USER_ID \
   --created-at 2022-08-19T11:11:11.147Z \
   --thread-id ROOT_MESSAGE_ID \
@@ -269,7 +296,7 @@ The thread ID is its root message ID. The reply establishes the thread if necess
 ## Import a historical reaction
 
 ```sh
-chatto operator message import-reaction \
+chatto message import-reaction \
   --room-id ROOM_ID --message-event-id MESSAGE_ID \
   --user-id USER_ID --emoji heart --json
 ```
@@ -287,9 +314,9 @@ No source reaction timestamp is required. The event records the import time. Bef
 Change a login, a display name, or both:
 
 ```sh
-chatto operator user update USER_ID --new-login alice-renamed
-chatto operator user update USER_ID --display-name "Alice Example"
-chatto operator user update USER_ID \
+chatto user update USER_ID --new-login alice-renamed
+chatto user update USER_ID --display-name "Alice Example"
+chatto user update USER_ID \
   --new-login alice-renamed \
   --display-name "Alice Example"
 ```
@@ -297,7 +324,7 @@ chatto operator user update USER_ID \
 Add an email address that Chatto should treat as already verified:
 
 ```sh
-chatto operator user add-email USER_ID --email alice@example.com
+chatto user add-email USER_ID --email alice@example.com
 ```
 
 The operator CLI can add a verified email address, but it cannot remove one.
@@ -307,16 +334,16 @@ The operator CLI can add a verified email address, but it cannot remove one.
 Run the command without a password option to enter the new password at an interactive prompt:
 
 ```sh
-chatto operator user set-password USER_ID
+chatto user set-password USER_ID
 ```
 
 For automation, use standard input or a restricted file:
 
 ```sh
 printf '%s\n' "$CHATTO_USER_PASSWORD" | \
-  chatto operator user set-password USER_ID --password-stdin
+  chatto user set-password USER_ID --password-stdin
 
-chatto operator user set-password USER_ID \
+chatto user set-password USER_ID \
   --password-file /run/secrets/alice-password
 ```
 
@@ -327,8 +354,8 @@ The new password cannot be empty. Setting a password does not require the previo
 List the stored identities for an existing human account:
 
 ```sh
-chatto operator user identity list USER_ID
-chatto operator user identity list USER_ID --json
+chatto user identity list USER_ID
+chatto user identity list USER_ID --json
 ```
 
 Each row shows the identity hash, provider, issuer, subject, and
@@ -341,7 +368,7 @@ a hash-only link.
 Verify that the provider subject belongs to this user, then link it:
 
 ```sh
-chatto operator user identity link USER_ID \
+chatto user identity link USER_ID \
   --provider company-sso \
   --subject 'provider-subject'
 ```
@@ -355,7 +382,7 @@ A repeat for the same user and identity succeeds without another write.
 Remove a link with the hash returned by `identity list`:
 
 ```sh
-chatto operator user identity unlink USER_ID SUBJECT_HASH
+chatto user identity unlink USER_ID SUBJECT_HASH
 ```
 
 Another configured identity or an enabled password sign-in method must remain.
@@ -383,7 +410,7 @@ preserve the account's history.
 Allow a user or bot to change its username again after a recent username change:
 
 ```sh
-chatto operator user clear-username-cooldown USER_ID
+chatto user clear-username-cooldown USER_ID
 ```
 
 The command does not change the user's current username. It clears the 30-day wait before the next username change. Use `--json` to get a `cleared` result for a script.
@@ -393,8 +420,8 @@ The command does not change the user's current username. It clears the 30-day wa
 Assign or revoke a configured server role by name:
 
 ```sh
-chatto operator user role add USER_ID moderator
-chatto operator user role remove USER_ID moderator
+chatto user role add USER_ID moderator
+chatto user role remove USER_ID moderator
 ```
 
 Use `user list --json` or `user get USER_ID --json` to inspect the roles currently assigned to an account. Role changes take effect through the running server's normal domain services.
@@ -402,13 +429,13 @@ Use `user list --json` or `user get USER_ID --json` to inspect the roles current
 ## Delete a user
 
 ```sh
-chatto operator user delete USER_ID
+chatto user delete USER_ID
 ```
 
 In an interactive terminal, Chatto asks you to type a confirmation containing the user ID. Non-interactive scripts must explicitly confirm deletion:
 
 ```sh
-chatto operator user delete USER_ID --yes
+chatto user delete USER_ID --yes
 ```
 
 <Aside type="danger">
@@ -417,12 +444,13 @@ chatto operator user delete USER_ID --yes
 
 ## Run commands in Docker Compose
 
-Run the CLI inside the app container as the same `chatto` OS user that owns the socket:
+Configure [recovery access](/guides/deployment/docker-compose/#container-and-operator-details).
+Export `CHATTO_API_KEY` in your shell and pass it to the CLI process:
 
 ```sh
-docker compose exec -u chatto chatto /chatto operator user list
+docker compose exec -u chatto -e CHATTO_SERVER_URL=http://127.0.0.1:4000 -e CHATTO_API_KEY chatto /chatto user list
 
-docker compose exec -u chatto chatto /chatto operator user create \
+docker compose exec -u chatto -e CHATTO_SERVER_URL=http://127.0.0.1:4000 -e CHATTO_API_KEY chatto /chatto user create \
   --login alice \
   --display-name "Alice"
 ```
@@ -431,44 +459,27 @@ For password input from your terminal, keep the default pseudo-terminal allocate
 
 ```sh
 printf '%s\n' "$CHATTO_USER_PASSWORD" | \
-  docker compose exec -T -u chatto chatto \
-    /chatto operator user create --login alice --password-stdin
+  docker compose exec -T -u chatto -e CHATTO_SERVER_URL=http://127.0.0.1:4000 -e CHATTO_API_KEY chatto \
+    /chatto user create --login alice --password-stdin
 ```
 
-## Global options and JSON output
+## JSON output
 
-The following options apply to every `chatto operator` subcommand:
-
-| Option | Purpose |
-| --- | --- |
-| `-c, --config PATH` | Read configuration from `PATH` instead of `chatto.toml`. |
-| `--operator-socket PATH` | Connect to a specific Operator API socket. |
-| `--json` | Print the protobuf response as JSON for scripts. |
-
-The socket path is resolved in this order:
-
-1. `--operator-socket`
-2. `CHATTO_OPERATOR_API_SOCKET_PATH`
-3. `operator_api.socket_path` in the selected configuration file
-4. `/tmp/chatto/operator.sock`
-
-For example:
+Use `--json` on any of these commands to keep the script output format.
 
 ```sh
-chatto operator user list --json
-chatto operator user get USER_ID --json
-chatto operator --operator-socket /run/chatto/operator.sock user list
-chatto operator --config /etc/chatto/chatto.toml user list
+chatto user list --json
+chatto user get USER_ID --json
 ```
 
 ## Troubleshooting
 
-If a command cannot connect to the socket, check that:
+If authentication fails, check the server version, key, allowed addresses,
+TLS and forwarding headers. Restore the listener first. If you lost the key,
+generate a replacement locally with `chatto system-key generate`. Install its
+hash with a narrow allowed network, remove the old entry and restart the
+server. A configured trusted loopback proxy requires requests through the proxy.
 
-- the running server has `operator_api.enabled = true`;
-- the CLI and server resolve the same socket path;
-- you run the CLI as the OS user that owns the socket;
-- the Chatto server is running; and
-- in containers, you execute the command in the container that owns the socket rather than on the host.
-
-Use `chatto operator --help`, `chatto operator user --help`, or a command's `--help` output for the exact options supported by your installed Chatto version.
+If a create response was lost, look up the login before retrying. Do not retry
+a deletion automatically. Use `chatto user --help` or the command's `--help`
+for the options supported by your installed version.

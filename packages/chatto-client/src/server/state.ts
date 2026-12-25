@@ -66,6 +66,18 @@ export class ServerInfoState {
   get supportsRoomFormats(): boolean {
     return this.error === null && this.#features.get().has('roomFormats');
   }
+  /** Only show key management on servers advertising ApiKeyService. */
+  get supportsApiKeys(): boolean {
+    return this.#features.get().has('apiKeys');
+  }
+  /** Only a known older release needs an upgrade. Discovery may still be pending. */
+  get apiKeyUpgradeVersion(): string | undefined {
+    if (this.supportsApiKeys || this.error || /-dev(?:\+|$)|\+ws/.test(this.version))
+      return undefined;
+    const firstVersion = '0.7.0-beta.0';
+    const comparison = compareReleaseVersions(this.version, firstVersion);
+    return comparison !== null && comparison < 0 ? firstVersion : undefined;
+  }
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
     return this.#features.get().has('allSessionsSignOut');

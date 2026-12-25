@@ -22,7 +22,7 @@ func TestOperatorImportLostHistoryCheckpoints(t *testing.T) {
 	// Serial: the CLI harness changes command globals and uses shared NATS.
 	env := newOperatorCLITestEnv(t)
 	progress := filepath.Join(t.TempDir(), "progress.jsonl")
-	args := []string{"operator", "import", "../../schema/interchange/v1/examples/conversation", "--accept-omissions", "--progress", progress}
+	args := []string{"import", "../../schema/interchange/v1/examples/conversation", "--accept-omissions", "--progress", progress}
 	env.run(t, args...)
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestOperatorImportLostHistoryCheckpoints(t *testing.T) {
 	require.Equal(t, before, after, "recovery must not append duplicate facts or upload files again")
 }
 
-func TestOperatorImportThroughSocket(t *testing.T) {
+func TestOperatorImportThroughPublicAPI(t *testing.T) {
 	env := newOperatorCLITestEnv(t)
 	removed := httptest.NewRecorder()
 	env.server.Handler.ServeHTTP(removed, httptest.NewRequest(http.MethodPost, "/api/connect/chatto.operator.v1.OperatorImportService/ImportArchive", strings.NewReader(`{}`)))
@@ -71,7 +71,7 @@ func TestOperatorImportThroughSocket(t *testing.T) {
 	progress := filepath.Join(t.TempDir(), "progress")
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
-	output := env.run(t, "operator", "import", path, "--validate-only", "--channel-prefix", "source-", "--username-suffix", "-old", "--json", "--progress", progress)
+	output := env.run(t, "import", path, "--validate-only", "--channel-prefix", "source-", "--username-suffix", "-old", "--json", "--progress", progress)
 	var result importResult
 	require.NoError(t, json.Unmarshal([]byte(output), &result))
 	require.EqualValues(t, 10, result.Events)
@@ -79,21 +79,21 @@ func TestOperatorImportThroughSocket(t *testing.T) {
 	after, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
-	output = env.run(t, "operator", "import", path, "--accept-omissions", "--channel-prefix", "source-", "--username-suffix", "-old", "--json", "--progress", progress)
+	output = env.run(t, "import", path, "--accept-omissions", "--channel-prefix", "source-", "--username-suffix", "-old", "--json", "--progress", progress)
 	require.NoError(t, json.Unmarshal([]byte(output), &result))
 	require.True(t, result.Complete)
 	require.EqualValues(t, 1, uploads.Load())
 	require.EqualValues(t, 3, posts.Load())
 	before, err = env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
-	_ = env.run(t, "operator", "import", path, "--accept-omissions", "--channel-prefix", "source-", "--username-suffix", "-old", "--progress", progress)
+	_ = env.run(t, "import", path, "--accept-omissions", "--channel-prefix", "source-", "--username-suffix", "-old", "--progress", progress)
 	after, err = env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 }
 
 func TestOperatorImportLostResponse(t *testing.T) {
-	for _, method := range []string{"CreateUser", "CreateRoom", "CompleteUpload", "ImportMessage", "ImportMessages", "ImportMessageChange", "ImportRoomEvent"} {
+	for _, method := range []string{"ImportUser", "ImportRoom", "CompleteUpload", "ImportMessage", "ImportMessages", "ImportMessageChange", "ImportRoomEvent"} {
 		t.Run(method, func(t *testing.T) {
 			env := newOperatorCLITestEnv(t)
 			original := env.server.Handler
@@ -113,7 +113,7 @@ func TestOperatorImportLostResponse(t *testing.T) {
 				w.WriteHeader(recorded.Code)
 				_, _ = w.Write(recorded.Body.Bytes())
 			})
-			args := []string{"operator", "import", "../../schema/interchange/v1/examples/conversation", "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress.jsonl")}
+			args := []string{"import", "../../schema/interchange/v1/examples/conversation", "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress.jsonl")}
 			_, err := env.execute(t, args...)
 			require.Error(t, err)
 			before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
@@ -157,7 +157,7 @@ func TestOperatorImportEmailIdentity(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "users.jsonl"), []byte(out.String()), 0600))
 			before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 			require.NoError(t, err)
-			_, err = env.execute(t, "operator", "import", dir, "--accept-omissions", "--username-prefix", "old-", "--progress", filepath.Join(t.TempDir(), "journal"))
+			_, err = env.execute(t, "import", dir, "--accept-omissions", "--username-prefix", "old-", "--progress", filepath.Join(t.TempDir(), "journal"))
 			if conflict {
 				require.ErrorContains(t, err, "different accounts")
 				after, e := env.core.EventPublisher.LastStreamSeq(env.ctx)
@@ -166,7 +166,7 @@ func TestOperatorImportEmailIdentity(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			u, err := env.core.GetUser(env.ctx, existing.User.Id)
+			u, err := env.core.GetUser(env.ctx, existing.Id)
 			require.NoError(t, err)
 			require.Equal(t, "existing", u.Login)
 			require.Equal(t, "Keep this", u.DisplayName)
@@ -178,7 +178,7 @@ func TestOperatorImportEmailIdentity(t *testing.T) {
 }
 
 func TestOperatorImportRejectsSourceBeforeConnecting(t *testing.T) {
-	t.Setenv("CHATTO_OPERATOR_API_SOCKET_PATH", "/nonexistent/import-test.sock")
+	t.Setenv("CHATTO_SERVER_URL", "https://invalid.invalid")
 	command := newOperatorImportCommand()
 	command.SetArgs([]string{"/nonexistent/source"})
 	require.ErrorContains(t, command.Execute(), "source must be a directory")
@@ -192,7 +192,7 @@ func TestOperatorImportDestinationLoginLimit(t *testing.T) {
 		wantErr string
 	}{
 		{"default", nil, false, "maximum 64"},
-		{"legacy", new(32), true, "maximum 32"},
+		{"missing policy", new(32), true, "read destination login policy"},
 		{"custom", new(80), false, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -217,14 +217,16 @@ func TestOperatorImportDestinationLoginLimit(t *testing.T) {
 			// The first account fits. Only the second exceeds the default after adding the suffix.
 			raw = bytes.Replace(raw, []byte(`"username":"bob"`), []byte(`"username":"`+strings.Repeat("b", 64)+`"`), 1)
 			require.NoError(t, os.WriteFile(path, raw, 0600))
-			args := []string{"operator", "import", dir, "--username-suffix", "x", "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
+			args := []string{"import", dir, "--username-suffix", "x", "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
 			before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 			require.NoError(t, err)
 			_, err = env.execute(t, append(args, "--validate-only")...)
 			if tc.wantErr == "" {
 				require.NoError(t, err)
 			} else {
-				require.ErrorContains(t, err, "users.jsonl record 2")
+				if !tc.legacy {
+					require.ErrorContains(t, err, "users.jsonl record 2")
+				}
 				require.ErrorContains(t, err, tc.wantErr)
 			}
 			after, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
@@ -262,7 +264,7 @@ func TestOperatorImportRejectsLongDisplayNameBeforeWrites(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0600))
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
-	_, err = env.execute(t, "operator", "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress"))
+	_, err = env.execute(t, "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress"))
 	require.ErrorContains(t, err, "unsupported destination name")
 	after, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
@@ -279,7 +281,7 @@ func TestOperatorImportUnknownReactionNames(t *testing.T) {
 	// Keep the Unicode fixture unchanged; this copy exercises named snapshots.
 	require.Contains(t, string(raw), "❤️")
 	require.NoError(t, os.WriteFile(path, []byte(strings.ReplaceAll(string(raw), "❤️", "Party_Parrot")), 0600))
-	args := []string{"operator", "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
+	args := []string{"import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
 	env.run(t, args...)
 	facts, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, "evt.room.*.reaction_added")
 	require.NoError(t, err)
@@ -333,7 +335,7 @@ func TestOperatorImportMembershipReactions(t *testing.T) {
 				w.WriteHeader(recorded.Code)
 				_, _ = w.Write(recorded.Body.Bytes())
 			})
-			args := []string{"operator", "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
+			args := []string{"import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
 			_, err = env.execute(t, args...)
 			require.Error(t, err, "the first attempt loses a committed response")
 			env.run(t, args...)
@@ -396,7 +398,7 @@ func TestOperatorImportMembershipReactionsRequireEventID(t *testing.T) {
 		}
 		_, _ = w.Write(recorded.Body.Bytes())
 	})
-	args := []string{"operator", "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
+	args := []string{"import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
 	_, err = env.execute(t, args...)
 	require.ErrorContains(t, err, "membership reactions require an event ID")
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)

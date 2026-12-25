@@ -199,6 +199,8 @@ const (
 	EventUserCustomStatusCleared        = "custom_status_cleared"
 	EventBotAPIKeyCreated               = "bot_api_key_created"
 	EventBotAPIKeyRotated               = "bot_api_key_rotated"
+	EventPersonalAPIKeyCreated          = "personal_api_key_created"
+	EventPersonalAPIKeyRevoked          = "personal_api_key_revoked"
 	EventBotAPIKeyAdded                 = "bot_api_key_added"
 	EventBotAPIKeyRevoked               = "bot_api_key_revoked"
 	EventBotOwnerReassigned             = "bot_owner_reassigned"
@@ -453,6 +455,10 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventBotAPIKeyCreated
 	case *evtv1.Event_BotApiKeyRotated:
 		return EventBotAPIKeyRotated
+	case *evtv1.Event_PersonalApiKeyCreated:
+		return EventPersonalAPIKeyCreated
+	case *evtv1.Event_PersonalApiKeyRevoked:
+		return EventPersonalAPIKeyRevoked
 	case *evtv1.Event_BotApiKeyAdded:
 		return EventBotAPIKeyAdded
 	case *evtv1.Event_BotApiKeyRevoked:

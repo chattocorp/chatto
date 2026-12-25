@@ -23,16 +23,15 @@ The public listener mounts every handler that `connectapi.API.Handlers()` in
 `Handlers()` gives the list of services and the policy of each. This file does
 not copy it. The methods of the `chatto.admin.v1` services check
 administrative permissions. The reflection services publish the descriptors of
-the services in `publicReflectionServiceNames`
+the services mounted by `Handlers()`
 ([`reflection.go`](../../cli/internal/connectapi/reflection.go)).
 
-## Operator services
-
-`connectapi.API.OperatorHandlers()` in
-[`api.go`](../../cli/internal/connectapi/api.go) gives the `chatto.operator.v1`
-services. The server mounts them only on the configured Unix socket, never on
-the public listener. `OperatorSeedService` creates synthetic data. It is
-compiled only with the `bootstrap` or `test_endpoints` build tag.
+System API keys use the same listener. The [system key policy](../../cli/internal/http_server/system_keys.go)
+requires a configured verifier, client CIDR and an exact procedure match before
+dispatch. [FDR-072](../fdr/FDR-072-system-api-keys.md) lists the supported operations.
+Anonymous services and reflection reject these credentials. The public administration and import services use the same domain models as the CLI.
+The CLI uses this listener. Only builds with `bootstrap` or `test_endpoints`
+mount `chatto.development.v1.DevelopmentSeedService` for system keys.
 
 ## HTTP routes
 
@@ -146,7 +145,9 @@ tag also mount `/auth/test/*` and `/webhooks/test/*`.
 - Programmatic authentication routes never create, read, or clear browser
   authentication cookies. `POST /oauth/token` also accepts form encoding.
 - The realtime WebSocket accepts a bearer access token in `RealtimeSubscribe`
-  or a same-origin cookie session (FDR-023).
+  or a same-origin cookie session (FDR-023). ConnectRPC and realtime also
+  accept personal API keys (FDR-070) and bot API keys (FDR-038). `ApiKeyService`
+  manages both kinds. Only human sessions manage personal keys. Issuance requires fresh first-party authentication.
 - An incoming webhook credential can only post messages through the normal
   message operation. It cannot authenticate ConnectRPC or realtime requests,
   and the webhook route does not accept a bot API key.
@@ -165,7 +166,6 @@ tag also mount `/auth/test/*` and `/webhooks/test/*`.
 - The frontend CIMD route publishes metadata only when the request host
   matches `webserver.url` or an exact non-wildcard `webserver.allowed_origins`
   entry.
-- The operator API relies on Unix-socket filesystem permissions.
 - The HTTP edge does not trust forwarded protocol headers.
   `webserver.trusted_proxies` controls client IP attribution and the realtime
   same-origin comparison, not public URLs.

@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Zaproszenia do pokoju",
       "description": "Sprawdź oczekujące zaproszenia i zobacz w historii pokoju, kto kogo zaprosił."
+    },
+    "apiKeys": {
+      "name": "Klucze API",
+      "description": "Zarządzaj osobistymi kluczami API i kluczami API botów."
     }
   }
 }

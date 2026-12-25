@@ -27,7 +27,7 @@ test.use({
   serverOptions: {
     executablePath: currentBinary,
     instanceId: 'compat-current',
-    operatorApi: true
+    systemApi: true
   }
 });
 

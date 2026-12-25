@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
+    },
+    "apiKeys": {
+      "name": "API-võtmed",
+      "description": "Halda isiklikke ja robotite API-võtmeid."
     }
   }
 }

@@ -161,7 +161,7 @@ func TestEmailOTPDefaultAndOverrides(t *testing.T) {
 }
 
 func TestCheckEnvNamesCoverage(t *testing.T) {
-	names := []string{"PATH=ignored", "CHATTO_AUTH_PROVIDERS_0_TOKEN_ENDPOINT_AUTH_METHOD=none", "CHATTO_AUTH_PROVIDERS_0_SCOPES=openid", "CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION=false", "CHATTO_BOOTSTRAP_USERS_0_SERVER_ROLE=admin", "CHATTO_BOOTSTRAP_BOTS_0_OUTBOUND_WEBHOOK_URL=https://example.com", "CHATTO_BOOTSTRAP_SERVER_NAME=example"}
+	names := []string{"CHATTO_SERVER_URL=https://example.com", "CHATTO_API_KEY=private", "PATH=ignored", "CHATTO_AUTH_PROVIDERS_0_TOKEN_ENDPOINT_AUTH_METHOD=none", "CHATTO_AUTH_PROVIDERS_0_SCOPES=openid", "CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION=false", "CHATTO_BOOTSTRAP_USERS_0_SERVER_ROLE=admin", "CHATTO_BOOTSTRAP_BOTS_0_OUTBOUND_WEBHOOK_URL=https://example.com", "CHATTO_BOOTSTRAP_SERVER_NAME=example"}
 	if got := checkEnvNames(names); len(got) != 0 {
 		t.Fatal(got)
 	}
@@ -176,5 +176,30 @@ func TestCheckEnvNamesOnlyCountsKnownFields(t *testing.T) {
 	names = []string{"CHATTO_AUTH_PROVIDERS_0_FUTURE=ignored", "CHATTO_AUTH_PROVIDERS_1_ID=github"}
 	if !strings.Contains(strings.Join(checkEnvNames(names), "\n"), "missing index 0") {
 		t.Fatal("unknown field masked an index gap")
+	}
+}
+
+func TestRetiredOperatorSettings(t *testing.T) {
+	for _, source := range []string{"TOML", "CHATTO_OPERATOR_API_ENABLED", "CHATTO_OPERATOR_API_SOCKET_PATH", "CHATTO_OPERATOR_API_SOCKET_MODE"} {
+		t.Run(source, func(t *testing.T) {
+			validCheckEnvironment(t)
+			path := filepath.Join(t.TempDir(), "chatto.toml")
+			data := ""
+			if source == "TOML" {
+				data = "[operator_api]\nenabled=true\nsocket_path='private-sentinel'\nsocket_mode='0600'"
+			} else {
+				t.Setenv(source, "private-sentinel")
+			}
+			if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := ReadServerConfig(path)
+			if err != nil || !cfg.HasRetiredOperatorSettings() || len(cfg.SystemAPIKeys) != 0 {
+				t.Fatalf("expected ignored settings with a warning, error %v", err)
+			}
+			if err := CheckConfig(path); err == nil || !strings.Contains(err.Error(), retiredOperatorAdvice) || strings.Contains(err.Error(), "private-sentinel") {
+				t.Fatalf("expected safe migration advice, got %v", err)
+			}
+		})
 	}
 }

@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitoj al ĉambro",
       "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
+    },
+    "apiKeys": {
+      "name": "API-ŝlosiloj",
+      "description": "Administru personajn API-ŝlosilojn kaj tiujn de robotoj."
     }
   }
 }

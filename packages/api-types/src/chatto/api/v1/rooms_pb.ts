@@ -640,7 +640,8 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
 
   /**
    * Room group that should contain the new channel. Required for a public
-   * room. Leave it empty with `private` set to create a conversation.
+   * room unless a system key selects the default group by omission.
+   * Account callers can omit it with `private` set to create a conversation.
    *
    * @generated from field: string group_id = 3;
    */
@@ -1437,7 +1438,7 @@ export class AddMemberRequest extends Message<AddMemberRequest> {
   /**
    * In a private room, share conversations from before the member joins.
    * By default, the member can read only conversations started after joining.
-   * Requires the caller to be a member who can read the full history.
+   * Requires a system key or a member who can read the full history.
    * Has no effect in other rooms.
    *
    * @generated from field: bool include_history = 3;

@@ -5,19 +5,20 @@ import (
 	"fmt"
 	"strings"
 
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/spf13/cobra"
 )
 
 var operatorRoomCmd = &cobra.Command{
 	Use:   "room",
-	Short: "Find and create channel rooms through the local operator API",
+	Short: "Find and create channel rooms through the public API",
 }
 
 func init() {
-	operatorCmd.AddCommand(operatorRoomCmd)
+	addAPICommand(operatorRoomCmd)
 	operatorRoomCmd.AddCommand(operatorRoomListCmd())
 	operatorRoomCmd.AddCommand(operatorRoomCreateCmd())
 }
@@ -32,11 +33,11 @@ func operatorRoomCreateCmd() *cobra.Command {
 			if strings.TrimSpace(name) == "" {
 				return errors.New("--name is required")
 			}
-			client, err := newOperatorRoomClient()
+			client, err := apiClient(apiv1connect.NewRoomServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.CreateRoom(cmd.Context(), operatorRequest(&operatorv1.CreateRoomRequest{
+			resp, err := client.CreateRoom(cmd.Context(), operatorRequest(&apiv1.CreateRoomRequest{
 				Name: name, Description: description, GroupId: groupID,
 			}))
 			if err != nil {
@@ -55,14 +56,6 @@ func operatorRoomCreateCmd() *cobra.Command {
 	return cmd
 }
 
-func newOperatorRoomClient() (operatorv1connect.OperatorRoomServiceClient, error) {
-	httpClient, baseURL, err := newOperatorHTTPClient()
-	if err != nil {
-		return nil, err
-	}
-	return operatorv1connect.NewOperatorRoomServiceClient(httpClient, baseURL), nil
-}
-
 func operatorRoomListCmd() *cobra.Command {
 	var name string
 	var limit int32
@@ -76,11 +69,11 @@ func operatorRoomListCmd() *cobra.Command {
 				return errors.New("--offset must be greater than or equal to 0")
 			}
 			requestLimit := min(max(limit, 0), 100)
-			client, err := newOperatorRoomClient()
+			client, err := apiClient(adminv1connect.NewAdminRoomServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.ListRooms(cmd.Context(), operatorRequest(&operatorv1.ListRoomsRequest{
+			resp, err := client.ListRooms(cmd.Context(), operatorRequest(&adminv1.ListRoomsRequest{
 				Name: name,
 				Page: &apiv1.PageRequest{Limit: requestLimit, Offset: offset},
 			}))

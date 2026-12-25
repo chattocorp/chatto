@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
@@ -19,24 +20,17 @@ import (
 
 const connectAPIPrefix = connectapi.Prefix
 
-func (s *HTTPServer) setupConnectAPI() {
+func (s *HTTPServer) setupConnectAPI() error {
+	keys, err := s.config.CompileSystemKeys()
+	if err != nil {
+		return err
+	}
+	s.systemKeys = keys
 	if s.logger == nil {
 		s.logger = log.WithPrefix("server.HTTP")
 	}
 	s.setupConnectAPIOnRouter(s.router)
-}
-
-func (s *HTTPServer) newOperatorAPIServer() *http.Server {
-	if s.logger == nil {
-		s.logger = log.WithPrefix("server.HTTP")
-	}
-	router := gin.New()
-	router.Use(gin.Recovery())
-	if s.config.Webserver.RequestLoggingEnabled() {
-		router.Use(requestLogger(s.logger))
-	}
-	s.setupOperatorConnectAPI(router)
-	return newHTTPServer(s.config.OperatorAPI.SocketPathOrDefault(), router)
+	return nil
 }
 
 func (s *HTTPServer) setupConnectAPIOnRouter(router gin.IRouter) {
@@ -60,7 +54,7 @@ func (s *HTTPServer) setupConnectAPIOnRouter(router gin.IRouter) {
 			// Serve the canonical response through the same codec and cache logic,
 			// without session hydration or caller-controlled RPC parameters.
 			router.GET(serverDiscoveryWellKnownPath, func(c *gin.Context) {
-				req := c.Request.Clone(connectapi.WithRequestBaseURL(c.Request.Context(), s.requestBaseURL(c.Request)))
+				req := c.Request.Clone(connectapi.WithRequestBaseURL(authctx.WithAnonymous(c.Request.Context()), s.requestBaseURL(c.Request)))
 				req.URL.Path = discoveryv1connect.ServerDiscoveryServiceGetServerProcedure
 				req.URL.RawQuery = "connect=v1&encoding=json&message=%7B%7D"
 				serviceHandler.ServeHTTP(c.Writer, req)
@@ -69,17 +63,29 @@ func (s *HTTPServer) setupConnectAPIOnRouter(router gin.IRouter) {
 	}
 }
 
-func (s *HTTPServer) setupOperatorConnectAPI(router gin.IRouter) {
-	api := connectapi.New(s.core, s.config, s.version)
-	for _, handler := range api.OperatorHandlers() {
-		s.mountOperatorConnectHandler(router, handler.ServicePath, handler.Handler)
-	}
-}
-
 func (s *HTTPServer) mountConnectHandler(router gin.IRouter, servicePath string, serviceHandler http.Handler) {
 	handler := http.StripPrefix(connectAPIPrefix, withEmptyConnectGETMessage(serviceHandler))
+	errorsOut := connect.NewErrorWriter()
 	router.Any(connectAPIPrefix+servicePath+"*connectPath", func(c *gin.Context) {
+		if hasSystemBearer(c.Request) {
+			procedure := strings.TrimPrefix(c.Request.URL.Path, connectAPIPrefix)
+			name, ok := s.authenticateSystemKey(c.Request, procedure)
+			if !ok {
+				_ = errorsOut.Write(c.Writer, c.Request, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required")))
+				return
+			}
+			ctx := authctx.WithSystem(c.Request.Context(), name)
+			req := c.Request.Clone(ctx)
+			req.Header.Del("Authorization")
+			req.Header.Del("Cookie")
+			c.Header("Cache-Control", "no-store")
+			handler.ServeHTTP(c.Writer, req)
+			return
+		}
 		req := s.injectUserIntoContext(c)
+		if _, state := authctx.PrincipalForContext(req.Context()); state == authctx.PrincipalAbsent {
+			req = req.WithContext(authctx.WithAnonymous(req.Context()))
+		}
 		if s.requestIsSameOrigin(c.Request) {
 			req = req.WithContext(connectapi.WithRegistrationAdmissionCompleter(req.Context(), func(invitationID string) { clearRegistrationAdmission(c, invitationID) }))
 		}
@@ -87,14 +93,6 @@ func (s *HTTPServer) mountConnectHandler(router gin.IRouter, servicePath string,
 		req = req.WithContext(connectapi.WithBrowserSessionCreator(req.Context(), func(ctx context.Context, userID, source string) (connectapi.BrowserSession, error) {
 			return s.createConnectBrowserSession(c, userID, source)
 		}))
-		handler.ServeHTTP(c.Writer, req)
-	})
-}
-
-func (s *HTTPServer) mountOperatorConnectHandler(router gin.IRouter, servicePath string, serviceHandler http.Handler) {
-	handler := http.StripPrefix(connectAPIPrefix, serviceHandler)
-	router.Any(connectAPIPrefix+servicePath+"*connectPath", func(c *gin.Context) {
-		req := c.Request.WithContext(connectapi.WithRequestBaseURL(c.Request.Context(), s.requestBaseURL(c.Request)))
 		handler.ServeHTTP(c.Writer, req)
 	})
 }
@@ -130,15 +128,18 @@ func withEmptyConnectGETMessage(next http.Handler) http.Handler {
 	})
 }
 
-func authenticateConnectRequest(ctx context.Context, _ *http.Request) (any, error) {
+func authenticateConnectRequest(ctx context.Context, req *http.Request) (any, error) {
 	if err := authenticationValidationError(ctx); err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("authentication service temporarily unavailable"))
 	}
-	user := authctx.ForContext(ctx)
-	if user == nil {
+	principal, state := authctx.PrincipalForContext(ctx)
+	if state == authctx.PrincipalValid && principal.Kind == authctx.PrincipalSystem && req != nil && allowsSystemKey(req.URL.Path) {
+		return principal, nil
+	}
+	if state != authctx.PrincipalValid || !principal.IsAccount() || authctx.ForContext(ctx) == nil {
 		return nil, authn.Errorf("authentication required")
 	}
-	return connectapi.Caller{UserID: user.Id}, nil
+	return principal, nil
 }
 
 // requestBaseURL returns the public origin for absolute URLs in a response to

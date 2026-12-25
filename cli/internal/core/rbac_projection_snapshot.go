@@ -26,9 +26,10 @@ func (p *RBACProjection) Snapshot() ([]byte, error) {
 		snapshot.Roles = append(snapshot.Roles, snapshotRole(p.roles[roleName]))
 	}
 	for _, userID := range slices.Sorted(p.assignments.byUser.Keys()) {
-		row := &projectionv1.RBACAssignmentSnapshot{UserId: userID}
+		row := &projectionv1.RBACAssignmentSnapshot{UserId: userID, AssignmentEventIds: make(map[string]string)}
 		for _, assignment := range slices.SortedFunc(p.assignments.byUser.Find(userID), func(a, b rbacAssignment) int { return strings.Compare(a.roleName, b.roleName) }) {
 			row.RoleNames = append(row.RoleNames, assignment.roleName)
+			row.AssignmentEventIds[assignment.roleName] = assignment.eventID
 			if assignment.ownerIssuer != "" {
 				row.ProviderAssignments = append(row.ProviderAssignments, &projectionv1.RBACProviderAssignmentSnapshot{RoleName: assignment.roleName, Issuer: assignment.ownerIssuer})
 			}
@@ -93,7 +94,10 @@ func (p *RBACProjection) Restore(data []byte) error {
 			if roleName == "" {
 				return fmt.Errorf("RBAC snapshot has empty assigned role")
 			}
-			if !assignments.Insert(rbacAssignment{rbacAssignmentKey: rbacAssignmentKey{assignment.GetUserId(), roleName}}) {
+			if !assignments.Insert(rbacAssignment{
+				rbacAssignmentKey: rbacAssignmentKey{assignment.GetUserId(), roleName},
+				eventID:           assignment.GetAssignmentEventIds()[roleName],
+			}) {
 				return fmt.Errorf("RBAC snapshot repeats assigned role %q", roleName)
 			}
 		}

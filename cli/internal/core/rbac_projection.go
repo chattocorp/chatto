@@ -36,6 +36,7 @@ type rbacAssignmentKey struct {
 
 type rbacAssignment struct {
 	rbacAssignmentKey
+	eventID     string // Identifies the original grant bound to personal API keys.
 	ownerIssuer string // Empty for an admin or configuration assignment.
 }
 
@@ -116,7 +117,7 @@ func (p *RBACProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_RbacRolesReordered:
 		p.applyRolesReordered(e.RbacRolesReordered.GetRoleNames())
 	case *evtv1.Event_RbacRoleAssigned:
-		p.applyRoleAssigned(e.RbacRoleAssigned.GetUserId(), e.RbacRoleAssigned.GetRoleName(), e.RbacRoleAssigned.GetReason().GetProviderGroups().GetIssuer())
+		p.applyRoleAssigned(event.GetId(), e.RbacRoleAssigned.GetUserId(), e.RbacRoleAssigned.GetRoleName(), e.RbacRoleAssigned.GetReason().GetProviderGroups().GetIssuer())
 	case *evtv1.Event_RbacRoleRevoked:
 		p.applyRoleRevoked(e.RbacRoleRevoked.GetUserId(), e.RbacRoleRevoked.GetRoleName())
 	case *evtv1.Event_RbacPermissionGranted:
@@ -252,12 +253,16 @@ func (p *RBACProjection) applyRoleDeleted(roleName string) {
 }
 
 // applyRoleAssigned records an assignment and its owner. A repeated
-// assignment keeps the owner of the assignment that already exists.
-func (p *RBACProjection) applyRoleAssigned(userID, roleName, ownerIssuer string) {
+// assignment keeps the original event ID and owner.
+func (p *RBACProjection) applyRoleAssigned(eventID, userID, roleName, ownerIssuer string) {
 	if userID == "" || roleName == "" {
 		return
 	}
-	p.assignments.Insert(rbacAssignment{rbacAssignmentKey{userID, roleName}, ownerIssuer})
+	p.assignments.Insert(rbacAssignment{
+		rbacAssignmentKey: rbacAssignmentKey{userID, roleName},
+		eventID:           eventID,
+		ownerIssuer:       ownerIssuer,
+	})
 }
 
 func (p *RBACProjection) applyRoleRevoked(userID, roleName string) {

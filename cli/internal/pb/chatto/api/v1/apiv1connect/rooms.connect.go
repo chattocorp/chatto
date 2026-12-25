@@ -137,6 +137,8 @@ type RoomServiceClient interface {
 	// Invitations also require membership. A human who can start DMs can
 	// create a private conversation without a group or creator grants.
 	// Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
+	// System keys can create public channels without joining. An omitted group
+	// selects the first group. Private rooms require an account creator.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates the selected fields together. The caller needs room.manage
 	// on the room. Turning Universal on or off also requires server.manage.
@@ -190,6 +192,7 @@ type RoomServiceClient interface {
 	// override the acting human needs effective room.join. The bot's own
 	// room.join is required only when the bot joins itself through JoinRoom.
 	// Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
+	// A system key may share history without belonging to the room.
 	AddMember(context.Context, *connect.Request[v1.AddMemberRequest]) (*connect.Response[v1.AddMemberResponse], error)
 	// Removes an explicit channel-room member without a suspension. A human
 	// member of an active conversation can remove any other member.
@@ -659,6 +662,8 @@ type RoomServiceHandler interface {
 	// Invitations also require membership. A human who can start DMs can
 	// create a private conversation without a group or creator grants.
 	// Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
+	// System keys can create public channels without joining. An omitted group
+	// selects the first group. Private rooms require an account creator.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates the selected fields together. The caller needs room.manage
 	// on the room. Turning Universal on or off also requires server.manage.
@@ -712,6 +717,7 @@ type RoomServiceHandler interface {
 	// override the acting human needs effective room.join. The bot's own
 	// room.join is required only when the bot joins itself through JoinRoom.
 	// Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
+	// A system key may share history without belonging to the room.
 	AddMember(context.Context, *connect.Request[v1.AddMemberRequest]) (*connect.Response[v1.AddMemberResponse], error)
 	// Removes an explicit channel-room member without a suspension. A human
 	// member of an active conversation can remove any other member.

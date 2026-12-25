@@ -559,6 +559,13 @@
         "confirm_label": "Introduza DELETE para confirmar",
         "confirm_placeholder": "DELETE",
         "deleting": "A apagar..."
+      },
+      "keys": {
+        "description": "As chaves atuam em seu nome. As funções selecionadas exigem uma data de validade. O proprietário tem acesso total.",
+        "sign_out": "Esta ação também revoga todas as suas chaves API pessoais.",
+        "sign_in": "Volte a iniciar sessão neste servidor para criar uma chave.",
+        "expires": "Expira",
+        "roles": "Funções"
       }
     },
     "bots": {

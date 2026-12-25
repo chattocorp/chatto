@@ -16,7 +16,7 @@ import (
 // UserAuthProjection retains credential and external-identity state. It is a
 // separate cold-replay projection so profile snapshots can never serialize
 // authentication material by construction. It keeps only credential
-// verifiers; a raw bot API key or incoming webhook credential is never a
+// verifiers; a raw API key or incoming webhook credential is never a
 // projection value.
 type UserAuthProjection struct {
 	events.MemoryProjection
@@ -28,6 +28,7 @@ type UserAuthProjection struct {
 }
 
 type projectedUserAuth struct {
+	personalKeys        map[string]*personalKeyRecord
 	deleted             bool
 	deactivated         bool
 	isBot               bool
@@ -80,6 +81,8 @@ func (p *UserAuthProjection) Subjects() []string {
 		evtstream.UserEventTypeFilter(evtstream.EventUserKeyShredded),
 		evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyCreated),
 		evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyRotated),
+		evtstream.UserEventTypeFilter(evtstream.EventPersonalAPIKeyCreated),
+		evtstream.UserEventTypeFilter(evtstream.EventPersonalAPIKeyRevoked),
 		evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyAdded),
 		evtstream.UserEventTypeFilter(evtstream.EventBotAPIKeyRevoked),
 		evtstream.UserEventTypeFilter(evtstream.EventBotOwnerReassigned),
@@ -109,6 +112,12 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 		p.applyBotAPIKeyCreated(e.BotApiKeyCreated, event.GetCreatedAt())
 	case *evtv1.Event_BotApiKeyRotated:
 		p.applyBotAPIKeyRotated(e.BotApiKeyRotated, event.GetCreatedAt())
+	case *evtv1.Event_PersonalApiKeyCreated:
+		p.applyPersonalKey(event, e.PersonalApiKeyCreated)
+	case *evtv1.Event_PersonalApiKeyRevoked:
+		if u := p.users[e.PersonalApiKeyRevoked.GetUserId()]; u != nil {
+			u.removePersonalKey(e.PersonalApiKeyRevoked.GetKeyId())
+		}
 	case *evtv1.Event_BotApiKeyAdded:
 		p.applyBotAPIKeyAdded(e.BotApiKeyAdded, event.GetCreatedAt())
 	case *evtv1.Event_BotApiKeyRevoked:
@@ -130,7 +139,7 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if id := e.UserSessionsRevoked.GetUserId(); id != "" {
 			u := p.ensureUserLocked(id)
 			if !u.deleted {
-				u.authGeneration = seq
+				u.changeGeneration(seq)
 			}
 		}
 	case *evtv1.Event_UserPasswordHashChanged:
@@ -152,7 +161,7 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 			u := p.ensureUserLocked(value.GetUserId())
 			u.deactivated = value.GetDeactivated()
 			// Both transitions invalidate proofs issued before the transition.
-			u.authGeneration = seq
+			u.changeGeneration(seq)
 			p.accountWatchers.end(value.GetUserId())
 			if value.GetDeactivated() {
 				p.botAPIKeyWatchers.end(value.GetUserId())
@@ -207,7 +216,7 @@ func (p *UserAuthProjection) applyPasswordHashChanged(e *evtv1.UserPasswordHashC
 	}
 	u.passwordHash = append(u.passwordHash[:0], e.GetPasswordHash()...)
 	if !e.GetPreserveExistingCredentials() {
-		u.authGeneration = seq
+		u.changeGeneration(seq)
 	}
 }
 
@@ -268,7 +277,7 @@ func (p *UserAuthProjection) applyExternalIdentityUnlinked(e *evtv1.UserExternal
 	}
 	delete(u.externalIdentities, e.GetSubjectHash())
 	if !e.GetPreserveExistingCredentials() {
-		u.authGeneration = seq
+		u.changeGeneration(seq)
 	}
 }
 
@@ -308,7 +317,7 @@ func (p *UserAuthProjection) applyAccountDeleted(e *evtv1.UserAccountDeletedEven
 	}
 	u := p.ensureUserLocked(e.GetUserId())
 	u.deleted = true
-	u.authGeneration = seq
+	u.changeGeneration(seq)
 	u.passwordHash = nil
 	u.externalIdentities = nil
 	u.oauthConsent = make(map[string]struct{})
@@ -325,7 +334,7 @@ func (p *UserAuthProjection) applyKeyShredded(userID string, seq uint64) {
 	}
 	u := p.ensureUserLocked(userID)
 	u.deleted = true
-	u.authGeneration = seq
+	u.changeGeneration(seq)
 	u.passwordHash = nil
 	u.externalIdentities = nil
 	u.oauthConsent = make(map[string]struct{})

@@ -151,3 +151,4 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-136](ADR-136-in-memory-sqlite-for-server-state.md)                  | Keep Server State in an In-Memory SQLite Database                | Rejected             | 2026-12-23 |
 | [ADR-137](ADR-137-indexed-tables-for-projections.md)                     | Indexed Tables for Projections                                   | Accepted             | 2026-12-23 |
 | [ADR-138](ADR-138-direct-uploads-to-object-storage.md)                   | Optional Direct Uploads to Object Storage                        | Accepted             | 2026-12-23 |
+| [ADR-139](ADR-139-public-api-principals.md)                              | Use Typed Principals on the Public API                           | Accepted             | 2026-12-23 |

@@ -135,6 +135,8 @@ export const MessageService = {
      * message.read-interactions. Returns
      * NOT_FOUND when the event does not exist, is not a message, has been
      * retracted, or belongs to a different room.
+     * System API keys can read private rooms and DMs without membership.
+     * They receive no viewer state or asset URLs. Has-reacted is always false.
      *
      * @generated from rpc chatto.api.v1.MessageService.GetMessage
      */
@@ -152,6 +154,7 @@ export const MessageService = {
      * retracted, non-message, wrong-room, and inaccessible event IDs are omitted.
      * Results preserve first-seen request order, and repeated event IDs are
      * de-duplicated.
+     * System API keys have the same access and omissions as in GetMessage.
      *
      * @generated from rpc chatto.api.v1.MessageService.BatchGetMessages
      */

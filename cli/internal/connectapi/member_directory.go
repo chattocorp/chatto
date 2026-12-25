@@ -153,7 +153,7 @@ func (s *userService) BatchGetUsers(ctx context.Context, req *connect.Request[ap
 }
 
 func (s *userService) UpdateUserProfile(ctx context.Context, req *connect.Request[apiv1.UpdateUserProfileRequest]) (*connect.Response[apiv1.UpdateUserProfileResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +164,7 @@ func (s *userService) UpdateUserProfile(ctx context.Context, req *connect.Reques
 	if req.Msg.GetUserId() == "" {
 		return nil, invalidArgument("user_id is required")
 	}
-	updated, err := s.api.core.UpdateManagedUserProfile(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.Login, req.Msg.DisplayName, req.Msg.Bio)
+	updated, err := s.api.core.UpdateManagedUserProfile(ctx, targetActorID(caller), req.Msg.GetUserId(), req.Msg.Login, req.Msg.DisplayName, req.Msg.Bio)
 	if err != nil {
 		return nil, err
 	}

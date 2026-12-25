@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Raumeinladungen",
       "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
+    },
+    "apiKeys": {
+      "name": "API-Schlüssel",
+      "description": "Verwalte persönliche API-Schlüssel und API-Schlüssel für Bots."
     }
   }
 }

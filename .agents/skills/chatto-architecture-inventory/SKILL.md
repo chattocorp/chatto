@@ -26,7 +26,7 @@ Paths below are relative to the repository root.
 | Subjects and events | Subject helpers and live publishers; check subject roots, aggregate subject patterns, and transient subjects. The file links to the `Event` oneof for the durable events. |
 | Runtime state | KV operations and object-key construction; record encoding, TTL, backup status, and security properties. |
 | Durable effects | Workers and recovery tests; check durable triggers, retries, restart recovery, duplicate delivery, and multiple replicas. |
-| Interfaces | HTTP mounts; check the routes and the access rules. The file links to `API.Handlers()` and `API.OperatorHandlers()` for the services. |
+| Interfaces | HTTP mounts; check the routes and the access rules. The file links to `API.Handlers()` for the services. |
 
 ## Editing And Verification
 

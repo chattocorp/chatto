@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Pozvánky do místnosti",
       "description": "Zobrazte nevyřízené pozvánky a v historii místnosti zjistěte, kdo koho pozval."
+    },
+    "apiKeys": {
+      "name": "Klíče API",
+      "description": "Spravujte osobní klíče API a klíče API botů."
     }
   }
 }

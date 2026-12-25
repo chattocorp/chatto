@@ -87,6 +87,7 @@ type UserServiceClient interface {
 	// does not start it. A case-only change does not check or start the
 	// cooldown. Unknown or deleted targets return NOT_FOUND. An invalid ID or a
 	// request without a selected field returns INVALID_ARGUMENT.
+	// System keys may edit another account without a login cooldown.
 	UpdateUserProfile(context.Context, *connect.Request[v1.UpdateUserProfileRequest]) (*connect.Response[v1.UpdateUserProfileResponse], error)
 	// Uploads and sets an avatar for the target user. Users can update
 	// themselves. Updating another human requires user.manage-accounts.
@@ -247,6 +248,7 @@ type UserServiceHandler interface {
 	// does not start it. A case-only change does not check or start the
 	// cooldown. Unknown or deleted targets return NOT_FOUND. An invalid ID or a
 	// request without a selected field returns INVALID_ARGUMENT.
+	// System keys may edit another account without a login cooldown.
 	UpdateUserProfile(context.Context, *connect.Request[v1.UpdateUserProfileRequest]) (*connect.Response[v1.UpdateUserProfileResponse], error)
 	// Uploads and sets an avatar for the target user. Users can update
 	// themselves. Updating another human requires user.manage-accounts.

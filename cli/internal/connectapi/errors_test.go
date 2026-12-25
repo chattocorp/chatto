@@ -5,12 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
 	"github.com/charmbracelet/log"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -139,5 +141,25 @@ func TestConnectErrorKeepsNotModifiedErrors(t *testing.T) {
 	err := connectError(connect.NewNotModifiedError(nil))
 	if !connect.IsNotModifiedError(err) {
 		t.Fatalf("connectError(not modified) = %v, want a not-modified error", err)
+	}
+}
+
+func TestSystemKeyGRPCResult(t *testing.T) {
+	var logs bytes.Buffer
+	previousLogger := log.Default()
+	log.SetDefault(log.New(&logs))
+	t.Cleanup(func() { log.SetDefault(previousLogger) })
+	const procedure = "/chatto.test.v1.ErrorService/Fail"
+	h := connect.NewUnaryHandler(procedure, func(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[emptypb.Empty], error) {
+		return nil, core.ErrPermissionDenied
+	}, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(authctx.WithSystem(r.Context(), "recovery")))
+	}))
+	defer server.Close()
+	client := connect.NewClient[emptypb.Empty, emptypb.Empty](server.Client(), server.URL+procedure, connect.WithGRPCWeb())
+	_, err := client.CallUnary(t.Context(), connect.NewRequest(&emptypb.Empty{}))
+	if connect.CodeOf(err) != connect.CodePermissionDenied || !strings.Contains(logs.String(), "permission_denied") || !strings.Contains(logs.String(), "recovery") || !strings.Contains(logs.String(), procedure) {
+		t.Fatal("missing attributed RPC failure")
 	}
 }

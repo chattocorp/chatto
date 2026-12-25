@@ -11,12 +11,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
@@ -24,23 +21,20 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
-	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	authv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1/authv1connect"
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/net/http2"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func setupConnectTestServer(t *testing.T, authConfig config.AuthConfig) (*HTTPServer, *httptest.Server) {
@@ -53,7 +47,9 @@ func setupConnectTestServerWithConfig(t *testing.T, cfg config.ChattoConfig) (*H
 
 	s := setupHTTPServerTestServer(t, cfg.Auth)
 	s.config = cfg
-	s.setupConnectAPI()
+	if err := s.setupConnectAPI(); err != nil {
+		t.Fatal(err)
+	}
 
 	ts := httptest.NewServer(s.router)
 	t.Cleanup(ts.Close)
@@ -61,255 +57,16 @@ func setupConnectTestServerWithConfig(t *testing.T, cfg config.ChattoConfig) (*H
 	return s, ts
 }
 
-func TestConnectOperatorAPISeparation(t *testing.T) {
-	t.Run("operator server serves only operator API", func(t *testing.T) {
-		s, _ := setupConnectTestServerWithConfig(t, config.ChattoConfig{})
-		ctx := context.Background()
-		user, err := s.core.CreateUser(ctx, core.SystemActorID, "operator-connect", "Operator Connect", "password")
-		if err != nil {
-			t.Fatalf("CreateUser: %v", err)
-		}
-
-		operatorTS := newOperatorAPITestServer(t, s)
-		operatorClient := operatorv1connect.NewOperatorUserServiceClient(operatorTS.Client(), operatorTS.URL+connectAPIPrefix)
-		resp, err := operatorClient.GetUser(ctx, connect.NewRequest(&operatorv1.GetUserRequest{UserId: user.GetId()}))
-		if err != nil {
-			t.Fatalf("GetUser: %v", err)
-		}
-		if got := resp.Msg.GetMember().GetUser().GetLogin(); got != "operator-connect" {
-			t.Fatalf("GetUser login = %q, want operator-connect", got)
-		}
-		roomClient := operatorv1connect.NewOperatorRoomServiceClient(operatorTS.Client(), operatorTS.URL+connectAPIPrefix)
-		if _, err := roomClient.ListRooms(ctx, connect.NewRequest(&operatorv1.ListRoomsRequest{})); err != nil {
-			t.Fatalf("OperatorRoomService on operator server: %v", err)
-		}
-		created, err := roomClient.CreateRoom(ctx, connect.NewRequest(&operatorv1.CreateRoomRequest{Name: "operator-connect-room"}))
-		if err != nil {
-			t.Fatalf("OperatorRoomService.CreateRoom on operator server: %v", err)
-		}
-		added, err := roomClient.AddMember(ctx, connect.NewRequest(&operatorv1.AddMemberRequest{RoomId: created.Msg.GetRoom().GetId(), UserId: user.GetId()}))
-		if err != nil {
-			t.Fatalf("OperatorRoomService.AddMember on operator server: %v", err)
-		}
-		if added.Msg.GetRoomId() != created.Msg.GetRoom().GetId() || added.Msg.GetMember().GetUser().GetId() != user.GetId() {
-			t.Fatalf("OperatorRoomService.AddMember response = %+v", added.Msg)
-		}
-		for _, request := range []*operatorv1.AddMemberRequest{
-			{UserId: user.GetId()},
-			{RoomId: created.Msg.GetRoom().GetId()},
-		} {
-			if _, err := roomClient.AddMember(ctx, connect.NewRequest(request)); connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("OperatorRoomService.AddMember empty ID error = %v, want invalid argument", err)
-			}
-		}
-		assetClient := operatorv1connect.NewOperatorAssetServiceClient(operatorTS.Client(), operatorTS.URL+connectAPIPrefix)
-		for _, request := range []*operatorv1.CreateUploadRequest{
-			{AuthorId: user.GetId(), Filename: "empty.txt", Sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-			{RoomId: created.Msg.GetRoom().GetId(), Filename: "empty.txt", Sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-		} {
-			if _, err := assetClient.CreateUpload(ctx, connect.NewRequest(request)); connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("OperatorAssetService.CreateUpload empty ID error = %v, want invalid argument", err)
-			}
-		}
-		assetUpload, err := assetClient.CreateUpload(ctx, connect.NewRequest(&operatorv1.CreateUploadRequest{
-			RoomId: created.Msg.GetRoom().GetId(), AuthorId: user.GetId(), Filename: "empty.txt",
-			Sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-		}))
-		if err != nil {
-			t.Fatalf("OperatorAssetService.CreateUpload: %v", err)
-		}
-		assetDone, err := assetClient.CompleteUpload(ctx, connect.NewRequest(&operatorv1.CompleteUploadRequest{UploadId: assetUpload.Msg.GetUpload().GetUploadId()}))
-		if err != nil || assetDone.Msg.GetAssetId() == "" {
-			t.Fatalf("OperatorAssetService.CompleteUpload = %+v, err = %v", assetDone, err)
-		}
-		messageClient := operatorv1connect.NewOperatorMessageServiceClient(operatorTS.Client(), operatorTS.URL+connectAPIPrefix)
-		imported, err := messageClient.ImportMessage(ctx, connect.NewRequest(&operatorv1.ImportMessageRequest{
-			RoomId: created.Msg.GetRoom().GetId(), AuthorId: user.GetId(), CreatedAt: timestamppb.New(time.Now()), Body: "historical",
-		}))
-		if err != nil || imported.Msg.GetMessageId() == "" {
-			t.Fatalf("OperatorMessageService.ImportMessage = %+v, err = %v", imported, err)
-		}
-
-		adminClient := adminv1connect.NewAdminUserServiceClient(operatorTS.Client(), operatorTS.URL+connectAPIPrefix)
-		if _, err := adminClient.ListMembers(ctx, connect.NewRequest(&adminv1.ListMembersRequest{})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("AdminUserService on operator server err = %v, want unimplemented", err)
-		}
-	})
-
-	t.Run("public listener does not serve operator API", func(t *testing.T) {
-		_, publicTS := setupConnectTestServerWithConfig(t, config.ChattoConfig{})
-		operatorClient := operatorv1connect.NewOperatorUserServiceClient(publicTS.Client(), publicTS.URL+connectAPIPrefix)
-		if _, err := operatorClient.ListUsers(context.Background(), connect.NewRequest(&operatorv1.ListUsersRequest{})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("OperatorUserService on public server err = %v, want unimplemented", err)
-		}
-		if _, err := operatorClient.ListUserExternalIdentities(context.Background(), connect.NewRequest(&operatorv1.ListUserExternalIdentitiesRequest{UserId: "user"})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("operator identity list on public server err = %v, want unimplemented", err)
-		}
-		if _, err := operatorClient.LinkUserExternalIdentity(context.Background(), connect.NewRequest(&operatorv1.LinkUserExternalIdentityRequest{UserId: "user", ProviderId: "provider", Subject: "subject"})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("operator identity link on public server err = %v, want unimplemented", err)
-		}
-		if _, err := operatorClient.UnlinkUserExternalIdentity(context.Background(), connect.NewRequest(&operatorv1.UnlinkUserExternalIdentityRequest{UserId: "user", SubjectHash: "hash"})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("operator identity unlink on public server err = %v, want unimplemented", err)
-		}
-		roomClient := operatorv1connect.NewOperatorRoomServiceClient(publicTS.Client(), publicTS.URL+connectAPIPrefix)
-		if _, err := roomClient.ListRooms(context.Background(), connect.NewRequest(&operatorv1.ListRoomsRequest{})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("OperatorRoomService on public server err = %v, want unimplemented", err)
-		}
-		if _, err := roomClient.CreateRoom(context.Background(), connect.NewRequest(&operatorv1.CreateRoomRequest{Name: "public-operator-room"})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("OperatorRoomService.CreateRoom on public server err = %v, want unimplemented", err)
-		}
-		if _, err := roomClient.AddMember(context.Background(), connect.NewRequest(&operatorv1.AddMemberRequest{RoomId: "room", UserId: "user"})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("OperatorRoomService.AddMember on public server err = %v, want unimplemented", err)
-		}
-		assetClient := operatorv1connect.NewOperatorAssetServiceClient(publicTS.Client(), publicTS.URL+connectAPIPrefix)
-		if _, err := assetClient.CreateUpload(context.Background(), connect.NewRequest(&operatorv1.CreateUploadRequest{})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("OperatorAssetService on public server err = %v, want unimplemented", err)
-		}
-		messageClient := operatorv1connect.NewOperatorMessageServiceClient(publicTS.Client(), publicTS.URL+connectAPIPrefix)
-		if _, err := messageClient.ImportMessage(context.Background(), connect.NewRequest(&operatorv1.ImportMessageRequest{})); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("OperatorMessageService on public server err = %v, want unimplemented", err)
-		}
-	})
-}
-
-func newOperatorAPITestServer(t *testing.T, s *HTTPServer) *httptest.Server {
-	t.Helper()
-	operatorServer := s.newOperatorAPIServer()
-	operatorTS := httptest.NewServer(operatorServer.Handler)
-	t.Cleanup(operatorTS.Close)
-	return operatorTS
-}
-
-func TestPrepareOperatorAPISocket(t *testing.T) {
-	t.Run("creates socket with fixed mode", func(t *testing.T) {
-		socketPath := shortTestSocketPath(t)
-		s := &HTTPServer{config: config.ChattoConfig{OperatorAPI: config.OperatorAPIConfig{
-			Enabled:    true,
-			SocketPath: socketPath,
-		}}}
-		listener, info, err := s.prepareOperatorAPISocket()
-		if err != nil {
-			t.Fatalf("prepareOperatorAPISocket(): %v", err)
-		}
-		t.Cleanup(func() {
-			_ = listener.Close()
-			s.cleanupOperatorAPISocket(info)
-		})
-		if info.Mode().Perm() != 0o600 {
-			t.Fatalf("socket mode = %04o, want 0600", info.Mode().Perm())
-		}
-	})
-
-	t.Run("rejects existing socket with different mode", func(t *testing.T) {
-		socketPath := shortTestSocketPath(t)
-		listener, err := net.Listen("unix", socketPath)
-		if err != nil {
-			t.Fatalf("listen setup socket: %v", err)
-		}
-		t.Cleanup(func() {
-			_ = listener.Close()
-			_ = os.Remove(socketPath)
-		})
-		if err := os.Chmod(socketPath, 0o666); err != nil {
-			t.Fatalf("chmod setup socket: %v", err)
-		}
-		s := &HTTPServer{config: config.ChattoConfig{OperatorAPI: config.OperatorAPIConfig{
-			Enabled:    true,
-			SocketPath: socketPath,
-		}}}
-		if _, _, err := s.prepareOperatorAPISocket(); err == nil || !strings.Contains(err.Error(), "has mode 0666, want 0600") {
-			t.Fatalf("prepareOperatorAPISocket() error = %v, want mode mismatch", err)
-		}
-	})
-
-	t.Run("rejects active socket", func(t *testing.T) {
-		socketPath := shortTestSocketPath(t)
-		listener, err := net.Listen("unix", socketPath)
-		if err != nil {
-			t.Fatalf("listen setup socket: %v", err)
-		}
-		t.Cleanup(func() {
-			_ = listener.Close()
-			_ = os.Remove(socketPath)
-		})
-		if err := os.Chmod(socketPath, 0o600); err != nil {
-			t.Fatalf("chmod setup socket: %v", err)
-		}
-		s := &HTTPServer{config: config.ChattoConfig{OperatorAPI: config.OperatorAPIConfig{
-			Enabled:    true,
-			SocketPath: socketPath,
-		}}}
-		if _, _, err := s.prepareOperatorAPISocket(); err == nil || !strings.Contains(err.Error(), "already in use") {
-			t.Fatalf("prepareOperatorAPISocket() error = %v, want already in use", err)
-		}
-	})
-
-	t.Run("rejects parent directory accessible by group", func(t *testing.T) {
-		parent := shortTestSocketParent(t)
-		if err := os.Chmod(parent, 0o770); err != nil {
-			t.Fatalf("chmod unsafe parent: %v", err)
-		}
-		socketPath := parent + "/operator.sock"
-		s := &HTTPServer{config: config.ChattoConfig{OperatorAPI: config.OperatorAPIConfig{
-			Enabled:    true,
-			SocketPath: socketPath,
-		}}}
-		if _, _, err := s.prepareOperatorAPISocket(); err == nil || !strings.Contains(err.Error(), "must not be accessible by group or other users") {
-			t.Fatalf("prepareOperatorAPISocket() error = %v, want unsafe parent mode", err)
-		}
-	})
-
-	t.Run("rejects parent directory accessible by other users", func(t *testing.T) {
-		parent := shortTestSocketParent(t)
-		if err := os.Chmod(parent, 0o777); err != nil {
-			t.Fatalf("chmod unsafe parent: %v", err)
-		}
-		socketPath := parent + "/operator.sock"
-		s := &HTTPServer{config: config.ChattoConfig{OperatorAPI: config.OperatorAPIConfig{
-			Enabled:    true,
-			SocketPath: socketPath,
-		}}}
-		if _, _, err := s.prepareOperatorAPISocket(); err == nil || !strings.Contains(err.Error(), "must not be accessible by group or other users") {
-			t.Fatalf("prepareOperatorAPISocket() error = %v, want unsafe parent mode", err)
-		}
-	})
-
-	t.Run("rejects parent directory with setgid bit", func(t *testing.T) {
-		parent := shortTestSocketParent(t)
-		if err := os.Chmod(parent, os.FileMode(0o700)|os.ModeSetgid); err != nil {
-			t.Fatalf("chmod setgid parent: %v", err)
-		}
-		info, err := os.Lstat(parent)
-		if err != nil {
-			t.Fatalf("stat setgid parent: %v", err)
-		}
-		if info.Mode()&os.ModeSetgid == 0 {
-			t.Skip("filesystem did not preserve setgid bit on test directory")
-		}
-		socketPath := parent + "/operator.sock"
-		s := &HTTPServer{config: config.ChattoConfig{OperatorAPI: config.OperatorAPIConfig{
-			Enabled:    true,
-			SocketPath: socketPath,
-		}}}
-		if _, _, err := s.prepareOperatorAPISocket(); err == nil || !strings.Contains(err.Error(), "unsafe mode bits") {
-			t.Fatalf("prepareOperatorAPISocket() error = %v, want unsafe parent mode bits", err)
-		}
-	})
-}
-
-func shortTestSocketPath(t *testing.T) string {
-	t.Helper()
-	return shortTestSocketParent(t) + "/operator.sock"
-}
-
-func shortTestSocketParent(t *testing.T) string {
-	t.Helper()
-	parent := fmt.Sprintf("/tmp/chatto-test-%d", time.Now().UnixNano())
-	if err := os.Mkdir(parent, 0o700); err != nil {
-		t.Fatalf("mkdir test socket parent: %v", err)
+func TestRemovedOperatorRoutes(t *testing.T) {
+	_, ts := setupConnectTestServer(t, config.AuthConfig{})
+	for _, method := range []string{"UserService/GetUser", "RoomService/ListRooms", "AssetService/CreateUpload", "MessageService/ImportMessage", "SeedService/SeedData"} {
+		path := "/chatto.operator.v1.Operator" + method
+		require.False(t, allowsSystemKey(path))
+		res, err := ts.Client().Post(ts.URL+connectAPIPrefix+path, "application/json", nil)
+		require.NoError(t, err)
+		res.Body.Close()
+		require.Equal(t, http.StatusNotFound, res.StatusCode, path)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(parent) })
-	return parent
 }
 
 func setupConnectHTTP2TestServer(t *testing.T, authConfig config.AuthConfig) (*HTTPServer, *httptest.Server) {
@@ -674,6 +431,7 @@ func TestConnectReflection(t *testing.T) {
 	}
 	nameSet := make(map[protoreflect.FullName]bool, len(names))
 	for _, name := range names {
+		require.False(t, strings.HasPrefix(string(name), "chatto.operator."))
 		nameSet[name] = true
 	}
 	// Reflection lists every Chatto service that the public listener mounts.
@@ -988,6 +746,22 @@ func TestConnectAPIAuthenticatesBeforeValidation(t *testing.T) {
 }
 
 func TestAuthenticateConnectRequest(t *testing.T) {
+
+	t.Run("rejects inconsistent authentication", func(t *testing.T) {
+		user := &readmodel.User{Id: "human"}
+		for _, c := range []authctx.RuntimeCredential{
+			{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: user.Id},
+			{Kind: "unknown", UserID: user.Id, Handle: "other"},
+			{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "other", Handle: "cookie"},
+			{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: user.Id, Handle: user.Id},
+		} {
+			_, err := authenticateConnectRequest(authctx.WithAuthenticatedUser(t.Context(), user, c), nil)
+			if connect.CodeOf(err) != connect.CodeUnauthenticated {
+				t.Fatal("expected unauthenticated")
+			}
+		}
+	})
+
 	t.Run("reports credential validation failures as unavailable", func(t *testing.T) {
 		ctx := context.WithValue(context.Background(), authenticationValidationErrorKey{}, errors.New("storage unavailable"))
 		_, err := authenticateConnectRequest(ctx, nil)
@@ -1004,11 +778,11 @@ func TestAuthenticateConnectRequest(t *testing.T) {
 	})
 
 	t.Run("returns narrow Connect caller", func(t *testing.T) {
-		info, err := authenticateConnectRequest(authctx.WithUser(context.Background(), &readmodel.User{
+		info, err := authenticateConnectRequest(authctx.WithAuthenticatedUser(context.Background(), &readmodel.User{
 			Id:          "user-123",
 			Login:       "should-not-leak",
 			DisplayName: "Should Not Leak",
-		}), nil)
+		}, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "user-123", Handle: "test-session"}), nil)
 		if err != nil {
 			t.Fatalf("authenticateConnectRequest: %v", err)
 		}
@@ -1016,7 +790,7 @@ func TestAuthenticateConnectRequest(t *testing.T) {
 		if !ok {
 			t.Fatalf("auth info type = %T, want connectapi.Caller", info)
 		}
-		if caller != (connectapi.Caller{UserID: "user-123"}) {
+		if caller != (connectapi.Caller{Kind: authctx.PrincipalHuman, UserID: "user-123"}) {
 			t.Fatalf("caller = %+v, want user id only", caller)
 		}
 	})
@@ -1110,7 +884,7 @@ func TestConnectBotAPIKeyAuthenticatesPublicAPIRequests(t *testing.T) {
 	bot := created.Msg.GetBot().GetUser()
 	apiKey := created.Msg.GetApiKey()
 	if bot.GetId() == "" || bot.GetBot() == nil || apiKey == "" {
-		t.Fatalf("created bot response = %+v", created.Msg)
+		t.Fatal("missing bot identity or initial key")
 	}
 
 	viewerClient := apiv1connect.NewViewerServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
@@ -1144,23 +918,24 @@ func TestConnectBotAPIKeyAuthenticatesPublicAPIRequests(t *testing.T) {
 		t.Fatalf("granted bot ListBots: err=%v, want one bot", err)
 	}
 
-	createKeyReq := connect.NewRequest(&apiv1.CreateBotApiKeyRequest{BotUserId: bot.GetId(), Name: "Replacement"})
+	keys := apiv1connect.NewApiKeyServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
+	createKeyReq := connect.NewRequest(&apiv1.CreateApiKeyRequest{Owner: &apiv1.CreateApiKeyRequest_BotUserId{BotUserId: bot.GetId()}, Name: "Replacement"})
 	createKeyReq.Header().Set("Authorization", "Bearer "+ownerToken)
-	replacement, err := botClient.CreateBotApiKey(ctx, createKeyReq)
+	replacement, err := keys.CreateApiKey(ctx, createKeyReq)
 	if err != nil {
-		t.Fatalf("CreateBotApiKey over Connect: %v", err)
+		t.Fatalf("CreateApiKey over Connect: %v", err)
 	}
-	revokeReq := connect.NewRequest(&apiv1.RevokeBotApiKeyRequest{
-		BotUserId: bot.GetId(), KeyId: created.Msg.GetApiKeyMetadata().GetId(),
+	revokeReq := connect.NewRequest(&apiv1.RevokeApiKeyRequest{
+		Owner: &apiv1.RevokeApiKeyRequest_BotUserId{BotUserId: bot.GetId()}, KeyId: created.Msg.GetApiKeyMetadata().GetId(),
 	})
 	revokeReq.Header().Set("Authorization", "Bearer "+ownerToken)
-	if _, err := botClient.RevokeBotApiKey(ctx, revokeReq); err != nil {
-		t.Fatalf("RevokeBotApiKey over Connect: %v", err)
+	if _, err := keys.RevokeApiKey(ctx, revokeReq); err != nil {
+		t.Fatalf("RevokeApiKey over Connect: %v", err)
 	}
 	if _, err := getViewer(apiKey); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetViewer with revoked bot API key code = %v, want unauthenticated", connect.CodeOf(err))
 	}
-	if _, err := getViewer(replacement.Msg.GetApiKey()); err != nil {
+	if _, err := getViewer(replacement.Msg.GetSecret()); err != nil {
 		t.Fatalf("GetViewer with replacement bot API key: %v", err)
 	}
 }

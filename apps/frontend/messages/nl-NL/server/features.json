@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."
+    },
+    "apiKeys": {
+      "name": "API-sleutels",
+      "description": "Beheer persoonlijke API-sleutels en API-sleutels voor bots."
     }
   }
 }

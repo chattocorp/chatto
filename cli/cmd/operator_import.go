@@ -3,11 +3,12 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+
 	"github.com/chattocorp/chatto/cli/internal/interchange"
 	"github.com/spf13/cobra"
 )
 
-func init() { operatorCmd.AddCommand(newOperatorImportCommand()) }
+func init() { addAPICommand(newOperatorImportCommand()) }
 
 type importNaming struct {
 	ChannelPrefix, ChannelSuffix, UsernamePrefix, UsernameSuffix string
@@ -28,14 +29,17 @@ type importResult struct {
 func newOperatorImportCommand() *cobra.Command {
 	var validateOnly, acceptOmissions bool
 	var naming importNaming
-	var progress string
+	var progress, legacySocket string
 	c := &cobra.Command{Use: "import PATH", Short: "Import a CHIEF archive (draft v1)", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+		if cmd.Flags().Changed("resume-operator-socket") && legacySocket == "" {
+			return fmt.Errorf("resume requires the previous socket path")
+		}
 		a, err := interchange.ReadDirectory(args[0])
 		if err != nil {
 			return err
 		}
 		defer a.Close()
-		m, err := newCLIArchiveImport(a, naming, progress)
+		m, err := newCLIArchiveImport(a, naming, progress, legacySocket)
 		if err != nil {
 			return err
 		}
@@ -62,5 +66,6 @@ func newOperatorImportCommand() *cobra.Command {
 	c.Flags().StringVar(&naming.UsernamePrefix, "username-prefix", "", "prefix imported usernames")
 	c.Flags().StringVar(&naming.UsernameSuffix, "username-suffix", "", "suffix imported usernames")
 	c.Flags().StringVar(&naming.BotOwner, "bot-owner", "", "override the server owner for imported bots with an existing active human username")
+	c.Flags().StringVar(&legacySocket, "resume-operator-socket", "", "resume an existing journal using its old socket path. Verify that CHATTO_SERVER_URL is the same server first")
 	return c
 }

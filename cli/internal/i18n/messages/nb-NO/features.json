@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Rominvitasjoner",
       "description": "Se ventende invitasjoner og hvem som inviterte hvem i romhistorikken."
+    },
+    "apiKeys": {
+      "name": "API-nøkler",
+      "description": "Administrer personlige API-nøkler og API-nøkler for roboter."
     }
   }
 }

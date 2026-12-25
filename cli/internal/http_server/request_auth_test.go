@@ -53,11 +53,18 @@ func TestBrowserCookieAuthenticationIsSameOriginOnly(t *testing.T) {
 		t.Fatalf("cross-origin bearer status/body = %d/%q", crossOriginBearerResponse.Code, crossOriginBearerResponse.Body.String())
 	}
 
-	for _, authorization := range []string{"Bearer invalid", "Basic Zm9vOmJhcg=="} {
-		t.Run(authorization, func(t *testing.T) {
+	for name, headers := range map[string][]string{
+		"invalid bearer":        {"Bearer invalid"},
+		"unsupported scheme":    {"Basic Zm9vOmJhcg=="},
+		"empty header":          {""},
+		"ambiguous credentials": {"Bearer " + token, "Bearer invalid"},
+	} {
+		t.Run(name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, "/test/whoami", nil)
 			request.Header.Set("Origin", "https://chatto.example")
-			request.Header.Set("Authorization", authorization)
+			for _, header := range headers {
+				request.Header.Add("Authorization", header)
+			}
 			addCookies(request, cookies)
 			response := httptest.NewRecorder()
 			server.router.ServeHTTP(response, request)

@@ -8,6 +8,8 @@ import { MethodKind } from "@bufbuild/protobuf";
 
 /**
  * Creates room-scoped attachment assets through chunked ConnectRPC uploads.
+ * System uploads can be resumed by any configured system key. Account
+ * credentials cannot access them, including those of the mapped author.
  *
  * @generated from service chatto.api.v1.AssetUploadService
  */
@@ -15,7 +17,7 @@ export const AssetUploadService = {
   typeName: "chatto.api.v1.AssetUploadService",
   methods: {
     /**
-     * Starts a room-scoped attachment upload for the authenticated user.
+     * Starts a room-scoped attachment upload for the caller or mapped author.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.CreateUpload
      */
@@ -49,6 +51,7 @@ export const AssetUploadService = {
     },
     /**
      * Verifies the completed upload and creates the attachment asset.
+     * System keys receive asset metadata without URLs or video processing state.
      *
      * @generated from rpc chatto.api.v1.AssetUploadService.CompleteUpload
      */

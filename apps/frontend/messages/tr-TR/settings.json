@@ -559,6 +559,13 @@
         "confirm_label": "Onaylamak için DELETE yazın",
         "confirm_placeholder": "DELETE",
         "deleting": "Siliniyor..."
+      },
+      "keys": {
+        "description": "Anahtarlar sizin adınıza işlem yapar. Seçilen roller için bitiş tarihi gerekir. Sahip rolü tam erişim sağlar.",
+        "sign_out": "Bu işlem tüm kişisel API anahtarlarınızı da iptal eder.",
+        "sign_in": "Anahtar oluşturmak için bu sunucuda tekrar oturum açın.",
+        "expires": "Süresi doluyor",
+        "roles": "Roller"
       }
     },
     "bots": {

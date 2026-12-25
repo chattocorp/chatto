@@ -8,6 +8,8 @@
 export * from '@chatto/api-types/api/v1/account_actions_pb';
 export * from '@chatto/api-types/api/v1/account_connect';
 export * from '@chatto/api-types/api/v1/account_pb';
+export * from '@chatto/api-types/api/v1/api_keys_connect';
+export * from '@chatto/api-types/api/v1/api_keys_pb';
 export * from '@chatto/api-types/api/v1/asset_uploads_connect';
 export * from '@chatto/api-types/api/v1/asset_uploads_pb';
 export * from '@chatto/api-types/api/v1/attachments_connect';
@@ -15,6 +17,7 @@ export * from '@chatto/api-types/api/v1/attachments_pb';
 export * from '@chatto/api-types/api/v1/bots_connect';
 export * from '@chatto/api-types/api/v1/bots_pb';
 export * from '@chatto/api-types/api/v1/common_pb';
+export * from '@chatto/api-types/api/v1/credentials_pb';
 export * from '@chatto/api-types/api/v1/custom_emojis_connect';
 export * from '@chatto/api-types/api/v1/custom_emojis_pb';
 export * from '@chatto/api-types/api/v1/emoji_pb';

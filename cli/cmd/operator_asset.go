@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/spf13/cobra"
 )
 
@@ -24,7 +24,7 @@ var operatorAssetCmd = &cobra.Command{
 }
 
 func init() {
-	operatorCmd.AddCommand(operatorAssetCmd)
+	addAPICommand(operatorAssetCmd)
 	operatorAssetCmd.AddCommand(operatorAssetUploadCmd())
 }
 
@@ -66,12 +66,12 @@ func operatorAssetUploadCmd() *cobra.Command {
 			if _, err := file.Seek(0, io.SeekStart); err != nil {
 				return err
 			}
-			client, err := newOperatorAssetClient()
+			client, err := apiClient(apiv1connect.NewAssetUploadServiceClient)
 			if err != nil {
 				return err
 			}
-			created, err := client.CreateUpload(cmd.Context(), operatorRequest(&operatorv1.CreateUploadRequest{
-				RoomId: roomID, AuthorId: authorID, Filename: filename, ContentType: contentType,
+			created, err := client.CreateUpload(cmd.Context(), operatorRequest(&apiv1.CreateUploadRequest{
+				RoomId: roomID, ImportContext: &apiv1.ImportUploadContext{AuthorId: authorID}, Filename: filename, ContentType: contentType,
 				Size: info.Size(), Sha256: hex.EncodeToString(hash.Sum(nil)),
 			}))
 			if err != nil {
@@ -86,7 +86,7 @@ func operatorAssetUploadCmd() *cobra.Command {
 				}
 				cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
-				_, _ = client.CancelUpload(cleanupCtx, operatorRequest(&operatorv1.CancelUploadRequest{UploadId: uploadID}))
+				_, _ = client.CancelUpload(cleanupCtx, operatorRequest(&apiv1.CancelUploadRequest{UploadId: uploadID}))
 			}()
 			if uploadID == "" || maxChunkSize <= 0 {
 				return errors.New("server returned an invalid upload session")
@@ -99,20 +99,20 @@ func operatorAssetUploadCmd() *cobra.Command {
 					return fmt.Errorf("read upload file: %w", err)
 				}
 				sum := sha256.Sum256(chunk[:count])
-				if _, err := client.UploadChunk(cmd.Context(), operatorRequest(&operatorv1.UploadChunkRequest{
+				if _, err := client.UploadChunk(cmd.Context(), operatorRequest(&apiv1.UploadChunkRequest{
 					UploadId: uploadID, Offset: offset, Content: chunk[:count], ChunkSha256: hex.EncodeToString(sum[:]),
 				})); err != nil {
 					return err
 				}
 				offset += count
 			}
-			result, err := client.CompleteUpload(cmd.Context(), operatorRequest(&operatorv1.CompleteUploadRequest{UploadId: uploadID}))
+			result, err := client.CompleteUpload(cmd.Context(), operatorRequest(&apiv1.CompleteUploadRequest{UploadId: uploadID}))
 			if err != nil {
 				return err
 			}
 			completed = true
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, result.Msg, func() { fmt.Fprintln(out, result.Msg.GetAssetId()) })
+			return printOperatorOutput(out, cliFields{"assetId": result.Msg.GetAsset().GetId()}, func() { fmt.Fprintln(out, result.Msg.GetAsset().GetId()) })
 		},
 	}
 	cmd.Flags().StringVar(&roomID, "room-id", "", "channel room ID")
@@ -121,12 +121,4 @@ func operatorAssetUploadCmd() *cobra.Command {
 	cmd.Flags().StringVar(&filename, "filename", "", "stored filename (default: file basename)")
 	cmd.Flags().StringVar(&contentType, "content-type", "", "MIME type (default: inferred from filename)")
 	return cmd
-}
-
-func newOperatorAssetClient() (operatorv1connect.OperatorAssetServiceClient, error) {
-	httpClient, baseURL, err := newOperatorHTTPClient()
-	if err != nil {
-		return nil, err
-	}
-	return operatorv1connect.NewOperatorAssetServiceClient(httpClient, baseURL), nil
 }

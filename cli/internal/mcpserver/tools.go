@@ -279,7 +279,12 @@ func authenticatedRequest(ctx context.Context) (context.Context, string, error) 
 	if !ok || credential.UserID != token.UserID {
 		return ctx, "", auth.ErrInvalidToken
 	}
-	return authctx.WithCredential(ctx, credential), token.UserID, nil
+	ctx = authctx.WithCredential(ctx, credential)
+	principal, state := authctx.PrincipalForContext(ctx)
+	if state != authctx.PrincipalValid || !principal.IsAccount() {
+		return ctx, "", auth.ErrInvalidToken
+	}
+	return ctx, principal.UserID, nil
 }
 
 func validateResourceID(name, value string, required bool) error {

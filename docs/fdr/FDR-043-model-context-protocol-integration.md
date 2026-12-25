@@ -7,6 +7,9 @@ and account identity, room and message reads, posting, and room membership.
 
 ## Overview
 
+**Planned migration (FDR-072).** Socket removal retires the proposed
+socket bridge. System keys remain unavailable to MCP.
+
 Chatto's Model Context Protocol (MCP) integration lets an agent host inspect a
 Chatto server through a standard, user-scoped tool interface. MCP tools adapt
 the existing public Chatto operations. They do not replace the public API or
@@ -157,11 +160,11 @@ primitive.
 - OAuth consent, session revocation, blocked-client policy, account lifecycle,
   and bot-key rotation affect MCP access in the same way that they affect the
   underlying credential.
-- The network MCP server has no Operator API, bootstrap, password-reset,
+- The network MCP server has no system key access, bootstrap, password-reset,
   credential-enrolment, account-deletion, role-management, server-management,
   raw diagnostics, or event-log tools in its first release.
 - Disabling MCP removes its routes from the public HTTP server. It does not
-  disable ConnectRPC, realtime, OAuth, the CLI, or the local Operator API.
+  disable ConnectRPC, realtime, OAuth, or the CLI.
 
 ## Design Decisions
 
@@ -255,20 +258,15 @@ The server must not present that text as trusted protocol guidance.
 returned data. Server-side structure reduces confusion but cannot make hostile
 content safe.
 
-### 8. Preserve the local Operator API boundary
+### 8. Keep system keys outside MCP
 
-**Decision:** Do not expose `chatto.operator.v1` through the network MCP server.
-A future operator MCP integration must be a separate local stdio bridge that
-uses the configured Operator socket.
-**Why:** The Operator API is root-equivalent and uses local filesystem access
-as its security boundary. Combining it with user tools would create remote
-root authority and make tool selection a critical privilege boundary.
-**Tradeoff:** Remote operator automation cannot use the public MCP endpoint. A
-trusted operator must use the CLI, the Unix socket, or a future local bridge.
+**Decision:** MCP accepts only user-scoped access. Reject system credentials.
+**Why:** A tool invocation must not grant system authority.
+**Tradeoff:** Operators use the CLI or ConnectRPC for recovery.
 
 ### 9. Keep bootstrap outside MCP
 
-**Decision:** Keep recovery in configuration and the local Operator API.
+**Decision:** Keep recovery in configuration and the CLI with a system key.
 First-run web setup is a separate public flow described in
 [FDR-047](FDR-047-first-run-setup.md). Do not add initial-owner or recovery tools
 to the network MCP server.
@@ -399,7 +397,7 @@ reusable interaction template rather than a new application operation. These
 choices do not justify broader read access or trusted instructions from
 user-controlled content. Chatto currently advertises neither primitive.
 
-The public catalog excludes Operator API authority, bootstrap and recovery,
+The public catalog excludes system authority, bootstrap and recovery,
 credential issuance or management, raw diagnostics, event logs, and storage
 internals. Protocol conformance fixtures must not enter the product catalog.
 Administrative, moderation, destructive-content, and account-lifecycle tools
@@ -438,14 +436,14 @@ relationships. The operation remains the source of truth.
 
 ## Related
 
-- **ADRs:** ADR-024 (opaque bearer tokens), ADR-042 (protobuf-first public API),
+- **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-024 (opaque bearer tokens), ADR-042 (protobuf-first public API),
   ADR-044 (ConnectRPC service conventions), ADR-045 (public API stability
   tiers), ADR-071 (CIMD-identified OAuth clients), ADR-079 (renewable bearer
   sessions), ADR-080 (message-read permission), ADR-085 (user-scoped MCP
   integration), ADR-117 (message-post idempotency), ADR-131 (one rate limiter
   with named buckets)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-023 (Authentication & Sessions),
-  FDR-028 (Operator API & CLI), FDR-031 (Client–Server Compatibility
+  FDR-028 (Operator CLI), FDR-031 (Client–Server Compatibility
   Discovery), FDR-033 (Message Search), FDR-038 (Bot Accounts), FDR-039
   (Message Access & Interactions), FDR-050 (Message Send Retries)
 

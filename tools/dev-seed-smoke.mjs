@@ -8,15 +8,15 @@ import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import { chmod, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import net from 'node:net';
-import { tmpdir } from 'node:os';
+
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-// macOS limits Unix socket paths to 104 bytes; its usual temp path is too long.
-const data = await mkdtemp(join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'seed-'));
+await mkdir(join(root, '.context'), { recursive: true });
+const data = await mkdtemp(join(root, '.context', 'seed-'));
 await chmod(data, 0o755);
 await mkdir(join(root, '.context'), { recursive: true });
 const logPath = join(root, '.context/dev-seed-smoke.log');
@@ -112,6 +112,9 @@ try {
   const base = await freeBasePort();
   const env = {
     // Let mise use the isolated port block selected above inside Geordi too.
+    CHATTO_API_KEY: undefined,
+    CHATTO_SERVER_URL: undefined,
+    CHATTO_SYSTEM_API_KEYS: undefined,
     GEORDI_PORT: '',
     CONDUCTOR_PORT: String(base),
     CHATTO_DEV_DATA_ROOT: data,
@@ -119,7 +122,7 @@ try {
   };
   const backend = start(['run', 'chatto', 'run'], env);
   const deadline = Date.now() + 180_000;
-  const socket = join(data, 'operator/operator.sock');
+  const keyFile = join(data, 'dev-api.key');
   while (true) {
     assert.ok(!interrupted, 'Development smoke test interrupted');
     assert.equal(
@@ -135,7 +138,7 @@ try {
           await fetch(`http://127.0.0.1:${base}/readyz`, {
             signal: AbortSignal.timeout(1000)
           })
-        ).ok && (await stat(socket)).isSocket();
+        ).ok && (await stat(keyFile)).isFile();
     } catch {
       /* Startup has not finished. */
     }
@@ -144,23 +147,11 @@ try {
     await delay(100);
   }
   assert.equal((await stat(data)).mode & 0o777, 0o755);
-  assert.equal((await stat(dirname(socket))).mode & 0o777, 0o700);
-  assert.equal((await stat(socket)).mode & 0o777, 0o600);
+
+  assert.equal((await stat(keyFile)).mode & 0o777, 0o600);
 
   const listCallRoom = start(
-    [
-      'exec',
-      '--',
-      './cli/bin/chatto',
-      'operator',
-      'room',
-      'list',
-      '--name',
-      'voice-lounge',
-      '--operator-socket',
-      socket,
-      '--json'
-    ],
+    ['run', 'chatto', 'room', 'list', '--name', 'voice-lounge', '--json'],
     env
   );
   let roomOutput = '';
@@ -168,7 +159,7 @@ try {
     roomOutput += chunk;
   });
   assert.equal((await listCallRoom.done).code, 0, `Could not read the Call room; see ${logPath}`);
-  const { rooms } = JSON.parse(roomOutput);
+  const { rooms } = JSON.parse(stripVTControlCharacters(roomOutput).replace(/^\[chatto\] /gm, ''));
   assert.equal(rooms.length, 1);
   assert.equal(rooms[0].format, 'ROOM_FORMAT_CALL');
   assert.equal(rooms[0].universal ?? false, false);
@@ -220,21 +211,7 @@ try {
 
   // Read a generated account through the same running server, not just the
   // seed response. This also proves the manifest identifies durable resources.
-  const get = start(
-    [
-      'exec',
-      '--',
-      './cli/bin/chatto',
-      'operator',
-      'user',
-      'get',
-      manifest.users[0].id,
-      '--operator-socket',
-      socket,
-      '--json'
-    ],
-    env
-  );
+  const get = start(['run', 'chatto', 'user', 'get', manifest.users[0].id, '--json'], env);
   const readResult = await Promise.race([
     get.done,
     delay(30_000, undefined, { ref: false }).then(() => {
@@ -243,7 +220,7 @@ try {
   ]);
   assert.equal(readResult.code, 0, `Could not read seeded user; see ${logPath}`);
   console.log(
-    'Development startup, seed Call room, private socket, seed task, and seeded user read passed.'
+    'Development startup, seed Call room, private key, seed task, and seeded user read passed.'
   );
 } finally {
   for (const child of children) await stop(child);

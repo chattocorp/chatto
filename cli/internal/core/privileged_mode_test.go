@@ -22,6 +22,24 @@ func TestPermissionResolver_PrivilegedModeGatesElevatedHumanPermissions(t *testi
 		t.Fatalf("AssignOwnerRole: %v", err)
 	}
 
+	t.Run("invalid credentials cannot inherit internal authority", func(t *testing.T) {
+		for _, c := range []authctx.RuntimeCredential{
+			{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: user.Id},
+			{Kind: "unknown", UserID: user.Id, Handle: "other"},
+			{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "other", Handle: "cookie"},
+		} {
+			invalid := authctx.WithAuthenticatedUser(ctx, user, c)
+			for _, request := range []context.Context{invalid, withRoleEntitlement(invalid, user.Id)} {
+				require.False(t, privilegedModeAllows(request, user.Id, time.Now()))
+				for _, perm := range []Permission{PermServerManage, PermMessagePost} {
+					allowed, err := chatto.HasServerPermission(request, user.Id, perm)
+					require.ErrorIs(t, err, ErrNotAuthenticated)
+					require.False(t, allowed)
+				}
+			}
+		}
+	})
+
 	credentialContext := func(deadline time.Time) context.Context {
 		return authctx.WithCredential(ctx, authctx.RuntimeCredential{
 			Kind:                    authctx.RuntimeCredentialKindBearerToken,

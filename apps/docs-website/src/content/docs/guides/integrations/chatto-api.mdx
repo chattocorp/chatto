@@ -7,7 +7,7 @@ import { Aside } from "@astrojs/starlight/components";
 
 Chatto exposes typed protobuf APIs for clients, bots, tools, and operator
 automation. Use the public ConnectRPC API for normal integrations, realtime
-for live updates, and the operator socket only for trusted local recovery. The
+for live updates, and system keys for trusted recovery. The
 [ConnectRPC API reference](/reference/connectrpc-api/) lists all services and
 methods.
 
@@ -25,9 +25,8 @@ methods.
 | Admin ConnectRPC API  | `/api/connect/chatto.admin.v1.*`   | Permission-gated administrative tools.                  |
 | Realtime WebSocket    | `/api/realtime`                    | Snapshots, public events, and short-gap resume.         |
 | MCP                   | `/mcp`, when enabled               | Agent tool discovery and user-scoped operations.        |
-| Operator API          | Unix socket                        | Root-equivalent local automation and recovery.          |
 
-Do not expose the Operator API over a network.
+The [CLI](/guides/operations/operator-cli/) uses the public and admin services. [System keys](/guides/operations/security/#system-api-keys) work only on selected RPCs.
 
 ## Role Metadata and Permission Decisions
 
@@ -74,12 +73,38 @@ If your proxy logs request paths, its access log includes the community hostname
 | Same-origin browser app      | HttpOnly cookie session. No bearer credentials.                     |
 | Cross-origin Chatto frontend | OAuth authorization code with PKCE, then a renewable bearer session. |
 | User-authorized client       | OAuth authorization code with PKCE, then a renewable bearer session. |
+| Personal automation | Personal API key from the account settings on the issuing server. |
 | Bot integration              | Bot API key. See [Bots & Webhooks](/guides/integrations/bot-accounts/). |
 | Agent host                   | See [Model Context Protocol](/guides/integrations/mcp/).            |
-| Local recovery automation    | Operator socket, not user authentication.                           |
+| Local recovery automation    | System key with an allowed client address.                           |
 
-Access tokens, refresh credentials, and bot API keys are opaque. They are not
+Access tokens, refresh credentials, and API keys are opaque. They are not
 JWTs.
+
+## API keys
+
+Check for `apiKeys` in `ListFeatures` before using
+[ApiKeyService](/reference/connectrpc-api/api-keys/). Use `ListApiKeys`,
+`CreateApiKey` and `RevokeApiKey` for both account types. Each account can
+have up to 20 active keys. Save the `secret` from creation immediately. A
+retry creates a different key. Use the ID in `key` for revocation.
+
+For a bot, set `botUserId`. For your own account, set
+`personal.expectedUserId` to your signed-in account ID. Personal creation
+requires fresh first-party authentication. Put the expiry, protected role
+names and any required current password inside `personal`.
+
+### Personal automation
+
+Use the key as a bearer token for ConnectRPC or in the realtime subscription.
+The key acts as its owner. Only explicitly selected protected roles apply.
+These require an expiry. A removed assignment stays unavailable to that key
+even if the role is assigned again. A personal key cannot create credentials,
+manage sign-in methods or activate privileged mode.
+
+Revoking a key closes its connections. Changing or resetting the password,
+deactivating the account or signing out everywhere revokes all personal keys.
+Use OAuth when a third party requests delegated access.
 
 ## Authorize a Human User
 

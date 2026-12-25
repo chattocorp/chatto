@@ -79,7 +79,13 @@ const categories = [
         name: 'BotService',
         slug: 'bots',
         title: 'Bots',
-        description: 'Bot account lifecycle and API-key management RPCs.'
+        description: 'Bot account lifecycle and webhook management RPCs.'
+      },
+      {
+        name: 'ApiKeyService',
+        slug: 'api-keys',
+        title: 'API Keys',
+        description: 'List, create and revoke personal and bot API keys.'
       },
       {
         name: 'ModerationService',
@@ -227,6 +233,25 @@ const categories = [
         slug: 'admin-roles',
         title: 'Admin Roles',
         description: 'Role catalog and role definition administration RPCs.'
+      },
+      {
+        name: 'AdminImportService',
+        slug: 'admin-imports',
+        title: 'Admin Imports',
+        description:
+          'Import historical accounts, channels, messages and reactions with system keys.'
+      },
+      {
+        name: 'AdminExternalIdentityService',
+        slug: 'admin-external-identities',
+        title: 'Admin External Identities',
+        description: 'List, link and unlink external identities during account recovery.'
+      },
+      {
+        name: 'AdminRoomService',
+        slug: 'admin-rooms',
+        title: 'Admin Rooms',
+        description: 'Find channels independently of membership and archive status.'
       },
       {
         name: 'AdminRoomLayoutService',

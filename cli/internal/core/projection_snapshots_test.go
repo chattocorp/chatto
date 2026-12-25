@@ -420,8 +420,8 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 		{"rbac", func() snapshotProjection { return NewRBACProjection() }, func(raw snapshotProjection) {
 			p := raw.(*RBACProjection)
 			p.roles["member"] = &readmodel.Role{Name: "member", DisplayName: "Member"}
-			p.applyRoleAssigned("U1", "member", "")
-			p.applyRoleAssigned("U1", "moderator", "company")
+			p.applyRoleAssigned("grant1", "U1", "member", "")
+			p.applyRoleAssigned("grant2", "U1", "moderator", "company")
 			p.decisions[rbacDecisionKey{scope: ScopeServer, subjectKind: evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, subject: "member", permission: PermMessagePost}] = DecisionAllow
 			p.decisions[rbacDecisionKey{scope: ScopeDM, subjectKind: evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, subject: "member", permission: PermMessageRead}] = DecisionDeny
 			p.replayGuard.highestSeq = 41
@@ -459,6 +459,14 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			restored := tt.new()
 			if err := restored.Restore(payload); err != nil {
 				t.Fatalf("Restore: %v", err)
+			}
+			if rbac, ok := restored.(*RBACProjection); ok {
+				for role, want := range map[string]string{"member": "grant1", "moderator": "grant2"} {
+					row, found := rbac.assignments.Get(rbacAssignmentKey{"U1", role})
+					if !found || row.eventID != want {
+						t.Fatalf("restored %s grant ID = %q, want %q", role, row.eventID, want)
+					}
+				}
 			}
 			roundTrip, err := restored.Snapshot()
 			if err != nil {

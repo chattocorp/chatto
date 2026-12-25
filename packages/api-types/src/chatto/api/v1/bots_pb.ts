@@ -6,49 +6,9 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { FieldMask, Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { User } from "./users_pb.js";
+import { ApiKey } from "./api_keys_pb.js";
+import { CredentialLastUsedState } from "./credentials_pb.js";
 import { PageInfo, PageRequest } from "./pagination_pb.js";
-
-/**
- * Availability of best-effort credential last-use telemetry.
- *
- * @generated from enum chatto.api.v1.CredentialLastUsedState
- */
-export enum CredentialLastUsedState {
-  /**
-   * The server did not return a last-use state.
-   *
-   * @generated from enum value: CREDENTIAL_LAST_USED_STATE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * The server has no recorded use for the credential.
-   *
-   * @generated from enum value: CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED = 1;
-   */
-  NO_USE_RECORDED = 1,
-
-  /**
-   * last_used_at contains the most recent recorded authentication time.
-   *
-   * @generated from enum value: CREDENTIAL_LAST_USED_STATE_RECORDED = 2;
-   */
-  RECORDED = 2,
-
-  /**
-   * Last-use telemetry is temporarily unavailable.
-   *
-   * @generated from enum value: CREDENTIAL_LAST_USED_STATE_UNAVAILABLE = 3;
-   */
-  UNAVAILABLE = 3,
-}
-// Retrieve enum metadata with: proto3.getEnumType(CredentialLastUsedState)
-proto3.util.setEnumType(CredentialLastUsedState, "chatto.api.v1.CredentialLastUsedState", [
-  { no: 0, name: "CREDENTIAL_LAST_USED_STATE_UNSPECIFIED" },
-  { no: 1, name: "CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED" },
-  { no: 2, name: "CREDENTIAL_LAST_USED_STATE_RECORDED" },
-  { no: 3, name: "CREDENTIAL_LAST_USED_STATE_UNAVAILABLE" },
-]);
 
 /**
  * A managed bot account. Raw API keys are returned only when Chatto issues
@@ -95,9 +55,9 @@ export class Bot extends Message<Bot> {
   /**
    * Active API keys, ordered by creation time.
    *
-   * @generated from field: repeated chatto.api.v1.BotApiKey api_keys = 7;
+   * @generated from field: repeated chatto.api.v1.ApiKey api_keys = 7;
    */
-  apiKeys: BotApiKey[] = [];
+  apiKeys: ApiKey[] = [];
 
   /**
    * Time of the last username change that started the 30-day username
@@ -122,7 +82,7 @@ export class Bot extends Message<Bot> {
     { no: 3, name: "created_at", kind: "message", T: Timestamp },
     { no: 4, name: "api_key_created_at", kind: "message", T: Timestamp },
     { no: 6, name: "incoming_webhooks", kind: "message", T: BotIncomingWebhook, repeated: true },
-    { no: 7, name: "api_keys", kind: "message", T: BotApiKey, repeated: true },
+    { no: 7, name: "api_keys", kind: "message", T: ApiKey, repeated: true },
     { no: 8, name: "last_login_change", kind: "message", T: Timestamp },
   ]);
 
@@ -140,80 +100,6 @@ export class Bot extends Message<Bot> {
 
   static equals(a: Bot | PlainMessage<Bot> | undefined, b: Bot | PlainMessage<Bot> | undefined): boolean {
     return proto3.util.equals(Bot, a, b);
-  }
-}
-
-/**
- * Safe metadata for one active bot API key. The raw key is returned only when
- * Chatto creates it.
- *
- * @generated from message chatto.api.v1.BotApiKey
- */
-export class BotApiKey extends Message<BotApiKey> {
-  /**
-   * Stable API-key credential ID.
-   *
-   * @generated from field: string id = 1;
-   */
-  id = "";
-
-  /**
-   * Manager-defined name.
-   *
-   * @generated from field: string name = 2;
-   */
-  name = "";
-
-  /**
-   * Time the API key was created.
-   *
-   * @generated from field: google.protobuf.Timestamp created_at = 3;
-   */
-  createdAt?: Timestamp;
-
-  /**
-   * Availability of best-effort last-use telemetry.
-   *
-   * @generated from field: chatto.api.v1.CredentialLastUsedState last_used_state = 4;
-   */
-  lastUsedState = CredentialLastUsedState.UNSPECIFIED;
-
-  /**
-   * Most recent recorded successful authentication time.
-   *
-   * @generated from field: optional google.protobuf.Timestamp last_used_at = 5;
-   */
-  lastUsedAt?: Timestamp;
-
-  constructor(data?: PartialMessage<BotApiKey>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.BotApiKey";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "created_at", kind: "message", T: Timestamp },
-    { no: 4, name: "last_used_state", kind: "enum", T: proto3.getEnumType(CredentialLastUsedState) },
-    { no: 5, name: "last_used_at", kind: "message", T: Timestamp, opt: true },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BotApiKey {
-    return new BotApiKey().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BotApiKey {
-    return new BotApiKey().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BotApiKey {
-    return new BotApiKey().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BotApiKey | PlainMessage<BotApiKey> | undefined, b: BotApiKey | PlainMessage<BotApiKey> | undefined): boolean {
-    return proto3.util.equals(BotApiKey, a, b);
   }
 }
 
@@ -634,9 +520,9 @@ export class CreateBotResponse extends Message<CreateBotResponse> {
   /**
    * Safe metadata for the newly issued API key.
    *
-   * @generated from field: chatto.api.v1.BotApiKey api_key_metadata = 3;
+   * @generated from field: chatto.api.v1.ApiKey api_key_metadata = 3;
    */
-  apiKeyMetadata?: BotApiKey;
+  apiKeyMetadata?: ApiKey;
 
   constructor(data?: PartialMessage<CreateBotResponse>) {
     super();
@@ -648,7 +534,7 @@ export class CreateBotResponse extends Message<CreateBotResponse> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "bot", kind: "message", T: Bot },
     { no: 2, name: "api_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "api_key_metadata", kind: "message", T: BotApiKey },
+    { no: 3, name: "api_key_metadata", kind: "message", T: ApiKey },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateBotResponse {
@@ -747,203 +633,6 @@ export class DeleteBotResponse extends Message<DeleteBotResponse> {
 
   static equals(a: DeleteBotResponse | PlainMessage<DeleteBotResponse> | undefined, b: DeleteBotResponse | PlainMessage<DeleteBotResponse> | undefined): boolean {
     return proto3.util.equals(DeleteBotResponse, a, b);
-  }
-}
-
-/**
- * Request creation of one named API key for a bot.
- *
- * @generated from message chatto.api.v1.CreateBotApiKeyRequest
- */
-export class CreateBotApiKeyRequest extends Message<CreateBotApiKeyRequest> {
-  /**
-   * Required bot user ID.
-   *
-   * @generated from field: string bot_user_id = 1;
-   */
-  botUserId = "";
-
-  /**
-   * Required manager-defined name. Names do not need to be unique.
-   *
-   * @generated from field: string name = 2;
-   */
-  name = "";
-
-  constructor(data?: PartialMessage<CreateBotApiKeyRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.CreateBotApiKeyRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "bot_user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateBotApiKeyRequest {
-    return new CreateBotApiKeyRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateBotApiKeyRequest {
-    return new CreateBotApiKeyRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateBotApiKeyRequest {
-    return new CreateBotApiKeyRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: CreateBotApiKeyRequest | PlainMessage<CreateBotApiKeyRequest> | undefined, b: CreateBotApiKeyRequest | PlainMessage<CreateBotApiKeyRequest> | undefined): boolean {
-    return proto3.util.equals(CreateBotApiKeyRequest, a, b);
-  }
-}
-
-/**
- * Result of creating one API key. api_key is shown once and cannot be
- * retrieved later.
- *
- * @generated from message chatto.api.v1.CreateBotApiKeyResponse
- */
-export class CreateBotApiKeyResponse extends Message<CreateBotApiKeyResponse> {
-  /**
-   * Updated bot metadata.
-   *
-   * @generated from field: chatto.api.v1.Bot bot = 1;
-   */
-  bot?: Bot;
-
-  /**
-   * Newly issued API key.
-   *
-   * @generated from field: string api_key = 2;
-   */
-  apiKey = "";
-
-  /**
-   * Safe metadata for the newly issued API key.
-   *
-   * @generated from field: chatto.api.v1.BotApiKey api_key_metadata = 3;
-   */
-  apiKeyMetadata?: BotApiKey;
-
-  constructor(data?: PartialMessage<CreateBotApiKeyResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.CreateBotApiKeyResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "bot", kind: "message", T: Bot },
-    { no: 2, name: "api_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "api_key_metadata", kind: "message", T: BotApiKey },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateBotApiKeyResponse {
-    return new CreateBotApiKeyResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateBotApiKeyResponse {
-    return new CreateBotApiKeyResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateBotApiKeyResponse {
-    return new CreateBotApiKeyResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: CreateBotApiKeyResponse | PlainMessage<CreateBotApiKeyResponse> | undefined, b: CreateBotApiKeyResponse | PlainMessage<CreateBotApiKeyResponse> | undefined): boolean {
-    return proto3.util.equals(CreateBotApiKeyResponse, a, b);
-  }
-}
-
-/**
- * Request irreversible revocation of one bot API key.
- *
- * @generated from message chatto.api.v1.RevokeBotApiKeyRequest
- */
-export class RevokeBotApiKeyRequest extends Message<RevokeBotApiKeyRequest> {
-  /**
-   * Required bot user ID.
-   *
-   * @generated from field: string bot_user_id = 1;
-   */
-  botUserId = "";
-
-  /**
-   * Required API-key credential ID.
-   *
-   * @generated from field: string key_id = 2;
-   */
-  keyId = "";
-
-  constructor(data?: PartialMessage<RevokeBotApiKeyRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.RevokeBotApiKeyRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "bot_user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevokeBotApiKeyRequest {
-    return new RevokeBotApiKeyRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevokeBotApiKeyRequest {
-    return new RevokeBotApiKeyRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevokeBotApiKeyRequest {
-    return new RevokeBotApiKeyRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: RevokeBotApiKeyRequest | PlainMessage<RevokeBotApiKeyRequest> | undefined, b: RevokeBotApiKeyRequest | PlainMessage<RevokeBotApiKeyRequest> | undefined): boolean {
-    return proto3.util.equals(RevokeBotApiKeyRequest, a, b);
-  }
-}
-
-/**
- * Result of revoking one bot API key.
- *
- * @generated from message chatto.api.v1.RevokeBotApiKeyResponse
- */
-export class RevokeBotApiKeyResponse extends Message<RevokeBotApiKeyResponse> {
-  /**
-   * Updated bot metadata.
-   *
-   * @generated from field: chatto.api.v1.Bot bot = 1;
-   */
-  bot?: Bot;
-
-  constructor(data?: PartialMessage<RevokeBotApiKeyResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.RevokeBotApiKeyResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "bot", kind: "message", T: Bot },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevokeBotApiKeyResponse {
-    return new RevokeBotApiKeyResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevokeBotApiKeyResponse {
-    return new RevokeBotApiKeyResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevokeBotApiKeyResponse {
-    return new RevokeBotApiKeyResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: RevokeBotApiKeyResponse | PlainMessage<RevokeBotApiKeyResponse> | undefined, b: RevokeBotApiKeyResponse | PlainMessage<RevokeBotApiKeyResponse> | undefined): boolean {
-    return proto3.util.equals(RevokeBotApiKeyResponse, a, b);
   }
 }
 

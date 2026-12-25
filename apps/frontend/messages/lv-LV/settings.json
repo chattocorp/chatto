@@ -559,6 +559,13 @@
         "confirm_label": "Lai apstiprinātu, ierakstiet DELETE",
         "confirm_placeholder": "DELETE",
         "deleting": "Notiek dzēšana..."
+      },
+      "keys": {
+        "description": "Atslēgas darbojas jūsu vārdā. Atlasītajām lomām vajadzīgs derīguma termiņš. Īpašniekam ir pilna piekļuve.",
+        "sign_out": "Tiks atsauktas arī visas jūsu personiskās API atslēgas.",
+        "sign_in": "Lai izveidotu atslēgu, vēlreiz piesakieties šajā serverī.",
+        "expires": "Beidzas",
+        "roles": "Lomas"
       }
     },
     "bots": {

@@ -98,9 +98,11 @@ func (s *botService) CreateBot(ctx context.Context, req *connect.Request[apiv1.C
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&apiv1.CreateBotResponse{
-		Bot: mapped, ApiKey: bot.APIKey, ApiKeyMetadata: apiBotAPIKeyByID(mapped, bot.APIKeyID),
-	}), nil
+	res := connect.NewResponse(&apiv1.CreateBotResponse{
+		Bot: mapped, ApiKey: bot.APIKey, ApiKeyMetadata: apiBotAPIKeyByID(mapped.ApiKeys, bot.APIKeyID),
+	})
+	res.Header().Set("Cache-Control", "no-store")
+	return res, nil
 }
 
 func (s *botService) DeleteBot(ctx context.Context, req *connect.Request[apiv1.DeleteBotRequest]) (*connect.Response[apiv1.DeleteBotResponse], error) {
@@ -113,40 +115,6 @@ func (s *botService) DeleteBot(ctx context.Context, req *connect.Request[apiv1.D
 		return nil, err
 	}
 	return connect.NewResponse(&apiv1.DeleteBotResponse{Deleted: deleted}), nil
-}
-
-func (s *botService) CreateBotApiKey(ctx context.Context, req *connect.Request[apiv1.CreateBotApiKeyRequest]) (*connect.Response[apiv1.CreateBotApiKeyResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
-	issued, err := s.api.core.CreateBotAPIKey(ctx, caller.UserID, req.Msg.GetBotUserId(), req.Msg.GetName())
-	if err != nil {
-		return nil, err
-	}
-	mapped, err := apiBot(ctx, s.api, issued.Bot)
-	if err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&apiv1.CreateBotApiKeyResponse{
-		Bot: mapped, ApiKey: issued.Credential, ApiKeyMetadata: apiBotAPIKeyByID(mapped, issued.KeyID),
-	}), nil
-}
-
-func (s *botService) RevokeBotApiKey(ctx context.Context, req *connect.Request[apiv1.RevokeBotApiKeyRequest]) (*connect.Response[apiv1.RevokeBotApiKeyResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
-	bot, err := s.api.core.RevokeBotAPIKey(ctx, caller.UserID, req.Msg.GetBotUserId(), req.Msg.GetKeyId())
-	if err != nil {
-		return nil, err
-	}
-	mapped, err := newBotAssembler(s.api).assembleOne(ctx, bot)
-	if err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&apiv1.RevokeBotApiKeyResponse{Bot: mapped}), nil
 }
 
 func (s *botService) CreateBotIncomingWebhook(ctx context.Context, req *connect.Request[apiv1.CreateBotIncomingWebhookRequest]) (*connect.Response[apiv1.CreateBotIncomingWebhookResponse], error) {
@@ -216,19 +184,7 @@ func apiBot(ctx context.Context, api *API, bot *core.Bot) (*apiv1.Bot, error) {
 	if !lastLoginChange.IsZero() {
 		out.LastLoginChange = timestamppb.New(lastLoginChange)
 	}
-	for _, key := range bot.APIKeys {
-		mapped := &apiv1.BotApiKey{Id: key.ID, Name: key.Name, CreatedAt: timestamppb.New(key.CreatedAt)}
-		switch key.LastUsedState {
-		case core.BotCredentialLastUsedNoUseRecorded:
-			mapped.LastUsedState = apiv1.CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED
-		case core.BotCredentialLastUsedRecorded:
-			mapped.LastUsedState = apiv1.CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_RECORDED
-			mapped.LastUsedAt = timestamppb.New(key.LastUsedAt)
-		case core.BotCredentialLastUsedUnavailable:
-			mapped.LastUsedState = apiv1.CredentialLastUsedState_CREDENTIAL_LAST_USED_STATE_UNAVAILABLE
-		}
-		out.ApiKeys = append(out.ApiKeys, mapped)
-	}
+	out.ApiKeys = apiBotKeys(bot)
 	for _, webhook := range bot.IncomingWebhooks {
 		mapped := &apiv1.BotIncomingWebhook{
 			Id: webhook.ID, Name: webhook.Name, CreatedAt: timestamppb.New(webhook.CreatedAt),
@@ -247,11 +203,8 @@ func apiBot(ctx context.Context, api *API, bot *core.Bot) (*apiv1.Bot, error) {
 	return out, nil
 }
 
-func apiBotAPIKeyByID(bot *apiv1.Bot, keyID string) *apiv1.BotApiKey {
-	if bot == nil {
-		return nil
-	}
-	for _, key := range bot.GetApiKeys() {
+func apiBotAPIKeyByID(keys []*apiv1.ApiKey, keyID string) *apiv1.ApiKey {
+	for _, key := range keys {
 		if key.GetId() == keyID {
 			return key
 		}

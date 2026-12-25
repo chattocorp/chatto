@@ -263,7 +263,7 @@ func (s *HTTPServer) cookiePresentedCredential(c *gin.Context) (presentedRuntime
 	return presentedRuntimeCredential{
 		user: user,
 		auth: authctx.RuntimeCredential{
-			Kind:                    authctx.RuntimeCredentialKindCookieSession,
+			Kind: authctx.RuntimeCredentialKindCookieSession, AuthGeneration: record.GetAuthGeneration(),
 			UserID:                  userID,
 			Handle:                  selected.token,
 			ExpiresAt:               record.GetExpiresAt().AsTime(),

@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Room invitations",
       "description": "See pending invitees in the member list and who invited whom in the room history."
+    },
+    "apiKeys": {
+      "name": "API keys",
+      "description": "Manage personal and bot API keys."
     }
   }
 }

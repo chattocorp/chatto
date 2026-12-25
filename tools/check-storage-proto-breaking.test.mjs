@@ -98,3 +98,15 @@ test('only the unreleased join history flag may be removed from room events', ()
     assert.equal(isReviewedStorageChange(diagnostic), false);
   }
 });
+
+test('only the six retired socket schemas can disappear', () => {
+  const deleted = (path) =>
+    isReviewedStorageChange({
+      type: 'FILE_NO_DELETE',
+      message: 'Previously present file "' + path + '" was deleted.'
+    });
+  for (const name of ['assets', 'imports', 'messages', 'rooms', 'seed', 'users'])
+    assert.equal(deleted('chatto/operator/v1/' + name + '.proto'), true);
+  assert.equal(deleted('chatto/operator/v1/other.proto'), false);
+  assert.equal(deleted('chatto/core/evt/v1/users.proto'), false);
+});

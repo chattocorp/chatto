@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -50,6 +49,7 @@ type HTTPServerConfig struct {
 
 // HTTPServer serves the HTTP APIs and static frontend.
 type HTTPServer struct {
+	systemKeys          config.SystemKeys
 	config              config.ChattoConfig
 	nc                  *nats.Conn
 	router              *gin.Engine
@@ -80,6 +80,7 @@ type HTTPServer struct {
 
 	// Optional test hook for established realtime credential checks.
 	realtimeCredentialCheckEvery time.Duration
+	realtimePersonalCheckTimeout time.Duration
 
 	// Optional test hook that replaces the user lookup after a runtime
 	// credential validates.
@@ -284,13 +285,16 @@ func (s *HTTPServer) setupRoutes() error {
 
 	// Cross-origin API access is open to bearer-token clients. Cookie
 	// authentication remains same-origin only.
+	s.router.Use(restrictSystemBearer)
 	s.router.Use(s.corsMiddleware())
 	s.router.Use(s.csrfMiddleware())
 
 	// Set up feature-specific routes
 	s.setupHealthRoutes()
 	s.setupWebhookRoutes()
-	s.setupConnectAPI()
+	if err := s.setupConnectAPI(); err != nil {
+		return err
+	}
 	s.setupRealtimeAPI()
 	s.setupCIMDRoutes()
 	s.setupOAuthMetadataRoutes()
@@ -336,9 +340,6 @@ func (s *HTTPServer) runHTTP(ctx context.Context) error {
 	var tlsServer *http.Server
 	var appServer *http.Server
 	var metricsServer *http.Server
-	var operatorServer *http.Server
-	var operatorListener net.Listener
-	var operatorSocketInfo os.FileInfo
 
 	if s.config.Webserver.TLS.Enabled {
 		tlsConfig := s.config.Webserver.TLS
@@ -384,18 +385,6 @@ func (s *HTTPServer) runHTTP(ctx context.Context) error {
 		servers = append(servers, metricsServer)
 	}
 
-	if s.config.OperatorAPI.Enabled {
-		operatorServer = s.newOperatorAPIServer()
-		var err error
-		operatorListener, operatorSocketInfo, err = s.prepareOperatorAPISocket()
-		if err != nil {
-			return err
-		}
-		defer s.cleanupOperatorAPISocket(operatorSocketInfo)
-		defer operatorListener.Close()
-		servers = append(servers, operatorServer)
-	}
-
 	if tlsServer != nil {
 		servers = append(servers, tlsServer)
 	}
@@ -403,16 +392,12 @@ func (s *HTTPServer) runHTTP(ctx context.Context) error {
 	// partial bind failure closes all listeners that were already opened.
 	listeners := make(map[*http.Server]net.Listener, len(servers))
 	for _, srv := range servers {
-		listener := operatorListener
-		if srv != operatorServer {
-			var lc net.ListenConfig
-			var err error
-			listener, err = lc.Listen(ctx, "tcp", srv.Addr)
-			if err != nil {
-				return fmt.Errorf("listen on %s: %w", srv.Addr, err)
-			}
-			defer listener.Close()
+		var lc net.ListenConfig
+		listener, err := lc.Listen(ctx, "tcp", srv.Addr)
+		if err != nil {
+			return fmt.Errorf("listen on %s: %w", srv.Addr, err)
 		}
+		defer listener.Close()
 		listeners[srv] = listener
 	}
 	if err := ctx.Err(); err != nil {
@@ -431,8 +416,6 @@ func (s *HTTPServer) runHTTP(ctx context.Context) error {
 	for _, srv := range servers {
 		if srv == metricsServer {
 			s.logger.Debug("Starting metrics server", "url", metricsServerURL(srv.Addr, s.config.Metrics.PathOrDefault()))
-		} else if srv == operatorServer {
-			s.logger.Debug("Starting operator API server", "socket", srv.Addr)
 		} else if srv == tlsServer {
 			s.logger.Debug("Starting HTTPS server with Let's Encrypt", "addr", tlsServer.Addr, "domain", s.config.Webserver.TLS.Domain)
 		}
@@ -523,107 +506,6 @@ func ensureAutocertCacheDir(cacheDir string) error {
 
 func metricsServerURL(addr, path string) string {
 	return (&url.URL{Scheme: "http", Host: addr, Path: path}).String()
-}
-
-func (s *HTTPServer) prepareOperatorAPISocket() (net.Listener, os.FileInfo, error) {
-	socketPath := s.config.OperatorAPI.SocketPathOrDefault()
-	socketMode := config.OperatorAPISocketMode
-	parent := filepath.Dir(socketPath)
-	if err := os.MkdirAll(parent, 0o700); err != nil {
-		return nil, nil, fmt.Errorf("create operator API socket directory %s: %w", parent, err)
-	}
-	if err := validateOperatorAPISocketParent(parent); err != nil {
-		return nil, nil, err
-	}
-	if existing, err := os.Lstat(socketPath); err == nil {
-		if existing.Mode()&os.ModeSocket == 0 {
-			return nil, nil, fmt.Errorf("operator API socket path %s exists and is not a Unix socket", socketPath)
-		}
-		if existing.Mode().Perm() != socketMode {
-			return nil, nil, fmt.Errorf("operator API socket %s has mode %04o, want %04o", socketPath, existing.Mode().Perm(), socketMode)
-		}
-		conn, err := net.DialTimeout("unix", socketPath, 200*time.Millisecond)
-		if err == nil {
-			_ = conn.Close()
-			return nil, nil, fmt.Errorf("operator API socket %s is already in use", socketPath)
-		}
-		if !isStaleOperatorSocketError(err) {
-			return nil, nil, fmt.Errorf("operator API socket %s exists but could not be verified as stale: %w", socketPath, err)
-		}
-		if err := os.Remove(socketPath); err != nil {
-			return nil, nil, fmt.Errorf("remove stale operator API socket %s: %w", socketPath, err)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, nil, fmt.Errorf("inspect operator API socket %s: %w", socketPath, err)
-	}
-
-	listener, err := net.Listen("unix", socketPath)
-	if err != nil {
-		return nil, nil, fmt.Errorf("listen on operator API socket %s: %w", socketPath, err)
-	}
-	if err := os.Chmod(socketPath, socketMode); err != nil {
-		_ = listener.Close()
-		_ = os.Remove(socketPath)
-		return nil, nil, fmt.Errorf("set operator API socket mode %s to %04o: %w", socketPath, socketMode, err)
-	}
-	created, err := os.Lstat(socketPath)
-	if err != nil {
-		_ = listener.Close()
-		_ = os.Remove(socketPath)
-		return nil, nil, fmt.Errorf("inspect created operator API socket %s: %w", socketPath, err)
-	}
-	if created.Mode().Perm() != socketMode {
-		_ = listener.Close()
-		_ = os.Remove(socketPath)
-		return nil, nil, fmt.Errorf("operator API socket %s has mode %04o after bind, want %04o", socketPath, created.Mode().Perm(), socketMode)
-	}
-	return listener, created, nil
-}
-
-func validateOperatorAPISocketParent(parent string) error {
-	info, err := os.Lstat(parent)
-	if err != nil {
-		return fmt.Errorf("inspect operator API socket directory %s: %w", parent, err)
-	}
-	mode := info.Mode()
-	if mode&os.ModeSymlink != 0 || !mode.IsDir() {
-		return fmt.Errorf("operator API socket directory %s is not a directory", parent)
-	}
-	uid, _, ok := fileOwnerIDs(info)
-	if !ok {
-		return fmt.Errorf("inspect owner of operator API socket directory %s", parent)
-	}
-	if uid != uint32(os.Geteuid()) {
-		return fmt.Errorf("operator API socket directory %s is owned by uid %d, want uid %d", parent, uid, os.Geteuid())
-	}
-	if mode&(os.ModeSetuid|os.ModeSetgid|os.ModeSticky) != 0 {
-		return fmt.Errorf("operator API socket directory %s has unsafe mode bits %s", parent, mode.String())
-	}
-	perm := mode.Perm()
-	if perm&0o077 != 0 {
-		return fmt.Errorf("operator API socket directory %s must not be accessible by group or other users; mode is %04o", parent, perm)
-	}
-	return nil
-}
-
-func isStaleOperatorSocketError(err error) bool {
-	return errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, os.ErrNotExist)
-}
-
-func (s *HTTPServer) cleanupOperatorAPISocket(created os.FileInfo) {
-	if created == nil {
-		return
-	}
-	socketPath := s.config.OperatorAPI.SocketPathOrDefault()
-	current, err := os.Lstat(socketPath)
-	if err != nil {
-		return
-	}
-	if os.SameFile(created, current) {
-		if err := os.Remove(socketPath); err != nil {
-			s.logger.Warn("Failed to remove operator API socket", "socket", socketPath, "error", err)
-		}
-	}
 }
 
 func (s *HTTPServer) shutdownServer(server *http.Server) error {

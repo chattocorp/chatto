@@ -324,7 +324,7 @@ def progress_directory(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--operator-socket", type=Path)
+    parser.add_argument("--resume-operator-socket", type=Path)
     credentials = parser.add_mutually_exclusive_group()
     credentials.add_argument("--slack-token-file", type=Path,
                              help="read Slack API token from a private file; import matched account emails")
@@ -351,10 +351,9 @@ def main():
         parser.error("file and download limits must be positive")
     if args.save_report and not args.preflight:
         parser.error("--save-report requires --preflight")
-    if args.preflight and (args.operator_socket or args.reconcile):
-        parser.error("--preflight cannot use an operator socket or reconciliation")
-    if not args.preflight and not args.operator_socket:
-        parser.error("import requires --operator-socket")
+    if args.preflight and (args.resume_operator_socket or args.reconcile):
+        parser.error("--preflight cannot resume a journal or reconciliation")
+
     try:
         online = bool(args.slack_token_file or args.slack_token_stdin)
         plan = read_export(args.archive, args.max_source_mib * 1024 * 1024, include_slack_identity=online)
@@ -380,16 +379,21 @@ def main():
                 save(directory / "preflight.json", report)
             print(json.dumps(report, indent=2))
             return 0
-        api = Operator(args.operator_socket)
+        api = Operator()
         policy = {"allow_missing_files": args.allow_missing_files, "skip_canvases": args.skip_canvases,
                   "channel_prefix": args.channel_prefix}
         if args.allow_attachment_summaries:
             policy["allow_attachment_summaries"] = True
-        binding = {"source": fingerprint(plan), "policy": policy, "socket": api.path}
+        binding = {"source": fingerprint(plan), "policy": policy, "server": api.origin}
         if file_importer:
             binding["files"] = file_importer.binding()
-        journal = SQLiteJournal(progress_directory(args.archive), binding)
+        legacy = None
+        if args.resume_operator_socket:
+            legacy = dict(binding, socket=str(args.resume_operator_socket.absolute()))
+            del legacy["server"]
+        journal = SQLiteJournal(progress_directory(args.archive), binding, legacy)
         try:
+            journal.bind_destination(api, binding)
             if args.reconcile:
                 journal.reconcile(json.loads(args.reconcile.read_text()))
                 print("Reconciliation recorded. Repeat the import command to resume.")

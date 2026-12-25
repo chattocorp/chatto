@@ -559,6 +559,13 @@
         "confirm_label": "Tajpu DELETE por konfirmi",
         "confirm_placeholder": "DELETE",
         "deleting": "Forigante..."
+      },
+      "keys": {
+        "description": "Ŝlosiloj agas je via nomo. Elektitaj roloj postulas limdaton. La posedanto havas plenan aliron.",
+        "sign_out": "Tio ankaŭ nuligos ĉiujn viajn personajn API-ŝlosilojn.",
+        "sign_in": "Reensalutu en ĉi tiun servilon por krei ŝlosilon.",
+        "expires": "Eksvalidiĝas",
+        "roles": "Roloj"
       }
     },
     "bots": {

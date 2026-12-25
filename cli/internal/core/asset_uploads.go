@@ -50,9 +50,9 @@ type AssetUploadCreateInput struct {
 	// ActorID is the authenticated user for a public upload or the mapped asset
 	// owner for an operator upload. The operator fact uses SystemActorID.
 	ActorID string
-	// Operator is set only by the private Operator API handler.
+	// Operator is set only by the socket or an authenticated system key.
 	Operator bool
-	// Historical permits archived channels only on the private operator path.
+	// Historical permits archived channels only for a mapped system upload.
 	Historical  bool
 	RoomID      string
 	Filename    string
@@ -89,7 +89,7 @@ type AssetUploadSession struct {
 	UploadID string `json:"upload_id"`
 	// ActorID owns the asset, including when the upload was started by an operator.
 	ActorID string `json:"actor_id"`
-	// Operator prevents public upload calls from using this session.
+	// Operator isolates these sessions from all account credentials.
 	Operator bool `json:"operator,omitempty"`
 	// Historical is fixed at creation and never grants access to a public caller.
 	Historical      bool              `json:"historical,omitempty"`
@@ -166,7 +166,7 @@ func (m *AssetUploadModel) GetUpload(ctx context.Context, actorID, uploadID stri
 	if err != nil {
 		return nil, err
 	}
-	if session.ActorID != actorID || session.Operator {
+	if !uploadSessionMatches(session, actorID, systemAuthority(ctx, actorID)) {
 		return nil, ErrPermissionDenied
 	}
 	return session, nil

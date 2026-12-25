@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Invitations au salon",
       "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."
+    },
+    "apiKeys": {
+      "name": "Clés API",
+      "description": "Gérez les clés API personnelles et celles des robots."
     }
   }
 }

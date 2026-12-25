@@ -559,6 +559,13 @@
         "confirm_label": "Typ DELETE om te bevestigen",
         "confirm_placeholder": "DELETE",
         "deleting": "Verwijderen..."
+      },
+      "keys": {
+        "description": "Sleutels handelen namens jou. Gekozen rollen vereisen een vervaldatum. De eigenaar heeft volledige toegang.",
+        "sign_out": "Hiermee trek je ook al je persoonlijke API-sleutels in.",
+        "sign_in": "Meld je opnieuw aan bij deze server om een sleutel te maken.",
+        "expires": "Verloopt",
+        "roles": "Rollen"
       }
     },
     "bots": {

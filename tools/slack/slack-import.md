@@ -1,17 +1,17 @@
 # Import a Slack export
 
 For new migrations, use the [portable Slack converter](slack-export.md), then
-`chatto operator import`. This direct importer remains available for existing
+`chatto import`. This direct importer remains available for existing
 runs and recovery journals.
 
-Import a Slack ZIP or extracted directory into a **blank Chatto instance** through its local operator
-socket. Python 3.11 or later is required; there are no external dependencies.
+Import a Slack ZIP or extracted directory into a **blank Chatto instance** through its public ConnectRPC API. Set `CHATTO_SERVER_URL` to an HTTPS origin or an HTTP
+loopback IP origin. Supply a system key through `CHATTO_API_KEY`. The server receives
+the key and your IP address. Keep the secret out of command arguments. Python 3.11 or later is required; there are no external dependencies.
 The server must support historical threads, reactions, and import idempotency keys.
 Update every server replica before import.
 
 ```sh
-mise x -- python3 tools/slack/slack-import.py path/to/export.zip \
-  --operator-socket /absolute/path/to/operator.sock
+mise x -- python3 tools/slack/slack-import.py path/to/export.zip
 ```
 
 There is no plan step or mapping file. The script reads and validates the export,
@@ -22,7 +22,7 @@ Slack. Optional Slack API access supplies account email addresses. A separate
 
 ## Inspect before import
 
-Use `--preflight` without an operator socket to inspect the source without
+Use `--preflight` without a Chatto key to inspect the source without
 contacting Chatto. The script reads files in place; it does not copy or extract
 them. By default, it writes no files. Add `--save-report` to save aggregate counts
 and conversion errors in the progress directory. Reports contain no message
@@ -49,7 +49,6 @@ these omissions:
 
 ```sh
 mise x -- python3 tools/slack/slack-import.py path/to/export.zip \
-  --operator-socket /absolute/path/to/operator.sock \
   --allow-missing-files --skip-canvases --allow-attachment-summaries
 ```
 
@@ -58,7 +57,7 @@ mise x -- python3 tools/slack/slack-import.py path/to/export.zip \
 Use a new instance with only its bootstrap accounts and default `general` and
 `announcements` channels. You can rename bootstrap universal channels to free
 their names for imported channels. Keep the instance idle during import. Other
-non-universal channels are rejected. The operator API does not identify bootstrap accounts or prove that
+non-universal channels are rejected. The public API does not identify bootstrap accounts or prove that
 default channels have no history; using a blank instance is a prerequisite.
 
 Imported accounts keep the export's username (`users.json` → `name`), including
@@ -124,7 +123,7 @@ the import and its verification are complete.
 ## Import files
 
 Add `--download-files` to download files from the URLs in the export and attach
-them to their original messages through the operator API. This also supports
+them to their original messages through the public API. This also supports
 messages that contain only files. File downloads do not use the Slack app token.
 The export URLs must still grant access to the files.
 
@@ -158,7 +157,7 @@ before destination writes. With that option, their messages retain explicit
 unavailable-file notices. Slack attachment layouts still require
 `--allow-attachment-summaries` where applicable.
 
-Uploads use the existing operator asset API. Completed uploads are recorded
+Uploads use the existing asset API. Completed uploads are recorded
 before the message is sent. After an interrupted upload, resume cancels a known
 unfinished session and starts it again; an uncertain completion is retried.
 A lost session-creation response can leave a session for server cleanup.
@@ -193,10 +192,15 @@ the source directory. That reserved directory is excluded from source inspection
 The resume fingerprint includes source file names and bytes. Do not switch
 between a ZIP and directory input during an import.
 
-The journal binds to the archive, socket, naming policy, and omission options. It records the
+To resume a socket-era journal, first verify that the URL identifies the original
+server. Add `--resume-operator-socket PATH` on the first run, including for
+reconciliation. It checks the original absolute path and updates the journal
+binding. It never connects to that socket. Resume with the new tool thereafter.
+
+The journal binds to the archive, server URL, naming policy, and omission options. It records the
 initial destination IDs and rejects missing or unexpected accounts and rooms on
 resume. A restored clone with identical IDs cannot be distinguished. Do not move
-the socket to a different server or delete the journal to retry an import.
+the URL to a different server or delete the journal to retry an import.
 Journals from the earlier automatic username-suffix policy cannot be resumed
 with the new naming policy. Use a fresh destination and progress directory for
 the next import; keep old progress if the old destination still needs recovery.
@@ -281,7 +285,7 @@ the write did not occur; a timeout is not proof. Then repeat the normal command.
   `--skip-canvases` omits canvas content. Avatars are always omitted. The final
   summary records all these omissions.
 
-See [FDR-028](../../docs/fdr/FDR-028-operator-api-and-cli.md) for the operator API.
+See [FDR-028](../../docs/fdr/FDR-028-operator-api-and-cli.md) for the public API.
 Recovery beyond the bounded retry window, broader formatting support, and
 avatar import remain separate work.
 

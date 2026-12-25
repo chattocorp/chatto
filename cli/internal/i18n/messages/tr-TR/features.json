@@ -63,6 +63,10 @@
     "pendingInvitees": {
       "name": "Oda davetleri",
       "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."
+    },
+    "apiKeys": {
+      "name": "API anahtarları",
+      "description": "Kişisel API anahtarlarını ve bot API anahtarlarını yönetin."
     }
   }
 }

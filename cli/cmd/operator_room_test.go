@@ -8,8 +8,8 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -31,10 +31,10 @@ func TestOperatorRoomList(t *testing.T) {
 		t.Fatalf("ArchiveRoom: %v", err)
 	}
 
-	decode := func(args ...string) *operatorv1.ListRoomsResponse {
+	decode := func(args ...string) *adminv1.ListRoomsResponse {
 		t.Helper()
-		output := env.run(t, append([]string{"operator", "room", "list", "--json"}, args...)...)
-		var response operatorv1.ListRoomsResponse
+		output := env.run(t, append([]string{"room", "list", "--json"}, args...)...)
+		var response adminv1.ListRoomsResponse
 		if err := protojson.Unmarshal([]byte(output), &response); err != nil {
 			t.Fatalf("decode room list: %v\n%s", err, output)
 		}
@@ -92,13 +92,13 @@ func TestOperatorRoomList(t *testing.T) {
 		t.Fatalf("empty exact-name lookup = %+v", noMatch)
 	}
 
-	human := env.run(t, "operator", "room", "list", "--name", "beta")
+	human := env.run(t, "room", "list", "--name", "beta")
 	for _, want := range []string{rooms["beta"], "group=" + group.GetId(), "archived=true", `description="Description for beta"`, "total=1 has_more=false"} {
 		if !strings.Contains(human, want) {
 			t.Fatalf("human output missing %q: %s", want, human)
 		}
 	}
-	if _, err := env.execute(t, "operator", "room", "list", "--offset", "-1"); err == nil || err.Error() != "--offset must be greater than or equal to 0" {
+	if _, err := env.execute(t, "room", "list", "--offset", "-1"); err == nil || err.Error() != "--offset must be greater than or equal to 0" {
 		t.Fatalf("negative offset error = %v", err)
 	}
 }
@@ -109,8 +109,8 @@ func TestOperatorRoomCreate(t *testing.T) {
 	if err != nil || len(groups) == 0 {
 		t.Fatalf("ListRoomGroupsOrdered = %v, %v", groups, err)
 	}
-	output := env.run(t, "operator", "room", "create", "--name", "Imported", "--description", "From export", "--json")
-	var created operatorv1.CreateRoomResponse
+	output := env.run(t, "room", "create", "--name", "Imported", "--description", "From export", "--json")
+	var created apiv1.CreateRoomResponse
 	if err := protojson.Unmarshal([]byte(output), &created); err != nil {
 		t.Fatalf("decode room create: %v\n%s", err, output)
 	}
@@ -118,22 +118,22 @@ func TestOperatorRoomCreate(t *testing.T) {
 	if room.GetId() == "" || room.GetName() != "Imported" || room.GetDescription() != "From export" || room.GetGroupId() != groups[0].GetId() {
 		t.Fatalf("created room = %+v", room)
 	}
-	listed := env.run(t, "operator", "room", "list", "--name", "Imported", "--json")
-	var list operatorv1.ListRoomsResponse
+	listed := env.run(t, "room", "list", "--name", "Imported", "--json")
+	var list adminv1.ListRoomsResponse
 	if err := protojson.Unmarshal([]byte(listed), &list); err != nil || len(list.GetRooms()) != 1 || list.GetRooms()[0].GetId() != room.GetId() {
 		t.Fatalf("list created room = %+v, error = %v", &list, err)
 	}
-	if _, err := env.execute(t, "operator", "room", "create", "--name", "Imported"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+	if _, err := env.execute(t, "room", "create", "--name", "Imported"); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("duplicate name error = %v, want already exists", err)
 	}
-	if _, err := env.execute(t, "operator", "room", "create", "--name", "bad\nname"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := env.execute(t, "room", "create", "--name", "bad\nname"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("invalid name error = %v, want invalid argument", err)
 	}
-	if _, err := env.execute(t, "operator", "room", "create", "--name", "Missing group", "--group-id", "missing"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := env.execute(t, "room", "create", "--name", "Missing group", "--group-id", "missing"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("missing group error = %v, want not found", err)
 	}
 	for _, args := range [][]string{
-		{"operator", "room", "create"},
+		{"room", "create"},
 	} {
 		if _, err := env.execute(t, args...); err == nil {
 			t.Fatalf("invalid command %v succeeded", args)
@@ -143,7 +143,7 @@ func TestOperatorRoomCreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateRoomGroup: %v", err)
 	}
-	human := env.run(t, "operator", "room", "create", "--name", "Explicit", "--group-id", group.GetId())
+	human := env.run(t, "room", "create", "--name", "Explicit", "--group-id", group.GetId())
 	if !strings.Contains(human, "Explicit") || !strings.Contains(human, "group="+group.GetId()) {
 		t.Fatalf("human create output = %q", human)
 	}

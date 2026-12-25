@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'child_process';
-import { chmodSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, rmSync } from 'fs';
-import os from 'os';
+import { createWriteStream, existsSync, mkdirSync, rmSync } from 'fs';
+import { randomBytes, createHash } from 'node:crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { TestInfo } from '@playwright/test';
@@ -16,7 +16,7 @@ export interface ServerInfo {
   dataDir: string;
   searchDirectory?: string;
   logPath: string;
-  operatorSocketPath?: string;
+  systemKey?: string;
   metricsURL?: string;
   startupDurationMs: number;
   preserveDataDirectory: boolean;
@@ -107,14 +107,14 @@ export interface StartServerOptions {
   env?: Record<string, string>;
   /** Chatto executable to launch. Defaults to the test-tagged E2E binary. */
   executablePath?: string;
-  /** Stable suffix used to isolate this process's data, logs, and operator socket. */
+  /** Stable suffix used to isolate this process's data and logs. */
   instanceId?: string;
   /** Port offset for additional servers started by the same Playwright test. */
   portOffset?: number;
   /** Hostname advertised to the browser. The server still listens on its configured port. */
   hostname?: string;
-  /** Enable the local production operator API and expose its socket in ServerInfo. */
-  operatorApi?: boolean;
+  /** Provision a process-specific loopback key for the production CLI. */
+  systemApi?: boolean;
   /** Enable the consumer search API and bundled Bleve provider for this test. */
   searchProvider?: boolean;
   /** Existing or caller-owned embedded-NATS data directory. */
@@ -159,13 +159,9 @@ export async function startServer(
   const bootstrapBotCredentialFile = options.bootstrapTestBot
     ? path.join(dataDir, 'bootstrap', 'test_bot.key')
     : undefined;
-  // Unix-domain socket paths are short (roughly 100 bytes on macOS/Linux), so
-  // keep operator sockets out of the potentially long workspace/test path.
-  const operatorDir = options.operatorApi
-    ? mkdtempSync(path.join(os.tmpdir(), 'chatto-e2e-operator-'))
+  const systemKey = options.systemApi
+    ? 'cht_SK_' + randomBytes(32).toString('base64url')
     : undefined;
-  const operatorSocketPath = operatorDir ? path.join(operatorDir, 'operator.sock') : undefined;
-
   if (!options.reuseDataDirectory && existsSync(dataDir)) {
     rmSync(dataDir, { recursive: true });
   }
@@ -173,12 +169,8 @@ export async function startServer(
   mkdirSync(path.dirname(logPath), { recursive: true });
   const logStream = createWriteStream(logPath, { flags: 'w' });
 
-  if (operatorDir) {
-    chmodSync(operatorDir, 0o700);
-  }
-
   // The default test binary honors chatto.toml's bootstrap section. Production
-  // binaries ignore it and can instead be provisioned through the operator API.
+  // binaries ignore it and can instead be provisioned through the public API.
   const startedAt = Date.now();
   const serverProcess = spawn(executablePath, ['start', '-c', 'chatto.toml'], {
     cwd: __dirname,
@@ -222,12 +214,19 @@ export async function startServer(
             CHATTO_METRICS_PPROF: 'true'
           }
         : {}),
-      ...(operatorSocketPath
-        ? {
-            CHATTO_OPERATOR_API_ENABLED: 'true',
-            CHATTO_OPERATOR_API_SOCKET_PATH: operatorSocketPath
-          }
-        : {})
+      CHATTO_API_KEY: undefined,
+      CHATTO_SERVER_URL: undefined,
+      CHATTO_SYSTEM_API_KEYS: JSON.stringify(
+        systemKey
+          ? [
+              {
+                name: 'fixture',
+                key_hash: 'sha256:' + createHash('sha256').update(systemKey).digest('hex'),
+                allowed_cidrs: ['127.0.0.1/32']
+              }
+            ]
+          : []
+      )
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -255,7 +254,7 @@ export async function startServer(
     dataDir,
     searchDirectory,
     logPath,
-    operatorSocketPath,
+    systemKey,
     metricsURL,
     startupDurationMs: 0,
     preserveDataDirectory: options.preserveDataDirectory ?? false,
@@ -306,11 +305,5 @@ function cleanupServerDirectories(server: ServerInfo): void {
   }
   if (server.searchDirectory && existsSync(server.searchDirectory)) {
     rmSync(server.searchDirectory, { recursive: true });
-  }
-  if (server.operatorSocketPath) {
-    const operatorDir = path.dirname(server.operatorSocketPath);
-    if (existsSync(operatorDir)) {
-      rmSync(operatorDir, { recursive: true });
-    }
   }
 }

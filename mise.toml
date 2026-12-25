@@ -494,7 +494,7 @@ description = "Add reproducible synthetic data to the running development server
 depends = ["build-dev-cli"]
 dir = "cli"
 run = '''
-exec ./bin/chatto operator seed --operator-socket "$CHATTO_DEV_DATA_ROOT/operator/operator.sock" "$@"
+exec sh ../tools/dev-chatto.sh seed
 '''
 
 [tasks.build-e2e-server]
@@ -760,7 +760,6 @@ env = {
   CHATTO_NATS_EMBEDDED_PORT = "{{env.CHATTO_DEV_NATS_PORT}}",
   CHATTO_NATS_EMBEDDED_DATA_DIR = "{{env.CHATTO_DEV_DATA_ROOT}}/nats",
   CHATTO_SEARCH_PROVIDER_DIRECTORY = "{{env.CHATTO_DEV_DATA_ROOT}}/search",
-  CHATTO_OPERATOR_API_SOCKET_PATH = "{{env.CHATTO_DEV_DATA_ROOT}}/operator/operator.sock",
   CHATTO_SMTP_PORT = "{{env.CHATTO_DEV_SMTP_PORT}}",
   CHATTO_LIVEKIT_URL = "{{env.CHATTO_DEV_LIVEKIT_URL}}",
   CHATTO_BOOTSTRAP_BOTS_0_LOGIN = "test_bot",
@@ -773,7 +772,7 @@ env = {
   CHATTO_BOOTSTRAP_BOTS_0_PERMISSIONS = "message.read-interactions,message.post-in-interactions,message.react,message.attach",
   CHATTO_BOOTSTRAP_BOTS_0_ROOMS = "general",
 }
-run = "exec bin/chatto"
+run = "exec sh ../tools/dev-chatto.sh"
 
 # =============================================================================
 # Benchmarking
@@ -798,7 +797,7 @@ run = [
 ]
 
 [tasks.bench-import]
-description = "Measure fresh synthetic imports through the Operator API"
+description = "Measure fresh synthetic imports through public ConnectRPC"
 depends = ["setup-cli"]
 dir = "cli"
 run = [
@@ -856,6 +855,8 @@ sources = [
     "../pkg/*/go.sum",
     "../mise.toml",
     "../tools/dev-seed-smoke.mjs",
+    "../tools/dev-chatto.sh",
+    "../tools/dev-system-key.mjs",
 ]
 
 [tasks.test-cli-stability]

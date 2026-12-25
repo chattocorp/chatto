@@ -6,20 +6,23 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"github.com/google/uuid"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
+
+	"github.com/google/uuid"
 )
 
 // importProgress stores opaque mappings and upload state. Identity and upload
 // checkpoints are synced before dependent requests. Results protected by durable
 // server receipts can share a sync. The process lock permits crash-tail repair.
 type importProgress struct {
-	file      *os.File
-	values    map[string]string
-	namespace uuid.UUID
-	unsynced  int
+	file           *os.File
+	values         map[string]string
+	namespace      uuid.UUID
+	unsynced       int
+	pendingBinding string // Only commit after an authenticated destination check.
 }
 
 // Bound recovery work after a lost checkpoint without a sync per history RPC.
@@ -31,19 +34,70 @@ type progressEntry struct {
 }
 
 func openImportProgress(path, binding string) (*importProgress, error) {
+	return readProgress(path, binding, "")
+}
+
+func progressPath(binding string) (string, error) {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(binding))
+	return filepath.Join(cache, "chatto", "imports", hex.EncodeToString(sum[:])+".jsonl"), nil
+}
+
+// Legacy journals carry the namespace for permanent receipts. Never silently
+// create a different namespace when the user requested a resume.
+// Used only to locate journals from before the public API migration.
+const legacySocketPath = "/tmp/chatto/operator.sock"
+
+func destinationProgress(path, socket, binding string, legacy func(string) string) (*importProgress, error) {
+	if socket != "" {
+		old := legacy(socket)
+		if path == "" {
+			var err error
+			path, err = progressPath(old)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return readProgress(path, binding, old)
+	}
 	if path == "" {
-		cache, err := os.UserCacheDir()
+		for _, candidate := range []string{legacySocketPath, strings.TrimSpace(os.Getenv("CHATTO_OPERATOR_API_SOCKET_PATH"))} {
+			if candidate == "" {
+				continue
+			}
+			file, err := progressPath(legacy(candidate))
+			if err != nil {
+				return nil, err
+			}
+			if _, err = os.Lstat(file); err == nil {
+				return nil, errors.New("import: existing socket journal found. For the same server use --resume-operator-socket with the previous path. For a new import use --progress with a new file")
+			} else if !os.IsNotExist(err) {
+				return nil, err
+			}
+		}
+	}
+	return openImportProgress(path, binding)
+}
+
+func readProgress(path, binding, oldBinding string) (*importProgress, error) {
+	if path == "" {
+		var err error
+		path, err = progressPath(binding)
 		if err != nil {
 			return nil, err
 		}
-		sum := sha256.Sum256([]byte(binding))
-		dir := filepath.Join(cache, "chatto", "imports")
-		if err = os.MkdirAll(dir, 0700); err != nil {
+		if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			return nil, err
 		}
-		path = filepath.Join(dir, hex.EncodeToString(sum[:])+".jsonl")
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0600)
+	flags := os.O_RDWR
+	if oldBinding == "" {
+		flags |= os.O_CREATE
+	}
+	f, err := os.OpenFile(path, flags, 0600)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +144,15 @@ func openImportProgress(path, binding string) (*importProgress, error) {
 	if _, err = f.Seek(0, io.SeekEnd); err != nil {
 		return nil, err
 	}
-	if old := p.values["binding"]; old != "" && old != binding {
+	if oldBinding != "" {
+		if _, err := uuid.Parse(p.values["namespace"]); err != nil || p.values["binding"] == "" {
+			return nil, errors.New("import: resume requires an existing bound journal with a valid namespace")
+		}
+		if p.values["binding"] == oldBinding {
+			p.pendingBinding = binding
+		}
+	}
+	if old := p.values["binding"]; old != "" && old != binding && old != oldBinding {
 		return nil, errors.New("import: progress belongs to another archive, destination, or naming options")
 	}
 	if p.values["binding"] == "" {

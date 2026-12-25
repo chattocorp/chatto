@@ -13,8 +13,8 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/email"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	developmentv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/development/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/development/v1/developmentv1connect"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,19 +46,18 @@ func TestSeedEndpoint(t *testing.T) {
 	}
 }
 
-func TestOperatorSeedIsLocalOnly(t *testing.T) {
-	s, public := setupConnectTestServerWithConfig(t, config.ChattoConfig{})
-	request := &operatorv1.SeedDataRequest{Seed: 1, Users: 2, Rooms: 1, Messages: 3, ThreadReplies: 1}
-	publicClient := operatorv1connect.NewOperatorSeedServiceClient(public.Client(), public.URL+connectAPIPrefix)
+func TestDevelopmentSeedRequiresSystem(t *testing.T) {
+	key, hash := config.GenerateSystemKey()
+	_, public := setupConnectTestServerWithConfig(t, config.ChattoConfig{SystemAPIKeys: []config.SystemAPIKey{{Name: "seed", KeyHash: hash, AllowedCIDRs: []string{"127.0.0.1/32"}}}})
+	request := &developmentv1.SeedDataRequest{Seed: 1, Users: 2, Rooms: 1, Messages: 3, ThreadReplies: 1}
+	publicClient := developmentv1connect.NewDevelopmentSeedServiceClient(public.Client(), public.URL+connectAPIPrefix)
 	_, err := publicClient.SeedData(context.Background(), connect.NewRequest(request))
-	require.Equal(t, connect.CodeUnimplemented, connect.CodeOf(err))
-	local := newOperatorAPITestServer(t, s)
-	localClient := operatorv1connect.NewOperatorSeedServiceClient(local.Client(), local.URL+connectAPIPrefix)
-	result, err := localClient.SeedData(testContext(t), connect.NewRequest(request))
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	result, err := publicClient.SeedData(testContext(t), systemRequest(key, request))
 	require.NoError(t, err)
 	require.Len(t, result.Msg.Users, 2)
 	require.Len(t, result.Msg.Messages, 3)
-	_, err = localClient.SeedData(testContext(t), connect.NewRequest(request))
+	_, err = publicClient.SeedData(testContext(t), systemRequest(key, request))
 	require.NoError(t, err)
 }
 

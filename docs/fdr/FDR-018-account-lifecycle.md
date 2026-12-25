@@ -213,7 +213,7 @@ refresh before email management continues.
 
 ## Related
 
-- **ADRs:** ADR-007 (per-user encryption with crypto-shredding), ADR-060
+- **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-007 (per-user encryption with crypto-shredding), ADR-060
   (application-neutral data cryptography), ADR-069 (explicit durable consumer
   lifecycle), ADR-076 (notification occurrences), ADR-077 (persistent notification list)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-012 (Notifications), FDR-013 (Web Push Notifications), FDR-022 (User Profile), FDR-023 (Authentication & Sessions), FDR-038 (Bot Accounts)

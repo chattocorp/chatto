@@ -1,6 +1,6 @@
 {
   "overview": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-002": "375bcc5aad7a",
       "ADR-007": "d0cad7592613",
@@ -14,7 +14,7 @@
       "ADR-041": "bdb8afff87fd",
       "ADR-042": "705ba8ae978e",
       "ADR-044": "d0439d4ece9d",
-      "ADR-045": "11eb3833f5c8",
+      "ADR-045": "5f32319434c1",
       "ADR-049": "295f1551c994",
       "ADR-050": "cbbc7dbd1d41",
       "ADR-052": "f926d833b17d",
@@ -87,7 +87,7 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-031": "64b326ae1029",
       "ADR-040": "e98fdd8c1617",
@@ -95,27 +95,31 @@
       "ADR-080": "49fb94953fd3",
       "ADR-087": "6f5c692f2889",
       "ADR-095": "09905e82fff1",
-      "ADR-096": "4def42baf5d6",
-      "ADR-105": "c035d911f442",
+      "ADR-096": "73dafe77e426",
+      "ADR-105": "d6d3cd05c12b",
       "ADR-115": "574a52d763f5",
       "ADR-134": "5789a2815602",
+      "ADR-139": "556992057874",
       "FDR-001": "c4146b5c63c4",
       "FDR-019": "03c1e5dc22a6",
       "FDR-039": "e008a3eb1ab3",
-      "FDR-051": "cf3cb5c3e800"
+      "FDR-051": "cf3cb5c3e800",
+      "FDR-070": "af6df5c9a053",
+      "FDR-072": "0c573792b679"
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-007": "d0cad7592613",
       "ADR-050": "cbbc7dbd1d41",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "b1538a4b23cf",
-      "FDR-018": "dbb688b4403a",
+      "FDR-018": "8362e9a7095f",
       "FDR-066": "66e6d2ae6401",
       "FDR-068": "ca1f53936ccd",
-      "FDR-069": "129cc9a86862"
+      "FDR-069": "129cc9a86862",
+      "FDR-070": "af6df5c9a053"
     }
   },
   "background-work": {
@@ -149,7 +153,7 @@
     }
   },
   "more-than-one-process": {
-    "reviewed": "2026-12-22",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-033": "19fea2d157b5",
       "ADR-036": "1966ae7f280a",
@@ -158,9 +162,10 @@
       "ADR-073": "21f6e15a646c",
       "ADR-114": "c98771abb771",
       "ADR-115": "574a52d763f5",
-      "ADR-117": "7d5d03e21b20",
+      "ADR-117": "313e10e1a9a9",
       "ADR-123": "34940a3e476f",
-      "ADR-127": "a637edbc0e7d"
+      "ADR-127": "a637edbc0e7d",
+      "ADR-139": "556992057874"
     }
   },
   "how-chatto-scales": {
@@ -180,15 +185,17 @@
     }
   },
   "the-public-api": {
-    "reviewed": "2026-12-23",
+    "reviewed": "2026-12-25",
     "records": {
       "ADR-008": "d92294479305",
       "ADR-042": "705ba8ae978e",
       "ADR-044": "d0439d4ece9d",
-      "ADR-045": "11eb3833f5c8",
+      "ADR-045": "5f32319434c1",
       "ADR-084": "a76b923e17eb",
       "ADR-093": "4cb29864a9a1",
-      "FDR-031": "73454721be84"
+      "ADR-139": "556992057874",
+      "FDR-031": "73454721be84",
+      "FDR-072": "0c573792b679"
     }
   }
 }

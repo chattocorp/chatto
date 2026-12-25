@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"connectrpc.com/authn"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 )
@@ -35,7 +36,7 @@ func TestUploadChunkLimiterSlots(t *testing.T) {
 		})
 		limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 		serve := func(ctx context.Context, userID, path string) *httptest.ResponseRecorder {
-			req := httptest.NewRequestWithContext(authn.SetInfo(ctx, Caller{UserID: userID}), http.MethodPost, path, strings.NewReader("{}"))
+			req := httptest.NewRequestWithContext(authn.SetInfo(ctx, Caller{Kind: authctx.PrincipalHuman, UserID: userID}), http.MethodPost, path, strings.NewReader("{}"))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			limiter.ServeHTTP(rec, req)
