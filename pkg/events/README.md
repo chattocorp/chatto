@@ -275,6 +275,10 @@ Use `SubjectRecordsAfterPage` for potentially long subject histories. Pass the
 returned `LastSequence` as the next cursor; it is an opaque stream position and
 does not expose a JetStream consumer name or storage coordinate.
 
+A page that ends early because of a deletion is normal. If messages get lost or
+do not arrive in time, the call returns an error and no page. Thus `More` is
+false only when the read reached the end of the history.
+
 ```go
 for {
 	page, err := log.SubjectRecordsAfterPage(ctx, subject, afterSeq, 500, 16<<20)
