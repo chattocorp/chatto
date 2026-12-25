@@ -2,4 +2,4 @@
 type: fix
 ---
 
-Fixed a problem where tapping the mobile sidebar as it closed could open an image or activate a message underneath.
+A tap that starts while the mobile sidebar closes no longer opens an image or activates a message underneath, even if you lift your finger after the sidebar disappears.
