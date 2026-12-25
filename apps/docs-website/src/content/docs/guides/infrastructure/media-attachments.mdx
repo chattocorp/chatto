@@ -178,14 +178,15 @@ Images and smaller files always go through Chatto.
      {
        "AllowedOrigins": ["*"],
        "AllowedMethods": ["PUT"],
-       "AllowedHeaders": ["Content-Type"],
+       "AllowedHeaders": ["content-type"],
        "MaxAgeSeconds": 3600
      }
    ]
    ```
 
    This is the format of the AWS console. Keep the rules that the bucket
-   already has.
+   already has. Write the header name in lowercase, as browsers send it. Some
+   storage services, such as UpCloud, reject a different case.
 3. Permit these actions for the credentials. The two groups need different
    resources in the policy.
    - On the bucket: `s3:ListBucket` and `s3:ListBucketMultipartUploads`.
