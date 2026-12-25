@@ -110,10 +110,7 @@ func registerProjection[P events.SubjectProjection](
 ) (events.ProjectionHandle[P], error) {
 	stream, err := r.infra.js.Stream(r.ctx, source.name)
 	if err != nil {
-		if source.name == notificationstream.StreamName {
-			return events.ProjectionHandle[P]{}, fmt.Errorf("open notification stream for projection: %w", err)
-		}
-		return events.ProjectionHandle[P]{}, fmt.Errorf("open EVT stream for %s: %w", name, err)
+		return events.ProjectionHandle[P]{}, fmt.Errorf("open stream for %s: %w", name, err)
 	}
 	_, componentSnapshots := any(projection).(events.ComponentSnapshotProjection)
 	opts := r.projectorOptions(componentSnapshots, key, name, source.identity, snapshotPolicy)

@@ -114,7 +114,7 @@ func (c *ChattoCore) ReadServerContentView(
 func (v *ServerContentView) adminProjectionEstimate(eventIDs *eventIDTable, components ...events.SnapshotComponentModel) (int64, int64, []ProjectionAdminMetric) {
 	var entries int64
 	var estimatedBytes int64
-	var metrics, badgeMetrics []ProjectionAdminMetric
+	var metrics []ProjectionAdminMetric
 	if eventIDs != nil {
 		// Components exclude a shared table from their own estimates, so the
 		// view counts it once.
@@ -136,10 +136,6 @@ func (v *ServerContentView) adminProjectionEstimate(eventIDs *eventIDTable, comp
 		// whose size grows with message history separately so their memory
 		// changes can be measured directly.
 		switch component.(type) {
-		case *NotificationSourceProjection:
-			// Badge metrics come last in diagnostics, despite applying first.
-			badgeMetrics = componentMetrics
-			continue
 		case *RoomTimelineProjection:
 			metrics = append(metrics, ProjectionAdminMetric{Name: "component_room_timeline", Value: componentEntries, Bytes: componentBytes})
 		case *ThreadProjection:
@@ -149,7 +145,7 @@ func (v *ServerContentView) adminProjectionEstimate(eventIDs *eventIDTable, comp
 		}
 		metrics = append(metrics, componentMetrics...)
 	}
-	return entries, estimatedBytes, append(metrics, badgeMetrics...)
+	return entries, estimatedBytes, metrics
 }
 
 // ReadContext runs a bounded read in this view and reuses nested read transactions.
