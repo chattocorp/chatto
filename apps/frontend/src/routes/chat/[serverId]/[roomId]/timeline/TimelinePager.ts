@@ -32,7 +32,8 @@ export interface TimelinePagerView {
  */
 export class TimelinePager {
   #disposed = false;
-  #fillPending = false;
+  /** Counts fills. Only the latest one measures the list. */
+  #fill = 0;
   #newerPage: ReturnType<MessagesStore['loadNewer']> | null = null;
 
   constructor(private readonly view: TimelinePagerView) {}
@@ -56,9 +57,7 @@ export class TimelinePager {
    * does not track the loading state: the end of a failed page would retry it.
    */
   fill(): void {
-    if (this.#disposed || !this.#canFill() || this.#fillPending) return;
-    this.#fillPending = true;
-    void this.#checkAfterLayout();
+    if (!this.#disposed && this.#canFill()) void this.#checkAfterLayout(++this.#fill);
   }
 
   /** Load the pages at the edges that the viewport is near. */
@@ -74,13 +73,13 @@ export class TimelinePager {
     return store.isCurrent && !store.hasReachedStart;
   }
 
-  async #checkAfterLayout(): Promise<void> {
+  /** A later fill can belong to a new list, so it restarts the wait. */
+  async #checkAfterLayout(fill: number): Promise<void> {
     await tick();
     // Virtua measures a new list after the callbacks of its first frame.
     await nextFrame();
     await nextFrame();
-    this.#fillPending = false;
-    if (!this.#disposed && this.#canFill()) this.#check(false);
+    if (!this.#disposed && fill === this.#fill && this.#canFill()) this.#check(false);
   }
 
   /**
@@ -94,6 +93,8 @@ export class TimelinePager {
     let newer = allRowsHidden;
     if (list) {
       const viewportSize = list.getViewportSize();
+      // Virtua has not measured this list yet.
+      if (viewportSize === 0) return;
       const above = list.getScrollOffset();
       const below = list.getScrollSize() - above - viewportSize;
       const isShort = list.getScrollSize() <= viewportSize + SCROLLABLE_PX;
@@ -115,7 +116,8 @@ export class TimelinePager {
   }
 
   async #loadOlder(store: MessagesStore, nearEdges: boolean): Promise<void> {
-    if (!(await loadOlder(store))) return;
+    const moved = await loadOlder(store);
+    if (!moved || this.#disposed || this.view.store !== store) return;
     if (nearEdges) {
       // Virtua restores the scroll position after it measured the new rows.
       await nextFrame();

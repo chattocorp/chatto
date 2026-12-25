@@ -75,7 +75,7 @@ When a user is reading older messages in a room — either because they scrolled
 
 ### 9. Continue to page at the edge of the window
 
-**Decision:** The timeline loads the next page when the viewport is near an edge of the loaded window. After a page changes the window, the timeline checks the edge again without a scroll. A window around a historical message that is too short to scroll loads newer messages itself. After a failed page, the timeline waits for the next scroll.
+**Decision:** The timeline loads the next page when the viewport is near an edge of the loaded window. After a page changes the window, the timeline checks the edge again without a scroll. A window that is too short to scroll loads pages until its rows fill the viewport. Around a historical message, it loads older and newer messages. After a failed page, the timeline waits until the reader scrolls or the rows change.
 **Why:** A page can contain only hidden rows, such as membership events or deleted messages. Then the viewport stays at the edge and the browser sends no scroll event. Without the second check, the history appears to end.
 **Tradeoff:** A long run of hidden rows causes several page requests in sequence.
 

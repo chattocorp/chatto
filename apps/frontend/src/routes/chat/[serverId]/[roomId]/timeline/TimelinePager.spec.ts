@@ -132,6 +132,37 @@ describe('TimelinePager', () => {
     expect(store.loadNewer).not.toHaveBeenCalled();
   });
 
+  it('measures a list that mounts during a pending fill', async () => {
+    const { layout, store, pager } = setup({ historical: true, size: 5_000 });
+    const frame = () =>
+      new Promise<void>((resolve) =>
+        typeof requestAnimationFrame === 'function'
+          ? requestAnimationFrame(() => resolve())
+          : setTimeout(resolve, 0)
+      );
+    pager.fill();
+    await frame();
+    // A jump replaces the list. Virtua estimates its rows until it measures them.
+    Object.assign(layout, { size: 180, viewport: 0 });
+    pager.fill();
+    await frame();
+    await frame();
+    Object.assign(layout, { size: 100, viewport: 200 });
+    await settle();
+    expect(store.loadMore).toHaveBeenCalledOnce();
+    expect(store.loadNewer).toHaveBeenCalledOnce();
+  });
+
+  it('does not check another timeline after an older page of the previous one', async () => {
+    const { store, view, pager } = setup({ size: 5_000 });
+    const other = setup({ size: 5_000 });
+    store.loadMore.mockResolvedValue(true);
+    pager.handleScroll();
+    view.store = other.view.store;
+    await settle();
+    expect(other.store.loadMore).not.toHaveBeenCalled();
+  });
+
   it('reports a newer page, and ignores one that a reset superseded', async () => {
     const { store, view, pager } = setup({ historical: true, size: 5_000, offset: 4_800 });
     const superseded = Promise.withResolvers<NewerPage>();
