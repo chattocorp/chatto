@@ -419,34 +419,35 @@ func (p *RoomTimelineProjection) appendRestoredEntryLocked(entry TimelineEntry) 
 	return idx
 }
 
+func (p *RoomTimelineProjection) bodyIndexLocked(eventID string) uint32 {
+	if row := p.rowLocked(eventID); row != nil {
+		return row.bodyIndex
+	}
+	return 0
+}
+
 // bodyStateLocked resolves a message's body through its existing event index.
 // The fallback retains body facts that precede their MessagePosted fact.
 func (p *RoomTimelineProjection) bodyStateLocked(eventID string) (timelineBodyState, bool) {
-	if idx, ok := p.rowIndexLocked(eventID); ok {
-		if bodyIndex := p.entries[idx].bodyIndex; bodyIndex != 0 {
-			state := p.bodyStates[bodyIndex-1]
-			return state, state.currentSequence != 0
-		}
+	if bodyIndex := p.bodyIndexLocked(eventID); bodyIndex != 0 {
+		state := p.bodyStates[bodyIndex-1]
+		return state, state.currentSequence != 0
 	}
 	state, ok := p.orphanBodyStates[eventID]
 	return state, ok
 }
 
 func (p *RoomTimelineProjection) putBodyStateLocked(eventID string, state timelineBodyState) {
-	if idx, ok := p.rowIndexLocked(eventID); ok {
-		if bodyIndex := p.entries[idx].bodyIndex; bodyIndex != 0 {
-			p.bodyStates[bodyIndex-1] = state
-			return
-		}
+	if bodyIndex := p.bodyIndexLocked(eventID); bodyIndex != 0 {
+		p.bodyStates[bodyIndex-1] = state
+		return
 	}
 	p.orphanBodyStates[eventID] = state
 }
 
 func (p *RoomTimelineProjection) bodyHistoryLocked(eventID string) []uint64 {
-	if idx, ok := p.rowIndexLocked(eventID); ok {
-		if bodyIndex := p.entries[idx].bodyIndex; bodyIndex != 0 {
-			return p.bodyHistory[bodyIndex]
-		}
+	if bodyIndex := p.bodyIndexLocked(eventID); bodyIndex != 0 {
+		return p.bodyHistory[bodyIndex]
 	}
 	return p.orphanBodyHistory[eventID]
 }
@@ -455,14 +456,12 @@ func (p *RoomTimelineProjection) putBodyHistoryLocked(eventID string, history []
 	if len(history) == 0 {
 		return
 	}
-	if idx, ok := p.rowIndexLocked(eventID); ok {
-		if bodyIndex := p.entries[idx].bodyIndex; bodyIndex != 0 {
-			if p.bodyHistory == nil {
-				p.bodyHistory = make(map[uint32][]uint64)
-			}
-			p.bodyHistory[bodyIndex] = history
-			return
+	if bodyIndex := p.bodyIndexLocked(eventID); bodyIndex != 0 {
+		if p.bodyHistory == nil {
+			p.bodyHistory = make(map[uint32][]uint64)
 		}
+		p.bodyHistory[bodyIndex] = history
+		return
 	}
 	if p.orphanBodyHistory == nil {
 		p.orphanBodyHistory = make(map[string][]uint64)
@@ -536,10 +535,7 @@ func (p *RoomTimelineProjection) entryByEventIDLocked(eventID string) (*Timeline
 		return nil, false
 	}
 	entry := p.entryAtLocked(idx)
-	if entry == nil {
-		return nil, false
-	}
-	return entry, true
+	return entry, entry != nil
 }
 
 // newRoomTimelineProjection returns an empty projection that interns event
@@ -952,7 +948,7 @@ func (p *RoomTimelineProjection) VisibleRoomEventCount(roomID string) int {
 	n := 0
 	for _, idx := range p.byRoom[roomID] {
 		entry := p.entryAtLocked(int(idx))
-		if p.isHiddenEchoEntryLocked(entry) {
+		if !p.visibleEntryLocked(entry, nil) {
 			continue
 		}
 		n++
@@ -995,8 +991,7 @@ func isIndexedRoomTimelineEventType(eventType string) bool {
 func (p *RoomTimelineProjection) Get(eventID string) (*TimelineEntry, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	entry, ok := p.entryByEventIDLocked(eventID)
-	return entry, ok
+	return p.entryByEventIDLocked(eventID)
 }
 
 // lastServerPostID is an internal cutoff. The post can be in a private room.
@@ -1021,13 +1016,7 @@ func (p *RoomTimelineProjection) LastRoomMessageEntry(roomID string) (*TimelineE
 	entryIndexes := p.messagePostsByRoom[roomID]
 	for _, entryIndex := range slices.Backward(entryIndexes) {
 		e := p.entryAtLocked(int(entryIndex))
-		if e == nil {
-			continue
-		}
-		if p.isHiddenEchoEntryLocked(e) {
-			continue
-		}
-		if e.HistoricalImport {
+		if !p.visibleEntryLocked(e, nil) || e.HistoricalImport {
 			continue
 		}
 		return e, true
@@ -1218,23 +1207,12 @@ func (p *RoomTimelineProjection) CurrentRoomAttachmentMessages(roomID string) []
 
 	out := make([]projectedRoomAttachmentMessage, 0, len(ids))
 	for _, eventID := range slices.Backward(ids) {
-		entry, _ := p.entryByEventIDLocked(eventID)
-		if entry == nil || p.isHiddenEchoEntryLocked(entry) {
-			continue
-		}
-		if _, retracted := p.retractedFlags[eventID]; retracted {
-			continue
-		}
-		if origID := p.echoOriginalIDLocked(eventID); origID != "" {
-			if _, originalRetracted := p.retractedFlags[origID]; originalRetracted {
-				continue
-			}
-		}
 		reference, retracted, _ := p.latestBodyReferenceLocked(eventID)
 		if retracted || reference.StreamSeq == 0 || reference.AttachmentCount == 0 {
 			continue
 		}
 
+		entry, _ := p.entryByEventIDLocked(eventID)
 		out = append(out, projectedRoomAttachmentMessage{
 			Entry:              entry,
 			BodyMessageEventID: reference.MessageEventID,
@@ -1318,8 +1296,7 @@ func (p *RoomTimelineProjection) BodyEventSeqs(eventID string) (seqs []uint64, c
 	}
 	history := p.bodyHistoryLocked(eventID)
 	seqs = make([]uint64, 0, len(history)+1)
-	seqs = append(seqs, history...)
-	seqs = append(seqs, state.currentSequence)
+	seqs = appendBodySequences(seqs, history, state.currentSequence)
 	return seqs, state.currentSequence, true
 }
 
@@ -1337,13 +1314,16 @@ func (p *RoomTimelineProjection) ObsoleteBodyEventSeqs(eventID string) []uint64 
 	if !ok {
 		return nil
 	}
-	if _, retracted := p.retractedFlags[eventID]; retracted {
-		return appendBodySequences(nil, p.bodyHistoryLocked(eventID), state.currentSequence)
+	return p.appendObsoleteBodySequencesLocked(nil, eventID, p.bodyHistoryLocked(eventID), state.currentSequence)
+}
+
+func (p *RoomTimelineProjection) appendObsoleteBodySequencesLocked(dst []uint64, eventID string, history []uint64, current uint64) []uint64 {
+	_, retracted := p.retractedFlags[eventID]
+	_, hidden := p.hiddenEchoes[eventID]
+	if retracted || hidden {
+		return appendBodySequences(dst, history, current)
 	}
-	if _, hidden := p.hiddenEchoes[eventID]; hidden {
-		return appendBodySequences(nil, p.bodyHistoryLocked(eventID), state.currentSequence)
-	}
-	return append([]uint64(nil), p.bodyHistoryLocked(eventID)...)
+	return append(dst, history...)
 }
 
 // AllObsoleteBodyEventSeqs returns every projected MessageBodyEvent seq
@@ -1362,27 +1342,11 @@ func (p *RoomTimelineProjection) AllObsoleteBodyEventSeqs() []uint64 {
 		}
 		eventID := p.eventIDs.Resolve(row.event)
 		history := p.bodyHistory[row.bodyIndex]
-		if _, retracted := p.retractedFlags[eventID]; retracted {
-			out = appendBodySequences(out, history, state.currentSequence)
-			continue
-		}
-		if _, hidden := p.hiddenEchoes[eventID]; hidden {
-			out = appendBodySequences(out, history, state.currentSequence)
-			continue
-		}
-		out = append(out, history...)
+		out = p.appendObsoleteBodySequencesLocked(out, eventID, history, state.currentSequence)
 	}
 	for eventID, state := range p.orphanBodyStates {
 		history := p.orphanBodyHistory[eventID]
-		if _, retracted := p.retractedFlags[eventID]; retracted {
-			out = appendBodySequences(out, history, state.currentSequence)
-			continue
-		}
-		if _, hidden := p.hiddenEchoes[eventID]; hidden {
-			out = appendBodySequences(out, history, state.currentSequence)
-			continue
-		}
-		out = append(out, history...)
+		out = p.appendObsoleteBodySequencesLocked(out, eventID, history, state.currentSequence)
 	}
 	return out
 }
@@ -1393,11 +1357,11 @@ func appendBodySequences(dst, history []uint64, current uint64) []uint64 {
 }
 
 func (p *RoomTimelineProjection) echoOriginalIDLocked(eventID string) string {
-	entry, ok := p.entryByEventIDLocked(eventID)
-	if !ok || entry == nil {
+	row := p.rowLocked(eventID)
+	if row == nil {
 		return ""
 	}
-	return entry.EchoOfEventID
+	return p.eventIDs.Resolve(row.echoOf)
 }
 
 // IsEcho reports whether eventID is a MessagePostedEvent echo.
@@ -1421,10 +1385,10 @@ func (p *RoomTimelineProjection) IsHiddenEcho(eventID string) bool {
 func (p *RoomTimelineProjection) ChannelEchoEventID(originalEventID string) (string, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	return p.channelEchoEventIDLocked(originalEventID)
+	return p.channelEchoEventIDLocked(originalEventID, false)
 }
 
-func (p *RoomTimelineProjection) channelEchoEventIDLocked(originalEventID string) (string, bool) {
+func (p *RoomTimelineProjection) channelEchoEventIDLocked(originalEventID string, includeRetracted bool) (string, bool) {
 	if originalEventID == "" {
 		return "", false
 	}
@@ -1435,10 +1399,7 @@ func (p *RoomTimelineProjection) channelEchoEventIDLocked(originalEventID string
 		if _, hidden := p.hiddenEchoes[echoID]; hidden {
 			continue
 		}
-		if _, retracted := p.retractedFlags[echoID]; retracted {
-			continue
-		}
-		if _, ok := p.entryByEventIDLocked(echoID); !ok {
+		if _, retracted := p.retractedFlags[echoID]; retracted && !includeRetracted {
 			continue
 		}
 		if origID := p.echoOriginalIDLocked(echoID); origID != originalEventID {
@@ -1458,14 +1419,14 @@ func (p *RoomTimelineProjection) MessageHydrationState(eventID string) RoomTimel
 	defer p.RUnlock()
 
 	deletedAt, hasDeletedAt := p.messageTombstonedAtLocked(eventID)
-	channelEchoEventID, _ := p.channelEchoEventIDLocked(eventID)
+	channelEchoEventID, _ := p.channelEchoEventIDLocked(eventID, false)
 	canonicalEventID := eventID
-	if originalEventID := p.echoOriginalIDLocked(eventID); originalEventID != "" {
-		canonicalEventID = originalEventID
-	}
 	roomID := ""
-	if entry, ok := p.entryByEventIDLocked(eventID); ok && entry != nil {
-		roomID = entry.RoomID
+	if row := p.rowLocked(eventID); row != nil {
+		roomID = p.rooms.Resolve(row.room)
+		if original := p.eventIDs.Resolve(row.echoOf); original != "" {
+			canonicalEventID = original
+		}
 	}
 	_, pinned := p.pinnedMessageLocked(roomID, canonicalEventID)
 	return RoomTimelineMessageHydrationState{
@@ -1481,24 +1442,7 @@ func (p *RoomTimelineProjection) MessageHydrationState(eventID string) RoomTimel
 func (p *RoomTimelineProjection) LinkedChannelEchoEventID(originalEventID string) (string, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	if originalEventID == "" {
-		return "", false
-	}
-	for _, echoID := range p.echoLinks[originalEventID] {
-		if echoID == "" {
-			continue
-		}
-		if _, hidden := p.hiddenEchoes[echoID]; hidden {
-			continue
-		}
-		if _, ok := p.entryByEventIDLocked(echoID); !ok {
-			continue
-		}
-		if origID := p.echoOriginalIDLocked(echoID); origID == originalEventID {
-			return echoID, true
-		}
-	}
-	return "", false
+	return p.channelEchoEventIDLocked(originalEventID, true)
 }
 
 func (p *RoomTimelineProjection) MessageTombstoned(eventID string) bool {
@@ -1619,13 +1563,7 @@ func (p *RoomTimelineProjection) lastVisibleRoomEntryThrough(roomID string, afte
 	}
 	for _, entryIndex := range slices.Backward(entryIndexes) {
 		e := p.entryAtLocked(int(entryIndex))
-		if e == nil {
-			continue
-		}
-		if p.isHiddenEchoEntryLocked(e) {
-			continue
-		}
-		if visible != nil && !visible(e) {
+		if !p.visibleEntryLocked(e, visible) {
 			continue
 		}
 		return e, true
@@ -1659,16 +1597,10 @@ func (p *RoomTimelineProjection) VisibleRoomTimeline(
 	out := make([]*TimelineEntry, 0, limit)
 	for i := len(entryIndexes) - 1; i >= 0 && len(out) < limit; i-- {
 		e := p.entryAtLocked(int(entryIndexes[i]))
-		if e == nil {
+		if beforeStreamSeq > 0 && e != nil && e.StreamSeq >= beforeStreamSeq {
 			continue
 		}
-		if beforeStreamSeq > 0 && e.StreamSeq >= beforeStreamSeq {
-			continue
-		}
-		if p.isHiddenEchoEntryLocked(e) {
-			continue
-		}
-		if visible != nil && !visible(e) {
+		if !p.visibleEntryLocked(e, visible) {
 			continue
 		}
 		out = append(out, e)
@@ -1695,13 +1627,7 @@ func (p *RoomTimelineProjection) VisibleRoomTimelineAfter(
 	out := make([]*TimelineEntry, 0, limit)
 	for _, idx := range entryIndexes {
 		e := p.entryAtLocked(int(idx))
-		if e == nil {
-			continue
-		}
-		if p.isHiddenEchoEntryLocked(e) {
-			continue
-		}
-		if visible != nil && !visible(e) {
+		if !p.visibleEntryLocked(e, visible) {
 			continue
 		}
 		out = append(out, e)
@@ -1733,13 +1659,10 @@ func (p *RoomTimelineProjection) VisibleRoomTimelineAround(
 	visibleCount := 0
 	for _, idx := range roomEntries {
 		entry := p.entryAtLocked(int(idx))
-		if p.isHiddenEchoEntryLocked(entry) {
+		if !p.visibleEntryLocked(entry, visible) {
 			continue
 		}
-		if visible != nil && (entry == nil || !visible(entry)) {
-			continue
-		}
-		if entry != nil && entry.EventID == eventID {
+		if entry.EventID == eventID {
 			targetVisibleIndex = visibleCount
 		}
 		visibleCount++
@@ -1759,10 +1682,7 @@ func (p *RoomTimelineProjection) VisibleRoomTimelineAround(
 	visibleIndex := 0
 	for _, idx := range roomEntries {
 		entry := p.entryAtLocked(int(idx))
-		if p.isHiddenEchoEntryLocked(entry) {
-			continue
-		}
-		if visible != nil && (entry == nil || !visible(entry)) {
+		if !p.visibleEntryLocked(entry, visible) {
 			continue
 		}
 		if visibleIndex >= start && visibleIndex < end {
@@ -1776,10 +1696,10 @@ func (p *RoomTimelineProjection) VisibleRoomTimelineAround(
 	return out, targetVisibleIndex - start, start > 0, end < visibleCount, true
 }
 
-func (p *RoomTimelineProjection) isHiddenEchoEntryLocked(entry *TimelineEntry) bool {
+func (p *RoomTimelineProjection) visibleEntryLocked(entry *TimelineEntry, visible func(*TimelineEntry) bool) bool {
 	if entry == nil {
 		return false
 	}
 	_, hidden := p.hiddenEchoes[entry.EventID]
-	return hidden
+	return !hidden && (visible == nil || visible(entry))
 }
