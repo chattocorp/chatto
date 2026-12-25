@@ -14,6 +14,7 @@ import (
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )
@@ -2152,4 +2153,58 @@ func (s *ThreadFollowModel) listFollowedThreads(ctx context.Context, userID stri
 		return nil, err
 	}
 	return page.Threads, nil
+}
+
+// Delete the room after the follow decision but before JetStream checks the
+// expected room sequence. Only this test's follow writer uses this client.
+type deleteBeforeFollow struct {
+	jetstream.JetStream
+	remove func()
+}
+
+func (js *deleteBeforeFollow) Publish(ctx context.Context, subject string, data []byte, opts ...jetstream.PublishOpt) (*jetstream.PubAck, error) {
+	if js.remove != nil {
+		js.remove()
+		js.remove = nil
+	}
+	return js.JetStream.Publish(ctx, subject, data, opts...)
+}
+
+func TestThreadFollowRetryAfterRoomDeletion(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	room := mustCreateRoom(t, ctx, c, "owner", KindChannel, "", "General", "")
+	js := &deleteBeforeFollow{JetStream: c.js, remove: func() {
+		require.NoError(t, c.roomCommands.DeleteRoom(ctx, "owner", KindChannel, room.Id))
+	}}
+	model := *c.threadFollows
+	model.publisher = evtstream.NewPublisher(js, c.storage.serverEvtStream, testCoreLogger())
+	err := model.followThread(ctx, KindChannel, "member", room.Id, "root")
+	require.Nil(t, js.remove)
+	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, model.unfollowThread(ctx, KindChannel, "member", room.Id, "root"), ErrNotFound)
+	require.NoError(t, model.FollowThreadWithSource(ctx, KindChannel, "member", room.Id, "root", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_POSTED_REPLY))
+	changed, err := model.FollowThreadIfNeverSet(ctx, KindChannel, "member", room.Id, "root", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_POSTED_REPLY)
+	require.NoError(t, err)
+	require.False(t, changed)
+	for _, kind := range []string{evtstream.EventThreadFollowed, evtstream.EventThreadUnfollowed} {
+		seq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RoomAggregate(room.Id).Subject(kind))
+		require.NoError(t, err)
+		require.Zero(t, seq)
+	}
+}
+
+func TestThreadReplyRetryAfterRoomDeletion(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user := mustCreateUser(t, ctx, c, SystemActorID, "author", "Author", "password")
+	room := mustCreateRoom(t, ctx, c, user.Id, KindChannel, "", "General", "")
+	root, err := c.PostMessage(ctx, KindChannel, room.Id, user.Id, "root", nil, "", "", nil, false)
+	require.NoError(t, err)
+	remove := sync.OnceValue(func() error { return c.roomCommands.DeleteRoom(ctx, user.Id, KindChannel, room.Id) })
+	_, err = c.PostMessage(ctx, KindChannel, room.Id, user.Id, "reply", nil, root.Id, "", nil, false,
+		withPostMessageAttemptPrepared(func(context.Context) error { return remove() }))
+	require.ErrorIs(t, err, ErrNotFound)
+	require.False(t, c.roomModel.threadExists(root.Id))
+	require.ErrorIs(t, c.DeleteMessage(ctx, user.Id, KindChannel, room.Id, root.Id), ErrNotFound)
 }

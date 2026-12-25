@@ -83,7 +83,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{roomDirectorySnapshotContractID, "v6", &projectionv1.RoomDirectoryProjectionSnapshot{}},
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v14", &projectionv1.RoomTimelineProjectionSnapshot{}},
-		{threadSnapshotContractID, "v3", &projectionv1.ThreadProjectionSnapshot{}},
+		{threadSnapshotContractID, "v4", &projectionv1.ThreadProjectionSnapshot{}},
 		{userSnapshotContractID, "v5", &projectionv1.UserProfileProjectionSnapshot{}},
 	}
 	for _, tt := range tests {
@@ -137,6 +137,7 @@ func TestPrivacyBoundaryProjectionContractsRejectPreRequestSnapshots(t *testing.
 		{roomTimelineSnapshotContractID, snapshotContractID("v6", &projectionv1.RoomTimelineProjectionSnapshot{})},
 		{threadSnapshotContractID, snapshotContractID("v1", &projectionv1.ThreadProjectionSnapshot{})},
 		{threadSnapshotContractID, snapshotContractID("v2", &projectionv1.ThreadProjectionSnapshot{})},
+		{threadSnapshotContractID, snapshotContractID("v3", &projectionv1.ThreadProjectionSnapshot{})},
 		{rbacSnapshotContractID, snapshotContractID("v1", &projectionv1.RBACProjectionSnapshot{})},
 	}
 	for _, tt := range tests {
@@ -475,7 +476,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	expectedContractPrefix := map[string]string{
 		"room_directory": "v6-", "server_config": "v4-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
-		"room_timeline": "v14-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
+		"room_timeline": "v14-", "threads": "v4-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v5-",
 	}
 	for _, tt := range tests {
@@ -642,7 +643,7 @@ func TestProjectionRestoreRejectsEmptyAndRepeatedKeys(t *testing.T) {
 		}, "Thread projection snapshot has empty DM member id", "Thread projection snapshot repeats DM member"},
 		{"thread entry", threads, func(id string) proto.Message {
 			return &projectionv1.ThreadProjectionSnapshot{Threads: []*projectionv1.ThreadSnapshot{{
-				RootEventId: "T", Entries: []*projectionv1.ThreadTimelineEntrySnapshot{{EventId: "x", StreamSequence: 1}, {EventId: id, StreamSequence: 2}},
+				RoomId: "R", RootEventId: "T", Entries: []*projectionv1.ThreadTimelineEntrySnapshot{{EventId: "x", StreamSequence: 1}, {EventId: id, StreamSequence: 2}},
 			}}}
 		}, `Thread projection snapshot has invalid entry in thread "T"`, `Thread projection snapshot repeats timeline entry "x"`},
 		{"thread shredded user", threads, func(id string) proto.Message {

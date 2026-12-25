@@ -140,7 +140,7 @@ func projectionReadDigest(t *testing.T, p *coreProjections, now time.Time) map[s
 		timeline: p.roomTimeline.Projection(), threads: p.threads.Projection(), reactions: p.reactions.Projection(), contentKeys: p.contentKeys.Projection(),
 		decisions: &decisionTestView{view: p.contentView, NotificationSourceProjection: p.notificationDecisions.Projection(), rooms: rooms, groups: groups, config: p.serverConfig.Projection(), rbac: rbac},
 	}
-	h := &compactHistory{rooms: []string{"R1", "R2"}, users: []string{"U1", "U2", "B1"}, messages: []string{"M1", "M2"}, roots: map[string][]string{"R1": {"M1"}}, emojis: []string{"wave"}, now: 500}
+	h := &compactHistory{rooms: []string{"R1", "R2"}, users: []string{"U1", "U2", "B1"}, messages: []string{"M1", "M2", "M3", "M4"}, roots: map[string][]string{"R1": {"M1"}, "R2": {"M3"}}, emojis: []string{"wave"}, now: 500}
 	add("compact projections", compact.digest(t, h))
 	settings, present := config.userSettings("U1")
 	server := &p.serverConfig.Projection().server
@@ -305,7 +305,8 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	room(&evtv1.UserJoinedRoomEvent{RoomId: "R1"})
 	room(&evtv1.RoomInvitationCreatedEvent{RoomId: "R1", InvitationId: "I1", RecipientId: "U2", ExpiresAt: timestamp(fixedTime(1000))})
 	room(&evtv1.RoomMemberBannedEvent{RoomId: "R1", UserId: "B1", Reason: "fixture"})
-	other := on(evtstream.RoomAggregate("R2"))
+	r2 := evtstream.RoomAggregate("R2")
+	other := on(r2)
 	other(&evtv1.RoomCreatedEvent{RoomId: "R2", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, Name: "other"})
 	other(&evtv1.RoomUniversalChangedEvent{RoomId: "R2", Universal: true})
 	other(&evtv1.RoomFormatChangedEvent{RoomId: "R2", Format: evtv1.RoomFormat_ROOM_FORMAT_CALL})
@@ -324,6 +325,9 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	cuts = append(cuts, snapshotCut{len(history), 2})
 
 	other(&evtv1.RoomUnarchivedEvent{RoomId: "R2"})
+	emit(r2, "M3", "U2", postedEvent(postedOpts{roomID: "R2"}))
+	emit(r2, "M4", "U1", postedEvent(postedOpts{roomID: "R2", inThread: "M3"}))
+	other(&evtv1.ThreadFollowedEvent{RoomId: "R2", ThreadRootEventId: "M3", UserId: "U1"})
 	room(&evtv1.RoomInvitationDeclinedEvent{RoomId: "R1", InvitationId: "I1", SenderId: "U1", RecipientId: "U2"})
 	room(&evtv1.RoomInvitationCreatedEvent{RoomId: "R1", InvitationId: "I2", RecipientId: "U2", ExpiresAt: timestamp(fixedTime(1200))})
 	room(&evtv1.RoomInvitationAcceptedEvent{RoomId: "R1", InvitationId: "I2", SenderId: "U1", RecipientId: "U2"})
