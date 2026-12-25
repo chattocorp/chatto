@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -23,20 +21,18 @@ import (
 	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
-// UserProjection derives current account/profile/auth lookup state from
+// UserProjection derives current account and profile lookup state from
 // durable evt.user.{userID} events.
 type UserProjection struct {
 	events.MemoryProjection
-	users        map[string]*projectedUser
-	loginIndex   map[string]string
-	emailClaims  digestClaims
-	avatarIndex  map[string]int
-	botOwners    botOwners
-	replayGuard  projectionReplayGuard
-	dekResolver  *unwrappedDEKResolver
-	deks         userDEKs
-	auth         *UserAuthProjection
-	authExternal atomic.Bool
+	users       map[string]*projectedUser
+	loginIndex  map[string]string
+	emailClaims digestClaims
+	avatarIndex map[string]int
+	botOwners   botOwners
+	replayGuard projectionReplayGuard
+	dekResolver *unwrappedDEKResolver
+	deks        userDEKs
 }
 
 // Email and external identity claims use separate tables. The last verification
@@ -119,7 +115,7 @@ type projectedVerifiedEmail struct {
 }
 
 func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserProjection {
-	p := &UserProjection{
+	return &UserProjection{
 		users:       make(map[string]*projectedUser),
 		loginIndex:  make(map[string]string),
 		emailClaims: newDigestClaims(),
@@ -129,16 +125,6 @@ func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserPr
 		dekResolver: dekResolver,
 		deks:        newUserDEKs(),
 	}
-	p.auth = newUserAuthProjection()
-	return p
-}
-
-// AuthProjection returns the credential-bearing companion projection. It is
-// deliberately excluded from profile snapshots and rebuilt from focused EVT
-// subjects on every startup.
-func (p *UserProjection) AuthProjection() *UserAuthProjection {
-	p.authExternal.Store(true)
-	return p.auth
 }
 
 func (p *UserProjection) Subjects() []string {
@@ -148,14 +134,6 @@ func (p *UserProjection) Subjects() []string {
 func (p *UserProjection) Apply(event *evtv1.Event, seq uint64) error {
 	if event == nil {
 		return nil
-	}
-	// Standalone projections retain the historical facade behavior used by
-	// tests and embedders. ChattoCore calls AuthProjection during wiring, which
-	// makes the dedicated projector the sole production writer.
-	if !p.authExternal.Load() {
-		if err := p.auth.Apply(event, seq); err != nil {
-			return err
-		}
 	}
 	p.Lock()
 	defer p.Unlock()
@@ -1132,27 +1110,6 @@ func (p *UserProjection) GetByEmail(email string) (*readmodel.User, bool) {
 	return user, ok
 }
 
-func (p *UserProjection) GetByOIDCSubject(issuer, subject string) (*readmodel.User, bool) {
-	return p.GetByExternalIdentity(issuer, subject)
-}
-
-func (p *UserProjection) GetByExternalIdentityContext(ctx context.Context, issuer, subject string) (*readmodel.User, bool, error) {
-	userID, _ := p.auth.ExternalIdentityOwnerID(issuer, subject)
-	if userID == "" {
-		return nil, false, nil
-	}
-	return p.GetContext(ctx, userID)
-}
-
-func (p *UserProjection) GetByExternalIdentity(issuer, subject string) (*readmodel.User, bool) {
-	user, ok, _ := p.GetByExternalIdentityContext(context.Background(), issuer, subject)
-	return user, ok
-}
-
-func (p *UserProjection) ExternalIdentities(userID string) []ExternalIdentity {
-	return p.auth.ExternalIdentities(userID)
-}
-
 func (p *UserProjection) LoginExists(login string) bool {
 	p.RLock()
 	defer p.RUnlock()
@@ -1173,20 +1130,6 @@ func (p *UserProjection) EmailOwnerID(email string) (string, bool) {
 	defer p.RUnlock()
 	claim, ok := p.emailClaims.Get(emailHash(email))
 	return claim.userID, ok
-}
-
-// ExternalIdentityOwnerID returns the projected owner of an identity digest
-// without hydrating the user's encrypted profile.
-func (p *UserProjection) ExternalIdentityOwnerID(issuer, subject string) (string, bool) {
-	return p.auth.ExternalIdentityOwnerID(issuer, subject)
-}
-
-func (p *UserProjection) PasswordHash(userID string) ([]byte, bool) {
-	return p.auth.PasswordHash(userID)
-}
-
-func (p *UserProjection) AuthGeneration(userID string) (uint64, bool) {
-	return p.auth.AuthGeneration(userID)
 }
 
 func (p *UserProjection) Avatar(userID string) (*evtv1.AssetRecord, bool) {
@@ -1333,10 +1276,6 @@ func (p *UserProjection) HasVerifiedEmail(userID string) bool {
 	return u != nil && !u.deleted && len(u.verifiedEmail) > 0
 }
 
-func (p *UserProjection) HasOAuthConsent(userID, redirectOrigin string) bool {
-	return p.auth.HasOAuthConsent(userID, redirectOrigin)
-}
-
 func (p *UserProjection) LoginChangedAt(userID string) time.Time {
 	p.RLock()
 	defer p.RUnlock()
@@ -1400,12 +1339,6 @@ func (p *UserProjection) VerifiedUserIDs() []string {
 	return ids
 }
 
-func (p *UserProjection) VerifiedAccountIDs() []string {
-	ids := append(p.verifiedEmailOwners(), p.auth.VerifiedAccountIDs()...)
-	sort.Strings(ids)
-	return slices.Compact(ids)
-}
-
 func (p *UserProjection) Count() int {
 	p.RLock()
 	defer p.RUnlock()
@@ -1416,18 +1349,4 @@ func (p *UserProjection) Count() int {
 		}
 	}
 	return count
-}
-
-func (p *UserProjection) Stats() (users int, verifiedEmails int, oidcSubjects int) {
-	p.RLock()
-	for _, u := range p.users {
-		if u == nil || u.deleted || u.user == nil {
-			continue
-		}
-		users++
-		verifiedEmails += len(u.verifiedEmail)
-	}
-	p.RUnlock()
-	oidcSubjects = p.auth.IdentityCount()
-	return users, verifiedEmails, oidcSubjects
 }

@@ -185,7 +185,7 @@ func initializeCoreProjections(
 	threads := newThreadProjection(eventIDs)
 	reactions := newReactionProjection(eventIDs)
 	users := newUserProjectionWithDEKResolver(infra.dekResolver)
-	userAuth := users.AuthProjection()
+	userAuth := newUserAuthProjection()
 	contentKeys := NewContentKeyProjection()
 	// The content-key projection is the authority on shredded users for this
 	// replica, also after a snapshot restore. The resolver returns no key for

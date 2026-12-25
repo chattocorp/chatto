@@ -60,10 +60,6 @@ func TestUserProjectionSnapshotRoundTripExcludesAuthenticationState(t *testing.T
 	preferences, ok := restored.Preferences("U1")
 	require.True(t, ok)
 	require.Equal(t, "Europe/Berlin", preferences.GetTimezone())
-	_, ok = restored.PasswordHash("U1")
-	require.False(t, ok, "password credentials must not be restored from a profile snapshot")
-	require.Empty(t, restored.ExternalIdentities("U1"), "external identities must not be restored from a profile snapshot")
-	require.False(t, restored.HasOAuthConsent("U1", "https://private-client.example"), "OAuth consent must not be restored from a profile snapshot")
 }
 
 func TestUserProjectionSnapshotPreservesBotIdentityAndOwnerIndex(t *testing.T) {
@@ -258,13 +254,11 @@ func TestUserProjectionRemovesOnlyCurrentClaims(t *testing.T) {
 				require.False(t, claimed)
 				require.False(t, p.LoginExists("Alice"))
 				require.Empty(t, p.VerifiedUserIDs())
-				require.Empty(t, p.VerifiedAccountIDs())
 			} else {
 				require.True(t, claimed)
 				require.Equal(t, "U2", owner)
 				require.True(t, p.LoginExists("Alice"))
 				require.Equal(t, []string{"U2"}, p.VerifiedUserIDs())
-				require.Equal(t, []string{"U2"}, p.VerifiedAccountIDs())
 			}
 		})
 	}
@@ -298,24 +292,17 @@ func TestUserProjectionSnapshotRejectsInvalidEmailClaims(t *testing.T) {
 	}
 }
 
-func TestUserProjectionRestoreIsTransactionalAndDoesNotTouchAuthState(t *testing.T) {
+func TestUserProjectionRestoreIsTransactional(t *testing.T) {
 	p, contentKey := newEncryptedUserProjection(t, "U1")
 	require.NoError(t, p.Apply(userEvent("E1", time.Now(), accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice")), 2))
-	require.NoError(t, p.Apply(&evtv1.Event{Id: "E2", Event: &evtv1.Event_UserPasswordHashChanged{UserPasswordHashChanged: &evtv1.UserPasswordHashChangedEvent{UserId: "U1", PasswordHash: []byte("hash")}}}, 3))
 
 	require.Error(t, p.Restore([]byte{0xff}))
 	_, ok := p.Get("U1")
 	require.True(t, ok, "failed restore must preserve profile state")
-	hash, ok := p.PasswordHash("U1")
-	require.True(t, ok, "failed restore must preserve auth state")
-	require.Equal(t, []byte("hash"), hash)
 
 	require.NoError(t, p.Restore(nil))
 	_, ok = p.Get("U1")
 	require.False(t, ok, "empty restore must reset profile state")
-	hash, ok = p.PasswordHash("U1")
-	require.True(t, ok, "profile restore must never reset independently replayed auth state")
-	require.Equal(t, []byte("hash"), hash)
 }
 
 func TestUserProjectionSnapshotSchemaExcludesPlaintextUserFields(t *testing.T) {

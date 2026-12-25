@@ -488,7 +488,8 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 			EncryptedEmail: encryptedEmail,
 		}},
 	}, 3))
-	require.NoError(t, p.Apply(&evtv1.Event{
+	auth := newUserAuthProjection()
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E3",
 		Event: &evtv1.Event_UserExternalIdentityLinked{UserExternalIdentityLinked: &evtv1.UserExternalIdentityLinkedEvent{
 			UserId:      "U1",
@@ -517,7 +518,7 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 	ownerID, claimed := p.EmailOwnerID("alice@example.com")
 	require.True(t, claimed, "uniqueness lookup must not depend on KMS availability")
 	require.Equal(t, "U1", ownerID)
-	ownerID, claimed = p.ExternalIdentityOwnerID("https://issuer.example", "subject-1")
+	ownerID, claimed = auth.ExternalIdentityOwnerID("https://issuer.example", "subject-1")
 	require.True(t, claimed, "identity uniqueness lookup must not depend on KMS availability")
 	require.Equal(t, "U1", ownerID)
 }
@@ -607,6 +608,8 @@ func TestUserProjection_CustomStatusSetClearAndExpiry(t *testing.T) {
 
 func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 	p, contentKey := newEncryptedUserProjection(t, "U1")
+	auth := newUserAuthProjection()
+	model := newTestUserModel(t, nil, p, nil, auth, nil, nil, nil)
 	createdAt := time.Date(2026, 5, 26, 10, 0, 0, 0, time.UTC)
 	verifiedAt := createdAt.Add(time.Hour)
 
@@ -628,7 +631,7 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 			Avatar: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_S3{S3: &evtv1.S3Asset{Key: "avatars/U1"}}},
 		}},
 	}, 4))
-	require.NoError(t, p.Apply(&evtv1.Event{
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E5",
 		Event: &evtv1.Event_UserOidcSubjectLinked{UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{
 			UserId:  "U1",
@@ -644,10 +647,11 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 	byEmail, ok := p.GetByEmail("alice@example.com")
 	require.True(t, ok)
 	require.Equal(t, "U1", byEmail.GetId())
-	byOIDC, ok := p.GetByOIDCSubject("https://issuer.example", "subject-1")
+	byOIDC, ok, err := model.userByExternalIdentity(t.Context(), "https://issuer.example", "subject-1")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byOIDC.GetId())
-	require.NoError(t, p.Apply(&evtv1.Event{
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E5b",
 		Event: &evtv1.Event_UserExternalIdentityLinked{UserExternalIdentityLinked: &evtv1.UserExternalIdentityLinkedEvent{
 			UserId:       "U1",
@@ -657,19 +661,21 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 			ProviderType: "github",
 		}},
 	}, 5))
-	byExternal, ok := p.GetByExternalIdentity("github-main", "12345")
+	byExternal, ok, err := model.userByExternalIdentity(t.Context(), "github-main", "12345")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byExternal.GetId())
-	require.NoError(t, p.Apply(&evtv1.Event{
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E5c",
 		Event: &evtv1.Event_UserExternalIdentityUnlinked{UserExternalIdentityUnlinked: &evtv1.UserExternalIdentityUnlinkedEvent{
 			UserId:      "U1",
 			SubjectHash: ExternalIdentityHash("github-main", "12345"),
 		}},
 	}, 5))
-	_, ok = p.GetByExternalIdentity("github-main", "12345")
+	_, ok, err = model.userByExternalIdentity(t.Context(), "github-main", "12345")
+	require.NoError(t, err)
 	require.False(t, ok)
-	require.Len(t, p.ExternalIdentities("U1"), 1)
+	require.Len(t, auth.ExternalIdentities("U1"), 1)
 	avatar, ok := p.Avatar("U1")
 	require.True(t, ok)
 	require.Equal(t, "avatars/U1", avatar.GetS3().GetKey())
@@ -681,17 +687,21 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 	_, ok = p.Avatar("U1")
 	require.False(t, ok)
 
-	require.NoError(t, p.Apply(&evtv1.Event{
+	deleted := &evtv1.Event{
 		Id:    "E7",
 		Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}},
-	}, 7))
+	}
+	require.NoError(t, p.Apply(deleted, 7))
+	require.NoError(t, auth.Apply(deleted, 7))
 	_, ok = p.Get("U1")
 	require.False(t, ok)
 	require.False(t, p.LoginExists("alice"))
 	require.False(t, p.EmailClaimed("Alice@Example.com"))
-	_, ok = p.GetByOIDCSubject("https://issuer.example", "subject-1")
+	_, ok, err = model.userByExternalIdentity(t.Context(), "https://issuer.example", "subject-1")
+	require.NoError(t, err)
 	require.False(t, ok)
-	_, ok = p.GetByExternalIdentity("github-main", "12345")
+	_, ok, err = model.userByExternalIdentity(t.Context(), "github-main", "12345")
+	require.NoError(t, err)
 	require.False(t, ok)
 }
 
