@@ -1,0 +1,153 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import type { Page, WebSocketRoute } from '@playwright/test';
+import {
+  connectPost,
+  getRoomIdByNameViaConnect,
+  postMessageViaConnect
+} from './fixtures/connectHelpers';
+import { withServerUser } from './fixtures/serverUser';
+import { grantPermission, loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
+import { thread } from './routes';
+import { expect, test } from './setup';
+
+test.use({ serverOptions: { bootstrapTestBot: true } });
+
+test('Poll Bot keeps results personal across votes, reconnect and restart', async ({
+  page,
+  browser,
+  server,
+  serverURL
+}, info) => {
+  test.setTimeout(90_000);
+  const apiKey = (await readFile(server.bootstrapBotCredentialFile!, 'utf8')).trim();
+  async function start() {
+    const bot = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
+      cwd: fileURLToPath(new URL('../../../examples/poll-bot/', import.meta.url)),
+      env: {
+        ...process.env,
+        POLL_BOT_URL: serverURL,
+        POLL_BOT_API_KEY: apiKey,
+        POLL_BOT_DB: info.outputPath('polls.sqlite')
+      },
+      stdio: ['ignore', 'pipe', 'inherit']
+    });
+    const exited = once(bot, 'exit');
+    let ready = false;
+    bot.stdout.on('data', (chunk) => {
+      if (String(chunk).includes('Poll Bot ready')) ready = true;
+    });
+    try {
+      await expect.poll(() => ready, { timeout: 15000 }).toBe(true);
+    } catch (error) {
+      bot.kill();
+      await exited;
+      throw error;
+    }
+    return async () => {
+      bot.kill();
+      await exited;
+    };
+  }
+  await loginAsAdminAndUsePrimaryServer(page);
+  await grantPermission(page, 'everyone', 'genui.publish');
+  const roomId = await getRoomIdByNameViaConnect(page, 'general');
+  let stop = await start();
+  try {
+    await withServerUser(browser!, serverURL, async ({ page: bob, chatPage }) => {
+      await chatPage.enterRoom('general');
+      const root = await postMessageViaConnect(
+        page,
+        roomId,
+        '@test_bot Lunch? | Pizza | Sushi | Burgers'
+      );
+      const events = async () =>
+        (
+          await connectPost<{ page: { events?: { id: string }[] } }>(
+            page,
+            'chatto.api.v1.ThreadService/GetThreadEvents',
+            { roomId, threadRootEventId: root, limit: 20 }
+          )
+        ).page.events
+          ?.map((e) => e.id)
+          .filter((id) => id !== root) ?? [];
+      const viewers = [page, bob];
+      const sockets = new Map<Page, WebSocketRoute>();
+      const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
+      const total = (p: Page, name: string, count: number) =>
+        expect(p.getByRole('meter', { name })).toHaveAttribute('aria-valuenow', String(count));
+      for (const viewer of viewers) {
+        await viewer.routeWebSocket('**/api/realtime', (socket) => {
+          sockets.set(viewer, socket);
+          socket.connectToServer();
+        });
+        await viewer.goto(thread(roomId, root));
+        await expect(button(viewer, 'Pizza')).toBeVisible();
+      }
+      const replies = await events();
+      expect(replies).toHaveLength(1);
+      const eventId = replies[0]!;
+      const { message } = await connectPost<{ message: { body?: string; hasUi?: boolean } }>(
+        page,
+        'chatto.api.v1.MessageService/GetMessage',
+        { roomId, eventId }
+      );
+      expect(message.hasUi).toBe(true);
+      expect(message.body ?? '').toBe('');
+      const document = async () =>
+        (
+          await connectPost<{ view: { document: { json: string } } }>(
+            bob,
+            'chatto.api.v1.MessageService/GetMessageUI',
+            { roomId, eventId }
+          )
+        ).view.document.json;
+      const shared = await document();
+      expect(shared).not.toContain('meter');
+      await button(page, 'Pizza').click();
+      await expect(page.getByText('You voted for Pizza')).toBeVisible();
+      await total(page, 'Sushi', 0);
+      expect(await document()).toBe(shared);
+      await button(bob, 'Sushi').click();
+      for (const viewer of viewers) {
+        await total(viewer, 'Pizza', 1);
+        await total(viewer, 'Sushi', 1);
+        await viewer.reload();
+        await expect(
+          viewer.getByText(viewer === page ? 'You voted for Pizza' : 'You voted for Sushi')
+        ).toBeVisible();
+        const previous = sockets.get(viewer)!;
+        const refreshed = viewer.waitForResponse(
+          (r) =>
+            r.url().endsWith('/BatchGetMessageUIs') && r.ok() && sockets.get(viewer) !== previous
+        );
+        await previous.close();
+        await refreshed;
+        await total(viewer, 'Sushi', 1);
+      }
+      await button(page, 'Change vote').click();
+      await button(page, 'Cancel').click();
+      await total(page, 'Pizza', 1);
+      await button(page, 'Change vote').click();
+      await button(page, 'Burgers').click();
+      await total(bob, 'Pizza', 0);
+      await total(bob, 'Burgers', 1);
+      await stop();
+      await button(bob, 'Change vote').click();
+      await expect(bob.getByText(/No confirmation/)).toBeVisible({ timeout: 10000 });
+      stop = await start();
+      await button(bob, 'Change vote').click();
+      await button(bob, 'Pizza').click();
+      await total(page, 'Sushi', 0);
+      await total(page, 'Burgers', 1);
+      await total(page, 'Pizza', 1);
+      expect(await events()).toEqual(replies);
+      await connectPost(page, 'chatto.api.v1.MessageService/DeleteMessage', { roomId, eventId });
+      for (const viewer of viewers) await expect(viewer.getByRole('meter')).toHaveCount(0);
+    });
+  } finally {
+    await stop();
+  }
+});

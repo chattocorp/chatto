@@ -1,0 +1,24 @@
+{
+  "name": "@chatto/example-poll-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A single-process GenUI poll bot for Chatto",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --import tsx src/index.ts",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@chatto/client": "workspace:*",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^6.0.3"
+  }
+}

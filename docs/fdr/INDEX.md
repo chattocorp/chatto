@@ -80,4 +80,4 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Active       | 2026-12-22    |
 | [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Active       | 2026-12-22    |
 | [FDR-071](FDR-071-custom-emoji.md)                          | Custom Emoji                          | Proposed     | 2026-12-23    |
-| [FDR-072](FDR-072-message-attached-genui.md)                | Message-Attached GenUI                | Planned      | 2026-12-25    |
+| [FDR-072](FDR-072-message-attached-genui.md)                | Message-Attached GenUI                | Experimental | 2026-12-25    |

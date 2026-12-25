@@ -1,6 +1,6 @@
 # FDR-072: Message-Attached GenUI
 
-**Status:** Planned
+**Status:** Experimental
 **Last reviewed:** 2026-12-25
 
 ## Overview
@@ -28,13 +28,18 @@ decides who can vote and what results each person can see.
   archived room, no one can attach, update or remove views.
 
 - Alice mentions Poll Bot with a question and two options. The bot replies
-  with the question as ordinary message text and buttons for Pizza and Sushi.
+  with a UI-only message that shows the question and buttons for Pizza and Sushi.
   Both Alice and Bob can read the message and see the shared choices.
 - Alice chooses Pizza. The bot receives her verified identity and choice.
   Alice sees the totals and her selection. Bob still sees the choices.
   His client receives no results.
 - Bob chooses Sushi. Both see one vote for each option. Alice sees her
   own selection and Bob sees his. The tally counts each voter once.
+- **Change vote** opens a personal form. The previous choice counts until
+  the voter selects a replacement. **Cancel** returns to the current totals.
+  Poll Bot accepts 24 voters per poll to bound the size of each update.
+  At capacity, new readers see that the poll is full. Voters can still
+  change their choices.
 - Opening a thread reply through its room echo shows the same poll.
   Reloading or reconnecting restores each reader's latest available view.
 - A personal view replaces the shared view in full. When the bot explicitly

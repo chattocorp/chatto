@@ -34,7 +34,6 @@ export interface GenUIMeter {
   label: string;
   value: number;
   max: number;
-  valueText?: string;
 }
 export interface GenUIDivider {
   type: 'divider';
@@ -149,14 +148,13 @@ function valid(doc: unknown): doc is GenUIDocument {
         );
       case 'meter':
         return (
-          only(n, 'type', 'label', 'value', 'max', 'valueText') &&
+          only(n, 'type', 'label', 'value', 'max') &&
           label(n.label) &&
           typeof n.value === 'number' &&
           typeof n.max === 'number' &&
           n.value >= 0 &&
           n.max > 0 &&
-          n.value <= n.max &&
-          (n.valueText === undefined || label(n.valueText))
+          n.value <= n.max
         );
       case 'button': {
         const a = n.action;

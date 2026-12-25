@@ -94,6 +94,8 @@ whole. Treat all text as plain text.
 
 #### Publish and receive clicks
 
+[Poll Bot](https://github.com/chattocorp/chatto/tree/main/examples/poll-bot) is a runnable example with shared voting buttons, personal results and vote changes.
+
 The author needs `genui.publish`. This example shows a personal confirmation.
 Use the same server connection for both handlers.
 

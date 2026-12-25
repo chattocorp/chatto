@@ -1,4 +1,8 @@
 {
+  "meterValueText": {
+    "version": 1,
+    "root": { "type": "meter", "label": "Pizza", "value": 1, "max": 2, "valueText": "1 vote" }
+  },
   "missingVersion": { "root": { "type": "divider" } },
   "version": {
     "version": 2,
