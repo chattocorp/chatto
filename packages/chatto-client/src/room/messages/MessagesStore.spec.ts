@@ -2320,6 +2320,23 @@ describe('MessagesStore — room lifecycle ownership', () => {
     });
   });
 
+  it('does not read an older page for a refresh that starts after disposal', async () => {
+    const older = deferred<EventConnectionPage>();
+    const { store, getRoomEvents } = await historicalRoomStore();
+    getRoomEvents.mockClear();
+    getRoomEvents.mockReturnValueOnce(older.promise);
+    const loading = store.loadMore();
+    store.dispose();
+    const refreshing = store.refreshCurrentWindow(null);
+    older.resolve(pageFromEvent(threadMessageEvent('m1')));
+
+    await refreshing;
+    await expect(loading).resolves.toBe(false);
+    // The older page and the refresh.
+    expect(getRoomEvents).toHaveBeenCalledTimes(2);
+    expect(store.events.some((event) => event.id === 'm1')).toBe(false);
+  });
+
   it('moves past a newer page whose events are all hidden', async () => {
     const { store, getRoomEvents } = await historicalRoomStore();
     getRoomEvents.mockResolvedValueOnce({

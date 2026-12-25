@@ -937,6 +937,7 @@ export class MessagesStore {
     const source = this.source;
     const trimAnchor = this.#currentTrimAnchor();
     if (
+      this.#disposedSignal.peek() ||
       this.#projectionAccessRevoked ||
       this.isLoadingMore ||
       this.hasReachedStart ||
