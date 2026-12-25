@@ -1,0 +1,285 @@
+/** Message UI request helpers shared by API-key integrations and connected clients. */
+import { Code, ConnectError, type Client } from '@connectrpc/connect';
+import type { MessageService } from '@chatto/api-types/api/v1/messages_connect';
+import {
+  MessageUIChange,
+  MessageUIPublicationState as State,
+  type MessageUI,
+  type MessageUIPublication
+} from '@chatto/api-types/api/v1/message_ui_pb';
+import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
+import { validateGenUI, type GenUIDocument, type GenUIAction } from '../genui.js';
+import type { RequestOptions } from './types.js';
+import { StaleResponseError } from '../api/connect.js';
+
+export interface MessageUITarget {
+  roomId: string;
+  /** Original ID. For an echo use echoOfEventId. */
+  messageId: string;
+}
+export interface GenUIView {
+  id: string;
+  document: GenUIDocument;
+}
+export interface GenUIInteraction extends MessageUITarget {
+  id: string;
+  /** Authenticated account that activated this button. */
+  actorId: string;
+  createdAt: string;
+  view: GenUIView;
+  action: GenUIAction;
+}
+export type Publication =
+  | { status: 'available'; revision: string }
+  | { status: 'unavailable'; revision?: string }
+  | { status: 'removed' | 'unsupported' };
+export type MessageUIState =
+  | { status: 'available'; view: GenUIView }
+  | { status: 'unavailable' | 'removed' | 'unsupported' | 'loading' }
+  | { status: 'error'; error: unknown };
+/** Omit userId for shared. A null document explicitly clears that audience. */
+export interface ViewChange {
+  userId?: string;
+  document: GenUIDocument | null;
+}
+export interface UpdateOptions extends RequestOptions {
+  /** Omit to read the current revision. Null requires an absent snapshot. */
+  expectedRevision?: string | null;
+}
+export interface UIMessageOptions extends RequestOptions {
+  ui?: GenUIDocument;
+}
+export interface MessageResult {
+  id: string;
+  publication?: Publication;
+}
+export interface PostResult {
+  ids: string[];
+  publication?: Publication;
+}
+export type Messages = Client<typeof MessageService>;
+
+export function encodeDocument(document: GenUIDocument) {
+  const result = validateGenUI(document);
+  if (!result.ok) throw new TypeError(result.error);
+  return { json: JSON.stringify(result.document) };
+}
+
+export function publication(p?: MessageUIPublication): Publication {
+  if (!p) return { status: 'unsupported' };
+  if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_REMOVED) return { status: 'removed' };
+  if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_AVAILABLE && p.revision)
+    return { status: 'available', revision: p.revision };
+  if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE)
+    return { status: 'unavailable', revision: p.revision };
+  throw new Error('Invalid publication response');
+}
+
+export function effectiveView(v?: MessageUI): MessageUIState {
+  if (!v) return { status: 'removed' };
+  if (!v.viewId || !v.document) return { status: 'unavailable' };
+  const decoded = validateGenUI(v.document.json);
+  if (!decoded.ok)
+    return { status: decoded.error === 'unsupported_version' ? 'unsupported' : 'unavailable' };
+  return { status: 'available', view: { id: v.viewId, document: decoded.document } };
+}
+
+export function readFailure(error: unknown): MessageUIState {
+  if (error instanceof ConnectError) {
+    if (error.code === Code.Unimplemented) return { status: 'unsupported' };
+    if (error.code === Code.NotFound || error.code === Code.PermissionDenied)
+      return { status: 'removed' };
+  }
+  return { status: 'error', error };
+}
+
+/** Decode the private activation without retaining any protobuf objects. */
+export function interactionFromEvent(event: RealtimeEvent): GenUIInteraction | undefined {
+  if (event.event.case !== 'messageUiInteractionRequested') return;
+  const e = event.event.value;
+  const result = validateGenUI(e.document?.json);
+  if (
+    !result.ok ||
+    !event.actorId ||
+    !event.createdAt ||
+    !e.interactionId ||
+    !e.viewId ||
+    !e.roomId ||
+    !e.messageEventId ||
+    !e.actionId
+  )
+    throw new Error('Invalid GenUI interaction');
+  const action: GenUIAction = { id: e.actionId };
+  if (e.dataJson !== undefined) {
+    let data: unknown;
+    try {
+      data = JSON.parse(e.dataJson);
+    } catch {
+      throw new Error('Invalid GenUI action data');
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+      throw new Error('Invalid GenUI action data');
+    action.data = Object.fromEntries(Object.entries(data));
+  }
+  return {
+    id: e.interactionId,
+    actorId: event.actorId,
+    createdAt: event.createdAt.toDate().toISOString(),
+    roomId: e.roomId,
+    messageId: e.messageEventId,
+    view: { id: e.viewId, document: result.document },
+    action
+  };
+}
+
+/** Operations on one original message. Retained handles cannot cross a privacy reset. */
+export class MessageUIHandle {
+  readonly #target;
+  readonly #messages;
+  readonly #check;
+  readonly #refresh;
+  constructor(
+    messages: Messages,
+    { roomId, messageId }: MessageUITarget,
+    generation?: () => number,
+    refresh?: () => void
+  ) {
+    this.#messages = messages;
+    this.#target = { roomId, eventId: messageId };
+    const scope = generation?.();
+    this.#check = (signal?: AbortSignal) => {
+      signal?.throwIfAborted();
+      if (scope !== generation?.()) throw new StaleResponseError(false);
+    };
+    this.#refresh = refresh;
+  }
+  /** Read just the caller's effective view. */
+  async get({ signal }: RequestOptions = {}): Promise<MessageUIState> {
+    this.#check(signal);
+    try {
+      const { view } = await this.#messages.getMessageUI(this.#target, {
+        signal,
+        timeoutMs: 10000
+      });
+      this.#check(signal);
+      return effectiveView(view);
+    } catch (error) {
+      this.#check(signal);
+      return readFailure(error);
+    }
+  }
+  /** Author-only metadata. A missing attachment returns undefined. */
+  async getPublication({ signal }: RequestOptions = {}): Promise<Publication | undefined> {
+    this.#check(signal);
+    try {
+      const result = await this.#messages.getMessageUIPublication(this.#target, {
+        signal,
+        timeoutMs: 10000
+      });
+      this.#check(signal);
+      return publication(result.publication);
+    } catch (error) {
+      this.#check(signal);
+      if (error instanceof ConnectError && error.code === Code.NotFound) return;
+      if (error instanceof ConnectError && error.code === Code.Unimplemented)
+        return { status: 'unsupported' };
+      throw error;
+    }
+  }
+  /** Replace or clear audiences atomically. Never retry a conflict. */
+  async update(
+    changes: readonly ViewChange[],
+    { expectedRevision, signal }: UpdateOptions = {}
+  ): Promise<Publication> {
+    this.#check(signal);
+    const encoded = changes.map((change) => {
+      const { userId, document } = change;
+      // A missing personal target must never turn a private document into a shared one.
+      if ('userId' in change && (typeof userId !== 'string' || !userId.trim()))
+        throw new TypeError('Expected a personal GenUI user ID');
+      return new MessageUIChange({
+        audience:
+          userId === undefined ? { case: 'shared', value: {} } : { case: 'userId', value: userId },
+        operation:
+          document === null
+            ? { case: 'clear', value: {} }
+            : { case: 'replace', value: encodeDocument(document) }
+      });
+    });
+    if (expectedRevision === undefined) {
+      const current = await this.getPublication({ signal });
+      if (current && current.status !== 'available') {
+        if (current.status === 'unavailable')
+          throw new Error('Recovery requires all views and an explicit expectedRevision');
+        return current;
+      }
+      expectedRevision = current?.revision;
+    }
+    this.#check(signal);
+    let result;
+    try {
+      result = await this.#messages.setMessageUI(
+        { ...this.#target, changes: encoded, expectedRevision: expectedRevision ?? undefined },
+        { signal, timeoutMs: 10000 }
+      );
+    } catch (error) {
+      this.#check(signal);
+      if (error instanceof ConnectError && error.code === Code.Unimplemented)
+        return { status: 'unsupported' };
+      throw error;
+    }
+    this.#check(signal);
+    this.#refresh?.();
+    return publication(result.publication);
+  }
+  /** Replace the shared view or attach it for the first time. */
+  setShared(document: GenUIDocument, options?: UpdateOptions) {
+    return this.update([{ document }], options);
+  }
+  /** Replace the full document for one reader. */
+  setPersonal(userId: string, document: GenUIDocument, options?: UpdateOptions) {
+    return this.update([{ userId, document }], options);
+  }
+  /** Clear the shared view without detaching the UI. */
+  clearShared(options?: UpdateOptions) {
+    return this.update([{ document: null }], options);
+  }
+  /** Restore the shared view for this reader. */
+  clearPersonal(userId: string, options?: UpdateOptions) {
+    return this.update([{ userId, document: null }], options);
+  }
+  /** Permanently detach UI, including all personal views. */
+  async remove({ signal }: RequestOptions = {}) {
+    this.#check(signal);
+    await this.#messages.deleteMessageUI(this.#target, { signal, timeoutMs: 10000 });
+    this.#check(signal);
+    this.#refresh?.();
+  }
+  /** Submit the exact rendered view. A successful response only confirms publication. */
+  async submit(
+    view: GenUIView,
+    actionId: string,
+    {
+      signal,
+      idempotencyKey = crypto.randomUUID()
+    }: RequestOptions & { idempotencyKey?: string } = {}
+  ) {
+    this.#check(signal);
+    try {
+      const { interactionId } = await this.#messages.submitMessageUIAction(
+        { ...this.#target, viewId: view.id, actionId, idempotencyKey },
+        { signal, timeoutMs: 10000 }
+      );
+      this.#check(signal);
+      if (!interactionId) throw new Error('Missing interaction ID');
+      return { interactionId };
+    } catch (error) {
+      if (
+        error instanceof ConnectError &&
+        [Code.FailedPrecondition, Code.NotFound, Code.PermissionDenied].includes(error.code)
+      )
+        this.#refresh?.();
+      throw error;
+    }
+  }
+}

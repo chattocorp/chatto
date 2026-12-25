@@ -13,6 +13,10 @@ export interface ChattoMessage {
   threadRootId?: string;
   /** The message that this message replies to. */
   inReplyTo?: string;
+  /** When set, read the current authorized UI separately. */
+  hasUi?: boolean;
+  /** Use the original message ID for live UI subscriptions on echoes. */
+  echoOfEventId?: string;
   /** The message text. Absent for a message without text. */
   body?: string;
   /** Current attachment metadata, without signed download addresses. */

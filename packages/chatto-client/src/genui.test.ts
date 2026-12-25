@@ -2,6 +2,7 @@
 // Conformance consumer for the draft contract. Keep Ajv out of browser bundles.
 import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import { validateGenUI } from './genui.js';
 import { expect, test } from 'vitest';
 
 function read(name: string) {
@@ -44,6 +45,11 @@ function dataBytes(data: unknown) {
 }
 
 function accepts(raw: string) {
+  const reference = conforms(raw);
+  expect(validateGenUI(raw).ok).toBe(reference);
+  return reference;
+}
+function conforms(raw: string) {
   if (Buffer.byteLength(raw) > 32768) return false;
   let doc: unknown;
   try {

@@ -85,6 +85,19 @@ for (const path of ${JSON.stringify(modules)}) {
     stdio: 'inherit',
     timeout: 30000
   });
+  // Compile the actual GenUI examples against the installed package.
+  const readme = await readFile(resolve(root, 'README.md'), 'utf8');
+  for (const [file, heading] of [
+    ['bot', 'Publish and receive clicks'],
+    ['viewer', 'Read and submit']
+  ]) {
+    const sample = readme
+      .split('#### ' + heading)[1]
+      ?.split('```ts\n')[1]
+      ?.split('```')[0];
+    assert(sample, 'Missing GenUI example: ' + heading);
+    await writeFile(resolve(consumer, file + '.ts'), sample);
+  }
   await writeFile(
     resolve(consumer, 'types.ts'),
     `
@@ -109,7 +122,7 @@ void name;
         lib: ['ES2024', 'DOM', 'DOM.Iterable'],
         types: []
       },
-      include: ['types.ts']
+      include: ['types.ts', 'bot.ts', 'viewer.ts']
     })
   );
   execFileSync(

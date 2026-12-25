@@ -12,6 +12,14 @@
  * the credentials, and the request data.
  */
 
+import {
+  interactionFromEvent,
+  type GenUIInteraction,
+  type MessageUITarget,
+  type UIMessageOptions,
+  type PostResult
+} from '../messaging/messageUI.js';
+import { MessageUIViews, type LiveMessageUIHandle } from './messageUIViews.js';
 import type { ServiceType } from '@bufbuild/protobuf';
 import { Code, ConnectError, type Client, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
@@ -107,6 +115,19 @@ export interface RunOptions {
   onError?: (error: unknown, event: RealtimeEvent) => void;
 }
 
+/** A verified private activation and operations bound to its original message. */
+export interface InteractionContext {
+  readonly server: Server;
+  readonly signal: AbortSignal;
+  readonly interaction: GenUIInteraction;
+  readonly ui: LiveMessageUIHandle;
+}
+/** Both callbacks share the existing ordered, cancellable event loop. */
+export interface RunHandlers {
+  onMessage?: (ctx: MessageContext) => void | Promise<void>;
+  onInteraction?: (ctx: InteractionContext) => void | Promise<void>;
+}
+
 /** One addressed message and the operations to answer it; see {@link Server.run}. */
 export interface MessageContext {
   /** The message addressed to the viewer. */
@@ -123,7 +144,7 @@ export interface MessageContext {
    * Reply in the message's thread, with a reference to the message. Returns
    * the IDs of the new messages; see `postMessage`.
    */
-  reply(body: string): Promise<{ ids: string[] }>;
+  reply(body: string, options?: Pick<UIMessageOptions, 'ui'>): Promise<PostResult>;
   /** Read the message's thread; see `readThread`. */
   readThread(options?: Omit<ThreadReadOptions, 'signal'>): Promise<ThreadRead>;
   /** Refresh the typing indicator in the message's thread once. */
@@ -170,6 +191,7 @@ export class Server extends ServerStateStore {
   readonly #eventListeners = new Set<(event: RealtimeEvent) => void>();
   readonly #snapshotListeners = new Set<(snapshot: SnapshotInfo) => void>();
   readonly #requests: MessagingRequests;
+  readonly #uiViews: MessageUIViews;
   #firstInbox: Inbox | undefined;
   #disposeBusSubscription: (() => void) | undefined;
 
@@ -208,6 +230,7 @@ export class Server extends ServerStateStore {
       // a privacy reset, even when the reset happens between request attempts.
       () => (context.fixedToken ? 0 : this.connection.dataGeneration)
     );
+    this.#uiViews = new MessageUIViews(this);
     this.#disposeBusSubscription = effectRoot(() => this.#subscribeToBus());
     this.onDispose(() => this.#release());
   }
@@ -490,7 +513,7 @@ export class Server extends ServerStateStore {
    * ```
    */
   async run(
-    handler: (context: MessageContext) => void | Promise<void>,
+    handler: ((context: MessageContext) => void | Promise<void>) | RunHandlers,
     { signal: stopSignal, reasons, onStatus: reportStatus, onError }: RunOptions = {}
   ): Promise<void> {
     // Startup and the event loop report status; report a repeated plain
@@ -511,12 +534,26 @@ export class Server extends ServerStateStore {
       onStatus,
       onEvent: async (event, { signal: loopSignal }) => {
         try {
+          if (typeof handler !== 'function' && handler.onInteraction) {
+            const interaction = interactionFromEvent(event);
+            if (interaction) {
+              await handler.onInteraction({
+                server: this,
+                signal: loopSignal,
+                interaction,
+                ui: this.messageUI(interaction)
+              });
+              return;
+            }
+          }
+          const onMessage = typeof handler === 'function' ? handler : handler.onMessage;
+          if (!onMessage) return;
           const message = await this.#requests.addressedMessage(event, {
             signal: loopSignal,
             reasons
           });
           if (!message) return;
-          await handler(this.#messageContext(message, viewerId, loopSignal));
+          await onMessage(this.#messageContext(message, viewerId, loopSignal));
         } catch (error) {
           // A stopped loop ends quietly, also when the handler failed because of it.
           if (loopSignal.aborted) return;
@@ -524,6 +561,19 @@ export class Server extends ServerStateStore {
           onError(error, event);
         }
       }
+    });
+  }
+
+  /** Observe or publish UI on the original message. Pass echoOfEventId for an echo. */
+  messageUI(target: MessageUITarget): LiveMessageUIHandle {
+    return this.#uiViews.handle(target);
+  }
+
+  /** Listen without starting a run loop. Returns an unsubscribe function. */
+  onInteraction(listener: (interaction: GenUIInteraction) => void) {
+    return this.onEvent((event) => {
+      if (event.event.case !== 'messageUiInteractionRequested') return;
+      listener(interactionFromEvent(event)!);
     });
   }
 
@@ -557,13 +607,13 @@ export class Server extends ServerStateStore {
     return this.#requests.prepareMessage(destination, body, options);
   }
 
-  /** Send text of any length, split at 8000 Unicode code points and sent in order. */
-  postMessage(destination: Destination, body: string, options?: RequestOptions) {
+  /** Split long text into messages. With UI, require one nonblank message. */
+  postMessage(destination: Destination, body: string, options?: UIMessageOptions) {
     return this.#requests.postMessage(destination, body, options);
   }
 
   /** Post in the message's thread with a reference to the message. */
-  reply(message: ChattoMessage, body: string, options?: RequestOptions) {
+  reply(message: ChattoMessage, body: string, options?: UIMessageOptions) {
     return this.#requests.reply(message, body, options);
   }
 
@@ -654,6 +704,7 @@ export class Server extends ServerStateStore {
   #release(): void {
     if (this.#closed.peek()) return;
     this.#closed.set(true);
+    this.#uiViews.clear();
     this.#closeController.abort(new Error('The Chatto server is closed'));
     this.#firstInbox?.close();
     this.#firstInbox = undefined;
@@ -710,7 +761,7 @@ export class Server extends ServerStateStore {
       viewerId,
       conversationKey: conversationKey(viewerId, message),
       server: this,
-      reply: (body) => this.#requests.reply(message, body, { signal }),
+      reply: (body, options) => this.#requests.reply(message, body, { ...options, signal }),
       readThread: (options) => this.#requests.readThread(thread, { ...options, signal }),
       refreshTyping: () => this.#requests.refreshTyping(destination, { signal }),
       withTyping: (work) => this.#requests.withTyping(destination, work, { signal }),
@@ -734,12 +785,20 @@ export class Server extends ServerStateStore {
       inbox.queue.push(event);
       inbox.wake?.();
     });
+    // A queued private activation belongs only to the session that received it.
+    const stopPrivacy = this.onReset(({ privacy }) => {
+      if (privacy)
+        inbox.queue = inbox.queue.filter(
+          (event) => event.event.case !== 'messageUiInteractionRequested'
+        );
+    });
     const stopResets = this.onSnapshot(({ gap }) => {
       if (gap) inbox.pendingGap = true;
     });
     inbox.close = () => {
       stopEvents();
       stopResets();
+      stopPrivacy();
     };
     return inbox;
   }
@@ -763,7 +822,10 @@ export class Server extends ServerStateStore {
     const resetPublished = signal(0);
 
     effect(() => {
-      if (this.status === 'connected') connectedSinceReset = true;
+      if (this.status === 'connected') {
+        connectedSinceReset = true;
+        untrack(() => this.#uiViews.refresh());
+      }
     });
     // A snapshot publishes its reset and then its resources in one batch.
     // Report the reset when the batch ends, so listeners read the new state.

@@ -11,6 +11,11 @@ import { AssetService } from '@chatto/api-types/api/v1/attachments_connect';
 import type { BatchGetAssetsRequest } from '@chatto/api-types/api/v1/attachments_pb';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
+import { ui } from '../index.js';
+import {
+  MessageUIPublicationState as State,
+  type SetMessageUIRequest
+} from '@chatto/api-types/api/v1/message_ui_pb';
 import type { CreateMessageRequest } from '@chatto/api-types/api/v1/messages_pb';
 import type { GetThreadEventsRequest } from '@chatto/api-types/api/v1/room_timeline_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
@@ -648,5 +653,185 @@ describe('conversations and deliveries', () => {
 
   test.each([0, -1, Infinity, NaN])('rejects invalid delivery retention: %s', (retentionMs) => {
     expect(() => createDeliveryTracker({ retentionMs })).toThrow('positive and finite');
+  });
+});
+
+describe('message UI requests', () => {
+  const target = { roomId: 'room', messageId: 'original', threadRootId: 'root' };
+  const doc = ui.document(ui.text('Fallback'));
+  const published = { state: State.MESSAGE_UI_PUBLICATION_STATE_AVAILABLE, revision: 'v1' };
+  test('preserves the first document across retries and returns publication metadata', async () => {
+    const wire: string[] = [];
+    const { requests: api } = requests((router) =>
+      router.service(MessageService, {
+        createMessage(request) {
+          wire.push(request.ui!.json);
+          return { message: { id: 'posted' }, uiPublication: published };
+        }
+      })
+    );
+    const first = ui.document(ui.text('First'));
+    const send = api.prepareMessage(target, 'Text', { ui: first });
+    first.root = ui.divider();
+    const result = { id: 'posted', publication: { status: 'available', revision: 'v1' } };
+    await expect(send.send()).resolves.toEqual(result);
+    expect(wire).toEqual([JSON.stringify(ui.document(ui.text('First')))]);
+    await expect(api.postMessage(target, ' '.repeat(2), { ui: doc })).rejects.toThrow(RangeError);
+    await expect(api.postMessage(target, 'a'.repeat(8001), { ui: doc })).rejects.toThrow(
+      RangeError
+    );
+    await expect(api.postMessage(target, 'text', { ui: ui.document(ui.text('')) })).rejects.toThrow(
+      TypeError
+    );
+    expect(wire).toHaveLength(1);
+  });
+
+  test('attaches, replaces or clears audiences atomically, and detaches permanently', async () => {
+    const writes: SetMessageUIRequest[] = [];
+    let removed = false;
+    const { requests: api } = requests((router) =>
+      router.service(MessageService, {
+        getMessageUIPublication() {
+          if (!writes.length) throw new ConnectError('absent', Code.NotFound);
+          return {
+            publication: removed ? { state: State.MESSAGE_UI_PUBLICATION_STATE_REMOVED } : published
+          };
+        },
+        setMessageUI(req) {
+          writes.push(req);
+          return { publication: published };
+        },
+        deleteMessageUI() {
+          removed = true;
+          return {};
+        }
+      })
+    );
+    const handle = api.messageUI(target);
+    expect(await handle.setShared(doc)).toEqual({ status: 'available', revision: 'v1' });
+    await handle.setPersonal('alice', doc);
+    await handle.update([{ document: doc }, { userId: 'bob', document: null }], {
+      expectedRevision: 'explicit'
+    });
+    await handle.clearPersonal('alice');
+    await handle.clearShared();
+    await handle.remove();
+    expect(await handle.setShared(doc)).toEqual({ status: 'removed' });
+    expect(writes.map((r) => r.expectedRevision)).toEqual([
+      undefined,
+      'v1',
+      'explicit',
+      'v1',
+      'v1'
+    ]);
+    expect(writes.map((r) => r.changes.map((c) => [c.audience.case, c.operation.case]))).toEqual([
+      [['shared', 'replace']],
+      [['userId', 'replace']],
+      [
+        ['shared', 'replace'],
+        ['userId', 'clear']
+      ],
+      [['userId', 'clear']],
+      [['shared', 'clear']]
+    ]);
+  });
+
+  test('never publishes a missing personal target as shared', async () => {
+    const handle = requests().requests.messageUI(target);
+    const unknownId = new Map<string, string>().get('missing');
+    await expect(handle.setPersonal(unknownId!, doc)).rejects.toThrow(TypeError);
+    await expect(handle.clearPersonal('')).rejects.toThrow(TypeError);
+    await expect(handle.update([{ userId: unknownId, document: doc }])).rejects.toThrow(TypeError);
+  });
+
+  test('requires explicit recovery and never retries conflicts', async () => {
+    const attempts = vi.fn();
+    const { requests: api } = requests((router) =>
+      router.service(MessageService, {
+        getMessageUIPublication() {
+          return { publication: { state: State.MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE } };
+        },
+        setMessageUI(req) {
+          attempts(req.expectedRevision);
+          throw new ConnectError('stale', Code.Aborted);
+        }
+      })
+    );
+    const handle = api.messageUI(target);
+    await expect(handle.setShared(doc)).rejects.toThrow('Recovery');
+    await expect(handle.setShared(doc, { expectedRevision: null })).rejects.toMatchObject({
+      code: Code.Aborted
+    });
+    expect(attempts).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  test('returns fallback states for old servers, unavailable, invalid and future documents', async () => {
+    const unsupported = requests((router) => router.service(MessageService, {})).requests.messageUI(
+      target
+    );
+    expect(await unsupported.get()).toEqual({ status: 'unsupported' });
+    expect(await unsupported.setShared(doc)).toEqual({ status: 'unsupported' });
+    for (const [json, status] of [
+      ['', 'unavailable'],
+      ['{', 'unavailable'],
+      ['{"version":2}', 'unsupported']
+    ] as const) {
+      const { requests: api } = requests((router) =>
+        router.service(MessageService, {
+          getMessageUI() {
+            return { view: json ? { viewId: 'view', document: { json } } : {} };
+          }
+        })
+      );
+      expect(await api.messageUI(target).get()).toEqual({ status });
+    }
+    for (const [code, status] of [
+      [Code.PermissionDenied, 'removed'],
+      [Code.NotFound, 'removed'],
+      [Code.Unavailable, 'error']
+    ] as const) {
+      const { requests: api } = requests((router) =>
+        router.service(MessageService, {
+          getMessageUI() {
+            throw new ConnectError('failed', code);
+          }
+        })
+      );
+      expect((await api.messageUI(target).get()).status).toBe(status);
+    }
+  });
+
+  test('submits only the rendered identity and UUID, without automatic retries', async () => {
+    const sent = vi.fn();
+    const { requests: api } = requests((router) =>
+      router.service(MessageService, {
+        getMessageUI() {
+          return { view: { viewId: 'view', document: { json: JSON.stringify(doc) } } };
+        },
+        submitMessageUIAction(req) {
+          sent(req.toJson());
+          if (req.actionId === 'stale') throw new ConnectError('stale', Code.FailedPrecondition);
+          return { interactionId: 'click' };
+        }
+      })
+    );
+    const handle = api.messageUI(target);
+    const state = await handle.get();
+    if (state.status !== 'available') throw new Error('Expected view');
+    const idempotencyKey = crypto.randomUUID();
+    expect(await handle.submit(state.view, 'vote', { idempotencyKey })).toEqual({
+      interactionId: 'click'
+    });
+    expect(sent).toHaveBeenCalledWith({
+      roomId: 'room',
+      eventId: 'original',
+      viewId: 'view',
+      actionId: 'vote',
+      idempotencyKey
+    });
+    await expect(handle.submit(state.view, 'stale')).rejects.toMatchObject({
+      code: Code.FailedPrecondition
+    });
+    expect(sent).toHaveBeenCalledTimes(2);
   });
 });
