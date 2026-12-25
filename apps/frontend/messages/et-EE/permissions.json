@@ -15,6 +15,7 @@
       "message_post_interactions": "Vastata lõimedes, mille alustasid, kus sind otse mainiti või kus said privaatsõnumi",
       "message_post_in_thread": "Postitage vastused lõime sees",
       "message_attach": "Failide manustamine sõnumitele",
+      "genui_publish": "GenUI vaadete lisamine oma sõnumitele ja nende värskendamine",
       "message_echo": "Lõime postitades tõsta sõnum ka põhikanalisse",
       "message_pin": "Sõnumite kinnitamine ja vabastamine",
       "message_manage": "Muutke ja kustutage teiste kasutajate sõnumeid",

@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+
+// A complete GenUI v1 document. No partial rendering or patches.
+message GenUIDocument {
+  // Literal UTF-8 JSON text, including whitespace in the size limit.
+  string json = 1 [(buf.validate.field).string = {min_len: 1 max_bytes: 32768}];
+}
+
+// Author-only metadata. No document, target list or viewer identities.
+message MessageUIPublication {
+  // Opaque precondition for replacement. Absent when no stored record exists.
+  optional string revision = 1;
+  // Availability of the retained snapshot, independent of the action handler.
+  MessageUIPublicationState state = 2;
+}
+
+enum MessageUIPublicationState {
+  MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED = 0;
+  MESSAGE_UI_PUBLICATION_STATE_AVAILABLE = 1;
+  MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
+  MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
+}
+
+// Only ALLOWED enables interaction. No action handler is available in v1 yet.
+enum MessageUIInteraction {
+  MESSAGE_UI_INTERACTION_UNSPECIFIED = 0;
+  MESSAGE_UI_INTERACTION_ALLOWED = 1;
+  MESSAGE_UI_INTERACTION_PERMISSION_DENIED = 2;
+  MESSAGE_UI_INTERACTION_UNAVAILABLE = 3;
+}
+
+// Current effective view. An empty view means use the fallback text.
+message MessageUI {
+  // Canonical original message ID, including for an echo.
+  string event_id = 1;
+  // Present only with a document. Opaque, scoped to this effective view.
+  optional string view_id = 2;
+  GenUIDocument document = 3;
+  MessageUIInteraction interaction = 4;
+}
+
+// One complete replacement or explicit clear. Select exactly one audience.
+message MessageUIChange {
+  oneof audience {
+    option (buf.validate.oneof).required = true;
+    google.protobuf.Empty shared = 1;
+    string user_id = 2 [(buf.validate.field).string.min_len = 1];
+  }
+  oneof operation {
+    option (buf.validate.oneof).required = true;
+    GenUIDocument replace = 3;
+    google.protobuf.Empty clear = 4;
+  }
+}
+
+// Read only your effective view. Missing attachments return NOT_FOUND.
+message GetMessageUIRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of GetMessageUI.
+message GetMessageUIResponse {
+  MessageUI view = 1;
+}
+
+// Read up to 20 effective views. Omit inaccessible or missing messages.
+message BatchGetMessageUIsRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  repeated string event_ids = 2 [(buf.validate.field).repeated = {min_items: 1 max_items: 20 unique: true items: {string: {min_len: 1}}}];
+}
+
+// Result of BatchGetMessageUIs.
+message BatchGetMessageUIsResponse {
+  repeated MessageUI views = 1;
+}
+
+// Read revision and availability as the original author.
+message GetMessageUIPublicationRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of GetMessageUIPublication.
+message GetMessageUIPublicationResponse {
+  MessageUIPublication publication = 1;
+}
+
+// Attach once or replace or clear views atomically as the author with genui.publish.
+message SetMessageUIRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Omit for first attachment or recovery of a missing snapshot only.
+  // Refresh publication metadata on conflict and recompute from application state.
+  optional string expected_revision = 3 [(buf.validate.field).string.min_len = 1];
+  // At most one operation per audience. On recovery, supply the complete set of views.
+  repeated MessageUIChange changes = 4 [(buf.validate.field).repeated = {min_items: 1 max_items: 129}];
+}
+
+// Result of SetMessageUI.
+message SetMessageUIResponse {
+  MessageUIPublication publication = 1;
+}
+
+// Permanently remove UI as the author or a moderator with message.manage.
+message DeleteMessageUIRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of DeleteMessageUI.
+message DeleteMessageUIResponse {}

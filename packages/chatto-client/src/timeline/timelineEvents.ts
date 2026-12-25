@@ -41,6 +41,8 @@ export type MessagePostedPayload = {
   channelEchoEventId?: string | null;
   deletedAt?: string | null;
   pinned?: boolean;
+  /** Fetch the current viewer-specific document separately. */
+  hasUI?: boolean;
   threadExists?: boolean;
   /** Server-resolved reply authority for this message's canonical thread. */
   canReplyInThread?: boolean;

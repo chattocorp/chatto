@@ -504,6 +504,8 @@ message TimelineEntrySnapshot {
   string message_author_id = 11;
   // A retraction after this post. Excludes key shredding and earlier retractions.
   bool explicitly_retracted = 12;
+  // Absent for messages that never had UI. False means permanently removed.
+  optional bool ui_attached = 13;
 }
 
 message TimelineBodySnapshot {

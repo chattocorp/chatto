@@ -56,6 +56,10 @@
       "name": "رموز تعبيرية مخصصة",
       "description": "رفع رموز تعبيرية مخصصة"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "إرفاق عروض GenUI برسائلك وتحديثها."
+    },
     "roomGroupLayout": {
       "name": "تخطيط مجموعة الغرف",
       "description": "رتّب كل الغرف والروابط في مجموعة تديرها."

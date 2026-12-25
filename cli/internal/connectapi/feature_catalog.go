@@ -91,6 +91,7 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 		{Id: "messageReports", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "pendingInvitees", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "customEmoji", IntroducedVersion: "0.7.0-beta.0"},
+		{Id: "messageUI", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "roomGroupLayout", IntroducedVersion: "0.7.0-beta.0"},
 	}
 	catalog := i18n.Default()

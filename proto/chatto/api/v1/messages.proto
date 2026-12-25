@@ -6,6 +6,7 @@ import "google/protobuf/field_mask.proto";
 import "buf/validate/validate.proto";
 import "chatto/api/v1/link_previews.proto";
 import "chatto/api/v1/message_types.proto";
+import "chatto/api/v1/message_ui.proto";
 import "chatto/api/v1/reactions.proto";
 
 // Description supplied for one attachment in a new message.
@@ -80,6 +81,8 @@ message CreateMessageRequest {
     len: 36
     uuid: true
   }];
+  // Initial shared GenUI view. Requires fallback body text and genui.publish.
+  GenUIDocument ui = 14;
 }
 
 // Result of creating a message.
@@ -96,6 +99,9 @@ message CreateMessageResponse {
 
   // Renderable message created by the request.
   Message message = 1;
+  // Present for a UI post. Unavailable means the message exists but the
+  // author must recover publication. Retrying never restores the old view.
+  MessageUIPublication ui_publication = 4;
 }
 
 // Request to patch a message. update_mask selects fields to apply or reset.
@@ -254,6 +260,17 @@ message BatchGetMessagesResponse {
 
 // Creates messages in room and thread timelines.
 service MessageService {
+  // Read only your effective view. Missing attachments return NOT_FOUND.
+  rpc GetMessageUI(GetMessageUIRequest) returns (GetMessageUIResponse);
+  // Read up to 20 effective views. Omit inaccessible or missing messages.
+  rpc BatchGetMessageUIs(BatchGetMessageUIsRequest) returns (BatchGetMessageUIsResponse);
+  // Read revision and availability as the original author.
+  rpc GetMessageUIPublication(GetMessageUIPublicationRequest) returns (GetMessageUIPublicationResponse);
+  // Attach once or replace or clear views atomically as the author with genui.publish.
+  rpc SetMessageUI(SetMessageUIRequest) returns (SetMessageUIResponse);
+  // Permanently remove UI as the author or a moderator with message.manage.
+  rpc DeleteMessageUI(DeleteMessageUIRequest) returns (DeleteMessageUIResponse);
+
   // Lists all users with the requested reaction. Requires room membership and
   // permission to read the message. A missing reaction returns an empty page;
   // a missing or hidden message returns NOT_FOUND or PERMISSION_DENIED.

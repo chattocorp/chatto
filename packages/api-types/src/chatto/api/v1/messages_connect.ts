@@ -3,8 +3,9 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AddReactionRequest, AddReactionResponse, ListReactionUsersRequest, ListReactionUsersResponse, RemoveReactionRequest, RemoveReactionResponse } from "./reactions_pb.js";
+import { BatchGetMessageUIsRequest, BatchGetMessageUIsResponse, DeleteMessageUIRequest, DeleteMessageUIResponse, GetMessageUIPublicationRequest, GetMessageUIPublicationResponse, GetMessageUIRequest, GetMessageUIResponse, SetMessageUIRequest, SetMessageUIResponse } from "./message_ui_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
+import { AddReactionRequest, AddReactionResponse, ListReactionUsersRequest, ListReactionUsersResponse, RemoveReactionRequest, RemoveReactionResponse } from "./reactions_pb.js";
 import { FetchLinkPreviewRequest, FetchLinkPreviewResponse } from "./link_previews_pb.js";
 import { BatchGetMessagesRequest, BatchGetMessagesResponse, CreateMessageRequest, CreateMessageResponse, DeleteAttachmentRequest, DeleteAttachmentResponse, DeleteLinkPreviewRequest, DeleteLinkPreviewResponse, DeleteMessageRequest, DeleteMessageResponse, GetMessageRequest, GetMessageResponse, SetAttachmentDescriptionRequest, SetAttachmentDescriptionResponse, UpdateMessageRequest, UpdateMessageResponse } from "./messages_pb.js";
 
@@ -16,6 +17,61 @@ import { BatchGetMessagesRequest, BatchGetMessagesResponse, CreateMessageRequest
 export const MessageService = {
   typeName: "chatto.api.v1.MessageService",
   methods: {
+    /**
+     * Read only your effective view. Missing attachments return NOT_FOUND.
+     *
+     * @generated from rpc chatto.api.v1.MessageService.GetMessageUI
+     */
+    getMessageUI: {
+      name: "GetMessageUI",
+      I: GetMessageUIRequest,
+      O: GetMessageUIResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Read up to 20 effective views. Omit inaccessible or missing messages.
+     *
+     * @generated from rpc chatto.api.v1.MessageService.BatchGetMessageUIs
+     */
+    batchGetMessageUIs: {
+      name: "BatchGetMessageUIs",
+      I: BatchGetMessageUIsRequest,
+      O: BatchGetMessageUIsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Read revision and availability as the original author.
+     *
+     * @generated from rpc chatto.api.v1.MessageService.GetMessageUIPublication
+     */
+    getMessageUIPublication: {
+      name: "GetMessageUIPublication",
+      I: GetMessageUIPublicationRequest,
+      O: GetMessageUIPublicationResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Attach once or replace or clear views atomically as the author with genui.publish.
+     *
+     * @generated from rpc chatto.api.v1.MessageService.SetMessageUI
+     */
+    setMessageUI: {
+      name: "SetMessageUI",
+      I: SetMessageUIRequest,
+      O: SetMessageUIResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Permanently remove UI as the author or a moderator with message.manage.
+     *
+     * @generated from rpc chatto.api.v1.MessageService.DeleteMessageUI
+     */
+    deleteMessageUI: {
+      name: "DeleteMessageUI",
+      I: DeleteMessageUIRequest,
+      O: DeleteMessageUIResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Lists all users with the requested reaction. Requires room membership and
      * permission to read the message. A missing reaction returns an empty page;

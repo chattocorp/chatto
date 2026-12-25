@@ -173,6 +173,19 @@ cursor with `GetRoomEvents`. A generic change can refer to an invitation
 response, so its ID may have no timeline row. Never construct the row from a
 realtime event. Skip unknown timeline variants and keep the page cursors.
 
+## Refresh message UI
+
+For a message with `hasUi`, call `GetMessageUI` or batch up to 20 IDs in
+one room with `BatchGetMessageUIs`. Use the original message ID for echoes.
+The result is private to the signed-in reader. Keep it out of shared caches.
+If the result has no document, show the ordinary text.
+
+Apply `MessageUIAttachmentChanged` to the message. Drop the view on removal
+or loss of access. On `MessageUIChanged`, read the current view again.
+These notices have no cursor. Refresh visible views after every reconnect,
+even after a successful resume. Ignore responses started before a newer
+read, removal, invalidation or session change. View IDs are opaque.
+
 ## Refresh presence and typing
 
 Call `MyAccountService.RefreshPresence` every 30 seconds while your client is

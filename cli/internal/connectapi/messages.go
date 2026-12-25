@@ -31,6 +31,7 @@ func (s *messageService) CreateMessage(ctx context.Context, req *connect.Request
 	}
 	result, err := s.api.core.Messages().PostMessage(ctx, core.MessagePostInput{
 		ActorID:                caller.UserID,
+		InitialUI:              req.Msg.GetUi().GetJson(),
 		RoomID:                 req.Msg.RoomId,
 		Body:                   req.Msg.Body,
 		AttachmentAssetIDs:     append([]string(nil), req.Msg.GetAttachmentAssetIds()...),
@@ -61,9 +62,12 @@ func (s *messageService) CreateMessage(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&apiv1.CreateMessageResponse{
-		Message: messageFromTimelineEvent(apiEvent),
-	}), nil
+	response := &apiv1.CreateMessageResponse{Message: messageFromTimelineEvent(apiEvent)}
+	if req.Msg.Ui != nil {
+		publication, _ := s.api.core.MessageUIPublication(ctx, caller.UserID, roomID, result.Event.GetId())
+		response.UiPublication = uiPublication(publication)
+	}
+	return connect.NewResponse(response), nil
 }
 
 func (s *messageService) SetAttachmentDescription(ctx context.Context, req *connect.Request[apiv1.SetAttachmentDescriptionRequest]) (*connect.Response[apiv1.SetAttachmentDescriptionResponse], error) {

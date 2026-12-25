@@ -56,6 +56,10 @@
       "name": "Aangepaste emoji",
       "description": "Aangepaste emoji uploaden"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "GenUI-weergaven aan eigen berichten toevoegen en bijwerken."
+    },
     "roomGroupLayout": {
       "name": "Indeling van de kamergroep",
       "description": "Orden alle kamers en links in een groep die je beheert."

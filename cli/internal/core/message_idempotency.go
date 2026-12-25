@@ -179,12 +179,13 @@ func (s *MessageModel) postFingerprint(input MessagePostInput) ([]byte, error) {
 		}
 	}
 	intent := struct {
+		UI                                                  string `json:",omitempty"`
 		RoomID, Body, ThreadRootID, InReplyTo, PreviewToken string
 		AssetIDs, ProcessingIDs                             []string
 		Descriptions                                        map[string]string `json:",omitempty"`
 		AlsoSendToChannel, CreateThread                     bool
 		Preview                                             []byte `json:",omitempty"`
-	}{input.RoomID, input.Body, input.ThreadRootEventID, input.InReplyTo, input.LinkPreviewToken,
+	}{input.InitialUI, input.RoomID, input.Body, input.ThreadRootEventID, input.InReplyTo, input.LinkPreviewToken,
 		assetIDs, processingIDs, descriptions, input.AlsoSendToChannel, input.CreateThread, preview}
 	data, err := json.Marshal(intent)
 	if err != nil {

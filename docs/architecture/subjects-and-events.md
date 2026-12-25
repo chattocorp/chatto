@@ -90,6 +90,12 @@ Publishers derive these subjects in
 - `live.sync.user.{userId}.presence_preference`
 - `live.sync.room.{kind}.{roomId}.user_typing`
 
+- `live.sync.user.{userId}.message_ui` for personal views
+- `live.sync.room.{kind}.{roomId}.message_ui` for shared views
+
+Both carry only a message and room reference. Attachment and permanent
+removal use durable room facts. View changes have no replay cursor.
+
 ## NATS service subjects
 
 Queue group `svc.chatto_ext.search.v1`. Payloads are `chatto.search.v1`

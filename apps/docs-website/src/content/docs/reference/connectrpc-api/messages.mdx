@@ -20,6 +20,169 @@ Shared message and enum definitions are documented in [Shared Types And Enums](/
 
 Creates messages in room and thread timelines.
 
+<a id="chatto-api-v1-MessageService-GetMessageUI"></a>
+
+### GetMessageUI
+
+Read only your effective view. Missing attachments return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.MessageService/GetMessageUI
+```
+
+<a id="chatto-api-v1-GetMessageUIRequest"></a>
+
+#### Input: GetMessageUIRequest
+
+Read only your effective view. Missing attachments return NOT_FOUND.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `event_id` | `string` | No field description provided. |
+
+
+<a id="chatto-api-v1-GetMessageUIResponse"></a>
+
+#### Result: GetMessageUIResponse
+
+Result of GetMessageUI.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `view` | [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | No field description provided. |
+
+
+<a id="chatto-api-v1-MessageService-BatchGetMessageUIs"></a>
+
+### BatchGetMessageUIs
+
+Read up to 20 effective views. Omit inaccessible or missing messages.
+
+```http
+POST /api/connect/chatto.api.v1.MessageService/BatchGetMessageUIs
+```
+
+<a id="chatto-api-v1-BatchGetMessageUIsRequest"></a>
+
+#### Input: BatchGetMessageUIsRequest
+
+Read up to 20 effective views. Omit inaccessible or missing messages.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `event_ids` | `repeated string` | No field description provided. |
+
+
+<a id="chatto-api-v1-BatchGetMessageUIsResponse"></a>
+
+#### Result: BatchGetMessageUIsResponse
+
+Result of BatchGetMessageUIs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `views` | repeated [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | No field description provided. |
+
+
+<a id="chatto-api-v1-MessageService-GetMessageUIPublication"></a>
+
+### GetMessageUIPublication
+
+Read revision and availability as the original author.
+
+```http
+POST /api/connect/chatto.api.v1.MessageService/GetMessageUIPublication
+```
+
+<a id="chatto-api-v1-GetMessageUIPublicationRequest"></a>
+
+#### Input: GetMessageUIPublicationRequest
+
+Read revision and availability as the original author.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `event_id` | `string` | No field description provided. |
+
+
+<a id="chatto-api-v1-GetMessageUIPublicationResponse"></a>
+
+#### Result: GetMessageUIPublicationResponse
+
+Result of GetMessageUIPublication.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | No field description provided. |
+
+
+<a id="chatto-api-v1-MessageService-SetMessageUI"></a>
+
+### SetMessageUI
+
+Attach once or replace or clear views atomically as the author with genui.publish.
+
+```http
+POST /api/connect/chatto.api.v1.MessageService/SetMessageUI
+```
+
+<a id="chatto-api-v1-SetMessageUIRequest"></a>
+
+#### Input: SetMessageUIRequest
+
+Attach once or replace or clear views atomically as the author with genui.publish.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `event_id` | `string` | No field description provided. |
+| `expected_revision` | `optional string` | Omit for first attachment or recovery of a missing snapshot only. Refresh publication metadata on conflict and recompute from application state. |
+| `changes` | repeated [`MessageUIChange`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIChange) | At most one operation per audience. On recovery, supply the complete set of views. |
+
+
+<a id="chatto-api-v1-SetMessageUIResponse"></a>
+
+#### Result: SetMessageUIResponse
+
+Result of SetMessageUI.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | No field description provided. |
+
+
+<a id="chatto-api-v1-MessageService-DeleteMessageUI"></a>
+
+### DeleteMessageUI
+
+Permanently remove UI as the author or a moderator with message.manage.
+
+```http
+POST /api/connect/chatto.api.v1.MessageService/DeleteMessageUI
+```
+
+<a id="chatto-api-v1-DeleteMessageUIRequest"></a>
+
+#### Input: DeleteMessageUIRequest
+
+Permanently remove UI as the author or a moderator with message.manage.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `event_id` | `string` | No field description provided. |
+
+
+<a id="chatto-api-v1-DeleteMessageUIResponse"></a>
+
+#### Result: DeleteMessageUIResponse
+
+Result of DeleteMessageUI.
+
+
 <a id="chatto-api-v1-MessageService-ListReactionUsers"></a>
 
 ### ListReactionUsers
@@ -130,6 +293,7 @@ Request to create a message in a room or thread.
 | `create_thread` | `bool` | True to establish the new root message as a thread immediately. Requires message.post (which includes thread posting). Cannot be combined with thread_root_event_id. |
 | `attachment_descriptions` | repeated [`MessageAttachmentDescriptionInput`](/reference/connectrpc-api/types/#chatto-api-v1-MessageAttachmentDescriptionInput) | Optional descriptions for assets in attachment_asset_ids. Asset IDs must be unique in this list. At most one description can target each asset. |
 | `idempotency_key` | `optional string` | Optional caller-generated UUID for this send. Reuse it with the same room and request when a response is lost. For 30 minutes after first acceptance, an exact retry returns the same message ID; changed arguments are rejected. Retries do not extend this period. After expiry, the key can be used again. Omit the key for ordinary posting without duplicate protection. |
+| `ui` | [`GenUIDocument`](/reference/connectrpc-api/types/#chatto-api-v1-GenUIDocument) | Initial shared GenUI view. Requires fallback body text and genui.publish. |
 
 
 <a id="chatto-api-v1-CreateMessageResponse"></a>
@@ -141,6 +305,7 @@ Result of creating a message.
 | Field | Type | Description |
 | --- | --- | --- |
 | `message` | [`Message`](/reference/connectrpc-api/types/#chatto-api-v1-Message) | Renderable message created by the request. |
+| `ui_publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | Present for a UI post. Unavailable means the message exists but the author must recover publication. Retrying never restores the old view. |
 
 
 <a id="chatto-api-v1-MessageService-UpdateMessage"></a>

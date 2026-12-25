@@ -15,6 +15,7 @@
       "message_post_interactions": "Svara i trådar som du startat, där du nämnts direkt eller där du fått ett direktmeddelande",
       "message_post_in_thread": "Lägg upp svar i en tråd",
       "message_attach": "Bifoga filer till meddelanden",
+      "genui_publish": "Bifoga och uppdatera GenUI-vyer i egna meddelanden",
       "message_echo": "När du gör ett inlägg i en tråd ska du också visa meddelandet i huvudkanalen",
       "message_pin": "Fäst och lossa meddelanden",
       "message_manage": "Redigera och ta bort andra användares meddelanden",

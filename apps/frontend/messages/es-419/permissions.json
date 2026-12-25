@@ -15,6 +15,7 @@
       "message_post_interactions": "Responder en hilos que hayas iniciado, donde te hayan mencionado directamente o donde hayas recibido un mensaje directo",
       "message_post_in_thread": "Publicar respuestas dentro de un hilo",
       "message_attach": "Adjuntar archivos a mensajes",
+      "genui_publish": "Adjuntar y actualizar vistas GenUI en mensajes propios",
       "message_echo": "Al publicar en un hilo, mostrar también el mensaje en el canal principal",
       "message_pin": "Fijar y desfijar mensajes",
       "message_manage": "Editar y eliminar mensajes de otros usuarios",

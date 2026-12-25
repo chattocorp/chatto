@@ -56,6 +56,7 @@ var (
 
 // rateLimitBuckets declares Chatto's rate-limit buckets.
 var rateLimitBuckets = []ratelimit.BucketSpec{
+	{Name: "genui.publish", Policy: ratelimit.Every(200*time.Millisecond, 20), Backend: ratelimit.Shared, ReplicaLimit: ratelimit.Every(10*time.Millisecond, 200)},
 	{Name: authNetworkBucket, Policy: authNetworkPolicy, Backend: ratelimit.Local},
 	{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
 	{Name: loginAttemptBucket, Policy: loginAttemptPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},

@@ -15,6 +15,8 @@ import (
 
 // MessagePostInput describes one user-facing message post operation.
 type MessagePostInput struct {
+	// InitialUI contains the exact JSON text bound to this send.
+	InitialUI               string
 	ActorID                 string
 	RoomID                  string
 	Body                    string
@@ -161,6 +163,14 @@ type MessageModel struct {
 // requires message.post. Echoing a thread reply additionally
 // requires message.echo and message.post.
 func (s *MessageModel) PostMessage(ctx context.Context, input MessagePostInput) (*MessagePostResult, error) {
+	if input.InitialUI != "" {
+		if strings.TrimSpace(input.Body) == "" {
+			return nil, invalidArgument("UI requires fallback text")
+		}
+		if err := validateUIDocument(input.InitialUI); err != nil {
+			return nil, err
+		}
+	}
 	claim, err := s.claimMessagePost(ctx, input)
 	if err != nil {
 		return nil, err
@@ -215,6 +225,15 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 	kind := preflight.Authorization.Kind
 
 	options := make([]PostMessageOption, 0, 2)
+	if input.InitialUI != "" {
+		if err := s.core.requireUIPublisher(ctx, input.ActorID, kind, input.RoomID); err != nil {
+			return nil, err
+		}
+		if err := s.core.limitUI(ctx, input.ActorID, ""); err != nil {
+			return nil, err
+		}
+		options = append(options, func(o *postMessageOptions) { o.hasUI = true })
+	}
 	if claim != nil {
 		options = append(options, func(options *postMessageOptions) { options.claim = claim })
 	}
@@ -232,6 +251,11 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 		options = append(options, WithThreadCreation())
 	}
 	options = append(options, withPostMessageCommitAuthorization(func(attemptCtx context.Context, effectiveThreadRootEventID string) error {
+		if input.InitialUI != "" {
+			if err := s.core.requireUIPublisher(attemptCtx, input.ActorID, kind, input.RoomID); err != nil {
+				return err
+			}
+		}
 		_, err := s.AuthorizePost(attemptCtx, authorizationInputForPost(input, effectiveThreadRootEventID))
 		return err
 	}))
@@ -241,6 +265,12 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 		return nil, err
 	}
 
+	// An exact retry found during OCC must never restore a cleared view.
+	if input.InitialUI != "" && (claim == nil || claim.committed == nil) {
+		// The message has committed. The caller reads publication availability
+		// separately, including when a failed initial write needs recovery.
+		_, _ = s.core.setMessageUI(ctx, input.ActorID, input.RoomID, event.GetId(), "", []UIChange{{Document: input.InitialUI}}, true)
+	}
 	return &MessagePostResult{Event: event}, nil
 }
 

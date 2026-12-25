@@ -318,6 +318,7 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 		EchoFromThreadRootEventId: payload.GetEchoFromThreadRootEventId(),
 		Reactions:                 h.reactions(event.Id),
 		Pinned:                    hydrationState.Pinned,
+		HasUi:                     hydrationState.HasUI,
 	}
 	if hydrationState.HasDeletedAt {
 		message.DeletedAt = timestamppb.New(hydrationState.DeletedAt)

@@ -16,8 +16,8 @@ func TestDocuments(t *testing.T) {
 		require.NoError(t, err)
 		return raw
 	}
-	validate, err := newValidator(read("document.schema"))
-	require.NoError(t, err)
+	require.Equal(t, read("document.schema"), schemaJSON, "run go generate ./internal/genui")
+	validate := Validate
 	for _, name := range []string{"poll-voting", "poll-results"} {
 		require.NoError(t, validate(read("examples/"+name)))
 	}

@@ -4280,8 +4280,10 @@ type TimelineEntrySnapshot struct {
 	MessageAuthorId  string `protobuf:"bytes,11,opt,name=message_author_id,json=messageAuthorId,proto3" json:"message_author_id,omitempty"`
 	// A retraction after this post. Excludes key shredding and earlier retractions.
 	ExplicitlyRetracted bool `protobuf:"varint,12,opt,name=explicitly_retracted,json=explicitlyRetracted,proto3" json:"explicitly_retracted,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Absent for messages that never had UI. False means permanently removed.
+	UiAttached    *bool `protobuf:"varint,13,opt,name=ui_attached,json=uiAttached,proto3,oneof" json:"ui_attached,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TimelineEntrySnapshot) Reset() {
@@ -4394,6 +4396,13 @@ func (x *TimelineEntrySnapshot) GetMessageAuthorId() string {
 func (x *TimelineEntrySnapshot) GetExplicitlyRetracted() bool {
 	if x != nil {
 		return x.ExplicitlyRetracted
+	}
+	return false
+}
+
+func (x *TimelineEntrySnapshot) GetUiAttached() bool {
+	if x != nil && x.UiAttached != nil {
+		return *x.UiAttached
 	}
 	return false
 }
@@ -5712,7 +5721,7 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12 \n" +
 	"\fpin_event_id\x18\x02 \x01(\tR\n" +
 	"pinEventId\x12!\n" +
-	"\fpin_sequence\x18\x03 \x01(\x04R\vpinSequence\"\xfc\x03\n" +
+	"\fpin_sequence\x18\x03 \x01(\x04R\vpinSequence\"\xb2\x04\n" +
 	"\x15TimelineEntrySnapshot\x12'\n" +
 	"\x0fstream_sequence\x18\x01 \x01(\x04R\x0estreamSequence\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x12\x17\n" +
@@ -5728,7 +5737,10 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\x11historical_import\x18\n" +
 	" \x01(\bR\x10historicalImport\x12*\n" +
 	"\x11message_author_id\x18\v \x01(\tR\x0fmessageAuthorId\x121\n" +
-	"\x14explicitly_retracted\x18\f \x01(\bR\x13explicitlyRetracted\"\xb9\x02\n" +
+	"\x14explicitly_retracted\x18\f \x01(\bR\x13explicitlyRetracted\x12$\n" +
+	"\vui_attached\x18\r \x01(\bH\x00R\n" +
+	"uiAttached\x88\x01\x01B\x0e\n" +
+	"\f_ui_attached\"\xb9\x02\n" +
 	"\x14TimelineBodySnapshot\x12(\n" +
 	"\x10message_event_id\x18\x01 \x01(\tR\x0emessageEventId\x120\n" +
 	"\x14body_event_sequences\x18\x02 \x03(\x04R\x12bodyEventSequences\x122\n" +
@@ -6063,6 +6075,7 @@ func file_chatto_core_projection_v1_projection_snapshots_proto_init() {
 	}
 	file_chatto_core_projection_v1_projection_snapshots_proto_msgTypes[33].OneofWrappers = []any{}
 	file_chatto_core_projection_v1_projection_snapshots_proto_msgTypes[36].OneofWrappers = []any{}
+	file_chatto_core_projection_v1_projection_snapshots_proto_msgTypes[59].OneofWrappers = []any{}
 	file_chatto_core_projection_v1_projection_snapshots_proto_msgTypes[63].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

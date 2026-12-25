@@ -478,14 +478,14 @@ func (h *MyEventsHub) handlePubSub(ctx context.Context, msg *nats.Msg) bool {
 		return false
 	}
 	delivery, ok := h.model.preparePubSubEvent(msg, event)
-	if !ok {
+	if !ok || !h.model.prepareUIChange(ctx, &delivery) {
 		return false
 	}
 	// The privacy check reads the authoritative NATS record. Run it once per
 	// event, only when a local member other than the sender exists, and
 	// without holding h.mu, so that Unsubscribe and other h.mu callers do not
 	// wait for the read.
-	if delivery.roomID != "" {
+	if delivery.roomID != "" && event.GetUserTyping() != nil {
 		if !h.hasTypingAudience(delivery.roomID, event.ActorId) || !h.model.typingSenderVisible(ctx, event.ActorId) {
 			return false
 		}

@@ -1,9 +1,13 @@
-// Keep the server validator in the conformance suite until message publication uses it.
+// Package genui validates complete GenUI documents.
+//
+//go:generate cp ../../../schema/genui/v1/document.schema.json document.schema.json
 package genui
 
 import (
+	_ "embed"
 	"encoding/json"
 	"errors"
+	"sync"
 
 	"github.com/chattocorp/chatto/cli/internal/strictjson"
 	"github.com/google/jsonschema-go/jsonschema"
@@ -98,3 +102,17 @@ var (
 	errInvalid = errors.New("invalid GenUI document")
 	errLimit   = errors.New("GenUI limit exceeded")
 )
+
+//go:embed document.schema.json
+var schemaJSON []byte
+
+var compiled = sync.OnceValues(func() (func([]byte) error, error) { return newValidator(schemaJSON) })
+
+// Validate checks the received bytes before any normalization.
+func Validate(raw []byte) error {
+	check, err := compiled()
+	if err != nil {
+		return err
+	}
+	return check(raw)
+}

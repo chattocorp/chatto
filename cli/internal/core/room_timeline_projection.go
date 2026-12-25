@@ -103,17 +103,41 @@ type roomActorKey struct {
 // hydration. The projection retains timelineRow values; complete event
 // payloads remain in EVT.
 type TimelineEntry struct {
-	StreamSeq         uint64
-	EventID           string
-	RoomID            string
-	ActorID           string
-	MessageAuthorID   string
-	CreatedAt         time.Time
-	EventType         string
-	ThreadRootEventID string
-	InThreadEventID   string
-	EchoOfEventID     string
-	HistoricalImport  bool
+	StreamSeq             uint64
+	EventID               string
+	RoomID                string
+	ActorID               string
+	MessageAuthorID       string
+	CreatedAt             time.Time
+	EventType             string
+	ThreadRootEventID     string
+	InThreadEventID       string
+	EchoOfEventID         string
+	HistoricalImport      bool
+	UIAttached, UIRemoved bool
+}
+
+type timelineFlags uint8
+
+const (
+	timelineImported timelineFlags = 1 << iota
+	timelineUIAttached
+	timelineUIRemoved
+)
+
+func (f timelineFlags) has(bit timelineFlags) bool { return f&bit != 0 }
+
+func postFlags(imported, attached, removed bool) timelineFlags {
+	var f timelineFlags
+	if imported {
+		f |= timelineImported
+	}
+	if removed {
+		f |= timelineUIRemoved
+	} else if attached {
+		f |= timelineUIAttached
+	}
+	return f
 }
 
 // timelineRow stores only projection-owned data. Public reads reconstruct a
@@ -138,7 +162,7 @@ type timelineRow struct {
 	// reply marks a thread reply. Its in-thread reference is threadRoot.
 	reply bool
 
-	historicalImport bool
+	flags timelineFlags
 	// Only a MessageRetracted fact after this post suppresses Badge attention.
 	explicitlyRetracted bool
 }
@@ -253,6 +277,7 @@ type RoomTimelineMessageHydrationState struct {
 	HasDeletedAt       bool
 	ChannelEchoEventID string
 	Pinned             bool
+	HasUI              bool
 }
 
 type projectedRoomAttachmentMessage struct {
@@ -313,7 +338,7 @@ func (p *RoomTimelineProjection) appendEntryLocked(seq uint64, event *evtv1.Even
 	if posted := event.GetMessagePosted(); posted != nil {
 		entry.bodyIndex = uint32(len(p.bodyStates) + 1)
 		entry.author = p.users.Intern(posted.GetAuthorId())
-		entry.historicalImport = posted.GetHistoricalImport()
+		entry.flags = postFlags(posted.GetHistoricalImport(), posted.GetHasUi(), false)
 		inThreadID := posted.GetInThread()
 		rootID := inThreadID
 		if rootID == "" {
@@ -324,6 +349,7 @@ func (p *RoomTimelineProjection) appendEntryLocked(seq uint64, event *evtv1.Even
 		}
 		entry.threadRoot = p.eventIDs.Intern(rootID)
 		entry.reply = inThreadID != ""
+
 		entry.echoOf = p.eventIDs.Intern(posted.GetEchoOfEventId())
 	}
 	p.entries = append(p.entries, entry)
@@ -381,7 +407,7 @@ func (p *RoomTimelineProjection) notificationPost(message eventHandle) (timeline
 	if author == 0 {
 		author = row.actor
 	}
-	post := timelinePost{seq: row.streamSeq, roomID: p.rooms.Resolve(row.room), authorID: p.users.Resolve(author), retracted: row.explicitlyRetracted, source: row.createdAt != 0 && row.echoOf == 0 && !row.historicalImport}
+	post := timelinePost{seq: row.streamSeq, roomID: p.rooms.Resolve(row.room), authorID: p.users.Resolve(author), retracted: row.explicitlyRetracted, source: row.createdAt != 0 && row.echoOf == 0 && !row.flags.has(timelineImported)}
 	if row.reply {
 		post.thread = row.threadRoot
 	}
@@ -405,10 +431,11 @@ func (p *RoomTimelineProjection) appendRestoredEntryLocked(entry TimelineEntry) 
 		streamSeq: entry.StreamSeq, event: p.eventIDs.Intern(entry.EventID), createdAt: projectionUnixNanos(entry.CreatedAt),
 		threadRoot: p.eventIDs.Intern(entry.ThreadRootEventID),
 		reply:      entry.InThreadEventID != "",
+		flags:      postFlags(entry.HistoricalImport, entry.UIAttached, entry.UIRemoved),
 		echoOf:     p.eventIDs.Intern(entry.EchoOfEventID),
 		room:       p.rooms.Intern(entry.RoomID),
 		actor:      p.users.Intern(entry.ActorID), author: p.users.Intern(entry.MessageAuthorID),
-		kind: timelineKind(entry.EventType), historicalImport: entry.HistoricalImport,
+		kind: timelineKind(entry.EventType),
 	}
 	if row.kind == timelineMessagePosted {
 		row.bodyIndex = uint32(len(p.bodyStates) + 1)
@@ -487,7 +514,7 @@ func (p *RoomTimelineProjection) entryAtLocked(idx int) *TimelineEntry {
 		ThreadRootEventID: p.eventIDs.Resolve(row.threadRoot),
 		InThreadEventID:   p.eventIDs.Resolve(inThread),
 		EchoOfEventID:     p.eventIDs.Resolve(row.echoOf),
-		HistoricalImport:  row.historicalImport,
+		HistoricalImport:  row.flags.has(timelineImported), UIAttached: row.flags.has(timelineUIAttached), UIRemoved: row.flags.has(timelineUIRemoved),
 	}
 }
 
@@ -505,7 +532,7 @@ func (p *RoomTimelineProjection) threadStartedAfterLocked(roomID, rootID string,
 		return false
 	}
 	root := &p.entries[idx]
-	return root.kind == timelineMessagePosted && !root.historicalImport && root.streamSeq > cutoff &&
+	return root.kind == timelineMessagePosted && !root.flags.has(timelineImported) && root.streamSeq > cutoff &&
 		p.rooms.Resolve(root.room) == roomID
 }
 
@@ -731,6 +758,11 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 				delete(pins, targetID)
 			}
 		}
+	case *evtv1.Event_MessageUiAttachmentChanged:
+		change := ev.MessageUiAttachmentChanged
+		if row := p.rowLocked(change.GetMessageEventId()); row != nil && !row.flags.has(timelineUIRemoved) {
+			row.flags = postFlags(row.flags.has(timelineImported), !change.GetRemoved(), change.GetRemoved())
+		}
 	case *evtv1.Event_MessagePinned:
 		messageID := ev.MessagePinned.GetMessageEventId()
 		if messageID != "" {
@@ -770,7 +802,7 @@ func eventMutatesRoomTimelineProjection(event *evtv1.Event) bool {
 	if event == nil {
 		return false
 	}
-	if event.GetMessageBody() != nil || event.GetMessageRetracted() != nil || event.GetMessagePinned() != nil || event.GetMessageUnpinned() != nil {
+	if event.GetMessageBody() != nil || event.GetMessageRetracted() != nil || event.GetMessageUiAttachmentChanged() != nil || event.GetMessagePinned() != nil || event.GetMessageUnpinned() != nil {
 		return true
 	}
 	return shouldIndexRoomTimelineEvent(event) || isVisibleRoomTimelineEntry(event)
@@ -1077,7 +1109,7 @@ func (p *RoomTimelineProjection) originalPostAt(roomID, eventID, actorID string)
 		return time.Time{}, false
 	}
 	row := p.entries[idx]
-	if row.kind != timelineMessagePosted || row.historicalImport || row.echoOf != 0 || p.rooms.Resolve(row.room) != roomID || p.users.Resolve(row.actor) != actorID {
+	if row.kind != timelineMessagePosted || row.flags.has(timelineImported) || row.echoOf != 0 || p.rooms.Resolve(row.room) != roomID || p.users.Resolve(row.actor) != actorID {
 		return time.Time{}, false
 	}
 	return projectionTime(row.createdAt), true
@@ -1480,12 +1512,14 @@ func (p *RoomTimelineProjection) MessageHydrationState(eventID string) RoomTimel
 	if entry, ok := p.entryByEventIDLocked(eventID); ok && entry != nil {
 		roomID = entry.RoomID
 	}
+	row := p.rowLocked(canonicalEventID)
 	_, pinned := p.pinnedMessagesByRoom[roomID][canonicalEventID]
 	return RoomTimelineMessageHydrationState{
 		DeletedAt:          deletedAt,
 		HasDeletedAt:       hasDeletedAt,
 		ChannelEchoEventID: channelEchoEventID,
 		Pinned:             pinned,
+		HasUI:              row != nil && row.flags.has(timelineUIAttached) && !hasDeletedAt,
 	}
 }
 

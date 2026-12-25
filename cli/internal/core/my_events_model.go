@@ -317,8 +317,7 @@ func (s *MyEventsModel) populateMemberRoomsCache(ctx context.Context, userID str
 }
 
 // pubSubDelivery holds the recipient-independent scope of one live sync event.
-// pubSubSubjectPayloadScope accepts only typing events on room subjects, so a
-// delivery with a roomID is always a typing event.
+// Room deliveries include typing and shared GenUI changes.
 type pubSubDelivery struct {
 	event        *pubsubv1.PubSubEvent
 	kind         RoomKind
@@ -348,11 +347,44 @@ func (s *MyEventsModel) typingSenderVisible(ctx context.Context, senderID string
 	return err == nil && allowed
 }
 
+// prepareUIChange checks the producer once, before taking the fan-out lock.
+// For a personal notice, keep roomID empty so routing stays user-scoped.
+func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) bool {
+	change := d.event.GetMessageUiChanged()
+	if change == nil {
+		return true
+	}
+	if err := s.core.roomModel.waitForContentCurrent(ctx); err != nil {
+		return false
+	}
+	entry, kind, err := s.core.uiSource(ctx, d.event.ActorId, change.RoomId, change.MessageEventId)
+	if err != nil || !entry.UIAttached || entry.EventID != change.MessageEventId || timelineEntryMessageAuthorID(entry) != d.event.ActorId {
+		return false
+	}
+	if d.roomID != "" && d.kind != kind {
+		return false
+	}
+	d.kind = kind
+	return s.core.requireUIPublisher(ctx, d.event.ActorId, kind, change.RoomId) == nil
+}
+
 // filterPreparedPubSubEvent applies the recipient-specific delivery rules. For
 // room (typing) events, the caller must already have checked
 // typingSenderVisible.
 func (s *MyEventsModel) filterPreparedPubSubEvent(ctx context.Context, userID string, memberRooms map[string]struct{}, delivery pubSubDelivery) (EventEnvelope, bool) {
 	event := delivery.event
+	if change := event.GetMessageUiChanged(); change != nil {
+		if delivery.targetUserID != "" && delivery.targetUserID != userID {
+			return nil, false
+		}
+		if _, ok := memberRooms[change.RoomId]; !ok {
+			return nil, false
+		}
+		if allowed, err := s.core.CanReadMessage(ctx, userID, delivery.kind, change.RoomId, change.MessageEventId); err != nil || !allowed {
+			return nil, false
+		}
+		return NewPubSubEventEnvelope(event), true
+	}
 	if delivery.roomID == "" {
 		if delivery.targetUserID != userID {
 			return nil, false
@@ -564,6 +596,8 @@ func pubSubSubjectPayloadScope(subject string, event *pubsubv1.PubSubEvent) (Roo
 		}
 		var eventType string
 		switch event.GetEvent().(type) {
+		case *pubsubv1.PubSubEvent_MessageUiChanged:
+			eventType = "message_ui"
 		case *pubsubv1.PubSubEvent_ViewerPresencePreferenceChanged:
 			eventType = "presence_preference"
 		case *pubsubv1.PubSubEvent_NotificationOccurrencesChanged:
@@ -581,14 +615,17 @@ func pubSubSubjectPayloadScope(subject string, event *pubsubv1.PubSubEvent) (Roo
 		}
 		return "", "", parts[3], parts[4] == eventType
 	case "room":
-		// Room scope accepts only typing events. MyEventsHub.handlePubSub
-		// applies the typing privacy check to every room-scoped delivery, so a
-		// new room event type must revisit that check.
-		if len(parts) != 6 || parts[4] == "" || strings.ContainsAny(parts[4], ".*>") || parts[5] != "user_typing" {
+		if len(parts) != 6 || parts[4] == "" || strings.ContainsAny(parts[4], ".*>") {
 			return "", "", "", false
 		}
 		kind := RoomKind(parts[3])
 		if kind != KindChannel && kind != KindDM {
+			return "", "", "", false
+		}
+		if change := event.GetMessageUiChanged(); change != nil {
+			return kind, parts[4], "", parts[5] == "message_ui" && change.RoomId == parts[4]
+		}
+		if parts[5] != "user_typing" {
 			return "", "", "", false
 		}
 		typing := event.GetUserTyping()

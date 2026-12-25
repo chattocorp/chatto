@@ -2177,6 +2177,7 @@ export class ServerStateStore {
       case 'messageRetracted':
       case 'reactionAdded':
       case 'reactionRemoved':
+      case 'messageUiAttachmentChanged':
       case 'messagePinned':
       case 'messageUnpinned':
       case 'assetDeleted': {

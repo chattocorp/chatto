@@ -55,6 +55,7 @@ message PubSubEvent {
 
     // Private current-state invalidation; delivered only to this account.
     chatto.realtime.v1.ViewerPresencePreferenceChangedEvent viewer_presence_preference_changed = 17;
+    chatto.realtime.v1.MessageUIChangedEvent message_ui_changed = 18;
   }
 }
 

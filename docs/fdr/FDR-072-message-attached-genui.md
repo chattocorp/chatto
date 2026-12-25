@@ -5,12 +5,16 @@
 
 ## Overview
 
-A bot can attach one interactive view to a message. People can act on it
+A human or bot can attach one view to their own message at creation or later. People can act on it
 without posting another message. The first example is a deterministic
 [Poll Bot](https://github.com/chattocorp/chatto/issues/4277). The bot
 decides who can vote and what results each person can see.
 
 ## Behavior
+
+- An author can first attach UI while the message is editable. After that
+  window closes, the author can still change views for an ongoing poll.
+  Authors and moderators can permanently remove the attachment.
 
 - Alice mentions Poll Bot with a question and two options. The bot replies
   with the question as ordinary message text and buttons for Pizza and Sushi.
@@ -65,12 +69,14 @@ restore the original choices.
 
 ## Gates
 
-- The bot needs membership, permission to post in the target conversation,
-  access to the message and an explicit `genui.publish` grant within its
-  owner's current authority. Only the authoring bot can publish replacements.
+- Authors need membership, message access and `genui.publish`. New messages
+  also need posting permission. Bots need explicit grants within their owner's
+  current authority. Only the author can replace views. Permanent removal
+  prevents reattachment. Publishing does not grant access to personal results.
+- Controls stay disabled until a handler for the author is ready.
 - Reading follows the message's current access rules. A personal view cannot
   open a restricted thread. On loss of access the client removes the view.
-- Operators must grant publication to the bot and interaction to the intended
+- Operators must grant publication to the author and interaction to the intended
   participants on both new and upgraded servers.
 - Acting also requires `genui.interact`. Readers without it can see the view
   with controls disabled. Neither new permission grants message access.

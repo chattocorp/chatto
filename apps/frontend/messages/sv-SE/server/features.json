@@ -56,6 +56,10 @@
       "name": "Egna emojier",
       "description": "Ladda upp egna emojier"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Bifoga och uppdatera GenUI-vyer i egna meddelanden."
+    },
     "roomGroupLayout": {
       "name": "Layout för rumsgrupp",
       "description": "Ordna alla rum och länkar i en grupp du hanterar."

@@ -849,6 +849,13 @@ export class Message extends Message$1<Message> {
    */
   contentVersion = "";
 
+  /**
+   * Fetch the viewer's current document separately when true.
+   *
+   * @generated from field: bool has_ui = 25;
+   */
+  hasUi = false;
+
   constructor(data?: PartialMessage<Message>) {
     super();
     proto3.util.initPartial(data, this);
@@ -876,6 +883,7 @@ export class Message extends Message$1<Message> {
     { no: 22, name: "pinned", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 23, name: "viewer_state", kind: "message", T: MessageViewerState },
     { no: 24, name: "content_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 25, name: "has_ui", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Message {

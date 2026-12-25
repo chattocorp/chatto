@@ -133,6 +133,8 @@ const (
 	// PermMessageReact allows adding/removing reactions to messages.
 	PermMessageReact Permission = "message.react"
 
+	// PermGenUIPublish permits publication on the author’s own messages.
+	PermGenUIPublish Permission = "genui.publish"
 	// PermMessageEcho allows echoing thread replies to the room timeline.
 	PermMessageEcho Permission = "message.echo"
 
@@ -250,6 +252,7 @@ var allPermissions = []PermissionMetadata{
 	{Permission: PermMessageManage, Category: CategoryMessage, Scopes: []PermissionScope{ScopeServer, ScopeGroup, ScopeRoom, ScopeDM}},
 	{Permission: PermMessagePin, Category: CategoryMessage, Scopes: []PermissionScope{ScopeServer, ScopeGroup, ScopeRoom}},
 	{Permission: PermMessageReact, Category: CategoryMessage, Scopes: []PermissionScope{ScopeServer, ScopeGroup, ScopeRoom, ScopeDM}},
+	{Permission: PermGenUIPublish, Category: CategoryMessage, Scopes: []PermissionScope{ScopeServer, ScopeGroup, ScopeRoom, ScopeDM}},
 	{Permission: PermMessageEcho, Category: CategoryMessage, Scopes: []PermissionScope{ScopeServer, ScopeGroup, ScopeRoom, ScopeDM}},
 
 	// Role management

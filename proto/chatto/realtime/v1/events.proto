@@ -246,6 +246,20 @@ message VoiceCallEndedEvent {
   string call_id = 2;
 }
 
+// Refresh the effective view for this original message. A cursorless
+// change carries no contents. Refresh mounted views on every reconnect.
+message MessageUIAttachmentChangedEvent {
+  string room_id = 1;
+  string message_event_id = 2;
+  bool removed = 3;
+}
+
+// Cursorless notice to refetch the current authorized document.
+message MessageUIChangedEvent {
+  string room_id = 1;
+  string message_event_id = 2;
+}
+
 // MessagePostedEvent reports a new room message.
 message MessagePostedEvent {
   // ID of the affected room.
@@ -268,6 +282,8 @@ message MessagePostedEvent {
   optional string body_plaintext = 8;
   // Immutable room kind. Direct messages do not require a mention to address a bot.
   chatto.api.v1.RoomKind room_kind = 9;
+  // The original post included UI. Read current state before rendering.
+  bool has_ui = 10;
 }
 
 // DirectUserMention identifies a direct user mention.

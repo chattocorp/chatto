@@ -134,13 +134,16 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		if v.GetHistoricalImport() {
 			return nil
 		}
-		target.Event = &realtimev1.RealtimeEvent_MessagePosted{MessagePosted: &realtimev1.MessagePostedEvent{RoomId: v.GetRoomId(), InReplyTo: v.GetInReplyTo(), ThreadRootEventId: v.GetInThread(), EchoOfEventId: v.GetEchoOfEventId(), EchoFromThreadRootEventId: v.GetEchoFromThreadRootEventId(), Mentions: realtimeMentions(viewerID, v.GetMentions())}}
+		target.Event = &realtimev1.RealtimeEvent_MessagePosted{MessagePosted: &realtimev1.MessagePostedEvent{HasUi: v.GetHasUi(), RoomId: v.GetRoomId(), InReplyTo: v.GetInReplyTo(), ThreadRootEventId: v.GetInThread(), EchoOfEventId: v.GetEchoOfEventId(), EchoFromThreadRootEventId: v.GetEchoFromThreadRootEventId(), Mentions: realtimeMentions(viewerID, v.GetMentions())}}
 	case *evtv1.Event_MessageEdited:
 		v := e.MessageEdited
 		target.Event = &realtimev1.RealtimeEvent_MessageEdited{MessageEdited: &realtimev1.MessageEditedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetEventId()}}
 	case *evtv1.Event_MessageRetracted:
 		v := e.MessageRetracted
 		target.Event = &realtimev1.RealtimeEvent_MessageRetracted{MessageRetracted: &realtimev1.MessageRetractedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetEventId()}}
+	case *evtv1.Event_MessageUiAttachmentChanged:
+		v := e.MessageUiAttachmentChanged
+		target.Event = &realtimev1.RealtimeEvent_MessageUiAttachmentChanged{MessageUiAttachmentChanged: &realtimev1.MessageUIAttachmentChangedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetMessageEventId(), Removed: v.GetRemoved()}}
 	case *evtv1.Event_MessagePinned:
 		v := e.MessagePinned
 		target.Event = &realtimev1.RealtimeEvent_MessagePinned{MessagePinned: &realtimev1.MessagePinnedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetMessageEventId()}}
@@ -290,6 +293,8 @@ func projectRealtimePubSubEvent(source *pubsubv1.PubSubEvent) *realtimev1.Realti
 		target.Event = &realtimev1.RealtimeEvent_ThreadViewerStateChanged{ThreadViewerStateChanged: e.ThreadViewerStateChanged}
 	case *pubsubv1.PubSubEvent_ViewerPresencePreferenceChanged:
 		target.Event = &realtimev1.RealtimeEvent_ViewerPresencePreferenceChanged{ViewerPresencePreferenceChanged: e.ViewerPresencePreferenceChanged}
+	case *pubsubv1.PubSubEvent_MessageUiChanged:
+		target.Event = &realtimev1.RealtimeEvent_MessageUiChanged{MessageUiChanged: e.MessageUiChanged}
 	case *pubsubv1.PubSubEvent_UserTyping:
 		target.Event = &realtimev1.RealtimeEvent_UserTyping{UserTyping: e.UserTyping}
 	case *pubsubv1.PubSubEvent_PresenceChanged:

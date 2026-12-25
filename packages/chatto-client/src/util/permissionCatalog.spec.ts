@@ -21,6 +21,7 @@ describe('PERMISSION_DEFINITIONS', () => {
       'call.voice',
       'emoji.create',
       'emoji.manage',
+      'genui.publish',
       'message.attach',
       'message.echo',
       'message.manage',

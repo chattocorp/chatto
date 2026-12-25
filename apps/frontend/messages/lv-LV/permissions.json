@@ -15,6 +15,7 @@
       "message_post_interactions": "Atbildēt pavedienos, kurus sākāt, kuros jūs tieši pieminēja vai kuros saņēmāt privātu ziņojumu",
       "message_post_in_thread": "Publicējiet atbildes pavedienā",
       "message_attach": "Pievienojiet ziņojumiem failus",
+      "genui_publish": "Pievienot un atjaunināt GenUI skatus savos ziņojumos",
       "message_echo": "Izliekot ziņojumu pavedienā, ievietojiet ziņojumu arī galvenajā kanālā",
       "message_pin": "Piespraust un atspraust ziņojumus",
       "message_manage": "Rediģēt un dzēst citu lietotāju ziņojumus",

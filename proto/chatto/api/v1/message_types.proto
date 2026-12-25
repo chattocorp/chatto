@@ -217,4 +217,6 @@ message Message {
   MessageViewerState viewer_state = 23;
   // Opaque version of the visible content. Required to report this version.
   string content_version = 24;
+  // Fetch the viewer's current document separately when true.
+  bool has_ui = 25;
 }
