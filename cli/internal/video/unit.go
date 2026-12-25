@@ -33,74 +33,50 @@ func (Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 		return err
 	}
 
-	projectionCtx, stopProjection := context.WithCancel(ctx)
-	projectionDone := make(chan error, 1)
-	go func() { projectionDone <- runtime.Run(projectionCtx) }()
-	if err := runtime.WaitForStartup(ctx); err != nil {
-		stopProjection()
-		<-projectionDone
-		if errors.Is(err, context.Canceled) {
-			return nil
+	// A failure in either the projection or a worker stops the whole unit.
+	// Only the parent's cancellation means a requested shutdown.
+	g, groupCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		if err := runtime.Run(groupCtx); err != nil {
+			return fmt.Errorf("asset projection: %w", err)
 		}
-		return fmt.Errorf("start asset projection: %w", err)
-	}
+		return nil
+	})
+	g.Go(func() error {
+		if err := runtime.WaitForStartup(groupCtx); err != nil {
+			return fmt.Errorf("start asset projection: %w", err)
+		}
 
-	// One compatibility pass closes the old message-commit -> local-schedule
-	// crash gap. Current writers commit Started atomically with the message.
-	runtime.Core().RecoverUnmanifestedVideoAttachments(ctx)
+		// One compatibility pass closes the old message-commit -> local-schedule
+		// crash gap. Current writers commit Started atomically with the message.
+		runtime.Core().RecoverUnmanifestedVideoAttachments(groupCtx)
 
-	queue, consumer, linkPreviewConsumer, err := openJobs(ctx, env)
-	if err != nil {
-		stopProjection()
-		<-projectionDone
-		return err
-	}
-	// Standalone readiness probes match this message after projection replay and
-	// the connection to the media job consumer have succeeded.
-	env.Logger.Info("Asset-processing worker started",
-		"consumer", consumer.CachedInfo().Name,
-		"max_concurrent_jobs", env.Config.AssetProcessing.MaxConcurrentJobsOrDefault())
+		queue, consumer, linkPreviewConsumer, err := openJobs(groupCtx, env)
+		if err != nil {
+			return err
+		}
+		// Standalone readiness probes match this message after projection replay and
+		// the connection to the media job consumer have succeeded.
+		env.Logger.Info("Asset-processing worker started",
+			"consumer", consumer.CachedInfo().Name,
+			"max_concurrent_jobs", env.Config.AssetProcessing.MaxConcurrentJobsOrDefault())
 
-	workerCtx, stopWorker := context.WithCancel(ctx)
-	workerDone := make(chan error, 1)
-	go func() {
 		process := func(ctx context.Context, assetID, messageID string) error {
 			return runtime.Core().ProcessMediaJob(ctx, assetID, messageID, processor.ProcessAsset)
 		}
 		convert := func(ctx context.Context, assetID string) error {
 			return runtime.Core().ProcessLinkPreviewMediaJob(ctx, assetID, processor.ConvertLinkPreviewGIF)
 		}
-		g, ctx := errgroup.WithContext(workerCtx)
 		g.Go(func() error {
-			return queue.Work(ctx, consumer, core.MediaJobHandler(env.Logger, process), env.Config.AssetProcessing.MaxConcurrentJobsOrDefault())
+			return queue.Work(groupCtx, consumer, core.MediaJobHandler(env.Logger, process), env.Config.AssetProcessing.MaxConcurrentJobsOrDefault())
 		})
 		g.Go(func() error {
-			return queue.Work(ctx, linkPreviewConsumer, core.LinkPreviewMediaJobHandler(env.Logger, convert), 1)
+			return queue.Work(groupCtx, linkPreviewConsumer, core.LinkPreviewMediaJobHandler(env.Logger, convert), 1)
 		})
-		workerDone <- g.Wait()
-	}()
-
-	var workerErr, projectionErr error
-	select {
-	case workerErr = <-workerDone:
-		stopProjection()
-		projectionErr = <-projectionDone
-	case projectionErr = <-projectionDone:
-		stopWorker()
-		workerErr = <-workerDone
-	case <-ctx.Done():
-		stopWorker()
-		stopProjection()
-		workerErr = <-workerDone
-		projectionErr = <-projectionDone
-	}
-	stopWorker()
-	stopProjection()
-	if workerErr != nil && !errors.Is(workerErr, context.Canceled) {
-		return workerErr
-	}
-	if projectionErr != nil && !errors.Is(projectionErr, context.Canceled) {
-		return fmt.Errorf("asset projection: %w", projectionErr)
+		return nil
+	})
+	if err := g.Wait(); err != nil && !errors.Is(err, ctx.Err()) {
+		return err
 	}
 	env.Logger.Info("Asset-processing worker stopped")
 	return nil

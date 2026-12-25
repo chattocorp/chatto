@@ -9,11 +9,14 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/embedded_nats"
 	"github.com/chattocorp/chatto/cli/internal/exporter"
@@ -85,7 +88,9 @@ var runCmd = &cobra.Command{
 	Aliases: []string{"start"},
 	Short:   "Runs the chatto server",
 	Run: func(cmd *cobra.Command, args []string) {
-		runServer(configFile)
+		if code := runServer(configFile); code != 0 {
+			os.Exit(code)
+		}
 	},
 }
 
@@ -94,11 +99,11 @@ func init() {
 	runCmd.Flags().StringVarP(&configFile, "config", "c", "", "path to configuration file (default: chatto.toml)")
 }
 
-func runServer(configPath string) {
+func runServer(configPath string) int {
 	startupStartedAt := time.Now()
 	cfg, err := config.ReadServerConfig(configPath)
 	if err != nil {
-		log.Fatal("Failed to read configuration", "error", err)
+		return serverExitCode(context.Background(), fmt.Errorf("read configuration: %w", err), log.Default())
 	}
 
 	configureLogging(cfg.General)
@@ -117,21 +122,6 @@ func runServer(configPath string) {
 	if shouldPrintBanner(cfg.General.LogFormat, isLogOutputTerminal()) {
 		printBanner()
 	}
-
-	stopStartupCPUProfile := startStartupCPUProfile(cfg.Diagnostics.StartupCPUProfile)
-	startupCPUProfileStopped := false
-	defer func() {
-		if !startupCPUProfileStopped {
-			stopStartupCPUProfile()
-		}
-	}()
-
-	exitCode := 0
-	defer func() {
-		if exitCode != 0 {
-			os.Exit(exitCode)
-		}
-	}()
 
 	// Conductor stops foreground run scripts with SIGHUP before escalating.
 	// Chatto has no reload-on-HUP behavior, so treat it as graceful shutdown
@@ -152,11 +142,33 @@ func runServer(configPath string) {
 		}
 	}()
 
-	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
+	signalCtx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
 	defer stop()
 
-	// Use errgroup to coordinate services
-	g, ctx := errgroup.WithContext(ctx)
+	err = runConfiguredServer(signalCtx, cfg, startupStartedAt)
+	return serverExitCode(signalCtx, err, log.Default())
+}
+
+// Only the signal context can identify a requested shutdown. The service
+// group also cancels its own context on failure.
+func serverExitCode(signalCtx context.Context, err error, logger *log.Logger) int {
+	if err == nil || errors.Is(err, signalCtx.Err()) {
+		return 0
+	}
+	logger.Error("Server failed", "error", runtimeLogError(err))
+	return 1
+}
+
+// Connection errors can contain credentials, query strings and dial addresses.
+var connectionDetails = regexp.MustCompile(`[a-zA-Z][a-zA-Z0-9+.-]*://\S+|\b(?:\d{1,3}\.){3}\d{1,3}\b|\[[0-9a-fA-F:]*:[0-9a-fA-F:.%]+\]`)
+
+func runtimeLogError(err error) string {
+	return connectionDetails.ReplaceAllString(connectapi.LogSafeError(err), "[redacted]")
+}
+
+func runConfiguredServer(ctx context.Context, cfg config.ChattoConfig, startupStartedAt time.Time) error {
+	stopStartupCPUProfile := sync.OnceFunc(startStartupCPUProfile(cfg.Diagnostics.StartupCPUProfile))
+	defer stopStartupCPUProfile()
 
 	// Start embedded NATS if enabled (must be ready before other services)
 	var embeddedNATS *natsruntime.Server
@@ -164,7 +176,7 @@ func runServer(configPath string) {
 		var err error
 		embeddedNATS, err = embedded_nats.StartServer(&cfg.NATS.Embedded)
 		if err != nil {
-			log.Fatal("Failed to start embedded NATS server", "error", err)
+			return fmt.Errorf("start embedded NATS server: %w", err)
 		}
 		defer embedded_nats.ShutdownServer(embeddedNATS)
 	}
@@ -172,9 +184,7 @@ func runServer(configPath string) {
 	// Connect to NATS
 	nc, err := runtimeunit.ConnectToNATS(ctx, cfg, embeddedNATS)
 	if err != nil {
-		log.Error("Failed to connect to NATS", "error", err)
-		exitCode = 1
-		return
+		return fmt.Errorf("connect to NATS: %w", err)
 	}
 	defer runtimeunit.CloseNATSConnection(nc)
 
@@ -191,9 +201,7 @@ func runServer(configPath string) {
 	cfg.Core.ServerOrigins = cfg.Webserver.ServerOrigins()
 	chattoCore, err := core.NewChattoCore(ctx, nc, cfg.Core)
 	if err != nil {
-		log.Error("Failed to create Chatto core", "error", err)
-		exitCode = 1
-		return
+		return fmt.Errorf("create Chatto core: %w", err)
 	}
 	chattoCore.VideoUploadsEnabled = cfg.Video.Enabled
 	if cfg.AssetProcessing.Enabled {
@@ -234,105 +242,86 @@ func runServer(configPath string) {
 
 	chattoCore.ConfigureLiveKitDiagnostics(cfg.LiveKit, cfg.Webserver.URL)
 	if err := chattoCore.ConfigureLiveKitCalls(cfg.LiveKit); err != nil {
-		log.Error("Failed to configure LiveKit calls", "error", err)
-		exitCode = 1
-		return
+		return fmt.Errorf("configure LiveKit calls: %w", err)
 	}
 
 	// Set up push notification callback if push is enabled
 	setupPushNotifications(chattoCore, cfg)
 
-	// Start core's background services (PresenceHub + projectors) BEFORE
-	// bootstrap. Bootstrap triggers JoinRoom, which calls WaitForSeq on
-	// the room-membership projector — if it's not running yet, the wait
-	// blocks until the bootstrap context cancels.
-	g.Go(func() error {
-		return chattoCore.Run(ctx)
-	})
-
-	// Block until core.Run has finished its boot phase (projectors
-	// started + ensureChannelRoomsAreInAGroup done). SeedDefaultRooms
-	// issues CreateRoom calls whose default-group lookup hits the
-	// RoomGroups projection — without this wait, the projection is
-	// still empty and the seeded rooms land without a group.
-	if err := chattoCore.WaitForBoot(ctx); err != nil {
-		if ctx.Err() != nil {
-			return
+	return runServerServices(ctx, chattoCore, stopStartupCPUProfile, func(ctx context.Context, g *errgroup.Group) error {
+		// Run dev startup hook (auto-bootstrap in dev builds, no-op in prod)
+		devStartupHook(ctx, chattoCore, cfg)
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		log.Error("Core boot never completed", "error", err)
-		exitCode = 1
-		return
-	}
-	stopStartupCPUProfile()
-	startupCPUProfileStopped = true
-
-	// Seed `announcements` + `general` on first boot of a fresh server.
-	// Idempotent — no-op once any channel room exists.
-	if err := chattoCore.SeedDefaultRooms(ctx); err != nil {
-		if ctx.Err() != nil {
-			return
+		if err := chattoCore.CompleteBootstrappedSetup(ctx); err != nil {
+			return fmt.Errorf("complete bootstrapped setup: %w", err)
 		}
-		log.Error("Failed to seed default rooms", "error", err)
-		exitCode = 1
-		return
-	}
 
-	// Run dev startup hook (auto-bootstrap in dev builds, no-op in prod)
-	devStartupHook(ctx, chattoCore, cfg)
-	if err := chattoCore.CompleteBootstrappedSetup(ctx); err != nil {
-		log.Error("Failed to complete bootstrapped setup", "error", err)
-		exitCode = 1
-		return
-	}
+		searchHealth := searchbleve.NewHealth()
+		unitRegistrations := runtimeUnitRegistrations(searchHealth)
+		if err := runtimeunit.ValidateRegistrations(unitRegistrations); err != nil {
+			return fmt.Errorf("configure runtime units: %w", err)
+		}
+		for _, registration := range unitRegistrations {
+			if !registration.Enabled(cfg) {
+				continue
+			}
+			unit := registration.Unit
+			env, err := runtimeunit.NewEnv(ctx, cfg, nc, log.WithPrefix(unit.Name()), Version)
+			if err != nil {
+				return fmt.Errorf("create %s runtime unit environment: %w", unit.Name(), err)
+			}
+			g.Go(func() error {
+				return runOptionalRuntimeUnit(ctx, env, unit)
+			})
+		}
 
-	searchHealth := searchbleve.NewHealth()
-	unitRegistrations := runtimeUnitRegistrations(searchHealth)
-	if err := runtimeunit.ValidateRegistrations(unitRegistrations); err != nil {
-		log.Error("Failed to configure runtime units", "error", err)
-		exitCode = 1
-		return
-	}
-	for _, registration := range unitRegistrations {
-		if !registration.Enabled(cfg) {
-			continue
-		}
-		unit := registration.Unit
-		env, err := runtimeunit.NewEnv(ctx, cfg, nc, log.WithPrefix(unit.Name()), Version)
-		if err != nil {
-			log.Error("Failed to create runtime unit environment", "unit", unit.Name(), "error", err)
-			exitCode = 1
-			return
-		}
-		g.Go(func() error {
-			return runOptionalRuntimeUnit(ctx, env, unit)
+		// Create and run HTTP server
+		addr := net.JoinHostPort(cfg.Webserver.BindAddress, fmt.Sprint(cfg.Webserver.EffectivePort()))
+		httpServer, err := http_server.NewHTTPServer(http_server.HTTPServerConfig{
+			Config:            cfg,
+			NC:                nc,
+			Core:              chattoCore,
+			Addr:              addr,
+			Version:           Version,
+			StartupStartedAt:  startupStartedAt,
+			MetricsCollectors: embeddedSearchMetrics(cfg, searchHealth),
 		})
-	}
-
-	// Create and run HTTP server
-	addr := net.JoinHostPort(cfg.Webserver.BindAddress, fmt.Sprint(cfg.Webserver.EffectivePort()))
-	httpServer, err := http_server.NewHTTPServer(http_server.HTTPServerConfig{
-		Config:            cfg,
-		NC:                nc,
-		Core:              chattoCore,
-		Addr:              addr,
-		Version:           Version,
-		StartupStartedAt:  startupStartedAt,
-		MetricsCollectors: embeddedSearchMetrics(cfg, searchHealth),
-	})
-	if err != nil {
-		log.Error("Failed to create HTTP server", "error", err)
-		exitCode = 1
-		return
-	}
-	g.Go(func() error {
+		if err != nil {
+			return fmt.Errorf("create HTTP server: %w", err)
+		}
 		return httpServer.Run(ctx)
 	})
+}
 
-	// Wait for all services to complete (or one to fail)
-	if err := g.Wait(); err != nil && err != context.Canceled {
-		log.Error("Server failed", "error", err)
-		exitCode = 1
-	}
+type serverCore interface {
+	Run(context.Context) error
+	WaitForBoot(context.Context) error
+	SeedDefaultRooms(context.Context) error
+}
+
+// Boot, seeding and listener setup belong to the same group as the services.
+// The first error stops the other work. Wait joins it all before the caller
+// drains the connection and shuts down embedded NATS.
+func runServerServices(parent context.Context, c serverCore, booted func(), start func(context.Context, *errgroup.Group) error) error {
+	g, ctx := errgroup.WithContext(parent)
+	g.Go(func() error { return c.Run(ctx) })
+	g.Go(func() error {
+		// Seeding needs the default group and a running membership projector.
+		if err := c.WaitForBoot(ctx); err != nil {
+			return fmt.Errorf("wait for core boot: %w", err)
+		}
+		booted()
+		if err := c.SeedDefaultRooms(ctx); err != nil {
+			return fmt.Errorf("seed default rooms: %w", err)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return start(ctx, g)
+	})
+	return g.Wait()
 }
 
 // embeddedSearchMetrics returns the health collector of the embedded search
@@ -361,7 +350,7 @@ func superviseOptionalRuntimeUnit(
 		}
 		delay := retryDelay(attempt)
 		if err != nil {
-			env.Logger.Error("Optional runtime unit stopped; restarting", "error", err, "restart_attempt", attempt, "retry_delay", delay)
+			env.Logger.Error("Optional runtime unit stopped; restarting", "error", runtimeLogError(err), "restart_attempt", attempt, "retry_delay", delay)
 		} else {
 			env.Logger.Warn("Optional runtime unit stopped unexpectedly; restarting", "restart_attempt", attempt, "retry_delay", delay)
 		}

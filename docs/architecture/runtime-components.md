@@ -13,7 +13,7 @@ lists.
 
 - `chatto run` ([`run.go`](../../cli/cmd/run.go)): starts core, the HTTP
   server, and the optional units of `runtimeUnitRegistrations`. The
-  [runtime-unit supervisor](../../cli/internal/runtimeunit/runtimeunit.go)
+  [runtime-unit supervisor](../../cli/cmd/run.go)
   restarts a failed embedded unit with capped backoff (ADR-041).
 - [`exporter.Unit`](../../cli/internal/exporter/unit.go): optional export
   runtime. Enabled by `[exporter].enabled`, or run as `chatto exporter`.
