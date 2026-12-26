@@ -250,6 +250,7 @@ rows without handles, for example for archived rooms.
 
 | Title outside a pane header or `Panel` | `title-hero`, `title-page`, or `title-section` | Repeating text size and weight recipes |
 | Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
+| Toggle a filter on a card | `FilterPill` | Wrapping a static `Pill` in a button |
 | Status or scope label | `Pill` | One-off colored badges |
 | Inline contextual notice | `Hint` | A panel used as an alert |
 | Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |

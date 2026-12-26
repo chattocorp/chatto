@@ -8,10 +8,9 @@
   import type { PublicServerFeature } from '@chatto/client/api/server';
   import { m } from '$lib/i18n/messages';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
-  import { Panel, Pill } from '$lib/ui';
+  import { FilterPill, Panel, Pill } from '$lib/ui';
   import { Checkbox, Select, TextInput } from '$lib/ui/form';
   import { featureArtwork } from './featureArtwork';
-  import FeatureBadge from '../settings/FeatureBadge.svelte';
 
   let { entries }: { entries: readonly PublicServerFeature[] } = $props();
   const id = $props.id();
@@ -30,10 +29,10 @@
   let hideClientOnly = $state(false);
   const maturityOptions = $derived([
     { value: 'all', label: m('chat.server_info.all_maturities') },
-    { value: 'stable', label: m('settings.maturity.stable') },
-    { value: 'beta', label: m('settings.maturity.beta') },
-    { value: 'experimental', label: m('settings.maturity.experimental') },
-    { value: 'deprecated', label: m('settings.maturity.deprecated') }
+    { value: 'stable', label: m('settings.maturity.stable'), tone: 'success' as const },
+    { value: 'beta', label: m('settings.maturity.beta'), tone: 'action' as const },
+    { value: 'experimental', label: m('settings.maturity.experimental'), tone: 'action' as const },
+    { value: 'deprecated', label: m('settings.maturity.deprecated'), tone: 'neutral' as const }
   ]);
   const locale = $derived(getReactiveLocale());
   const groups = $derived.by(() => {
@@ -169,7 +168,7 @@
     >
       {#each results as { product, productCategory, children } (product.id)}
         {@const artwork = featureArtwork(product.id)}
-        {@const level = product.maturity}
+        {@const level = maturityOptions.find((option) => option.value === product.maturity)}
         <li
           {@attach sizeCard}
           class="flex min-w-0 flex-col rounded-xl border border-border bg-background p-4 break-words"
@@ -178,15 +177,14 @@
             <span class={['grid size-10 shrink-0 place-items-center rounded-lg', artwork.tint]}>
               <span aria-hidden="true" class={['iconify size-6', artwork.icon]}></span>
             </span>
-            {#if level}
-              <button
-                type="button"
-                class="min-h-6 cursor-pointer scroll-my-16 rounded hover:ring-1 hover:ring-action aria-pressed:ring-2 aria-pressed:ring-action"
-                aria-pressed={maturity === level}
-                onclick={(event) => toggleFilter('maturity', level, event.currentTarget)}
-              >
-                <FeatureBadge serverMaturity={level} showStable />
-              </button>
+            {#if level?.tone}
+              <FilterPill
+                class="scroll-my-16"
+                label={level.label}
+                tone={level.tone}
+                selected={maturity === level.value}
+                onclick={(event) => toggleFilter('maturity', level.value, event.currentTarget)}
+              />
             {/if}
           </div>
           {#if productCategory}
