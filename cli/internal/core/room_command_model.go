@@ -608,16 +608,26 @@ func (s *RoomCommandModel) RemoveUser(ctx context.Context, input RoomRemoveUserI
 }
 
 func (s *RoomCommandModel) LiftSuspension(ctx context.Context, input RoomUnbanInput) error {
-	kind, err := s.authorizeRoomRemoval(ctx, input.ActorID, input.RoomID)
+	var kind RoomKind
+	err := s.permissions.readInContentView(ctx, func(readCtx context.Context) error {
+		var authErr error
+		kind, authErr = s.authorizeRoomRemoval(readCtx, input.ActorID, input.RoomID)
+		if authErr != nil {
+			return authErr
+		}
+		// Check the same bot owner that supplied the permission ceiling.
+		// Even an active owner needs another moderator to lift their suspension.
+		isBot, ownerID, _ := s.users.isBotAndOwner(input.ActorID)
+		if input.ActorID == input.UserID || (isBot && ownerID == input.UserID) {
+			return ErrPermissionDenied
+		}
+		return nil
+	})
 	if err != nil {
 		return err
 	}
 	if err := validateRoomRemovalReason(input.Reason); err != nil {
 		return err
-	}
-	// Even an active owner needs another moderator to lift their suspension.
-	if input.ActorID == input.UserID {
-		return ErrPermissionDenied
 	}
 	return s.memberships.UnbanMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.Reason)
 }

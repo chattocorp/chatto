@@ -297,6 +297,62 @@ func TestScopedRolesOwnerMembershipHistoryAndSuspension(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, allowed)
 	f.check(ctx, "U1", "general", PermRoomMemberRemove, DecisionAllow)
-	commands := RoomCommandModel{rooms: f.resolver.rooms, permissions: f.resolver}
+	commands := RoomCommandModel{rooms: f.resolver.rooms, users: f.resolver.users, permissions: f.resolver}
 	require.ErrorIs(t, commands.LiftSuspension(ctx, RoomUnbanInput{ActorID: "U1", UserID: "U1", RoomID: "general", Reason: "restore"}), ErrPermissionDenied)
+}
+
+func TestRoleAssignmentIgnoresDeletedPermissionTargets(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	actor := mustCreateUser(t, ctx, c, SystemActorID, "assigner", "Assigner", "password")
+	member := mustCreateUser(t, ctx, c, SystemActorID, "member", "Member", "password")
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, actor.Id, PermRoleAssign))
+	for _, scope := range []PermissionScope{ScopeRoom, ScopeGroup} {
+		t.Run(string(scope), func(t *testing.T) {
+			role := "helper-" + string(scope)
+			_, err := c.CreateServerRole(ctx, SystemActorID, role, "Helper", "")
+			require.NoError(t, err)
+			group := mustCreateRoomGroup(t, ctx, c, SystemActorID, "Group "+string(scope), "")
+			var deleteTarget func() error
+			if scope == ScopeGroup {
+				require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, group.Id, role, PermMessageManage))
+				deleteTarget = func() error { return c.roomLayout.DeleteRoomGroup(ctx, SystemActorID, group.Id) }
+			} else {
+				room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group.Id, "temporary", "")
+				require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, room.Id, role, PermMessageManage))
+				deleteTarget = func() error { return c.RoomCommands().DeleteRoom(ctx, SystemActorID, KindChannel, room.Id) }
+			}
+			require.ErrorIs(t, c.AssignServerRole(ctx, actor.Id, member.Id, role), ErrPermissionDenied)
+			require.NoError(t, deleteTarget())
+			assignments, err := c.GetUserRoleAssignments(ctx, actor.Id, member.Id)
+			require.NoError(t, err)
+			require.Contains(t, assignments.AssignableRoleNames, role)
+			require.Contains(t, assignments.RevocableRoleNames, role)
+			require.NoError(t, c.AssignServerRole(ctx, actor.Id, member.Id, role))
+			require.NoError(t, c.RevokeServerRole(ctx, actor.Id, member.Id, role))
+		})
+	}
+}
+
+func TestBotCannotLiftOwnersRoomSuspension(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	owner := mustCreateUser(t, ctx, c, SystemActorID, "bot-owner", "Owner", "password")
+	other := mustCreateUser(t, ctx, c, SystemActorID, "other", "Other", "password")
+	require.NoError(t, c.AssignOwnerRole(ctx, owner.Id))
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, other.Id, PermRoomMemberRemove))
+	bot, err := c.CreateBot(ctx, owner.Id, "helper", "Helper")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, bot.User.Id, PermRoomMemberRemove))
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "moderated", "")
+	_, err = c.JoinRoom(ctx, owner.Id, KindChannel, owner.Id, room.Id)
+	require.NoError(t, err)
+	commands := c.RoomCommands()
+	require.NoError(t, commands.RemoveUser(ctx, RoomRemoveUserInput{ActorID: other.Id, RoomID: room.Id, UserID: owner.Id, Reason: "pause", Suspension: true}))
+	lift := RoomUnbanInput{ActorID: bot.User.Id, UserID: owner.Id, RoomID: room.Id, Reason: "resume"}
+	require.ErrorIs(t, commands.LiftSuspension(ctx, lift), ErrPermissionDenied)
+	require.True(t, c.roomModel.isRoomBanActive(room.Id, owner.Id, time.Now()))
+	lift.ActorID = other.Id
+	require.NoError(t, commands.LiftSuspension(ctx, lift))
+	require.False(t, c.roomModel.isRoomBanActive(room.Id, owner.Id, time.Now()))
 }
