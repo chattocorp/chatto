@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} alt özellik",
         "other": "{count} alt özellik"
+      },
+      "category": "Kategori",
+      "all_categories": "Tüm kategoriler",
+      "categories": {
+        "accounts": "Hesaplar",
+        "administration": "Yönetim",
+        "apps": "Uygulamalar",
+        "integrations": "Entegrasyonlar",
+        "messaging": "Mesajlaşma",
+        "notifications": "Bildirimler"
       }
     },
     "compatibility": {

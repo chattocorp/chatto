@@ -99,6 +99,16 @@
         "one": "{count} sottofunzione",
         "many": "{count} sottofunzioni",
         "other": "{count} sottofunzioni"
+      },
+      "category": "Categoria",
+      "all_categories": "Tutte le categorie",
+      "categories": {
+        "accounts": "Account",
+        "administration": "Amministrazione",
+        "apps": "Applicazioni",
+        "integrations": "Integrazioni",
+        "messaging": "Messaggi",
+        "notifications": "Notifiche"
       }
     },
     "compatibility": {

@@ -25,8 +25,10 @@ Expand the card to see its capabilities.
 Search opens the details when a capability matches. Products and capabilities each show
 their own introduction version if the selected server reports it.
 By default, the list includes all products.
-Readers can select one maturity level and hide client-only products.
-Both filters apply to whole products and work with search. Products without
+Readers can select a category and a maturity level and hide client-only products.
+The app looks up each product ID in its bundled catalog. Products with no
+known category appear only under **All categories**.
+All filters apply to whole products and work with search. Products without
 a reported maturity appear only under **All maturity levels**.
 Search matches names and descriptions and keeps the entire matching group.
 Entries without a matching product appear separately. If the server omits

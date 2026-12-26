@@ -99,6 +99,16 @@
         "one": "{count} subfuncionalidade",
         "many": "{count} subfuncionalidades",
         "other": "{count} subfuncionalidades"
+      },
+      "category": "Categoria",
+      "all_categories": "Todas as categorias",
+      "categories": {
+        "accounts": "Contas",
+        "administration": "Administração",
+        "apps": "Aplicações",
+        "integrations": "Integrações",
+        "messaging": "Mensagens",
+        "notifications": "Notificações"
       }
     },
     "compatibility": {

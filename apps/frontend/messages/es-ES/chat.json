@@ -99,6 +99,16 @@
         "one": "{count} función secundaria",
         "many": "{count} funciones secundarias",
         "other": "{count} funciones secundarias"
+      },
+      "category": "Categoría",
+      "all_categories": "Todas las categorías",
+      "categories": {
+        "accounts": "Cuentas",
+        "administration": "Administración",
+        "apps": "Aplicaciones",
+        "integrations": "Integraciones",
+        "messaging": "Mensajería",
+        "notifications": "Notificaciones"
       }
     },
     "compatibility": {

@@ -96,6 +96,16 @@
       "since_version": "自 {version} 版本起",
       "capabilities_count": {
         "other": "{count} 項子功能"
+      },
+      "category": "類別",
+      "all_categories": "所有類別",
+      "categories": {
+        "accounts": "帳號",
+        "administration": "管理",
+        "apps": "應用程式",
+        "integrations": "整合",
+        "messaging": "訊息",
+        "notifications": "通知"
       }
     },
     "compatibility": {

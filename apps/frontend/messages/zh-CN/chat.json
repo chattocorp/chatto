@@ -96,6 +96,16 @@
       "since_version": "自 {version} 版本起",
       "capabilities_count": {
         "other": "{count} 项子功能"
+      },
+      "category": "类别",
+      "all_categories": "所有类别",
+      "categories": {
+        "accounts": "账号",
+        "administration": "管理",
+        "apps": "应用",
+        "integrations": "集成",
+        "messaging": "消息",
+        "notifications": "通知"
       }
     },
     "compatibility": {

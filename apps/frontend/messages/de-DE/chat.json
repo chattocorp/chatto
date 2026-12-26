@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} Unterfunktion",
         "other": "{count} Unterfunktionen"
+      },
+      "category": "Kategorie",
+      "all_categories": "Alle Kategorien",
+      "categories": {
+        "accounts": "Konten",
+        "administration": "Verwaltung",
+        "apps": "Apps",
+        "integrations": "Integrationen",
+        "messaging": "Nachrichten",
+        "notifications": "Benachrichtigungen"
       }
     },
     "compatibility": {

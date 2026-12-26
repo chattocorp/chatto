@@ -102,6 +102,16 @@
         "few": "{count} підфункції",
         "many": "{count} підфункцій",
         "other": "{count} підфункцій"
+      },
+      "category": "Категорія",
+      "all_categories": "Усі категорії",
+      "categories": {
+        "accounts": "Облікові записи",
+        "administration": "Адміністрування",
+        "apps": "Застосунки",
+        "integrations": "Інтеграції",
+        "messaging": "Повідомлення",
+        "notifications": "Сповіщення"
       }
     },
     "compatibility": {

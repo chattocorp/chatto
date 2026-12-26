@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} underfunksjon",
         "other": "{count} underfunksjoner"
+      },
+      "category": "Kategori",
+      "all_categories": "Alle kategorier",
+      "categories": {
+        "accounts": "Kontoer",
+        "administration": "Administrasjon",
+        "apps": "Apper",
+        "integrations": "Integrasjoner",
+        "messaging": "Meldinger",
+        "notifications": "Varsler"
       }
     },
     "compatibility": {

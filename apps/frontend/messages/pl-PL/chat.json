@@ -102,6 +102,16 @@
         "few": "{count} podfunkcje",
         "many": "{count} podfunkcji",
         "other": "{count} podfunkcji"
+      },
+      "category": "Kategoria",
+      "all_categories": "Wszystkie kategorie",
+      "categories": {
+        "accounts": "Konta",
+        "administration": "Administracja",
+        "apps": "Aplikacje",
+        "integrations": "Integracje",
+        "messaging": "Wiadomości",
+        "notifications": "Powiadomienia"
       }
     },
     "compatibility": {

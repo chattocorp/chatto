@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} alamfunktsioon",
         "other": "{count} alamfunktsiooni"
+      },
+      "category": "Kategooria",
+      "all_categories": "Kõik kategooriad",
+      "categories": {
+        "accounts": "Kontod",
+        "administration": "Haldus",
+        "apps": "Rakendused",
+        "integrations": "Integratsioonid",
+        "messaging": "Sõnumid",
+        "notifications": "Teavitused"
       }
     },
     "compatibility": {

@@ -102,6 +102,16 @@
         "few": "{count} подфункции",
         "many": "{count} подфункций",
         "other": "{count} подфункций"
+      },
+      "category": "Категория",
+      "all_categories": "Все категории",
+      "categories": {
+        "accounts": "Учётные записи",
+        "administration": "Администрирование",
+        "apps": "Приложения",
+        "integrations": "Интеграции",
+        "messaging": "Сообщения",
+        "notifications": "Уведомления"
       }
     },
     "compatibility": {

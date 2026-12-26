@@ -1,4 +1,4 @@
-// Project product maturity and ordered server discovery into their build inputs.
+// Project product metadata and ordered server discovery into their build inputs.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -78,13 +78,14 @@ export function discoveryEntries(catalog) {
       id,
       feature,
       introducedVersion,
+      category: product.category,
       maturity: product.maturity,
       clientOnly: product.clientOnly
     };
   });
-  for (const { id, maturity, introducedVersion, clientOnly } of products.values()) {
+  for (const { id, category, maturity, introducedVersion, clientOnly } of products.values()) {
     if (included.has(id)) continue;
-    entries.push({ id, feature: id, maturity, introducedVersion, clientOnly });
+    entries.push({ id, feature: id, category, maturity, introducedVersion, clientOnly });
   }
   return entries;
 }
@@ -136,6 +137,13 @@ export function projections(catalog = JSON.parse(readFileSync('features.json', '
     index = index.replace(row, () => cells.join('|'));
   }
   const labels = Object.fromEntries(entries.map(({ id, maturity }) => [id, maturity]));
+  const productCategories = Object.fromEntries(
+    entries.filter(({ id, feature }) => id === feature).map(({ id, category }) => [id, category])
+  );
+  outputs.set(
+    'apps/frontend/src/lib/featureCategories.json',
+    JSON.stringify(productCategories, null, 2) + '\n'
+  );
   outputs.set(indexPath, index);
   outputs.set('cli/internal/connectapi/feature_catalog_gen.go', discoverySource(entries));
   outputs.set('apps/frontend/src/lib/featureMaturity.json', JSON.stringify(labels, null, 2) + '\n');

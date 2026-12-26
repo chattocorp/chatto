@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} επιμέρους λειτουργία",
         "other": "{count} επιμέρους λειτουργίες"
+      },
+      "category": "Κατηγορία",
+      "all_categories": "Όλες οι κατηγορίες",
+      "categories": {
+        "accounts": "Λογαριασμοί",
+        "administration": "Διαχείριση",
+        "apps": "Εφαρμογές",
+        "integrations": "Ενσωματώσεις",
+        "messaging": "Μηνύματα",
+        "notifications": "Ειδοποιήσεις"
       }
     },
     "compatibility": {

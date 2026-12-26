@@ -31,6 +31,9 @@ test('reject ambiguous feature IDs, unknown maturity and unpublished discovery t
 test('every published product has exactly one canonical row alongside existing discovery IDs', () => {
   const catalog = JSON.parse(readFileSync('features.json', 'utf8'));
   const entries = discoveryEntries(catalog);
+  const categories = JSON.parse(
+    projections(catalog).get('apps/frontend/src/lib/featureCategories.json')
+  );
   const ids = new Set(entries.map((entry) => entry.id));
   assert.equal(ids.size, entries.length);
   assert.deepEqual(
@@ -43,6 +46,7 @@ test('every published product has exactly one canonical row alongside existing d
     const published = ['stable', 'beta', 'experimental', 'deprecated'].includes(product.maturity);
     const row = entries.find((entry) => entry.id === product.id);
     assert.equal(Boolean(row), published, product.id);
+    assert.equal(categories[product.id], published ? product.category : undefined);
     if (published) {
       assert.equal(row.feature, product.id);
       assert.equal(row.maturity, product.maturity);

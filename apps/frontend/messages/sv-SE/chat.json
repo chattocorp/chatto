@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} delfunktion",
         "other": "{count} delfunktioner"
+      },
+      "category": "Kategori",
+      "all_categories": "Alla kategorier",
+      "categories": {
+        "accounts": "Konton",
+        "administration": "Administration",
+        "apps": "Appar",
+        "integrations": "Integrationer",
+        "messaging": "Meddelanden",
+        "notifications": "Aviseringar"
       }
     },
     "compatibility": {

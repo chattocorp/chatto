@@ -106,6 +106,16 @@
         "few": "عدد الميزات الفرعية: {count}",
         "many": "عدد الميزات الفرعية: {count}",
         "other": "عدد الميزات الفرعية: {count}"
+      },
+      "category": "الفئة",
+      "all_categories": "كل الفئات",
+      "categories": {
+        "accounts": "الحسابات",
+        "administration": "الإدارة",
+        "apps": "التطبيقات",
+        "integrations": "عمليات التكامل",
+        "messaging": "المراسلة",
+        "notifications": "الإشعارات"
       }
     },
     "compatibility": {

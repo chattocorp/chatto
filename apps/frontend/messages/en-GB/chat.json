@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} capability",
         "other": "{count} capabilities"
+      },
+      "category": "Category",
+      "all_categories": "All categories",
+      "categories": {
+        "accounts": "Accounts",
+        "administration": "Administration",
+        "apps": "Apps",
+        "integrations": "Integrations",
+        "messaging": "Messaging",
+        "notifications": "Notifications"
       }
     },
     "compatibility": {

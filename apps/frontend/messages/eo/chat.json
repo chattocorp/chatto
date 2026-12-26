@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} subfunkcio",
         "other": "{count} subfunkcioj"
+      },
+      "category": "Kategorio",
+      "all_categories": "Ĉiuj kategorioj",
+      "categories": {
+        "accounts": "Kontoj",
+        "administration": "Administrado",
+        "apps": "Aplikaĵoj",
+        "integrations": "Integriĝoj",
+        "messaging": "Mesaĝado",
+        "notifications": "Sciigoj"
       }
     },
     "compatibility": {

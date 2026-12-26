@@ -98,6 +98,16 @@
       "capabilities_count": {
         "one": "{count} deelfunctie",
         "other": "{count} deelfuncties"
+      },
+      "category": "Categorie",
+      "all_categories": "Alle categorieën",
+      "categories": {
+        "accounts": "Accounts",
+        "administration": "Beheer",
+        "apps": "Apps",
+        "integrations": "Integraties",
+        "messaging": "Berichten",
+        "notifications": "Meldingen"
       }
     },
     "compatibility": {

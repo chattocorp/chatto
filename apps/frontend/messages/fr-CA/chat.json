@@ -99,6 +99,16 @@
         "one": "{count} sous-fonctionnalité",
         "many": "{count} sous-fonctionnalités",
         "other": "{count} sous-fonctionnalités"
+      },
+      "category": "Catégorie",
+      "all_categories": "Toutes les catégories",
+      "categories": {
+        "accounts": "Comptes",
+        "administration": "Administration",
+        "apps": "Applications",
+        "integrations": "Intégrations",
+        "messaging": "Messagerie",
+        "notifications": "Notifications"
       }
     },
     "compatibility": {

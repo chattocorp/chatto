@@ -1,4 +1,9 @@
 <!-- @component Search the selected server's published products and their capabilities. -->
+<script module lang="ts">
+  import categories from '$lib/featureCategories.json';
+  const categoryByProduct = new Map(Object.entries(categories));
+</script>
+
 <script lang="ts">
   import type { PublicServerFeature } from '@chatto/client/api/server';
   import { m } from '$lib/i18n/messages';
@@ -11,6 +16,16 @@
   let { entries }: { entries: readonly PublicServerFeature[] } = $props();
   const id = $props.id();
   let search = $state('');
+  let category = $state('all');
+  const categoryOptions = $derived([
+    { value: 'all', label: m('chat.server_info.all_categories') },
+    { value: 'Accounts', label: m('chat.server_info.categories.accounts') },
+    { value: 'Administration', label: m('chat.server_info.categories.administration') },
+    { value: 'Apps', label: m('chat.server_info.categories.apps') },
+    { value: 'Integrations', label: m('chat.server_info.categories.integrations') },
+    { value: 'Messaging', label: m('chat.server_info.categories.messaging') },
+    { value: 'Notifications', label: m('chat.server_info.categories.notifications') }
+  ]);
   let maturity = $state('all');
   let hideClientOnly = $state(false);
   const maturityOptions = $derived([
@@ -72,6 +87,8 @@
   }
   const results = $derived(
     groups.filter(({ product, children }) => {
+      if (category !== 'all' && categoryByProduct.get(product.productId ?? product.id) !== category)
+        return false;
       if (hideClientOnly && product.clientOnly) return false;
       if (maturity !== 'all' && product.maturity !== maturity) return false;
       return !term || matches(product) || children.some(matches);
@@ -96,6 +113,15 @@
       leadingIcon="iconify icon-[uil--search]"
       bind:value={search}
     />
+    <div class="max-w-full min-w-0">
+      <Select
+        id={id + '-category'}
+        label={m('chat.server_info.category')}
+        labelHidden
+        options={categoryOptions}
+        bind:value={category}
+      />
+    </div>
     <div class="max-w-full min-w-0">
       <Select
         id={id + '-maturity'}

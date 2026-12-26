@@ -100,6 +100,16 @@
         "one": "יכולות משנה: {count}",
         "two": "יכולות משנה: {count}",
         "other": "יכולות משנה: {count}"
+      },
+      "category": "קטגוריה",
+      "all_categories": "כל הקטגוריות",
+      "categories": {
+        "accounts": "חשבונות",
+        "administration": "ניהול",
+        "apps": "יישומים",
+        "integrations": "שילובים",
+        "messaging": "הודעות",
+        "notifications": "התראות"
       }
     },
     "compatibility": {

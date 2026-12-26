@@ -100,6 +100,16 @@
         "zero": "{count} apakšfunkcijas",
         "one": "{count} apakšfunkcija",
         "other": "{count} apakšfunkcijas"
+      },
+      "category": "Kategorija",
+      "all_categories": "Visas kategorijas",
+      "categories": {
+        "accounts": "Konti",
+        "administration": "Pārvaldība",
+        "apps": "Lietotnes",
+        "integrations": "Integrācijas",
+        "messaging": "Ziņapmaiņa",
+        "notifications": "Paziņojumi"
       }
     },
     "compatibility": {
