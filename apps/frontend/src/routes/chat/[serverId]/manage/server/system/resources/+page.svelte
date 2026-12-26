@@ -1,12 +1,8 @@
 <!-- @component Resource usage, limits and trends. -->
 <script lang="ts">
-  import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { resolve } from '$app/paths';
+  import { formatBytes } from '$lib/components/admin';
   import { getLocale } from '$lib/i18n/runtime';
-  import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { systemSectionRoutes } from '../systemSections';
-  import { Panel, StatCard } from '$lib/ui';
+  import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import SystemMetrics from '../SystemMetrics.svelte';
   import JetStreamUsagePanel from '../JetStreamUsagePanel.svelte';
@@ -17,12 +13,6 @@
   const systemInfo = $derived(system.info);
 
   const streams = $derived(systemInfo.nats.streams);
-  /** Chatto's event log; other streams hold derived or bounded data. */
-  const eventStream = $derived(streams.find((stream) => stream.name === 'EVT') ?? null);
-  const averageEventBytes = $derived(
-    eventStream && eventStream.messages > 0 ? eventStream.bytes / eventStream.messages : 0
-  );
-  const serverSegment = serverIdToSegment(useServerScope().serverId);
   const colors = ['bg-action', 'bg-action/70', 'bg-action/45', 'bg-action/25'];
   const storage = $derived.by(() => {
     if (!systemInfo.natsAvailable) return [];
@@ -56,14 +46,6 @@
 />
 {#if storage.length}
   <Panel title={m('admin.system.overview.storage_by_stream')} icon="iconify icon-[uil--database]">
-    {#snippet actions()}
-      <a
-        class="inline-flex items-center gap-1 link"
-        href={resolve(systemSectionRoutes.streams, { serverId: serverSegment })}
-        >{m('admin.system.tabs.streams')}
-        <span aria-hidden="true" class="iconify icon-[uil--arrow-right] rtl:-scale-x-100"></span></a
-      >
-    {/snippet}
     <div aria-hidden="true" class="flex h-4 gap-px overflow-hidden rounded-full">
       {#each storage as group, i (i)}
         <span class={colors[i]} style:flex-grow={group.bytes}></span>
@@ -87,19 +69,9 @@
   </Panel>
 {/if}
 
-<div class="grid items-start gap-6 lg:grid-cols-2">
-  <JetStreamUsagePanel
-    account={systemInfo.account}
-    accountAvailable={systemInfo.accountAvailable}
-    nats={systemInfo.nats}
-    natsAvailable={systemInfo.natsAvailable}
-  />
-  {#if systemInfo.natsAvailable && eventStream}
-    <StatCard
-      value={formatNumber(eventStream.messages)}
-      label={m('admin.system.overview.events')}
-      icon="iconify icon-[uil--history]"
-      subtitle={m('admin.system.average_message_size', { size: formatBytes(averageEventBytes) })}
-    />
-  {/if}
-</div>
+<JetStreamUsagePanel
+  account={systemInfo.account}
+  accountAvailable={systemInfo.accountAvailable}
+  nats={systemInfo.nats}
+  natsAvailable={systemInfo.natsAvailable}
+/>

@@ -473,18 +473,22 @@ export class AdminPage {
     const tabs = this.page.getByRole('navigation', { name: 'System sections' });
     await expect(tabs.getByRole('link')).toHaveCount(3);
     await tabs.getByRole('link', { name: /^Resources/ }).click();
-    await expect(this.mainContent.getByText('File storage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('Memory storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('Storage by stream', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByRole('link', { name: 'Streams' })).toHaveCount(0);
     await tabs.getByRole('link', { name: /^Diagnostics/ }).click();
     const summaries = this.mainContent.locator('summary');
     await summaries.filter({ hasText: /Broker connection/ }).click();
     await expect(this.mainContent.getByText('Connected', { exact: true })).toBeVisible();
-    await summaries.filter({ hasText: /^\s*Streams/ }).click();
-    await expect(this.page.getByRole('article', { name: 'EVT', exact: true })).toBeVisible();
+    await expect(summaries.filter({ hasText: /Streams/ })).toHaveCount(0);
     await summaries.filter({ hasText: /^\s*Projections/ }).click();
-    await expect(this.page.getByText('Projection summary', { exact: true })).toBeVisible();
+    await expect(
+      this.mainContent.getByRole('heading', { name: 'Projections', exact: true })
+    ).toBeVisible();
     await summaries.filter({ hasText: /^\s*Workers/ }).click();
     await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
+    await this.page.goto(routes.serverAdminSystem + '/streams');
+    await expect(this.page).toHaveURL(routes.serverAdminSystem + '/resources');
+    await expect(this.mainContent.getByText('Storage by stream', { exact: true })).toBeVisible();
   }
 
   /**

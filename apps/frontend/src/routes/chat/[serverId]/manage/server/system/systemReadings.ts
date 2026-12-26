@@ -6,20 +6,13 @@ export function systemReading(info: AdminSystemInfo) {
   const workers = durableWorkers.filter(
     (worker) => worker.health !== 'inactive' && worker.health !== 'unavailable'
   );
-  const workerTotal = (key: 'pendingCount' | 'ackPendingCount' | 'redeliveredCount') =>
-    natsAvailable && workers.length
-      ? workers.reduce((sum, worker) => sum + BigInt(worker[key] || 0), 0n)
-      : null;
   return {
     bytes: natsAvailable ? nats.totalBytes : null,
-    messages: natsAvailable ? nats.totalMessages : null,
-    pending: natsAvailable ? nats.totalConsumerPending : null,
     memory: projectionsAvailable ? projections.reduce((sum, p) => sum + p.estimatedBytes, 0) : null,
-    entries: projectionsAvailable ? projections.reduce((sum, p) => sum + p.entryCount, 0) : null,
-    lagging: projectionsAvailable ? projections.filter((p) => p.lag > 0).length : null,
-    workerPending: workerTotal('pendingCount'),
-    workerAck: workerTotal('ackPendingCount'),
-    workerRedelivered: workerTotal('redeliveredCount'),
+    workerPending:
+      natsAvailable && workers.length
+        ? workers.reduce((sum, worker) => sum + BigInt(worker.pendingCount || 0), 0n)
+        : null,
     livekit: info.livekit.connectionState
   };
 }

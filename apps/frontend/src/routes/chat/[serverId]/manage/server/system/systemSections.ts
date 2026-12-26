@@ -2,7 +2,7 @@ import type { HealthCheck, HealthCheckId, HealthStatus } from './systemHealth';
 
 export const systemTabs = ['overview', 'resources', 'diagnostics'] as const;
 export type SystemTab = (typeof systemTabs)[number];
-export type SystemSection = SystemTab | 'streams' | 'projections' | 'workers' | 'livekit';
+export type SystemSection = SystemTab | 'projections' | 'workers' | 'livekit';
 
 /** Existing deep links open one diagnostic in isolation. */
 export function systemTab(section: SystemSection): SystemTab {
@@ -16,7 +16,6 @@ export const systemSectionRoutes = {
   overview: base,
   resources: `${base}/resources`,
   diagnostics: `${base}/diagnostics`,
-  streams: `${base}/streams`,
   projections: `${base}/projections`,
   workers: `${base}/workers`,
   livekit: `${base}/livekit`
@@ -26,7 +25,6 @@ export const systemSectionRoutes = {
 export const healthCheckSection: Record<HealthCheckId, SystemSection> = {
   broker: 'diagnostics',
   storage: 'resources',
-  backlog: 'streams',
   projections: 'projections',
   workers: 'workers',
   voice_calls: 'livekit'

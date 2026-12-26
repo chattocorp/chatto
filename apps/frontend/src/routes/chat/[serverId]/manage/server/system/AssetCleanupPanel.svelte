@@ -4,10 +4,8 @@
   import { Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
 
-  import MetricBar from './MetricBar.svelte';
   let { status }: { status: AdminAssetCleanupStatus } = $props();
 
-  const caughtUp = $derived(status.lastInspectedSequence === status.latestDeletionSequence);
   const tone = $derived(
     status.health === 'healthy'
       ? 'success'
@@ -54,34 +52,10 @@
           >{m('admin.system.asset_cleanup_in_progress')}</Pill
         >{/if}
     </div>
-    <div class="grid grid-cols-2 gap-x-6 gap-y-4">
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.asset_cleanup_pending')}</div>
-        <div class={['font-mono text-lg', status.pendingCount > 0 ? 'text-warning' : '']}>
-          {status.available ? formatNumber(status.pendingCount) : '-'}
-        </div>
+    {#if status.available && status.pendingCount > 0}
+      <div class="text-sm">
+        {m('admin.system.asset_cleanup_pending')} · {formatNumber(status.pendingCount)}
       </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.asset_cleanup_event_scan')}</div>
-        <div class={['text-sm', !caughtUp && status.available ? 'text-warning' : '']}>
-          {!status.available
-            ? '-'
-            : caughtUp
-              ? m('admin.system.asset_cleanup_caught_up')
-              : m('admin.system.asset_cleanup_events_waiting')}
-        </div>
-        {#if status.available && status.latestDeletionSequence !== '0'}
-          <div class="mt-1 text-xs text-muted tabular-nums">
-            {formatNumber(status.lastInspectedSequence)} / {formatNumber(
-              status.latestDeletionSequence
-            )}
-          </div>
-          <MetricBar
-            value={Number(status.lastInspectedSequence)}
-            total={Number(status.latestDeletionSequence)}
-          />
-        {/if}
-      </div>
-    </div>
+    {/if}
   </div>
 </Panel>

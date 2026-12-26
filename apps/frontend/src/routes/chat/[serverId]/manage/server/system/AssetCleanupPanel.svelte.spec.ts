@@ -27,16 +27,15 @@ function status(overrides: Partial<AdminAssetCleanupStatus> = {}): AdminAssetCle
 }
 
 describe('AssetCleanupPanel', () => {
-  it('shows healthy caught-up cleanup without pending retries', () => {
+  it('shows healthy cleanup without pending retries', () => {
     const { container } = render(AssetCleanupPanel, { props: { status: status() } });
 
     expect(container.textContent).toContain('Asset cleanup');
     expect(container.textContent).toContain('Healthy');
     expect(container.textContent).toContain('All known physical deletion work is complete.');
-    expect(container.textContent).toContain('Caught up');
   });
 
-  it('shows retry backlog and an event scan that is behind', () => {
+  it('shows the retry backlog', () => {
     const { container } = render(AssetCleanupPanel, {
       props: {
         status: status({
@@ -52,7 +51,6 @@ describe('AssetCleanupPanel', () => {
     expect(container.textContent).toContain('Retrying');
     expect(container.textContent).toContain('One or more deletions will be retried automatically.');
     expect(container.textContent).toContain('2');
-    expect(container.textContent).toContain('New events waiting');
   });
 
   it('shows unavailable state for an older server without diagnostics', () => {
@@ -64,7 +62,6 @@ describe('AssetCleanupPanel', () => {
     expect(container.textContent).toContain(
       'Cleanup health is not reported by this server version.'
     );
-    expect(container.textContent).not.toContain('Caught up');
     expect(container.textContent).not.toContain('Never');
     expect(container.textContent).not.toContain('None');
   });

@@ -125,7 +125,7 @@ handled the request.
       <Pill tone={described.tone}>{described.label}</Pill>
       <span class="min-w-40 flex-1 text-sm">{described.summary}</span>
     </div>
-    {#if system.readings.length > 1 && status.configured}
+    {#if status.configured && system.readings.some((reading) => reading.livekit !== status.connectionState)}
       <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
         {m('admin.system.recent_readings')}
         <div class="flex flex-wrap gap-1" dir="ltr">
@@ -175,7 +175,7 @@ handled the request.
         <Hint>{m('admin.system.livekit.no_webhooks')}</Hint>
       {/if}
 
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class={['grid gap-3', status.lastRejectedWebhookAt && 'sm:grid-cols-2']}>
         <div class="surface-box p-4">
           <div class="flex items-center gap-2 text-sm text-muted">
             <span
@@ -188,22 +188,22 @@ handled the request.
           </div>
           <div class="mt-2 font-medium">{formatTimestamp(status.lastWebhookAt)}</div>
         </div>
-        <div class="surface-box p-4">
-          <div class="flex items-center gap-2 text-sm text-muted">
-            <span
-              aria-hidden="true"
-              class={[
-                'iconify text-lg',
-                webhooksRejected
-                  ? 'icon-[uil--exclamation-triangle] text-warning'
-                  : 'icon-[uil--clock]'
-              ]}
-            ></span>{m('admin.system.livekit.last_rejected_webhook')}
-          </div>
-          <div class={['mt-2 font-medium', webhooksRejected && 'text-warning']}>
-            {formatTimestamp(status.lastRejectedWebhookAt)}
-          </div>
-        </div>
+        {#if status.lastRejectedWebhookAt}<div class="surface-box p-4">
+            <div class="flex items-center gap-2 text-sm text-muted">
+              <span
+                aria-hidden="true"
+                class={[
+                  'iconify text-lg',
+                  webhooksRejected
+                    ? 'icon-[uil--exclamation-triangle] text-warning'
+                    : 'icon-[uil--clock]'
+                ]}
+              ></span>{m('admin.system.livekit.last_rejected_webhook')}
+            </div>
+            <div class={['mt-2 font-medium', webhooksRejected && 'text-warning']}>
+              {formatTimestamp(status.lastRejectedWebhookAt)}
+            </div>
+          </div>{/if}
       </div>
       <details class="surface-box p-4" open={!status.lastWebhookAt || webhooksRejected}>
         <summary class="cursor-pointer font-medium text-action">{m('admin.system.details')}</summary

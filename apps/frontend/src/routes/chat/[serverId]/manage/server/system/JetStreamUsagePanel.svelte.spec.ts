@@ -36,27 +36,6 @@ function stream(name: string, storage: string, replicas: number, bytes = 100) {
   };
 }
 
-function consumer(pullBased: boolean, pushBound: boolean) {
-  return {
-    stream: 'EVT',
-    name: `consumer-${pullBased}-${pushBound}`,
-    durable: '',
-    filterSubject: '',
-    filterSubjects: [],
-    ackPolicy: 'explicit',
-    pullBased,
-    pushBound,
-    pending: 0,
-    ackPending: 0,
-    redelivered: 0,
-    waiting: 0,
-    deliveredConsumerSequence: '0',
-    deliveredStreamSequence: '0',
-    ackFloorConsumerSequence: '0',
-    ackFloorStreamSequence: '0'
-  };
-}
-
 function nats(overrides: Partial<AdminNatsStats> = {}): AdminNatsStats {
   return {
     totalMessages: 2,
@@ -64,7 +43,7 @@ function nats(overrides: Partial<AdminNatsStats> = {}): AdminNatsStats {
     totalConsumerPending: 0,
     totalAckPending: 0,
     streams: [stream('EVT', 'File', 1), stream('PRESENCE', 'Memory', 1)],
-    consumers: [consumer(true, false), consumer(false, true)],
+    consumers: [],
     ...overrides
   };
 }
@@ -83,7 +62,7 @@ describe('JetStreamUsagePanel', () => {
     expect(meters).toHaveLength(1);
     expect(meters[0].getAttribute('aria-label')).toBe('File storage');
     expect(meters[0].getAttribute('aria-valuenow')).toBe('1000');
-    expect(container.textContent).toContain('no limit');
+    expect(container.textContent).not.toContain('no limit');
   });
 
   it('explains replica copies only when a file stream is replicated', () => {
@@ -99,12 +78,15 @@ describe('JetStreamUsagePanel', () => {
     );
   });
 
-  it('warns about unbound push consumers', () => {
-    const { container } = renderPanel(
-      nats({ consumers: [consumer(true, false), consumer(false, false)] })
-    );
-
-    expect(container.textContent).toContain('1 pull, 1 push');
-    expect(container.textContent).toContain('1 unbound');
+  it('omits the panel when no limits apply', () => {
+    const { container } = render(JetStreamUsagePanel, {
+      props: {
+        account: { ...account, storage: -1 },
+        accountAvailable: true,
+        nats: nats(),
+        natsAvailable: true
+      }
+    });
+    expect(container.textContent?.trim()).toBe('');
   });
 });

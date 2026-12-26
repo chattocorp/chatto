@@ -7,7 +7,7 @@ different NATS node.
 -->
 <script lang="ts">
   import type { AdminConnectionInfo } from '$lib/api/adminDiagnostics';
-  import { formatBytes, formatGoDuration } from '$lib/components/admin';
+  import { formatGoDuration } from '$lib/components/admin';
   import { DetailItem, DetailList, HelpTooltip, Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
 
@@ -39,12 +39,6 @@ different NATS node.
       <DetailItem label={m('admin.system.rtt')} mono>
         <span title={connection.rtt}>{connection.rtt ? formatGoDuration(connection.rtt) : '-'}</span
         >
-      </DetailItem>
-      <DetailItem label={m('admin.system.max_payload')} mono>
-        {formatBytes(connection.maxPayload)}
-      </DetailItem>
-      <DetailItem label={m('admin.system.server_id')} mono class="sm:col-span-2">
-        <span class="block truncate" title={connection.serverId}>{connection.serverId || '-'}</span>
       </DetailItem>
     </DetailList>
   </div>

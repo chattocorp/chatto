@@ -383,7 +383,6 @@ test.describe('Route accessibility', () => {
       ['system', routes.serverAdminSystem],
       ['system resources', `${routes.serverAdminSystem}/resources`],
       ['system diagnostics', `${routes.serverAdminSystem}/diagnostics`],
-      ['system streams', `${routes.serverAdminSystem}/streams`],
       ['system projections', `${routes.serverAdminSystem}/projections`],
       ['system workers', `${routes.serverAdminSystem}/workers`],
       ['system livekit', `${routes.serverAdminSystem}/livekit`],

@@ -130,7 +130,6 @@ const routeIds: Record<SystemSection, string> = {
   overview: '/chat/[serverId]/manage/server/system',
   resources: '/chat/[serverId]/manage/server/system/resources',
   diagnostics: '/chat/[serverId]/manage/server/system/diagnostics',
-  streams: '/chat/[serverId]/manage/server/system/streams',
   projections: '/chat/[serverId]/manage/server/system/projections',
   workers: '/chat/[serverId]/manage/server/system/workers',
   livekit: '/chat/[serverId]/manage/server/system/livekit'
@@ -258,63 +257,29 @@ describe('server admin system diagnostics', () => {
     await vi.waitFor(() => expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(2));
   });
 
-  it('sorts streams without separating expanded details from their stream', async () => {
-    const streams = [
-      { name: 'Large', bytes: 800, messages: 1, consumerCount: 1, replicas: 1 },
-      { name: 'Small', bytes: 200, messages: 5, consumerCount: 0, replicas: 1 }
-    ];
-    const consumers = [
-      {
-        name: 'Delivery',
-        stream: 'Large',
-        filterSubjects: [],
-        pending: 1,
-        ackPending: 0,
-        redelivered: 0,
-        ackFloorStreamSequence: '1',
-        ackFloorConsumerSequence: '1'
-      }
-    ];
+  it('omits stream and consumer records from Diagnostics', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
-      nats: { ...systemInfo.nats, streams, consumers }
+      nats: {
+        ...systemInfo.nats,
+        streams: [{ name: 'EVT', bytes: 800 }],
+        consumers: [{ name: 'internal-consumer', stream: 'EVT' }]
+      }
     });
-    const screen = renderSection('streams');
+    const screen = renderSection('diagnostics');
     await settle();
-    const first = () => screen.container.querySelector('article h3')?.textContent;
-    expect(first()).toBe('Large');
-    screen.container.querySelector('summary')!.click();
-    expect(screen.container.querySelector('details[open]')?.textContent).toContain('Delivery');
-    await screen.getByRole('combobox', { name: 'Sort by · Streams' }).selectOptions('messages');
-    expect(first()).toBe('Small');
-    expect(screen.container.querySelector('article:has(details[open]) h3')?.textContent).toBe(
-      'Large'
-    );
-    await screen.getByRole('button', { name: 'Streams · Descending' }).click();
-    expect(first()).toBe('Large');
-    await screen.getByRole('combobox', { name: 'Sort by · Streams' }).selectOptions('name');
-    expect(first()).toBe('Large');
-    await screen.getByRole('button', { name: 'Streams · Ascending' }).click();
-    expect(first()).toBe('Small');
-    expect(streams[0].name).toBe('Large');
+    expect(screen.container.textContent).not.toMatch(/Streams|EVT|internal-consumer/);
   });
 
-  it('preserves expanded cards during an outage but clears them on access loss', async () => {
-    const streams = [{ name: 'Events', bytes: 800, messages: 1, consumerCount: 0, replicas: 1 }];
-    mocks.getAdminSystemInfo.mockResolvedValueOnce({
-      ...systemInfo,
-      nats: { ...systemInfo.nats, streams }
-    });
-    const screen = renderSection('streams');
+  it('preserves expanded sections during an outage but clears them on access loss', async () => {
+    const screen = renderSection('diagnostics');
     await settle();
     screen.container.querySelector('summary')!.click();
     const refresh = screen.getByRole('button', { name: 'Refresh' });
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Offline', Code.Unavailable));
     await refresh.click();
     await expect.element(screen.getByText('Network error. Please try again.')).toBeVisible();
-    expect(screen.container.querySelector('article:has(details[open]) h3')?.textContent).toBe(
-      'Events'
-    );
+    await expect.element(screen.getByText('test-server')).toBeVisible();
     expect(screen.container.textContent).toContain('Updated ');
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
     await refresh.click();
@@ -348,18 +313,18 @@ describe('server admin system diagnostics', () => {
   });
 
   it('shows trends after refresh and resets them when admin data is purged', async () => {
-    const screen = renderSection('streams');
+    const screen = renderSection('resources');
     await settle();
     const history = () => screen.container.querySelectorAll('svg[aria-label^="Recent readings"]');
     expect(history()).toHaveLength(0);
     await expect.element(screen.getByRole('combobox', { name: 'Auto-refresh' })).toHaveValue('0');
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
-      nats: { ...systemInfo.nats, totalMessages: 42 }
+      nats: { ...systemInfo.nats, totalBytes: 42 }
     });
     await screen.getByRole('button', { name: 'Refresh' }).click();
-    await vi.waitFor(() => expect(history()).toHaveLength(3));
-    expect(history()[1].getAttribute('aria-label')).toContain('10 → 42');
+    await vi.waitFor(() => expect(history()).toHaveLength(2));
+    expect(history()[0].getAttribute('aria-label')).toContain('→ 42 B');
     removeRegisteredAdminQueries('origin');
     await vi.waitFor(() => expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(3));
     await vi.waitFor(() => expect(screen.container.textContent).toContain('42'));
@@ -386,8 +351,8 @@ describe('server admin system diagnostics', () => {
     });
     const screen = renderSection('projections');
     await settle();
-    expect(screen.container.querySelector('details')?.open).toBe(false);
-    await expect.element(screen.getByText(/failed at 42.*Replay failed/)).toBeVisible();
+    expect(screen.container.querySelector('details')).toBeNull();
+    await expect.element(screen.getByText('Replay failed')).toBeVisible();
   });
 
   it('shows stalled projections before large ones and distinguishes ordinary catch-up', async () => {
@@ -423,7 +388,7 @@ describe('server admin system diagnostics', () => {
     const rows = container.querySelectorAll('article');
     expect(rows[0].textContent).toMatch(/Slow.*Stalled.*1m 30s/s);
     expect(rows[1].textContent).toContain('In progress');
-    expect(rows[0].textContent?.match(/applied_event_ids/g)).toHaveLength(2);
+    expect(rows[0].textContent).not.toContain('applied_event_ids');
   });
 
   it('prioritises stalled workers and keeps large queue totals exact', async () => {
@@ -443,8 +408,11 @@ describe('server admin system diagnostics', () => {
     const { container } = renderSection('workers');
     await settle();
     expect(container.querySelector('article')?.textContent).toContain('stuck');
-    expect(container.textContent).toContain('9,007,199,254,740,993');
+
     expect(container.textContent).toContain('1 worker stalled or missing');
+    const resources = renderSection('resources');
+    await settle();
+    expect(resources.container.textContent).toContain('9,007,199,254,740,993');
   });
 
   it('keeps unrelated diagnostics visible when JetStream telemetry is unavailable', async () => {
@@ -460,16 +428,9 @@ describe('server admin system diagnostics', () => {
     expect(overview.container.textContent).not.toContain('Storage by stream');
     overview.unmount();
 
-    const streams = renderSection('streams');
-    await settle();
-    expect(streams.container.textContent).toContain(
-      'Stream and consumer details are not available.'
-    );
-    streams.unmount();
-
     const projections = renderSection('projections');
     await settle();
-    expect(projections.container.textContent).toContain('Projection summary');
+    expect(projections.container.textContent).toContain('No projections are registered.');
   });
 
   it('shows one tab per section and marks the current one', async () => {
@@ -581,7 +542,7 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       account: { ...systemInfo.account, storageUsed: 1600 }
     });
-    const screen = renderSection('streams');
+    const screen = renderSection('resources');
     await settle();
 
     const nav = screen.getByRole('navigation', { name: 'System sections' });
@@ -612,7 +573,7 @@ describe('server admin system diagnostics', () => {
     const overview = renderSection();
     await settle();
 
-    expect(overview.container.querySelectorAll('[data-health]')).toHaveLength(5);
+    expect(overview.container.querySelectorAll('[data-health]')).toHaveLength(4);
     expect(overview.container.textContent).toContain('Everything is running normally');
     overview.unmount();
 

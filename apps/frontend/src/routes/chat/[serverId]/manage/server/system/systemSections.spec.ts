@@ -11,7 +11,7 @@ describe('systemSectionStatus', () => {
   it('returns the most severe status of the checks that the section explains', () => {
     const checks = [check('broker', 'warning'), check('workers', 'critical')];
     expect(systemSectionStatus(checks, 'diagnostics')).toBe('critical');
-    expect(systemSectionStatus([check('backlog', 'warning')], 'diagnostics')).toBe('warning');
+    expect(systemSectionStatus([check('projections', 'warning')], 'diagnostics')).toBe('warning');
   });
 
   it('ignores checks of other sections and checks without a problem', () => {

@@ -30,7 +30,7 @@ describe('DurableWorkersPanel', () => {
 
     expect(container.textContent).toContain('In progress');
     expect(container.textContent).toContain('user_key_shredding');
-    const pending = container.querySelector<HTMLElement>('.text-warning')!;
+    const pending = container.querySelector<HTMLElement>('bdi[dir=ltr]')!;
     await expect.element(pending).toHaveTextContent('9,007,199,254,740,993');
     try {
       setReactiveLocale('de-DE');
@@ -40,14 +40,14 @@ describe('DurableWorkersPanel', () => {
     }
   });
 
-  it('names the job pools and keeps their broker keys available for support', () => {
+  it('names the job pools without repeating broker keys', () => {
     const { container } = render(DurableWorkersPanel, {
       props: {
         workers: ['webhook_jobs', 'media_jobs', 'notification_alert_jobs', 'future_type_jobs'].map(
           (key) => ({
             key,
-            health: 'healthy' as const,
-            pendingCount: '0',
+            health: 'working' as const,
+            pendingCount: '1',
             ackPendingCount: '0',
             waitingCount: '1',
             redeliveredCount: '0',
@@ -58,13 +58,30 @@ describe('DurableWorkersPanel', () => {
       }
     });
     expect(container.textContent).toContain('Webhook delivery');
-    expect(container.textContent).toContain('webhook_jobs');
+    expect(container.textContent).not.toContain('webhook_jobs');
     expect(container.textContent).toContain('Media processing');
-    expect(container.textContent).toContain('media_jobs');
+    expect(container.textContent).not.toContain('media_jobs');
     expect(container.textContent).toContain('Notification alert');
-    expect(container.textContent).toContain('notification_alert_jobs');
+    expect(container.textContent).not.toContain('notification_alert_jobs');
     // A job type that this client does not know shows only its key.
     expect(container.textContent).toContain('future_type_jobs');
+  });
+
+  it('summarises healthy idle workers without a card for every key', () => {
+    const worker = {
+      health: 'healthy' as const,
+      pendingCount: '0',
+      ackPendingCount: '0',
+      waitingCount: '1',
+      redeliveredCount: '0',
+      lastDeliveredSequence: '0',
+      ackFloorSequence: '0'
+    };
+    const { container } = render(DurableWorkersPanel, {
+      props: { workers: ['effect_handoff', 'cleanup_jobs'].map((key) => ({ ...worker, key })) }
+    });
+    expect(container.textContent).toContain('All 2 workers running');
+    expect(container.querySelector('article')).toBeNull();
   });
 
   it('explains when an older server reports no worker diagnostics', () => {

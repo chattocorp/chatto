@@ -55,7 +55,6 @@ health checks. See `systemHealth.ts` for the rules behind each status. Each chec
     broker: m('admin.system.health.broker'),
     projections: m('admin.system.health.projections'),
     workers: m('admin.system.health.workers'),
-    backlog: m('admin.system.health.backlog'),
     storage: m('admin.system.health.storage'),
     voice_calls: m('admin.system.health.voice_calls')
   });
@@ -82,10 +81,6 @@ health checks. See `systemHealth.ts` for the rules behind each status. Each chec
         return m('admin.system.health.workers_unconfirmed_count', { count: detail.count });
       case 'workers_running':
         return m('admin.system.health.workers_running_count', { count: detail.count });
-      case 'backlog_waiting':
-        return m('admin.system.health.backlog_waiting_count', { count: detail.count });
-      case 'backlog_clear':
-        return m('admin.system.health.backlog_clear');
       case 'storage_used':
         return m('admin.system.health.storage_used', { percent: detail.percent });
       case 'storage_unlimited':

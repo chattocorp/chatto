@@ -12,6 +12,10 @@
   import { ownerPermissions } from './fixtures';
   import ServerScreen from './ServerScreen.svelte';
 
+  import Resources from '../../routes/chat/[serverId]/manage/server/system/resources/+page.svelte';
+  import Diagnostics from '../../routes/chat/[serverId]/manage/server/system/diagnostics/+page.svelte';
+  let { section = 'overview' }: { section?: 'overview' | 'resources' | 'diagnostics' } = $props();
+
   const MiB = 1024 ** 2;
   const routes: FakeServerRoutes = (router) =>
     router.service(AdminDiagnosticsService, {
@@ -74,5 +78,8 @@
 </script>
 
 <ServerScreen name="system" scope={{ routes, permissions: ownerPermissions }}>
-  <SystemLayout><SystemPage /></SystemLayout>
+  <SystemLayout>
+    {#if section === 'resources'}<Resources />{:else if section === 'diagnostics'}<Diagnostics
+      />{:else}<SystemPage />{/if}
+  </SystemLayout>
 </ServerScreen>

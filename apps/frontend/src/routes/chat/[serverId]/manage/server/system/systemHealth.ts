@@ -7,8 +7,7 @@ import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 export type HealthStatus = 'ok' | 'warning' | 'critical' | 'unknown';
 
 /** Identifies a health check, so the view can choose its label and icon. */
-export type HealthCheckId =
-  'broker' | 'projections' | 'workers' | 'backlog' | 'storage' | 'voice_calls';
+export type HealthCheckId = 'broker' | 'projections' | 'workers' | 'storage' | 'voice_calls';
 
 /**
  * A health check result. `detail` is a discriminated value that the view
@@ -31,8 +30,6 @@ export type HealthDetail =
   | { kind: 'workers_failing'; count: number }
   | { kind: 'workers_unconfirmed'; count: number }
   | { kind: 'workers_running'; count: number }
-  | { kind: 'backlog_waiting'; count: number }
-  | { kind: 'backlog_clear' }
   | { kind: 'storage_used'; percent: number }
   | { kind: 'storage_unlimited' }
   | { kind: 'livekit_connected' }
@@ -54,7 +51,7 @@ const severity: Record<HealthStatus, number> = { unknown: 0, ok: 1, warning: 2, 
  *
  * Only lasting conditions raise a check above `ok`: a lost broker
  * connection, failed projections, stalled projections (a warning), stalled or
- * missing durable workers, and account usage close to a limit. Projection lag, consumer backlog, and
+ * missing durable workers, and account usage close to a limit. Projection lag and
  * unconfirmed workers are normal while work flows, so they appear only as
  * details.
  *
@@ -71,7 +68,6 @@ export function systemHealthChecks(info: AdminSystemInfo): HealthCheck[] {
     brokerCheck(info),
     projectionsCheck(info),
     workersCheck(info),
-    backlogCheck(info),
     storageCheck(info)
   ];
   const voiceCalls = voiceCallsCheck(info);
@@ -187,18 +183,6 @@ function workersCheck(info: AdminSystemInfo): HealthCheck {
     id: 'workers',
     status: 'ok',
     detail: { kind: 'workers_running', count: active.length }
-  };
-}
-
-function backlogCheck(info: AdminSystemInfo): HealthCheck {
-  if (!info.natsAvailable) {
-    return { id: 'backlog', status: 'unknown', detail: { kind: 'unavailable' } };
-  }
-  const waiting = info.nats.totalConsumerPending + info.nats.totalAckPending;
-  return {
-    id: 'backlog',
-    status: 'ok',
-    detail: waiting > 0 ? { kind: 'backlog_waiting', count: waiting } : { kind: 'backlog_clear' }
   };
 }
 

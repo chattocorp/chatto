@@ -5,7 +5,6 @@
   import { systemHealthChecks, type HealthCheckId } from '../systemHealth';
   import { healthLabels, statusIcon } from '../healthPresentation';
   import BrokerPanel from '../BrokerPanel.svelte';
-  import Streams from '../streams/+page.svelte';
   import Projections from '../projections/+page.svelte';
   import Workers from '../workers/+page.svelte';
   import LiveKit from '../livekit/+page.svelte';
@@ -14,7 +13,6 @@
   const labels = $derived(healthLabels());
   const sections = $derived([
     { id: 'broker', title: m('admin.system.health.broker') },
-    { id: 'backlog', title: m('admin.system.tabs.streams') },
     { id: 'projections', title: m('admin.system.tabs.projections') },
     { id: 'workers', title: m('admin.system.tabs.workers') },
     { id: 'voice_calls', title: m('admin.system.tabs.livekit') }
@@ -39,7 +37,6 @@
       </summary>
       <div class="mt-4 flex flex-col gap-6">
         {#if section.id === 'broker'}<BrokerPanel connection={system.info.connection} />
-        {:else if section.id === 'backlog'}<Streams />
         {:else if section.id === 'projections'}<Projections />
         {:else if section.id === 'workers'}<Workers />
         {:else}<LiveKit />{/if}
