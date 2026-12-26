@@ -94,7 +94,8 @@
       "client_only": "Tikai klientā",
       "maturity": "Brieduma pakāpe",
       "all_maturities": "Visas brieduma pakāpes",
-      "hide_client_only": "Paslēpt tikai klientā pieejamās funkcijas"
+      "hide_client_only": "Paslēpt tikai klientā pieejamās funkcijas",
+      "since_version": "Sākot ar versiju {version}"
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",

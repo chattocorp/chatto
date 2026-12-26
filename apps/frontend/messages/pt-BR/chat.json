@@ -93,7 +93,8 @@
       "client_only": "Apenas no cliente",
       "maturity": "Maturidade",
       "all_maturities": "Todos os níveis de maturidade",
-      "hide_client_only": "Ocultar funcionalidades exclusivas do cliente"
+      "hide_client_only": "Ocultar funcionalidades exclusivas do cliente",
+      "since_version": "Desde a versão {version}"
     },
     "compatibility": {
       "older_frontend": "Seu aplicativo não oferece suporte a todos os recursos deste servidor",

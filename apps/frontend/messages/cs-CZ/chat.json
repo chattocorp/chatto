@@ -95,7 +95,8 @@
       "client_only": "Pouze v klientu",
       "maturity": "Úroveň vyspělosti",
       "all_maturities": "Všechny úrovně",
-      "hide_client_only": "Skrýt čistě klientské funkce"
+      "hide_client_only": "Skrýt čistě klientské funkce",
+      "since_version": "Od verze {version}"
     },
     "compatibility": {
       "older_frontend": "Vaše aplikace nepodporuje všechny funkce tohoto serveru",

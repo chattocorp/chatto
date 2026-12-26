@@ -93,7 +93,8 @@
       "client_only": "Ainult kliendis",
       "maturity": "Küpsusaste",
       "all_maturities": "Kõik küpsusastmed",
-      "hide_client_only": "Peida ainult kliendis töötavad funktsioonid"
+      "hide_client_only": "Peida ainult kliendis töötavad funktsioonid",
+      "since_version": "Alates versioonist {version}"
     },
     "compatibility": {
       "older_frontend": "Teie rakendus ei toeta kõiki selle serveri funktsioone",

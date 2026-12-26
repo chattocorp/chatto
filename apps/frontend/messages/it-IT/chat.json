@@ -93,7 +93,8 @@
       "client_only": "Solo lato client",
       "maturity": "Maturità",
       "all_maturities": "Tutti i livelli di maturità",
-      "hide_client_only": "Nascondi le funzionalità solo lato client"
+      "hide_client_only": "Nascondi le funzionalità solo lato client",
+      "since_version": "Dalla versione {version}"
     },
     "compatibility": {
       "older_frontend": "La tua app non supporta tutte le funzioni di questo server",

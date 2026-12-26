@@ -230,7 +230,7 @@ describe('ServerInformation', () => {
           productId: 'customEmoji',
           name: 'Emoji',
           description: 'Upload icons',
-          introducedVersion: '',
+          introducedVersion: '0.7.0-beta.0',
           maturity: 'beta'
         }
       ]
@@ -244,6 +244,13 @@ describe('ServerInformation', () => {
     const marked = clientOnly.element().closest('li');
     expect(marked?.textContent).toContain('Quick switcher');
     expect(marked?.textContent).toContain('Stable');
+    const child = screen.getByText('Private rooms').element().closest('li');
+    expect(child?.textContent).toContain('Since version 1.0.0');
+    expect(room?.textContent?.match(/Since version/g)).toHaveLength(1);
+    expect(marked?.textContent).not.toContain('Since version');
+    expect(screen.getByText('Upload icons').element().closest('li')?.textContent).toContain(
+      'Since version 0.7.0-beta.0'
+    );
     expect(room?.textContent).toContain('Private rooms');
     expect(room?.textContent?.match(/Stable/g)).toHaveLength(1);
     expect(screen.getByText('Upload icons').element().closest('li')?.textContent).toContain('Beta');

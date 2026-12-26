@@ -93,7 +93,8 @@
       "client_only": "Solo en el cliente",
       "maturity": "Madurez",
       "all_maturities": "Todos los niveles de madurez",
-      "hide_client_only": "Ocultar funciones exclusivas del cliente"
+      "hide_client_only": "Ocultar funciones exclusivas del cliente",
+      "since_version": "Desde la versión {version}"
     },
     "compatibility": {
       "older_frontend": "Tu aplicación no admite todas las funciones de este servidor",

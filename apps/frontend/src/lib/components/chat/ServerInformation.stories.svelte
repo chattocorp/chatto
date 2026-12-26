@@ -61,7 +61,7 @@
         productId: 'customEmoji',
         name: 'Custom emoji',
         description: 'Upload icons.',
-        introducedVersion: '',
+        introducedVersion: '0.7.0-beta.0',
         maturity: 'beta'
       }
     ]

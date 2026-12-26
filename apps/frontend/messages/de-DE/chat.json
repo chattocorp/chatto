@@ -93,7 +93,8 @@
       "client_only": "Nur im Client",
       "maturity": "Reifegrad",
       "all_maturities": "Alle Reifegrade",
-      "hide_client_only": "Rein clientseitige Funktionen ausblenden"
+      "hide_client_only": "Rein clientseitige Funktionen ausblenden",
+      "since_version": "Seit Version {version}"
     },
     "compatibility": {
       "older_frontend": "Deine App unterstützt nicht alle Funktionen dieses Servers",

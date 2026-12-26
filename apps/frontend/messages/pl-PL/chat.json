@@ -95,7 +95,8 @@
       "client_only": "Tylko po stronie klienta",
       "maturity": "Dojrzałość",
       "all_maturities": "Wszystkie poziomy dojrzałości",
-      "hide_client_only": "Ukryj funkcje działające tylko po stronie klienta"
+      "hide_client_only": "Ukryj funkcje działające tylko po stronie klienta",
+      "since_version": "Od wersji {version}"
     },
     "compatibility": {
       "older_frontend": "Twoja aplikacja nie obsługuje wszystkich funkcji tego serwera",

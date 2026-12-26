@@ -53,6 +53,14 @@
   });
 </script>
 
+{#snippet introduced(version: string)}
+  {#if version.trim()}
+    <span class="ms-auto min-w-0 text-xs text-muted">
+      {m('chat.server_info.since_version', { version })}
+    </span>
+  {/if}
+{/snippet}
+
 <Panel title={m('chat.server_info.features')} count={results.length}>
   <div class="list-toolbar">
     <TextInput
@@ -92,13 +100,17 @@
             {#if product.clientOnly}
               <Pill compact tone="neutral">{m('chat.server_info.client_only')}</Pill>
             {/if}
+            {@render introduced(product.introducedVersion)}
           </div>
           <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
           {#if children.length}
             <ul class="mt-3 space-y-3 border-s-2 border-border ps-4 text-sm">
               {#each children as child (child.id)}
                 <li>
-                  <h4 class="font-medium text-text" dir="auto">{child.name}</h4>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h4 class="min-w-0 font-medium text-text" dir="auto">{child.name}</h4>
+                    {@render introduced(child.introducedVersion)}
+                  </div>
                   <p class="text-muted" dir="auto">{child.description}</p>
                 </li>
               {/each}

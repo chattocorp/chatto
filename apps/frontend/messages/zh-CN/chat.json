@@ -92,7 +92,8 @@
       "client_only": "仅客户端",
       "maturity": "成熟度",
       "all_maturities": "所有成熟度",
-      "hide_client_only": "隐藏仅限客户端的功能"
+      "hide_client_only": "隐藏仅限客户端的功能",
+      "since_version": "自 {version} 版本起"
     },
     "compatibility": {
       "older_frontend": "你的应用不支持此服务器的所有功能",

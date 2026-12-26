@@ -93,7 +93,8 @@
       "client_only": "Nur en la kliento",
       "maturity": "Matureco",
       "all_maturities": "Ĉiuj maturecniveloj",
-      "hide_client_only": "Kaŝi nurklientajn funkciojn"
+      "hide_client_only": "Kaŝi nurklientajn funkciojn",
+      "since_version": "Ekde versio {version}"
     },
     "compatibility": {
       "older_frontend": "Via aplikaĵo ne subtenas ĉiujn funkciojn de ĉi tiu servilo",

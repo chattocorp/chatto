@@ -93,7 +93,8 @@
       "client_only": "Yalnızca istemcide",
       "maturity": "Olgunluk düzeyi",
       "all_maturities": "Tüm olgunluk düzeyleri",
-      "hide_client_only": "Yalnızca istemcide çalışan özellikleri gizle"
+      "hide_client_only": "Yalnızca istemcide çalışan özellikleri gizle",
+      "since_version": "{version} sürümünden beri"
     },
     "compatibility": {
       "older_frontend": "Uygulamanız bu sunucudaki tüm özellikleri desteklemiyor",

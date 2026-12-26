@@ -93,7 +93,8 @@
       "client_only": "Client only",
       "maturity": "Maturity",
       "all_maturities": "All maturity levels",
-      "hide_client_only": "Hide client-only features"
+      "hide_client_only": "Hide client-only features",
+      "since_version": "Since version {version}"
     },
     "compatibility": {
       "older_frontend": "Your app does not support all features on this server",

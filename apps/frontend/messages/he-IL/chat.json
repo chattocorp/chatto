@@ -94,7 +94,8 @@
       "client_only": "בצד הלקוח בלבד",
       "maturity": "רמת בשלות",
       "all_maturities": "כל רמות הבשלות",
-      "hide_client_only": "הסתר תכונות שפועלות בצד הלקוח בלבד"
+      "hide_client_only": "הסתר תכונות שפועלות בצד הלקוח בלבד",
+      "since_version": "מגרסה \u2066{version}\u2069"
     },
     "compatibility": {
       "older_frontend": "האפליקציה שלך לא תומכת בכל התכונות בשרת הזה",

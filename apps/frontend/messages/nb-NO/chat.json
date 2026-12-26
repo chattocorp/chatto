@@ -93,7 +93,8 @@
       "client_only": "Bare i klienten",
       "maturity": "Modenhet",
       "all_maturities": "Alle modenhetsnivåer",
-      "hide_client_only": "Skjul funksjoner som bare finnes i klienten"
+      "hide_client_only": "Skjul funksjoner som bare finnes i klienten",
+      "since_version": "Fra versjon {version}"
     },
     "compatibility": {
       "older_frontend": "Appen din støtter ikke alle funksjonene på denne serveren",
