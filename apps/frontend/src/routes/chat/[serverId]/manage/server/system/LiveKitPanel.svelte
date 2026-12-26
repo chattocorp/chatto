@@ -15,6 +15,7 @@ handled the request.
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { liveKitWebhooksRejected } from './systemHealth';
 
+  import { statusIcon, healthLabels } from './healthPresentation';
   let { status }: { status: AdminLiveKitStatus } = $props();
 
   /** TURN setup lives in LiveKit, so Chatto can only point to the guide. */
@@ -53,8 +54,13 @@ handled the request.
           label: m('admin.system.livekit.state_unauthorized'),
           summary: m('admin.system.livekit.summary_unauthorized')
         };
-      case 'error':
       case 'unavailable':
+        return {
+          tone: 'muted' as const,
+          label: m('admin.system.health.unavailable'),
+          summary: m('admin.system.livekit_unavailable')
+        };
+      case 'error':
         return {
           tone: 'danger' as const,
           label: m('admin.system.livekit.state_error'),
@@ -66,6 +72,34 @@ handled the request.
   const described = $derived(describeState(status.connectionState));
   const webhooksRejected = $derived(liveKitWebhooksRejected(status));
 
+  // The checks reflect the last response, not an end-to-end call test.
+  const checks = $derived([
+    {
+      label: m('admin.system.livekit.url'),
+      state:
+        status.connectionState === 'unreachable'
+          ? 'critical'
+          : status.insecureUrl
+            ? 'warning'
+            : status.connectionState === 'ok' || status.connectionState === 'unauthorized'
+              ? 'ok'
+              : 'unknown'
+    },
+    {
+      label: m('admin.system.livekit.api_key'),
+      state:
+        status.connectionState === 'ok'
+          ? 'ok'
+          : status.connectionState === 'unauthorized'
+            ? 'critical'
+            : 'unknown'
+    },
+    {
+      label: m('admin.system.livekit.webhook_key'),
+      state: webhooksRejected ? 'warning' : status.lastWebhookAt ? 'ok' : 'unknown'
+    }
+  ] as const);
+  const checkLabels = $derived(healthLabels());
   function formatTimestamp(value: Date | null): string {
     return value
       ? formatDateTime(value, userSettings, getLocale())
@@ -75,19 +109,37 @@ handled the request.
 
 <Panel title={m('admin.system.livekit.title')} icon="iconify icon-[uil--video]">
   <div class="flex flex-col gap-4" data-testid="livekit-panel">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
-        <div class="text-sm text-muted">{m('admin.common.status')}</div>
-        <div class="mt-1"><Pill tone={described.tone}>{described.label}</Pill></div>
-      </div>
-      <div class="max-w-2xl text-sm text-muted">{described.summary}</div>
+    <div
+      class={[
+        'flex flex-wrap items-center gap-3 rounded-xl p-4',
+        described.tone === 'success'
+          ? 'bg-success/10'
+          : described.tone === 'danger'
+            ? 'bg-danger/10'
+            : 'bg-muted/10'
+      ]}
+    >
+      <span aria-hidden="true" class="iconify icon-[uil--video] text-2xl"></span>
+      <Pill tone={described.tone}>{described.label}</Pill>
+      <span class="min-w-40 flex-1 text-sm">{described.summary}</span>
     </div>
-
     {#if status.connectionError}
       <div class="font-mono text-xs break-words text-danger">{status.connectionError}</div>
     {/if}
 
     {#if status.configured}
+      <ul class="flex flex-wrap gap-3">
+        {#each checks as check (check.label)}
+          <li class="flex grow basis-40 items-center gap-2 text-sm">
+            <span
+              role="img"
+              aria-label={checkLabels[check.state]}
+              title={checkLabels[check.state]}
+              class={['iconify shrink-0 text-xl', statusIcon[check.state]]}
+            ></span>{check.label}
+          </li>
+        {/each}
+      </ul>
       {#if status.insecureUrl}
         <Hint tone="warning">{m('admin.system.livekit.insecure_url')}</Hint>
       {/if}
@@ -97,30 +149,56 @@ handled the request.
         <Hint>{m('admin.system.livekit.no_webhooks')}</Hint>
       {/if}
 
-      <DetailList layout="stacked">
-        <DetailItem label={m('admin.system.livekit.url')} mono>
-          <bdi dir="ltr">{status.url}</bdi>
-        </DetailItem>
-        <DetailItem label={m('admin.system.livekit.api_key')} mono>
-          <bdi dir="ltr">{status.apiKey}</bdi>
-        </DetailItem>
-        <DetailItem label={m('admin.system.livekit.webhook_url')} mono>
-          <bdi dir="ltr">{status.webhookUrl || '-'}</bdi>
-        </DetailItem>
-        <DetailItem label={m('admin.system.livekit.webhook_key')}>
-          {status.separateWebhookKey
-            ? m('admin.system.livekit.webhook_key_separate')
-            : m('admin.system.livekit.webhook_key_same')}
-        </DetailItem>
-        <DetailItem label={m('admin.system.livekit.last_webhook')}>
-          {formatTimestamp(status.lastWebhookAt)}
-        </DetailItem>
-        <DetailItem label={m('admin.system.livekit.last_rejected_webhook')}>
-          <span class={[webhooksRejected && 'text-warning']}
-            >{formatTimestamp(status.lastRejectedWebhookAt)}</span
-          >
-        </DetailItem>
-      </DetailList>
+      <div class={['grid gap-3', status.lastRejectedWebhookAt && 'sm:grid-cols-2']}>
+        <div class="surface-box p-4">
+          <div class="flex items-center gap-2 text-sm text-muted">
+            <span
+              aria-hidden="true"
+              class={[
+                'iconify text-lg',
+                status.lastWebhookAt ? 'icon-[uil--check-circle] text-success' : 'icon-[uil--clock]'
+              ]}
+            ></span>{m('admin.system.livekit.last_webhook')}
+          </div>
+          <div class="mt-2 font-medium">{formatTimestamp(status.lastWebhookAt)}</div>
+        </div>
+        {#if status.lastRejectedWebhookAt}<div class="surface-box p-4">
+            <div class="flex items-center gap-2 text-sm text-muted">
+              <span
+                aria-hidden="true"
+                class={[
+                  'iconify text-lg',
+                  webhooksRejected
+                    ? 'icon-[uil--exclamation-triangle] text-warning'
+                    : 'icon-[uil--clock]'
+                ]}
+              ></span>{m('admin.system.livekit.last_rejected_webhook')}
+            </div>
+            <div class={['mt-2 font-medium', webhooksRejected && 'text-warning']}>
+              {formatTimestamp(status.lastRejectedWebhookAt)}
+            </div>
+          </div>{/if}
+      </div>
+      <details class="surface-box p-4" open={!status.lastWebhookAt || webhooksRejected}>
+        <summary class="cursor-pointer font-medium text-action">{m('admin.system.details')}</summary
+        >
+        <DetailList layout="stacked">
+          <DetailItem label={m('admin.system.livekit.url')} mono>
+            <bdi dir="ltr">{status.url}</bdi>
+          </DetailItem>
+          <DetailItem label={m('admin.system.livekit.api_key')} mono>
+            <bdi dir="ltr">{status.apiKey}</bdi>
+          </DetailItem>
+          <DetailItem label={m('admin.system.livekit.webhook_url')} mono>
+            <bdi dir="ltr">{status.webhookUrl || '-'}</bdi>
+          </DetailItem>
+          <DetailItem label={m('admin.system.livekit.webhook_key')}>
+            {status.separateWebhookKey
+              ? m('admin.system.livekit.webhook_key_separate')
+              : m('admin.system.livekit.webhook_key_same')}
+          </DetailItem>
+        </DetailList>
+      </details>
 
       <p class="text-sm text-muted">
         {m('admin.system.livekit.scope_help')}

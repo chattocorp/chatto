@@ -41,9 +41,12 @@ The server-management section gives owners and admins visibility into the server
   profiles, assign roles, suspend, or delete users when they hold the relevant
   permission.
 - **Jobs page** — users with `server.manage` can inspect background jobs and retry eligible failures. See [FDR-056](FDR-056-background-jobs.md).
-- **System Info page** — owner-only page showing backing message-broker connection status, storage account limits and current usage, stream/consumer health, known durable-worker queue health, projection health (lag, entry counts, and rough memory estimates), and `AdminDiagnosticsService.GetSystemInfo` stats (user count, channel room count, DM room count).
-- The System Info page has five tabs, each with its own route: Overview, Streams, Projections, Workers, and LiveKit. The LiveKit tab is hidden when the server does not report LiveKit status. All tabs use one diagnostics snapshot. A refresh action in the page header reads a new snapshot.
-- The Overview tab starts with a health summary: one overall status and one row for each check (broker connection, projections, background workers, backlog, account limits, and calls when LiveKit is configured). Below it are the user, room, event, and stored-data counts, account usage against each limit, and the broker connection. A check whose details are on a different tab links to that tab. A tab shows a status dot when one of its checks reports a warning or a problem, so a problem stays visible from every tab.
+- **System Info page** — owner-only page showing backing message-broker connection status, storage account limits and current usage, worker queues, projection health and estimated memory use, and `AdminDiagnosticsService.GetSystemInfo` stats (user count, channel room count, DM room count).
+- The System Info page groups Health, Resources and Diagnostics on one screen. The header refresh action reads a new snapshot. If a refresh fails, the page shows the error and keeps the last authorised snapshot visible. Loss of access clears the snapshot.
+- The admin query keeps only the latest authorised snapshot. Different replicas can answer successive requests.
+- Health shows the overall status. Problems, warnings and missing data stay visible. Owners can expand the list of healthy checks. Check links scroll to the relevant section and open it if folded.
+- Resources shows users, rooms, stored data, estimated projection memory, pending work and configured account limits. A bar compares the three largest streams and groups the rest. Saved Streams links redirect here. System omits individual consumer records.
+- Diagnostics groups the broker, projections, workers and LiveKit in expandable sections. Warnings and problems open the affected section. Projection cards show failures and stalls first, then lag or memory use. A failure includes the event sequence and reason. When all enabled workers are healthy and idle, the page shows their count. Otherwise cards show active work and problems. Disabled workers have no cards and do not count as running. Asset cleanup shows its status and retry count. LiveKit shows setup checks, current connection status and webhook times. Diagnostics omits LiveKit when the server does not report it. Former tab URLs redirect to the corresponding section.
 - **Audit log page** — chronological diagnostic event-log view for forensic review, grouped by event creation date. The list view uses `AdminEventLogService.ListEvents`; the detail view uses `AdminEventLogService.GetEvent` to show sanitized payload JSON for human inspection. Password verifiers are omitted.
 - The audit log UI can be filtered by exact event type and exact actor ID. Event type suggestions come from the admin event-log API; the actor field reuses the server member lookup but still accepts synthetic actor IDs such as `system:bootstrap`. The API also supports inclusive created-at bounds for callers, but the server-management page does not expose time-range controls.
 - The audit/event-log API returns `totalCount` as a 64-bit value because it reflects retained stream message counts, which can exceed 32-bit integer range on long-running servers.
@@ -71,9 +74,9 @@ The server-management section gives owners and admins visibility into the server
 
 ### 4. Live data, not cached
 
-**Decision:** System Info fetches fresh data from NATS and projection diagnostics on every page load. No caching layer.
-**Why:** The data is fundamentally point-in-time ("how much storage are we using right now?"). Caching would mean stale numbers shown to operators making capacity decisions. The fetch cost is low because NATS already has the data internally.
-**Tradeoff:** Refreshing the page hits NATS every time. Not a concern at admin-usage volume.
+**Decision:** Each System Info request reads current NATS and projection diagnostics. The frontend can reuse a recent snapshot in memory under [ADR-062](../adr/ADR-062-tanstack-query-for-snapshot-reads.md).
+**Why:** The data is fundamentally point-in-time ("how much storage are we using right now?"). Owners can request a fresh snapshot from the header. The fetch cost is low because NATS already has the data internally.
+**Tradeoff:** Each refresh also checks the configured LiveKit server. The page does not poll the server.
 
 ### 5. Diagnostic values are operator tooling, not product contracts
 
@@ -121,9 +124,9 @@ even if its durable consumer remains retained.
 - A required durable worker is stalled or missing.
 - JetStream account usage is at or above 75% of a limit (warning) or 90% (critical).
 
-Projection lag, consumer backlog, and unconfirmed workers appear as details of an OK check. When the server does not report the data for a check, the check shows as unknown. Unknown checks do not change the overall status. If JetStream consumer state is not available, the workers check is unknown.
+Projection lag and unconfirmed workers appear as details of an OK check. A transient consumer backlog does not raise an alert. When the server does not report the data for a check, the check shows as unknown. Unknown checks do not change the overall status. If JetStream consumer state is not available, the workers check is unknown.
 
-Account storage usage counts a copy on each stream replica. When a file stream has more than one replica, the page also shows the data size of the file streams.
+Account storage usage counts a copy on each stream replica. When a file storage limit applies and a file stream has more than one replica, the page also shows the data size of the file streams.
 
 **Why:** A snapshot often catches normal, short backlog or lag. If those raised warnings, operators would learn to ignore the summary. Lasting conditions need action, so they are the only ones that change the status.
 **Tradeoff:** Lag that continues for a long time does not raise a warning by itself. Operators must compare snapshots or use metrics to see it. The broker and projection checks describe only the replica that handled the request (see the open question below).

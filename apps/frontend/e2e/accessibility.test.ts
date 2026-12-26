@@ -381,10 +381,6 @@ test.describe('Route accessibility', () => {
       ['neighbours', routes.serverAdmin('neighbors')],
       ['security', routes.serverAdminSecurity],
       ['system', routes.serverAdminSystem],
-      ['system streams', `${routes.serverAdminSystem}/streams`],
-      ['system projections', `${routes.serverAdminSystem}/projections`],
-      ['system workers', `${routes.serverAdminSystem}/workers`],
-      ['system livekit', `${routes.serverAdminSystem}/livekit`],
       ['room groups', routes.serverAdminRooms],
       [
         'room layout editor',
@@ -397,6 +393,15 @@ test.describe('Route accessibility', () => {
       ['room permissions', `${routes.serverAdminRooms}/${roomId}/permissions`]
     ] as const) {
       await scanRoute(page, state, route);
+      if (route === routes.serverAdminSystem) {
+        const diagnostics = page.locator('#system-diagnostics');
+        await expect(diagnostics).toBeVisible();
+        for (const toggle of await diagnostics.getByTestId('pane-section-header').all()) {
+          if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+        }
+        await settle(page);
+        await expectNoAccessibilityViolations(page, 'expanded System diagnostics');
+      }
     }
   });
 

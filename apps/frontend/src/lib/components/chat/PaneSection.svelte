@@ -69,6 +69,11 @@ can slide out before its rows are removed.
     collapsed ? items.filter((entry) => keepVisibleWhenCollapsed?.(entry) ?? false) : items
   );
 
+  /** Reveal the content when a link targets this section. */
+  export function expand(): void {
+    if (collapsed) toggle();
+  }
+
   function toggle(): void {
     if (persistKey) saveCollapsed(persistKey, !collapsed);
     else localCollapsed = !collapsed;
