@@ -540,8 +540,13 @@
   @apply field-frame cursor-pointer border-border text-start leading-5;
   /* Center the row but keep the indicator beside the first line. */
   @apply grid grid-cols-[auto_1fr] content-center items-start gap-2;
+
   @apply transition-[background-color,border-color] feedback-quick;
   @apply hover:border-input-border hover:bg-surface-hover;
+
+  &:has(.option-description) {
+    @apply py-3;
+  }
 }
 
 @utility option-row-selected {
