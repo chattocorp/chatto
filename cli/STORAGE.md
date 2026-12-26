@@ -2,6 +2,30 @@
 
 Use the section for the resource you change. Paths are relative to `cli/`.
 
+## EVT records
+
+Use [`evtstream.DecodeEvent`](internal/evtstream/codec.go) for records from
+`EVT` and `live.evt.>`. Preserve the exact bytes in backups. Existing facts
+contain a protobuf `Event`. Only local role assignments and revocations
+have a prefix before the protobuf bytes. The first byte is zero. An unsigned
+varint then gives the required reader version (currently 1).
+
+Zero cannot start a protobuf field. This stops older projectors that would
+otherwise ignore a role with a denial. Reject an unknown version, an absent
+or unexpected prefix on these records, or an invalid assignment key.
+When a reader cannot enforce the effects of a fact, it must also reject
+snapshots with those effects. A new required reader version must invalidate
+incompatible snapshot contracts, including the shared content view.
+
+The publisher rejects both local role events until all consumers enforce
+them. The serving RBAC projection rejects the events and snapshots with
+local assignments. The replay tests use the same reducer with local reads
+enabled. Before enabling writes, stop all older replicas, upgrade every
+reader and take a backup. A mixed deployment can lose service on the first
+local assignment. Even after revocation, replay still needs a compatible
+reader. To return to an earlier version, restore the pre-write backup and
+account for any later changes that the restore will discard.
+
 ## Key-value access
 
 - For hot, high-fanout latest-value KV reads, let the owning model maintain one

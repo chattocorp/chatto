@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -109,7 +108,7 @@ func (c *ChattoCore) StreamRoomEventsLive(ctx context.Context, kind RoomKind, ro
 				retryCount = 0
 
 				var event evtv1.Event
-				if err := proto.Unmarshal(msg.Data(), &event); err != nil {
+				if err := evtstream.DecodeEvent(msg.Data(), &event); err != nil {
 					c.logger.Warn("Failed to unmarshal live event", "error", err)
 					continue
 				}

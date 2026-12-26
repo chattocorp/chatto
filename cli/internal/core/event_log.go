@@ -339,7 +339,7 @@ func auditSubject(subject string) string {
 
 func streamMsgToEventLogEntry(msg *jetstream.RawStreamMsg) (*EventLogEntry, error) {
 	var event evtv1.Event
-	if err := proto.Unmarshal(msg.Data, &event); err != nil {
+	if err := evtstream.DecodeEvent(msg.Data, &event); err != nil {
 		return nil, fmt.Errorf("unmarshal event: %w", err)
 	}
 

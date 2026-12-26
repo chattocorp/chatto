@@ -524,7 +524,7 @@ func newDecisionTestView(ids *eventIDTable) *decisionTestView {
 		newServerContentComponent("rooms", p.rooms, p.rooms),
 		newInfallibleServerContentComponent("groups", p.groups, p.groups.Apply),
 		newInfallibleServerContentComponent("config", p.config, p.config.Apply),
-		newInfallibleServerContentComponent("rbac", p.rbac, p.rbac.Apply),
+		newServerContentComponent("rbac", p.rbac, p.rbac),
 		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply),
 		newInfallibleServerContentComponent("threads", p.threads, p.threads.Apply),
 		newInfallibleServerContentComponent("timeline", p.timeline, p.timeline.Apply))
