@@ -10,10 +10,18 @@ consumers, with consumer backlog and acknowledgement state.
   import { m } from '$lib/i18n/messages';
   import { useSystem } from '../systemContext';
 
-  const system = useSystem();
+  import SystemMetrics from '../SystemMetrics.svelte';
+  import MetricBar from '../MetricBar.svelte';
+  import SortHeading from '../SortHeading.svelte';
+  import { TableSort } from '../tableSort.svelte';
 
-  const streams = $derived(system.info.nats.streams);
-  const consumers = $derived(system.info.nats.consumers);
+  const system = useSystem();
+  const streamSort = new TableSort<'name' | 'bytes' | 'messages' | 'consumerCount' | 'replicas'>(
+    'bytes'
+  );
+  const consumerSort = new TableSort<'name' | 'pending' | 'ackPending' | 'redelivered'>('pending');
+  const streams = $derived(streamSort.rows(system.info.nats.streams));
+  const consumers = $derived(consumerSort.rows(system.info.nats.consumers));
 
   function consumerFilters(consumer: {
     filterSubject: string;
@@ -26,33 +34,60 @@ consumers, with consumer backlog and acknowledgement state.
 </script>
 
 {#if system.info.natsAvailable}
+  <SystemMetrics
+    metrics={[
+      { key: 'bytes', label: m('admin.system.overview.stored_data'), icon: 'icon-[uil--database]' },
+      { key: 'messages', label: m('admin.system.messages'), icon: 'icon-[uil--envelope]' },
+      { key: 'pending', label: m('admin.system.pending'), icon: 'icon-[uil--clock]' }
+    ]}
+  />
   <Panel title={m('admin.system.streams')} icon="iconify icon-[uil--exchange]" noPadding>
     <DataTable
       label={m('admin.system.streams')}
       items={streams}
+      getKey={(stream) => stream.name}
       columns={6}
       emptyMessage={m('admin.system.no_streams')}
     >
       {#snippet header()}
-        <th class="table-header-cell">{m('admin.system.stream')}</th>
+        <SortHeading label={m('admin.system.stream')} field="name" sort={streamSort} />
         <th class="table-header-cell">{m('admin.system.storage')}</th>
-        <th class="table-header-cell">{m('admin.system.messages')}</th>
-        <th class="table-header-cell">{m('admin.system.bytes')}</th>
-        <th class="table-header-cell">{m('admin.system.consumers')}</th>
-        <th class="table-header-cell">{m('admin.system.replicas')}</th>
+        <SortHeading label={m('admin.system.messages')} field="messages" sort={streamSort} />
+        <SortHeading label={m('admin.system.bytes')} field="bytes" sort={streamSort} />
+        <SortHeading label={m('admin.system.consumers')} field="consumerCount" sort={streamSort} />
+        <SortHeading label={m('admin.system.replicas')} field="replicas" sort={streamSort} />
       {/snippet}
       {#snippet row(stream)}
-        <td class="px-4 py-3">
-          <div class="font-medium">{stream.name}</div>
-          {#if stream.description}
-            <div class="text-xs text-muted">{stream.description}</div>
-          {/if}
+        <td class="px-4 py-3 align-top">
+          <details>
+            <summary class="cursor-pointer font-medium wrap-anywhere text-action"
+              ><bdi>{stream.name}</bdi></summary
+            >
+            {#if stream.description}<p class="mt-2 text-sm text-muted">{stream.description}</p>{/if}
+            <div class="mt-2 text-xs text-muted">{m('admin.system.consumers')}</div>
+            <ul class="mt-1 grid min-w-48 gap-2">
+              {#each consumers.filter((consumer) => consumer.stream === stream.name) as consumer (consumer.name)}
+                <li class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 text-sm">
+                  <bdi class="wrap-anywhere">{consumer.name}</bdi><span class="text-muted"
+                    >{m('admin.system.pending')} · {formatNumber(consumer.pending)}</span
+                  >
+                </li>
+              {:else}
+                <li class="text-sm text-muted">{m('admin.system.no_consumers')}</li>
+              {/each}
+            </ul>
+          </details>
         </td>
-        <td class="px-4 py-3">{stream.storage}</td>
-        <td class="px-4 py-3 font-mono text-sm">{formatNumber(stream.messages)}</td>
-        <td class="px-4 py-3 font-mono text-sm">{formatBytes(stream.bytes)}</td>
-        <td class="px-4 py-3 font-mono text-sm">{formatNumber(stream.consumerCount)}</td>
-        <td class="px-4 py-3">
+        <td class="px-4 py-3 align-top">{stream.storage}</td>
+        <td class="px-4 py-3 align-top font-mono text-sm">{formatNumber(stream.messages)}</td>
+        <td class="px-4 py-3 align-top font-mono text-sm whitespace-nowrap"
+          >{formatBytes(stream.bytes)}<MetricBar
+            value={stream.bytes}
+            total={system.info.nats.totalBytes}
+          /></td
+        >
+        <td class="px-4 py-3 align-top font-mono text-sm">{formatNumber(stream.consumerCount)}</td>
+        <td class="px-4 py-3 align-top">
           <div class="font-mono text-sm">{formatNumber(stream.replicas)}</div>
           {#if stream.clusterLeader}
             <div class="text-xs text-muted">{stream.clusterLeader}</div>
@@ -66,16 +101,21 @@ consumers, with consumer backlog and acknowledgement state.
     <DataTable
       label={m('admin.system.consumers')}
       items={consumers}
+      getKey={(consumer) => JSON.stringify([consumer.stream, consumer.name])}
       columns={7}
       emptyMessage={m('admin.system.no_consumers')}
     >
       {#snippet header()}
-        <th class="table-header-cell">{m('admin.system.consumer')}</th>
+        <SortHeading label={m('admin.system.consumer')} field="name" sort={consumerSort} />
         <th class="table-header-cell">{m('admin.system.mode')}</th>
         <th class="table-header-cell">{m('admin.system.filters')}</th>
-        <th class="table-header-cell">{m('admin.system.pending')}</th>
-        <th class="table-header-cell">{m('admin.system.ack_pending')}</th>
-        <th class="table-header-cell">{m('admin.system.redelivered')}</th>
+        <SortHeading label={m('admin.system.pending')} field="pending" sort={consumerSort} />
+        <SortHeading label={m('admin.system.ack_pending')} field="ackPending" sort={consumerSort} />
+        <SortHeading
+          label={m('admin.system.redelivered')}
+          field="redelivered"
+          sort={consumerSort}
+        />
         <th class="table-header-cell">{m('admin.system.acked_through')}</th>
       {/snippet}
       {#snippet row(consumer)}
@@ -102,7 +142,7 @@ consumers, with consumer backlog and acknowledgement state.
           <div class="mt-1 text-xs text-muted">{consumer.ackPolicy}</div>
         </td>
         <td class="px-4 py-3">
-          <div class="flex flex-wrap gap-1 max-md:min-w-xl">
+          <div class="flex min-w-32 flex-wrap gap-1">
             {#each consumerFilters(consumer) as filter (filter)}
               <span
                 class="rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted"
@@ -113,12 +153,15 @@ consumers, with consumer backlog and acknowledgement state.
           </div>
         </td>
         <td class="px-4 py-3">
-          <span class={[consumer.pending > 0 ? 'font-semibold text-warning' : '']}>
+          <span class={[consumer.pending > 0 ? 'font-semibold text-action' : '']}>
             {formatNumber(consumer.pending)}
-          </span>
+          </span><MetricBar
+            value={consumer.pending}
+            total={system.info.nats.totalConsumerPending}
+          />
         </td>
         <td class="px-4 py-3">
-          <span class={[consumer.ackPending > 0 ? 'font-semibold text-warning' : '']}>
+          <span class={[consumer.ackPending > 0 ? 'font-semibold text-action' : '']}>
             {formatNumber(consumer.ackPending)}
           </span>
         </td>

@@ -6,7 +6,7 @@ health checks. See `systemHealth.ts` for the rules behind each status. A
 check whose details are in a different System section links to that section.
 -->
 <script lang="ts">
-  import { formatMessageTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { statusIcon, healthLabels } from './healthPresentation';
   import { useSystem } from './systemContext';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
@@ -25,21 +25,8 @@ check whose details are in a different System section links to that section.
   const serverScope = useServerScope();
   const serverSegment = serverIdToSegment(serverScope.serverId);
   const system = useSystem();
-  const updatedAt = $derived.by(() => {
-    if (!system.updatedAt) return null;
-    const settings = timeFormatSettingsFor(serverScope.store.currentUser.user?.settings);
-    return formatMessageTime(new Date(system.updatedAt), settings);
-  });
-
   const checks = $derived(systemHealthChecks(system.info));
   const overall = $derived(overallHealth(checks));
-
-  const statusIcon: Record<HealthStatus, string> = {
-    ok: 'icon-[uil--check-circle] text-success',
-    warning: 'icon-[uil--exclamation-triangle] text-warning',
-    critical: 'icon-[uil--times-circle] text-danger',
-    unknown: 'icon-[uil--question-circle] text-muted'
-  };
 
   const detailTone: Record<HealthStatus, string> = {
     ok: 'text-muted',
@@ -48,13 +35,7 @@ check whose details are in a different System section links to that section.
     unknown: 'text-muted'
   };
 
-  const statusLabel = $derived<Record<HealthStatus, string>>({
-    ok: m('admin.system.health.status_ok'),
-    warning: m('admin.system.health.status_warning'),
-    critical: m('admin.system.health.status_critical'),
-    unknown: m('admin.system.health.status_unknown')
-  });
-
+  const statusLabel = $derived(healthLabels());
   const overallTitle = $derived(
     overall === 'critical'
       ? m('admin.system.health.overall_critical')
@@ -127,13 +108,6 @@ check whose details are in a different System section links to that section.
 </script>
 
 <Panel title={m('admin.system.health.title')} icon="iconify icon-[uil--heart-rate]">
-  {#snippet actions()}
-    {#if updatedAt}
-      <span class="text-sm text-muted tabular-nums"
-        >{m('admin.system.overview.updated_at', { time: updatedAt })}</span
-      >
-    {/if}
-  {/snippet}
   <div
     class={[
       'flex flex-wrap items-center gap-3 rounded-xl p-4',

@@ -11,11 +11,14 @@ each projection. Failed projections come first.
   import { m } from '$lib/i18n/messages';
   import { useSystem } from '../systemContext';
 
+  import SystemMetrics from '../SystemMetrics.svelte';
+  import MetricBar from '../MetricBar.svelte';
   const system = useSystem();
 
   const projections = $derived(
     [...system.info.projections].sort((a, b) => {
       if (a.failed !== b.failed) return a.failed ? -1 : 1;
+      if (a.stalled !== b.stalled) return a.stalled ? -1 : 1;
       if (a.estimatedBytes !== b.estimatedBytes) return b.estimatedBytes - a.estimatedBytes;
       return a.name.localeCompare(b.name);
     })
@@ -26,7 +29,7 @@ each projection. Failed projections come first.
   const totalEntries = $derived(
     projections.reduce((sum, projection) => sum + projection.entryCount, 0)
   );
-  const laggingCount = $derived(projections.filter((projection) => projection.lag > 0).length);
+
   const failedProjectionCount = $derived(
     projections.filter((projection) => projection.failed).length
   );
@@ -49,35 +52,21 @@ each projection. Failed projections come first.
 
 {#if system.info.projectionsAvailable}
   <Panel title={m('admin.system.projection_summary')} icon="iconify icon-[uil--layers]">
-    <div class="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.projections')}</div>
-        <div class="font-mono text-lg">{formatNumber(projections.length)}</div>
-      </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.entries')}</div>
-        <div class="font-mono text-lg">{formatNumber(totalEntries)}</div>
-      </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.projection_memory')}</div>
-        <div class="font-mono text-lg">{formatBytes(totalEstimatedBytes)}</div>
-      </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.average_entry_size')}</div>
-        <div class="font-mono text-lg">{formatBytes(averageProjectionEntryBytes)}</div>
-      </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.projection_failures')}</div>
-        <div class={['font-mono text-lg', failedProjectionCount > 0 ? 'text-danger' : '']}>
-          {formatNumber(failedProjectionCount)}
-        </div>
-      </div>
-      <div>
-        <div class="text-sm text-muted">{m('admin.system.projection_lag')}</div>
-        <div class={['font-mono text-lg', laggingCount > 0 ? 'text-warning' : '']}>
-          {formatNumber(laggingCount)}
-        </div>
-      </div>
+    <SystemMetrics
+      metrics={[
+        { key: 'memory', label: m('admin.system.projection_memory'), icon: 'icon-[uil--database]' },
+        { key: 'entries', label: m('admin.system.entries'), icon: 'icon-[uil--layers]' },
+        { key: 'lagging', label: m('admin.system.projection_lag'), icon: 'icon-[uil--clock]' }
+      ]}
+    />
+    <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+      <span>{m('admin.system.projections')} · {formatNumber(projections.length)}</span>
+      <span
+        >{m('admin.system.average_entry_size')} · {formatBytes(averageProjectionEntryBytes)}</span
+      >
+      <span class={failedProjectionCount ? 'text-danger' : ''}
+        >{m('admin.system.projection_failures')} · {formatNumber(failedProjectionCount)}</span
+      >
     </div>
   </Panel>
 
@@ -85,6 +74,7 @@ each projection. Failed projections come first.
     <DataTable
       label={m('admin.system.projections')}
       items={projections}
+      getKey={(p) => p.key}
       columns={7}
       emptyMessage={m('admin.system.no_projections')}
     >
@@ -98,18 +88,37 @@ each projection. Failed projections come first.
         <th class="table-header-cell">{m('admin.system.memory')}</th>
       {/snippet}
       {#snippet row(projection)}
-        <td class="px-4 py-3">
-          <div class="font-medium">{projection.name}</div>
+        <td class="px-4 py-3 align-top">
+          {#if projection.metrics.length || projection.currentOperation}
+            <details>
+              <summary class="cursor-pointer font-medium text-action">{projection.name}</summary>
+              {#if projection.currentOperation}
+                <div class="mt-2 text-sm">
+                  {projection.currentOperation} · {formatDurationSeconds(
+                    projection.currentOperationSeconds
+                  )}
+                </div>
+              {/if}
+              <!-- The content view combines components that can repeat metric names. -->
+              {#each projection.metrics as metric, index (index)}
+                <div class="mt-1 text-xs wrap-anywhere text-muted">
+                  {metric.name} · {formatNumber(metric.value)} · {formatBytes(metric.bytes)}
+                </div>
+              {/each}
+            </details>
+          {:else}<span class="font-medium">{projection.name}</span>{/if}
         </td>
-        <td class="px-4 py-3">
+        <td class="px-4 py-3 align-top">
           <div class="flex flex-wrap gap-1">
-            <Pill tone={projection.failed ? 'danger' : projection.started ? 'success' : 'muted'}>
-              {projection.failed
-                ? m('admin.system.failed')
-                : projection.started
-                  ? m('admin.system.started')
-                  : m('admin.system.stopped')}
-            </Pill>
+            {#if projection.failed}<Pill tone="danger">{m('admin.system.failed')}</Pill>
+            {:else if projection.stalled}<Pill tone="neutral" class="text-warning"
+                >{m('admin.system.asset_cleanup_stalled')}</Pill
+              >
+            {:else if projection.lag > 0 && projection.started}<Pill tone="action"
+                >{m('admin.system.asset_cleanup_in_progress')}</Pill
+              >
+            {:else if projection.started}<Pill tone="success">{m('admin.system.started')}</Pill>
+            {:else}<Pill tone="muted">{m('admin.system.stopped')}</Pill>{/if}
           </div>
           {#if projection.failed}
             <div class="mt-1 max-w-[28rem] font-mono text-xs break-words text-danger">
@@ -117,30 +126,38 @@ each projection. Failed projections come first.
             </div>
           {/if}
         </td>
-        <td class="px-4 py-3 font-mono text-sm whitespace-nowrap">
+        <td class="px-4 py-3 align-top font-mono text-sm whitespace-nowrap">
           <span class={[projection.startupDurationSeconds == null ? 'text-muted' : '']}>
             {formatDurationSeconds(projection.startupDurationSeconds)}
           </span>
         </td>
-        <td class="px-4 py-3 font-mono text-sm whitespace-nowrap">
+        <td class="px-4 py-3 align-top font-mono text-sm whitespace-nowrap">
           {projection.lastAppliedSequence}
           <span class="text-muted">/ {projection.matchingStreamSequence}</span>
+          <MetricBar
+            value={Number(projection.lastAppliedSequence)}
+            total={Number(projection.matchingStreamSequence)}
+          />
           {#if projection.failed}
             <div class="text-xs text-danger">
               {m('admin.system.failed_at', { sequence: projection.failedSequence })}
             </div>
           {/if}
         </td>
-        <td class="px-4 py-3">
-          <span class={[projection.lag > 0 ? 'font-semibold text-warning' : '']}>
+        <td class="px-4 py-3 align-top">
+          <span class={[projection.stalled ? 'font-semibold text-warning' : '']}>
             {formatNumber(projection.lag)}
           </span>
+          {#if projection.pendingSeconds != null}<div class="text-xs text-muted">
+              {formatDurationSeconds(projection.pendingSeconds)}
+            </div>{/if}
         </td>
-        <td class="px-4 py-3 font-mono text-sm">{formatNumber(projection.entryCount)}</td>
-        <td class="px-4 py-3">
+        <td class="px-4 py-3 align-top font-mono text-sm">{formatNumber(projection.entryCount)}</td>
+        <td class="px-4 py-3 align-top">
           <div class="font-mono text-sm whitespace-nowrap">
             {formatBytes(projection.estimatedBytes)}
           </div>
+          <MetricBar value={projection.estimatedBytes} total={totalEstimatedBytes} />
           <div class="text-xs whitespace-nowrap text-muted">
             {m('admin.system.average_entry_value', {
               size: formatBytes(projection.averageEntryBytes)

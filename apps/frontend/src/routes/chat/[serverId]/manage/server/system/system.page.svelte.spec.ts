@@ -252,6 +252,142 @@ describe('server admin system diagnostics', () => {
     await vi.waitFor(() => expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(2));
   });
 
+  it('sorts streams without separating expanded details from their stream', async () => {
+    const streams = [
+      { name: 'Large', bytes: 800, messages: 1, consumerCount: 1, replicas: 1 },
+      { name: 'Small', bytes: 200, messages: 5, consumerCount: 0, replicas: 1 }
+    ];
+    const consumers = [
+      {
+        name: 'Delivery',
+        stream: 'Large',
+        filterSubjects: [],
+        pending: 1,
+        ackPending: 0,
+        redelivered: 0,
+        ackFloorStreamSequence: '1',
+        ackFloorConsumerSequence: '1'
+      }
+    ];
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      nats: { ...systemInfo.nats, streams, consumers }
+    });
+    const screen = renderSection('streams');
+    await settle();
+    const first = () => screen.container.querySelector('summary')?.textContent;
+    expect(first()).toBe('Large');
+    screen.container.querySelector('summary')!.click();
+    expect(screen.container.querySelector('details[open]')?.textContent).toContain('Delivery');
+    await screen.getByRole('button', { name: 'Messages' }).click();
+    expect(first()).toBe('Small');
+    expect(screen.container.querySelector('details[open] summary')?.textContent).toBe('Large');
+    await screen.getByRole('button', { name: 'Messages' }).click();
+    expect(first()).toBe('Large');
+    expect(streams[0].name).toBe('Large');
+  });
+
+  it('polls only when enabled and stops when the owner switches it off', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const screen = renderSection();
+      await settle();
+      const picker = screen.container.querySelector('select')!;
+      const choose = (value: string) => {
+        picker.value = value;
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+        flushSync();
+      };
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(mocks.getAdminSystemInfo).toHaveBeenCalledOnce();
+      choose('15');
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(2);
+      choose('0');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(2);
+      screen.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows trends after refresh and resets them when admin data is purged', async () => {
+    const screen = renderSection('streams');
+    await settle();
+    const history = () => screen.container.querySelectorAll('svg[aria-label^="Recent readings"]');
+    expect(history()).toHaveLength(0);
+    await expect.element(screen.getByRole('combobox', { name: 'Auto-refresh' })).toHaveValue('0');
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      nats: { ...systemInfo.nats, totalMessages: 42 }
+    });
+    await screen.getByRole('button', { name: 'Refresh' }).click();
+    await vi.waitFor(() => expect(history()).toHaveLength(3));
+    expect(history()[1].getAttribute('aria-label')).toContain('10 → 42');
+    removeRegisteredAdminQueries('origin');
+    await vi.waitFor(() => expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(screen.container.textContent).toContain('42'));
+    expect(history()).toHaveLength(0);
+  });
+
+  it('shows stalled projections before large ones and distinguishes ordinary catch-up', async () => {
+    const base = {
+      started: true,
+      metrics: [],
+      lag: 3,
+      entryCount: 4,
+      averageEntryBytes: 1,
+      lastAppliedSequence: '1',
+      matchingStreamSequence: '4'
+    };
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      projections: [
+        { ...base, key: 'big', name: 'Big', estimatedBytes: 200, stalled: false },
+        {
+          ...base,
+          key: 'slow',
+          name: 'Slow',
+          metrics: [
+            { name: 'applied_event_ids', value: 1, bytes: 10 },
+            { name: 'applied_event_ids', value: 2, bytes: 20 }
+          ],
+          estimatedBytes: 10,
+          stalled: true,
+          pendingSeconds: 90
+        }
+      ]
+    });
+    const { container } = renderSection('projections');
+    await settle();
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows[0].textContent).toMatch(/Slow.*Stalled.*1m 30s/s);
+    expect(rows[1].textContent).toContain('In progress');
+    expect(rows[0].textContent?.match(/applied_event_ids/g)).toHaveLength(2);
+  });
+
+  it('prioritises stalled workers and keeps large queue totals exact', async () => {
+    const base = {
+      ackPendingCount: '0',
+      redeliveredCount: '0',
+      ackFloorSequence: '1',
+      lastDeliveredSequence: '1'
+    };
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      durableWorkers: [
+        { ...base, key: 'busy', health: 'working', pendingCount: '9007199254740992' },
+        { ...base, key: 'stuck', health: 'stalled', pendingCount: '1' }
+      ]
+    });
+    const { container } = renderSection('workers');
+    await settle();
+    expect(container.querySelector('tbody tr')?.textContent).toContain('stuck');
+    expect(container.textContent).toContain('9,007,199,254,740,993');
+    expect(container.textContent).toContain('1 worker stalled or missing');
+  });
+
   it('keeps unrelated diagnostics visible when JetStream telemetry is unavailable', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({ ...systemInfo, natsAvailable: false });
     const overview = renderSection();
@@ -440,6 +576,7 @@ describe('server admin system diagnostics', () => {
     expect(panel?.textContent).toContain('Credentials rejected');
     expect(panel?.textContent).toContain('twirp error unauthenticated: invalid token');
     expect(panel?.textContent).toContain('https://chat.example/webhooks/livekit');
+    expect(panel?.querySelector('details')?.open).toBe(false);
     expect(panel?.textContent).toContain('APIkey123');
     expect(panel?.textContent).toContain('has not received a webhook from LiveKit');
   });
@@ -467,5 +604,8 @@ describe('server admin system diagnostics', () => {
     const { container } = renderSection('livekit');
     await settle();
     expect(container.textContent).toContain('signature that is not valid');
+    expect(
+      container.querySelector('li [aria-label="Warning"]')?.parentElement?.textContent
+    ).toContain('Webhook signing key');
   });
 });
