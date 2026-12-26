@@ -281,7 +281,9 @@ describe('ServerInformation', () => {
     expect(new Set(Array.from(options, (option) => option.value))).toEqual(
       new Set(['all', ...Object.values(categories)])
     );
-    const administration = screen.getByRole('button', { name: 'Administration' });
+    const administration = screen
+      .getByRole('listitem')
+      .getByRole('button', { name: 'Administration' });
     await administration.click();
     await expect.element(category).toHaveValue('Administration');
     await expect.element(administration).toHaveAttribute('aria-pressed', 'true');
