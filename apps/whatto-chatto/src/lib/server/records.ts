@@ -82,7 +82,9 @@ export function parseIndex(text: string): Map<string, IndexRow> {
 }
 
 /** Gives the meaning of a status for a reader. */
-export function toneOf(status: string): Tone {
+export function toneOf(status: string, kind: RecordKind): Tone {
+  // A deprecated product feature still works until it is retired.
+  if (kind === 'fdr' && /^deprecated/i.test(status)) return 'current';
   if (/^(accepted|active|completed)/i.test(status)) return 'current';
   if (/^(experimental|beta|proposed|planned)/i.test(status)) return 'trial';
   if (/^partially superseded/i.test(status)) return 'partial';
@@ -157,13 +159,14 @@ function load(): Loaded[] {
       const row = index.get(id);
       const title = row?.title ?? parts.heading;
       const status = row?.status ?? 'Unknown';
+      const kind: RecordKind = id.startsWith('ADR') ? 'adr' : 'fdr';
       return {
         id,
-        kind: id.startsWith('ADR') ? ('adr' as const) : ('fdr' as const),
+        kind,
         title: title.replace(/`/g, ''),
         titleHtml: renderInline(title, { source, recordIds: new Set() }),
         status,
-        tone: toneOf(status),
+        tone: toneOf(status, kind),
         date: row?.date ?? '',
         source,
         parts,
