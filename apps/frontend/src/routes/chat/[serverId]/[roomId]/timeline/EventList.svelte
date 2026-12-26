@@ -167,7 +167,8 @@
   const currentUser = $derived(stores.currentUser);
   const serverInfo = $derived(stores.serverInfo);
   const roomMembers = $derived(getRoomMentionMembers());
-  const userInteractions = new MessageUserInteractionState(() => roomMembers);
+  const rowRetention = new TimelineRowRetention(() => scrollContainer);
+  const userInteractions = new MessageUserInteractionState(() => roomMembers, rowRetention.users);
   const grouped = $derived(!!stores.projection?.rooms?.get(roomId)?.room?.groupId);
   const isUniversal = $derived(stores.projection?.rooms?.get(roomId)?.room?.universal ?? false);
   const showMembershipEvents = $derived(
@@ -176,7 +177,7 @@
   const canStartDMs = $derived(stores.permissions?.canStartDMs ?? false);
   // Message action overlays live outside the virtualized rows, so they stay open when
   // the row of their message unmounts.
-  const actionOverlays = new MessageActionOverlayState();
+  const actionOverlays = new MessageActionOverlayState(rowRetention.actions);
   const openUserMenu: OpenMessageUser = (user, trigger) => {
     // On small screens the member list may never have opened. Check the
     // author's current membership before offering a participant removal.
@@ -228,6 +229,7 @@
   });
 
   // Build flat array for the virtualizer (events + interleaved separators)
+  let renderedGroupKeys: ReadonlySet<string> | undefined;
   let virtualItems = $derived(
     buildVirtualItems(
       eventsWithMeta,
@@ -235,9 +237,17 @@
       hasReachedStart,
       showStartMarker,
       !!messageStore.olderPageError,
-      permalinkThreadRootEventId
+      permalinkThreadRootEventId,
+      renderedGroupKeys
     )
   );
+
+  // reactive-escape-hatch: Remember Virtua's committed keys for the next window only.
+  $effect(() => {
+    renderedGroupKeys = new Set(
+      virtualItems.filter((item) => item.type === 'system-group').map((item) => item.key)
+    );
+  });
 
   // `shift` describes a data change, not an in-flight request. A live append
   // during an older-page read must still be measured from the start.
@@ -273,7 +283,10 @@
 
   // The room timeline stays mounted behind a thread. Its overlays must not
   // float over the new view after a shortcut or history navigation.
-  afterNavigate(() => actionOverlays.close());
+  afterNavigate(() => {
+    rowRetention.clearOverlays();
+    actionOverlays.close();
+  });
 
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.
@@ -294,6 +307,7 @@
       if (entered || loading) pager.reset();
       if (entered) {
         expandedSystemEventIds.clear();
+        rowRetention.clearOverlays();
         userInteractions.close();
         actionOverlays.close();
         lastReadPosition = null;
@@ -473,7 +487,6 @@
   let scrollContainer = $state<HTMLDivElement>();
   let virtualizerHandle = $state<VirtualizerHandle>();
 
-  const rowRetention = new TimelineRowRetention();
   const keepMounted = $derived(rowRetention.keepMounted(virtualItems));
 
   // Build a DOM command only after fresh authority and the virtualizer are ready.
@@ -919,32 +932,35 @@
     onclick={handleJumpToPresentClick}
   />
 
-  {#if actionOverlayEvent}
-    {#key actionOverlayEvent.id}
-      <MessageActionOverlays
-        overlays={actionOverlays}
-        event={actionOverlayEvent}
+  <div class="contents" bind:this={rowRetention.actions.host}>
+    {#if actionOverlayEvent}
+      {#key actionOverlayEvent.id}
+        <MessageActionOverlays
+          overlays={actionOverlays}
+          event={actionOverlayEvent}
+          {roomId}
+          {permalinkThreadRootEventId}
+          {messageStore}
+          onOpenThread={getOpenThreadHandler(actionOverlayEvent)}
+          {threadingMode}
+        />
+      {/key}
+    {/if}
+  </div>
+  <div class="contents" bind:this={rowRetention.users.host}>
+    {#key roomId}
+      <MessageUserOverlays
+        interactions={userInteractions}
+        serverId={serverScope.serverId}
         {roomId}
-        {permalinkThreadRootEventId}
-        {messageStore}
-        onOpenThread={getOpenThreadHandler(actionOverlayEvent)}
-        {threadingMode}
+        currentUserId={stores.viewerId ?? undefined}
+        {canStartDMs}
+        canBanRoomMembers={roomPermissions.canBanRoomMembers}
+        isConversation={roomPermissions.isConversation}
+        isConversationMember={roomPermissions.isConversationMember}
+        {isUniversal}
+        {onOpenProfile}
       />
     {/key}
-  {/if}
-
-  {#key roomId}
-    <MessageUserOverlays
-      interactions={userInteractions}
-      serverId={serverScope.serverId}
-      {roomId}
-      currentUserId={stores.viewerId ?? undefined}
-      {canStartDMs}
-      canBanRoomMembers={roomPermissions.canBanRoomMembers}
-      isConversation={roomPermissions.isConversation}
-      isConversationMember={roomPermissions.isConversationMember}
-      {isUniversal}
-      {onOpenProfile}
-    />
-  {/key}
+  </div>
 </div>

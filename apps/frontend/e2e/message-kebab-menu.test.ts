@@ -5,6 +5,38 @@ import { loginAndEnterRoom, withServerUser } from './fixtures/serverUser';
 import { TIMEOUTS } from './constants';
 
 test.describe('Message hover toolbar', () => {
+  for (const path of ['reaction details', 'menu picker', 'toolbar picker'] as const) {
+    test(`Escape from the ${path} returns focus to the toolbar`, async ({ page }) => {
+      const { roomPage } = await loginAndEnterRoom(page);
+      const message = await roomPage.sendMessage('Keyboard reaction actions');
+      const details = path === 'reaction details';
+      if (details) {
+        await message.react('❤️');
+        await message.expectReaction('❤️', 1);
+      }
+      await message.revealHoverToolbar();
+      const direct = path === 'toolbar picker';
+      const trigger = message.hoverToolbar.getByLabel(direct ? 'More reactions' : 'More actions');
+      await trigger.press('Enter');
+      await page.mouse.move(0, 0);
+      if (!direct) {
+        await message.contextMenu
+          .getByRole('menuitem', {
+            name: details ? 'View reactions' : 'More reactions',
+            exact: true
+          })
+          .press('Enter');
+      }
+      const surface = details
+        ? page.getByRole('dialog', { name: 'Reactions' })
+        : page.getByPlaceholder('Search emojis...');
+      await expect(surface).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(surface).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  }
+
   test('toolbar appears on hover with reaction and action buttons', async ({
     page,
     chatPage,

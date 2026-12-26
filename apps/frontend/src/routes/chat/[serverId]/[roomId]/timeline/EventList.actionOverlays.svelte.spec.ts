@@ -40,7 +40,7 @@ function row(id: string) {
 }
 
 function actionSheet() {
-  return Array.from(document.querySelectorAll('dialog[open] button')).find(
+  return Array.from(document.querySelectorAll<HTMLButtonElement>('dialog[open] button')).find(
     (item) => item.textContent?.trim() === 'Copy message link'
   );
 }
@@ -70,6 +70,81 @@ describe('EventList message action overlays', () => {
     // The state closed too, so the next request opens a new sheet.
     row('msg-0')!.click();
     await vi.waitFor(() => expect(actionSheet()).toBeTruthy());
+  });
+
+  it.each(['join', 'leave'] as const)(
+    'keeps focus when a %s group grows at either end',
+    async (eventKind) => {
+      const rendered = render(EventListTestHarness, {
+        props: { eventIds: ['a', 'b'], eventKind, scrollToEventId: null }
+      });
+      rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+      const names = () =>
+        rendered.container.querySelectorAll<HTMLButtonElement>(
+          '[data-testid="system-event-group"] button'
+        );
+      await vi.waitFor(() => expect(names()).toHaveLength(2));
+      names()[0].focus();
+      await userEvent.keyboard('{Tab}');
+      const second = names()[1];
+      expect(second).toHaveFocus();
+
+      await rendered.rerender({ eventIds: ['a', 'b', 'c'] });
+      expect(names()[1]).toBe(second);
+      expect(second).toHaveFocus();
+
+      await rendered.rerender({ eventIds: ['older', 'a', 'b', 'c', 'd'] });
+      expect(names()[2]).toBe(second);
+      expect(second).toHaveFocus();
+    }
+  );
+
+  async function revealFifthName() {
+    const rendered = render(EventListTestHarness, {
+      props: { eventIds: ['a', 'b', 'c', 'd'], eventKind: 'join', scrollToEventId: null }
+    });
+    rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+    const names = () =>
+      rendered.container.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="system-event-group"] button'
+      );
+    await vi.waitFor(() => expect(names()).toHaveLength(4));
+    const fourth = names()[3];
+    fourth.focus();
+    await rendered.rerender({ eventIds: ['a', 'b', 'c', 'd', 'e'] });
+    expect(fourth).toHaveFocus();
+    return names;
+  }
+
+  it('keeps the group open when Tab moves to the fifth name, until Show less', async () => {
+    const names = await revealFifthName();
+    const fifth = names()[4];
+    await userEvent.keyboard('{Tab}');
+    expect(fifth).toHaveFocus();
+    await userEvent.keyboard('{Tab}{Enter}');
+    await vi.waitFor(() => expect(names()).toHaveLength(4));
+    expect(fifth.isConnected).toBe(false);
+  });
+
+  it('keeps the revealed group open on window blur and after focus leaves', async () => {
+    const names = await revealFifthName();
+    const fourth = names()[3];
+    fourth.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+    await nextFrame();
+    expect(fourth).toHaveFocus();
+    fourth.blur();
+    await nextFrame();
+    expect(names()).toHaveLength(6); // Five names and Show less.
+  });
+
+  it('accepts a click on the revealed fifth name', async () => {
+    const names = await revealFifthName();
+    const fifth = names()[4];
+    const click = vi.fn();
+    fifth.addEventListener('click', click);
+    await userEvent.click(fifth);
+    expect(click).toHaveBeenCalledOnce();
+    await userEvent.keyboard('{Escape}');
   });
 
   async function focusOffscreenButton() {
@@ -115,6 +190,31 @@ describe('EventList message action overlays', () => {
     expect(button).toHaveFocus();
     button.blur();
     await vi.waitFor(() => expect(row('first')).toBeNull());
+  });
+
+  it('keeps the opener mounted while focus is in the action sheet', async () => {
+    const rendered = render(EventListTestHarness, {
+      props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
+    });
+    rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+    await vi.waitFor(() => expect(row('first')).not.toBeNull());
+    const button = row('first')!;
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(actionSheet()).toBeTruthy());
+    actionSheet()!.focus();
+
+    await rendered.rerender({
+      eventIds: ['first', 'second', ...Array.from({ length: 60 }, (_, i) => `msg-${i}`)]
+    });
+    await vi.waitFor(() => {
+      expect(row('msg-59')).not.toBeNull();
+      expect(row('second')).toBeNull();
+    });
+    expect(row('first')).toBe(button);
+    expect(actionSheet()).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(button).toHaveFocus());
   });
 
   it('keeps an overlay open after its row unmounts and closes it when the message leaves', async () => {

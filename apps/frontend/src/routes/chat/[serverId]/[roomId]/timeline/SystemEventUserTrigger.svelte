@@ -12,11 +12,15 @@ a click anchors the user menu and a right-click opens it at the pointer. Without
   let {
     user,
     onOpenUser,
+    onfocus,
+    onblur,
     class: className,
     children
   }: {
     user: UserAvatarUserView;
     onOpenUser?: OpenMessageUser;
+    onfocus?: () => void;
+    onblur?: (event: FocusEvent) => void;
     class?: ClassValue;
     children: Snippet;
   } = $props();
@@ -28,6 +32,8 @@ a click anchors the user menu and a right-click opens it at the pointer. Without
   <button
     type="button"
     class={['cursor-pointer', className]}
+    {onfocus}
+    {onblur}
     onclick={(event) => onOpenUser?.(user, event.currentTarget)}
     {@attach trigger}
   >

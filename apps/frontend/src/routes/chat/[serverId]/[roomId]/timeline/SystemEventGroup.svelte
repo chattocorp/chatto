@@ -65,6 +65,23 @@
   const visibleAvatars = $derived(actors.slice(0, MAX_AVATARS));
   const isTruncatable = $derived(actors.length > NAMES_BEFORE_TRUNCATION + 1);
 
+  // A fifth member or a prepend can move a focused name behind “others”.
+  let focusedActor = $state<string | null>(null);
+  const revealedForFocus = $derived(
+    isTruncatable &&
+      !expanded &&
+      actors.slice(NAMES_BEFORE_TRUNCATION).some((actor) => actor.id === focusedActor)
+  );
+  const collapsed = $derived(isTruncatable && !expanded && !revealedForFocus);
+
+  function leaveName(event: FocusEvent) {
+    // Switching windows can blur a name that still has document focus.
+    if (event.target === document.activeElement) return;
+    // Keep the revealed group open before Tab or a click reaches the next target.
+    if (revealedForFocus) onExpandedChange(true);
+    focusedActor = null;
+  }
+
   const headActors = $derived(actors.slice(0, NAMES_BEFORE_TRUNCATION));
   const extraCount = $derived(Math.max(actors.length - NAMES_BEFORE_TRUNCATION, 0));
   const action = $derived(wording.membership(kind, actors.length));
@@ -73,6 +90,8 @@
 {#snippet actorName(actor: Actor)}
   <SystemEventUserTrigger
     user={actor.user}
+    onfocus={() => (focusedActor = actor.id)}
+    onblur={leaveName}
     {onOpenUser}
     class="max-w-full hover:text-text hover:underline"
   >
@@ -106,27 +125,24 @@
       </div>
     {/snippet}
 
-    {#if !isTruncatable || expanded}
-      {@render actorNames(actors)}
-      {action}
-      {#if isTruncatable}
-        <button
-          type="button"
-          class="ms-1 cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
-          onclick={() => onExpandedChange(false)}
-        >
-          {m('room.system_events.show_less')}
-        </button>
-      {/if}
-    {:else}
-      {@render actorNames(headActors)}, {m('room.system_events.and')}
+    {@render actorNames(collapsed ? headActors : actors)}{#if collapsed}, {m(
+        'room.system_events.and'
+      )}
       <button
         type="button"
         class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
         onclick={() => onExpandedChange(true)}
         >{extraCount} {m('room.system_events.other_people_count', { count: extraCount })}</button
+      >{/if}
+    {action}
+    {#if isTruncatable && !collapsed}
+      <button
+        type="button"
+        class="ms-1 cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
+        onclick={() => onExpandedChange(false)}
       >
-      {action}
+        {m('room.system_events.show_less')}
+      </button>
     {/if}
   </SystemEventRow>
 {/if}

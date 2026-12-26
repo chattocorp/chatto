@@ -364,6 +364,7 @@ test.describe('Emoji reactions', () => {
 
     // Close the thread pane
     await page.keyboard.press('Escape');
+    await expect(roomPage.threadPane).toBeHidden();
 
     // The meta bar should now show "1 reply" — and the Add reaction button
     await message.reactViaMetaBarPicker('star', 'star');

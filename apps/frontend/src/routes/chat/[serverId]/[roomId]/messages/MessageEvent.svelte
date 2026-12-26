@@ -603,7 +603,9 @@
       {#if !isDeleted && canUseHoverActions}
         <MessageHoverBar
           action={target.action}
-          forceVisible={actionOverlayKind === 'menu' || actionOverlayKind === 'emoji'}
+          forceVisible={actionOverlayKind === 'menu' ||
+            actionOverlayKind === 'emoji' ||
+            actionOverlays.focus?.key === event.id}
           onOpenEmojiPicker={target.permissions.canReact
             ? (event) => {
                 const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();

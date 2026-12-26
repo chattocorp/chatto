@@ -1,5 +1,6 @@
 import '../../../app.css';
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
 import Combobox from './Combobox.svelte';
@@ -57,6 +58,7 @@ describe('Combobox', () => {
     });
 
     const field = input(container);
+    await userEvent.hover(field);
     field.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     flushSync();
     await new Promise(requestAnimationFrame);

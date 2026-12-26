@@ -1,3 +1,4 @@
+import type { TimelineOverlayFocus } from '../timeline/TimelineRowRetention.svelte';
 import type { QuoteInsertionContent } from '$lib/state/room';
 
 export type MessageContextMenuPosition = {
@@ -44,6 +45,8 @@ export type OpenMessageActionOverlay = MessageActionOverlay &
  * shorter. The overlay follows its message, not the row element that showed it.
  */
 export class MessageActionOverlayState {
+  constructor(readonly focus?: TimelineOverlayFocus) {}
+
   current = $state.raw<OpenMessageActionOverlay | null>(null);
   // Not reactive: only a reply reads it, once.
   #replyQuote: QuoteInsertionContent | null = null;
@@ -56,6 +59,7 @@ export class MessageActionOverlayState {
   /** Opens an overlay for a message and replaces any other open overlay. */
   open(eventId: string, overlay: MessageActionOverlay, context: MessageActionOverlayContext = {}) {
     const { replyQuote = null, ...pointer } = context;
+    if (this.current?.eventId !== eventId) this.focus?.open(eventId);
     this.current = { ...overlay, ...pointer, eventId };
     this.#replyQuote = replyQuote;
   }
@@ -70,6 +74,7 @@ export class MessageActionOverlayState {
     if (!current) return;
     if (scope.kind && current.kind !== scope.kind) return;
     if (scope.eventId && current.eventId !== scope.eventId) return;
+    void this.focus?.close();
     this.current = null;
     this.#replyQuote = null;
   }

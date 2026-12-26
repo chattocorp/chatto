@@ -2,4 +2,4 @@
 type: fix
 ---
 
-Keyboard focus now stays on a message control when new messages move it out of view.
+New posts, joins and leaves no longer take keyboard focus away from timeline controls. Closing a message or user menu returns focus without scrolling.
