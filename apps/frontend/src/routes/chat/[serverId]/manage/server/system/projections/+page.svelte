@@ -53,7 +53,7 @@ each projection. Failed projections come first.
 
 {#if system.info.projectionsAvailable}
   <section>
-    <h2 class="mb-3 font-semibold">{m('admin.system.projection_summary')}</h2>
+    <h2 class="mb-3 title-section">{m('admin.system.projection_summary')}</h2>
     <SystemMetrics
       metrics={[
         { key: 'memory', label: m('admin.system.projection_memory'), icon: 'icon-[uil--database]' },

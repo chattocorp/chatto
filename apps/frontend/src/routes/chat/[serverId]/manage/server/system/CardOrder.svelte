@@ -27,7 +27,9 @@
     onValueChange={change}
   />
   <IconButton
-    label={sort.descending ? m('admin.system.ascending') : m('admin.system.descending')}
+    label={label +
+      ' · ' +
+      (sort.descending ? m('admin.system.descending') : m('admin.system.ascending'))}
     icon={sort.descending ? 'icon-[uil--arrow-down]' : 'icon-[uil--arrow-up]'}
     onclick={() => sort.toggle(sort.field)}
   />

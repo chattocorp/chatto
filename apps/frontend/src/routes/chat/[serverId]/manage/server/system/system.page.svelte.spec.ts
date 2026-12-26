@@ -285,11 +285,11 @@ describe('server admin system diagnostics', () => {
     expect(screen.container.querySelector('article:has(details[open]) h3')?.textContent).toBe(
       'Large'
     );
-    await screen.getByRole('button', { name: 'Ascending' }).first().click();
+    await screen.getByRole('button', { name: 'Streams · Descending' }).click();
     expect(first()).toBe('Large');
     await screen.getByRole('combobox', { name: 'Sort by · Streams' }).selectOptions('name');
     expect(first()).toBe('Large');
-    await screen.getByRole('button', { name: 'Descending' }).first().click();
+    await screen.getByRole('button', { name: 'Streams · Ascending' }).click();
     expect(first()).toBe('Small');
     expect(streams[0].name).toBe('Large');
   });
