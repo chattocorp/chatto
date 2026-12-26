@@ -1213,6 +1213,36 @@ describe('On-demand resources', () => {
   );
 
   it.each([false, true])(
+    'finishes a destination read across a permission change (directory %s)',
+    async (directory) => {
+      const store = createStore();
+      await store.completeRealtimeCatchUp('ready');
+      store.realtimeSync.markCaughtUp('ready');
+      const first = deferred<RealtimeResourceUpdate[]>();
+      apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+        family === 'rooms' ? [roomResource([room('A')])] : []
+      );
+      apiMocks.readRealtimeRooms.mockResolvedValue(access('A'));
+      if (directory) apiMocks.readRealtimeResource.mockReturnValueOnce(first.promise);
+      else apiMocks.readRealtimeRooms.mockReturnValueOnce(first.promise);
+      const release = directory ? store.roomList.retain() : undefined;
+      const pending = store.ensureRoomAvailable('A');
+      await vi.waitFor(() =>
+        expect(
+          directory ? apiMocks.readRealtimeResource : apiMocks.readRealtimeRooms
+        ).toHaveBeenCalledWith(directory ? 'rooms' : new Set(['A']), 'ready')
+      );
+      permission(store);
+      first.resolve(access('stale'));
+      await expect(pending).resolves.toBeUndefined();
+      await store.waitForRealtimeReconciliation();
+      expect(store.projection.rooms.has('stale')).toBe(false);
+      if (directory) expect(store.roomList.hasLoaded).toBe(true);
+      release?.();
+    }
+  );
+
+  it.each([false, true])(
     'finishes destination reads when directory demand changes (initially retained %s)',
     async (retained) => {
       const store = createStore();
@@ -3381,7 +3411,7 @@ describe('ServerStateStore room search state', () => {
       const rooms = ['first', 'late'].map(
         (id) => new RoomWithViewerState({ room: new Room({ id }), viewerState: { isMember: true } })
       );
-      for (const room of rooms) store.projection.rooms.set(room.room!.id, room);
+      for (const room of rooms) store.projection.rooms.set(room.room?.id ?? '', room);
       await store.rooms.members('first').loadInitial();
       const gate = deferred<MemberDirectoryPage>();
       apiMocks.listRoomMembers.mockClear();
@@ -4011,6 +4041,51 @@ describe('ServerStateStore unified realtime resources', () => {
     }
   );
 
+  it('restores only rooms covered by a partial read during a private refresh', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const rooms = ['A', 'B', 'C'].map(
+      (id) =>
+        new RoomWithViewerState({
+          room: { id },
+          viewerState: {
+            isMember: true,
+            permissions: [{ permission: 'message.read', granted: true }]
+          }
+        })
+    );
+    for (const room of rooms) store.projection.rooms.set(room.room?.id ?? '', room);
+    const messages = store.rooms.messages('B');
+    const hydrate = vi.spyOn(messages, 'hydrateRealtimeProjection').mockResolvedValue(true);
+    const pins = vi.spyOn(store.rooms.pins('C'), 'restoreAfterAccessGrant');
+    const files = vi.spyOn(store.rooms.files('C'), 'restoreAfterAccessGrant');
+    const full = deferred<RealtimeResourceUpdate[]>();
+    apiMocks.readRealtimeResource.mockImplementation(async (family) =>
+      family === 'rooms' ? full.promise : []
+    );
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'delete',
+        event: new RealtimeEvent({ event: { case: 'roleDeleted', value: { roleName: 'helper' } } })
+      })
+    );
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        resource: new RealtimeResourceUpdate({
+          resource: roomResource([rooms[0]]).resource,
+          replace: false
+        })
+      })
+    );
+    expect(messages.needsAccessRestore).toBe(true);
+    expect(pins).not.toHaveBeenCalled();
+    expect(files).not.toHaveBeenCalled();
+    full.resolve([roomResource(rooms)]);
+    await store.waitForRealtimeReconciliation();
+    expect(hydrate).toHaveBeenCalledWith('delete', expect.any(Function));
+    expect(pins).toHaveBeenCalled();
+    expect(files).toHaveBeenCalled();
+  });
+
   it('clears local thread access when privileged mode expires', async () => {
     const store = makeStore(new FakeServerConnection([]));
     store.projection.viewer = new GetViewerResponse({
@@ -4038,12 +4113,10 @@ describe('ServerStateStore unified realtime resources', () => {
   it('drains queued resource reads before replacing their authority', async () => {
     const store = makeStore(new FakeServerConnection([]));
     const releases: Array<() => void> = [];
-    apiMocks.readRealtimeRooms.mockImplementation(async (_ids, cursor) => {
-      if (cursor !== 'permission') {
-        await new Promise<void>((resolve) => {
-          releases.push(resolve);
-        });
-      }
+    apiMocks.readRealtimeRooms.mockImplementation(async () => {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
       return [];
     });
     for (const cursor of ['first', 'queued']) {
@@ -4067,6 +4140,7 @@ describe('ServerStateStore unified realtime resources', () => {
     );
     releases[0]();
     await vi.waitFor(() => expect(releases).toHaveLength(2));
+    expect(apiMocks.readRealtimeRooms).toHaveBeenLastCalledWith(new Set(['R1']), 'permission');
     expect(apiMocks.readRealtimeResource).not.toHaveBeenCalledWith('viewer', 'permission');
     releases[1]();
     await store.waitForRealtimeReconciliation();

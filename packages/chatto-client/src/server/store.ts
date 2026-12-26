@@ -1843,7 +1843,11 @@ export class ServerStateStore {
         }
         case 'rooms':
           this.scheduleInvitationExpiry();
-          for (const [roomId, room] of this.projection.rooms) {
+          // A partial response cannot restore other rooms that are waiting
+          // for a permission check, even if they were previously visible.
+          for (const room of resource.value.rooms) {
+            const roomId = room.room?.id;
+            if (!roomId) continue;
             if (room.viewerState?.isMember === false)
               this.clearRoomAccess(roomId, false, room.viewerState.invitation?.id);
             else if (room.viewerState?.isMember === true) this.restoreRoomAccess(roomId);
@@ -2246,12 +2250,15 @@ export class ServerStateStore {
     // Collect adjacent event frames before reading. Once a read starts, later
     // hints stay pending for a follow-up read at their own minimum boundary.
     let demand: number | undefined;
-    const authority = this.#permissionCheckGeneration;
+    let authority: number;
     const refresh = new Promise<void>((resolve) => setTimeout(resolve, 10))
       .then(() => {
         this.requireCurrentRealtimeProjection(generation);
         const queued = this.#pendingResourceRefreshes.get(family);
+        authority = this.#permissionCheckGeneration;
         minimumCursor = queued?.minimumCursor;
+        if (family === 'rooms' && this.checkingPermissions)
+          minimumCursor = this.#latestEventCursor ?? minimumCursor;
         roomIds = queued?.roomIds;
         optional = queued?.optional ?? false;
         demand = this.resourceGeneration(family);
@@ -2269,13 +2276,16 @@ export class ServerStateStore {
       })
       .then(async (resources) => {
         this.requireCurrentRealtimeProjection(generation);
-        // The permission check owns a replacement read. An earlier room
-        // response must never restore a timeline that the check just cleared.
-        if (family === 'rooms' && authority !== this.#permissionCheckGeneration) return false;
         if (demand === undefined || demand !== this.resourceGeneration(family)) {
           // A destination can change scope while loading. Let the queued
           // replacement determine whether the read succeeded.
           return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
+        }
+        if (family === 'rooms' && authority !== this.#permissionCheckGeneration) {
+          // A stale response must not restore cleared messages. Retry through
+          // the same queue so directory loads and destination waiters finish.
+          this.refreshRealtimeResource(family, this.#latestEventCursor, roomIds, optional);
+          return this.#pendingResourceRefreshes.has(family);
         }
         batch(() => {
           for (const resource of resources) {
