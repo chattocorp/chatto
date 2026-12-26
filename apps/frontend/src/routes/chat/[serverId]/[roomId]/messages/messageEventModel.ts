@@ -1,3 +1,4 @@
+import { m } from '$lib/i18n/messages';
 import type { MessageLink } from '$lib/chatLinks';
 import { parseMessageLink } from '$lib/chatLinks';
 import { extractURLs } from '$lib/linkPreview';
@@ -111,7 +112,9 @@ export function embeddedMessageLinks(body: string | null | undefined): MessageLi
 }
 
 export function isDeletedMessage(message: MessagePostedPayload): boolean {
-  return !message.body && message.attachments.length === 0;
+  return (
+    !!message.deletedAt || (!message.hasUI && !message.body && message.attachments.length === 0)
+  );
 }
 
 /** Build a reply preview from the timeline's loaded target, without extra requests. */
@@ -148,7 +151,9 @@ export function buildMessageReplyPreview({
 
   return {
     name: activeActor ? getDisplayName(activeActor) : deletedName,
-    body,
+    body:
+      body ??
+      (message?.hasUI && !message.deletedAt && !attachmentSummary ? m('room.genui.label') : null),
     attachmentSummary,
     actor: activeActor,
     deleted: !activeActor

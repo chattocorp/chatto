@@ -33,6 +33,24 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// MessageServiceSubmitMessageUIActionProcedure is the fully-qualified name of the MessageService's
+	// SubmitMessageUIAction RPC.
+	MessageServiceSubmitMessageUIActionProcedure = "/chatto.api.v1.MessageService/SubmitMessageUIAction"
+	// MessageServiceGetMessageUIProcedure is the fully-qualified name of the MessageService's
+	// GetMessageUI RPC.
+	MessageServiceGetMessageUIProcedure = "/chatto.api.v1.MessageService/GetMessageUI"
+	// MessageServiceBatchGetMessageUIsProcedure is the fully-qualified name of the MessageService's
+	// BatchGetMessageUIs RPC.
+	MessageServiceBatchGetMessageUIsProcedure = "/chatto.api.v1.MessageService/BatchGetMessageUIs"
+	// MessageServiceGetMessageUIPublicationProcedure is the fully-qualified name of the
+	// MessageService's GetMessageUIPublication RPC.
+	MessageServiceGetMessageUIPublicationProcedure = "/chatto.api.v1.MessageService/GetMessageUIPublication"
+	// MessageServiceSetMessageUIProcedure is the fully-qualified name of the MessageService's
+	// SetMessageUI RPC.
+	MessageServiceSetMessageUIProcedure = "/chatto.api.v1.MessageService/SetMessageUI"
+	// MessageServiceDeleteMessageUIProcedure is the fully-qualified name of the MessageService's
+	// DeleteMessageUI RPC.
+	MessageServiceDeleteMessageUIProcedure = "/chatto.api.v1.MessageService/DeleteMessageUI"
 	// MessageServiceListReactionUsersProcedure is the fully-qualified name of the MessageService's
 	// ListReactionUsers RPC.
 	MessageServiceListReactionUsersProcedure = "/chatto.api.v1.MessageService/ListReactionUsers"
@@ -73,6 +91,18 @@ const (
 
 // MessageServiceClient is a client for the chatto.api.v1.MessageService service.
 type MessageServiceClient interface {
+	// Send a transient interaction to the author. Never retry automatically.
+	SubmitMessageUIAction(context.Context, *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error)
+	// Read only your effective view. Missing attachments return NOT_FOUND.
+	GetMessageUI(context.Context, *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error)
+	// Read up to 20 effective views. Omit inaccessible or missing messages.
+	BatchGetMessageUIs(context.Context, *connect.Request[v1.BatchGetMessageUIsRequest]) (*connect.Response[v1.BatchGetMessageUIsResponse], error)
+	// Read revision and availability as the original author.
+	GetMessageUIPublication(context.Context, *connect.Request[v1.GetMessageUIPublicationRequest]) (*connect.Response[v1.GetMessageUIPublicationResponse], error)
+	// Attach once or replace or clear views atomically as the author with genui.publish.
+	SetMessageUI(context.Context, *connect.Request[v1.SetMessageUIRequest]) (*connect.Response[v1.SetMessageUIResponse], error)
+	// Permanently remove UI as the author or a moderator with message.manage.
+	DeleteMessageUI(context.Context, *connect.Request[v1.DeleteMessageUIRequest]) (*connect.Response[v1.DeleteMessageUIResponse], error)
 	// Lists all users with the requested reaction. Requires room membership and
 	// permission to read the message. A missing reaction returns an empty page;
 	// a missing or hidden message returns NOT_FOUND or PERMISSION_DENIED.
@@ -149,6 +179,42 @@ func NewMessageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 	baseURL = strings.TrimRight(baseURL, "/")
 	messageServiceMethods := v1.File_chatto_api_v1_messages_proto.Services().ByName("MessageService").Methods()
 	return &messageServiceClient{
+		submitMessageUIAction: connect.NewClient[v1.SubmitMessageUIActionRequest, v1.SubmitMessageUIActionResponse](
+			httpClient,
+			baseURL+MessageServiceSubmitMessageUIActionProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("SubmitMessageUIAction")),
+			connect.WithClientOptions(opts...),
+		),
+		getMessageUI: connect.NewClient[v1.GetMessageUIRequest, v1.GetMessageUIResponse](
+			httpClient,
+			baseURL+MessageServiceGetMessageUIProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("GetMessageUI")),
+			connect.WithClientOptions(opts...),
+		),
+		batchGetMessageUIs: connect.NewClient[v1.BatchGetMessageUIsRequest, v1.BatchGetMessageUIsResponse](
+			httpClient,
+			baseURL+MessageServiceBatchGetMessageUIsProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("BatchGetMessageUIs")),
+			connect.WithClientOptions(opts...),
+		),
+		getMessageUIPublication: connect.NewClient[v1.GetMessageUIPublicationRequest, v1.GetMessageUIPublicationResponse](
+			httpClient,
+			baseURL+MessageServiceGetMessageUIPublicationProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("GetMessageUIPublication")),
+			connect.WithClientOptions(opts...),
+		),
+		setMessageUI: connect.NewClient[v1.SetMessageUIRequest, v1.SetMessageUIResponse](
+			httpClient,
+			baseURL+MessageServiceSetMessageUIProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("SetMessageUI")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteMessageUI: connect.NewClient[v1.DeleteMessageUIRequest, v1.DeleteMessageUIResponse](
+			httpClient,
+			baseURL+MessageServiceDeleteMessageUIProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("DeleteMessageUI")),
+			connect.WithClientOptions(opts...),
+		),
 		listReactionUsers: connect.NewClient[v1.ListReactionUsersRequest, v1.ListReactionUsersResponse](
 			httpClient,
 			baseURL+MessageServiceListReactionUsersProcedure,
@@ -226,6 +292,12 @@ func NewMessageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // messageServiceClient implements MessageServiceClient.
 type messageServiceClient struct {
+	submitMessageUIAction    *connect.Client[v1.SubmitMessageUIActionRequest, v1.SubmitMessageUIActionResponse]
+	getMessageUI             *connect.Client[v1.GetMessageUIRequest, v1.GetMessageUIResponse]
+	batchGetMessageUIs       *connect.Client[v1.BatchGetMessageUIsRequest, v1.BatchGetMessageUIsResponse]
+	getMessageUIPublication  *connect.Client[v1.GetMessageUIPublicationRequest, v1.GetMessageUIPublicationResponse]
+	setMessageUI             *connect.Client[v1.SetMessageUIRequest, v1.SetMessageUIResponse]
+	deleteMessageUI          *connect.Client[v1.DeleteMessageUIRequest, v1.DeleteMessageUIResponse]
 	listReactionUsers        *connect.Client[v1.ListReactionUsersRequest, v1.ListReactionUsersResponse]
 	fetchLinkPreview         *connect.Client[v1.FetchLinkPreviewRequest, v1.FetchLinkPreviewResponse]
 	createMessage            *connect.Client[v1.CreateMessageRequest, v1.CreateMessageResponse]
@@ -238,6 +310,36 @@ type messageServiceClient struct {
 	batchGetMessages         *connect.Client[v1.BatchGetMessagesRequest, v1.BatchGetMessagesResponse]
 	addReaction              *connect.Client[v1.AddReactionRequest, v1.AddReactionResponse]
 	removeReaction           *connect.Client[v1.RemoveReactionRequest, v1.RemoveReactionResponse]
+}
+
+// SubmitMessageUIAction calls chatto.api.v1.MessageService.SubmitMessageUIAction.
+func (c *messageServiceClient) SubmitMessageUIAction(ctx context.Context, req *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error) {
+	return c.submitMessageUIAction.CallUnary(ctx, req)
+}
+
+// GetMessageUI calls chatto.api.v1.MessageService.GetMessageUI.
+func (c *messageServiceClient) GetMessageUI(ctx context.Context, req *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error) {
+	return c.getMessageUI.CallUnary(ctx, req)
+}
+
+// BatchGetMessageUIs calls chatto.api.v1.MessageService.BatchGetMessageUIs.
+func (c *messageServiceClient) BatchGetMessageUIs(ctx context.Context, req *connect.Request[v1.BatchGetMessageUIsRequest]) (*connect.Response[v1.BatchGetMessageUIsResponse], error) {
+	return c.batchGetMessageUIs.CallUnary(ctx, req)
+}
+
+// GetMessageUIPublication calls chatto.api.v1.MessageService.GetMessageUIPublication.
+func (c *messageServiceClient) GetMessageUIPublication(ctx context.Context, req *connect.Request[v1.GetMessageUIPublicationRequest]) (*connect.Response[v1.GetMessageUIPublicationResponse], error) {
+	return c.getMessageUIPublication.CallUnary(ctx, req)
+}
+
+// SetMessageUI calls chatto.api.v1.MessageService.SetMessageUI.
+func (c *messageServiceClient) SetMessageUI(ctx context.Context, req *connect.Request[v1.SetMessageUIRequest]) (*connect.Response[v1.SetMessageUIResponse], error) {
+	return c.setMessageUI.CallUnary(ctx, req)
+}
+
+// DeleteMessageUI calls chatto.api.v1.MessageService.DeleteMessageUI.
+func (c *messageServiceClient) DeleteMessageUI(ctx context.Context, req *connect.Request[v1.DeleteMessageUIRequest]) (*connect.Response[v1.DeleteMessageUIResponse], error) {
+	return c.deleteMessageUI.CallUnary(ctx, req)
 }
 
 // ListReactionUsers calls chatto.api.v1.MessageService.ListReactionUsers.
@@ -302,6 +404,18 @@ func (c *messageServiceClient) RemoveReaction(ctx context.Context, req *connect.
 
 // MessageServiceHandler is an implementation of the chatto.api.v1.MessageService service.
 type MessageServiceHandler interface {
+	// Send a transient interaction to the author. Never retry automatically.
+	SubmitMessageUIAction(context.Context, *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error)
+	// Read only your effective view. Missing attachments return NOT_FOUND.
+	GetMessageUI(context.Context, *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error)
+	// Read up to 20 effective views. Omit inaccessible or missing messages.
+	BatchGetMessageUIs(context.Context, *connect.Request[v1.BatchGetMessageUIsRequest]) (*connect.Response[v1.BatchGetMessageUIsResponse], error)
+	// Read revision and availability as the original author.
+	GetMessageUIPublication(context.Context, *connect.Request[v1.GetMessageUIPublicationRequest]) (*connect.Response[v1.GetMessageUIPublicationResponse], error)
+	// Attach once or replace or clear views atomically as the author with genui.publish.
+	SetMessageUI(context.Context, *connect.Request[v1.SetMessageUIRequest]) (*connect.Response[v1.SetMessageUIResponse], error)
+	// Permanently remove UI as the author or a moderator with message.manage.
+	DeleteMessageUI(context.Context, *connect.Request[v1.DeleteMessageUIRequest]) (*connect.Response[v1.DeleteMessageUIResponse], error)
 	// Lists all users with the requested reaction. Requires room membership and
 	// permission to read the message. A missing reaction returns an empty page;
 	// a missing or hidden message returns NOT_FOUND or PERMISSION_DENIED.
@@ -374,6 +488,42 @@ type MessageServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	messageServiceMethods := v1.File_chatto_api_v1_messages_proto.Services().ByName("MessageService").Methods()
+	messageServiceSubmitMessageUIActionHandler := connect.NewUnaryHandler(
+		MessageServiceSubmitMessageUIActionProcedure,
+		svc.SubmitMessageUIAction,
+		connect.WithSchema(messageServiceMethods.ByName("SubmitMessageUIAction")),
+		connect.WithHandlerOptions(opts...),
+	)
+	messageServiceGetMessageUIHandler := connect.NewUnaryHandler(
+		MessageServiceGetMessageUIProcedure,
+		svc.GetMessageUI,
+		connect.WithSchema(messageServiceMethods.ByName("GetMessageUI")),
+		connect.WithHandlerOptions(opts...),
+	)
+	messageServiceBatchGetMessageUIsHandler := connect.NewUnaryHandler(
+		MessageServiceBatchGetMessageUIsProcedure,
+		svc.BatchGetMessageUIs,
+		connect.WithSchema(messageServiceMethods.ByName("BatchGetMessageUIs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	messageServiceGetMessageUIPublicationHandler := connect.NewUnaryHandler(
+		MessageServiceGetMessageUIPublicationProcedure,
+		svc.GetMessageUIPublication,
+		connect.WithSchema(messageServiceMethods.ByName("GetMessageUIPublication")),
+		connect.WithHandlerOptions(opts...),
+	)
+	messageServiceSetMessageUIHandler := connect.NewUnaryHandler(
+		MessageServiceSetMessageUIProcedure,
+		svc.SetMessageUI,
+		connect.WithSchema(messageServiceMethods.ByName("SetMessageUI")),
+		connect.WithHandlerOptions(opts...),
+	)
+	messageServiceDeleteMessageUIHandler := connect.NewUnaryHandler(
+		MessageServiceDeleteMessageUIProcedure,
+		svc.DeleteMessageUI,
+		connect.WithSchema(messageServiceMethods.ByName("DeleteMessageUI")),
+		connect.WithHandlerOptions(opts...),
+	)
 	messageServiceListReactionUsersHandler := connect.NewUnaryHandler(
 		MessageServiceListReactionUsersProcedure,
 		svc.ListReactionUsers,
@@ -448,6 +598,18 @@ func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.Handler
 	)
 	return "/chatto.api.v1.MessageService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case MessageServiceSubmitMessageUIActionProcedure:
+			messageServiceSubmitMessageUIActionHandler.ServeHTTP(w, r)
+		case MessageServiceGetMessageUIProcedure:
+			messageServiceGetMessageUIHandler.ServeHTTP(w, r)
+		case MessageServiceBatchGetMessageUIsProcedure:
+			messageServiceBatchGetMessageUIsHandler.ServeHTTP(w, r)
+		case MessageServiceGetMessageUIPublicationProcedure:
+			messageServiceGetMessageUIPublicationHandler.ServeHTTP(w, r)
+		case MessageServiceSetMessageUIProcedure:
+			messageServiceSetMessageUIHandler.ServeHTTP(w, r)
+		case MessageServiceDeleteMessageUIProcedure:
+			messageServiceDeleteMessageUIHandler.ServeHTTP(w, r)
 		case MessageServiceListReactionUsersProcedure:
 			messageServiceListReactionUsersHandler.ServeHTTP(w, r)
 		case MessageServiceFetchLinkPreviewProcedure:
@@ -480,6 +642,30 @@ func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.Handler
 
 // UnimplementedMessageServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedMessageServiceHandler struct{}
+
+func (UnimplementedMessageServiceHandler) SubmitMessageUIAction(context.Context, *connect.Request[v1.SubmitMessageUIActionRequest]) (*connect.Response[v1.SubmitMessageUIActionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.SubmitMessageUIAction is not implemented"))
+}
+
+func (UnimplementedMessageServiceHandler) GetMessageUI(context.Context, *connect.Request[v1.GetMessageUIRequest]) (*connect.Response[v1.GetMessageUIResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.GetMessageUI is not implemented"))
+}
+
+func (UnimplementedMessageServiceHandler) BatchGetMessageUIs(context.Context, *connect.Request[v1.BatchGetMessageUIsRequest]) (*connect.Response[v1.BatchGetMessageUIsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.BatchGetMessageUIs is not implemented"))
+}
+
+func (UnimplementedMessageServiceHandler) GetMessageUIPublication(context.Context, *connect.Request[v1.GetMessageUIPublicationRequest]) (*connect.Response[v1.GetMessageUIPublicationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.GetMessageUIPublication is not implemented"))
+}
+
+func (UnimplementedMessageServiceHandler) SetMessageUI(context.Context, *connect.Request[v1.SetMessageUIRequest]) (*connect.Response[v1.SetMessageUIResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.SetMessageUI is not implemented"))
+}
+
+func (UnimplementedMessageServiceHandler) DeleteMessageUI(context.Context, *connect.Request[v1.DeleteMessageUIRequest]) (*connect.Response[v1.DeleteMessageUIResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.DeleteMessageUI is not implemented"))
+}
 
 func (UnimplementedMessageServiceHandler) ListReactionUsers(context.Context, *connect.Request[v1.ListReactionUsersRequest]) (*connect.Response[v1.ListReactionUsersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MessageService.ListReactionUsers is not implemented"))

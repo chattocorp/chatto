@@ -168,6 +168,10 @@ pools:
   [image transforms](../../cli/internal/http_server/assets.go): work on a cache
   miss, not a worker.
 
+- [Message UI cleanup](../../cli/internal/core/message_ui_cleanup.go) checks
+  runtime keys against current deletion facts at startup and every 15 minutes.
+  Each replica deletes obsolete records by revision. No separate job is needed.
+
 ## Background jobs
 
 - [`jobs.Queue`](../../pkg/jobs/queue.go): the `JOBS` queue, with one durable

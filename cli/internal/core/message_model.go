@@ -15,6 +15,8 @@ import (
 
 // MessagePostInput describes one user-facing message post operation.
 type MessagePostInput struct {
+	// InitialUI contains the exact JSON text bound to this send.
+	InitialUI               string
 	ActorID                 string
 	RoomID                  string
 	Body                    string
@@ -51,6 +53,7 @@ type MessagePostAuthorizationInput struct {
 	RoomID                  string
 	Body                    string
 	HasAttachments          bool
+	HasUI                   bool
 	ThreadRootEventID       string
 	InReplyTo               string
 	AlsoSendToChannel       bool
@@ -63,6 +66,7 @@ func authorizationInputForPost(input MessagePostInput, threadRootEventID string)
 		ActorID:                 input.ActorID,
 		RoomID:                  input.RoomID,
 		Body:                    input.Body,
+		HasUI:                   input.InitialUI != "",
 		HasAttachments:          input.HasPendingAttachments || len(input.AttachmentAssetIDs) > 0,
 		ThreadRootEventID:       threadRootEventID,
 		InReplyTo:               input.InReplyTo,
@@ -192,6 +196,16 @@ func messagePostResult(event *evtv1.Event) *MessagePostResult {
 	return &MessagePostResult{Event: event}
 }
 
+func (s *MessageModel) validateInitialUI(ctx context.Context, input MessagePostInput, kind RoomKind) error {
+	if err := s.core.requireUIPublisher(ctx, input.ActorID, kind, input.RoomID); err != nil {
+		return err
+	}
+	if err := s.core.limitUI(ctx, input.ActorID, ""); err != nil {
+		return err
+	}
+	return validateUIDocument(input.InitialUI)
+}
+
 func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, claim *messagePostClaim) (*MessagePostResult, error) {
 	if input.LinkPreviewToken != "" {
 		preview, err := s.core.ResolveLinkPreviewToken(ctx, input.LinkPreviewToken)
@@ -215,6 +229,14 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 	kind := preflight.Authorization.Kind
 
 	options := make([]PostMessageOption, 0, 2)
+	if input.InitialUI != "" {
+		if claim == nil || !claim.uiValidated {
+			if err := s.validateInitialUI(ctx, input, kind); err != nil {
+				return nil, err
+			}
+		}
+		options = append(options, func(o *postMessageOptions) { o.hasUI = true })
+	}
 	if claim != nil {
 		options = append(options, func(options *postMessageOptions) { options.claim = claim })
 	}
@@ -232,6 +254,11 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 		options = append(options, WithThreadCreation())
 	}
 	options = append(options, withPostMessageCommitAuthorization(func(attemptCtx context.Context, effectiveThreadRootEventID string) error {
+		if input.InitialUI != "" {
+			if err := s.core.requireUIPublisher(attemptCtx, input.ActorID, kind, input.RoomID); err != nil {
+				return err
+			}
+		}
 		_, err := s.AuthorizePost(attemptCtx, authorizationInputForPost(input, effectiveThreadRootEventID))
 		return err
 	}))
@@ -241,6 +268,14 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 		return nil, err
 	}
 
+	// An exact retry found during OCC must never restore a cleared view.
+	if input.InitialUI != "" && (claim == nil || claim.committed == nil) {
+		// The message has committed. The caller reads publication availability
+		// separately, including when a failed initial write needs recovery.
+		if _, err := s.core.setMessageUI(ctx, input.ActorID, input.RoomID, event.GetId(), "", []UIChange{{Document: input.InitialUI}}, true, s.core.commitUIAttachment); err != nil {
+			s.core.logger.Warn("message committed without initial UI publication")
+		}
+	}
 	return &MessagePostResult{Event: event}, nil
 }
 
@@ -366,8 +401,8 @@ func (s *MessageModel) AuthorizePost(ctx context.Context, input MessagePostAutho
 	if strings.TrimSpace(input.RoomID) == "" {
 		return nil, invalidArgument("room_id is required")
 	}
-	if !HasVisibleContent(input.Body) && !input.HasAttachments {
-		return nil, invalidArgument("message must have either body or attachments")
+	if !HasVisibleContent(input.Body) && !input.HasAttachments && !input.HasUI {
+		return nil, invalidArgument("message requires text, attachments or UI")
 	}
 	if input.AlsoSendToChannel && strings.TrimSpace(input.ThreadRootEventID) == "" {
 		return nil, invalidArgument("also_send_to_channel requires thread_root_event_id")

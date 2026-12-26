@@ -659,6 +659,9 @@ type RealtimeEvent struct {
 	//	*RealtimeEvent_CustomEmojiImageReplaced
 	//	*RealtimeEvent_CustomEmojiDeleted
 	//	*RealtimeEvent_RoomDefaultChanged
+	//	*RealtimeEvent_MessageUiChanged
+	//	*RealtimeEvent_MessageUiAttachmentChanged
+	//	*RealtimeEvent_MessageUiInteractionRequested
 	Event         isRealtimeEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1269,6 +1272,33 @@ func (x *RealtimeEvent) GetRoomDefaultChanged() *RoomDefaultChangedEvent {
 	return nil
 }
 
+func (x *RealtimeEvent) GetMessageUiChanged() *MessageUIChangedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*RealtimeEvent_MessageUiChanged); ok {
+			return x.MessageUiChanged
+		}
+	}
+	return nil
+}
+
+func (x *RealtimeEvent) GetMessageUiAttachmentChanged() *MessageUIAttachmentChangedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*RealtimeEvent_MessageUiAttachmentChanged); ok {
+			return x.MessageUiAttachmentChanged
+		}
+	}
+	return nil
+}
+
+func (x *RealtimeEvent) GetMessageUiInteractionRequested() *MessageUIInteractionRequestedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*RealtimeEvent_MessageUiInteractionRequested); ok {
+			return x.MessageUiInteractionRequested
+		}
+	}
+	return nil
+}
+
 type isRealtimeEvent_Event interface {
 	isRealtimeEvent_Event()
 }
@@ -1513,6 +1543,18 @@ type RealtimeEvent_RoomDefaultChanged struct {
 	RoomDefaultChanged *RoomDefaultChangedEvent `protobuf:"bytes,80,opt,name=room_default_changed,json=roomDefaultChanged,proto3,oneof"`
 }
 
+type RealtimeEvent_MessageUiChanged struct {
+	MessageUiChanged *MessageUIChangedEvent `protobuf:"bytes,81,opt,name=message_ui_changed,json=messageUiChanged,proto3,oneof"`
+}
+
+type RealtimeEvent_MessageUiAttachmentChanged struct {
+	MessageUiAttachmentChanged *MessageUIAttachmentChangedEvent `protobuf:"bytes,82,opt,name=message_ui_attachment_changed,json=messageUiAttachmentChanged,proto3,oneof"`
+}
+
+type RealtimeEvent_MessageUiInteractionRequested struct {
+	MessageUiInteractionRequested *MessageUIInteractionRequestedEvent `protobuf:"bytes,83,opt,name=message_ui_interaction_requested,json=messageUiInteractionRequested,proto3,oneof"`
+}
+
 func (*RealtimeEvent_RoomCreated) isRealtimeEvent_Event() {}
 
 func (*RealtimeEvent_RoomUpdated) isRealtimeEvent_Event() {}
@@ -1632,6 +1674,12 @@ func (*RealtimeEvent_CustomEmojiImageReplaced) isRealtimeEvent_Event() {}
 func (*RealtimeEvent_CustomEmojiDeleted) isRealtimeEvent_Event() {}
 
 func (*RealtimeEvent_RoomDefaultChanged) isRealtimeEvent_Event() {}
+
+func (*RealtimeEvent_MessageUiChanged) isRealtimeEvent_Event() {}
+
+func (*RealtimeEvent_MessageUiAttachmentChanged) isRealtimeEvent_Event() {}
+
+func (*RealtimeEvent_MessageUiInteractionRequested) isRealtimeEvent_Event() {}
 
 // Application-level heartbeat.
 type RealtimeHeartbeat struct {
@@ -1786,7 +1834,7 @@ const file_chatto_realtime_v1_realtime_proto_rawDesc = "" +
 	"\factive_calls\x18\x05 \x03(\v2\x19.chatto.api.v1.ActiveCallR\vactiveCalls\"l\n" +
 	"\x10RealtimeCaughtUp\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12@\n" +
-	"\brecovery\x18\x02 \x01(\x0e2$.chatto.realtime.v1.RealtimeRecoveryR\brecovery\"\xa91\n" +
+	"\brecovery\x18\x02 \x01(\x0e2$.chatto.realtime.v1.RealtimeRecoveryR\brecovery\"\x824\n" +
 	"\rRealtimeEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -1854,7 +1902,10 @@ const file_chatto_realtime_v1_realtime_proto_rawDesc = "" +
 	"\x14custom_emoji_created\x18M \x01(\v2+.chatto.realtime.v1.CustomEmojiCreatedEventH\x00R\x12customEmojiCreated\x12r\n" +
 	"\x1bcustom_emoji_image_replaced\x18N \x01(\v21.chatto.realtime.v1.CustomEmojiImageReplacedEventH\x00R\x18customEmojiImageReplaced\x12_\n" +
 	"\x14custom_emoji_deleted\x18O \x01(\v2+.chatto.realtime.v1.CustomEmojiDeletedEventH\x00R\x12customEmojiDeleted\x12_\n" +
-	"\x14room_default_changed\x18P \x01(\v2+.chatto.realtime.v1.RoomDefaultChangedEventH\x00R\x12roomDefaultChangedB\a\n" +
+	"\x14room_default_changed\x18P \x01(\v2+.chatto.realtime.v1.RoomDefaultChangedEventH\x00R\x12roomDefaultChanged\x12Y\n" +
+	"\x12message_ui_changed\x18Q \x01(\v2).chatto.realtime.v1.MessageUIChangedEventH\x00R\x10messageUiChanged\x12x\n" +
+	"\x1dmessage_ui_attachment_changed\x18R \x01(\v23.chatto.realtime.v1.MessageUIAttachmentChangedEventH\x00R\x1amessageUiAttachmentChanged\x12\x81\x01\n" +
+	" message_ui_interaction_requested\x18S \x01(\v26.chatto.realtime.v1.MessageUIInteractionRequestedEventH\x00R\x1dmessageUiInteractionRequestedB\a\n" +
 	"\x05eventB\v\n" +
 	"\t_actor_idB\t\n" +
 	"\a_cursorJ\x04\b#\x10.R\x12room_group_createdR\x12room_group_updatedR\x12room_group_deletedR\x13room_added_to_groupR\x17room_removed_from_groupR\x18rooms_in_group_reorderedR\x1bsidebar_link_added_to_groupR\x14sidebar_link_updatedR\x1fsidebar_link_removed_from_groupR\x1fsidebar_group_entries_reorderedR\x15room_groups_reordered\";\n" +
@@ -1979,7 +2030,10 @@ var file_chatto_realtime_v1_realtime_proto_goTypes = []any{
 	(*CustomEmojiImageReplacedEvent)(nil),              // 73: chatto.realtime.v1.CustomEmojiImageReplacedEvent
 	(*CustomEmojiDeletedEvent)(nil),                    // 74: chatto.realtime.v1.CustomEmojiDeletedEvent
 	(*RoomDefaultChangedEvent)(nil),                    // 75: chatto.realtime.v1.RoomDefaultChangedEvent
-	(*durationpb.Duration)(nil),                        // 76: google.protobuf.Duration
+	(*MessageUIChangedEvent)(nil),                      // 76: chatto.realtime.v1.MessageUIChangedEvent
+	(*MessageUIAttachmentChangedEvent)(nil),            // 77: chatto.realtime.v1.MessageUIAttachmentChangedEvent
+	(*MessageUIInteractionRequestedEvent)(nil),         // 78: chatto.realtime.v1.MessageUIInteractionRequestedEvent
+	(*durationpb.Duration)(nil),                        // 79: google.protobuf.Duration
 }
 var file_chatto_realtime_v1_realtime_proto_depIdxs = []int32{
 	0,  // 0: chatto.realtime.v1.RealtimeSubscribe.initial_state:type_name -> chatto.realtime.v1.RealtimeInitialState
@@ -2055,13 +2109,16 @@ var file_chatto_realtime_v1_realtime_proto_depIdxs = []int32{
 	73, // 70: chatto.realtime.v1.RealtimeEvent.custom_emoji_image_replaced:type_name -> chatto.realtime.v1.CustomEmojiImageReplacedEvent
 	74, // 71: chatto.realtime.v1.RealtimeEvent.custom_emoji_deleted:type_name -> chatto.realtime.v1.CustomEmojiDeletedEvent
 	75, // 72: chatto.realtime.v1.RealtimeEvent.room_default_changed:type_name -> chatto.realtime.v1.RoomDefaultChangedEvent
-	2,  // 73: chatto.realtime.v1.RealtimeClose.code:type_name -> chatto.realtime.v1.RealtimeCloseCode
-	76, // 74: chatto.realtime.v1.RealtimeClose.retry_after:type_name -> google.protobuf.Duration
-	75, // [75:75] is the sub-list for method output_type
-	75, // [75:75] is the sub-list for method input_type
-	75, // [75:75] is the sub-list for extension type_name
-	75, // [75:75] is the sub-list for extension extendee
-	0,  // [0:75] is the sub-list for field type_name
+	76, // 73: chatto.realtime.v1.RealtimeEvent.message_ui_changed:type_name -> chatto.realtime.v1.MessageUIChangedEvent
+	77, // 74: chatto.realtime.v1.RealtimeEvent.message_ui_attachment_changed:type_name -> chatto.realtime.v1.MessageUIAttachmentChangedEvent
+	78, // 75: chatto.realtime.v1.RealtimeEvent.message_ui_interaction_requested:type_name -> chatto.realtime.v1.MessageUIInteractionRequestedEvent
+	2,  // 76: chatto.realtime.v1.RealtimeClose.code:type_name -> chatto.realtime.v1.RealtimeCloseCode
+	79, // 77: chatto.realtime.v1.RealtimeClose.retry_after:type_name -> google.protobuf.Duration
+	78, // [78:78] is the sub-list for method output_type
+	78, // [78:78] is the sub-list for method input_type
+	78, // [78:78] is the sub-list for extension type_name
+	78, // [78:78] is the sub-list for extension extendee
+	0,  // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_chatto_realtime_v1_realtime_proto_init() }
@@ -2139,6 +2196,9 @@ func file_chatto_realtime_v1_realtime_proto_init() {
 		(*RealtimeEvent_CustomEmojiImageReplaced)(nil),
 		(*RealtimeEvent_CustomEmojiDeleted)(nil),
 		(*RealtimeEvent_RoomDefaultChanged)(nil),
+		(*RealtimeEvent_MessageUiChanged)(nil),
+		(*RealtimeEvent_MessageUiAttachmentChanged)(nil),
+		(*RealtimeEvent_MessageUiInteractionRequested)(nil),
 	}
 	file_chatto_realtime_v1_realtime_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}

@@ -60,6 +60,10 @@
       "name": "Vlastní emoji",
       "description": "Nahrávat vlastní emoji"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Připojovat a aktualizovat zobrazení GenUI u vlastních zpráv."
+    },
     "roomGroupLayout": {
       "name": "Rozložení skupiny místností",
       "description": "Uspořádejte všechny místnosti a odkazy ve skupině, kterou spravujete."

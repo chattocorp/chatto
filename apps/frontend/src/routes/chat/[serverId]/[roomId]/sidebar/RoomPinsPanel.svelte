@@ -120,11 +120,14 @@ message presentation. Each message row itself opens the original message.
         {@const actor = message ? messageActor(message) : null}
         {#if message}
           {@const timestamp = formatTimestamp(message)}
+          {@const preview =
+            message.body ||
+            (message.hasUi && !message.attachments.length ? m('room.genui.label') : '')}
           <li>
             <div
               role="link"
               tabindex="0"
-              aria-label={`${formatAccountName(actor?.displayName || actor?.login || m('common.unknown'), actor)}: ${message.body || ''}`}
+              aria-label={`${formatAccountName(actor?.displayName || actor?.login || m('common.unknown'), actor)}: ${preview}`}
               title={timestamp || undefined}
               data-room-pin-id={message.id}
               class="group/search-result cursor-pointer selectable-list-item"
@@ -139,7 +142,7 @@ message presentation. Each message row itself opens the original message.
                     {actor}
                     displayName={actor?.displayName || actor?.login || m('common.unknown')}
                     missingActorIsDeleted={false}
-                    body={message.body || null}
+                    body={preview || null}
                     viewerLogin={serverScope.store.currentUser.user?.login}
                     timestampSettings={userSettings}
                     timestampLocale={activeLocale}

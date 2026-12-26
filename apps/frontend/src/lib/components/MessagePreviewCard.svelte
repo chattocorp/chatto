@@ -128,7 +128,9 @@ preview on screen.
       : null
   );
 
-  const bodyMarkdown = $derived(preview?.body ?? '');
+  const bodyMarkdown = $derived(
+    preview?.body || (preview?.hasUI && !preview.attachments.length ? m('room.genui.label') : '')
+  );
   const hasBody = $derived(bodyMarkdown.trim().length > 0);
 
   function attachmentLabel(contentType: string): string {

@@ -73,6 +73,7 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		// starts. Boot closes bootDone, so this read happens before any
 		// change after boot.
 		backgroundComponent{name: "calls", run: c.callModel.runner()},
+		backgroundComponent{name: "message UI cleanup", run: c.runUICleanup},
 		backgroundComponent{name: "asset upload cleanup", run: c.assetUploadModel.RunCleanup},
 		backgroundComponent{name: "key cache expiry", run: c.dekResolver.RunCacheExpiry},
 		backgroundComponent{name: "credential usage", run: c.credentialUsage.Run},

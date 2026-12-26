@@ -1,0 +1,188 @@
+import '../../../app.css';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { ui, validateGenUI, type MessageUIState, type Server } from '@chatto/client';
+import { it, expect, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { tick } from 'svelte';
+import { render } from 'vitest-browser-svelte';
+import voting from '../../../../../../schema/genui/v1/examples/poll-voting.json';
+import results from '../../../../../../schema/genui/v1/examples/poll-results.json';
+import MessageUI from './MessageUI.svelte';
+
+function available(id: string, input: unknown): MessageUIState {
+  const result = validateGenUI(input);
+  if (!result.ok) throw new Error(result.error);
+  return { status: 'available', view: { id, document: result.document } };
+}
+
+function setup(initial = available('choices', voting), archived = false, onlyContent = true) {
+  let receive!: (state: MessageUIState) => void;
+  let reset!: Parameters<Server['onReset']>[0];
+  const submit = vi.fn(async () => ({ interactionId: 'click' }));
+  const stop = vi.fn();
+  const refresh = vi.fn();
+  const server = {
+    sessionEnded: false,
+    closed: false,
+    onReset(listener: typeof reset) {
+      reset = listener;
+      return vi.fn();
+    },
+    messageUI: vi.fn(() => ({
+      subscribe(listener: typeof receive) {
+        receive = listener;
+        listener(initial);
+        return stop;
+      },
+      submit,
+      refresh
+    }))
+  };
+  const rendered = render(MessageUI, {
+    props: { server, roomId: 'room', messageId: 'original', archived, onlyContent }
+  });
+  return {
+    rendered,
+    server,
+    submit,
+    stop,
+    refresh,
+    update: (s: MessageUIState) => receive(s),
+    reset: () => reset({ privacy: true, retainView: false })
+  };
+}
+
+it.each([true, false])(
+  'frames live views and hides empty frames (UI only: %s)',
+  async (onlyContent) => {
+    const { rendered, update } = setup({ status: 'loading' }, false, onlyContent);
+    const group = rendered.container.querySelector<HTMLElement>('[role="group"]')!;
+    await tick();
+    expect(group.hidden).toBe(!onlyContent);
+    for (const state of [
+      available('choices', voting),
+      available('counts', results),
+      { status: 'unavailable' } as const
+    ]) {
+      update(state);
+      await tick();
+      expect(group.checkVisibility()).toBe(true);
+      const style = getComputedStyle(group);
+      expect(style.borderTopStyle).toBe('solid');
+      expect(style.borderTopColor).not.toBe(style.backgroundColor);
+      expect(parseFloat(style.borderTopWidth)).toBeGreaterThan(0);
+      expect(parseFloat(style.paddingInlineStart)).toBeGreaterThan(0);
+    }
+    update({ status: 'removed' });
+    await tick();
+    expect(group.checkVisibility()).toBe(false);
+  }
+);
+
+it('submits the rendered view via keyboard and locks all controls until a new view arrives', async () => {
+  const { rendered, server, submit, update } = setup();
+  expect(server.messageUI).toHaveBeenCalledWith({ roomId: 'room', messageId: 'original' });
+  const pizza = rendered.getByRole('button', { name: 'Pizza' });
+  await expect.element(pizza).toBeEnabled();
+  (pizza.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ id: 'choices', document: voting }, 'vote-pizza');
+  for (const button of rendered.container.querySelectorAll('button'))
+    expect(button.disabled).toBe(true);
+  update(available('choices', voting));
+  await expect.element(pizza).toBeDisabled();
+  update(available('counts', results));
+  const meter = rendered.getByRole('meter', { name: 'Pizza' });
+  await expect.element(meter).toHaveAttribute('aria-valuenow', '6');
+  await expect.element(meter).toHaveAttribute('aria-valuemax', '10');
+  await expect.element(rendered.getByRole('group')).toHaveFocus();
+  expect(rendered.container.textContent).toContain('You voted for Pizza');
+  expect(rendered.container.querySelector('button')).toBeNull();
+});
+
+it('keeps focus on a surviving action, then drops controls on removal', async () => {
+  const { rendered, update } = setup();
+  const sushi = rendered.getByRole('button', { name: 'Sushi' });
+  await expect.element(sushi).toBeEnabled();
+  (sushi.element() as HTMLButtonElement).focus();
+  update(available('replacement', ui.document(ui.button('Fish', { id: 'vote-sushi' }))));
+  await expect.element(rendered.getByRole('button', { name: 'Fish' })).toHaveFocus();
+  update({ status: 'removed' });
+  await tick();
+  expect(rendered.container.querySelector('button')).toBeNull();
+});
+
+it('renders only literal content, wraps long labels in a narrow RTL layout and respects archived rooms', async () => {
+  const label = 'long'.repeat(32);
+  const { rendered } = setup(
+    available(
+      'literal',
+      ui.document(
+        ui.stack(
+          ui.text('<img src="https://invalid.example/">'),
+          ui.row(ui.button(label, { id: 'test' }), ui.button('Other', { id: 'other' }))
+        )
+      )
+    ),
+    true
+  );
+  rendered.container.style.width = '210px';
+  rendered.container.dir = 'rtl';
+  await expect.element(rendered.getByRole('button', { name: label })).toBeDisabled();
+  expect(rendered.container.querySelector('img,a')).toBeNull();
+  expect(rendered.container.textContent).toContain('<img');
+  expect(rendered.container.scrollWidth).toBeLessThanOrEqual(210);
+});
+
+it('shows stale feedback without resubmitting and retries a failed read explicitly', async () => {
+  const { rendered, submit, refresh, update } = setup();
+  submit.mockRejectedValueOnce(new ConnectError('stale', Code.FailedPrecondition));
+  await rendered.getByRole('button', { name: 'Pizza' }).click();
+  await expect.element(rendered.getByRole('status')).toHaveTextContent('Choices changed');
+  expect(submit).toHaveBeenCalledOnce();
+  update({ status: 'error', error: new Error('private') });
+  await rendered.getByRole('button', { name: 'Try again' }).click();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(rendered.container.textContent).not.toContain('private');
+  update({ status: 'unsupported' });
+  await tick();
+  expect(rendered.container.textContent).toContain('Interactive message');
+  expect(rendered.container.querySelector('button')).toBeNull();
+});
+
+it('clears private results before a new session subscribes', async () => {
+  const { rendered, update, reset, server, stop } = setup();
+  update(available('personal', results));
+  await tick();
+  expect(rendered.container.textContent).toContain('You voted');
+  reset();
+  await tick();
+  expect(rendered.container.textContent).not.toContain('You voted');
+  await expect.element(rendered.getByRole('button', { name: 'Pizza' })).toBeEnabled();
+  expect(server.messageUI).toHaveBeenCalledTimes(2);
+  expect(stop).toHaveBeenCalledOnce();
+});
+
+it('reports uncertainty on a lost response and clears it on a late replacement', async () => {
+  const { rendered, submit, update } = setup();
+  submit.mockRejectedValueOnce(new ConnectError('lost', Code.Unavailable));
+  await rendered.getByRole('button', { name: 'Pizza' }).click();
+  await expect.element(rendered.getByRole('status')).toHaveTextContent('No confirmation');
+  update(available('counts', results));
+  await tick();
+  expect(rendered.container.textContent).toContain('You voted');
+  expect(rendered.container.textContent).not.toContain('No confirmation');
+  expect(submit).toHaveBeenCalledOnce();
+});
+
+it('does not confirm a vote when no reply arrives', async () => {
+  const { rendered, submit } = setup();
+  const choice = rendered.getByRole('button', { name: 'Sushi' });
+  await choice.click();
+  await expect.element(choice).toBeDisabled();
+  await expect
+    .element(rendered.getByRole('status'), { timeout: 8000 })
+    .toHaveTextContent('No confirmation');
+  await expect.element(choice).toBeEnabled();
+  expect(submit).toHaveBeenCalledOnce();
+}, 10000);

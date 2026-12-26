@@ -448,6 +448,7 @@ requests.
 | `pinned` | `bool` | True when this message's canonical message is currently pinned in its channel room. Always false for direct-message rooms. |
 | `viewer_state` | [`MessageViewerState`](#chatto-api-v1-MessageViewerState) | State resolved for the current viewer. Available even before a durable thread exists. Absent when viewer state has not been resolved. |
 | `content_version` | `string` | Opaque version of the visible content. Required to report this version. |
+| `has_ui` | `bool` | Fetch the viewer's current document separately when true. |
 
 <a id="chatto-api-v1-MessageAssetUrl"></a>
 
@@ -1403,6 +1404,52 @@ Search evidence stays on the containing MessageSearchResult.
 | `thread` | [`ThreadSummary`](#chatto-api-v1-ThreadSummary) | Current thread metadata and viewer follow/read state. |
 | `latest_reply` | [`Message`](#chatto-api-v1-Message) | Most recent visible reply, when present; it need not match the query. |
 | `direct_message_participant_user_ids` | `repeated string` | Conversation-label participants for direct messages; empty for channels. |
+
+<a id="chatto-api-v1-GenUIDocument"></a>
+
+### GenUIDocument
+
+A complete GenUI v1 document. No partial rendering or patches.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `json` | `string` | Literal UTF-8 JSON text, including whitespace in the size limit. |
+
+<a id="chatto-api-v1-MessageUI"></a>
+
+### MessageUI
+
+Current effective view. An empty view means use the fallback text.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `event_id` | `string` | Canonical original message ID, including for an echo. |
+| `view_id` | `optional string` | Present only with a document. Opaque, scoped to this effective view. |
+| `document` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | The complete effective document. Absent when only fallback text is available. |
+
+<a id="chatto-api-v1-MessageUIChange"></a>
+
+### MessageUIChange
+
+One complete replacement or explicit clear. Select exactly one audience.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `audience.shared` | `google.protobuf.Empty` | Target readers without a personal override. |
+| `audience.user_id` | `string` | Target a single account. This grants no message access. |
+| `operation.replace` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | Replace the entire selected document. |
+| `operation.clear` | `google.protobuf.Empty` | Clear only this audience. A personal clear restores the shared view. |
+
+<a id="chatto-api-v1-MessageUIPublication"></a>
+
+### MessageUIPublication
+
+Author-only metadata. No document, target list or viewer identities.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `revision` | `optional string` | Opaque precondition for replacement. Absent when no stored record exists. |
+| `state` | [`MessageUIPublicationState`](#chatto-api-v1-MessageUIPublicationState) | Availability of the retained snapshot, independent of the action handler. |
 
 <a id="chatto-api-v1-MessageAttachmentDescriptionInput"></a>
 
@@ -2871,6 +2918,19 @@ Current availability of message search on this server.
 | `MESSAGE_SEARCH_STATE_READY` | `4` | Search is ready to answer queries. |
 | `MESSAGE_SEARCH_STATE_DEGRADED` | `5` | Search can answer queries but has a known non-fatal limitation. |
 | `MESSAGE_SEARCH_STATE_UNAVAILABLE` | `6` | Search is enabled but no provider can currently answer. |
+
+<a id="chatto-api-v1-MessageUIPublicationState"></a>
+
+### MessageUIPublicationState
+
+Whether the producer can update the latest snapshot.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED` | `0` | Unknown state. Fetch publication metadata again. |
+| `MESSAGE_UI_PUBLICATION_STATE_AVAILABLE` | `1` | Update the retained snapshot with its revision. |
+| `MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE` | `2` | Recover all views together. Use the revision when present. |
+| `MESSAGE_UI_PUBLICATION_STATE_REMOVED` | `3` | Final state. The author cannot publish again. |
 
 <a id="chatto-api-v1-MessageReportCategory"></a>
 

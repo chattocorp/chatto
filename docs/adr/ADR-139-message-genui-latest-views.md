@@ -1,0 +1,235 @@
+# ADR-139: Persist Latest Message GenUI Views in RUNTIME_STATE
+
+**Date:** 2026-12-25
+
+## Status
+
+Accepted.
+
+## Context
+
+[Poll Bot](https://github.com/chattocorp/chatto/issues/4277) posts a question
+once. Each vote can change the results for every prior voter. We need to
+recover the last display after an ordinary restart without retaining each
+render or sending results to people who have not voted. Replaying the
+first voting form after a poll closes would present an obsolete action.
+
+## Decision
+
+### Identity and storage
+
+A human or bot author can attach one GenUI instance at posting time or later. Its identity is the
+original message event ID in the server. Resolve an echo to its original
+reply. The echo has no independent attachment or producer. The original
+author account owns publication across key rotation. Derive the account
+from authentication. The producer read exposes only the opaque revision
+and availability. Even the author uses the ordinary reader API to see
+their own effective view. A bot owner, moderator
+or holder of another bot's key cannot publish as that account.
+
+| Data                                       | Authority and retention                                               | Recovery                                                                               |
+| ------------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Optional text and attachment presence      | Encrypted body and attachment on the post or a later room fact in EVT | Replay restores the message and identifies the attachment. Older posts lack it.        |
+| Initial shared document                    | First version of the runtime view                                     | Replacement discards it. Never replay it as a default.                                 |
+| Shared view and personal overrides         | One encrypted latest snapshot per original message in RUNTIME_STATE   | Reload and restart read the current snapshot. EVT alone cannot rebuild it.             |
+| Change notices and action delivery         | Transient, without EVT history                                        | Fetch current state after reconnect. Do not replay clicks.                             |
+| Votes, duplicate handling and poll closure | Bot-owned application state                                           | The bot decides what it can recover. A rendered tally cannot restore individual votes. |
+
+This follows ADR-036 and ADR-090. A durable encrypted document in the
+message body would either preserve stale controls or require a body edit
+per render. A volatile cache would require a running producer to render
+after every restart. File-backed latest values let readers see retained
+results while the bot is offline.
+
+### Write one complete snapshot
+
+For the prototype, store the optional shared view and the map of personal
+views together. An absent override in an intact snapshot means use the
+shared view. Separate keys would make a lost override look like an explicit
+clear. A single conditional write also enforces a hard size bound across
+replicas. It costs a full rewrite per update and serializes changes to one
+message. Revisit this choice before supporting large audiences.
+
+Use a storage protobuf under ADR-084 and ADR-114. Key it by room and
+canonical message. Keep viewer IDs and documents out of keys, logs and
+diagnostics. Protect the snapshot with the producer's content key and
+encrypt each personal document under the viewer's content key as well
+(ADR-007). Bind the server, room, message, producer, audience, viewer where
+applicable and view identity to the encrypted data. Never substitute a
+shared form for a personal document that cannot be decrypted.
+
+Start with at most 128 personal views and 256 KiB for the complete encoded
+record, including encryption overhead. Both limits apply. Rate-limit writes
+per producer and instance. Coalesce updates to prior voters. Reject excess
+writes explicitly and leave the previous snapshot intact. The bot must
+handle capacity errors and must not report a successful display update
+until it commits. These are prototype limits, not a promise of 128 voters
+for every document size.
+
+Use the [v1 contract](../../schema/genui/v1/README.md) for every document.
+Preserve the received JSON text for the byte limit. Reject invalid or
+unsupported documents in full. Render literal text only. Never run supplied
+code, interpret HTML or load external resources. Keep routing, identity,
+audience and revision outside the document.
+
+### Publication and ordering
+
+1. For a later attachment, require a readable original
+   and no prior attachment. The API author can attach or update UI
+   regardless of message age. Text editing rules stay unchanged.
+   Serialize the attachment fact against room
+   changes. Reject a second attach, including after permanent removal.
+   For creation with UI, validate any text, the document and grants. Bind the attachment indication
+   and initial document to the message retry fingerprint (ADR-117).
+2. Commit the message or attachment fact first. Only the original successful append may
+   create the initial snapshot. A retry returns the canonical identity
+   and current availability. It never writes the first document again.
+   A crash between commits leaves a readable message with unavailable UI.
+   Report this partial outcome so the bot can recover the same instance.
+3. Replace or clear one or more audiences in a single update. Poll Bot can
+   update all voters together. Read the current snapshot from
+   the leader. Require the producer's expected revision and use KV
+   compare-and-set. On conflict, refresh and recompute from current bot
+   state. Do not retry an obsolete render against a newer revision.
+4. Keep an empty snapshot after clearing the final view. Clearing a
+   personal view exposes the current shared view. Clearing the shared
+   view preserves personal views. Permanent removal is a durable change
+   to the attachment in EVT. No subsequent write may reopen it.
+
+Use `CreateMessage` for an initial shared document. Use `SetMessageUI`
+without an expected revision to attach later or restore a missing snapshot.
+For an existing record, `GetMessageUIPublication` returns the revision and
+availability to the author. Bind the revision to the key, encrypted bytes and
+availability. Recovery of an unreadable record requires its unavailable
+revision and a complete replacement. An incremental write cannot silently
+drop unreadable personal views. The author or a moderator with
+`message.manage` can permanently detach the UI with `DeleteMessageUI`.
+Readers use `GetMessageUI` or `BatchGetMessageUIs` for up to 20 messages.
+Only the effective view ID is visible to a reader. A publication revision
+would disclose other viewers' activity.
+
+Give every snapshot a fresh opaque revision and each replaced view a fresh
+opaque ID. Bind a click to the canonical message, effective view ID and
+action ID. A change to Alice's view must not invalidate Bob's unchanged
+button. When a clear exposes a previous shared form, store a fresh ID
+for that viewer in place of the personal document. Use it as that viewer's
+effective ID for the shared form. Count the marker toward both limits.
+Discard it when the shared view changes or disappears. The new shared ID
+then invalidates all previous clicks. A clear without a shared view needs
+no such marker.
+Never compare IDs numerically.
+
+### Access, delivery and recovery
+
+Apply current message access, membership, history and thread rules to the
+original and the requested context. Check these on publication, targeting,
+reads, subscriptions, delivery and actions. Targeting grants no access. Check membership and visibility before adding a personal view. An author may refresh or clear an existing override after its reader leaves. It stays inaccessible until access returns.
+Require scoped `genui.publish` for humans and bots. Bots also need an
+explicit grant within the owner's current authority. Posting also requires the ordinary post grants.
+Only publishers need the explicit GenUI grant (ADR-113). A reader who can
+access the message can submit an enabled action in an active room.
+Suspend delivery and actions on lost producer authority.
+
+Resolve the effective view on the server. Never send the map to a client.
+Read after timeline selection, outside the projection barrier. After the
+conditional write commits, the writer sends content-free `live.sync`
+invalidations (ADR-012 and ADR-091). Notify only each affected reader
+of a personal change. A shared change can invalidate all authorized readers.
+If the writer crashes before sending, displays can remain stale until the
+next notice, reload, reconnect or rejected click. Revalidate at dispatch
+even if no notice arrived. Refresh all mounted
+views after reconnect, including cursor resume. Discard reads started
+before a newer invalidation or session change. Purge client state on access
+loss. Exclude views from search, previews, notifications and shared caches.
+
+### Deliver a click to the author
+
+`SubmitMessageUIAction` accepts a room, original or echo ID, effective view
+ID, action ID and fresh UUID per activation. Authenticate the actor. Resolve
+the original, its author and the reader's current document. Reject stale,
+missing or disabled controls. Rate-limit the actor before loading the view
+and limit valid submissions per author. Do not accept client-supplied data.
+
+Derive an opaque interaction ID with a server HMAC over the actor, UUID,
+room, original message, view and action. An exact retry on another replica
+gets the same ID while the server secret is unchanged. Each attempt repeats
+validation and can publish again. Changing any bound field changes the ID.
+Keep no claim or click history. Applications deduplicate by ID and enforce
+their own rules for distinct clicks.
+
+Send a cursorless `MessageUIInteractionRequested` event to the author's
+authorized realtime sessions, including human accounts. The envelope carries
+the actor and time. Include the action data and exact accepted view so an
+application can reconstruct the context even after a replacement. This sends
+up to 32 KiB of document plus action data in plaintext inside the trusted
+NATS Core transport. Never log the payload. Keep it out of EVT, notifications,
+search and webhooks. Recheck both accounts' access, the original attachment,
+the active room and publication authority at delivery. Dispatch determines
+which view was valid. A subsequent replacement cannot change the event.
+
+Publication is best effort. There is no readiness check, application
+acknowledgement, offline queue or replay. A successful RPC can reach zero
+listeners. Timeouts leave the outcome unknown. Never retry automatically
+or transfer a click to another view. Retained controls can still be clicked
+after restart. Applications must reject actions they cannot safely handle.
+
+### Recovery
+
+Ordinary cache loss triggers an authorized read. For missing or corrupt
+runtime state, show the ordinary text or a localized placeholder. Only an authorized producer can explicitly
+recover by publishing a complete, reconciled snapshot with new identities,
+conditional on the observed state. If required keys or votes are lost,
+leave the UI unavailable. Never use an old snapshot as proof of authority.
+
+### Privacy and cleanup
+
+A message may contain only UI. Keep its encrypted empty body and content
+version. A live attachment counts as content even after a blank edit.
+Never extract a fallback from a shared or personal document. Older clients
+can interpret a UI-only message as deleted. Recommend ordinary text for
+search, notifications and compatibility. Permanent removal leaves the ordinary
+message. If no content remains, use the existing empty-message presentation.
+
+Views have no independent expiry. A text edit keeps the instance.
+Retraction, attachment removal, room deletion, bot deletion or key erasure
+immediately stops access to affected content. Loss of membership or read
+access stops delivery and evicts the client copy. Keep the encrypted override
+until the bot clears it or the message is removed. Recheck access on return.
+This avoids scanning every encrypted record when a user leaves.
+
+Account deletion blocks reads immediately. At the account's erasure deadline,
+shredding the viewer's key makes the private document unreadable without
+a retained copy of that key. Backups made with `--include-keys` can still
+contain the keys needed to read the view. Drop the deleted account's entry
+on the next snapshot write or on message cleanup. Never reuse a deleted account identity.
+
+Use the durable deletion facts for idempotent cleanup at startup and every 15 minutes. Explicit removal also deletes the snapshot immediately. Recheck eligibility after
+writing and sweep orphaned records to cover a crash between a racing
+write and cleanup. Delete conditionally against the observed revision.
+Apply message erasure deadlines to obsolete message content. Do not retain
+superseded runtime views for edit history or reports. Treat backups as
+sensitive. Update the runtime inventory and backup tests with the first
+storage implementation.
+
+## Consequences
+
+The [message API](https://github.com/chattocorp/chatto/issues/4272) and
+[action delivery](https://github.com/chattocorp/chatto/issues/4273)
+must cover these failure sequences before rollout.
+
+| Test                                                                         | Required outcome                                                       |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Crash after post, retry after clear, concurrent writes on two replicas       | One message, no resurrected initial form, conflicting writes rejected  |
+| Alice votes through an echo, Bob opens the thread                            | One poll, Bob receives neither results nor Alice's personal notice     |
+| Shared update, personal clear, late read or repeated click                   | Current effective view wins, stale actions fail, one vote per voter    |
+| Disconnect, cursor resume, server restart, replay without KV, backup restore | Recover authorized current views or show fallback until reconciliation |
+| Revocation, ownership change, deletion racing a write, key erasure           | No further unauthorized delivery, orphan cleanup survives restart      |
+| Oversized update, unsupported schema, older client                           | No partial render or overwrite, any ordinary text remains readable     |
+
+Keep public changes additive under ADR-045. A client or server without
+GenUI support must never silently claim that it published interactive UI.
+
+## Related
+
+- [GenUI identity, audience and retention](https://github.com/chattocorp/chatto/issues/4271)
+- [Runtime storage](ADR-036-runtime-state-kv-boundary.md), [timeline reads](ADR-090-hydrate-room-timeline-payloads-from-evt.md), [post retries](ADR-117-message-post-idempotency.md)

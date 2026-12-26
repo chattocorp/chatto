@@ -60,6 +60,10 @@
       "name": "Özel emojiler",
       "description": "Özel emoji yükle"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Kendi mesajlarına GenUI görünümleri ekleme ve güncelleme."
+    },
     "roomGroupLayout": {
       "name": "Oda grubu düzeni",
       "description": "Yönettiğiniz bir gruptaki tüm odaları ve bağlantıları sıralayın."

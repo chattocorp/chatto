@@ -60,6 +60,10 @@
       "name": "Emojis personalizados",
       "description": "Carregar emojis personalizados"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Anexar e atualizar vistas GenUI nas próprias mensagens."
+    },
     "roomGroupLayout": {
       "name": "Disposição do grupo de salas",
       "description": "Organize todas as salas e ligações de um grupo que gere."

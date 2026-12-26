@@ -15,6 +15,7 @@
       "message_post_interactions": "Reply in threads you started, where you were directly mentioned, or where you received a DM",
       "message_post_in_thread": "Post replies inside a thread",
       "message_attach": "Attach files to messages",
+      "genui_publish": "Attach and update GenUI views on your own messages",
       "message_echo": "When posting in a thread, also surface the message in the main channel",
       "message_pin": "Pin and unpin messages",
       "message_manage": "Edit and delete other users' messages",

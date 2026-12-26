@@ -15,6 +15,7 @@
       "message_post_interactions": "自分が開始したスレッド、直接メンションされたスレッド、またはDMを受信したスレッドに返信する",
       "message_post_in_thread": "スレッド内に返信を投稿する",
       "message_attach": "メッセージにファイルを添付する",
+      "genui_publish": "自分のメッセージに GenUI ビューを追加して更新する",
       "message_echo": "スレッドに投稿するときは、メイン チャネルにもメッセージを表示します",
       "message_pin": "メッセージのピン留めと解除",
       "message_manage": "他のユーザーのメッセージを編集および削除する",

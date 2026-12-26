@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package chatto.core.runtime_state.v1;
+
+option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1;runtimestatev1";
+
+// The outer envelope protects the entire snapshot under the author's key.
+// Each private document has a second envelope under its viewer's key.
+message MessageUIEnvelope {
+  int32 epoch = 1;
+  bytes nonce = 2;
+  bytes ciphertext = 3;
+}
+
+// No viewer ID or document is present outside the encrypted snapshot.
+message MessageUISnapshot {
+  string shared_id = 1;
+  string shared_json = 2;
+  map<string, PersonalMessageUI> viewers = 3;
+}
+
+message PersonalMessageUI {
+  string view_id = 1;
+  // Absent after a clear. The ID then identifies this viewer's shared form.
+  MessageUIEnvelope document = 2;
+}

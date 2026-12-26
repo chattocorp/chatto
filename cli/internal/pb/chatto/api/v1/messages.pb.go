@@ -85,7 +85,7 @@ type CreateMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. Room where the message should be created.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	// Message body text. Required unless attachment_asset_ids is non-empty.
+	// Message body text. Optional with attachments or UI. Recommended for older clients.
 	Body string `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
 	// Completed room-scoped asset IDs uploaded by the caller and not yet attached
 	// to a message. The server attaches them exclusively and atomically to this
@@ -113,8 +113,10 @@ type CreateMessageRequest struct {
 	// Retries do not extend this period. After expiry, the key can be used again.
 	// Omit the key for ordinary posting without duplicate protection.
 	IdempotencyKey *string `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3,oneof" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Initial shared GenUI view. Requires genui.publish. Can be the only content.
+	Ui            *GenUIDocument `protobuf:"bytes,14,opt,name=ui,proto3" json:"ui,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateMessageRequest) Reset() {
@@ -217,11 +219,21 @@ func (x *CreateMessageRequest) GetIdempotencyKey() string {
 	return ""
 }
 
+func (x *CreateMessageRequest) GetUi() *GenUIDocument {
+	if x != nil {
+		return x.Ui
+	}
+	return nil
+}
+
 // Result of creating a message.
 type CreateMessageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Renderable message created by the request.
-	Message       *Message `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	Message *Message `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	// Present for a UI post. Unavailable means the message exists but the
+	// author must recover publication. Retrying never restores the old view.
+	UiPublication *MessageUIPublication `protobuf:"bytes,4,opt,name=ui_publication,json=uiPublication,proto3" json:"ui_publication,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -259,6 +271,13 @@ func (*CreateMessageResponse) Descriptor() ([]byte, []int) {
 func (x *CreateMessageResponse) GetMessage() *Message {
 	if x != nil {
 		return x.Message
+	}
+	return nil
+}
+
+func (x *CreateMessageResponse) GetUiPublication() *MessageUIPublication {
+	if x != nil {
+		return x.UiPublication
 	}
 	return nil
 }
@@ -1018,10 +1037,10 @@ var File_chatto_api_v1_messages_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_messages_proto_rawDesc = "" +
 	"\n" +
-	"\x1cchatto/api/v1/messages.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a!chatto/api/v1/link_previews.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1dchatto/api/v1/reactions.proto\"u\n" +
+	"\x1cchatto/api/v1/messages.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a!chatto/api/v1/link_previews.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1echatto/api/v1/message_ui.proto\x1a\x1dchatto/api/v1/reactions.proto\"u\n" +
 	"!MessageAttachmentDescriptionInput\x12$\n" +
 	"\basset_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01(\x0fR\aassetId\x12*\n" +
-	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aR\vdescription\"\xf2\x04\n" +
+	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aR\vdescription\"\xa0\x05\n" +
 	"\x14CreateMessageRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\x12\n" +
 	"\x04body\x18\x02 \x01(\tR\x04body\x12B\n" +
@@ -1036,11 +1055,13 @@ const file_chatto_api_v1_messages_proto_rawDesc = "" +
 	"\rcreate_thread\x18\v \x01(\bR\fcreateThread\x12s\n" +
 	"\x17attachment_descriptions\x18\f \x03(\v20.chatto.api.v1.MessageAttachmentDescriptionInputB\b\xbaH\x05\x92\x01\x02\x10\n" +
 	"R\x16attachmentDescriptions\x129\n" +
-	"\x0fidempotency_key\x18\r \x01(\tB\v\xbaH\br\x06\x98\x01$\xb0\x01\x01H\x00R\x0eidempotencyKey\x88\x01\x01B\x12\n" +
+	"\x0fidempotency_key\x18\r \x01(\tB\v\xbaH\br\x06\x98\x01$\xb0\x01\x01H\x00R\x0eidempotencyKey\x88\x01\x01\x12,\n" +
+	"\x02ui\x18\x0e \x01(\v2\x1c.chatto.api.v1.GenUIDocumentR\x02uiB\x12\n" +
 	"\x10_idempotency_keyJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"J\x04\b\a\x10\bR\flink_previewR\vattachmentsR\x1amention_confirmation_token\"u\n" +
+	"J\x04\b\a\x10\bR\flink_previewR\vattachmentsR\x1amention_confirmation_token\"\xc1\x01\n" +
 	"\x15CreateMessageResponse\x120\n" +
-	"\amessage\x18\x01 \x01(\v2\x16.chatto.api.v1.MessageR\amessageJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x14mention_confirmationR\bincludes\"\x94\x02\n" +
+	"\amessage\x18\x01 \x01(\v2\x16.chatto.api.v1.MessageR\amessage\x12J\n" +
+	"\x0eui_publication\x18\x04 \x01(\v2#.chatto.api.v1.MessageUIPublicationR\ruiPublicationJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x14mention_confirmationR\bincludes\"\x94\x02\n" +
 	"\x14UpdateMessageRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
 	"\bevent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aeventId\x12!\n" +
@@ -1083,8 +1104,14 @@ const file_chatto_api_v1_messages_proto_rawDesc = "" +
 	"\tevent_ids\x18\x02 \x03(\tB\x10\xbaH\r\x92\x01\n" +
 	"\b\x01\x10d\"\x04r\x02\x10\x01R\beventIdsJ\x04\b\x03\x10\x04R\tthumbnail\"^\n" +
 	"\x18BatchGetMessagesResponse\x122\n" +
-	"\bmessages\x18\x01 \x03(\v2\x16.chatto.api.v1.MessageR\bmessagesJ\x04\b\x02\x10\x03R\bincludes2\xa8\t\n" +
-	"\x0eMessageService\x12f\n" +
+	"\bmessages\x18\x01 \x03(\v2\x16.chatto.api.v1.MessageR\bmessagesJ\x04\b\x02\x10\x03R\bincludes2\x95\x0e\n" +
+	"\x0eMessageService\x12r\n" +
+	"\x15SubmitMessageUIAction\x12+.chatto.api.v1.SubmitMessageUIActionRequest\x1a,.chatto.api.v1.SubmitMessageUIActionResponse\x12W\n" +
+	"\fGetMessageUI\x12\".chatto.api.v1.GetMessageUIRequest\x1a#.chatto.api.v1.GetMessageUIResponse\x12i\n" +
+	"\x12BatchGetMessageUIs\x12(.chatto.api.v1.BatchGetMessageUIsRequest\x1a).chatto.api.v1.BatchGetMessageUIsResponse\x12x\n" +
+	"\x17GetMessageUIPublication\x12-.chatto.api.v1.GetMessageUIPublicationRequest\x1a..chatto.api.v1.GetMessageUIPublicationResponse\x12W\n" +
+	"\fSetMessageUI\x12\".chatto.api.v1.SetMessageUIRequest\x1a#.chatto.api.v1.SetMessageUIResponse\x12`\n" +
+	"\x0fDeleteMessageUI\x12%.chatto.api.v1.DeleteMessageUIRequest\x1a&.chatto.api.v1.DeleteMessageUIResponse\x12f\n" +
 	"\x11ListReactionUsers\x12'.chatto.api.v1.ListReactionUsersRequest\x1a(.chatto.api.v1.ListReactionUsersResponse\x12c\n" +
 	"\x10FetchLinkPreview\x12&.chatto.api.v1.FetchLinkPreviewRequest\x1a'.chatto.api.v1.FetchLinkPreviewResponse\x12Z\n" +
 	"\rCreateMessage\x12#.chatto.api.v1.CreateMessageRequest\x1a$.chatto.api.v1.CreateMessageResponse\x12Z\n" +
@@ -1131,54 +1158,82 @@ var file_chatto_api_v1_messages_proto_goTypes = []any{
 	(*GetMessageResponse)(nil),                // 14: chatto.api.v1.GetMessageResponse
 	(*BatchGetMessagesRequest)(nil),           // 15: chatto.api.v1.BatchGetMessagesRequest
 	(*BatchGetMessagesResponse)(nil),          // 16: chatto.api.v1.BatchGetMessagesResponse
-	(*Message)(nil),                           // 17: chatto.api.v1.Message
-	(*fieldmaskpb.FieldMask)(nil),             // 18: google.protobuf.FieldMask
-	(*ListReactionUsersRequest)(nil),          // 19: chatto.api.v1.ListReactionUsersRequest
-	(*FetchLinkPreviewRequest)(nil),           // 20: chatto.api.v1.FetchLinkPreviewRequest
-	(*AddReactionRequest)(nil),                // 21: chatto.api.v1.AddReactionRequest
-	(*RemoveReactionRequest)(nil),             // 22: chatto.api.v1.RemoveReactionRequest
-	(*ListReactionUsersResponse)(nil),         // 23: chatto.api.v1.ListReactionUsersResponse
-	(*FetchLinkPreviewResponse)(nil),          // 24: chatto.api.v1.FetchLinkPreviewResponse
-	(*AddReactionResponse)(nil),               // 25: chatto.api.v1.AddReactionResponse
-	(*RemoveReactionResponse)(nil),            // 26: chatto.api.v1.RemoveReactionResponse
+	(*GenUIDocument)(nil),                     // 17: chatto.api.v1.GenUIDocument
+	(*Message)(nil),                           // 18: chatto.api.v1.Message
+	(*MessageUIPublication)(nil),              // 19: chatto.api.v1.MessageUIPublication
+	(*fieldmaskpb.FieldMask)(nil),             // 20: google.protobuf.FieldMask
+	(*SubmitMessageUIActionRequest)(nil),      // 21: chatto.api.v1.SubmitMessageUIActionRequest
+	(*GetMessageUIRequest)(nil),               // 22: chatto.api.v1.GetMessageUIRequest
+	(*BatchGetMessageUIsRequest)(nil),         // 23: chatto.api.v1.BatchGetMessageUIsRequest
+	(*GetMessageUIPublicationRequest)(nil),    // 24: chatto.api.v1.GetMessageUIPublicationRequest
+	(*SetMessageUIRequest)(nil),               // 25: chatto.api.v1.SetMessageUIRequest
+	(*DeleteMessageUIRequest)(nil),            // 26: chatto.api.v1.DeleteMessageUIRequest
+	(*ListReactionUsersRequest)(nil),          // 27: chatto.api.v1.ListReactionUsersRequest
+	(*FetchLinkPreviewRequest)(nil),           // 28: chatto.api.v1.FetchLinkPreviewRequest
+	(*AddReactionRequest)(nil),                // 29: chatto.api.v1.AddReactionRequest
+	(*RemoveReactionRequest)(nil),             // 30: chatto.api.v1.RemoveReactionRequest
+	(*SubmitMessageUIActionResponse)(nil),     // 31: chatto.api.v1.SubmitMessageUIActionResponse
+	(*GetMessageUIResponse)(nil),              // 32: chatto.api.v1.GetMessageUIResponse
+	(*BatchGetMessageUIsResponse)(nil),        // 33: chatto.api.v1.BatchGetMessageUIsResponse
+	(*GetMessageUIPublicationResponse)(nil),   // 34: chatto.api.v1.GetMessageUIPublicationResponse
+	(*SetMessageUIResponse)(nil),              // 35: chatto.api.v1.SetMessageUIResponse
+	(*DeleteMessageUIResponse)(nil),           // 36: chatto.api.v1.DeleteMessageUIResponse
+	(*ListReactionUsersResponse)(nil),         // 37: chatto.api.v1.ListReactionUsersResponse
+	(*FetchLinkPreviewResponse)(nil),          // 38: chatto.api.v1.FetchLinkPreviewResponse
+	(*AddReactionResponse)(nil),               // 39: chatto.api.v1.AddReactionResponse
+	(*RemoveReactionResponse)(nil),            // 40: chatto.api.v1.RemoveReactionResponse
 }
 var file_chatto_api_v1_messages_proto_depIdxs = []int32{
 	0,  // 0: chatto.api.v1.CreateMessageRequest.attachment_descriptions:type_name -> chatto.api.v1.MessageAttachmentDescriptionInput
-	17, // 1: chatto.api.v1.CreateMessageResponse.message:type_name -> chatto.api.v1.Message
-	18, // 2: chatto.api.v1.UpdateMessageRequest.update_mask:type_name -> google.protobuf.FieldMask
-	17, // 3: chatto.api.v1.UpdateMessageResponse.message:type_name -> chatto.api.v1.Message
-	17, // 4: chatto.api.v1.SetAttachmentDescriptionResponse.message:type_name -> chatto.api.v1.Message
-	17, // 5: chatto.api.v1.GetMessageResponse.message:type_name -> chatto.api.v1.Message
-	17, // 6: chatto.api.v1.BatchGetMessagesResponse.messages:type_name -> chatto.api.v1.Message
-	19, // 7: chatto.api.v1.MessageService.ListReactionUsers:input_type -> chatto.api.v1.ListReactionUsersRequest
-	20, // 8: chatto.api.v1.MessageService.FetchLinkPreview:input_type -> chatto.api.v1.FetchLinkPreviewRequest
-	1,  // 9: chatto.api.v1.MessageService.CreateMessage:input_type -> chatto.api.v1.CreateMessageRequest
-	3,  // 10: chatto.api.v1.MessageService.UpdateMessage:input_type -> chatto.api.v1.UpdateMessageRequest
-	5,  // 11: chatto.api.v1.MessageService.DeleteMessage:input_type -> chatto.api.v1.DeleteMessageRequest
-	7,  // 12: chatto.api.v1.MessageService.DeleteAttachment:input_type -> chatto.api.v1.DeleteAttachmentRequest
-	9,  // 13: chatto.api.v1.MessageService.SetAttachmentDescription:input_type -> chatto.api.v1.SetAttachmentDescriptionRequest
-	11, // 14: chatto.api.v1.MessageService.DeleteLinkPreview:input_type -> chatto.api.v1.DeleteLinkPreviewRequest
-	13, // 15: chatto.api.v1.MessageService.GetMessage:input_type -> chatto.api.v1.GetMessageRequest
-	15, // 16: chatto.api.v1.MessageService.BatchGetMessages:input_type -> chatto.api.v1.BatchGetMessagesRequest
-	21, // 17: chatto.api.v1.MessageService.AddReaction:input_type -> chatto.api.v1.AddReactionRequest
-	22, // 18: chatto.api.v1.MessageService.RemoveReaction:input_type -> chatto.api.v1.RemoveReactionRequest
-	23, // 19: chatto.api.v1.MessageService.ListReactionUsers:output_type -> chatto.api.v1.ListReactionUsersResponse
-	24, // 20: chatto.api.v1.MessageService.FetchLinkPreview:output_type -> chatto.api.v1.FetchLinkPreviewResponse
-	2,  // 21: chatto.api.v1.MessageService.CreateMessage:output_type -> chatto.api.v1.CreateMessageResponse
-	4,  // 22: chatto.api.v1.MessageService.UpdateMessage:output_type -> chatto.api.v1.UpdateMessageResponse
-	6,  // 23: chatto.api.v1.MessageService.DeleteMessage:output_type -> chatto.api.v1.DeleteMessageResponse
-	8,  // 24: chatto.api.v1.MessageService.DeleteAttachment:output_type -> chatto.api.v1.DeleteAttachmentResponse
-	10, // 25: chatto.api.v1.MessageService.SetAttachmentDescription:output_type -> chatto.api.v1.SetAttachmentDescriptionResponse
-	12, // 26: chatto.api.v1.MessageService.DeleteLinkPreview:output_type -> chatto.api.v1.DeleteLinkPreviewResponse
-	14, // 27: chatto.api.v1.MessageService.GetMessage:output_type -> chatto.api.v1.GetMessageResponse
-	16, // 28: chatto.api.v1.MessageService.BatchGetMessages:output_type -> chatto.api.v1.BatchGetMessagesResponse
-	25, // 29: chatto.api.v1.MessageService.AddReaction:output_type -> chatto.api.v1.AddReactionResponse
-	26, // 30: chatto.api.v1.MessageService.RemoveReaction:output_type -> chatto.api.v1.RemoveReactionResponse
-	19, // [19:31] is the sub-list for method output_type
-	7,  // [7:19] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	17, // 1: chatto.api.v1.CreateMessageRequest.ui:type_name -> chatto.api.v1.GenUIDocument
+	18, // 2: chatto.api.v1.CreateMessageResponse.message:type_name -> chatto.api.v1.Message
+	19, // 3: chatto.api.v1.CreateMessageResponse.ui_publication:type_name -> chatto.api.v1.MessageUIPublication
+	20, // 4: chatto.api.v1.UpdateMessageRequest.update_mask:type_name -> google.protobuf.FieldMask
+	18, // 5: chatto.api.v1.UpdateMessageResponse.message:type_name -> chatto.api.v1.Message
+	18, // 6: chatto.api.v1.SetAttachmentDescriptionResponse.message:type_name -> chatto.api.v1.Message
+	18, // 7: chatto.api.v1.GetMessageResponse.message:type_name -> chatto.api.v1.Message
+	18, // 8: chatto.api.v1.BatchGetMessagesResponse.messages:type_name -> chatto.api.v1.Message
+	21, // 9: chatto.api.v1.MessageService.SubmitMessageUIAction:input_type -> chatto.api.v1.SubmitMessageUIActionRequest
+	22, // 10: chatto.api.v1.MessageService.GetMessageUI:input_type -> chatto.api.v1.GetMessageUIRequest
+	23, // 11: chatto.api.v1.MessageService.BatchGetMessageUIs:input_type -> chatto.api.v1.BatchGetMessageUIsRequest
+	24, // 12: chatto.api.v1.MessageService.GetMessageUIPublication:input_type -> chatto.api.v1.GetMessageUIPublicationRequest
+	25, // 13: chatto.api.v1.MessageService.SetMessageUI:input_type -> chatto.api.v1.SetMessageUIRequest
+	26, // 14: chatto.api.v1.MessageService.DeleteMessageUI:input_type -> chatto.api.v1.DeleteMessageUIRequest
+	27, // 15: chatto.api.v1.MessageService.ListReactionUsers:input_type -> chatto.api.v1.ListReactionUsersRequest
+	28, // 16: chatto.api.v1.MessageService.FetchLinkPreview:input_type -> chatto.api.v1.FetchLinkPreviewRequest
+	1,  // 17: chatto.api.v1.MessageService.CreateMessage:input_type -> chatto.api.v1.CreateMessageRequest
+	3,  // 18: chatto.api.v1.MessageService.UpdateMessage:input_type -> chatto.api.v1.UpdateMessageRequest
+	5,  // 19: chatto.api.v1.MessageService.DeleteMessage:input_type -> chatto.api.v1.DeleteMessageRequest
+	7,  // 20: chatto.api.v1.MessageService.DeleteAttachment:input_type -> chatto.api.v1.DeleteAttachmentRequest
+	9,  // 21: chatto.api.v1.MessageService.SetAttachmentDescription:input_type -> chatto.api.v1.SetAttachmentDescriptionRequest
+	11, // 22: chatto.api.v1.MessageService.DeleteLinkPreview:input_type -> chatto.api.v1.DeleteLinkPreviewRequest
+	13, // 23: chatto.api.v1.MessageService.GetMessage:input_type -> chatto.api.v1.GetMessageRequest
+	15, // 24: chatto.api.v1.MessageService.BatchGetMessages:input_type -> chatto.api.v1.BatchGetMessagesRequest
+	29, // 25: chatto.api.v1.MessageService.AddReaction:input_type -> chatto.api.v1.AddReactionRequest
+	30, // 26: chatto.api.v1.MessageService.RemoveReaction:input_type -> chatto.api.v1.RemoveReactionRequest
+	31, // 27: chatto.api.v1.MessageService.SubmitMessageUIAction:output_type -> chatto.api.v1.SubmitMessageUIActionResponse
+	32, // 28: chatto.api.v1.MessageService.GetMessageUI:output_type -> chatto.api.v1.GetMessageUIResponse
+	33, // 29: chatto.api.v1.MessageService.BatchGetMessageUIs:output_type -> chatto.api.v1.BatchGetMessageUIsResponse
+	34, // 30: chatto.api.v1.MessageService.GetMessageUIPublication:output_type -> chatto.api.v1.GetMessageUIPublicationResponse
+	35, // 31: chatto.api.v1.MessageService.SetMessageUI:output_type -> chatto.api.v1.SetMessageUIResponse
+	36, // 32: chatto.api.v1.MessageService.DeleteMessageUI:output_type -> chatto.api.v1.DeleteMessageUIResponse
+	37, // 33: chatto.api.v1.MessageService.ListReactionUsers:output_type -> chatto.api.v1.ListReactionUsersResponse
+	38, // 34: chatto.api.v1.MessageService.FetchLinkPreview:output_type -> chatto.api.v1.FetchLinkPreviewResponse
+	2,  // 35: chatto.api.v1.MessageService.CreateMessage:output_type -> chatto.api.v1.CreateMessageResponse
+	4,  // 36: chatto.api.v1.MessageService.UpdateMessage:output_type -> chatto.api.v1.UpdateMessageResponse
+	6,  // 37: chatto.api.v1.MessageService.DeleteMessage:output_type -> chatto.api.v1.DeleteMessageResponse
+	8,  // 38: chatto.api.v1.MessageService.DeleteAttachment:output_type -> chatto.api.v1.DeleteAttachmentResponse
+	10, // 39: chatto.api.v1.MessageService.SetAttachmentDescription:output_type -> chatto.api.v1.SetAttachmentDescriptionResponse
+	12, // 40: chatto.api.v1.MessageService.DeleteLinkPreview:output_type -> chatto.api.v1.DeleteLinkPreviewResponse
+	14, // 41: chatto.api.v1.MessageService.GetMessage:output_type -> chatto.api.v1.GetMessageResponse
+	16, // 42: chatto.api.v1.MessageService.BatchGetMessages:output_type -> chatto.api.v1.BatchGetMessagesResponse
+	39, // 43: chatto.api.v1.MessageService.AddReaction:output_type -> chatto.api.v1.AddReactionResponse
+	40, // 44: chatto.api.v1.MessageService.RemoveReaction:output_type -> chatto.api.v1.RemoveReactionResponse
+	27, // [27:45] is the sub-list for method output_type
+	9,  // [9:27] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_messages_proto_init() }
@@ -1188,6 +1243,7 @@ func file_chatto_api_v1_messages_proto_init() {
 	}
 	file_chatto_api_v1_link_previews_proto_init()
 	file_chatto_api_v1_message_types_proto_init()
+	file_chatto_api_v1_message_ui_proto_init()
 	file_chatto_api_v1_reactions_proto_init()
 	file_chatto_api_v1_messages_proto_msgTypes[1].OneofWrappers = []any{}
 	file_chatto_api_v1_messages_proto_msgTypes[3].OneofWrappers = []any{}

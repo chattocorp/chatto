@@ -563,3 +563,19 @@ link. A warm snapshot retains visible rows until the new scan completes.
 Account reset and disposal abort reads and clear the catalogue. An older
 server can return `UNIMPLEMENTED`. The client retries after a version change.
 No image bytes or catalogue entries go into device storage.
+
+## Message UI
+
+Each server shares mounted views by room and original message ID. The client
+batches up to 20 reads per room and releases each view on last unsubscribe.
+Attachment facts and content-free change notices invalidate the relevant
+view. A newer read supersedes all previous reads, including ones still in
+flight. Refresh mounted views on each reconnect, even after cursor resume.
+A room access loss clears the affected views. For renewable sessions, a privacy reset discards the
+subscriptions and queued private interactions and invalidates old handles. Fixed API keys keep the same account, so a reset reloads views and preserves queued clicks.
+
+The ordered bot loop and direct listeners receive private interactions
+through the existing realtime stream. These events have no replay cursor.
+Keep their documents out of timelines, persistent storage and logs. See
+[the client examples](../README.md#message-ui-genui) and
+[ADR-139](../../../docs/adr/ADR-139-message-genui-latest-views.md).

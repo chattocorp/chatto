@@ -19,6 +19,8 @@ export {
   type ConnectOptions,
   type ConsumeEventsOptions,
   type MessageContext,
+  type InteractionContext,
+  type RunHandlers,
   type RunOptions,
   type ServerStatus,
   type SnapshotInfo
@@ -67,3 +69,19 @@ export { passwordLogin, PasswordLoginError } from './auth/passwordLogin.js';
 
 export type { ServerRegistryPersistence, ServerAuthentication } from './server/registry.js';
 export type { ReadStateChange, ReadStateStore } from './server/readState.js';
+
+export * from './genui.js';
+export {
+  MessageUIHandle,
+  type GenUIView,
+  type GenUIInteraction,
+  type MessageUITarget,
+  type MessageUIPublicationStatus,
+  type MessageUIState,
+  type MessageUIViewChange,
+  type MessageUIUpdateOptions,
+  type UIMessageOptions,
+  type CreateMessageResult,
+  type PostMessageResult
+} from './messaging/messageUI.js';
+export type { LiveMessageUIHandle } from './server/messageUIViews.js';

@@ -133,6 +133,10 @@ export const PERMISSION_DEFINITIONS: Readonly<Record<string, PermissionDefinitio
     category: 'message',
     scopes: ['server', 'group', 'room', 'dm']
   },
+  'genui.publish': {
+    category: 'message',
+    scopes: ['server', 'group', 'room', 'dm']
+  },
   'message.echo': {
     category: 'message',
     scopes: ['server', 'group', 'room', 'dm']

@@ -349,10 +349,12 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	emit(r, "M2", "U2", postedEvent(postedOpts{roomID: "R1", inThread: "M1", inReplyTo: "M1"}))
 	room(&evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: "M2", Emoji: "wave"})
 	room(&evtv1.MessagePinnedEvent{RoomId: "R1", MessageEventId: "M1"})
+	room(&evtv1.MessageUIAttachmentChangedEvent{RoomId: "R1", MessageEventId: "M1"})
 	cuts = append(cuts, snapshotCut{len(history), 4})
 
 	room(&evtv1.ReactionRemovedEvent{RoomId: "R1", MessageEventId: "M2", Emoji: "wave"})
 	room(&evtv1.MessageUnpinnedEvent{RoomId: "R1", MessageEventId: "M1"})
+	room(&evtv1.MessageUIAttachmentChangedEvent{RoomId: "R1", MessageEventId: "M1", Removed: true})
 	room(&evtv1.ThreadUnfollowedEvent{RoomId: "R1", ThreadRootEventId: "M1", UserId: "U1"})
 	room(&evtv1.MessageEditedEvent{RoomId: "R1", EventId: "M1"})
 	room(&evtv1.MessageRetractedEvent{RoomId: "R1", EventId: "M2"})

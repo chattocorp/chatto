@@ -279,6 +279,7 @@
       if (attachment.contentType.startsWith('audio/')) return m('message_preview.attachment_audio');
       return m('message_preview.attachment_file');
     }
+    if (event.event.hasUI) return m('room.genui.label');
     const preview = event.event.linkPreview;
     return preview?.title || preview?.siteName || preview?.url || m('chat.threads.message_missing');
   }

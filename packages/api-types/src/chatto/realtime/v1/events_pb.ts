@@ -7,6 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { RoomFormat, RoomKind } from "../../api/v1/rooms_pb.js";
 import { RoomThreadingMode } from "../../api/v1/common_pb.js";
+import { GenUIDocument } from "../../api/v1/message_ui_pb.js";
 import { PresenceStatus } from "../../api/v1/presence_pb.js";
 
 /**
@@ -1287,6 +1288,202 @@ export class VoiceCallEndedEvent extends Message<VoiceCallEndedEvent> {
 }
 
 /**
+ * Durable attachment or permanent removal of UI on the original message.
+ *
+ * @generated from message chatto.realtime.v1.MessageUIAttachmentChangedEvent
+ */
+export class MessageUIAttachmentChangedEvent extends Message<MessageUIAttachmentChangedEvent> {
+  /**
+   * Room containing the original message.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Original message ID, including for echoes.
+   *
+   * @generated from field: string message_event_id = 2;
+   */
+  messageEventId = "";
+
+  /**
+   * True is final. Discard any outstanding read.
+   *
+   * @generated from field: bool removed = 3;
+   */
+  removed = false;
+
+  constructor(data?: PartialMessage<MessageUIAttachmentChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.MessageUIAttachmentChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "removed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIAttachmentChangedEvent {
+    return new MessageUIAttachmentChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIAttachmentChangedEvent {
+    return new MessageUIAttachmentChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIAttachmentChangedEvent {
+    return new MessageUIAttachmentChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUIAttachmentChangedEvent | PlainMessage<MessageUIAttachmentChangedEvent> | undefined, b: MessageUIAttachmentChangedEvent | PlainMessage<MessageUIAttachmentChangedEvent> | undefined): boolean {
+    return proto3.util.equals(MessageUIAttachmentChangedEvent, a, b);
+  }
+}
+
+/**
+ * Private to the author. The envelope identifies the reader and submission time.
+ * This event cannot be replayed. Deduplicate across sessions by interaction_id.
+ *
+ * @generated from message chatto.realtime.v1.MessageUIInteractionRequestedEvent
+ */
+export class MessageUIInteractionRequestedEvent extends Message<MessageUIInteractionRequestedEvent> {
+  /**
+   * Stable identity of this activation across retries.
+   *
+   * @generated from field: string interaction_id = 1;
+   */
+  interactionId = "";
+
+  /**
+   * Room containing the original message.
+   *
+   * @generated from field: string room_id = 2;
+   */
+  roomId = "";
+
+  /**
+   * Original message ID even when activated through an echo.
+   *
+   * @generated from field: string message_event_id = 3;
+   */
+  messageEventId = "";
+
+  /**
+   * Reader's effective view at submission.
+   *
+   * @generated from field: string view_id = 4;
+   */
+  viewId = "";
+
+  /**
+   * Enabled action in the accepted document.
+   *
+   * @generated from field: string action_id = 5;
+   */
+  actionId = "";
+
+  /**
+   * Original JSON value. Absent when the button has no data.
+   *
+   * @generated from field: optional string data_json = 6;
+   */
+  dataJson?: string;
+
+  /**
+   * Complete document visible to the reader when the server accepted the action.
+   *
+   * @generated from field: chatto.api.v1.GenUIDocument document = 7;
+   */
+  document?: GenUIDocument;
+
+  constructor(data?: PartialMessage<MessageUIInteractionRequestedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.MessageUIInteractionRequestedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "interaction_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "view_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "data_json", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 7, name: "document", kind: "message", T: GenUIDocument },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIInteractionRequestedEvent {
+    return new MessageUIInteractionRequestedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIInteractionRequestedEvent {
+    return new MessageUIInteractionRequestedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIInteractionRequestedEvent {
+    return new MessageUIInteractionRequestedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUIInteractionRequestedEvent | PlainMessage<MessageUIInteractionRequestedEvent> | undefined, b: MessageUIInteractionRequestedEvent | PlainMessage<MessageUIInteractionRequestedEvent> | undefined): boolean {
+    return proto3.util.equals(MessageUIInteractionRequestedEvent, a, b);
+  }
+}
+
+/**
+ * Cursorless notice to refetch the authorized view. Refresh after every reconnect.
+ *
+ * @generated from message chatto.realtime.v1.MessageUIChangedEvent
+ */
+export class MessageUIChangedEvent extends Message<MessageUIChangedEvent> {
+  /**
+   * Room containing the original message.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Original message ID, including for echoes.
+   *
+   * @generated from field: string message_event_id = 2;
+   */
+  messageEventId = "";
+
+  constructor(data?: PartialMessage<MessageUIChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.MessageUIChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIChangedEvent {
+    return new MessageUIChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIChangedEvent {
+    return new MessageUIChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIChangedEvent {
+    return new MessageUIChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUIChangedEvent | PlainMessage<MessageUIChangedEvent> | undefined, b: MessageUIChangedEvent | PlainMessage<MessageUIChangedEvent> | undefined): boolean {
+    return proto3.util.equals(MessageUIChangedEvent, a, b);
+  }
+}
+
+/**
  * MessagePostedEvent reports a new room message.
  *
  * @generated from message chatto.realtime.v1.MessagePostedEvent
@@ -1350,6 +1547,13 @@ export class MessagePostedEvent extends Message<MessagePostedEvent> {
    */
   roomKind = RoomKind.UNSPECIFIED;
 
+  /**
+   * The original post included UI. Read current state before rendering.
+   *
+   * @generated from field: bool has_ui = 10;
+   */
+  hasUi = false;
+
   constructor(data?: PartialMessage<MessagePostedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1366,6 +1570,7 @@ export class MessagePostedEvent extends Message<MessagePostedEvent> {
     { no: 7, name: "mentions", kind: "message", T: MessageMention, repeated: true },
     { no: 8, name: "body_plaintext", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 9, name: "room_kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
+    { no: 10, name: "has_ui", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessagePostedEvent {

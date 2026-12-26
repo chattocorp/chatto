@@ -7,6 +7,15 @@
  * Retain a `prepareMessage` operation for explicit retries of one message.
  */
 
+import {
+  encodeDocument,
+  publication,
+  MessageUIHandle,
+  type MessageUITarget,
+  type UIMessageOptions,
+  type CreateMessageResult,
+  type PostMessageResult
+} from './messageUI.js';
 import type { ServiceType } from '@bufbuild/protobuf';
 import type { Client } from '@connectrpc/connect';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
@@ -183,6 +192,11 @@ export class MessagingRequests {
     this.#dataGeneration = dataGeneration;
   }
 
+  /** Stateless publication and submission helpers for a single message. */
+  messageUI(target: MessageUITarget) {
+    return new MessageUIHandle(this.#messages, target, this.#dataGeneration);
+  }
+
   /**
    * Read one visible message. Returns undefined when it is missing or does
    * not match the room. Request failures reject.
@@ -201,6 +215,8 @@ export class MessagingRequests {
       id: message.id,
       roomId: message.roomId,
       authorId: message.actorId,
+      ...(message.hasUi ? { hasUi: true } : {}),
+      ...(message.echoOfEventId ? { echoOfEventId: message.echoOfEventId } : {}),
       ...(message.threadRootEventId ? { threadRootId: message.threadRootEventId } : {}),
       ...(message.inReplyTo ? { inReplyTo: message.inReplyTo } : {}),
       ...(message.attachments.length
@@ -219,8 +235,8 @@ export class MessagingRequests {
   async createMessage(
     destination: Destination,
     body: string,
-    { signal, ...options }: RequestOptions & { inReplyTo?: string; idempotencyKey?: string } = {}
-  ): Promise<{ id: string }> {
+    { signal, ...options }: UIMessageOptions & { inReplyTo?: string; idempotencyKey?: string } = {}
+  ): Promise<CreateMessageResult> {
     return this.prepareMessage(destination, body, options).send({ signal });
   }
 
@@ -228,10 +244,17 @@ export class MessagingRequests {
   prepareMessage(
     destination: Destination,
     body: string,
-    { inReplyTo, idempotencyKey }: { inReplyTo?: string; idempotencyKey?: string } = {}
-  ): MessageSendOperation<{ id: string }> {
+    {
+      inReplyTo,
+      idempotencyKey,
+      ui
+    }: Pick<UIMessageOptions, 'ui'> & { inReplyTo?: string; idempotencyKey?: string } = {}
+  ): MessageSendOperation<CreateMessageResult> {
+    if (ui !== undefined && Array.from(body).length > MESSAGE_CHUNK_LENGTH)
+      throw new RangeError('GenUI needs one message of at most 8000 characters');
     const generation = this.#dataGeneration?.();
     const request = {
+      ...(ui === undefined ? {} : { ui: encodeDocument(ui) }),
       roomId: destination.roomId,
       body,
       threadRootEventId: destination.threadRootId,
@@ -247,21 +270,26 @@ export class MessagingRequests {
         const response = await this.#messages.createMessage(request, callOptions(signal));
         const id = response.message?.id;
         if (!id) throw new Error('Chatto did not return the ID of the new message');
-        return { id };
+        return ui === undefined ? { id } : { id, publication: publication(response.uiPublication) };
       }
     });
   }
 
   /**
-   * Send text of any length: it is split at 8000 Unicode code points and the
+   * With UI, require one message and return publication status.
+   * Otherwise send text of any length: it is split at 8000 Unicode code points and the
    * parts are sent in order. A failed part stops delivery; earlier parts can
    * already have been delivered. Returns the IDs of the new messages, in order.
    */
   async postMessage(
     destination: Destination,
     body: string,
-    options: RequestOptions = {}
-  ): Promise<{ ids: string[] }> {
+    options: UIMessageOptions = {}
+  ): Promise<PostMessageResult> {
+    if (options.ui !== undefined) {
+      const { id, publication } = await this.createMessage(destination, body, options);
+      return { ids: [id], publication };
+    }
     const characters = Array.from(body);
     const ids: string[] = [];
     for (let offset = 0; offset < Math.max(1, characters.length); offset += MESSAGE_CHUNK_LENGTH) {
@@ -279,8 +307,8 @@ export class MessagingRequests {
   reply(
     message: ChattoMessage,
     body: string,
-    options: RequestOptions = {}
-  ): Promise<{ ids: string[] }> {
+    options: UIMessageOptions = {}
+  ): Promise<PostMessageResult> {
     return this.postMessage(replyDestination(message), body, options);
   }
 
@@ -390,7 +418,11 @@ export class MessagingRequests {
       if (!event.id || seen.has(event.id) || event.event.case !== 'messagePosted') return [];
       seen.add(event.id);
       const message = event.event.value.message;
-      if (!message || message.deletedAt || (!message.body && !message.attachments.length))
+      if (
+        !message ||
+        message.deletedAt ||
+        (!message.body && !message.attachments.length && !message.hasUi)
+      )
         return [];
       const attachments = message.attachments.map(attachmentInfo);
       const user = message.actorId ? users[message.actorId] : undefined;
@@ -402,6 +434,7 @@ export class MessagingRequests {
           ...(name ? { authorName: name } : {}),
           ...(user?.login ? { authorLogin: user.login } : {}),
           body: message.body ?? '',
+          ...(message.hasUi ? { hasUi: true } : {}),
           ...(attachments.length ? { attachments } : {}),
           fromViewer: message.actorId === viewerId
         }
@@ -517,6 +550,8 @@ export class MessagingRequests {
       roomId: message.roomId,
       authorId: event.actorId,
       body: message.bodyPlaintext,
+      ...(message.hasUi ? { hasUi: true } : {}),
+      ...(message.echoOfEventId ? { echoOfEventId: message.echoOfEventId } : {}),
       ...(message.threadRootEventId ? { threadRootId: message.threadRootEventId } : {}),
       ...(message.inReplyTo ? { inReplyTo: message.inReplyTo } : {}),
       ...(event.createdAt ? { occurredAt: event.createdAt.toDate().toISOString() } : {}),

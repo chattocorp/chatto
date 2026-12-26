@@ -67,6 +67,15 @@ message MessagePostedEvent {
 
   // Historical imports must not generate live posting effects during replay.
   bool historical_import = 12;
+  // Original post included a GenUI attachment. No view contents enter EVT.
+  bool has_ui = 13;
+}
+
+// An author attached UI later or a permitted actor permanently removed it.
+message MessageUIAttachmentChangedEvent {
+  string room_id = 1;
+  string message_event_id = 2;
+  bool removed = 3;
 }
 
 message DirectUserMention {}

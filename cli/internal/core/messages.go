@@ -22,6 +22,7 @@ const (
 )
 
 type postMessageOptions struct {
+	hasUI                   bool
 	videoProcessingAssetIDs map[string]struct{}
 	attachmentDescriptions  map[string]string
 	createThread            bool
@@ -551,12 +552,12 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 		return nil, err
 	}
 
-	// Validate that message has either body or attachments.
+	// Validate that message has text, attachments or UI.
 	// HasVisibleContent rejects messages with only invisible Unicode characters.
 	hasBody := HasVisibleContent(body)
 	hasAttachments := len(assetIDs) > 0
-	if !hasBody && !hasAttachments {
-		return nil, invalidArgument("message must have either body or attachments")
+	if !hasBody && !hasAttachments && !options.hasUI {
+		return nil, invalidArgument("message must have text, attachments or UI")
 	}
 
 	// Resolve referenced assets from the projection. Each must be a live,
@@ -585,8 +586,8 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 		resolvedAssetIDs = append(resolvedAssetIDs, id)
 		resolvedAssetIDSet[id] = struct{}{}
 	}
-	if !hasBody && len(resolvedAssetIDs) == 0 {
-		return nil, invalidArgument("message must have either body or attachments")
+	if !hasBody && len(resolvedAssetIDs) == 0 && !options.hasUI {
+		return nil, invalidArgument("message must have text, attachments or UI")
 	}
 
 	// Verify room exists and isn't archived
@@ -747,6 +748,7 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 		CreatedAt: timestamppb.New(now),
 		Event: &evtv1.Event_MessagePosted{
 			MessagePosted: &evtv1.MessagePostedEvent{
+				HasUi:     options.hasUI,
 				RoomId:    room_id,
 				InReplyTo: inReplyTo,
 				InThread:  inThread,

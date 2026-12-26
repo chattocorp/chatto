@@ -104,6 +104,8 @@ User-facing concepts. If a user might say the word, it goes here.
 
 **Bot incoming webhook** — Named HTTP credential that allows an external system to post a message as a bot. A bot can have multiple incoming webhooks. Chatto shows each action-limited URL only when it creates that webhook. A manager replaces a webhook when the manager creates a new one, moves the caller, and revokes the old one. Each webhook has independent revocation and last-use metadata. It cannot authenticate the normal API or realtime connection. See [FDR-038](fdr/FDR-038-bot-accounts.md) and [ADR-083](adr/ADR-083-action-limited-bot-incoming-webhooks.md).
 
+**GenUI (Generative UI)** — A versioned JSON format that an application uses to describe a view. Chatto renders the components. The application defines what each action does. See the [draft v1 specification](../schema/genui/v1/README.md).
+
 **Primary email** — The verified email that a user selects for
 account-directed email. The first verified email becomes primary, and adding
 another address does not change the selection. See

@@ -24,6 +24,7 @@ export * from '@chatto/api-types/api/v1/member_directory_pb';
 export * from '@chatto/api-types/api/v1/message_search_connect';
 export * from '@chatto/api-types/api/v1/message_search_pb';
 export * from '@chatto/api-types/api/v1/message_types_pb';
+export * from '@chatto/api-types/api/v1/message_ui_pb';
 export * from '@chatto/api-types/api/v1/messages_connect';
 export * from '@chatto/api-types/api/v1/messages_pb';
 export * from '@chatto/api-types/api/v1/moderation_connect';

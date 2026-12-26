@@ -254,6 +254,9 @@ a snapshot or a ConnectRPC resource.
 | `event.custom_emoji_image_replaced` | [`CustomEmojiImageReplacedEvent`](#chatto-realtime-v1-CustomEmojiImageReplacedEvent) | No field description provided. |
 | `event.custom_emoji_deleted` | [`CustomEmojiDeletedEvent`](#chatto-realtime-v1-CustomEmojiDeletedEvent) | No field description provided. |
 | `event.room_default_changed` | [`RoomDefaultChangedEvent`](#chatto-realtime-v1-RoomDefaultChangedEvent) | No field description provided. |
+| `event.message_ui_changed` | [`MessageUIChangedEvent`](#chatto-realtime-v1-MessageUIChangedEvent) | No field description provided. |
+| `event.message_ui_attachment_changed` | [`MessageUIAttachmentChangedEvent`](#chatto-realtime-v1-MessageUIAttachmentChangedEvent) | No field description provided. |
+| `event.message_ui_interaction_requested` | [`MessageUIInteractionRequestedEvent`](#chatto-realtime-v1-MessageUIInteractionRequestedEvent) | No field description provided. |
 
 <a id="chatto-realtime-v1-AllMessageMention"></a>
 
@@ -426,6 +429,7 @@ MessagePostedEvent reports a new room message.
 | `mentions` | repeated [`MessageMention`](#chatto-realtime-v1-MessageMention) | Distinct mention targets, without expanded role or broadcast recipients. |
 | `body_plaintext` | `optional string` | Current message body read during delivery, including edits. This is not necessarily the body at creation. Absent after key shredding. Read the message resource for its current body and other current state. |
 | `room_kind` | `chatto.api.v1.RoomKind` | Immutable room kind. Direct messages do not require a mention to address a bot. |
+| `has_ui` | `bool` | The original post included UI. Read current state before rendering. |
 
 <a id="chatto-realtime-v1-MessageRetractedEvent"></a>
 
@@ -439,6 +443,46 @@ Read the message resource for current content and interactions.
 | --- | --- | --- |
 | `room_id` | `string` | ID of the affected room. |
 | `message_event_id` | `string` | ID of the affected message. |
+
+<a id="chatto-realtime-v1-MessageUIAttachmentChangedEvent"></a>
+
+### MessageUIAttachmentChangedEvent
+
+Durable attachment or permanent removal of UI on the original message.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room containing the original message. |
+| `message_event_id` | `string` | Original message ID, including for echoes. |
+| `removed` | `bool` | True is final. Discard any outstanding read. |
+
+<a id="chatto-realtime-v1-MessageUIChangedEvent"></a>
+
+### MessageUIChangedEvent
+
+Cursorless notice to refetch the authorized view. Refresh after every reconnect.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room containing the original message. |
+| `message_event_id` | `string` | Original message ID, including for echoes. |
+
+<a id="chatto-realtime-v1-MessageUIInteractionRequestedEvent"></a>
+
+### MessageUIInteractionRequestedEvent
+
+Private to the author. The envelope identifies the reader and submission time.
+This event cannot be replayed. Deduplicate across sessions by interaction_id.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `interaction_id` | `string` | Stable identity of this activation across retries. |
+| `room_id` | `string` | Room containing the original message. |
+| `message_event_id` | `string` | Original message ID even when activated through an echo. |
+| `view_id` | `string` | Reader's effective view at submission. |
+| `action_id` | `string` | Enabled action in the accepted document. |
+| `data_json` | `optional string` | Original JSON value. Absent when the button has no data. |
+| `document` | `chatto.api.v1.GenUIDocument` | Complete document visible to the reader when the server accepted the action. |
 
 <a id="chatto-realtime-v1-MessageUnpinnedEvent"></a>
 

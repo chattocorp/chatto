@@ -74,8 +74,16 @@ job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 
 ## Known gaps
 
+- [Message UI interactions](../../cli/internal/core/message_ui_action.go) have no durable job or replay. Disconnects can lose clicks. The application deduplicates retries by interaction ID.
+
 Follow-up work is tracked in
 [#1377](https://github.com/chattocorp/chatto/issues/1377).
+
+- Message UI publication commits the room fact before the initial runtime
+  snapshot. Only the producer can recover a missing view. The writer sends
+  transient invalidations after the conditional write. A crash can delay a
+  refresh until the next notice, reload or reconnect. Cleanup retries from
+  durable facts on startup and every 15 minutes.
 
 - Report-key, call-key and user-DEK creation: Chatto creates the key before the `EVT`
   append. After a failed append, the compensating shred is best-effort, and no

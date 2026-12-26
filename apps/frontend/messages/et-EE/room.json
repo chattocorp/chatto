@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Sõnumil pole teksti",
+      "label": "Interaktiivne sõnum",
+      "changed": "Valikud muutusid. Kontrollige neid enne uuesti proovimist.",
+      "uncertain": "Rakendus ei kinnitanud toimingut. See võis õnnestuda.",
+      "updated": "Interaktiivne sõnum uuendatud."
+    },
     "format": {
       "label": "Ruumi vorming",
       "chat": "Vestlus",

@@ -60,6 +60,10 @@
       "name": "Pielāgotas emocijzīmes",
       "description": "Augšupielādēt pielāgotas emocijzīmes"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Pievienot un atjaunināt GenUI skatus savos ziņojumos."
+    },
     "roomGroupLayout": {
       "name": "Istabu grupas izkārtojums",
       "description": "Sakārtojiet visas istabas un saites jūsu pārvaldītajā grupā."

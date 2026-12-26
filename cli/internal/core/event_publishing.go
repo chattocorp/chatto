@@ -109,6 +109,10 @@ func (publication pubsubEventPublication) subject() (string, error) {
 		}
 		var eventType string
 		switch publication.event.GetEvent().(type) {
+		case *pubsubv1.PubSubEvent_MessageUiInteractionRequested:
+			eventType = "message_ui_interaction"
+		case *pubsubv1.PubSubEvent_MessageUiChanged:
+			eventType = "message_ui"
 		case *pubsubv1.PubSubEvent_ViewerPresencePreferenceChanged:
 			eventType = "presence_preference"
 		case *pubsubv1.PubSubEvent_NotificationOccurrencesChanged:
@@ -128,6 +132,9 @@ func (publication pubsubEventPublication) subject() (string, error) {
 	case pubsubPublicationScopeRoom:
 		if (publication.roomKind != KindChannel && publication.roomKind != KindDM) || !validToken(publication.roomID) {
 			return "", fmt.Errorf("invalid room-scoped pubsub target")
+		}
+		if change := publication.event.GetMessageUiChanged(); change != nil && change.RoomId == publication.roomID {
+			return subjects.LiveSyncRoomEvent(string(publication.roomKind), publication.roomID, "message_ui"), nil
 		}
 		typing := publication.event.GetUserTyping()
 		if typing == nil || typing.GetRoomId() != publication.roomID {

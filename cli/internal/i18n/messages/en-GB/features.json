@@ -60,6 +60,10 @@
       "name": "Custom emoji",
       "description": "Upload custom emoji"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Attach and update GenUI views on your own messages."
+    },
     "roomGroupLayout": {
       "name": "Room group layout",
       "description": "Arrange all rooms and links in a group you manage."

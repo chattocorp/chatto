@@ -1,5 +1,12 @@
 {
   "room": {
+    "genui": {
+      "no_text": "Ingen meddelandetext",
+      "label": "Interaktivt meddelande",
+      "changed": "Alternativen har ändrats. Kontrollera dem innan du försöker igen.",
+      "uncertain": "Ingen bekräftelse från appen. Åtgärden kan ha utförts.",
+      "updated": "Interaktivt meddelande uppdaterat."
+    },
     "format": {
       "label": "Rumsformat",
       "chat": "Chatt",

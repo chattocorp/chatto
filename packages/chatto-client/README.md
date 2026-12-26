@@ -85,6 +85,127 @@ indicator once.
 the server rejects the key or does not support this client, and, without
 `onError`, with the first failure of the handler.
 
+### Message UI (GenUI)
+
+Use the six builders or pass a plain `{ version: 1, root: ... }` document.
+`validateGenUI(input)` checks an object or JSON text. The client also checks
+each document before sending or exposing it. An invalid document fails as a
+whole. Treat all text as plain text.
+
+#### Publish and receive clicks
+
+[Poll Bot](https://github.com/chattocorp/chatto/tree/main/examples/poll-bot) is a runnable example with shared voting buttons, personal results and vote changes.
+
+The author needs `genui.publish`. This example shows a personal confirmation.
+Use the same server connection for both handlers.
+
+```ts
+import { createClient, ui } from '@chatto/client';
+
+const client = createClient();
+const server = client.connect({ serverUrl: 'https://chat.example', apiKey: 'replace-me' });
+const menu = ui.document(
+  ui.stack(
+    ui.text('Lunch?', 'heading'),
+    ui.row(ui.button('Soup', { id: 'soup' }), ui.button('Salad', { id: 'salad' }))
+  )
+);
+
+try {
+  await server.run({
+    async onMessage(ctx) {
+      if (ctx.message.body !== '/lunch') return;
+      const result = await ctx.reply('Lunch? Soup or salad?', { ui: menu });
+      if (result.publication?.status !== 'available') {
+        // The text was posted. Keep its ID for recovery instead of posting again.
+        return;
+      }
+    },
+    async onInteraction(ctx) {
+      const { action, actorId } = ctx.interaction;
+      if (action.id !== 'soup' && action.id !== 'salad') return;
+      const confirmation = ui.document(ui.text('You chose ' + action.id));
+      await ctx.ui.setPersonal(actorId, confirmation, { signal: ctx.signal });
+    }
+  });
+} finally {
+  client.close();
+}
+```
+
+The original `server.run(onMessage)` form still works. For a synchronous
+listener use `server.onInteraction(listener)` and call its return value to
+unsubscribe. The interaction contains the authenticated actor, room, original
+message, time, clicked view and action with optional `action.data`. Use
+`interaction.id` to deduplicate before counting votes. Check the message,
+choice and poll state in your application. A view can change after a click.
+
+`createMessage`, `prepareMessage`, `postMessage` and `reply` accept `{ ui }`.
+Pass `''` for the body to send UI alone. Optional fallback text must fit one
+message of at most 8,000 Unicode code points. Include it for search and
+older clients, which can display a UI-only message as deleted. A send with UI returns publication status alongside the usual ID or
+IDs. On older servers the status can be `unsupported` even though the text
+was sent.
+
+Use `server.messageUI({ roomId, messageId })` for an existing message.
+`ctx.ui` already targets the original message. The stateless client from
+`createApi` has the same request methods without subscriptions.
+
+- `setShared(document)` can attach UI later. `clearShared()` clears that view.
+  `setPersonal(userId, document)` replaces one reader's view.
+  `clearPersonal(userId)` restores their shared view. `remove()` is permanent.
+- `update([{ document: menu }, { userId, document: null }])` replaces the
+  shared view and clears one personal view in one write.
+- Changes read the current revision first unless you pass `{ expectedRevision }`.
+  For a computed update, call `getPublication()` **before** computing the
+  views and pass its revision. On a conflict, read again and recompute.
+  The client never retries a write automatically.
+- A missing attachment returns `undefined` from `getPublication()`.
+  For `unavailable`, reconstruct **all** views from your application state
+  in one update with `expectedRevision: publication.revision ?? null`.
+  Null requires an absent snapshot. A removed attachment cannot be recovered.
+
+#### Read and submit
+
+Use the original ID (`echoOfEventId` for echoes). Mount when the message
+has UI. Keep any fallback text. Only render an available view.
+
+```ts
+import type { Server, GenUIView, MessageUITarget } from '@chatto/client';
+
+export function mount(
+  server: Server,
+  target: MessageUITarget,
+  render: (view: GenUIView, activate: (actionId: string) => Promise<void>) => void,
+  clear: () => void
+) {
+  const handle = server.messageUI(target);
+  return handle.subscribe((state) => {
+    if (state.status !== 'available') return clear();
+    render(state.view, async (actionId) => {
+      await handle.submit(state.view, actionId);
+    });
+  });
+}
+```
+
+Call the returned function on unmount. Use `await handle.get()` for a single
+read. The subscription emits `loading`, `available`, `unavailable`, `removed`,
+`unsupported` or `error` with the original error. Drop old controls on any
+non-available state. On an ordinary refresh, the previous view stays available
+with `refreshing: true`. Preserve focus when the view stays the same. Offer
+`handle.refresh()` to retry a failed subscription read.
+For renewable sessions, use `server.onReset` to remount with new handles when
+`privacy` is true. Fixed API-key handles survive snapshot resets.
+
+Disable actions in archived rooms and respect disabled buttons. Catch
+submission failures in the activation handler. A stale action refreshes
+mounted views. Ask the user to click again. Each submission generates a UUID.
+Only reuse `{ idempotencyKey }` for the same click after an uncertain result.
+A successful submission returns an interaction ID. Delivery is best effort.
+An offline application can miss it. Stop waiting after a short timeout and
+say that the application did not respond.
+
 ### Events, status, and state
 
 - `server.consumeEvents({ signal, onEvent, onStatus })` handles every

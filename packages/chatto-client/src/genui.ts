@@ -1,0 +1,203 @@
+/** Draft v1 GenUI documents. Builders return plain JSON and have no runtime dependencies. */
+export interface GenUIDocument {
+  version: 1;
+  root: GenUIComponent;
+}
+export interface GenUIAction {
+  id: string;
+  data?: Record<string, unknown>;
+}
+interface Layout {
+  children: GenUIComponent[];
+  gap?: 'none' | 'small' | 'medium' | 'large';
+}
+export interface GenUIStack extends Layout {
+  type: 'stack';
+}
+export interface GenUIRow extends Layout {
+  type: 'row';
+}
+export interface GenUIText {
+  type: 'text';
+  text: string;
+  variant?: 'body' | 'heading' | 'muted' | 'code';
+}
+export interface GenUIButton {
+  type: 'button';
+  label: string;
+  action: GenUIAction;
+  variant?: 'default' | 'primary' | 'danger';
+  disabled?: boolean;
+}
+export interface GenUIMeter {
+  type: 'meter';
+  label: string;
+  value: number;
+  max: number;
+}
+export interface GenUIDivider {
+  type: 'divider';
+}
+export type GenUIComponent =
+  GenUIStack | GenUIRow | GenUIText | GenUIButton | GenUIMeter | GenUIDivider;
+
+/** Compose a document or use the same objects directly. Validation runs at the wire boundary. */
+export const ui = {
+  document: (root: GenUIComponent): GenUIDocument => ({ version: 1, root }),
+  stack: (...children: GenUIComponent[]): GenUIStack => ({ type: 'stack', children }),
+  row: (...children: GenUIComponent[]): GenUIRow => ({ type: 'row', children }),
+  text: (text: string, variant?: GenUIText['variant']): GenUIText => ({
+    type: 'text',
+    text,
+    ...(variant === undefined ? {} : { variant })
+  }),
+  button: (
+    label: string,
+    action: GenUIAction,
+    options: Pick<GenUIButton, 'variant' | 'disabled'> = {}
+  ): GenUIButton => ({ ...options, type: 'button', label, action }),
+  meter: (label: string, options: Omit<GenUIMeter, 'label' | 'type'>): GenUIMeter => ({
+    ...options,
+    type: 'meter',
+    label
+  }),
+  divider: (): GenUIDivider => ({ type: 'divider' })
+};
+
+const utf8 = new TextEncoder();
+function object(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function only(v: Record<string, unknown>, ...keys: string[]) {
+  return Object.keys(v).every((k) => keys.includes(k));
+}
+function oneOf(value: unknown, ...variants: string[]) {
+  return value === undefined || (typeof value === 'string' && variants.includes(value));
+}
+function label(v: unknown) {
+  return (
+    typeof v === 'string' &&
+    Array.from(v).length <= 128 &&
+    Array.from(v).some(
+      (c) =>
+        c > ' ' &&
+        /[^\u007f-\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u3000\ufeff]/u.test(c)
+    )
+  );
+}
+
+function jsonValue(v: unknown, depth = 0): boolean {
+  if (depth > 64) return false;
+  if (typeof v === 'string') return v.isWellFormed();
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (v === null || typeof v === 'boolean') return true;
+  if (Array.isArray(v)) return v.every((child) => jsonValue(child, depth + 1));
+  return (
+    object(v) &&
+    (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null) &&
+    Object.entries(v).every(
+      ([key, child]) => key.isWellFormed() && (child === undefined || jsonValue(child, depth + 1))
+    )
+  );
+}
+
+// Match the compact Go encoding used for the action data limit.
+function dataBytes(data: unknown) {
+  let negativeZeros = 0;
+  const json = JSON.stringify(data, (_, v: unknown) => {
+    if (Object.is(v, -0)) negativeZeros++;
+    return v;
+  });
+  return (
+    negativeZeros +
+    utf8.encode(
+      json.replace(
+        /[<>&\u2028\u2029]/gu,
+        (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
+      )
+    ).length
+  );
+}
+
+/** CSP-safe validation against schema/genui/v1, including semantic and total tree limits. */
+function valid(doc: unknown): doc is GenUIDocument {
+  if (!object(doc) || !only(doc, 'version', 'root') || doc.version !== 1) return false;
+  const ids = new Set<string>();
+  let count = 0;
+  function component(n: unknown, depth: number): boolean {
+    if (!object(n) || depth > 8 || ++count > 100) return false;
+    switch (n.type) {
+      case 'stack':
+      case 'row':
+        return (
+          only(n, 'type', 'children', 'gap') &&
+          oneOf(n.gap, 'none', 'small', 'medium', 'large') &&
+          Array.isArray(n.children) &&
+          n.children.length > 0 &&
+          n.children.every((child) => component(child, depth + 1))
+        );
+      case 'divider':
+        return only(n, 'type');
+      case 'text':
+        return (
+          only(n, 'type', 'text', 'variant') &&
+          typeof n.text === 'string' &&
+          n.text.length > 0 &&
+          Array.from(n.text).length <= 4096 &&
+          oneOf(n.variant, 'body', 'heading', 'muted', 'code')
+        );
+      case 'meter':
+        return (
+          only(n, 'type', 'label', 'value', 'max') &&
+          label(n.label) &&
+          typeof n.value === 'number' &&
+          typeof n.max === 'number' &&
+          n.value >= 0 &&
+          n.max > 0 &&
+          n.value <= n.max
+        );
+      case 'button': {
+        const a = n.action;
+        if (
+          !object(a) ||
+          !only(a, 'id', 'data') ||
+          typeof a.id !== 'string' ||
+          !/^[a-zA-Z0-9_-]{1,64}$/.test(a.id) ||
+          ids.has(a.id)
+        )
+          return false;
+        ids.add(a.id);
+        return (
+          only(n, 'type', 'label', 'action', 'variant', 'disabled') &&
+          label(n.label) &&
+          oneOf(n.variant, 'default', 'primary', 'danger') &&
+          (n.disabled === undefined || typeof n.disabled === 'boolean') &&
+          (a.data === undefined || (object(a.data) && dataBytes(a.data) <= 2048))
+        );
+      }
+      default:
+        return false;
+    }
+  }
+  return component(doc.root, 1);
+}
+
+export type GenUIValidation =
+  | { ok: true; document: GenUIDocument }
+  | { ok: false; error: 'invalid_document' | 'unsupported_version' | 'limit_exceeded' };
+/** Validate ordinary objects or received JSON text. Never include private data in errors. */
+export function validateGenUI(input: unknown): GenUIValidation {
+  try {
+    if (typeof input !== 'string' && !jsonValue(input))
+      return { ok: false, error: 'invalid_document' };
+    const json = typeof input === 'string' ? input : JSON.stringify(input);
+    if (utf8.encode(json).length > 32768) return { ok: false, error: 'limit_exceeded' };
+    const doc: unknown = JSON.parse(json);
+    if (object(doc) && typeof doc.version === 'number' && doc.version !== 1)
+      return { ok: false, error: 'unsupported_version' };
+    if (jsonValue(doc) && valid(doc)) return { ok: true, document: doc };
+  } catch {
+    /* Malformed JSON or non-serializable input. */
+  }
+  return { ok: false, error: 'invalid_document' };
+}

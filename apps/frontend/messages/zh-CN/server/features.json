@@ -60,6 +60,10 @@
       "name": "自定义表情",
       "description": "上传自定义表情"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "在自己的消息中添加和更新 GenUI 视图."
+    },
     "roomGroupLayout": {
       "name": "房间组布局",
       "description": "排列你管理的组中的所有房间和链接。"

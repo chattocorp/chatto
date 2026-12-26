@@ -1,0 +1,153 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+
+// A complete GenUI v1 document. No partial rendering or patches.
+message GenUIDocument {
+  // Literal UTF-8 JSON text, including whitespace in the size limit.
+  string json = 1 [(buf.validate.field).string = {min_len: 1 max_bytes: 32768}];
+}
+
+// Author-only metadata. No document, target list or viewer identities.
+message MessageUIPublication {
+  // Opaque precondition for replacement. Absent when no stored record exists.
+  optional string revision = 1;
+  // Availability of the retained snapshot, independent of the action handler.
+  MessageUIPublicationState state = 2;
+}
+
+// Whether the producer can update the latest snapshot.
+enum MessageUIPublicationState {
+  // Unknown state. Fetch publication metadata again.
+  MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED = 0;
+  // Update the retained snapshot with its revision.
+  MESSAGE_UI_PUBLICATION_STATE_AVAILABLE = 1;
+  // Recover all views together. Use the revision when present.
+  MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
+  // Final state. The author cannot publish again.
+  MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
+}
+
+// Current effective view. An empty view means use the fallback text.
+message MessageUI {
+  // Canonical original message ID, including for an echo.
+  string event_id = 1;
+  // Present only with a document. Opaque, scoped to this effective view.
+  optional string view_id = 2;
+  // The complete effective document. Absent when only fallback text is available.
+  GenUIDocument document = 3;
+}
+
+// One complete replacement or explicit clear. Select exactly one audience.
+message MessageUIChange {
+  oneof audience {
+    option (buf.validate.oneof).required = true;
+    // Target readers without a personal override.
+    google.protobuf.Empty shared = 1;
+    // Target a single account. This grants no message access.
+    string user_id = 2 [(buf.validate.field).string.min_len = 1];
+  }
+  oneof operation {
+    option (buf.validate.oneof).required = true;
+    // Replace the entire selected document.
+    GenUIDocument replace = 3;
+    // Clear only this audience. A personal clear restores the shared view.
+    google.protobuf.Empty clear = 4;
+  }
+}
+
+// Read only your effective view. Missing attachments return NOT_FOUND.
+message GetMessageUIRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of GetMessageUI.
+message GetMessageUIResponse {
+  // Only the caller’s effective view.
+  MessageUI view = 1;
+}
+
+// Read up to 20 effective views. Omit inaccessible or missing messages.
+message BatchGetMessageUIsRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Distinct IDs of messages or echoes in this room.
+  repeated string event_ids = 2 [(buf.validate.field).repeated = {min_items: 1 max_items: 20 unique: true items: {string: {min_len: 1}}}];
+}
+
+// Result of BatchGetMessageUIs.
+message BatchGetMessageUIsResponse {
+  // Request order, keyed by original ID. Match echoes through echo_of_event_id.
+  // Requesting both an original and its echo returns two entries.
+  repeated MessageUI views = 1;
+}
+
+// Read revision and availability as the original author.
+message GetMessageUIPublicationRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of GetMessageUIPublication.
+message GetMessageUIPublicationResponse {
+  // Current author-only availability and revision.
+  MessageUIPublication publication = 1;
+}
+
+// Attach once or replace or clear views atomically as the author with genui.publish.
+message SetMessageUIRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Omit for first attachment or recovery of a missing snapshot only.
+  // Refresh publication metadata on conflict and recompute from application state.
+  optional string expected_revision = 3 [(buf.validate.field).string.min_len = 1];
+  // At most one operation per audience. On recovery, supply the complete set of views.
+  repeated MessageUIChange changes = 4 [(buf.validate.field).repeated = {min_items: 1 max_items: 129}];
+}
+
+// Result of SetMessageUI.
+message SetMessageUIResponse {
+  // Current author-only availability and revision.
+  MessageUIPublication publication = 1;
+}
+
+// Permanently remove UI as the author or a moderator with message.manage.
+message DeleteMessageUIRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of DeleteMessageUI.
+message DeleteMessageUIResponse {}
+
+// Activate one enabled button in the caller's current view.
+message SubmitMessageUIActionRequest {
+  // Room containing the message.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Original message or echo ID.
+  string event_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Opaque ID returned with the displayed document.
+  string view_id = 3 [(buf.validate.field).string = {min_len: 1 max_bytes: 128}];
+  // Unique button action in that document.
+  string action_id = 4 [(buf.validate.field).string.pattern = "^[a-zA-Z0-9_-]{1,64}$"];
+  // Fresh UUID per activation. Exact retries may deliver again with the same interaction ID.
+  string idempotency_key = 5 [(buf.validate.field).string = {len: 36 uuid: true}];
+}
+
+// Best-effort publication. The author may be offline.
+message SubmitMessageUIActionResponse {
+  // Stable across exact retries. This does not confirm application processing.
+  string interaction_id = 1;
+}

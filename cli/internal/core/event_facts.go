@@ -89,6 +89,8 @@ func roomIDOfEvent(event *evtv1.Event) string {
 		return e.MessageRetracted.GetRoomId()
 	case *evtv1.Event_MessageBody:
 		return e.MessageBody.GetRoomId()
+	case *evtv1.Event_MessageUiAttachmentChanged:
+		return e.MessageUiAttachmentChanged.GetRoomId()
 	case *evtv1.Event_MessagePinned:
 		return e.MessagePinned.GetRoomId()
 	case *evtv1.Event_MessageUnpinned:
@@ -198,6 +200,7 @@ func (c *ChattoCore) MessageReadProtectedEventRoomID(event *evtv1.Event) (string
 		*evtv1.Event_MessageEdited,
 		*evtv1.Event_MessageRetracted,
 		*evtv1.Event_MessageBody,
+		*evtv1.Event_MessageUiAttachmentChanged,
 		*evtv1.Event_MessagePinned,
 		*evtv1.Event_MessageUnpinned,
 		*evtv1.Event_ThreadCreated,
@@ -273,6 +276,8 @@ func (c *ChattoCore) MessageEventSourceMessageID(roomID string, event *evtv1.Eve
 		messageEventID = payload.MessageEdited.GetEventId()
 	case *evtv1.Event_MessageRetracted:
 		messageEventID = payload.MessageRetracted.GetEventId()
+	case *evtv1.Event_MessageUiAttachmentChanged:
+		messageEventID = payload.MessageUiAttachmentChanged.GetMessageEventId()
 	case *evtv1.Event_MessagePinned:
 		messageEventID = payload.MessagePinned.GetMessageEventId()
 	case *evtv1.Event_MessageUnpinned:
@@ -427,6 +432,7 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_VoiceCallEnded:
 		return true
 	case *evtv1.Event_MessageEdited, *evtv1.Event_MessageRetracted,
+		*evtv1.Event_MessageUiAttachmentChanged,
 		*evtv1.Event_MessagePinned, *evtv1.Event_MessageUnpinned,
 		*evtv1.Event_ThreadCreated,
 		*evtv1.Event_RoomUniversalChanged,
@@ -483,7 +489,7 @@ func isDeliverableLiveEVTRoomEventType(eventType string) bool {
 		evtstream.EventMessagePosted,
 		evtstream.EventMessageEdited,
 		evtstream.EventMessageRetracted,
-		evtstream.EventMessagePinned,
+		evtstream.EventMessageUIAttachmentChanged, evtstream.EventMessagePinned,
 		evtstream.EventMessageUnpinned,
 		evtstream.EventReactionAdded,
 		evtstream.EventReactionRemoved,

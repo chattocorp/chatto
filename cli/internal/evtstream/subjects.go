@@ -102,21 +102,22 @@ const (
 	// MessageEditedEvent / MessageRetractedEvent proto names; if those
 	// proto names are renamed in a future cleanup, subject tokens can
 	// stay as-is (subjects are stable once written).
-	EventMessagePosted            = "message_posted"
-	EventMessageEdited            = "message_edited"
-	EventMessageRetracted         = "message_retracted"
-	EventMessageBody              = "message_body"
-	EventMessagePinned            = "message_pinned"
-	EventMessageUnpinned          = "message_unpinned"
-	EventThreadCreated            = "thread_created"
-	EventThreadFollowed           = "thread_followed"
-	EventThreadUnfollowed         = "thread_unfollowed"
-	EventAssetCreated             = "asset_created"
-	EventAssetProcessingStarted   = "asset_processing_started"
-	EventAssetProcessingSucceeded = "asset_processing_succeeded"
-	EventAssetProcessingFailed    = "asset_processing_failed"
-	EventAssetDeleted             = "asset_deleted"
-	EventAssetAttached            = "asset_attached"
+	EventMessagePosted              = "message_posted"
+	EventMessageEdited              = "message_edited"
+	EventMessageRetracted           = "message_retracted"
+	EventMessageBody                = "message_body"
+	EventMessageUIAttachmentChanged = "message_ui_attachment_changed"
+	EventMessagePinned              = "message_pinned"
+	EventMessageUnpinned            = "message_unpinned"
+	EventThreadCreated              = "thread_created"
+	EventThreadFollowed             = "thread_followed"
+	EventThreadUnfollowed           = "thread_unfollowed"
+	EventAssetCreated               = "asset_created"
+	EventAssetProcessingStarted     = "asset_processing_started"
+	EventAssetProcessingSucceeded   = "asset_processing_succeeded"
+	EventAssetProcessingFailed      = "asset_processing_failed"
+	EventAssetDeleted               = "asset_deleted"
+	EventAssetAttached              = "asset_attached"
 
 	// Reactions (also under the room aggregate). Reaction state is
 	// derived from these durable events by the reaction projection.
@@ -342,6 +343,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventMessageRetracted
 	case *evtv1.Event_MessageBody:
 		return EventMessageBody
+	case *evtv1.Event_MessageUiAttachmentChanged:
+		return EventMessageUIAttachmentChanged
 	case *evtv1.Event_MessagePinned:
 		return EventMessagePinned
 	case *evtv1.Event_MessageUnpinned:

@@ -60,6 +60,10 @@
       "name": "Egne emojier",
       "description": "Last opp egne emojier"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Legg til og oppdater GenUI-visninger i egne meldinger."
+    },
     "roomGroupLayout": {
       "name": "Oppsett av romgruppe",
       "description": "Ordne alle rom og lenker i en gruppe du administrerer."

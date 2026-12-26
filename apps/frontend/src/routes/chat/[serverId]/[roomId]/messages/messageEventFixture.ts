@@ -6,6 +6,7 @@ export type MessageOverrides = Partial<{
   id: string;
   actorId: string;
   body: string;
+  hasUI: boolean;
   attachments: MessageAttachmentView[];
   threadRootEventId: string | null;
   echoOfEventId: string | null;
@@ -33,6 +34,7 @@ export function messageEvent(overrides: MessageOverrides = {}): TimelineEventVie
     event: {
       kind: TimelineEventKind.MessagePosted,
       roomId: 'room-1',
+      hasUI: overrides.hasUI,
       body: overrides.body ?? 'Hello from this message',
       attachments: overrides.attachments ?? [],
       linkPreview: null,

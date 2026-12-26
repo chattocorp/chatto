@@ -60,6 +60,10 @@
       "name": "Emoji personalizzate",
       "description": "Carica emoji personalizzate"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Allegare e aggiornare viste GenUI nei propri messaggi."
+    },
     "roomGroupLayout": {
       "name": "Disposizione del gruppo di stanze",
       "description": "Ordina tutte le stanze e i link di un gruppo che gestisci."

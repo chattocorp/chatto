@@ -119,6 +119,7 @@ message Event {
     MessageBodyEvent message_body = 404;
     MessagePinnedEvent message_pinned = 405;
     MessageUnpinnedEvent message_unpinned = 406;
+    MessageUIAttachmentChangedEvent message_ui_attachment_changed = 407;
 
     // ----- Threads (425-449, durable, room-owned) -----
     ThreadCreatedEvent thread_created = 425;

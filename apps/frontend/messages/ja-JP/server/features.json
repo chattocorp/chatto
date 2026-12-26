@@ -60,6 +60,10 @@
       "name": "カスタム絵文字",
       "description": "カスタム絵文字をアップロード"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "自分のメッセージに GenUI ビューを追加して更新する."
+    },
     "roomGroupLayout": {
       "name": "ルームグループのレイアウト",
       "description": "管理するグループ内のすべてのルームとリンクを並べ替えられます。"

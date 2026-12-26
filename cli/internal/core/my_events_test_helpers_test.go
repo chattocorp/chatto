@@ -13,10 +13,10 @@ import (
 func (c *ChattoCore) filterPubSubEvent(ctx context.Context, userID string, memberRooms map[string]struct{}, msg *nats.Msg, event *pubsubv1.PubSubEvent) (EventEnvelope, bool) {
 	s := c.myEventsModel
 	delivery, ok := s.preparePubSubEvent(msg, event)
-	if !ok {
+	if !ok || !s.prepareUIChange(ctx, &delivery) {
 		return nil, false
 	}
-	if delivery.roomID != "" && !s.typingSenderVisible(ctx, event.ActorId) {
+	if delivery.roomID != "" && event.GetUserTyping() != nil && !s.typingSenderVisible(ctx, event.ActorId) {
 		return nil, false
 	}
 	return s.filterPreparedPubSubEvent(ctx, userID, memberRooms, delivery)

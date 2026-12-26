@@ -3,6 +3,7 @@ syntax = "proto3";
 package chatto.realtime.v1;
 
 import "chatto/api/v1/common.proto";
+import "chatto/api/v1/message_ui.proto";
 import "chatto/api/v1/presence.proto";
 import "chatto/api/v1/rooms.proto";
 
@@ -248,6 +249,43 @@ message VoiceCallEndedEvent {
   string call_id = 2;
 }
 
+// Durable attachment or permanent removal of UI on the original message.
+message MessageUIAttachmentChangedEvent {
+  // Room containing the original message.
+  string room_id = 1;
+  // Original message ID, including for echoes.
+  string message_event_id = 2;
+  // True is final. Discard any outstanding read.
+  bool removed = 3;
+}
+
+// Private to the author. The envelope identifies the reader and submission time.
+// This event cannot be replayed. Deduplicate across sessions by interaction_id.
+message MessageUIInteractionRequestedEvent {
+  // Stable identity of this activation across retries.
+  string interaction_id = 1;
+  // Room containing the original message.
+  string room_id = 2;
+  // Original message ID even when activated through an echo.
+  string message_event_id = 3;
+  // Reader's effective view at submission.
+  string view_id = 4;
+  // Enabled action in the accepted document.
+  string action_id = 5;
+  // Original JSON value. Absent when the button has no data.
+  optional string data_json = 6;
+  // Complete document visible to the reader when the server accepted the action.
+  chatto.api.v1.GenUIDocument document = 7;
+}
+
+// Cursorless notice to refetch the authorized view. Refresh after every reconnect.
+message MessageUIChangedEvent {
+  // Room containing the original message.
+  string room_id = 1;
+  // Original message ID, including for echoes.
+  string message_event_id = 2;
+}
+
 // MessagePostedEvent reports a new room message.
 message MessagePostedEvent {
   // ID of the affected room.
@@ -270,6 +308,8 @@ message MessagePostedEvent {
   optional string body_plaintext = 8;
   // Immutable room kind. Direct messages do not require a mention to address a bot.
   chatto.api.v1.RoomKind room_kind = 9;
+  // The original post included UI. Read current state before rendering.
+  bool has_ui = 10;
 }
 
 // DirectUserMention identifies a direct user mention.

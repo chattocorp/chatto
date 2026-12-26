@@ -52,8 +52,10 @@ type MessagePostedEvent struct {
 	AuthorId string `protobuf:"bytes,11,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	// Historical imports must not generate live posting effects during replay.
 	HistoricalImport bool `protobuf:"varint,12,opt,name=historical_import,json=historicalImport,proto3" json:"historical_import,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Original post included a GenUI attachment. No view contents enter EVT.
+	HasUi         bool `protobuf:"varint,13,opt,name=has_ui,json=hasUi,proto3" json:"has_ui,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MessagePostedEvent) Reset() {
@@ -149,6 +151,74 @@ func (x *MessagePostedEvent) GetHistoricalImport() bool {
 	return false
 }
 
+func (x *MessagePostedEvent) GetHasUi() bool {
+	if x != nil {
+		return x.HasUi
+	}
+	return false
+}
+
+// An author attached UI later or a permitted actor permanently removed it.
+type MessageUIAttachmentChangedEvent struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	RoomId         string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	MessageEventId string                 `protobuf:"bytes,2,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
+	Removed        bool                   `protobuf:"varint,3,opt,name=removed,proto3" json:"removed,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *MessageUIAttachmentChangedEvent) Reset() {
+	*x = MessageUIAttachmentChangedEvent{}
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MessageUIAttachmentChangedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MessageUIAttachmentChangedEvent) ProtoMessage() {}
+
+func (x *MessageUIAttachmentChangedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MessageUIAttachmentChangedEvent.ProtoReflect.Descriptor instead.
+func (*MessageUIAttachmentChangedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *MessageUIAttachmentChangedEvent) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *MessageUIAttachmentChangedEvent) GetMessageEventId() string {
+	if x != nil {
+		return x.MessageEventId
+	}
+	return ""
+}
+
+func (x *MessageUIAttachmentChangedEvent) GetRemoved() bool {
+	if x != nil {
+		return x.Removed
+	}
+	return false
+}
+
 type DirectUserMention struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -157,7 +227,7 @@ type DirectUserMention struct {
 
 func (x *DirectUserMention) Reset() {
 	*x = DirectUserMention{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[1]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -169,7 +239,7 @@ func (x *DirectUserMention) String() string {
 func (*DirectUserMention) ProtoMessage() {}
 
 func (x *DirectUserMention) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[1]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -182,7 +252,7 @@ func (x *DirectUserMention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectUserMention.ProtoReflect.Descriptor instead.
 func (*DirectUserMention) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{1}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{2}
 }
 
 type RoleMessageMention struct {
@@ -194,7 +264,7 @@ type RoleMessageMention struct {
 
 func (x *RoleMessageMention) Reset() {
 	*x = RoleMessageMention{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[2]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +276,7 @@ func (x *RoleMessageMention) String() string {
 func (*RoleMessageMention) ProtoMessage() {}
 
 func (x *RoleMessageMention) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[2]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +289,7 @@ func (x *RoleMessageMention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleMessageMention.ProtoReflect.Descriptor instead.
 func (*RoleMessageMention) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{2}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RoleMessageMention) GetRoleName() string {
@@ -237,7 +307,7 @@ type HereMessageMention struct {
 
 func (x *HereMessageMention) Reset() {
 	*x = HereMessageMention{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[3]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +319,7 @@ func (x *HereMessageMention) String() string {
 func (*HereMessageMention) ProtoMessage() {}
 
 func (x *HereMessageMention) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[3]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +332,7 @@ func (x *HereMessageMention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HereMessageMention.ProtoReflect.Descriptor instead.
 func (*HereMessageMention) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{3}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{4}
 }
 
 type AllMessageMention struct {
@@ -273,7 +343,7 @@ type AllMessageMention struct {
 
 func (x *AllMessageMention) Reset() {
 	*x = AllMessageMention{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[4]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +355,7 @@ func (x *AllMessageMention) String() string {
 func (*AllMessageMention) ProtoMessage() {}
 
 func (x *AllMessageMention) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[4]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +368,7 @@ func (x *AllMessageMention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AllMessageMention.ProtoReflect.Descriptor instead.
 func (*AllMessageMention) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{4}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{5}
 }
 
 // MessageMention records one user selected by one resolved mention cause. A
@@ -320,7 +390,7 @@ type MessageMention struct {
 
 func (x *MessageMention) Reset() {
 	*x = MessageMention{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[5]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -332,7 +402,7 @@ func (x *MessageMention) String() string {
 func (*MessageMention) ProtoMessage() {}
 
 func (x *MessageMention) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[5]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -345,7 +415,7 @@ func (x *MessageMention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageMention.ProtoReflect.Descriptor instead.
 func (*MessageMention) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{5}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MessageMention) GetUserId() string {
@@ -445,7 +515,7 @@ type MessageBodyEvent struct {
 
 func (x *MessageBodyEvent) Reset() {
 	*x = MessageBodyEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[6]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -457,7 +527,7 @@ func (x *MessageBodyEvent) String() string {
 func (*MessageBodyEvent) ProtoMessage() {}
 
 func (x *MessageBodyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[6]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -470,7 +540,7 @@ func (x *MessageBodyEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageBodyEvent.ProtoReflect.Descriptor instead.
 func (*MessageBodyEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{6}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MessageBodyEvent) GetRoomId() string {
@@ -506,7 +576,7 @@ type MessageErasure struct {
 
 func (x *MessageErasure) Reset() {
 	*x = MessageErasure{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[7]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +588,7 @@ func (x *MessageErasure) String() string {
 func (*MessageErasure) ProtoMessage() {}
 
 func (x *MessageErasure) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[7]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +601,7 @@ func (x *MessageErasure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageErasure.ProtoReflect.Descriptor instead.
 func (*MessageErasure) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{7}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MessageErasure) GetBodyEventId() string {
@@ -567,7 +637,7 @@ type MessageEditedEvent struct {
 
 func (x *MessageEditedEvent) Reset() {
 	*x = MessageEditedEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[8]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +649,7 @@ func (x *MessageEditedEvent) String() string {
 func (*MessageEditedEvent) ProtoMessage() {}
 
 func (x *MessageEditedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[8]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +662,7 @@ func (x *MessageEditedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageEditedEvent.ProtoReflect.Descriptor instead.
 func (*MessageEditedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{8}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *MessageEditedEvent) GetRoomId() string {
@@ -639,7 +709,7 @@ type MessageRetractedEvent struct {
 
 func (x *MessageRetractedEvent) Reset() {
 	*x = MessageRetractedEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[9]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -651,7 +721,7 @@ func (x *MessageRetractedEvent) String() string {
 func (*MessageRetractedEvent) ProtoMessage() {}
 
 func (x *MessageRetractedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[9]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -664,7 +734,7 @@ func (x *MessageRetractedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageRetractedEvent.ProtoReflect.Descriptor instead.
 func (*MessageRetractedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{9}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *MessageRetractedEvent) GetRoomId() string {
@@ -709,7 +779,7 @@ type MessagePinnedEvent struct {
 
 func (x *MessagePinnedEvent) Reset() {
 	*x = MessagePinnedEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[10]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +791,7 @@ func (x *MessagePinnedEvent) String() string {
 func (*MessagePinnedEvent) ProtoMessage() {}
 
 func (x *MessagePinnedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[10]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +804,7 @@ func (x *MessagePinnedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessagePinnedEvent.ProtoReflect.Descriptor instead.
 func (*MessagePinnedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{10}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *MessagePinnedEvent) GetRoomId() string {
@@ -766,7 +836,7 @@ type MessageUnpinnedEvent struct {
 
 func (x *MessageUnpinnedEvent) Reset() {
 	*x = MessageUnpinnedEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[11]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -778,7 +848,7 @@ func (x *MessageUnpinnedEvent) String() string {
 func (*MessageUnpinnedEvent) ProtoMessage() {}
 
 func (x *MessageUnpinnedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[11]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -791,7 +861,7 @@ func (x *MessageUnpinnedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUnpinnedEvent.ProtoReflect.Descriptor instead.
 func (*MessageUnpinnedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{11}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MessageUnpinnedEvent) GetRoomId() string {
@@ -831,7 +901,7 @@ type MessageUpdatedEvent struct {
 
 func (x *MessageUpdatedEvent) Reset() {
 	*x = MessageUpdatedEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[12]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -843,7 +913,7 @@ func (x *MessageUpdatedEvent) String() string {
 func (*MessageUpdatedEvent) ProtoMessage() {}
 
 func (x *MessageUpdatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[12]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -856,7 +926,7 @@ func (x *MessageUpdatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUpdatedEvent.ProtoReflect.Descriptor instead.
 func (*MessageUpdatedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{12}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MessageUpdatedEvent) GetRoomId() string {
@@ -917,7 +987,7 @@ type MessageDeletedEvent struct {
 
 func (x *MessageDeletedEvent) Reset() {
 	*x = MessageDeletedEvent{}
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[13]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -929,7 +999,7 @@ func (x *MessageDeletedEvent) String() string {
 func (*MessageDeletedEvent) ProtoMessage() {}
 
 func (x *MessageDeletedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[13]
+	mi := &file_chatto_core_evt_v1_message_events_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -942,7 +1012,7 @@ func (x *MessageDeletedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageDeletedEvent.ProtoReflect.Descriptor instead.
 func (*MessageDeletedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{13}
+	return file_chatto_core_evt_v1_message_events_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MessageDeletedEvent) GetRoomId() string {
@@ -970,7 +1040,7 @@ var File_chatto_core_evt_v1_message_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_message_events_proto_rawDesc = "" +
 	"\n" +
-	"'chatto/core/evt/v1/message_events.proto\x12\x12chatto.core.evt.v1\x1a%chatto/core/evt/v1/event_values.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc1\x03\n" +
+	"'chatto/core/evt/v1/message_events.proto\x12\x12chatto.core.evt.v1\x1a%chatto/core/evt/v1/event_values.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd8\x03\n" +
 	"\x12MessagePostedEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x1e\n" +
 	"\vin_reply_to\x18\x04 \x01(\tR\tinReplyTo\x12\x1b\n" +
@@ -981,8 +1051,13 @@ const file_chatto_core_evt_v1_message_events_proto_rawDesc = "" +
 	"\bmentions\x18\n" +
 	" \x03(\v2\".chatto.core.evt.v1.MessageMentionR\bmentions\x12\x1b\n" +
 	"\tauthor_id\x18\v \x01(\tR\bauthorId\x12+\n" +
-	"\x11historical_import\x18\f \x01(\bR\x10historicalImportJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\t\x10\n" +
-	"R\bspace_idR\x0fmessage_body_idR\x04body\"\x13\n" +
+	"\x11historical_import\x18\f \x01(\bR\x10historicalImport\x12\x15\n" +
+	"\x06has_ui\x18\r \x01(\bR\x05hasUiJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\t\x10\n" +
+	"R\bspace_idR\x0fmessage_body_idR\x04body\"~\n" +
+	"\x1fMessageUIAttachmentChangedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12(\n" +
+	"\x10message_event_id\x18\x02 \x01(\tR\x0emessageEventId\x12\x18\n" +
+	"\aremoved\x18\x03 \x01(\bR\aremoved\"\x13\n" +
 	"\x11DirectUserMention\"1\n" +
 	"\x12RoleMessageMention\x12\x1b\n" +
 	"\trole_name\x18\x01 \x01(\tR\broleName\"\x14\n" +
@@ -1042,35 +1117,36 @@ func file_chatto_core_evt_v1_message_events_proto_rawDescGZIP() []byte {
 	return file_chatto_core_evt_v1_message_events_proto_rawDescData
 }
 
-var file_chatto_core_evt_v1_message_events_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_chatto_core_evt_v1_message_events_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_chatto_core_evt_v1_message_events_proto_goTypes = []any{
-	(*MessagePostedEvent)(nil),    // 0: chatto.core.evt.v1.MessagePostedEvent
-	(*DirectUserMention)(nil),     // 1: chatto.core.evt.v1.DirectUserMention
-	(*RoleMessageMention)(nil),    // 2: chatto.core.evt.v1.RoleMessageMention
-	(*HereMessageMention)(nil),    // 3: chatto.core.evt.v1.HereMessageMention
-	(*AllMessageMention)(nil),     // 4: chatto.core.evt.v1.AllMessageMention
-	(*MessageMention)(nil),        // 5: chatto.core.evt.v1.MessageMention
-	(*MessageBodyEvent)(nil),      // 6: chatto.core.evt.v1.MessageBodyEvent
-	(*MessageErasure)(nil),        // 7: chatto.core.evt.v1.MessageErasure
-	(*MessageEditedEvent)(nil),    // 8: chatto.core.evt.v1.MessageEditedEvent
-	(*MessageRetractedEvent)(nil), // 9: chatto.core.evt.v1.MessageRetractedEvent
-	(*MessagePinnedEvent)(nil),    // 10: chatto.core.evt.v1.MessagePinnedEvent
-	(*MessageUnpinnedEvent)(nil),  // 11: chatto.core.evt.v1.MessageUnpinnedEvent
-	(*MessageUpdatedEvent)(nil),   // 12: chatto.core.evt.v1.MessageUpdatedEvent
-	(*MessageDeletedEvent)(nil),   // 13: chatto.core.evt.v1.MessageDeletedEvent
-	(*MessageBody)(nil),           // 14: chatto.core.evt.v1.MessageBody
-	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
+	(*MessagePostedEvent)(nil),              // 0: chatto.core.evt.v1.MessagePostedEvent
+	(*MessageUIAttachmentChangedEvent)(nil), // 1: chatto.core.evt.v1.MessageUIAttachmentChangedEvent
+	(*DirectUserMention)(nil),               // 2: chatto.core.evt.v1.DirectUserMention
+	(*RoleMessageMention)(nil),              // 3: chatto.core.evt.v1.RoleMessageMention
+	(*HereMessageMention)(nil),              // 4: chatto.core.evt.v1.HereMessageMention
+	(*AllMessageMention)(nil),               // 5: chatto.core.evt.v1.AllMessageMention
+	(*MessageMention)(nil),                  // 6: chatto.core.evt.v1.MessageMention
+	(*MessageBodyEvent)(nil),                // 7: chatto.core.evt.v1.MessageBodyEvent
+	(*MessageErasure)(nil),                  // 8: chatto.core.evt.v1.MessageErasure
+	(*MessageEditedEvent)(nil),              // 9: chatto.core.evt.v1.MessageEditedEvent
+	(*MessageRetractedEvent)(nil),           // 10: chatto.core.evt.v1.MessageRetractedEvent
+	(*MessagePinnedEvent)(nil),              // 11: chatto.core.evt.v1.MessagePinnedEvent
+	(*MessageUnpinnedEvent)(nil),            // 12: chatto.core.evt.v1.MessageUnpinnedEvent
+	(*MessageUpdatedEvent)(nil),             // 13: chatto.core.evt.v1.MessageUpdatedEvent
+	(*MessageDeletedEvent)(nil),             // 14: chatto.core.evt.v1.MessageDeletedEvent
+	(*MessageBody)(nil),                     // 15: chatto.core.evt.v1.MessageBody
+	(*timestamppb.Timestamp)(nil),           // 16: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_message_events_proto_depIdxs = []int32{
-	5,  // 0: chatto.core.evt.v1.MessagePostedEvent.mentions:type_name -> chatto.core.evt.v1.MessageMention
-	1,  // 1: chatto.core.evt.v1.MessageMention.direct:type_name -> chatto.core.evt.v1.DirectUserMention
-	2,  // 2: chatto.core.evt.v1.MessageMention.role:type_name -> chatto.core.evt.v1.RoleMessageMention
-	3,  // 3: chatto.core.evt.v1.MessageMention.here:type_name -> chatto.core.evt.v1.HereMessageMention
-	4,  // 4: chatto.core.evt.v1.MessageMention.all:type_name -> chatto.core.evt.v1.AllMessageMention
-	14, // 5: chatto.core.evt.v1.MessageBodyEvent.body:type_name -> chatto.core.evt.v1.MessageBody
-	15, // 6: chatto.core.evt.v1.MessageErasure.erase_at:type_name -> google.protobuf.Timestamp
-	7,  // 7: chatto.core.evt.v1.MessageEditedEvent.erasure:type_name -> chatto.core.evt.v1.MessageErasure
-	7,  // 8: chatto.core.evt.v1.MessageRetractedEvent.erasure:type_name -> chatto.core.evt.v1.MessageErasure
+	6,  // 0: chatto.core.evt.v1.MessagePostedEvent.mentions:type_name -> chatto.core.evt.v1.MessageMention
+	2,  // 1: chatto.core.evt.v1.MessageMention.direct:type_name -> chatto.core.evt.v1.DirectUserMention
+	3,  // 2: chatto.core.evt.v1.MessageMention.role:type_name -> chatto.core.evt.v1.RoleMessageMention
+	4,  // 3: chatto.core.evt.v1.MessageMention.here:type_name -> chatto.core.evt.v1.HereMessageMention
+	5,  // 4: chatto.core.evt.v1.MessageMention.all:type_name -> chatto.core.evt.v1.AllMessageMention
+	15, // 5: chatto.core.evt.v1.MessageBodyEvent.body:type_name -> chatto.core.evt.v1.MessageBody
+	16, // 6: chatto.core.evt.v1.MessageErasure.erase_at:type_name -> google.protobuf.Timestamp
+	8,  // 7: chatto.core.evt.v1.MessageEditedEvent.erasure:type_name -> chatto.core.evt.v1.MessageErasure
+	8,  // 8: chatto.core.evt.v1.MessageRetractedEvent.erasure:type_name -> chatto.core.evt.v1.MessageErasure
 	9,  // [9:9] is the sub-list for method output_type
 	9,  // [9:9] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
@@ -1084,7 +1160,7 @@ func file_chatto_core_evt_v1_message_events_proto_init() {
 		return
 	}
 	file_chatto_core_evt_v1_event_values_proto_init()
-	file_chatto_core_evt_v1_message_events_proto_msgTypes[5].OneofWrappers = []any{
+	file_chatto_core_evt_v1_message_events_proto_msgTypes[6].OneofWrappers = []any{
 		(*MessageMention_Direct)(nil),
 		(*MessageMention_Role)(nil),
 		(*MessageMention_Here)(nil),
@@ -1096,7 +1172,7 @@ func file_chatto_core_evt_v1_message_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_message_events_proto_rawDesc), len(file_chatto_core_evt_v1_message_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -60,6 +60,10 @@
       "name": "Propraj emoĝioj",
       "description": "Alŝuti proprajn emoĝiojn"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "Aldoni kaj ĝisdatigi GenUI-vidojn en propraj mesaĝoj."
+    },
     "roomGroupLayout": {
       "name": "Aranĝo de ĉambrogrupo",
       "description": "Aranĝu ĉiujn ĉambrojn kaj ligilojn en grupo, kiun vi administras."

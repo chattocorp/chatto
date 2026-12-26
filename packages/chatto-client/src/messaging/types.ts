@@ -13,6 +13,10 @@ export interface ChattoMessage {
   threadRootId?: string;
   /** The message that this message replies to. */
   inReplyTo?: string;
+  /** When set, read the current authorized UI separately. */
+  hasUi?: boolean;
+  /** Use the original message ID for live UI subscriptions on echoes. */
+  echoOfEventId?: string;
   /** The message text. Absent for a message without text. */
   body?: string;
   /** Current attachment metadata, without signed download addresses. */
@@ -48,14 +52,16 @@ export interface MessageAttachmentInfo {
   description?: string;
 }
 
-/** A thread message with text, attachments, or both; non-message events are left out. */
+/** A thread message can contain text, attachments or UI. */
 export interface ThreadMessage {
+  /** Interactive content is loaded separately. */
+  hasUi?: boolean;
   id: string;
   authorId?: string;
   /** The author's display name, or login when no display name is set. */
   authorName?: string;
   authorLogin?: string;
-  /** The message text. Empty for a message with attachments only. */
+  /** The message text. Empty for a message with only attachments or UI. */
   body: string;
   /** Files attached to the message. Absent when there are none. */
   attachments?: MessageAttachmentInfo[];

@@ -67,6 +67,66 @@ contacts the server over HTTPS.
 The server controls sign-in and access. Sharing the link grants no permissions.
 If your proxy logs request paths, its access log includes the community hostname.
 
+## Attach GenUI to a message
+
+Check for `messageUI` in `ListFeatures`. Grant `genui.publish` to the human
+or bot author in the room. A bot also needs its owner to have that authority.
+The author must be a member who can read the message.
+
+Send a shared `ui` in `CreateMessage` with optional ordinary text. Include
+text for search, push previews and older clients. A UI-only post can look
+deleted on an older client. An older server can reject it as empty.
+The JSON string can contain up to 32 KiB of UTF-8 text. For example, use
+this value for the `ui` field.
+
+```json
+{"json":"{\"version\":1,\"root\":{\"type\":\"text\",\"text\":\"Voting is open\"}}"}
+```
+
+Keep the original retry key. An older server can ignore the field and omit
+`uiPublication`. An unavailable publication means the message committed but
+the view needs recovery. Do not send a second message.
+
+Use `SetMessageUI` without `expectedRevision` to attach UI to your own
+message or to rebuild a missing snapshot. Message age does not restrict
+UI publication. For later writes, get
+the revision and availability from `GetMessageUIPublication`. After a
+conflict, recompute from your application state. If the stored snapshot
+is unreadable, supply its revision and rebuild all audiences together.
+
+Each change selects `shared` or `userId` and supplies `replace` or `clear`.
+Changes commit together. The encrypted snapshot can hold up to 128
+personal entries and 256 KiB in total. Cleared entries can reserve a place
+until the shared view changes. Clear all views to pause publication.
+`DeleteMessageUI` permanently removes the attachment. In an archived room,
+keep all controls disabled.
+
+### Submit a button click
+
+A member who can read the message can call `SubmitMessageUIAction` with
+`roomId`, `eventId`, `viewId`, `actionId` and a fresh UUID as
+`idempotencyKey`. Send only these identifiers. Chatto obtains the actor
+from authentication and the action data from the reader's current document.
+No additional permission is required. Only enable a button when the room
+is active and the button is enabled.
+
+A successful response supplies an `interactionId`. A submission can succeed while the
+application is offline. The application then misses the event. Wait for the application's updated view
+before showing a confirmed result. End the pending state when the request
+finishes or times out.
+
+- On `FAILED_PRECONDITION`, reload the view. The action may be stale,
+  missing or disabled. After a timeout, this error cannot tell you whether
+  the first click reached the application. Never move a submission to a
+  replacement view.
+- On loss of access or removal, discard the view. On `RESOURCE_EXHAUSTED`,
+  respect the retry delay. Limits apply per actor and per author.
+- On timeout or `UNAVAILABLE`, the result is unknown. Do not retry
+  automatically. A deliberate retry of the same activation uses the same
+  UUID and can deliver again. A new click requires a new UUID.
+- Older servers can return `UNIMPLEMENTED`. Keep the fallback text and
+  disable submission.
+
 ## Authentication Choices
 
 | Client                       | Credential                                                          |

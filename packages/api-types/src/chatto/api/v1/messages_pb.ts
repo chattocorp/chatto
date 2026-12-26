@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { FieldMask, Message, proto3 } from "@bufbuild/protobuf";
+import { GenUIDocument, MessageUIPublication } from "./message_ui_pb.js";
 import { Message as Message$1 } from "./message_types_pb.js";
 
 /**
@@ -72,7 +73,7 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
   roomId = "";
 
   /**
-   * Message body text. Required unless attachment_asset_ids is non-empty.
+   * Message body text. Optional with attachments or UI. Recommended for older clients.
    *
    * @generated from field: string body = 2;
    */
@@ -144,6 +145,13 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
    */
   idempotencyKey?: string;
 
+  /**
+   * Initial shared GenUI view. Requires genui.publish. Can be the only content.
+   *
+   * @generated from field: chatto.api.v1.GenUIDocument ui = 14;
+   */
+  ui?: GenUIDocument;
+
   constructor(data?: PartialMessage<CreateMessageRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -162,6 +170,7 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
     { no: 11, name: "create_thread", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 12, name: "attachment_descriptions", kind: "message", T: MessageAttachmentDescriptionInput, repeated: true },
     { no: 13, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 14, name: "ui", kind: "message", T: GenUIDocument },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateMessageRequest {
@@ -194,6 +203,14 @@ export class CreateMessageResponse extends Message<CreateMessageResponse> {
    */
   message?: Message$1;
 
+  /**
+   * Present for a UI post. Unavailable means the message exists but the
+   * author must recover publication. Retrying never restores the old view.
+   *
+   * @generated from field: chatto.api.v1.MessageUIPublication ui_publication = 4;
+   */
+  uiPublication?: MessageUIPublication;
+
   constructor(data?: PartialMessage<CreateMessageResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -203,6 +220,7 @@ export class CreateMessageResponse extends Message<CreateMessageResponse> {
   static readonly typeName = "chatto.api.v1.CreateMessageResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "message", kind: "message", T: Message$1 },
+    { no: 4, name: "ui_publication", kind: "message", T: MessageUIPublication },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateMessageResponse {

@@ -60,6 +60,10 @@
       "name": "Eigene Emoji",
       "description": "Eigene Emoji hochladen"
     },
+    "messageUI": {
+      "name": "GenUI",
+      "description": "GenUI-Ansichten an eigene Nachrichten anhängen und aktualisieren."
+    },
     "roomGroupLayout": {
       "name": "Raumgruppenlayout",
       "description": "Ordne alle Räume und Links in einer Gruppe an, die du verwaltest."
