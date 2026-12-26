@@ -274,16 +274,18 @@ describe('server admin system diagnostics', () => {
   it('preserves expanded sections during an outage but clears them on access loss', async () => {
     const screen = renderSection('diagnostics');
     await settle();
-    screen.container.querySelector('summary')!.click();
+    const toggle = screen.getByRole('button', { name: 'Broker connection' });
+    await toggle.click();
     const refresh = screen.getByRole('button', { name: 'Refresh' });
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Offline', Code.Unavailable));
     await refresh.click();
     await expect.element(screen.getByText('Network error. Please try again.')).toBeVisible();
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect.element(screen.getByText('test-server')).toBeVisible();
     expect(screen.container.textContent).toContain('Updated ');
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
     await refresh.click();
-    await vi.waitFor(() => expect(screen.container.querySelector('summary')).toBeNull());
+    await expect.element(toggle).not.toBeInTheDocument();
     expect(screen.container.textContent).not.toContain('Updated ');
   });
 
@@ -465,20 +467,27 @@ describe('server admin system diagnostics', () => {
     await settle();
     expect(screen.container.textContent).not.toContain('LiveKit');
     const broker = screen.getByText('test-server');
-    await expect.element(broker).not.toBeVisible();
-    await screen.getByText('Broker connection').click();
+    const toggle = screen.getByRole('button', { name: 'Broker connection' });
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    const workers = screen.getByRole('button', { name: 'Workers' });
+    await workers.click();
+    await expect.element(workers).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect.element(broker).toBeVisible();
   });
 
   it('opens the broker on Diagnostics when a refresh reports a failure', async () => {
     const screen = renderSection('diagnostics');
     await settle();
-    await expect.element(screen.getByText('test-server')).not.toBeVisible();
+    const toggle = screen.getByRole('button', { name: 'Broker connection' });
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
       connection: { ...systemInfo.connection, connected: false }
     });
     await screen.getByRole('button', { name: 'Refresh' }).click();
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect.element(screen.getByText('test-server')).toBeVisible();
   });
 

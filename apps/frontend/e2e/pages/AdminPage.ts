@@ -476,15 +476,15 @@ export class AdminPage {
     await expect(this.mainContent.getByText('Storage by stream', { exact: true })).toBeVisible();
     await expect(this.mainContent.getByRole('link', { name: 'Streams' })).toHaveCount(0);
     await tabs.getByRole('link', { name: /^Diagnostics/ }).click();
-    const summaries = this.mainContent.locator('summary');
-    await summaries.filter({ hasText: /Broker connection/ }).click();
+    const section = (name: string) => this.mainContent.getByRole('button', { name, exact: true });
+    await section('Broker connection').click();
     await expect(this.mainContent.getByText('Connected', { exact: true })).toBeVisible();
-    await expect(summaries.filter({ hasText: /Streams/ })).toHaveCount(0);
-    await summaries.filter({ hasText: /^\s*Projections/ }).click();
+    await expect(section('Streams')).toHaveCount(0);
+    await section('Projections').click();
     await expect(
       this.mainContent.getByRole('heading', { name: 'Projections', exact: true })
     ).toBeVisible();
-    await summaries.filter({ hasText: /^\s*Workers/ }).click();
+    await section('Workers').click();
     await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
     await this.page.goto(routes.serverAdminSystem + '/streams');
     await expect(this.page).toHaveURL(routes.serverAdminSystem + '/resources');
