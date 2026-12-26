@@ -615,6 +615,10 @@ func (s *RoomCommandModel) LiftSuspension(ctx context.Context, input RoomUnbanIn
 	if err := validateRoomRemovalReason(input.Reason); err != nil {
 		return err
 	}
+	// Even an active owner needs another moderator to lift their suspension.
+	if input.ActorID == input.UserID {
+		return ErrPermissionDenied
+	}
 	return s.memberships.UnbanMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.Reason)
 }
 
