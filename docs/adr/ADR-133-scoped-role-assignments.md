@@ -88,7 +88,9 @@ cannot override the room denial.
 Keep one virtual `owner` role. An active owner passes every permission
 check within the assignment's scope, including checks in its descendants.
 As for server ownership today, the override precedes ordinary grants and
-denials. No editable permission rows are needed. Show the scope and target
+denials. For example, a server-wide posting denial on a user cannot prevent
+that user from posting in a room where they are an active owner.
+No editable permission rows are needed. Show the scope and target
 in the UI, for example **Server owner**, **Group owner · Engineering**,
 **Room owner · #announcements** or **Thread owner · Release dates**.
 
@@ -101,6 +103,9 @@ lifting their own suspension.
 
 Shield Mode must distinguish assignments (ADR-105). Activating Room owner
 cannot activate Server owner, even when the same person holds both.
+For overlapping assignments, a role grants permissions if at least one
+covering assignment is active or needs no activation. Its denials always
+apply while assigned in scope (FDR-046).
 Preserve existing server protection. Decide the local activation defaults
 before enabling local ownership.
 
@@ -167,7 +172,10 @@ delegation rights. Decide that policy separately.
 
 Before implementation, define which actions on the root affect the room
 timeline, how thread deletion ends assignments, and how to bound storage
-and replay costs for large numbers of threads. Test that local owners
+and replay costs for large numbers of threads. Avoid one revocation per
+thread assignment in a single room deletion batch. Decide who may assign
+deny-only roles locally, since recipients can lose the authority to revoke
+them. Test that local owners
 cannot act on parents or siblings, including after a room move.
 
 Tracking issues: [#4043](https://github.com/chattocorp/chatto/issues/4043)
