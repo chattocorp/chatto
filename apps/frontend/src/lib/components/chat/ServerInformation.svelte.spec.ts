@@ -281,8 +281,18 @@ describe('ServerInformation', () => {
     expect(new Set(Array.from(options, (option) => option.value))).toEqual(
       new Set(['all', ...Object.values(categories)])
     );
-    await category.selectOptions('Administration');
+    const administration = screen.getByRole('button', { name: 'Administration' });
+    await administration.click();
+    await expect.element(category).toHaveValue('Administration');
+    await expect.element(administration).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(maturity).toHaveValue('stable');
+    await expect.element(clientOnly).not.toBeInTheDocument();
     await input.fill('INVITE');
+    await administration.click();
+    await expect.element(category).toHaveValue('all');
+    await expect.element(input).toHaveValue('INVITE');
+    await category.selectOptions('Administration');
+    await expect.element(administration).toHaveAttribute('aria-pressed', 'true');
     await expect.element(screen.getByText('Private rooms')).toBeVisible();
     await expect.element(screen.getByText('Create rooms')).toBeVisible();
     await expect.element(screen.getByText('Quick switcher')).not.toBeInTheDocument();

@@ -164,7 +164,15 @@
             <FeatureBadge serverMaturity={product.maturity} showStable />
           </div>
           {#if productCategory}
-            <span class="text-xs font-medium text-muted">{productCategory.label}</span>
+            <button
+              type="button"
+              class="min-h-6 cursor-pointer self-start rounded text-start text-xs font-medium link aria-pressed:font-bold"
+              aria-pressed={category === productCategory.value}
+              onclick={() =>
+                (category = category === productCategory.value ? 'all' : productCategory.value)}
+            >
+              {productCategory.label}
+            </button>
           {/if}
           <h3 class="text-base font-semibold text-text" dir="auto">{product.name}</h3>
           <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
