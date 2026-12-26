@@ -1,7 +1,7 @@
 # FDR-001: Roles & Permissions (RBAC)
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -150,7 +150,7 @@ the backend permission catalog. Update both catalogs together.
   gates root-message posting and permits humans and bots to start DMs.
 - Server admins can drag-and-drop to reorder custom roles. System role positions are fixed for ordering consistency.
 - Custom role display names are limited to 80 bytes; descriptions are limited to 500 bytes.
-- Owners are always entitled to all permissions. The owner override becomes effective only while the human session has selected `owner` in privileged mode. Without it, an owner resolves through direct grants, other roles, and `everyone` like any other user. An effective owner has the durable `owner` role; verified users listed in `owners.emails` in `chatto.toml` are materialized into that role at boot or through retryable durable work after verification.
+- Owners are entitled to all applicable permissions within the scope of their ownership. The owner override applies only when the session selects a covering `owner` assignment in privileged mode. Without it, an owner resolves through direct grants, other roles, and `everyone` like any other user. An effective owner has the durable `owner` role; verified users listed in `owners.emails` in `chatto.toml` are materialized into that role at boot or through retryable durable work after verification.
 - `admin` and every other non-owner role confer only their explicit permission decisions; they have no role-name-based authority.
 - Owner permissions are virtual rather than persisted defaults: fresh servers do not seed editable owner permission rows, and the admin UI shows owner permissions as read-only green checks.
 - RBAC editor and inspection APIs are exposed through ConnectRPC admin services. Admin entry is authenticated, and individual operations keep narrower gates such as `role.manage`, `role.assign`, `user.manage-accounts`, `user.manage-permissions`, or `room.manage`.
@@ -165,15 +165,23 @@ the backend permission catalog. Update both catalogs together.
 
 ## Design Decisions
 
-### 1. Flat, single-tier role layout
+### 1. One server-wide role catalog
 
-**Decision:** One server-wide role layer. No separate "instance roles" vs "space roles".
+**Decision:** Each role has one definition on the server. An assignment determines where a user holds the role. A permission decision determines what the role can do there. The server currently accepts only server assignments. Provider mappings and configured owners always use server assignments.
+
+For local assignments, the following rules apply when support is enabled (proposed ADR-133).
+
+- A group assignment covers the group and its current rooms. A room assignment follows the room when it moves. Neither covers a parent or sibling. DMs and conversations use only server assignments.
+- Count each role once. Its grants apply if any covering assignment is active or needs no activation. Its denials apply even when the role is inactive. A selection by name activates only a server assignment.
+- Keep the scope of each permission decision. For example, a Publisher assignment in **announcements** cannot make a server allow override a room denial for `everyone`. Publisher needs an allow in that room.
+- Check a bot owner's entitlement at the same target as the bot's direct permission. Notifications use the recipient's permissions with privileged mode off.
+
 **Why:** The earlier two-tier split duplicated concepts and made permission resolution unpredictable. Collapsing into one tier with per-room-group / per-room overrides gives equivalent flexibility with one mental model. See ADR-027 and ADR-030.
-**Tradeoff:** Operators who liked per-space role ownership now configure that through room-group overrides instead.
+**Tradeoff:** To explain access, inspect both the user's assignments and the permission decisions that apply to those roles.
 
 ### 2. Named subjects with an `everyone` baseline
 
-**Decision:** For non-owner human users, select the nearest room/group/server decision independently for the direct user and every explicitly assigned named role. Denies win across those decisions. Select `everyone`'s nearest decision as the scoped baseline; a direct-user or named-role allow overrides an `everyone` deny only at the same or a nearer scope. If nothing applies, the result is denied at the API boundary. Bots instead use only explicit direct-user allows, further bounded by their owner's current RBAC entitlement.
+**Decision:** For non-owner human users, select the nearest room/group/server decision independently for the direct user and every named role that covers the target. Denies win across those decisions. Select `everyone`'s nearest decision as the scoped baseline; a direct-user or named-role allow overrides an `everyone` deny only at the same or a nearer scope. If nothing applies, the result is denied at the API boundary. Bots instead use only explicit direct-user allows, further bounded by their owner's current RBAC entitlement.
 **Why:** Operators can express an allowlist by denying the `everyone` baseline and granting a named role, while a named restriction role such as `suspended` still reliably denies. Role position remains irrelevant to authorization. See ADR-052.
 **Tradeoff:** An `everyone` deny can be overridden deliberately at its own scope or a nearer one. A restriction role's deny beats other subjects' grants, but a nearer allow configured on that same role replaces its broader deny. Direct-user decisions follow the same nearest-scope rule. ADR-052 records the compatibility audit.
 
@@ -193,9 +201,9 @@ ADR-052, and ADR-091.
 
 ### 4. Owners are effective-owner overrides
 
-**Decision:** Owners are always entitled to all permissions. Owner role permission rows are not seeded on fresh servers and are not editable through the RBAC UI/API. Privileged mode gates the complete owner override at request time (ADR-105).
+**Decision:** Each owner assignment requires activation. An active owner overrides even a direct denial within the assignment scope. Ownership does not bypass room membership, history limits, suspensions or archive rules. Owner role permission rows are not seeded on fresh servers and are not editable through the RBAC UI/API. Privileged mode gates the complete owner override at request time (ADR-105).
 **Why:** Instance owners must not be able to lock themselves out through unusual role or per-user permission configuration. Activation depends only on entitlement, so the gate does not lock owners out. See ADR-040.
-**Tradeoff:** RBAC cannot be used to restrict owners, and owner permissions appear as virtual read-only allows rather than stored permission decisions. Restricting owner access requires changing ownership configuration or account state.
+**Tradeoff:** Permission denials cannot restrict active owners within their scope, and owner permissions appear as virtual read-only allows rather than stored permission decisions. Restricting owner access requires changing ownership configuration or account state.
 
 ### 5. Config-designated owners converge on the durable role
 

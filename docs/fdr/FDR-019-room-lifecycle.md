@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -184,7 +184,7 @@ current room state after a snapshot fallback.
 
 ### 9. Server-admin exposes active room suspensions
 
-**Decision:** Server-admin includes a Moderation page listing active room suspensions with target, room, moderator, reason, creation time, and optional expiry. Lifting one prompts for a moderator reason and appends `RoomMemberUnbannedEvent`.
+**Decision:** Server-admin includes a Moderation page listing active room suspensions with target, room, moderator, reason, creation time, and optional expiry. Lifting one prompts for a moderator reason and appends `RoomMemberUnbannedEvent`. A suspended person cannot lift their own suspension, even as an active owner.
 **Why:** Operators need a way to inspect and lift active suspensions without reading the event log.
 **Tradeoff:** The page lists active suspensions only. Historical moderation audit remains in the durable event log.
 When an account is deleted, its suspensions and their reasons leave the page, server memory, and new projection snapshots. The event log keeps the original suspension event (FDR-018).
