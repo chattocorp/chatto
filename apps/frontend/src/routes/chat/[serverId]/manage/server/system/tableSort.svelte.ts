@@ -6,7 +6,7 @@ export class TableSort<Key extends string> {
     this.field = initial;
   }
   toggle(field: Key) {
-    this.descending = this.field === field ? !this.descending : true;
+    this.descending = this.field === field ? !this.descending : field !== 'name';
     this.field = field;
   }
   rows<T extends Record<Key, number | string>>(items: T[]) {

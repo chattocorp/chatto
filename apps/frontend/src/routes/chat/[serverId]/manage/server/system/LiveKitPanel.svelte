@@ -78,13 +78,14 @@ handled the request.
   const checks = $derived([
     {
       label: m('admin.system.livekit.url'),
-      state: status.insecureUrl
-        ? 'warning'
-        : status.connectionState === 'unreachable'
+      state:
+        status.connectionState === 'unreachable'
           ? 'critical'
-          : status.connectionState === 'ok' || status.connectionState === 'unauthorized'
-            ? 'ok'
-            : 'unknown'
+          : status.insecureUrl
+            ? 'warning'
+            : status.connectionState === 'ok' || status.connectionState === 'unauthorized'
+              ? 'ok'
+              : 'unknown'
     },
     {
       label: m('admin.system.livekit.api_key'),
@@ -204,7 +205,7 @@ handled the request.
           </div>
         </div>
       </div>
-      <details class="surface-box p-4">
+      <details class="surface-box p-4" open={!status.lastWebhookAt || webhooksRejected}>
         <summary class="cursor-pointer font-medium text-action">{m('admin.system.details')}</summary
         >
         <DetailList layout="stacked">

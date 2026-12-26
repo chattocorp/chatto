@@ -150,7 +150,7 @@ its section explains reports a warning or a problem.
   <PaneContent>
     <div class="flex flex-col gap-6">
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        {#if systemInfo && !error}
+        {#if systemInfo}
           <span
             >{m('admin.system.overview.updated_at', {
               time: formatMessageTime(
@@ -173,9 +173,11 @@ its section explains reports a warning or a problem.
       </div>
       {#if loading}
         <LoadingDots class="h-40 w-full" label={m('admin.system.loading')} />
-      {:else if error}
+      {/if}
+      {#if error}
         <Hint tone="danger">{error}</Hint>
-      {:else if systemInfo}
+      {/if}
+      {#if systemInfo}
         {@render children()}
       {/if}
     </div>

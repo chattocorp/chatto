@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeAll } from 'vitest';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 
@@ -284,7 +285,32 @@ describe('server admin system diagnostics', () => {
     expect(screen.container.querySelector('details[open] summary')?.textContent).toBe('Large');
     await screen.getByRole('button', { name: 'Messages' }).click();
     expect(first()).toBe('Large');
+    await screen.getByRole('button', { name: 'Stream', exact: true }).click();
+    expect(first()).toBe('Large');
+    await screen.getByRole('button', { name: 'Stream', exact: true }).click();
+    expect(first()).toBe('Small');
     expect(streams[0].name).toBe('Large');
+  });
+
+  it('preserves expanded rows during an outage but clears them on access loss', async () => {
+    const streams = [{ name: 'Events', bytes: 800, messages: 1, consumerCount: 0, replicas: 1 }];
+    mocks.getAdminSystemInfo.mockResolvedValueOnce({
+      ...systemInfo,
+      nats: { ...systemInfo.nats, streams }
+    });
+    const screen = renderSection('streams');
+    await settle();
+    screen.container.querySelector('summary')!.click();
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
+    mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Offline', Code.Unavailable));
+    await refresh.click();
+    await expect.element(screen.getByText('Network error. Please try again.')).toBeVisible();
+    expect(screen.container.querySelector('details[open] summary')?.textContent).toBe('Events');
+    expect(screen.container.textContent).toContain('Updated ');
+    mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
+    await refresh.click();
+    await vi.waitFor(() => expect(screen.container.querySelector('summary')).toBeNull());
+    expect(screen.container.textContent).not.toContain('Updated ');
   });
 
   it('polls only when enabled and stops when the owner switches it off', async () => {
@@ -576,9 +602,26 @@ describe('server admin system diagnostics', () => {
     expect(panel?.textContent).toContain('Credentials rejected');
     expect(panel?.textContent).toContain('twirp error unauthenticated: invalid token');
     expect(panel?.textContent).toContain('https://chat.example/webhooks/livekit');
-    expect(panel?.querySelector('details')?.open).toBe(false);
+    expect(panel?.querySelector('details')?.open).toBe(true);
     expect(panel?.textContent).toContain('APIkey123');
     expect(panel?.textContent).toContain('has not received a webhook from LiveKit');
+  });
+
+  it('marks an unreachable LiveKit URL as a problem even when it also lacks encryption', async () => {
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      livekit: {
+        ...systemInfo.livekit,
+        configured: true,
+        connectionState: 'unreachable',
+        insecureUrl: true
+      }
+    });
+    const { container } = renderSection('livekit');
+    await settle();
+    expect(
+      container.querySelector('li [aria-label="Problem"]')?.parentElement?.textContent
+    ).toContain('LiveKit URL');
   });
 
   it('warns about a rejected LiveKit webhook signature', async () => {
