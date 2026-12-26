@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Téléversements directs",
       "description": "Envoyez les fichiers volumineux directement au fournisseur de stockage, si le serveur le permet."
+    },
+    "botAccounts": {
+      "name": "Robots",
+      "description": "Créez des comptes API et contrôlez exactement ce qu'ils peuvent faire."
+    },
+    "neighbors": {
+      "name": "Voisins",
+      "description": "Publiez des serveurs Chatto amis dans votre répertoire public."
     }
   }
 }

@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Caricamenti diretti",
       "description": "Invia i file di grandi dimensioni direttamente al fornitore di archiviazione, se il server lo consente."
+    },
+    "botAccounts": {
+      "name": "Bot",
+      "description": "Crea account API e controlla esattamente cosa possono fare."
+    },
+    "neighbors": {
+      "name": "Vicini",
+      "description": "Pubblica server Chatto amici nella directory pubblica."
     }
   }
 }

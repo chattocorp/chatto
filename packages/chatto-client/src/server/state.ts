@@ -7,6 +7,7 @@ import {
   getPublicServerInfo,
   listServerFeatures,
   type PublicAuthProvider,
+  type ServerFeatureMaturity,
   type PublicServerInfo
 } from '../api/server.js';
 import type { ServerPublicProfile } from '@chatto/api-types/api/v1/server_pb';
@@ -42,7 +43,12 @@ export function serverDisplayName(
 
 export class ServerInfoState {
   #capabilityGeneration = 0;
-  readonly #features = signal<ReadonlySet<string>>(new Set());
+  readonly #features = signal<ReadonlyMap<string, ServerFeatureMaturity | undefined>>(new Map());
+
+  /** Current stage by discovery ID. Missing or unknown values let the host use its own label. */
+  featureMaturity(id: string): ServerFeatureMaturity | undefined {
+    return this.#features.get().get(id);
+  }
 
   /** True only when this server advertises the server-wide read RPC. */
   get supportsMarkServerRead(): boolean {
@@ -344,7 +350,7 @@ export class ServerInfoState {
   /** Refresh discovery without changing loading; retain the error on failure. */
   async refreshProfile(): Promise<void> {
     const generation = ++this.#capabilityGeneration;
-    this.#features.set(new Set());
+    this.#features.set(new Map());
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
@@ -359,7 +365,7 @@ export class ServerInfoState {
   /** Adopt discovery already fetched by a caller, including before registration. */
   applyDiscovery(info: PublicServerInfo): void {
     const generation = ++this.#capabilityGeneration;
-    this.#features.set(new Set());
+    this.#features.set(new Map());
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -382,7 +388,7 @@ export class ServerInfoState {
         .catch(() => [])
         .then((features) => {
           if (generation === this.#capabilityGeneration && this.error === null) {
-            this.#features.set(new Set(features.map((feature) => feature.id)));
+            this.#features.set(new Map(features.map(({ id, maturity }) => [id, maturity])));
           }
         });
     }

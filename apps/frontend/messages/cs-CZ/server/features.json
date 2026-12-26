@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Přímé nahrávání",
       "description": "Odesílejte velké soubory přímo poskytovateli úložiště, pokud to server umožňuje."
+    },
+    "botAccounts": {
+      "name": "Boti",
+      "description": "Vytvářejte účty API a řiďte, co přesně mohou dělat."
+    },
+    "neighbors": {
+      "name": "Sousedé",
+      "description": "Propagujte spřátelené servery Chatto ve svém veřejném adresáři."
     }
   }
 }

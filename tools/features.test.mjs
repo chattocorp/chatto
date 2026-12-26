@@ -28,7 +28,7 @@ test('reject ambiguous feature IDs, unknown maturity and unpublished discovery t
   }
 });
 
-test('a promotion changes both FDR views and the app without changing server discovery', () => {
+test('a promotion changes both FDR views, the app and server maturity together', () => {
   const catalog = JSON.parse(readFileSync('features.json', 'utf8'));
   const jobs = catalog.features.find(({ id }) => id === 'backgroundJobs');
   for (const [maturity, status] of [
@@ -56,6 +56,10 @@ test('a promotion changes both FDR views and the app without changing server dis
       maturity
     );
     const server = 'cli/internal/connectapi/feature_catalog_gen.go';
-    assert.equal(output.get(server), readFileSync(server, 'utf8'));
+    const row = output
+      .get(server)
+      .split('\n')
+      .find((line) => line.includes('Id: "backgroundJobs"'));
+    assert.ok(row.includes('FeatureMaturity_FEATURE_MATURITY_' + maturity.toUpperCase()), row);
   }
 });

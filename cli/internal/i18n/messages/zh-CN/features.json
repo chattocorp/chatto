@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "直接上传",
       "description": "如果服务器允许，可将大文件直接发送到存储服务商。"
+    },
+    "botAccounts": {
+      "name": "机器人",
+      "description": "创建 API 帐户并准确控制他们可以执行的操作。"
+    },
+    "neighbors": {
+      "name": "邻居",
+      "description": "在你的公开目录中推广友好的 Chatto 服务器。"
     }
   }
 }

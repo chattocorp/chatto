@@ -151,6 +151,30 @@ describe('ServerInfoState.init()', () => {
     expect(state.supportsAllSessionsSignOut).toBe(false);
   });
 
+  it('keeps maturity per server and drops it when discovery fails', async () => {
+    const feature = {
+      id: 'customEmoji',
+      name: 'Emoji',
+      description: 'Custom emoji',
+      introducedVersion: '0.7.0-beta.0'
+    };
+    vi.mocked(serverApi.listServerFeatures)
+      .mockResolvedValueOnce([{ ...feature, maturity: 'stable' }])
+      .mockResolvedValueOnce([{ ...feature, maturity: 'beta' }]);
+    const first = new ServerInfoState('https://one.test', undefined, undefined, false, true);
+    const second = new ServerInfoState('https://two.test', undefined, undefined, false, true);
+    first.applyDiscovery(publicServerInfo());
+    second.applyDiscovery(publicServerInfo());
+    await vi.waitFor(() => {
+      expect(first.featureMaturity(feature.id)).toBe('stable');
+      expect(second.featureMaturity(feature.id)).toBe('beta');
+    });
+    vi.mocked(serverApi.listServerFeatures).mockRejectedValueOnce(new Error('offline'));
+    first.applyDiscovery(publicServerInfo());
+    expect(first.featureMaturity(feature.id)).toBeUndefined();
+    expect(second.featureMaturity(feature.id)).toBe('beta');
+  });
+
   it('does not read the catalog unless the host opts in', async () => {
     const state = new ServerInfoState('https://bot.test', async () => publicServerInfo());
     await state.init();
@@ -201,6 +225,7 @@ describe('ServerInfoState.init()', () => {
         resolve([
           {
             id: 'allSessionsSignOut',
+            maturity: 'beta',
             name: 'Sign out',
             description: 'All sessions',
             introducedVersion: '0.7.0-beta.0'
@@ -213,6 +238,7 @@ describe('ServerInfoState.init()', () => {
       // Flush the catalog catch/then chain before checking its rejected generation.
       await Promise.resolve();
       expect(state.supportsAllSessionsSignOut).toBe(false);
+      expect(state.featureMaturity('allSessionsSignOut')).toBeUndefined();
       expect(serverApi.listServerFeatures).toHaveBeenCalledTimes(2);
     }
   );

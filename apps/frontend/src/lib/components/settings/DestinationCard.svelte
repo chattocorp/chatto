@@ -3,6 +3,7 @@
   import { m } from '$lib/i18n/messages';
   import { resolve } from '$app/paths';
   import FeatureBadge from './FeatureBadge.svelte';
+  import type { ServerFeatureMaturity } from '@chatto/client/api/server';
   import type maturity from '$lib/featureMaturity.json';
   import SettingsCardArtwork from './SettingsCardArtwork.svelte';
   import type { Snippet } from 'svelte';
@@ -14,6 +15,7 @@
     icon,
     description,
     feature,
+    serverMaturity,
     artwork,
     requestAccess,
     shieldActive,
@@ -23,8 +25,10 @@
     label: string;
     icon: string;
     description?: string;
-    /** Show the app release's maturity alongside the destination description. */
+    /** Discovery ID for the maturity label. */
     feature?: keyof typeof maturity;
+    /** A known server value takes priority over the bundled catalog. */
+    serverMaturity?: ServerFeatureMaturity;
     /** Optional destination-specific illustration; kept decorative by the card. */
     artwork?: Snippet;
     /** Open privileged mode to request access to this page. */
@@ -97,7 +101,7 @@
           ></span>{/if}</span
       >
       {#if description}<p id={`${titleId}-description`} class="text-sm text-muted sm:min-h-[3lh]">
-          {#if feature}<FeatureBadge {feature} />
+          {#if feature}<FeatureBadge {feature} {serverMaturity} />
           {/if}
           {description}
         </p>{/if}

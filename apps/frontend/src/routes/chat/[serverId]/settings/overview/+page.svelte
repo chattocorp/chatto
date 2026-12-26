@@ -12,7 +12,11 @@
     getSettingsNavGroups({
       serverId: scope.serverId,
       serverSegment,
-      managementNavItems: managementItems()
+      managementNavItems: managementItems().map((item) =>
+        item.feature
+          ? { ...item, serverMaturity: scope.store.serverInfo.featureMaturity(item.feature) }
+          : item
+      )
     })
   );
   const privilegedMode = $derived(scope.store.projection.viewer?.privilegedMode);

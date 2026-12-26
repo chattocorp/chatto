@@ -4,14 +4,38 @@ import { createPublicChattoClient } from './connect.js';
 import { ServerDiscoveryService } from '@chatto/api-types/chatto/discovery/v1/server_connect';
 import { AccountCreationPolicy } from '@chatto/api-types/api/v1/server_pb';
 import { mapServerProfile } from './serverProfile.js';
-import type { ServerFeature } from '@chatto/api-types/chatto/discovery/v1/server_pb';
+import {
+  FeatureMaturity,
+  type ServerFeature
+} from '@chatto/api-types/chatto/discovery/v1/server_pb';
 import { Code, ConnectError } from '@connectrpc/connect';
+
+/** A reported product stage. It never grants access or declares support. */
+export type ServerFeatureMaturity = 'stable' | 'beta' | 'experimental' | 'deprecated';
+
+function reportedMaturity(value: FeatureMaturity): ServerFeatureMaturity | undefined {
+  switch (value) {
+    case FeatureMaturity.STABLE:
+      return 'stable';
+    case FeatureMaturity.BETA:
+      return 'beta';
+    case FeatureMaturity.EXPERIMENTAL:
+      return 'experimental';
+    case FeatureMaturity.DEPRECATED:
+      return 'deprecated';
+    default:
+      return undefined;
+  }
+}
 
 /** Advisory product metadata. Unknown IDs remain useful to older clients. */
 export type PublicServerFeature = Pick<
   ServerFeature,
   'id' | 'name' | 'description' | 'introducedVersion'
->;
+> & {
+  /** Missing for older servers and unrecognised stages. */
+  maturity?: ServerFeatureMaturity;
+};
 
 export type PublicAuthProvider = {
   id: string;
@@ -106,7 +130,13 @@ export async function listServerFeatures(
       },
       { signal: options.signal, timeoutMs: 10_000 }
     );
-    return response.features;
+    return response.features.map(({ id, name, description, introducedVersion, maturity }) => ({
+      id,
+      name,
+      description,
+      introducedVersion,
+      maturity: reportedMaturity(maturity)
+    }));
   } catch (error) {
     if (ConnectError.from(error).code === Code.Unimplemented) return [];
     throw error;

@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "直接アップロード",
       "description": "サーバーが許可している場合、大きなファイルをストレージプロバイダーに直接送信します。"
+    },
+    "botAccounts": {
+      "name": "ボット",
+      "description": "API アカウントを作成し、そのアカウントで実行できる内容を正確に制御します。"
+    },
+    "neighbors": {
+      "name": "ネイバー",
+      "description": "公開ディレクトリで、交流のある Chatto サーバーを紹介します。"
     }
   }
 }

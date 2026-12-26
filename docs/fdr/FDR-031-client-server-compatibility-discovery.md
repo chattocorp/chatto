@@ -1,7 +1,7 @@
 # FDR-031: Client–Server Compatibility Discovery
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -64,6 +64,9 @@ Chatto's pre-1.0 API remains experimental.
   A newer server version alone does not produce this notice.
 - The server supplies an advisory feature catalog through the public
   `ServerDiscoveryService.ListFeatures` endpoint.
+  Each entry reports the maturity of its product feature in this server
+  release (FDR-072). Several entries can belong to the same product feature.
+  Maturity has no effect on access, version filtering or compatibility.
   Older frontends can display new feature IDs without an update. Names and
   descriptions are plain text, rendered without HTML or Markdown. The endpoint
   accepts an optional locale. The server tries that locale and its parents,
@@ -76,7 +79,7 @@ Chatto's pre-1.0 API remains experimental.
   It sends its selected language and normalized frontend release. Responses
   are cached in memory by server, server version, language, and version filter.
   A language or server version change selects a new cache entry. The app does
-  not request the advisory catalog for its origin server. `GetServer` and
+  not request this filtered catalog for its origin server. `GetServer` and
   `/.well-known/chatto` do not include the catalog.
   Older servers that return `UNIMPLEMENTED` produce no frontend upgrade advice.
   Other catalog errors show a retry action without blocking chat. Unknown

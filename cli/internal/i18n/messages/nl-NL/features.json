@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Directe uploads",
       "description": "Stuur grote bestanden rechtstreeks naar de opslagprovider, als de server dat toestaat."
+    },
+    "botAccounts": {
+      "name": "Bots",
+      "description": "Maak API-accounts en beheer precies wat ze kunnen doen."
+    },
+    "neighbors": {
+      "name": "Buren",
+      "description": "Promoot bevriende Chatto-servers in je openbare gids."
     }
   }
 }

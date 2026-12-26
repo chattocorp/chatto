@@ -17,12 +17,13 @@
 </script>
 
 <Story
-  name="Feature maturity"
+  name="Server feature maturity"
   args={{
     href: '/chat/example/manage/server/bots',
     icon: 'iconify icon-[uil--robot]',
     label: 'Bots',
     feature: 'botAccounts',
+    serverMaturity: 'beta',
     description: 'Manage bot accounts.'
   }}
 />

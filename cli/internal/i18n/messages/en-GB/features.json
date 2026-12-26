@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Direct uploads",
       "description": "Send large files directly to the storage provider, if the server permits it."
+    },
+    "botAccounts": {
+      "name": "Bots",
+      "description": "Create API accounts and control exactly what they can do."
+    },
+    "neighbors": {
+      "name": "Neighbors",
+      "description": "Advertise friendly Chatto servers in your public directory."
     }
   }
 }

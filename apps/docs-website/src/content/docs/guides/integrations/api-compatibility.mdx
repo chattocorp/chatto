@@ -25,6 +25,13 @@ ID. For example, check `markThreadsRead` before using `include_threads` and
 `markServerRead` before calling `MarkServerAsRead`. Ignore unknown IDs.
 Permissions and server settings still apply.
 
+For display, use the [maturity](/reference/connectrpc-api/types/#chatto-discovery-v1-FeatureMaturity)
+of each entry from the selected server. For example, `customEmoji` can be in
+beta on one server and stable on another. Older servers can omit the field.
+If the value is missing, unspecified or unknown, use a local label or omit it.
+The `botAccounts` and `neighbors` entries describe bots and the public server
+directory. Older catalogs can omit these entries even when the features work.
+
 <a id="incoming-calls-during-a-rolling-upgrade"></a>
 <a id="sign-out-scope"></a>
 

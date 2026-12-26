@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Carregamentos diretos",
       "description": "Envie ficheiros grandes diretamente para o fornecedor de armazenamento, se o servidor o permitir."
+    },
+    "botAccounts": {
+      "name": "Bots",
+      "description": "Crie contas API e controle exatamente o que podem fazer."
+    },
+    "neighbors": {
+      "name": "Vizinhos",
+      "description": "Divulgue servidores Chatto amigos no seu diretório público."
     }
   }
 }

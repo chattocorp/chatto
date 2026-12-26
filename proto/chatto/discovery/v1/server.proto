@@ -44,8 +44,22 @@ message ListFeaturesResponse {
   repeated ServerFeature features = 1;
 }
 
+// Maturity of a product feature in this server release.
+enum FeatureMaturity {
+  // No maturity information. Treat unknown values the same way.
+  FEATURE_MATURITY_UNSPECIFIED = 0;
+  // Supported for normal use.
+  FEATURE_MATURITY_STABLE = 1;
+  // Ready for wider testing. Details can still change.
+  FEATURE_MATURITY_BETA = 2;
+  // Behavior can change substantially between releases.
+  FEATURE_MATURITY_EXPERIMENTAL = 3;
+  // Still supported but may be removed in a future release.
+  FEATURE_MATURITY_DEPRECATED = 4;
+}
+
 // A product feature that an older frontend can describe without knowing its
-// implementation. This is upgrade guidance, not permission, configuration,
+// implementation. This is display and upgrade guidance, not permission, configuration,
 // API negotiation, or a minimum version required to connect.
 message ServerFeature {
   // Stable feature identifier. Clients must accept previously unknown IDs.
@@ -58,6 +72,9 @@ message ServerFeature {
   // bundled frontend.
   // Third-party clients use the ID with their own support policy instead.
   string introduced_version = 4;
+  // Stage of the product feature this entry belongs to. Older servers omit it.
+  // Never use maturity to infer availability or grant access.
+  FeatureMaturity maturity = 5;
 }
 
 // Request for the public Neighbor directory.

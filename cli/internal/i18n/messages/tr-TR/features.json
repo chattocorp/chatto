@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Doğrudan yüklemeler",
       "description": "Sunucu izin veriyorsa büyük dosyaları doğrudan depolama sağlayıcısına gönderin."
+    },
+    "botAccounts": {
+      "name": "Botlar",
+      "description": "API hesapları oluşturun ve tam olarak ne yapabileceklerini kontrol edin."
+    },
+    "neighbors": {
+      "name": "Komşular",
+      "description": "Dost Chatto sunucularını herkese açık dizininizde tanıtın."
     }
   }
 }

@@ -87,6 +87,34 @@ describe('settings Overview', () => {
       .toHaveAccessibleDescription(/Beta/);
   });
 
+  it('updates badges from this server and falls back when a new server has no maturity', async () => {
+    const reported = new SvelteMap<string, string>();
+    createTestServerScope({
+      serverId: 'one.example.com',
+      permissions: { canManageEmojis: true, canManageNeighbors: true },
+      serverInfo: { featureMaturity: (id: string) => reported.get(id) }
+    });
+    const first = render(Overview);
+    const emoji = first.getByRole('link', { name: 'Custom emoji', exact: true });
+    await expect.element(emoji).toHaveAccessibleDescription(/Beta/);
+    const neighbors = first.getByRole('link', { name: 'Neighbors', exact: true });
+    await expect.element(neighbors).not.toHaveAccessibleDescription(/Beta/);
+    reported.set('customEmoji', 'stable');
+    reported.set('neighbors', 'beta');
+    await expect.element(emoji).not.toHaveAccessibleDescription(/Beta/);
+    await expect.element(neighbors).toHaveAccessibleDescription(/Beta/);
+    reported.clear();
+    await expect.element(emoji).toHaveAccessibleDescription(/Beta/);
+    reported.set('customEmoji', 'deprecated');
+    await expect.element(emoji).toHaveAccessibleDescription(/Deprecated/);
+    first.unmount();
+    createTestServerScope({ serverId: 'two.example.com', permissions: { canManageEmojis: true } });
+    const second = render(Overview);
+    await expect
+      .element(second.getByRole('link', { name: 'Custom emoji', exact: true }))
+      .toHaveAccessibleDescription(/Beta/);
+  });
+
   it('omits the Jobs card on a server version without a job queue', async () => {
     scope.permissions = { ...scope.permissions, canManageServer: true };
     const supported = render(Overview);

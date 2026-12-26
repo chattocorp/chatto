@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Tiešā augšupielāde",
       "description": "Sūtiet lielus failus tieši krātuves nodrošinātājam, ja serveris to atļauj."
+    },
+    "botAccounts": {
+      "name": "Boti",
+      "description": "Izveidojiet API kontus un precīzi kontrolējiet, ko tie var darīt."
+    },
+    "neighbors": {
+      "name": "Kaimiņi",
+      "description": "Popularizējiet draudzīgus Chatto serverus savā publiskajā katalogā."
     }
   }
 }

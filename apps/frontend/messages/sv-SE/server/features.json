@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Direkta uppladdningar",
       "description": "Skicka stora filer direkt till lagringsleverantören om servern tillåter det."
+    },
+    "botAccounts": {
+      "name": "Bots",
+      "description": "Skapa API-konton och kontrollera exakt vad de kan göra."
+    },
+    "neighbors": {
+      "name": "Grannar",
+      "description": "Marknadsför vänliga Chatto-servrar i din offentliga katalog."
     }
   }
 }

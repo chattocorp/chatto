@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Rektaj alŝutoj",
       "description": "Sendu grandajn dosierojn rekte al la konserva provizanto, se la servilo permesas tion."
+    },
+    "botAccounts": {
+      "name": "Botoj",
+      "description": "Kreu API-kontojn kaj kontrolu precize kion ili povas fari."
+    },
+    "neighbors": {
+      "name": "Najbaroj",
+      "description": "Reklamu amikajn Chatto-servilojn en via publika katalogo."
     }
   }
 }

@@ -96,7 +96,7 @@ A machine checks this. For each pull request, CI compares the `.proto` files wit
 
 A self-hosted server can be older or newer than the app that connects to it. The server reports its version through `ServerDiscoveryService.GetServer`. Each client decides which server versions it supports (FDR-031). The bundled app checks two limits. The lower limit lets it connect. The higher limit is the oldest version that supports all features. Between the two limits, Server information lists the affected features and the version that each one needs. The server does not decide which clients it accepts, because it cannot know the clients of the future.
 
-Additive evolution makes this possible. An older client ignores new fields. A newer client finds that a field is absent and uses a fallback.
+Additive evolution makes this possible. An older client ignores new fields. A newer client finds that a field is absent and uses a fallback. For example, the settings overview uses the feature maturity from the selected server's `ListFeatures` response. If the server omits the field or the client does not recognise its value, the app uses its own catalog.
 
 ## Read the code
 

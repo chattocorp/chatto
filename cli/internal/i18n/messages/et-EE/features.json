@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Otsesed üleslaadimised",
       "description": "Saada suured failid otse salvestusteenuse pakkujale, kui server seda lubab."
+    },
+    "botAccounts": {
+      "name": "Botid",
+      "description": "Looge API kontosid ja kontrollige täpselt, mida nad saavad teha."
+    },
+    "neighbors": {
+      "name": "Naabrid",
+      "description": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis."
     }
   }
 }

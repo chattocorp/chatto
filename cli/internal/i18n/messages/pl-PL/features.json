@@ -71,6 +71,14 @@
     "directUploads": {
       "name": "Bezpośrednie przesyłanie",
       "description": "Wysyłaj duże pliki bezpośrednio do dostawcy przestrzeni dyskowej, jeśli serwer na to pozwala."
+    },
+    "botAccounts": {
+      "name": "Boty",
+      "description": "Twórz konta API i dokładnie kontroluj ich możliwości."
+    },
+    "neighbors": {
+      "name": "Sąsiedzi",
+      "description": "Promuj zaprzyjaźnione serwery Chatto w swoim publicznym katalogu."
     }
   }
 }

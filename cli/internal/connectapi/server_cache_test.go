@@ -41,6 +41,8 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		"customEmoji@0.7.0-beta.0",
 		"roomGroupLayout@0.7.0-beta.0",
 		"directUploads@0.7.0-beta.0",
+		"botAccounts@0.5.0-alpha.1",
+		"neighbors@0.5.0-alpha.3",
 	}
 	if len(features) < len(want) {
 		t.Fatalf("got only %d features", len(features))
@@ -54,6 +56,9 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 	for _, feature := range features {
 		if feature.Id == "" || feature.Name == "" || feature.Description == "" || feature.IntroducedVersion == "" || seen[feature.Id] {
 			t.Fatalf("incomplete or duplicate feature: %v", feature)
+		}
+		if feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
+			t.Errorf("no maturity for %s", feature.Id)
 		}
 		seen[feature.Id] = true
 	}
@@ -130,8 +135,8 @@ func TestDiscoveryFeatureLocale(t *testing.T) {
 			}
 			for i, feature := range response.Msg.Features {
 				base := english.Msg.Features[i]
-				if feature.Id != base.Id || feature.IntroducedVersion != base.IntroducedVersion {
-					t.Fatal("locale changed feature identity or version")
+				if feature.Maturity != base.Maturity || feature.Id != base.Id || feature.IntroducedVersion != base.IntroducedVersion {
+					t.Fatal("locale changed feature maturity, identity or version")
 				}
 			}
 			etag, err := discoveryResponseETag(response.Msg)
@@ -176,6 +181,9 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
+		{"0.5.0-alpha.0", 20},
+		{"0.5.0-alpha.1", 19},
+		{"0.5.0-alpha.3", 18},
 		{"0.5.0-beta.15", 18},
 		{"0.5.0-beta.16", 17},
 		{"0.5.0-beta.17", 17},
@@ -194,6 +202,11 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 			}))
 			if err != nil {
 				t.Fatal(err)
+			}
+			for _, feature := range response.Msg.Features {
+				if feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
+					t.Errorf("filtered feature %s lost maturity", feature.Id)
+				}
 			}
 			if len(response.Msg.Features) != test.count {
 				t.Fatalf("got %d features, want %d", len(response.Msg.Features), test.count)

@@ -11,9 +11,12 @@ features can change substantially. Deprecated features still work but can
 go away. The list excludes proposed, planned and retired features.
 
 In the settings overview, selected cards show a label for beta, experimental or
-deprecated features. The label describes the app release. A remote server
-can run a different release. The label does not affect permissions, server
-compatibility (FDR-031) or local choices (FDR-059).
+deprecated features. The app uses the maturity for that discovery ID from
+the selected server's last successful feature lookup (FDR-031). A stable
+value hides the label. During discovery, after a failed lookup or when a
+value is missing or unknown, the app uses its bundled catalog. A server
+upgrade can change the label at the next discovery. Labels do not affect
+permissions, compatibility or local choices (FDR-059).
 
 ## Rationale
 

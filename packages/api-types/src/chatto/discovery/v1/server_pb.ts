@@ -9,6 +9,56 @@ import { ServerLogin, ServerPublicProfile } from "../../api/v1/server_pb.js";
 import { CustomEmojiDisplay } from "../../api/v1/custom_emojis_pb.js";
 
 /**
+ * Maturity of a product feature in this server release.
+ *
+ * @generated from enum chatto.discovery.v1.FeatureMaturity
+ */
+export enum FeatureMaturity {
+  /**
+   * No maturity information. Treat unknown values the same way.
+   *
+   * @generated from enum value: FEATURE_MATURITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Supported for normal use.
+   *
+   * @generated from enum value: FEATURE_MATURITY_STABLE = 1;
+   */
+  STABLE = 1,
+
+  /**
+   * Ready for wider testing. Details can still change.
+   *
+   * @generated from enum value: FEATURE_MATURITY_BETA = 2;
+   */
+  BETA = 2,
+
+  /**
+   * Behavior can change substantially between releases.
+   *
+   * @generated from enum value: FEATURE_MATURITY_EXPERIMENTAL = 3;
+   */
+  EXPERIMENTAL = 3,
+
+  /**
+   * Still supported but may be removed in a future release.
+   *
+   * @generated from enum value: FEATURE_MATURITY_DEPRECATED = 4;
+   */
+  DEPRECATED = 4,
+}
+// Retrieve enum metadata with: proto3.getEnumType(FeatureMaturity)
+proto3.util.setEnumType(FeatureMaturity, "chatto.discovery.v1.FeatureMaturity", [
+  { no: 0, name: "FEATURE_MATURITY_UNSPECIFIED" },
+  { no: 1, name: "FEATURE_MATURITY_STABLE" },
+  { no: 2, name: "FEATURE_MATURITY_BETA" },
+  { no: 3, name: "FEATURE_MATURITY_EXPERIMENTAL" },
+  { no: 4, name: "FEATURE_MATURITY_DEPRECATED" },
+]);
+
+/**
  * Request for public server metadata.
  *
  * @generated from message chatto.discovery.v1.GetServerRequest
@@ -207,7 +257,7 @@ export class ListFeaturesResponse extends Message<ListFeaturesResponse> {
 
 /**
  * A product feature that an older frontend can describe without knowing its
- * implementation. This is upgrade guidance, not permission, configuration,
+ * implementation. This is display and upgrade guidance, not permission, configuration,
  * API negotiation, or a minimum version required to connect.
  *
  * @generated from message chatto.discovery.v1.ServerFeature
@@ -243,6 +293,14 @@ export class ServerFeature extends Message<ServerFeature> {
    */
   introducedVersion = "";
 
+  /**
+   * Stage of the product feature this entry belongs to. Older servers omit it.
+   * Never use maturity to infer availability or grant access.
+   *
+   * @generated from field: chatto.discovery.v1.FeatureMaturity maturity = 5;
+   */
+  maturity = FeatureMaturity.UNSPECIFIED;
+
   constructor(data?: PartialMessage<ServerFeature>) {
     super();
     proto3.util.initPartial(data, this);
@@ -255,6 +313,7 @@ export class ServerFeature extends Message<ServerFeature> {
     { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "introduced_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "maturity", kind: "enum", T: proto3.getEnumType(FeatureMaturity) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ServerFeature {
