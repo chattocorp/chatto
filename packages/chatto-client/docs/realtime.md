@@ -65,7 +65,7 @@ current at the full catch-up when the server becomes active. A partial user read
 without a presence value does not change a known value. A complete replacement,
 such as the snapshot, which never carries presence, removes all values until
 catch-up reads the users again. Presence dots and the member list read this map.
-The catch-up of a live server refreshes profiles and presence for retained
+Replay updates profiles. Live catch-up also refreshes presence for retained
 members. A user read that this client starts does not replace a presence change
 that arrived during the read. An event during offset pagination restarts the
 membership read with the event's minimum cursor. Recovery resets and room access
@@ -83,8 +83,8 @@ Snapshot user lists contain only referenced users. The client merges them into
 the shared store. During full recovery at `caught_up`, it requests cached user
 IDs at that cursor. The catch-up of an inactive server's poll does not make
 this request after a resumed stream. Replay carries every profile change, and
-only presence becomes stale. The full catch-up when the server becomes active
-makes the request. A confirmed privilege-only resume reads only missing DM
+only presence becomes stale. When the server becomes active, the client
+refreshes presence. A confirmed privilege-only resume reads only missing DM
 profiles, as described above.
 A host can enable the client option `loadUserDirectory`. Then each live
 server store reads the complete user directory after a full catch-up, in pages
@@ -94,10 +94,14 @@ it. `userDirectory.status` reports `idle`, `loading`, `complete`, `skipped`
 (more than 20,000 users on a server without `UserService.SyncUsers`), or
 `failed`. A projection reset stops the load and
 the next full catch-up starts it again. A resumed stream does not repeat it.
-On-demand profile reads stay available. After a complete load, a catch-up
-reads again only the members of loaded member lists, direct message
-participants, and the viewer. The presence of the other users can be out of
-date after a reconnect, until their next presence event. After a reset
+On-demand profile reads stay available. On a successful live resume, the client
+starts `ListPresences` alongside other reads and waits for it before reporting
+ready. If it succeeds, the client reads only missing profiles and accounts
+that still need a deletion check. Replay handles profile changes.
+If the read fails or the server does not support it, the client refreshes
+presence from profile rows. It reads loaded members, DM participants and
+the viewer, plus all cached profiles if the directory is incomplete.
+Only an unsupported RPC stops future attempts. After a reset
 that keeps the view, the load reads by ID each known user that it did not
 return, and removes the accounts that this read omits. The bundled frontend
 enables the option; a bot usually does not. See
@@ -114,7 +118,7 @@ and their cursor from the device after a start, and writes each sync response
 with its cursor. A stored user does not replace a profile that memory has,
 and carries no presence. The registry deletes the copy of a server at
 sign-out and removal.
-Each full catch-up of a live server also reads `UserService.ListPresences`.
+On initial load and after a gap, the presence read runs in the background.
 The presence map then has every user who is not offline, and a user without
 an entry is offline. A presence event during the read takes precedence. See
 [ADR-130](../../../docs/adr/ADR-130-sync-the-user-directory-by-changes.md).
@@ -271,9 +275,9 @@ room groups in both clients. It skips unrelated active call and runtime
 reads. The emoji catalogue still checks permissions. See
 [FDR-046](../../../docs/fdr/FDR-046-privileged-mode.md).
 During full catch-up, including ordinary resumes, the bundled frontend replaces the server
-runtime state, viewer, visible rooms, room groups, active calls, notifications, and displayed user
-presence with cursor-bounded ConnectRPC results. It replaces mounted timelines
-only after a gap because durable replay already repairs timeline
+runtime state, viewer, visible rooms, room groups, active calls and notifications
+with cursor-bounded ConnectRPC results. It refreshes presence separately.
+It replaces mounted timelines only after a gap because durable replay already repairs timeline
 changes. It saves the `caught_up` cursor only after this reconciliation and all
 earlier event-triggered resource reads succeed.
 Event and heartbeat cursors wait for pending reads without starting this

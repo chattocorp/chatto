@@ -177,8 +177,10 @@ invalidates any late response from an earlier projection generation.
 
 **Decision:** Public events with cursors can resume from EVT. Cursorless
 activity is live-only. During full catch-up, the bundled client reconciles
-the current server runtime state, viewer, rooms, notifications, and displayed
-user presence through cursor-bounded resource reads. It replaces mounted
+the current server runtime state, viewer, rooms and notifications
+through cursor-bounded resource reads. On resume, it refreshes presence
+from the list of users who are not offline. If the list is unavailable, it reads
+presence from user profiles. It replaces mounted
 timelines only after a gap. Durable replay already repairs their
 changes.
 **Why:** Typing and presence transitions have no useful historical meaning.

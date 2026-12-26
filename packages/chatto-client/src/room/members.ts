@@ -105,9 +105,14 @@ export class RoomMembersStore {
     this.#mentions.invalidate({ retainResults: true });
     this.#mentions.resume();
   }
+  /** Membership IDs include members whose profiles have not loaded yet. @internal */
+  get loadedMemberIds(): readonly string[] {
+    return this.#projected ?? this.#memberIds;
+  }
+
   /** Membership can arrive before the corresponding shared profile. */
   needsProfile(id: string): boolean {
-    return (this.#projected ?? this.#memberIds).includes(id) || this.#mentions.ids.includes(id);
+    return this.loadedMemberIds.includes(id) || this.#mentions.ids.includes(id);
   }
 
   #listRequested = false;

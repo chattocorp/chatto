@@ -771,6 +771,15 @@ export class ServerStateStore {
     }
     const generation = this.#realtimeProjectionGeneration;
     const transportGeneration = this.realtimeSync.transportGeneration;
+    // Replay carries profile changes but not presence. Start the complete
+    // presence read alongside other resume reads, before collecting missing IDs.
+    const resumedPresence =
+      this.#loadUserDirectory &&
+      !inactivePoll &&
+      !this.#realtimeSnapshotPending &&
+      this.realtimeSync.hasUsableProjection
+        ? this.refreshPresence()
+        : undefined;
     // On-demand loads use the same queue as hints, including when a host
     // releases and retains the list again while catch-up is in flight.
     if (this.#onDemand) {
@@ -815,42 +824,41 @@ export class ServerStateStore {
       if (this.#reconciliationError) await this.waitForRealtimeReconciliation(transportGeneration);
     }
 
-    // Read every user that the projection references again, because replay
-    // does not carry presence. Replay carries all other profile changes. The
-    // poll of an inactive server skips this read after a resumed stream, so its
-    // presence becomes stale until the server becomes active and catches up in
-    // full. After a snapshot, the read also detects deleted accounts.
-    //
-    // After a complete directory load, the known users are the whole server.
-    // The read then has only the users whose presence is on screen: the
-    // members of loaded member lists, DM participants, and the viewer. The
-    // presence of the other users stays as it was until their next presence
-    // event. After a snapshot, the directory load that follows this catch-up
-    // detects the deleted accounts among them.
     if (!inactivePoll || this.#realtimeSnapshotPending) {
-      const userIds = new Set(
-        this.#directorySuppliedUsers
-          ? this.#unconfirmedDirectoryUserIds
-          : this.projection.users.keys()
-      );
+      const currentPresence = resumedPresence && (await resumedPresence);
+      this.requireCurrentRealtimeProjection(generation, transportGeneration);
+      // Older servers supply presence only in profile rows. Without a complete
+      // directory, refresh every cached profile in that case. Always verify
+      // unconfirmed accounts: absence from ListPresences only means offline.
+      const userIds = new Set(this.#unconfirmedDirectoryUserIds);
+      const users = this.projection.users;
+      if (!currentPresence && !this.#directorySuppliedUsers) {
+        for (const id of users.keys()) userIds.add(id);
+      }
+      const include = (id: string) => {
+        if (!currentPresence || (!users.has(id) && !users.isDeleted(id))) userIds.add(id);
+      };
       for (const store of this.#rooms.all('members')) {
-        for (const member of store.members) userIds.add(member.id);
+        if (currentPresence) {
+          for (const id of store.loadedMemberIds) include(id);
+        } else {
+          for (const member of store.members) include(member.id);
+        }
       }
       const viewerId = this.realtimeViewerId();
-      if (viewerId) userIds.add(viewerId);
+      if (viewerId) include(viewerId);
       for (const room of this.projection.rooms.values()) {
-        for (const userId of room.memberUserIds) userIds.add(userId);
+        for (const id of room.memberUserIds) include(id);
       }
-      // The snapshot user family is partial. Only this requested batch can
-      // confirm an omitted cached account, and a newer write wins the race.
-      const requestedCachedUsers = this.knownUsers(userIds);
-      const presenceReadVersion = this.presence.version;
-      const userResources = await this.#realtimeResources.readUsers(userIds, cursor);
-      this.requireCurrentRealtimeProjection(generation, transportGeneration);
-      this.applyKnownUserRead(requestedCachedUsers, userResources, presenceReadVersion);
-      for (const id of userIds) this.#unconfirmedDirectoryUserIds.delete(id);
+      if (!currentPresence || userIds.size) {
+        const requestedCachedUsers = this.knownUsers(userIds);
+        const presenceReadVersion = this.presence.version;
+        const userResources = await this.#realtimeResources.readUsers(userIds, cursor);
+        this.requireCurrentRealtimeProjection(generation, transportGeneration);
+        this.applyKnownUserRead(requestedCachedUsers, userResources, presenceReadVersion);
+        for (const id of userIds) this.#unconfirmedDirectoryUserIds.delete(id);
+      }
     }
-
     if (this.#realtimeSnapshotPending) {
       await Promise.all(
         this.#rooms
@@ -903,7 +911,7 @@ export class ServerStateStore {
     // The directory load does not delay catch-up. A polled server does not
     // load it: its users are not shown, and its presence is not current.
     if (this.#loadUserDirectory && !inactivePoll) {
-      this.refreshPresence();
+      if (!resumedPresence) void this.refreshPresence();
       if (this.userDirectory.start()) {
         this.#knownBeforeDirectoryLoad = new Set(this.projection.users.keys());
         this.#directoryLoadUserIds.clear();
@@ -911,37 +919,32 @@ export class ServerStateStore {
     }
   }
 
-  /**
-   * Read the presence of every user who is not offline. Replay does not carry
-   * presence, so each full catch-up of a live server reads it again. The read
-   * does not delay catch-up. An older server has no such read; then presence
-   * comes from user rows and events only.
-   */
-  private refreshPresence(): void {
-    if (this.#presenceReadUnsupported) return;
+  /** True only when this read applied a complete presence list. On resume
+   * a failed or unsupported read falls back to cursor-bounded profile reads. */
+  private async refreshPresence(): Promise<boolean> {
+    if (this.#presenceReadUnsupported) return false;
     const generation = this.#realtimeProjectionGeneration;
     const readVersion = this.presence.version;
-    // Only the newest read applies. An older read that ends later has older
-    // presence, and no version fence can tell the two apart.
     const serial = ++this.#presenceReadSerial;
-    this.#realtimeResources
-      .readPresences()
-      .then((statuses) => {
-        if (generation !== this.#realtimeProjectionGeneration) return;
-        if (serial !== this.#presenceReadSerial) return;
-        this.presence.applyComplete(
-          statuses.filter(([userId]) => !this.#deletedRealtimeUserIds.has(userId)),
-          readVersion
-        );
-      })
-      .catch((error: unknown) => {
-        if (isConnectCode(error, Code.Unimplemented)) {
-          this.#presenceReadUnsupported = true;
-          return;
-        }
-        if (generation !== this.#realtimeProjectionGeneration) return;
-        console.error(`[server:${this.serverId}] presence read failed`, error);
-      });
+    const transport = this.realtimeSync.transportGeneration;
+    const current = () =>
+      generation === this.#realtimeProjectionGeneration &&
+      transport === this.realtimeSync.transportGeneration &&
+      serial === this.#presenceReadSerial;
+    try {
+      const statuses = await this.#realtimeResources.readPresences();
+      if (!current()) return false;
+      this.presence.applyComplete(
+        statuses.filter(([userId]) => !this.#deletedRealtimeUserIds.has(userId)),
+        readVersion
+      );
+      return true;
+    } catch (error) {
+      if (!current()) return false;
+      if (isConnectCode(error, Code.Unimplemented)) this.#presenceReadUnsupported = true;
+      else console.error(`[server:${this.serverId}] presence read failed`, error);
+      return false;
+    }
   }
 
   /**

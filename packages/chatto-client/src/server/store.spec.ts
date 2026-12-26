@@ -7190,7 +7190,7 @@ describe('ServerStateStore user directory sync', () => {
   }
 
   /** The viewer is U1: the store needs a viewer to choose a device copy. */
-  function syncStore(storage?: MemoryUserDirectoryStorage) {
+  function syncStore(storage?: MemoryUserDirectoryStorage, onDemand = false) {
     const store = makeStore(
       new FakeServerConnection([]),
       registered,
@@ -7198,6 +7198,7 @@ describe('ServerStateStore user directory sync', () => {
       undefined,
       {
         loadUserDirectory: true,
+        ...(onDemand ? { loading: 'on-demand' as const } : {}),
         userDirectoryStorage: storage ?? null
       }
     );
@@ -7423,6 +7424,159 @@ describe('ServerStateStore user directory sync', () => {
     } finally {
       errorLog.mockRestore();
     }
+  });
+
+  async function connectedDirectory(onDemand = true) {
+    const store = syncStore(undefined, onDemand);
+    answerUserReads();
+    const rows = ['U1', 'U2', 'U3', 'U4'].map((id) => new User({ id, login: id }));
+    apiMocks.readUserSyncPage.mockResolvedValue(syncPage(rows, { next: 'c1' }));
+    apiMocks.readPresences.mockResolvedValue([['U2', PresenceStatus.ONLINE]]);
+    await store.completeRealtimeCatchUp('first');
+    store.realtimeSync.markCaughtUp('first');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+    apiMocks.readPresences.mockClear();
+    apiMocks.readRealtimeUsers.mockClear();
+    return store;
+  }
+
+  it.each([false, true])(
+    'resumes with one presence read and no cached profile reads (on demand %s)',
+    async (onDemand) => {
+      const store = await connectedDirectory(onDemand);
+      const read = deferred<Array<[string, PresenceStatus]>>();
+      apiMocks.readPresences.mockReturnValueOnce(read.promise);
+      const resumed = store.completeRealtimeCatchUp('resume');
+      expect(apiMocks.readPresences).toHaveBeenCalledOnce();
+      store.realtimeProjectionHandler(presenceChanged('U3', PresenceStatus.AWAY));
+      read.resolve([
+        ['U3', PresenceStatus.ONLINE],
+        ['U4', PresenceStatus.ONLINE]
+      ]);
+      await resumed;
+      expect(store.presence.get('U2')).toBe(PresenceStatus.OFFLINE);
+      expect(store.presence.get('U3')).toBe(PresenceStatus.AWAY);
+      expect(store.presence.get('U4')).toBe(PresenceStatus.ONLINE);
+      expect(apiMocks.readPresences).toHaveBeenCalledOnce();
+      expect(apiMocks.readRealtimeUsers).not.toHaveBeenCalled();
+      expect(apiMocks.readUserSyncPage).toHaveBeenCalledOnce();
+    }
+  );
+
+  it('reads only missing members when presence is complete', async () => {
+    const store = await connectedDirectory();
+    apiMocks.readRealtimeRooms.mockResolvedValue([
+      roomResource([
+        new RoomWithViewerState({
+          room: { id: 'A', name: 'room' },
+          viewerState: { isMember: true }
+        })
+      ])
+    ]);
+    apiMocks.listRoomMembers.mockResolvedValue({
+      members: [],
+      memberIds: ['U1', 'U2'],
+      totalCount: 2,
+      hasMore: false
+    });
+    store.loadRoomMembers('A');
+    await store.waitForRealtimeReconciliation();
+    const members = store.rooms.members('A');
+    await vi.waitFor(() => expect(members.members).toHaveLength(2));
+    store.projection.users.invalidate('U2');
+    apiMocks.readRealtimeUsers.mockClear();
+    await store.completeRealtimeCatchUp('resume');
+    expect(apiMocks.readRealtimeUsers).toHaveBeenCalledExactlyOnceWith(new Set(['U2']), 'resume');
+    expect(members.members).toHaveLength(2);
+  });
+
+  it('matches a fresh directory after replaying creation, rename, deactivation and deletion', async () => {
+    const store = await connectedDirectory();
+    const fresh = [
+      new User({ id: 'U1', login: 'U1' }),
+      new User({ id: 'U2', login: 'renamed' }),
+      new User({ id: 'U3', login: 'U3', deactivated: true }),
+      new User({ id: 'U5', login: 'new' })
+    ];
+    apiMocks.readRealtimeUsers.mockImplementation(async (ids) => {
+      const requested = new Set(ids);
+      return [
+        syncPage(
+          fresh.filter((user) => requested.has(user.id)),
+          { next: 'unused' }
+        ).update
+      ];
+    });
+    for (const event of [
+      { case: 'userAccountCreated', value: { userId: 'U5' } },
+      { case: 'userProfileChanged', value: { userId: 'U2' } },
+      { case: 'userAccountDeactivationChanged', value: { userId: 'U3', deactivated: true } }
+    ] as const) {
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({ cursor: event.case, event: new RealtimeEvent({ event }) })
+      );
+    }
+    store.realtimeProjectionHandler(userDeleted('U4'));
+    await store.waitForRealtimeReconciliation();
+    apiMocks.readPresences.mockResolvedValue([['U4', PresenceStatus.ONLINE]]);
+    await store.completeRealtimeCatchUp('resume');
+    const users = store.projection.users;
+    expect(
+      [...users.keys()]
+        .sort()
+        .map((id) => [id, users.get(id)?.user?.login, users.isDeactivated(id)])
+    ).toEqual(fresh.map((user) => [user.id, user.login, user.deactivated]));
+    expect(store.presence.get('U4')).toBe(PresenceStatus.OFFLINE);
+    expect(apiMocks.readRealtimeUsers.mock.calls.flatMap(([ids]) => [...ids]).sort()).toEqual([
+      'U2',
+      'U5'
+    ]);
+  });
+
+  it.each([Code.Unimplemented, Code.Unavailable])(
+    'falls back to profile rows on presence error %s',
+    async (code) => {
+      const store = await connectedDirectory();
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        apiMocks.readPresences.mockRejectedValueOnce(new ConnectError('failed', code));
+        await store.completeRealtimeCatchUp('resume');
+        expect(apiMocks.readRealtimeUsers).toHaveBeenCalledExactlyOnceWith(
+          new Set(['U1']),
+          'resume'
+        );
+        await store.completeRealtimeCatchUp('again');
+        expect(apiMocks.readPresences).toHaveBeenCalledTimes(code === Code.Unimplemented ? 1 : 2);
+        expect(apiMocks.readRealtimeUsers).toHaveBeenCalledTimes(
+          code === Code.Unimplemented ? 2 : 1
+        );
+      } finally {
+        log.mockRestore();
+      }
+    }
+  );
+
+  it('rejects a failed fallback and keeps the previous cursor', async () => {
+    const store = await connectedDirectory();
+    apiMocks.readPresences.mockRejectedValueOnce(
+      new ConnectError('unsupported', Code.Unimplemented)
+    );
+    apiMocks.readRealtimeUsers.mockRejectedValueOnce(new Error('profiles failed'));
+    await expect(store.completeRealtimeCatchUp('resume')).rejects.toThrow('profiles failed');
+    expect(store.realtimeSync.resumeCursor).toBe('first');
+  });
+
+  it('does not start fallback reads on a replaced transport', async () => {
+    const store = await connectedDirectory();
+    const read = deferred<Array<[string, PresenceStatus]>>();
+    apiMocks.readPresences.mockReturnValueOnce(read.promise);
+    const resumed = store.completeRealtimeCatchUp('resume');
+    await flushPromises(20);
+    store.realtimeSync.beginCatchUp();
+    read.resolve([]);
+    await expect(resumed).rejects.toThrow();
+    expect(apiMocks.readRealtimeUsers).not.toHaveBeenCalled();
+    expect(store.presence.get('U2')).toBe(PresenceStatus.ONLINE);
   });
 
   it('reads presence at each full catch-up and treats users that are not listed as offline', async () => {
@@ -7940,6 +8094,7 @@ describe('ServerStateStore user directory load', () => {
 
   it('reads an unconfirmed user again at the next catch-up when the check failed', async () => {
     const store = directoryStore();
+    apiMocks.readPresences.mockResolvedValue([]);
     apiMocks.readUserDirectoryPage.mockResolvedValue(
       directoryPage(
         [new User({ id: 'U1', login: 'alice' }), new User({ id: 'U-gone', login: 'gone' })],
@@ -7983,6 +8138,7 @@ describe('ServerStateStore user directory load', () => {
       expect(store.projection.users.has('U-gone')).toBe(true);
 
       apiMocks.readRealtimeUsers.mockImplementation(answer);
+      store.realtimeSync.markCaughtUp('cursor-2');
       await store.completeRealtimeCatchUp('cursor-3');
       await flushPromises(20);
       expect(store.projection.users.has('U-gone')).toBe(false);
