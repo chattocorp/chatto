@@ -83,6 +83,16 @@
     return () => observer.unobserve(card);
   }
 
+  function toggleCategory(value: string, button: HTMLButtonElement) {
+    category = category === value ? 'all' : value;
+    // Restored cards get their measured spans on the next frame.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (button.matches(':focus')) button.scrollIntoView({ block: 'nearest' });
+      });
+    });
+  }
+
   const term = $derived(search.trim().toLocaleLowerCase(locale));
   function matches(entry: PublicServerFeature) {
     return [entry.name, entry.description].some((text) =>
@@ -168,8 +178,7 @@
               type="button"
               class="min-h-6 cursor-pointer self-start rounded text-start text-xs font-medium link aria-pressed:font-bold"
               aria-pressed={category === productCategory.value}
-              onclick={() =>
-                (category = category === productCategory.value ? 'all' : productCategory.value)}
+              onclick={(event) => toggleCategory(productCategory.value, event.currentTarget)}
             >
               {productCategory.label}
             </button>
