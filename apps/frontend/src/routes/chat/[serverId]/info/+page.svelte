@@ -46,6 +46,7 @@
   compatibility={info.compatibility}
   features={info.limitedFeatures}
   isOriginServer={info.isOriginServer}
+  showSignIn={info.isOriginServer && !store.isAuthenticated}
   catalog={catalogEnabled ? catalog.data : undefined}
   frontendFeatures={catalogEnabled && !info.isOriginServer
     ? limitedFrontendFeatures(catalog.data ?? [], frontendVersion)

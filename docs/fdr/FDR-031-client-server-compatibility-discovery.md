@@ -13,6 +13,9 @@ Chatto's pre-1.0 API remains experimental.
 
 ## Behavior
 
+- Server information is public for registered servers, including the origin.
+  The origin sign-in page links to the report outside compact sign-in windows.
+  The report links back to sign-in when the user is signed out of the origin.
 - A registered server's Server information page starts with its public profile:
   logo, name, banner, description, and welcome message. It uses the same branding
   component and Markdown rendering as the login page and omits empty optional

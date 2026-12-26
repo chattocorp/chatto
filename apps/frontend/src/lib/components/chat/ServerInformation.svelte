@@ -1,5 +1,6 @@
 <!-- @component Public server details and compatibility. The route supplies discovery facts without requiring a chat session. -->
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import {
     MINIMUM_SUPPORTED_SERVER_VERSION,
     MINIMUM_CONNECTABLE_SERVER_VERSION,
@@ -30,6 +31,7 @@
     features,
     catalog = [],
     isOriginServer = false,
+    showSignIn = false,
     frontendFeatures = [],
     frontendVersion = '',
     frontendFeaturesLoading = false,
@@ -53,6 +55,7 @@
     catalog?: readonly PublicServerFeature[];
     /** The origin app does not use this catalog for version checks. */
     isOriginServer?: boolean;
+    showSignIn?: boolean;
     /** Server catalog entries that this bundled frontend release cannot use. */
     frontendFeatures?: readonly PublicServerFeature[];
     frontendVersion?: string;
@@ -139,7 +142,13 @@
 {/snippet}
 
 <div class="pane-page">
-  <PaneHeader title={m('chat.server_info.title')} />
+  <PaneHeader title={m('chat.server_info.title')}>
+    {#snippet actions()}
+      {#if showSignIn}
+        <a class="link" href={resolve('/login')}>{m('common.sign_in')}</a>
+      {/if}
+    {/snippet}
+  </PaneHeader>
   <PaneContent>
     <div class="@container">
       <div class="grid items-start gap-6 @min-[48rem]:grid-cols-2">

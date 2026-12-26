@@ -100,6 +100,7 @@ describe('public feature catalog on Server information', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'Future feature', level: 3 }))
       .toBeVisible();
+    await expect.element(screen.getByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
     expect(screen.container.querySelector('#frontend-future-feature')).toBeNull();
     expect(requests).toHaveLength(1);
   });
@@ -107,10 +108,13 @@ describe('public feature catalog on Server information', () => {
     const origin = new ServerInfoState('origin', undefined, () => null, true);
     origin.loading = false;
     origin.lastDiscoveredAt = Date.now();
-    createTestServerScope({ store: { serverInfo: origin } });
+    createTestServerScope({ viewer: null, store: { serverInfo: origin } });
     const pending = Promise.withResolvers<Response>();
     vi.mocked(globalThis.fetch).mockReturnValueOnce(pending.promise);
     const screen = render(ServerInfoPage);
+    await expect
+      .element(screen.getByRole('link', { name: 'Sign in' }))
+      .toHaveAttribute('href', '/login');
     const supported = screen.getByText('No known compatibility issues');
     await expect.element(supported).toBeVisible();
     await expect.element(screen.getByRole('heading', { name: 'Features' })).toBeVisible();

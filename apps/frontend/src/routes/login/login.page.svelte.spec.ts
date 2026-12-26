@@ -68,6 +68,15 @@ describe('origin sign-in page', () => {
     });
   });
 
+  it('links to public server information outside compact sign-in windows', async () => {
+    const data = { ...standaloneData, serverInfo };
+    const screen = render(LoginPage, { props: { data } });
+    const link = screen.getByRole('link', { name: 'Server information' });
+    await expect.element(link).toHaveAttribute('href', '/chat/-/info');
+    await screen.rerender({ data: { ...data, redirectUrl: '/oauth/authorize' } });
+    await expect.element(link).not.toBeInTheDocument();
+  });
+
   it('shows provider errors without password controls when password login is disabled', async () => {
     const { getByRole, getByLabelText, getByText } = render(LoginPage, {
       props: {
