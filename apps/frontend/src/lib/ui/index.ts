@@ -45,6 +45,7 @@ export { default as ProgressBar } from './ProgressBar.svelte';
 export { default as PaneHeader } from './PaneHeader.svelte';
 export { default as PaneContent } from './PaneContent.svelte';
 export { default as SelfVerificationItem } from './SelfVerificationItem.svelte';
+export { default as FilterPill } from './FilterPill.svelte';
 export { default as Pill } from './Pill.svelte';
 export { default as PulseIcon } from './PulseIcon.svelte';
 export { default as PreviewAction } from './PreviewAction.svelte';

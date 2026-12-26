@@ -1,4 +1,4 @@
-<!-- @component Only settings cards supply a local fallback and omit the stable label. -->
+<!-- @component Settings cards use local maturity as a fallback and omit stable labels. -->
 <script lang="ts">
   import type { ServerFeatureMaturity } from '@chatto/client/api/server';
   import localMaturity from '$lib/featureMaturity.json';
@@ -7,19 +7,15 @@
 
   let {
     feature,
-    serverMaturity,
-    showStable = false
+    serverMaturity
   }: {
     feature?: keyof typeof localMaturity;
     serverMaturity?: ServerFeatureMaturity;
-    showStable?: boolean;
   } = $props();
   const maturity = $derived(serverMaturity ?? (feature ? localMaturity[feature] : undefined));
 </script>
 
-{#if maturity === 'stable' && showStable}
-  <Pill compact tone="success">{m('settings.maturity.stable')}</Pill>
-{:else if maturity === 'experimental'}
+{#if maturity === 'experimental'}
   <Pill compact tone="action">{m('settings.maturity.experimental')}</Pill>
 {:else if maturity === 'beta'}
   <Pill compact tone="action">{m('settings.maturity.beta')}</Pill>
