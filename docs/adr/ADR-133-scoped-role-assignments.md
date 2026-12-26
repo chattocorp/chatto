@@ -155,11 +155,23 @@ event and grant server ownership instead. Advertise support through
 
 Update the RBAC snapshot contract. This also invalidates the shared
 server content snapshot that supplies RBAC state to notification decisions.
-Restore both from the same generation. Test replay
-of existing logs, provider revocation, overlapping assignments and snapshot
-restoration. Verify mixed versions and rollback with an older binary before
-enabling writes. Ignoring a scoped denial can expose data. Block unsupported
-readers from serving affected state and document any downgrade restriction.
+Restore both from the same generation. Test replay of existing logs,
+provider revocation, overlapping assignments and snapshot restoration.
+
+An old reader can ignore an unknown event and expose data by missing a
+denial. For scoped assignment and revocation records only, prefix the EVT
+payload with a zero byte and an unsigned varint for the required reader
+version (initially 1). The remaining bytes encode the usual Event message.
+Zero is an invalid Protobuf field tag. A legacy decoder must fail instead
+of skipping the event. Use one EVT decoder for both formats. Reject unknown
+versions and malformed records. Keep existing records and subjects unchanged.
+
+Deploy compatible readers before enabling writes (ADR-114). Stop all old
+replicas first. A scoped write can stop an old replica during live replay.
+After the first such write, even revocation cannot make a downgrade to an
+older reader safe. Verify this with an old binary on live delivery, cold
+replay and replay after a snapshot. Test backup and restore before enabling
+writes. Document the cutoff in the upgrade guide and release notes.
 
 ## Consequences
 
@@ -173,16 +185,18 @@ Creation and ownership remain separate decisions. Keep the direct
 thread authorship. Automatic ownership would also confer moderation and
 delegation rights. Decide that policy separately.
 
-Editing or retracting the root changes the room timeline and requires
-room-level authorization. Retracting its body can leave replies in the
-thread (FDR-004). Preserve assignments while the thread exists. Delete
-them with the thread or its room. Store only explicit assignments. Use
-one cleanup fact per deleted target instead of one revocation per thread
-assignment when a room is deleted.
+A thread assignment cannot authorize changes to the room timeline.
+Moderating another person's root or an echoed reply requires room-level
+authority. Author rights stay unchanged. Retracting the root can leave
+replies in the thread (FDR-004). Preserve assignments while the thread
+exists. Delete them with the thread or its room. Store only explicit
+assignments. One room deletion fact clears the room and all its threads.
 
-Require an active covering owner or a server role assigner with the
-required authority to assign roles that carry denials locally. Otherwise a
-local assigner could prevent a manager from revoking a restrictive role.
+Only an active covering owner or a server role assigner can assign a role
+with denials locally. The server role assigner must hold every permission
+that the role allows or denies in the target scope. A covering owner can
+still restrict a manager who cannot revoke the assignment. A broader owner
+can reverse it.
 Test that local owners cannot act on parents or siblings, including after
 a room move.
 
