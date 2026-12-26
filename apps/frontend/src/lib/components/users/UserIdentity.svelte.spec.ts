@@ -70,22 +70,16 @@ const user = {
 
 const userContextMenuLoader = async () => ({ default: UserContextMenu });
 
-let originalShowPopover: typeof HTMLElement.prototype.showPopover;
 let originalShowModal: typeof HTMLDialogElement.prototype.showModal;
 
 beforeAll(() => {
-  originalShowPopover = HTMLElement.prototype.showPopover;
   originalShowModal = HTMLDialogElement.prototype.showModal;
-  HTMLElement.prototype.showPopover = function showPopover() {
-    this.setAttribute('popover-open', '');
-  };
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute('open', '');
   };
 });
 
 afterAll(() => {
-  HTMLElement.prototype.showPopover = originalShowPopover;
   HTMLDialogElement.prototype.showModal = originalShowModal;
 });
 
@@ -107,6 +101,21 @@ describe('UserIdentity', () => {
     await tick();
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(q(container, '[role="dialog"]')?.textContent).toContain('Alice Example');
+  });
+
+  it('returns focus to the identity on Escape from a profile action', async () => {
+    const screen = render(UserIdentity, {
+      props: { user, openOnClick: true, onOpenProfile: vi.fn(), userContextMenuLoader }
+    });
+    const trigger = screen.getByTestId('user-identity');
+    (trigger.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    const profile = screen.getByRole('button', { name: 'View profile', exact: true });
+    await expect.element(profile).toBeVisible();
+    (profile.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(profile).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
   });
 
   it('connects host-provided message and profile actions to the displayed user', async () => {

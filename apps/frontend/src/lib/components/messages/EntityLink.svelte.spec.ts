@@ -640,6 +640,20 @@ describe('entity links in messages', () => {
     });
   });
 
+  it('returns focus to the server pill on Escape from its menu', async () => {
+    const screen = render(MessageContent, { body: origin });
+    await vi.waitFor(() => expect(screen.container.querySelector('.entity-link')).not.toBeNull());
+    const link = screen.container.querySelector<HTMLAnchorElement>('.entity-link')!;
+    link.focus();
+    await userEvent.keyboard('{ContextMenu}');
+    const copy = screen.getByTestId('copy-server-link');
+    await expect.element(copy).toBeVisible();
+    (copy.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(copy).not.toBeInTheDocument();
+    await expect.element(link).toHaveFocus();
+  });
+
   it('keeps server menu links out of prose styling and copies the public server URL', async () => {
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     const { container } = render(MessageContent, { body: origin });

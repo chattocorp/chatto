@@ -1334,7 +1334,13 @@ These rules apply to a floating surface that has an `onclose` callback:
 - `ContextMenu` closes on Escape. A caller of `FloatingPopover` must handle
   Escape itself.
 
-Sheets keep the dismissal rules of `BottomSheet`.
+If focus entered a floating `ContextMenu` and falls to the document body on
+close, the menu returns focus to the control that had it at open, without
+scrolling. Navigation cancels the return. The menu skips it if the control is
+gone or another control or dialog took focus. Add focus handling in a caller
+only for a different target or to keep a virtualized row mounted.
+
+Sheets keep the dismissal and focus rules of `BottomSheet`.
 
 ### Detail lists
 
