@@ -16,8 +16,8 @@ actions, so this component does not depend on app-shell state.
   import { m } from '$lib/i18n/messages';
   import { directMessageLabels } from '$lib/render/directMessageLabels';
   import type { RoomsListItem } from '$lib/state/server/navigation';
-  import { Panel, UnreadDot } from '$lib/ui';
-  import RoomAttentionBadges from './RoomAttentionBadges.svelte';
+  import { Panel } from '$lib/ui';
+  import ServerOverviewRoomRow from './ServerOverviewRoomRow.svelte';
 
   let {
     conversations,
@@ -57,39 +57,28 @@ actions, so this component does not depend on app-shell state.
             0,
             conversation.viewerNotificationCount - conversation.viewerImportantNotificationCount
           )}
-          <!-- The link opens the conversation; each badge opens its newest notification. -->
-          <li class="flex min-w-0 items-center gap-1 selectable-list-item pe-2">
-            <a
-              class="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-4"
-              href={conversationPath(serverId, conversation.id)}
-            >
-              <span class="flex shrink-0 -space-x-1" aria-hidden="true">
-                {#each presentation.visibleParticipants.slice(0, 3) as participant (participant.id)}
-                  <UserAvatar user={participant} size="xs" useLiveProfile={!!getDisplayName} />
-                {/each}
-              </span>
-              <span class="min-w-0 flex-1 truncate font-medium">
-                <DirectMessageName
-                  participants={conversation.members}
-                  currentUserId={viewerId}
-                  {getDisplayName}
-                />
-              </span>
-              {#if importantCount === 0 && otherCount === 0 && isUnread(conversation.id)}
-                <span class="flex size-6 shrink-0 items-center justify-center">
-                  <UnreadDot color="neutral" />
-                </span>
-                <span class="sr-only">{m('chat.overview.catch_up_unread')}</span>
-              {/if}
-            </a>
-            <RoomAttentionBadges
-              roomId={conversation.id}
-              isDM
-              {importantCount}
-              {otherCount}
-              onopen={onopennotification}
-            />
-          </li>
+          <ServerOverviewRoomRow
+            roomId={conversation.id}
+            href={conversationPath(serverId, conversation.id)}
+            isDM
+            unread={isUnread(conversation.id)}
+            {importantCount}
+            {otherCount}
+            {onopennotification}
+          >
+            <span class="flex shrink-0 -space-x-1" aria-hidden="true">
+              {#each presentation.visibleParticipants.slice(0, 3) as participant (participant.id)}
+                <UserAvatar user={participant} size="xs" useLiveProfile={!!getDisplayName} />
+              {/each}
+            </span>
+            <span class="min-w-0 flex-1 truncate font-medium">
+              <DirectMessageName
+                participants={conversation.members}
+                currentUserId={viewerId}
+                {getDisplayName}
+              />
+            </span>
+          </ServerOverviewRoomRow>
         {/each}
       </ul>
     </Panel>
