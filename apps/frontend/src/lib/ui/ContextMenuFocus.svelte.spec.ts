@@ -63,6 +63,22 @@ it('does not refocus a control if focus stayed outside the menu', async () => {
   expect(focus).not.toHaveBeenCalled();
 });
 
+it('does not refocus the trigger after a blank outside press when focus never entered', async () => {
+  const blank = document.createElement('div');
+  blank.style.height = '2rem';
+  document.body.prepend(blank);
+  onTestFinished(() => blank.remove());
+  const { trigger, command } = openMenu({ focusCommand: false });
+  const focus = vi.spyOn(trigger, 'focus');
+  await new Promise(requestAnimationFrame);
+  expect(trigger).toHaveFocus();
+  await userEvent.click(blank);
+  await expect.element(command).not.toBeInTheDocument();
+  await afterFocusReturn();
+  expect(focus).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(document.body);
+});
+
 it('leaves focus with the control pressed outside', async () => {
   const { command, outside } = openMenu();
   await tick();
