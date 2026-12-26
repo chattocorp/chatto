@@ -16,7 +16,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
 | [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-26    |
 | [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-11-02    |
-| [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-20    |
+| [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-26    |
 | [FDR-008](FDR-008-file-attachments-and-video.md)            | File Attachments & Video Processing   | Active       | 2026-12-25    |
 | [FDR-009](FDR-009-link-previews.md)                         | Link Previews                         | Active       | 2026-12-04    |
 | [FDR-010](FDR-010-typing-indicators.md)                     | Typing Indicators                     | Active       | 2026-10-15    |

@@ -537,7 +537,8 @@ func (p *ThreadProjection) applyMessageInteractionStateLocked(event *evtv1.Event
 		p.addInteractionLocked(event.GetActorId(), room, root)
 	}
 	for userID := range p.dmRooms[message.GetRoomId()] {
-		if userID == event.GetActorId() {
+		// Deletion keeps DM membership and need not produce a leave event.
+		if _, erased := p.shreddedUsers[userID]; erased || userID == event.GetActorId() {
 			continue
 		}
 		p.addInteractionLocked(userID, room, root)

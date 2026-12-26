@@ -573,12 +573,12 @@ func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Contex
 		// GetRoom also returns ErrNotFound for rooms of the other kind.
 		if _, err := m.rooms.GetRoom(ctx, kind, roomID); err != nil {
 			if !errors.Is(err, ErrNotFound) {
-				failures = append(failures, fmt.Errorf("lookup room during membership cleanup: %w", err))
+				failures = append(failures, fmt.Errorf("lookup room %s during membership cleanup: %w", roomID, err))
 			}
 			continue
 		}
 		if err := m.leaveExplicitMembership(ctx, kind, userID, roomID); err != nil {
-			failures = append(failures, err)
+			failures = append(failures, fmt.Errorf("clean up membership in room %s: %w", roomID, err))
 		}
 	}
 	return errors.Join(failures...)
