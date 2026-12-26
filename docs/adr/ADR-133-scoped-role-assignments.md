@@ -181,9 +181,10 @@ migration to additive roles or plan to remove scoped role decisions.
 
 Creation and ownership remain separate decisions. Keep the direct
 `room.manage` and `room.invite` grants for grouped room creators
-(FDR-019 Decision 18). Do not infer ownership from those grants or from
-thread authorship. Automatic ownership would also confer moderation and
-delegation rights. Decide that policy separately.
+([FDR-019](../fdr/FDR-019-room-lifecycle.md) Decision 18). Do not infer
+ownership from those grants or from thread authorship
+([FDR-002](../fdr/FDR-002-replies-and-threads.md) Decision 11).
+Automatic ownership would also confer moderation and delegation rights.
 
 A thread assignment cannot authorize changes to the room timeline.
 Moderating another person's root or an echoed reply requires room-level
