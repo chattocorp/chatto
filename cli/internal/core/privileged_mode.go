@@ -58,31 +58,9 @@ func (c *ChattoCore) nextActivation(userID string, action PrivilegedModeAction, 
 	} else if requested.Empty() || !validLocalSelection(requested) || len(requested.Roles)+len(requested.LocalAssignments) > MaxPrivilegedAssignments || slices.Contains(requested.Roles, "") {
 		return PrivilegedModeActivation{}, ErrInvalidArgument
 	}
-	available := c.ProtectedAssignments(userID, action == ActivatePrivilegedAssignments)
-	if available.Empty() {
-		return PrivilegedModeActivation{}, ErrPrivilegedModeUnavailable
-	}
-	var selected readmodel.PrivilegedSelection
-	switch action {
-	case ActivateAllPrivilegedRoles:
-		selected = available
-	case ActivateSelectedPrivilegedRoles, ActivatePrivilegedAssignments:
-		if requested.Empty() {
-			return PrivilegedModeActivation{}, fmt.Errorf("%w: select at least one protected role", ErrInvalidArgument)
-		}
-		selected = requested.Normalized()
-		for _, name := range selected.Roles {
-			if _, ok := slices.BinarySearch(available.Roles, name); !ok {
-				return PrivilegedModeActivation{}, ErrPermissionDenied
-			}
-		}
-		for _, a := range selected.LocalAssignments {
-			if _, ok := slices.BinarySearchFunc(available.LocalAssignments, a, readmodel.CompareLocalAssignments); !ok {
-				return PrivilegedModeActivation{}, ErrPermissionDenied
-			}
-		}
-	default:
-		return PrivilegedModeActivation{}, ErrInvalidArgument
+	selected, err := c.rbacModel.rbac.Projection().selectProtectedAssignments(userID, action, requested)
+	if err != nil {
+		return PrivilegedModeActivation{}, err
 	}
 	if active {
 		if !stored.Equal(selected) {

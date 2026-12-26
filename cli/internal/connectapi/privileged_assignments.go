@@ -34,9 +34,9 @@ func (s *viewerService) ListPrivilegedAssignments(ctx context.Context, req *conn
 	} else if credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
 		return nil, core.ErrHumanAccountRequired
 	}
-	available := s.api.core.ProtectedAssignments(caller.UserID, true)
+	available := s.api.core.ProtectedLocalAssignments(caller.UserID)
 	limit, offset := apiPagination(req.Msg.Page, 50, 100)
-	items, total, more := apiSlicePage(available.LocalAssignments, limit, offset)
+	items, total, more := apiSlicePage(available, limit, offset)
 	return connect.NewResponse(&apiv1.ListPrivilegedAssignmentsResponse{Assignments: apiLocalRoleAssignments(items), Page: apiPageInfo(total, more)}), nil
 }
 

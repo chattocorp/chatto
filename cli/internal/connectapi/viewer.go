@@ -147,10 +147,10 @@ func (a *API) privilegedModeState(ctx context.Context, userID string) *apiv1.Pri
 	if ok && credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
 		return state
 	}
-	eligible := a.core.ProtectedAssignments(userID, core.ScopedRoleAssignmentsEnabled())
-	state.Available = len(eligible.Roles) > 0
-	state.RoleSelection.AvailableRoles = eligible.Roles
-	state.RoleSelection.HasProtectedLocalAssignments = len(eligible.LocalAssignments) > 0
+	roles, hasLocal := a.core.ProtectedRoleAvailability(userID)
+	state.Available = len(roles) > 0
+	state.RoleSelection.AvailableRoles = roles
+	state.RoleSelection.HasProtectedLocalAssignments = hasLocal
 	if ok && credential.UserID == userID && time.Now().Before(credential.PrivilegedModeExpiresAt) {
 		state.Active = true
 		state.ExpiresAt = timestamppb.New(credential.PrivilegedModeExpiresAt)

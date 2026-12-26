@@ -57,7 +57,7 @@ func TestPrivilegedAssignmentsSessionIsolation(t *testing.T) {
 	seedPrivilegedAssignment(c, id, RoleOwner, parent)
 	seedPrivilegedAssignment(c, id, RoleOwner, thread)
 	require.Equal(t, []string{RoleOwner}, c.ProtectedRoles(id))
-	require.Len(t, c.ProtectedAssignments(id, true).LocalAssignments, 3)
+	require.Len(t, c.ProtectedLocalAssignments(id), 3)
 
 	cookie, _, err := c.CreateCookieSession(ctx, id, "password_login")
 	require.NoError(t, err)
@@ -144,8 +144,15 @@ func TestPrivilegedAssignmentsLegacyAndInvalidRecords(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(`{"privileged_roles":["owner"]}`), &session))
 	require.True(t, session.PrivilegedSelection.Allows(RoleOwner, RoleAssignmentTarget{}))
 	require.False(t, session.PrivilegedSelection.Allows(RoleOwner, RoleAssignmentTarget{RoomID: "r"}))
+	now := time.Now()
+	record := AuthTokenData{Kind: AuthTokenKindFirstPartySession, Presentation: AuthTokenPresentationCookie, UserID: "u", CreatedAt: now, ExpiresAt: now.Add(time.Hour), PrivilegedSelection: localOwnerSelection(RoleAssignmentTarget{RoomID: "r"})}
+	data, err := json.Marshal(record)
+	require.NoError(t, err)
+	_, err = decodeCookieSessionValue(data, now)
+	require.NoError(t, err)
 	for _, target := range []RoleAssignmentTarget{{}, {GroupID: "g", RoomID: "r"}, {GroupID: "g", ThreadRootEventID: "e"}, {ThreadRootEventID: "e"}, {RoomID: "*"}} {
-		data, err := json.Marshal(AuthTokenData{UserID: "u", CreatedAt: time.Now(), ExpiresAt: time.Now().Add(time.Hour), PrivilegedSelection: localOwnerSelection(target)})
+		record.PrivilegedSelection = localOwnerSelection(target)
+		data, err := json.Marshal(record)
 		require.NoError(t, err)
 		_, err = decodeCookieSessionValue(data, time.Now())
 		require.ErrorIs(t, err, ErrCookieSessionNotFound)
@@ -166,7 +173,9 @@ func TestPrivilegedAssignmentGrantsAndDenials(t *testing.T) {
 	for _, target := range []RoleAssignmentTarget{{GroupID: group.Id}, {RoomID: room.Id}} {
 		seedPrivilegedAssignment(c, user.Id, RoleModerator, target)
 	}
-	for _, a := range c.ProtectedAssignments(user.Id, true).LocalAssignments {
+	local := c.ProtectedLocalAssignments(user.Id)
+	require.Len(t, local, 2)
+	for _, a := range local {
 		selected := withPrivilegedSelection(ctx, user.Id, true, readmodel.PrivilegedSelection{LocalAssignments: []readmodel.LocalRoleAssignment{a}})
 		decision, err := c.PermResolver().Resolve(selected, user.Id, KindChannel, room.Id, PermRoomMemberRemove)
 		require.NoError(t, err)
@@ -178,4 +187,47 @@ func TestPrivilegedAssignmentGrantsAndDenials(t *testing.T) {
 	require.Equal(t, DecisionDeny, decision)
 	_, err = c.nextActivation(user.Id, ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{}, readmodel.PrivilegedSelection{}, time.Time{}, time.Now().Add(time.Hour), time.Now())
 	require.ErrorIs(t, err, ErrPrivilegedModeUnavailable)
+}
+
+func TestPrivilegedAssignmentsCompetingActivations(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, err := c.CreateUser(ctx, SystemActorID, "concurrent-owner", "Owner", "password123")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignOwnerRole(ctx, user.Id))
+	cookie, _, err := c.CreateCookieSession(ctx, user.Id, "password_login")
+	require.NoError(t, err)
+
+	type attempt struct {
+		selection readmodel.PrivilegedSelection
+		err       error
+	}
+	results := make(chan attempt, 2)
+	start := make(chan struct{})
+	for _, room := range []string{"a", "b"} {
+		target := RoleAssignmentTarget{RoomID: room}
+		seedPrivilegedAssignment(c, user.Id, RoleOwner, target)
+		selection := localOwnerSelection(target)
+		if room == "a" {
+			selection.Roles = []string{RoleOwner}
+		}
+		go func() {
+			<-start
+			_, err := c.SetCookiePrivilegedMode(ctx, cookie, ActivatePrivilegedAssignments, selection)
+			results <- attempt{selection, err}
+		}()
+	}
+	close(start)
+	winner, loser := <-results, <-results
+	if winner.err != nil {
+		winner, loser = loser, winner
+	}
+	require.NoError(t, winner.err)
+	require.ErrorIs(t, loser.err, ErrInvalidArgument)
+	record, err := c.ValidateCookieCredential(ctx, cookie)
+	require.NoError(t, err)
+	require.Equal(t, winner.selection, CookiePrivilegedSelection(record))
+	log, err := c.ListEventLog(ctx, user.Id, EventLogQuery{Filter: EventLogFilter{EventType: "PrivilegedModeActivatedEvent", ActorID: user.Id}})
+	require.NoError(t, err)
+	require.Len(t, log.Entries, 1)
 }
