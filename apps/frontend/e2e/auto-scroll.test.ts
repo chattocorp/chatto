@@ -2,8 +2,18 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { seedData, loginSeededUser } from './fixtures/seed';
-import { loginAndEnterRoom, withServerUser } from './fixtures/serverUser';
-import { getRoomIdByNameViaConnect, postMessagesViaConnect } from './fixtures/connectHelpers';
+import {
+  loginAndEnterRoom,
+  withServerUser,
+  withBootstrapAdminRequest
+} from './fixtures/serverUser';
+import {
+  createRoomViaConnect,
+  getDefaultRoomGroupIdViaConnect,
+  joinRoomViaConnect,
+  getRoomIdByNameViaConnect,
+  postMessagesViaConnect
+} from './fixtures/connectHelpers';
 import { TIMEOUTS, POLLING_INTERVALS } from './constants';
 import { waitForRoomReady } from './fixtures/realtimeSync';
 
@@ -24,6 +34,33 @@ async function scrollContainerToTop(page: Page, container: Locator) {
 }
 
 test.describe('Message pane auto-scroll', () => {
+  test('keeps focus on a name when another member joins the group', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    const roomId = await withBootstrapAdminRequest(serverURL, async (admin) =>
+      createRoomViaConnect(admin, 'focus-joins', await getDefaultRoomGroupIdViaConnect(admin))
+    );
+    await createAndLoginTestUser(page);
+    await joinRoomViaConnect(page, roomId);
+    await page.goto('/chat/-/' + roomId);
+    const names = page.getByTestId('system-event-group').last().getByRole('button');
+    await expect(names).toHaveCount(1);
+    const join = () =>
+      withServerUser(browser, serverURL, async ({ page: other }) => {
+        await joinRoomViaConnect(other, roomId);
+      });
+    await join();
+    await expect(names).toHaveCount(2);
+    await names.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(names.nth(1)).toBeFocused();
+    await join();
+    await expect(names).toHaveCount(3);
+    await expect(names.nth(1)).toBeFocused();
+  });
+
   test('keeps focus on a message author while incoming messages scroll the row away', async ({
     page,
     browser,

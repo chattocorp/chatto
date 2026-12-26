@@ -1070,9 +1070,8 @@ describe('EventList jump completion', () => {
     await page.getByRole('button', { name: '2 others' }).click();
     await expect.element(page.getByRole('button', { name: 'show less' })).toBeVisible();
 
-    // Extending the group changes its virtual-item key, forcing the mock
-    // virtualizer to remount the row just like forward pagination can.
-    const extendedEventIds = [...initialEventIds, 'join-6'];
+    // Replace the anchor, as a new window can, while keeping overlapping events.
+    const extendedEventIds = [...initialEventIds.slice(0, -1), 'join-0', 'join-6'];
     await rendered.rerender({
       eventIds: extendedEventIds,
       eventKind: 'join',

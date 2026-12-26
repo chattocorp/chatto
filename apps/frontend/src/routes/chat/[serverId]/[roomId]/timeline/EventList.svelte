@@ -228,6 +228,7 @@
   });
 
   // Build flat array for the virtualizer (events + interleaved separators)
+  const renderedGroupKeys = new Set<string>();
   let virtualItems = $derived(
     buildVirtualItems(
       eventsWithMeta,
@@ -235,9 +236,18 @@
       hasReachedStart,
       showStartMarker,
       !!messageStore.olderPageError,
-      permalinkThreadRootEventId
+      permalinkThreadRootEventId,
+      renderedGroupKeys
     )
   );
+
+  // reactive-escape-hatch: Remember Virtua's committed keys for the next window only.
+  $effect(() => {
+    renderedGroupKeys.clear();
+    for (const item of virtualItems) {
+      if (item.type === 'system-group') renderedGroupKeys.add(item.key);
+    }
+  });
 
   // `shift` describes a data change, not an in-flight request. A live append
   // during an older-page read must still be measured from the start.

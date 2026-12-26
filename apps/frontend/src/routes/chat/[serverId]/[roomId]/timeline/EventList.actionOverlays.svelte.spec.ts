@@ -72,6 +72,49 @@ describe('EventList message action overlays', () => {
     await vi.waitFor(() => expect(actionSheet()).toBeTruthy());
   });
 
+  it.each(['join', 'leave'] as const)(
+    'keeps focus when a %s group grows at either end',
+    async (eventKind) => {
+      const rendered = render(EventListTestHarness, {
+        props: { eventIds: ['a', 'b'], eventKind, scrollToEventId: null }
+      });
+      rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+      const names = () =>
+        rendered.container.querySelectorAll<HTMLButtonElement>(
+          '[data-testid="system-event-group"] button'
+        );
+      await vi.waitFor(() => expect(names()).toHaveLength(2));
+      names()[0].focus();
+      await userEvent.keyboard('{Tab}');
+      const second = names()[1];
+      expect(second).toHaveFocus();
+
+      await rendered.rerender({ eventIds: ['a', 'b', 'c'] });
+      expect(names()[1]).toBe(second);
+      expect(second).toHaveFocus();
+
+      await rendered.rerender({ eventIds: ['older', 'a', 'b', 'c', 'd'] });
+      expect(names()[2]).toBe(second);
+      expect(second).toHaveFocus();
+    }
+  );
+
+  it('keeps the fourth name focused when the next member would hide it', async () => {
+    const rendered = render(EventListTestHarness, {
+      props: { eventIds: ['a', 'b', 'c', 'd'], eventKind: 'join', scrollToEventId: null }
+    });
+    rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+    const names = () =>
+      rendered.container.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="system-event-group"] button'
+      );
+    await vi.waitFor(() => expect(names()).toHaveLength(4));
+    const fourth = names()[3];
+    fourth.focus();
+    await rendered.rerender({ eventIds: ['a', 'b', 'c', 'd', 'e'] });
+    expect(fourth).toHaveFocus();
+  });
+
   async function focusOffscreenButton() {
     const rendered = render(EventListTestHarness, {
       props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
