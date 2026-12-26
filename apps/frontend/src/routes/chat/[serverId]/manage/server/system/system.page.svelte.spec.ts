@@ -352,7 +352,7 @@ describe('server admin system diagnostics', () => {
     const screen = renderSection('projections');
     await settle();
     expect(screen.container.querySelector('details')).toBeNull();
-    await expect.element(screen.getByText('Replay failed')).toBeVisible();
+    await expect.element(screen.getByText(/failed at 42.*Replay failed/)).toBeVisible();
   });
 
   it('shows stalled projections before large ones and distinguishes ordinary catch-up', async () => {
@@ -427,6 +427,12 @@ describe('server admin system diagnostics', () => {
     expect(overview.container.textContent).not.toContain('Stored data');
     expect(overview.container.textContent).not.toContain('Storage by stream');
     overview.unmount();
+
+    const workers = renderSection('workers');
+    await settle();
+    expect(workers.container.textContent).toContain('Not reported');
+    expect(workers.container.textContent).not.toContain('Stream and consumer');
+    workers.unmount();
 
     const projections = renderSection('projections');
     await settle();

@@ -17,6 +17,6 @@ reliable effects, and the asset cleanup worker.
 {#if system.info.natsAvailable}
   <DurableWorkersPanel workers={system.info.durableWorkers} />
 {:else}
-  <Hint>{m('admin.system.jetstream_unavailable')}</Hint>
+  <Hint>{m('admin.system.health.workers')} · {m('admin.system.health.unavailable')}</Hint>
 {/if}
 <AssetCleanupPanel status={system.info.assetCleanup} />

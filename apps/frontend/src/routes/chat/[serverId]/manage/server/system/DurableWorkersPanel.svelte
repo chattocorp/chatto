@@ -16,8 +16,9 @@
     healthy: 4,
     inactive: 5
   };
+  const active = $derived(workers.filter((worker) => worker.health !== 'inactive'));
   const ranked = $derived(
-    workers
+    active
       .filter(
         (worker) =>
           worker.health !== 'healthy' ||
@@ -30,7 +31,7 @@
       )
   );
   const failures = $derived(
-    workers.filter((w) => w.health === 'stalled' || w.health === 'unavailable').length
+    active.filter((w) => w.health === 'stalled' || w.health === 'unavailable').length
   );
 
   // The worker pool of each job type has the key "{type}_jobs". Name it with
@@ -91,7 +92,7 @@
               >{healthLabel(worker.health)}</Pill
             >
           {/snippet}
-          {#if worker.health !== 'unavailable' && worker.health !== 'inactive' && (worker.pendingCount !== '0' || worker.redeliveredCount !== '0')}
+          {#if worker.health !== 'unavailable' && (worker.pendingCount !== '0' || worker.redeliveredCount !== '0')}
             {m('admin.system.pending')} · <bdi dir="ltr">{formatNumber(worker.pendingCount)}</bdi>
             {#if worker.redeliveredCount !== '0'}
               · {m('admin.system.redelivered')} · {formatNumber(worker.redeliveredCount)}
@@ -100,10 +101,12 @@
         </DiagnosticCard>
       {:else}
         <div class="col-span-full">
-          {#if workers.length}
+          {#if active.length}
             <span class="text-sm"
-              >{m('admin.system.health.workers_running_count', { count: workers.length })}</span
+              >{m('admin.system.health.workers_running_count', { count: active.length })}</span
             >
+          {:else if workers.length}
+            <span class="text-sm text-muted">{m('admin.system.asset_cleanup_inactive')}</span>
           {:else}
             <EmptyState title={m('admin.system.no_durable_workers')} />
           {/if}

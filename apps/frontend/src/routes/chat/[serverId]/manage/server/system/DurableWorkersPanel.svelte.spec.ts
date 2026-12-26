@@ -67,22 +67,33 @@ describe('DurableWorkersPanel', () => {
     expect(container.textContent).toContain('future_type_jobs');
   });
 
-  it('summarises healthy idle workers without a card for every key', () => {
-    const worker = {
-      health: 'healthy' as const,
-      pendingCount: '0',
-      ackPendingCount: '0',
-      waitingCount: '1',
-      redeliveredCount: '0',
-      lastDeliveredSequence: '0',
-      ackFloorSequence: '0'
-    };
-    const { container } = render(DurableWorkersPanel, {
-      props: { workers: ['effect_handoff', 'cleanup_jobs'].map((key) => ({ ...worker, key })) }
-    });
-    expect(container.textContent).toContain('All 2 workers running');
-    expect(container.querySelector('article')).toBeNull();
-  });
+  it.each([true, false])(
+    'excludes disabled workers from the idle count (enabled pools: %s)',
+    (enabled) => {
+      const worker = {
+        health: 'healthy' as const,
+        pendingCount: '0',
+        ackPendingCount: '0',
+        waitingCount: '1',
+        redeliveredCount: '0',
+        lastDeliveredSequence: '0',
+        ackFloorSequence: '0'
+      };
+      const { container } = render(DurableWorkersPanel, {
+        props: {
+          workers: [
+            { ...worker, key: 'media_jobs', health: 'inactive' },
+            ...(enabled
+              ? ['effect_handoff', 'cleanup_jobs'].map((key) => ({ ...worker, key }))
+              : [])
+          ]
+        }
+      });
+      expect(container.textContent).toContain(enabled ? 'All 2 workers running' : 'Inactive');
+      expect(container.textContent).not.toContain('Media processing');
+      expect(container.querySelector('article')).toBeNull();
+    }
+  );
 
   it('explains when an older server reports no worker diagnostics', () => {
     const { container } = render(DurableWorkersPanel, { props: { workers: [] } });

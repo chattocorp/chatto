@@ -51,7 +51,9 @@ Show projection failures and stalls first, followed by memory use.
               {:else}<Pill tone="muted">{m('admin.system.stopped')}</Pill>{/if}
             {/snippet}
             {#if projection.failed}
-              <div class="text-danger">{projection.failure}</div>
+              <div class="text-danger">
+                {m('admin.system.failed_at', { sequence: projection.failedSequence })} · {projection.failure}
+              </div>
             {:else if projection.lag > 0 || projection.stalled}
               {m('admin.system.lag')} · {formatNumber(projection.lag)}
               {#if projection.pendingSeconds != null}
