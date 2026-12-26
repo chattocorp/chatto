@@ -482,13 +482,18 @@ export class AdminPage {
     await this.mainContent.getByRole('link', { name: 'Broker connection' }).click();
     await expect(section('Broker connection')).toHaveAttribute('aria-expanded', 'true');
     await expect(this.mainContent.getByText('Connected', { exact: true })).toBeVisible();
+    await section('Broker connection').click();
+    await this.mainContent.getByRole('link', { name: 'Broker connection' }).click();
+    await expect(section('Broker connection')).toHaveAttribute('aria-expanded', 'true');
     await expect(section('Streams')).toHaveCount(0);
     await section('Projections').click();
     await expect(
       this.mainContent.getByRole('heading', { name: 'Projections', exact: true })
     ).toBeVisible();
     await section('Workers').click();
-    await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
+    await expect(
+      this.mainContent.getByRole('heading', { name: 'Background workers', exact: true })
+    ).toBeVisible();
     await this.page.goto(routes.serverAdminSystem + '/workers');
     await expect(section('Workers')).toHaveAttribute('aria-expanded', 'true');
     await this.page.goto(routes.serverAdminSystem + '/streams');

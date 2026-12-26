@@ -393,6 +393,15 @@ test.describe('Route accessibility', () => {
       ['room permissions', `${routes.serverAdminRooms}/${roomId}/permissions`]
     ] as const) {
       await scanRoute(page, state, route);
+      if (route === routes.serverAdminSystem) {
+        const diagnostics = page.locator('#system-diagnostics');
+        await expect(diagnostics).toBeVisible();
+        for (const toggle of await diagnostics.getByTestId('pane-section-header').all()) {
+          if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+        }
+        await settle(page);
+        await expectNoAccessibilityViolations(page, 'expanded System diagnostics');
+      }
     }
   });
 

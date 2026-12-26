@@ -23,34 +23,32 @@
     { id: 'voice_calls', title: m('admin.system.tabs.livekit') }
   ] satisfies { id: HealthCheckId; title: string }[]);
   const panes = $state<Partial<Record<HealthCheckId, { expand: () => void }>>>({});
-  function reveal(id: HealthCheckId) {
-    panes[id]?.expand();
+  const bookmark = $derived(page.url.hash);
+  async function reveal(hash: string) {
+    await tick();
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    const section = sections.find((item) => '#system-' + item.id === hash);
+    if (section) panes[section.id]?.expand();
+    // A section near the bottom can only scroll into view after it unfolds.
+    await tick();
+    const transitions = target
+      .getAnimations({ subtree: true })
+      .filter(
+        (animation) =>
+          animation instanceof CSSTransition &&
+          animation.transitionProperty === 'grid-template-rows'
+      );
+    await Promise.allSettled(transitions.map((animation) => animation.finished));
+    if (target.isConnected && window.location.hash === hash) target.scrollIntoView();
   }
   // The target may not exist when the router first handles a saved link.
-  function followBookmark(node: HTMLElement) {
-    const hash = page.url.hash || window.location.hash;
-    if (!hash.startsWith('#system-')) return;
-    void tick().then(async () => {
-      const target = document.getElementById(hash.slice(1));
-      if (!target || !node.contains(target)) return;
-      const section = sections.find((item) => '#system-' + item.id === hash);
-      if (section) reveal(section.id);
-      // A section near the bottom can only scroll into view after it unfolds.
-      await tick();
-      const transitions = target
-        .getAnimations({ subtree: true })
-        .filter(
-          (animation) =>
-            animation instanceof CSSTransition &&
-            animation.transitionProperty === 'grid-template-rows'
-        );
-      await Promise.allSettled(transitions.map((animation) => animation.finished));
-      if (target.isConnected && window.location.hash === hash) target.scrollIntoView();
-    });
+  function followBookmark() {
+    if (bookmark.startsWith('#system-')) void reveal(bookmark);
   }
 </script>
 
-<SystemHealthPanel {reveal} />
+<SystemHealthPanel reveal={(id) => reveal('#system-' + id)} />
 <div class="flex flex-col gap-5" {@attach followBookmark}>
   <section id="system-storage" class="flex flex-col gap-4">
     <h2 class="title-section">{m('admin.system.tabs.resources')}</h2>
