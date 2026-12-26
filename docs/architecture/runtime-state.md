@@ -75,7 +75,7 @@ Account workflows:
 - `email_otp.{hmac(subject)}.challenge`: JSON, same TTL. Attempt and issue
   counters.
 - `registration_completion.{hmac}`: JSON, 15 minutes.
-- `password_reset.{hmac}`: JSON, 1 hour.
+- `password_reset.{hmac}`: JSON with the verified email event ID on new links, 1 hour.
 - `password_reset_request.{hmac(userId)}`: reservation, 5 minutes.
 - `account_deletion_token.{hmac}`: JSON, 15 minutes.
 - `external_identity_create.{hmac}`: JSON, 15 minutes. Pending account

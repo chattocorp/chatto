@@ -2071,3 +2071,27 @@ func TestMyAccountServiceVerificationEmailFollowsAcceptLanguage(t *testing.T) {
 		t.Fatalf("verification message = %+v, want Polish", message)
 	}
 }
+
+func TestMyAccountServiceRemoveVerifiedEmail(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	user := env.viewer
+	require.NoError(t, env.core.AddVerifiedEmailDirect(env.ctx, user.Id, "first@example.com"))
+	require.NoError(t, env.core.AddVerifiedEmailDirect(env.ctx, user.Id, "second@example.com"))
+	req := connect.NewRequest(&apiv1.RemoveVerifiedEmailRequest{ExpectedUserId: user.Id, Email: "second@example.com"})
+	_, err := env.account.RemoveVerifiedEmail(withCaller(env.ctx, user), req)
+	require.ErrorIs(t, err, core.ErrFreshAuthRequired)
+	handle, _, err := env.core.CreateCookieSession(env.ctx, user.Id, "password_login")
+	require.NoError(t, err)
+	ctx := authctx.WithCredential(withCaller(env.ctx, user), authctx.RuntimeCredential{
+		Kind: authctx.RuntimeCredentialKindCookieSession, UserID: user.Id, Handle: handle,
+	})
+	req.Msg.ExpectedUserId = "other"
+	_, err = env.account.RemoveVerifiedEmail(ctx, req)
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	req.Msg.ExpectedUserId = user.Id
+	res, err := env.account.RemoveVerifiedEmail(ctx, req)
+	require.NoError(t, err)
+	require.Len(t, res.Msg.VerifiedEmails, 1)
+	require.True(t, res.Msg.VerifiedEmails[0].Primary)
+	require.Equal(t, "first@example.com", res.Msg.VerifiedEmails[0].Email)
+}

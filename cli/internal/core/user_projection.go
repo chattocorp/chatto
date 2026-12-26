@@ -236,6 +236,8 @@ func (p *UserProjection) applyPreparedContentEvent(event *evtv1.Event, seq uint6
 		if prepared.lookupReady && prepared.lookupValue != "" {
 			p.applyVerifiedEmailAddedWithEmail(event.GetId(), value.UserVerifiedEmailAdded, event.GetCreatedAt(), prepared.lookupValue)
 		}
+	case *evtv1.Event_UserVerifiedEmailRemoved:
+		p.applyVerifiedEmailRemoved(value.UserVerifiedEmailRemoved)
 	case *evtv1.Event_UserPrimaryEmailChanged:
 		p.applyPrimaryEmailChanged(value.UserPrimaryEmailChanged)
 	case *evtv1.Event_UserServerPreferencesChanged:
@@ -432,6 +434,25 @@ func (p *UserProjection) applyVerifiedEmailAddedWithEmail(eventID string, e *evt
 		u.primaryVerifiedEmailEventID = eventID
 	}
 	p.emailClaims.Put(digestClaim{hash, e.GetUserId()})
+}
+
+// Match the exact verification, so replay cannot remove a later claim.
+func (p *UserProjection) applyVerifiedEmailRemoved(e *evtv1.UserVerifiedEmailRemovedEvent) {
+	u := p.users[e.GetUserId()]
+	id := e.GetVerifiedEmailEventId()
+	if u == nil || id == "" || u.primaryVerifiedEmailEventID == id {
+		return
+	}
+	for hash, email := range u.verifiedEmail {
+		if email.pii == nil || email.pii.eventID != id {
+			continue
+		}
+		delete(u.verifiedEmail, hash)
+		if claim, ok := p.emailClaims.Get(hash); ok && claim.userID == e.GetUserId() {
+			p.emailClaims.Delete(hash)
+		}
+		return
+	}
 }
 
 func (p *UserProjection) applyPrimaryEmailChanged(e *evtv1.UserPrimaryEmailChangedEvent) {
@@ -1135,6 +1156,31 @@ func (p *UserProjection) VerifiedEmailsContext(ctx context.Context, userID strin
 		return strings.ToLower(out[i].Email) < strings.ToLower(out[j].Email)
 	})
 	return out, nil
+}
+
+// Check both before password hashing and inside the password write's OCC
+// attempt. A removal between those checks must invalidate the link.
+func (p *UserProjection) checkResetVerification(token *PasswordResetToken) error {
+	p.RLock()
+	defer p.RUnlock()
+	u := p.users[token.UserID]
+	if u == nil || u.deleted || u.shredded {
+		return ErrPasswordResetTokenNotFound
+	}
+	verified, ok := u.verifiedEmail[emailHash(token.Email)]
+	if !ok || verified.pii == nil {
+		return ErrPasswordResetTokenNotFound
+	}
+	// Older links have no verification ID. Only accept an address that
+	// was already verified when the link was issued.
+	if token.VerifiedEmailEventID == "" {
+		if verified.verifiedAt.After(token.CreatedAt) {
+			return ErrPasswordResetTokenNotFound
+		}
+	} else if verified.pii.eventID != token.VerifiedEmailEventID {
+		return ErrPasswordResetTokenNotFound
+	}
+	return nil
 }
 
 func (p *UserProjection) verifiedEmailEventID(userID, email string) (string, bool) {
