@@ -100,8 +100,9 @@ type AdminUserServiceClient interface {
 	// Repeating the request succeeds while the user, role and target exist
 	// and authority still permits it. Refresh permissions after a self-change.
 	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority. NOT_FOUND indicates
-	// a missing resource. A bot target returns FAILED_PRECONDITION.
+	// PERMISSION_DENIED indicates insufficient authority and hides missing
+	// targets from callers without server role.assign. Authorized callers
+	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
 	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
 	// unavailable. Never retry as AssignRole.
 	AssignLocalRole(context.Context, *connect.Request[v1.AssignLocalRoleRequest]) (*connect.Response[v1.AssignLocalRoleResponse], error)
@@ -114,8 +115,9 @@ type AdminUserServiceClient interface {
 	// Repeating the request succeeds while the user, role and target exist
 	// and authority still permits it. Refresh permissions after a self-change.
 	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority. NOT_FOUND indicates
-	// a missing resource. A bot target returns FAILED_PRECONDITION.
+	// PERMISSION_DENIED indicates insufficient authority and hides missing
+	// targets from callers without server role.assign. Authorized callers
+	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
 	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
 	// unavailable. Never retry as RevokeRole.
 	RevokeLocalRole(context.Context, *connect.Request[v1.RevokeLocalRoleRequest]) (*connect.Response[v1.RevokeLocalRoleResponse], error)
@@ -332,8 +334,9 @@ type AdminUserServiceHandler interface {
 	// Repeating the request succeeds while the user, role and target exist
 	// and authority still permits it. Refresh permissions after a self-change.
 	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority. NOT_FOUND indicates
-	// a missing resource. A bot target returns FAILED_PRECONDITION.
+	// PERMISSION_DENIED indicates insufficient authority and hides missing
+	// targets from callers without server role.assign. Authorized callers
+	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
 	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
 	// unavailable. Never retry as AssignRole.
 	AssignLocalRole(context.Context, *connect.Request[v1.AssignLocalRoleRequest]) (*connect.Response[v1.AssignLocalRoleResponse], error)
@@ -346,8 +349,9 @@ type AdminUserServiceHandler interface {
 	// Repeating the request succeeds while the user, role and target exist
 	// and authority still permits it. Refresh permissions after a self-change.
 	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority. NOT_FOUND indicates
-	// a missing resource. A bot target returns FAILED_PRECONDITION.
+	// PERMISSION_DENIED indicates insufficient authority and hides missing
+	// targets from callers without server role.assign. Authorized callers
+	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
 	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
 	// unavailable. Never retry as RevokeRole.
 	RevokeLocalRole(context.Context, *connect.Request[v1.RevokeLocalRoleRequest]) (*connect.Response[v1.RevokeLocalRoleResponse], error)
