@@ -60,7 +60,7 @@ func New(opts Options) (*Server, error) {
 	if logger == nil {
 		logger = log.WithPrefix("exporter")
 	}
-	s3, err := newS3Scanner(opts.Core.Assets, opts.Config.S3TimeoutOrDefault())
+	s3, err := newS3Scanner(opts.Core.Assets, opts.Config.S3TimeoutOrDefault(), logger)
 	if err != nil {
 		return nil, err
 	}
