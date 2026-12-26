@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+### Fixes
+
+- Authling no longer stops when NATS does not answer for a short time while it reads the key of a new account or a changed email address. It logs a warning and tries again for up to one minute. If NATS still does not answer, Authling stops as before. ([#4297](https://github.com/chattocorp/chatto/pull/4297))
+- Fixed event history reads that could return only a part of the history when NATS did not deliver all of it. Such a read now fails with an error. ([#4282](https://github.com/chattocorp/chatto/pull/4282))
+- Fixed Authling stopping when NATS did not answer during the regular signing-key check. Authling now logs a warning, keeps running, and tries again after one minute. ([#4234](https://github.com/chattocorp/chatto/pull/4234))
+
 ## 0.7.0
 
 ### Features
