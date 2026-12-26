@@ -570,6 +570,7 @@
       "runtime_credential_cleanup": "Sessies en tokens opruimen",
       "push_subscription_cleanup": "Pushabonnementen opruimen",
       "report_key_erasure": "Meldingssleutel verwijderen",
+      "account_deletion_cleanup": "Opschonen na accountverwijdering",
       "user_key_shredding": "Accountsleutels verwijderen",
       "notification_alert": "Meldingswaarschuwing",
       "notification_update": "Meldingen bijwerken",

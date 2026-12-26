@@ -570,6 +570,7 @@
       "runtime_credential_cleanup": "Pulizia di sessioni e token",
       "push_subscription_cleanup": "Pulizia delle iscrizioni push",
       "report_key_erasure": "Eliminazione della chiave della segnalazione",
+      "account_deletion_cleanup": "Pulizia dopo l’eliminazione dell’account",
       "user_key_shredding": "Eliminazione delle chiavi dell’account",
       "notification_alert": "Avviso di notifica",
       "notification_update": "Aggiornamento delle notifiche",

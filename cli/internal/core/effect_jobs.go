@@ -16,6 +16,7 @@ const (
 	jobTypeReportErasure             = "report_key_erasure"
 	jobTypeMessageBodyErasure        = "message_body_erasure"
 	jobTypeBrandingCleanup           = "branding_cleanup"
+	jobTypeAccountDeletionCleanup    = "account_deletion_cleanup"
 	jobTypeAssetCleanup              = "asset_cleanup"
 	jobTypeCallKeyCleanup            = "call_key_cleanup"
 	jobTypePushSubscriptionCleanup   = "push_subscription_cleanup"
@@ -30,7 +31,7 @@ const (
 // effectJobTypes lists the effect types that use the configured job
 // concurrency. Notification alerts have their own pool size.
 func effectJobTypes() []string {
-	return []string{jobTypeReportErasure, jobTypeAssetCleanup, jobTypeEmojiCleanup, jobTypeBrandingCleanup, jobTypeMessageBodyErasure, jobTypeCallKeyCleanup, jobTypePushSubscriptionCleanup, jobTypeRuntimeCredentialCleanup, jobTypeUserKeyShredding, jobTypeNotificationUpdate}
+	return []string{jobTypeAccountDeletionCleanup, jobTypeReportErasure, jobTypeAssetCleanup, jobTypeEmojiCleanup, jobTypeBrandingCleanup, jobTypeMessageBodyErasure, jobTypeCallKeyCleanup, jobTypePushSubscriptionCleanup, jobTypeRuntimeCredentialCleanup, jobTypeUserKeyShredding, jobTypeNotificationUpdate}
 }
 
 // newEffectJob registers the handler of one durable effect with the job

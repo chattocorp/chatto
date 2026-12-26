@@ -203,15 +203,15 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 
 ### Chatto policies
 
-| Job type                                                                                                                                                                                     | Attempts                    | Initial delay | Pool size per replica                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------- | -------------------------------------- |
-| Webhook                                                                                                                                                                                      | Configured (`bot_webhooks`) | Configured    | `core.job_concurrency` (default 8)     |
-| Notification alert                                                                                                                                                                           | 5                           | 15 seconds    | 16                                     |
-| Email                                                                                                                                                                                        | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
-| Media                                                                                                                                                                                        | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
-| Link-preview GIF conversion                                                                                                                                                                  | 10 until 24-hour expiry     | 1 minute      | 1                                      |
-| Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                                                            | Unlimited                   | 1 minute      | 1 per replica                          |
-| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, report-key deletion, user-key shredding, notification update | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
+| Job type                                                                                                                                                                                                               | Attempts                    | Initial delay | Pool size per replica                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------- | -------------------------------------- |
+| Webhook                                                                                                                                                                                                                | Configured (`bot_webhooks`) | Configured    | `core.job_concurrency` (default 8)     |
+| Notification alert                                                                                                                                                                                                     | 5                           | 15 seconds    | 16                                     |
+| Email                                                                                                                                                                                                                  | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
+| Media                                                                                                                                                                                                                  | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
+| Link-preview GIF conversion                                                                                                                                                                                            | 10 until 24-hour expiry     | 1 minute      | 1                                      |
+| Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                                                                                      | Unlimited                   | 1 minute      | 1 per replica                          |
+| Account deletion cleanup, asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, report-key deletion, user-key shredding, notification update | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
 The cleanup pool also runs `emoji_cleanup` and `emoji_upload_check` with
 unlimited attempts and a 30-second initial retry delay. The upload check
@@ -267,6 +267,12 @@ current endpoint configuration, access, message state, and expiry before HTTP.
 Jobs store opaque references and policy, never content or endpoint credentials.
 The public API exposes an explicit safe summary and action availability.
 
+The account deletion job starts from the key-shredding request. A crash can
+occur before the server records the account deletion, so the job can also
+record that fact. It runs immediately even when key destruction has a deadline.
+The existing handoff consumer already selects the request. It keeps its
+position on upgrade, so it does not backfill requests it already acknowledged.
+
 ### Which Chatto workers stay outside JOBS
 
 Use a job when Chatto accepts a distinct piece of work that another replica
@@ -289,7 +295,8 @@ Keep the following execution contracts for the Chatto server:
   pool. An older version that starts removes an unknown type from the filter of
   the shared consumer. The consumer can then pass over a job of that type, which
   stays queued. No stable version has the pool without this type. The same
-  condition applies to `emoji_upload_check` and `direct_upload_check`. A later new
+  condition applies to `emoji_upload_check`, `direct_upload_check` and
+  `account_deletion_cleanup`. A later new
   type needs its own consumer, or a new version of the shared consumer.
 - **Reconciliation and backfill.** A pass discovers work by comparing current
   state. LiveKit observations, upload expiry, read boundaries, pending alerts,

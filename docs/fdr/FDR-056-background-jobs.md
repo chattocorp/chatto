@@ -7,7 +7,7 @@
 
 The Jobs page in server settings lets authorised users inspect background work,
 retry failed jobs, and delete failed jobs. It covers outbound webhooks, media processing, file
-cleanup, removal of abandoned direct uploads, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account-key deletion, report-key deletion,
+cleanup, removal of abandoned direct uploads, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account deletion cleanup, account-key deletion, report-key deletion,
 notification alerts, notification updates that failed at first, and transactional email.
 
 ## Behavior
@@ -18,6 +18,10 @@ notification alerts, notification updates that failed at first, and transactiona
   later notifications do not wait for it.
   Server owners can inspect durable consumer progress in diagnostics. Retry on
   the Jobs page applies to an individual failed job.
+- **Account deletion cleanup** starts when the server records a key-shredding
+  request. A queued retry shows the first step that failed on the last attempt.
+  The server log links the job ID to the deletion request sequence. The Jobs
+  page shows no account identifiers.
 - Accepted jobs survive restart. An external effect can occur more than once.
 - Jobs show queued, running, succeeded, or failed state, attempt counts, times,
   and a safe failure category. Content and credentials are not shown.

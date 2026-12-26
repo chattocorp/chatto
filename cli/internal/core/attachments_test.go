@@ -1216,8 +1216,20 @@ func TestChattoCore_DeleteMessageOwnedAssetsForUser_CleansUpDerivativeCaches(t *
 		t.Fatalf("Failed to post message: %v", err)
 	}
 
-	if deleted := core.assetModel.DeleteMessageOwnedAssetsForUser(ctx, user.Id, user.Id); deleted != 4 {
-		t.Fatalf("Expected original and derivative assets to be deleted, got %d", deleted)
+	// A rejected child append must not remove the parent index needed on retry.
+	if err := core.assetModel.deleteMessageOwnedAssetsForUser(ctx, "", user.Id, nil); err == nil {
+		t.Fatal("missing actor should reject deletion")
+	}
+	if got := len(core.assetModel.AssetSubtreeIDs(original.Id)); got != 4 {
+		t.Fatalf("expected all four assets after rejection, got %d", got)
+	}
+	if err := core.assetModel.deleteMessageOwnedAssetsForUser(ctx, user.Id, user.Id, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{original.Id, thumbnail.Id, hlsSegment.Id, inheritedRoomDerivativeID} {
+		if !core.assetModel.AssetDeleted(id) {
+			t.Fatalf("missing deletion for %s", id)
+		}
 	}
 	if _, _, err := core.mediaModel.GetAttachment(ctx, hlsSegment.Id); err == nil {
 		t.Fatal("HLS segment binary still exists after owned asset cleanup")

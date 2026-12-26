@@ -558,6 +558,7 @@
       "runtime_credential_cleanup": "清理会话和令牌",
       "push_subscription_cleanup": "清理推送订阅",
       "report_key_erasure": "删除举报密钥",
+      "account_deletion_cleanup": "账户删除后清理",
       "user_key_shredding": "删除账户密钥",
       "notification_alert": "通知提醒",
       "notification_update": "通知更新",
