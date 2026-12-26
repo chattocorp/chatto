@@ -160,15 +160,17 @@ its section explains reports a warning or a problem.
             })}</span
           >
         {/if}
-        <div class="ms-auto flex items-center gap-2">
+        <div class="ms-auto flex flex-wrap items-center gap-2">
           <span aria-hidden="true">{m('admin.system.auto_refresh')}</span>
-          <Select
-            id="system-auto-refresh"
-            label={m('admin.system.auto_refresh')}
-            labelHidden
-            options={choices}
-            bind:value={interval}
-          />
+          <div class="min-w-24">
+            <Select
+              id="system-auto-refresh"
+              label={m('admin.system.auto_refresh')}
+              labelHidden
+              options={choices}
+              bind:value={interval}
+            />
+          </div>
         </div>
       </div>
       {#if loading}
