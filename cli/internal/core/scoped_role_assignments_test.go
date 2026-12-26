@@ -93,8 +93,8 @@ func TestScopedRolesReplayAndRevokeExactTarget(t *testing.T) {
 func TestScopedRoleSnapshotRejectsInvalidOrUnsupportedRows(t *testing.T) {
 	key := scopedRoleAssignment{"U", "owner", RoleAssignmentTarget{RoomID: "R"}}
 	p := NewRBACProjection()
-	require.ErrorIs(t, p.Apply(scopedRoleEvent("assign", key, false), 1), errScopedRolesUnsupported)
-	require.ErrorIs(t, p.Apply(scopedRoleEvent("revoke", key, true), 2), errScopedRolesUnsupported)
+	require.ErrorIs(t, p.Apply(scopedRoleEvent("assign", key, false), 1), ErrScopedRolesUnsupported)
+	require.ErrorIs(t, p.Apply(scopedRoleEvent("revoke", key, true), 2), ErrScopedRolesUnsupported)
 	require.Zero(t, p.replayGuard.highestSeq)
 	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: "U", RoleName: "server"}}}, 3))
 	payload := func(rows ...*evtv1.RbacScopedRoleAssignment) []byte {
@@ -102,7 +102,7 @@ func TestScopedRoleSnapshotRejectsInvalidOrUnsupportedRows(t *testing.T) {
 		require.NoError(t, err)
 		return data
 	}
-	require.ErrorIs(t, p.Restore(payload(key.toProto())), errScopedRolesUnsupported)
+	require.ErrorIs(t, p.Restore(payload(key.toProto())), ErrScopedRolesUnsupported)
 	p.acceptScoped = true
 	require.Error(t, p.Restore(payload(key.toProto(), key.toProto())))
 	require.ErrorIs(t, p.Restore(payload(&evtv1.RbacScopedRoleAssignment{UserId: "U", RoleName: "owner"})), evtstream.ErrInvalidEvent)
@@ -125,7 +125,7 @@ func TestScopedRoleNotificationCohortRestore(t *testing.T) {
 	parts, err := p.view.SnapshotComponents()
 	require.NoError(t, err)
 	restored := newDecisionTestView(nil)
-	require.ErrorIs(t, restored.view.RestoreComponents(parts), errScopedRolesUnsupported)
+	require.ErrorIs(t, restored.view.RestoreComponents(parts), ErrScopedRolesUnsupported)
 	restored.rbac.acceptScoped = true
 	require.NoError(t, restored.view.RestoreComponents(parts))
 	for _, view := range []*decisionTestView{p, restored} {

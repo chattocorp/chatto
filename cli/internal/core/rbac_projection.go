@@ -95,14 +95,15 @@ func (p *RBACProjection) Subjects() []string {
 	}
 }
 
-var errScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
+// ErrScopedRolesUnsupported means the local assignment rollout is incomplete.
+var ErrScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
 
 func (p *RBACProjection) validateScopedAssignment(a *evtv1.RbacScopedRoleAssignment) error {
 	if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
 		return err
 	}
 	if !p.acceptScoped {
-		return errScopedRolesUnsupported
+		return ErrScopedRolesUnsupported
 	}
 	return nil
 }

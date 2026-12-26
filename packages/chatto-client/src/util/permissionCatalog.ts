@@ -157,7 +157,7 @@ export const PERMISSION_DEFINITIONS: Readonly<Record<string, PermissionDefinitio
   },
   'role.assign': {
     category: 'role',
-    scopes: ['server']
+    scopes: ['server', 'group', 'room']
   },
 
   // Admin panel

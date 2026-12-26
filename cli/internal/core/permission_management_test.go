@@ -138,3 +138,58 @@ func TestRolePermissionMatrixAppliesExplicitInclusion(t *testing.T) {
 		t.Fatalf("cell = %+v, want deny override and included allow", cell)
 	}
 }
+
+func TestRoomManagerCannotDelegateBeyondAuthority(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	group := mustCreateRoomGroup(t, ctx, c, SystemActorID, "Scope", "")
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group.Id, "local", "")
+	manager := newRoomManagerForTest(t, ctx, c, "local-editor", room.Id)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, group.Id, manager, PermRoomManage))
+	_, err := c.CreateServerRole(ctx, SystemActorID, "helper", "Helper", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, manager, "helper"))
+	roomTarget := PermissionTargetScope{Kind: MatrixScopeRoom, ID: room.Id}
+	groupTarget := PermissionTargetScope{Kind: MatrixScopeGroup, ID: group.Id}
+	for _, target := range []PermissionTargetScope{roomTarget, groupTarget} {
+		for _, role := range []string{"helper", RoleEveryone} {
+			change := func(state PermissionState) error {
+				return c.SetRolePermissionState(ctx, manager, role, target, PermRoomMemberRemove, state)
+			}
+			require.ErrorIs(t, change(PermissionStateAllow), ErrPermissionDenied)
+			require.NoError(t, change(PermissionStateDeny))
+			require.ErrorIs(t, change(PermissionStateNone), ErrPermissionDenied)
+			require.ErrorIs(t, change(PermissionStateAllow), ErrPermissionDenied)
+		}
+	}
+	// A personal exception in one room restricts delegation to the group.
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, group.Id, manager, PermMessagePin))
+	require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, room.Id, manager, PermMessagePin))
+	require.ErrorIs(t, c.SetRolePermissionState(ctx, manager, "helper", groupTarget, PermMessagePin, PermissionStateAllow), ErrPermissionDenied)
+	require.NoError(t, c.ClearUserRoomPermissionState(ctx, SystemActorID, room.Id, manager, PermMessagePin))
+	require.NoError(t, c.SetRolePermissionState(ctx, manager, "helper", groupTarget, PermMessagePin, PermissionStateAllow))
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, manager, PermRoleManage))
+	require.NoError(t, c.SetRolePermissionState(ctx, manager, "helper", roomTarget, PermRoomMemberRemove, PermissionStateNone))
+	require.NoError(t, c.SetRolePermissionState(ctx, manager, RoleEveryone, roomTarget, PermRoomMemberRemove, PermissionStateAllow))
+}
+
+func TestLocalRoleAssignmentMatrixGate(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	owner := mustCreateUser(t, ctx, c, SystemActorID, "matrix-owner", "Owner", "password123")
+	require.NoError(t, c.AssignOwnerRole(ctx, owner.Id))
+	group := mustCreateRoomGroup(t, ctx, c, SystemActorID, "Matrix", "")
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group.Id, "matrix", "")
+	for _, target := range []PermissionTargetScope{{Kind: MatrixScopeGroup, ID: group.Id}, {Kind: MatrixScopeRoom, ID: room.Id}} {
+		require.ErrorIs(t, c.SetRolePermissionState(ctx, owner.Id, RoleEveryone, target, PermRoleAssign, PermissionStateAllow), ErrScopedRolesUnsupported)
+		require.ErrorIs(t, c.SetUserPermissionState(ctx, owner.Id, owner.Id, target, PermRoleAssign, PermissionStateAllow), ErrScopedRolesUnsupported)
+	}
+	for _, ids := range [][2]string{{"", group.Id}, {room.Id, ""}} {
+		tier, err := c.GetRolePermissionTierMatrix(ctx, owner.Id, ids[0], ids[1])
+		require.NoError(t, err)
+		require.NotContains(t, tier.ApplicablePermissions, string(PermRoleAssign))
+	}
+	tier, err := c.GetRolePermissionTierMatrix(ctx, owner.Id, "", "")
+	require.NoError(t, err)
+	require.Contains(t, tier.ApplicablePermissions, string(PermRoleAssign))
+}
