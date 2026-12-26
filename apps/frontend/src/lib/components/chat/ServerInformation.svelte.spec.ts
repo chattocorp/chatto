@@ -7,6 +7,7 @@ import {
   evaluateServerCompatibility,
   limitedServerFeatures
 } from '@chatto/client/server/compatibility';
+import categories from '$lib/featureCategories.json';
 import ServerFeatureCatalog from './ServerFeatureCatalog.svelte';
 import ServerInformation from './ServerInformation.svelte';
 import { toast } from '$lib/ui/toast';
@@ -274,6 +275,10 @@ describe('ServerInformation', () => {
     await hide.click();
     await expect.element(screen.getByText('Quick switcher')).not.toBeInTheDocument();
     const category = screen.getByRole('combobox', { name: 'Category' });
+    const options = (category.element() as HTMLSelectElement).options;
+    expect(new Set(Array.from(options, (option) => option.value))).toEqual(
+      new Set(['all', ...Object.values(categories)])
+    );
     await category.selectOptions('Administration');
     await input.fill('INVITE');
     await expect.element(screen.getByText('Private rooms')).toBeVisible();
