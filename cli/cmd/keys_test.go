@@ -2,8 +2,7 @@ package cmd
 
 import (
 	"context"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/key_material/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,9 +10,12 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/kms"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/key_material/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 )
 
 func TestEncryptDecryptKeysRoundTrip(t *testing.T) {
@@ -68,6 +70,78 @@ func TestEncryptDecryptKeysRoundTrip(t *testing.T) {
 	}
 }
 
+func callRecord(t *testing.T, algorithm string, size int) []byte {
+	t.Helper()
+	data, err := proto.Marshal(&keymaterialv1.UserKeyEncryptionKey{
+		Algorithm: algorithm, Key: []byte(strings.Repeat("X", size)),
+	})
+	require.NoError(t, err)
+	return data
+}
+
+func TestExportWithoutDurableKeys(t *testing.T) {
+	ctx := t.Context()
+	_, _, js := startTestNATS(t)
+	kv, err := js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: "ENCRYPTION_KEYS"})
+	require.NoError(t, err)
+	keys, err := exportAllKeys(ctx, kv)
+	require.NoError(t, err)
+	require.Empty(t, keys)
+
+	_, err = kv.Create(ctx, kms.CallKeyRef("private-call"), callRecord(t, kms.AlgorithmLiveKitCallE2EEV1, 32))
+	require.NoError(t, err)
+	keys, err = exportAllKeys(ctx, kv)
+	require.NoError(t, err)
+	require.Empty(t, keys)
+}
+
+func TestImportRejectsCallKeyBeforeWritingLegacyKey(t *testing.T) {
+	ctx := t.Context()
+	_, _, js := startTestNATS(t)
+	kv, err := js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: "ENCRYPTION_KEYS"})
+	require.NoError(t, err)
+	call := ExportedKey{KeyRef: kms.CallKeyRef("private-call"), Key: callRecord(t, kms.AlgorithmLiveKitCallE2EEV1, 32)}
+	legacy := ExportedKey{UserID: "legacy", Key: []byte(strings.Repeat("L", 32))}
+	_, _, _, err = importKeys(ctx, kv, []ExportedKey{legacy, call})
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), "private-call")
+	_, err = kv.Get(ctx, "user.legacy")
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+	imported, _, _, err := importKeys(ctx, kv, []ExportedKey{legacy})
+	require.NoError(t, err)
+	require.Equal(t, 1, imported)
+}
+
+type exportReadFailure struct {
+	jetstream.KeyValue
+	err error
+}
+
+func (kv exportReadFailure) Get(context.Context, string) (jetstream.KeyValueEntry, error) {
+	return nil, kv.err
+}
+
+func TestExportWhileCallEnds(t *testing.T) {
+	ctx := t.Context()
+	_, _, js := startTestNATS(t)
+	kv, err := js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: "ENCRYPTION_KEYS"})
+	require.NoError(t, err)
+	_, err = kv.Create(ctx, kms.CallKeyRef("private-call"), callRecord(t, kms.AlgorithmLiveKitCallE2EEV1, 32))
+	require.NoError(t, err)
+	keys, err := exportAllKeys(ctx, exportReadFailure{kv, jetstream.ErrKeyNotFound})
+	require.NoError(t, err)
+	require.Empty(t, keys)
+	_, err = exportAllKeys(ctx, exportReadFailure{kv, errors.New("unavailable")})
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), "private-call")
+
+	_, err = kv.Create(ctx, "user.legacy", []byte(strings.Repeat("L", 32)))
+	require.NoError(t, err)
+	_, err = exportAllKeys(ctx, exportReadFailure{kv, jetstream.ErrKeyNotFound})
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+	require.NotContains(t, err.Error(), "user.legacy")
+}
+
 func TestKeysExportImportRoundTrip(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -106,6 +180,10 @@ func TestKeysExportImportRoundTrip(t *testing.T) {
 		}
 	}
 
+	callRef := kms.CallKeyRef("private-call")
+	_, err = srcKV.Put(ctx, callRef, callRecord(t, kms.AlgorithmLiveKitCallE2EEV1, 32))
+	require.NoError(t, err)
+
 	// --- Export keys ---
 
 	exported, err := exportAllKeys(ctx, srcKV)
@@ -139,6 +217,8 @@ func TestKeysExportImportRoundTrip(t *testing.T) {
 	if _, ok := exportedByUser["alice"]; !ok {
 		t.Error("legacy user key should still populate user_id")
 	}
+
+	require.NotContains(t, exportedByRef, callRef)
 
 	// --- Encrypt to file and decrypt ---
 
@@ -235,6 +315,7 @@ func TestImportKeysRejectsInvalidExportBeforeWriting(t *testing.T) {
 	if err == nil {
 		t.Fatal("importKeys should reject unknown prefixes")
 	}
+	require.NotContains(t, err.Error(), invalid.KeyRef)
 	if imported != 0 || skippedExisting != 0 || skippedWrappedDEKs != 0 {
 		t.Fatalf("importKeys imported=%d skipped_existing=%d skipped_wrapped_deks=%d, want 0/0/0", imported, skippedExisting, skippedWrappedDEKs)
 	}
@@ -345,6 +426,11 @@ func TestExportAllKeysRejectsInvalidBucketRecords(t *testing.T) {
 		ref  string
 		data []byte
 	}{
+		{name: "invalid call", ref: "call.e2ee.bad", data: []byte("bad")},
+		{name: "raw call", ref: "call.e2ee.bad", data: []byte(strings.Repeat("X", 32))},
+		{name: "wrong call algorithm", ref: "call.e2ee.bad", data: callRecord(t, "private-algorithm", 32)},
+		{name: "missing call algorithm", ref: "call.e2ee.bad", data: callRecord(t, "", 32)},
+		{name: "short call", ref: "call.e2ee.bad", data: callRecord(t, kms.AlgorithmLiveKitCallE2EEV1, 31)},
 		{name: "unknown prefix", ref: "other.bad", data: []byte("BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB")},
 		{name: "malformed kek", ref: "kek.bad", data: []byte("short")},
 		{name: "malformed dek", ref: "dek.bad", data: malformedDEK},
@@ -361,9 +447,11 @@ func TestExportAllKeysRejectsInvalidBucketRecords(t *testing.T) {
 			if _, err := kv.Put(ctx, test.ref, test.data); err != nil {
 				t.Fatal("Failed to put key:", err)
 			}
-			if _, err := exportAllKeys(ctx, kv); err == nil {
-				t.Fatal("exportAllKeys should reject invalid bucket record")
-			}
+			_, err = exportAllKeys(ctx, kv)
+			require.Error(t, err)
+			require.NotContains(t, err.Error(), test.ref)
+			require.NotContains(t, err.Error(), "private-algorithm")
+			require.NotContains(t, err.Error(), "XXXXXXXX")
 		})
 	}
 }
