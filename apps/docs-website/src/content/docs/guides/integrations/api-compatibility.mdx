@@ -20,8 +20,20 @@ which features need a newer server.
 <a id="private-room-history"></a>
 
 For optional features, call `ServerDiscoveryService.ListFeatures` without
-`introduced_after_version` to get the full catalog. Match entries by stable feature
-ID. For example, check `markThreadsRead` before using `include_threads` and
+`introduced_after_version` to get the full [feature catalog](/getting-started/features/).
+The response lists each published product feature and keeps the existing
+discovery IDs for specific capabilities.
+
+- Select entries where `id` equals `product_id` to list each product once.
+  For example, `notifications` is the product for `markServerRead` and
+  `markThreadsRead`. Older servers omit `product_id` and can return a partial list.
+- A true `client_only` flag marks an app feature that needs no dedicated server
+  support. Older servers omit this flag.
+- Skip empty `introduced_version` values when comparing releases. The version
+  filter excludes entries with an unknown release and can return a capability
+  without its product.
+
+For support checks, use the documented capability ID. For example, check `markThreadsRead` before using `include_threads` and
 `markServerRead` before calling `MarkServerAsRead`. Ignore unknown IDs.
 Permissions and server settings still apply.
 

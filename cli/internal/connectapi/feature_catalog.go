@@ -30,6 +30,9 @@ func (s *serverDiscoveryService) ListFeatures(ctx context.Context, req *connect.
 	response := &discoveryv1.ListFeaturesResponse{}
 	for _, feature := range serverFeatureCatalog(req.Msg.GetLocale()) {
 		if after != nil {
+			if feature.IntroducedVersion == "" {
+				continue
+			}
 			introduced, err := semver.NewVersion(feature.IntroducedVersion)
 			if err != nil {
 				return nil, connectInternalError(fmt.Errorf("invalid feature release: %w", err))

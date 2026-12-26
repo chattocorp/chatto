@@ -96,14 +96,16 @@
       "fdr": "FDR-014",
       "name": "Jump to Present",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "quickSwitcher",
       "fdr": "FDR-015",
       "name": "Quick Switcher (Cmd-K)",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "calls",
@@ -180,14 +182,16 @@
       "fdr": "FDR-026",
       "name": "Last-Room Memory",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "pwa",
       "fdr": "FDR-027",
       "name": "PWA & Service Worker",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "operatorApi",
@@ -208,7 +212,8 @@
       "fdr": "FDR-030",
       "name": "Inline Message Timestamps",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "compatibility",
@@ -222,7 +227,8 @@
       "fdr": "FDR-032",
       "name": "Message Formatting",
       "category": "Messaging",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "messageSearch",
@@ -236,7 +242,8 @@
       "fdr": "FDR-034",
       "name": "Chatto Desktop",
       "category": "Apps",
-      "maturity": "experimental"
+      "maturity": "experimental",
+      "clientOnly": true
     },
     {
       "id": "slowMode",
@@ -334,14 +341,16 @@
       "fdr": "FDR-048",
       "name": "Chatto Mobile",
       "category": "Apps",
-      "maturity": "experimental"
+      "maturity": "experimental",
+      "clientOnly": true
     },
     {
       "id": "serverGutter",
       "fdr": "FDR-049",
       "name": "Server Gutter",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "providerRoles",
@@ -383,7 +392,8 @@
       "fdr": "FDR-055",
       "name": "Keyboard Shortcut Help",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "backgroundJobs",
@@ -411,14 +421,16 @@
       "fdr": "FDR-059",
       "name": "Client Experimental Features",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "releaseHighlights",
       "fdr": "FDR-060",
       "name": "Release Highlights and Changelog",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "serverOverview",

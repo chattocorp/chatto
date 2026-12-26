@@ -176,7 +176,8 @@ export class ListFeaturesRequest extends Message<ListFeaturesRequest> {
 
   /**
    * Return only features introduced strictly after this Chatto
-   * release. Omit for the complete catalog. Must be a full Semantic Version,
+   * release. Entries without a known version are excluded.
+   * Omit for the complete catalog. Must be a full Semantic Version,
    * including any prerelease stage; invalid or empty values are INVALID_ARGUMENT.
    * Third-party clients should omit this filter and use stable feature IDs.
    *
@@ -214,7 +215,9 @@ export class ListFeaturesRequest extends Message<ListFeaturesRequest> {
 }
 
 /**
- * Advisory features supported by this server software, in display order.
+ * Published products and finer-grained discovery entries for this Chatto
+ * release, in display order. Products can include features of other apps.
+ * Only use IDs documented for capability checks to infer server support.
  * An empty list means no entries match, not that every feature is supported.
  *
  * @generated from message chatto.discovery.v1.ListFeaturesResponse
@@ -285,8 +288,8 @@ export class ServerFeature extends Message<ServerFeature> {
   description = "";
 
   /**
-   * First Chatto release with support for this feature in the server and
-   * bundled frontend.
+   * First Chatto release with this feature. Empty if unknown.
+   * A product and its individual capabilities can have different versions.
    * Third-party clients use the ID with their own support policy instead.
    *
    * @generated from field: string introduced_version = 4;
@@ -301,6 +304,22 @@ export class ServerFeature extends Message<ServerFeature> {
    */
   maturity = FeatureMaturity.UNSPECIFIED;
 
+  /**
+   * Stable product ID. Equals id on the product itself. Older servers leave
+   * this empty. A filtered response can omit the corresponding product.
+   *
+   * @generated from field: string product_id = 6;
+   */
+  productId = "";
+
+  /**
+   * True for app-only features that need no dedicated server support.
+   * Older servers omit this field.
+   *
+   * @generated from field: optional bool client_only = 7;
+   */
+  clientOnly?: boolean;
+
   constructor(data?: PartialMessage<ServerFeature>) {
     super();
     proto3.util.initPartial(data, this);
@@ -314,6 +333,8 @@ export class ServerFeature extends Message<ServerFeature> {
     { no: 3, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "introduced_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 5, name: "maturity", kind: "enum", T: proto3.getEnumType(FeatureMaturity) },
+    { no: 6, name: "product_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "client_only", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ServerFeature {

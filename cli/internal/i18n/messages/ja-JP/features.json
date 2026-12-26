@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "ネイバー",
       "description": "公開ディレクトリで、交流のある Chatto サーバーを紹介します。"
+    },
+    "rolesAndPermissions": {
+      "name": "役割",
+      "description": "ロールとその権限付与の作成、編集、削除、並べ替え"
+    },
+    "repliesAndThreads": {
+      "name": "返信",
+      "description": "スレッド内に返信を投稿する"
+    },
+    "threadReplyEcho": {
+      "name": "エコー",
+      "description": "スレッドに投稿するときは、メイン チャネルにもメッセージを表示します"
+    },
+    "editingAndDeletion": {
+      "name": "メッセージを編集",
+      "description": "メッセージを編集または削除します"
+    },
+    "reactions": {
+      "name": "リアクション",
+      "description": "メッセージに対するリアクションの追加と削除"
+    },
+    "mentions": {
+      "name": "メンション",
+      "description": "@メンションで知らせます"
+    },
+    "directMessages": {
+      "name": "ダイレクトメッセージ",
+      "description": "非公開で会話できます"
+    },
+    "attachments": {
+      "name": "ファイル",
+      "description": "メッセージにファイルを添付する"
+    },
+    "linkPreviews": {
+      "name": "リンクのプレビュー",
+      "description": "共有されたページをプレビューします"
+    },
+    "typingIndicators": {
+      "name": "入力中の表示",
+      "description": "誰が入力中か確認できます"
+    },
+    "presence": {
+      "name": "このサーバーでのプレゼンス",
+      "description": "オンラインのユーザーを確認できます"
+    },
+    "notifications": {
+      "name": "通知",
+      "description": "通知の受信方法を設定する"
+    },
+    "webPush": {
+      "name": "プッシュ通知",
+      "description": "このデバイスのプッシュ通知"
+    },
+    "jumpToPresent": {
+      "name": "現在へジャンプ",
+      "description": "最新のメッセージに戻ります"
+    },
+    "quickSwitcher": {
+      "name": "クイック切り替え",
+      "description": "移動するか、? を入力してメッセージを検索..."
+    },
+    "calls": {
+      "name": "通話",
+      "description": "マイク、スピーカー、通話の設定ができます"
+    },
+    "roomGroups": {
+      "name": "ルームグループ",
+      "description": "管理するグループ内のすべてのルームとリンクを並べ替えられます。"
+    },
+    "accountLifecycle": {
+      "name": "アカウント",
+      "description": "パスワード、メールアドレス、ログイン方法を管理できます"
+    },
+    "rooms": {
+      "name": "部屋",
+      "description": "ルームの作成、編集、整理、アーカイブ"
+    },
+    "serverBranding": {
+      "name": "サーバーの外観",
+      "description": "サーバー ID、ブランド、メッセージ"
+    },
+    "adminDashboard": {
+      "name": "システム",
+      "description": "サーバーの状態、ストレージ、バックグラウンドタスクを確認できます"
+    },
+    "profile": {
+      "name": "ユーザープロフィール",
+      "description": "名前、アバター、プロフィールの詳細を更新できます"
+    },
+    "authentication": {
+      "name": "ログインとセッション",
+      "description": "サインアップ制限とアカウント保護"
+    },
+    "permissionInspection": {
+      "name": "権限",
+      "description": "有効な権限を確認します"
+    },
+    "memberDirectory": {
+      "name": "メンバー",
+      "description": "サーバーメンバーとそのロールの表示と管理"
+    },
+    "lastRoom": {
+      "name": "前回のルーム",
+      "description": "サーバーごとに前回のルームを開きます"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "Chattoをホーム画面に追加して通知を有効にします。"
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "サーバーをローカルで管理します"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "コミュニティの公開統計"
+    },
+    "inlineTimestamps": {
+      "name": "タイムスタンプを挿入",
+      "description": "読者のタイムゾーンで時刻を表示します"
+    },
+    "compatibility": {
+      "name": "互換性",
+      "description": "アプリとサーバーのバージョンを比較します"
+    },
+    "formatting": {
+      "name": "書式設定オプション",
+      "description": "強調とインラインコードを使いましょう。"
+    },
+    "messageSearch": {
+      "name": "メッセージを検索",
+      "description": "単語、フレーズ、フィルター…"
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "低速モード",
+      "description": "投稿頻度を制限します"
+    },
+    "invitationCodes": {
+      "name": "招待コード",
+      "description": "招待コードを作成、管理します"
+    },
+    "pins": {
+      "name": "ピン留めされたメッセージ",
+      "description": "メッセージのピン留めと解除"
+    },
+    "messageAccess": {
+      "name": "メッセージへのアクセス",
+      "description": "自分が作成したスレッド、または他のユーザーから直接メンションされたスレッド全体を読む"
+    },
+    "backup": {
+      "name": "バックアップ",
+      "description": "サーバーデータを保存して復元します"
+    },
+    "email": {
+      "name": "メール",
+      "description": "確認コードとリセットコードを送信します"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "AI ツールを Chatto に接続します"
+    },
+    "threads": {
+      "name": "スレッド",
+      "description": "スレッドの新しいアクティビティ"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "イベントをリアルタイムで受信します"
+    },
+    "privilegedMode": {
+      "name": "特権モードを有効にする",
+      "description": "15分間有効にするロールを選んでください。"
+    },
+    "setup": {
+      "name": "サーバーの初期設定",
+      "description": "オーナーアカウントを作成"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "サーバーバー",
+      "description": "サーバーの切り替えと並べ替えができます"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "認証プロバイダーのグループからロールを割り当てます"
+    },
+    "roomInvitations": {
+      "name": "ルームへの招待",
+      "description": "参加中のルームに他の人を招待したり、会話に追加したりできます。"
+    },
+    "sendRetries": {
+      "name": "再送信",
+      "description": "重複せずに再送信します"
+    },
+    "historyTransfer": {
+      "name": "メッセージ履歴",
+      "description": "会話をインポート、エクスポートします"
+    },
+    "roomNotices": {
+      "name": "ルームのお知らせ",
+      "description": "ルームのお知らせの公開、修正、再告知、削除"
+    },
+    "shortcutHelp": {
+      "name": "キーボードショートカット",
+      "description": "キーボードショートカットを表示します"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Atmosphere アカウントでログイン"
+    },
+    "clientExperiments": {
+      "name": "試験的な機能",
+      "description": "新機能を試せます"
+    },
+    "releaseHighlights": {
+      "name": "新機能",
+      "description": "Chatto の各リリースの主な変更点（英語）。"
+    },
+    "serverOverview": {
+      "name": "概要",
+      "description": "サーバーのお知らせとルームを表示します"
+    },
+    "cryptoShredding": {
+      "name": "アカウントキーの削除",
+      "description": "アカウント鍵の破棄を遅らせます"
+    },
+    "messageErasure": {
+      "name": "メッセージ本文の消去",
+      "description": "一定期間後に古い内容を消去します"
+    },
+    "featureCatalog": {
+      "name": "機能一覧",
+      "description": "機能の成熟度を確認します"
     }
   }
 }

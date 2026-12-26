@@ -10,6 +10,13 @@ can filter the list. Stable features have support for normal use. Beta features 
 features can change substantially. Deprecated features still work but can
 go away. The list excludes proposed, planned and retired features.
 
+The public `ListFeatures` catalog includes the same published products.
+A product has matching `id` and `product_id` fields. Separate entries with
+the same `product_id` describe specific capabilities. For example, the
+release that introduced private rooms does not date the entire rooms feature.
+The `client_only` flag identifies app features that need no dedicated server
+support. A catalog entry does not imply that a server enables the feature.
+
 In the settings overview, selected cards show a label for beta, experimental or
 deprecated features. The app uses the maturity for that discovery ID from
 the selected server's last successful feature lookup (FDR-031). A stable

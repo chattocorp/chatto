@@ -11,8 +11,16 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 Edit [features.json](../../features.json) and run `mise codegen-features`.
 The generator sets the status in each record and this index. Stable features
 use the FDR status **Active**. Keep the review date in the record and index.
-Give each record one permanent product ID. Add server capabilities to
-`discovery` in display order only when the server advertises them.
+Give each record one permanent product ID. Published products appear in
+`ListFeatures` automatically. Set `introducedVersion` for new products and
+omit it for unknown historical releases. Set `clientOnly` to true for app
+features that need no dedicated server support. Keep the existing
+`discovery` IDs and versions in display order. Add an entry there only for
+a separate capability. A product already listed under its own ID in
+`discovery` keeps its version there.
+
+Add a name and description in each complete server translation catalog.
+Run `mise sync-server-messages` after updating those texts.
 
 ## Features
 

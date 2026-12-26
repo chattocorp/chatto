@@ -205,7 +205,8 @@ type ListFeaturesRequest struct {
 	// and omitted values, use English.
 	Locale *string `protobuf:"bytes,1,opt,name=locale,proto3,oneof" json:"locale,omitempty"`
 	// Return only features introduced strictly after this Chatto
-	// release. Omit for the complete catalog. Must be a full Semantic Version,
+	// release. Entries without a known version are excluded.
+	// Omit for the complete catalog. Must be a full Semantic Version,
 	// including any prerelease stage; invalid or empty values are INVALID_ARGUMENT.
 	// Third-party clients should omit this filter and use stable feature IDs.
 	IntroducedAfterVersion *string `protobuf:"bytes,2,opt,name=introduced_after_version,json=introducedAfterVersion,proto3,oneof" json:"introduced_after_version,omitempty"`
@@ -257,7 +258,9 @@ func (x *ListFeaturesRequest) GetIntroducedAfterVersion() string {
 	return ""
 }
 
-// Advisory features supported by this server software, in display order.
+// Published products and finer-grained discovery entries for this Chatto
+// release, in display order. Products can include features of other apps.
+// Only use IDs documented for capability checks to infer server support.
 // An empty list means no entries match, not that every feature is supported.
 type ListFeaturesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -315,13 +318,19 @@ type ServerFeature struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Localised explanation for users. Render as plain text.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	// First Chatto release with support for this feature in the server and
-	// bundled frontend.
+	// First Chatto release with this feature. Empty if unknown.
+	// A product and its individual capabilities can have different versions.
 	// Third-party clients use the ID with their own support policy instead.
 	IntroducedVersion string `protobuf:"bytes,4,opt,name=introduced_version,json=introducedVersion,proto3" json:"introduced_version,omitempty"`
 	// Stage of the product feature this entry belongs to. Older servers omit it.
 	// Never use maturity to infer availability or grant access.
-	Maturity      FeatureMaturity `protobuf:"varint,5,opt,name=maturity,proto3,enum=chatto.discovery.v1.FeatureMaturity" json:"maturity,omitempty"`
+	Maturity FeatureMaturity `protobuf:"varint,5,opt,name=maturity,proto3,enum=chatto.discovery.v1.FeatureMaturity" json:"maturity,omitempty"`
+	// Stable product ID. Equals id on the product itself. Older servers leave
+	// this empty. A filtered response can omit the corresponding product.
+	ProductId string `protobuf:"bytes,6,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	// True for app-only features that need no dedicated server support.
+	// Older servers omit this field.
+	ClientOnly    *bool `protobuf:"varint,7,opt,name=client_only,json=clientOnly,proto3,oneof" json:"client_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -389,6 +398,20 @@ func (x *ServerFeature) GetMaturity() FeatureMaturity {
 		return x.Maturity
 	}
 	return FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED
+}
+
+func (x *ServerFeature) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *ServerFeature) GetClientOnly() bool {
+	if x != nil && x.ClientOnly != nil {
+		return *x.ClientOnly
+	}
+	return false
 }
 
 // Request for the public Neighbor directory.
@@ -663,13 +686,18 @@ const file_chatto_discovery_v1_server_proto_rawDesc = "" +
 	"\a_localeB\x1b\n" +
 	"\x19_introduced_after_version\"V\n" +
 	"\x14ListFeaturesResponse\x12>\n" +
-	"\bfeatures\x18\x01 \x03(\v2\".chatto.discovery.v1.ServerFeatureR\bfeatures\"\xc6\x01\n" +
+	"\bfeatures\x18\x01 \x03(\v2\".chatto.discovery.v1.ServerFeatureR\bfeatures\"\x9b\x02\n" +
 	"\rServerFeature\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12-\n" +
 	"\x12introduced_version\x18\x04 \x01(\tR\x11introducedVersion\x12@\n" +
-	"\bmaturity\x18\x05 \x01(\x0e2$.chatto.discovery.v1.FeatureMaturityR\bmaturity\"\x16\n" +
+	"\bmaturity\x18\x05 \x01(\x0e2$.chatto.discovery.v1.FeatureMaturityR\bmaturity\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x06 \x01(\tR\tproductId\x12$\n" +
+	"\vclient_only\x18\a \x01(\bH\x00R\n" +
+	"clientOnly\x88\x01\x01B\x0e\n" +
+	"\f_client_only\"\x16\n" +
 	"\x14ListNeighborsRequest\"B\n" +
 	"\x15ListNeighborsResponse\x12\x18\n" +
 	"\aorigins\x18\x01 \x03(\tR\aoriginsJ\x04\b\x02\x10\x03R\tneighbors\" \n" +
@@ -756,6 +784,7 @@ func file_chatto_discovery_v1_server_proto_init() {
 		return
 	}
 	file_chatto_discovery_v1_server_proto_msgTypes[2].OneofWrappers = []any{}
+	file_chatto_discovery_v1_server_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

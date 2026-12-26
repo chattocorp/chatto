@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "Kaimiņi",
       "description": "Popularizējiet draudzīgus Chatto serverus savā publiskajā katalogā."
+    },
+    "rolesAndPermissions": {
+      "name": "Lomas",
+      "description": "Izveidojiet, rediģējiet, dzēsiet un pārkārtojiet lomas un to atļaujas"
+    },
+    "repliesAndThreads": {
+      "name": "Atbildes",
+      "description": "Publicējiet atbildes pavedienā"
+    },
+    "threadReplyEcho": {
+      "name": "Atbalss",
+      "description": "Izliekot ziņojumu pavedienā, ievietojiet ziņojumu arī galvenajā kanālā"
+    },
+    "editingAndDeletion": {
+      "name": "Rediģēt ziņojumu",
+      "description": "Rediģēt vai dzēst ziņojumus"
+    },
+    "reactions": {
+      "name": "Reakcijas",
+      "description": "Pievienojiet un noņemiet reakcijas uz ziņojumiem"
+    },
+    "mentions": {
+      "name": "Pieminējumi",
+      "description": "Paziņot ar @pieminējumiem"
+    },
+    "directMessages": {
+      "name": "Tiešās ziņas",
+      "description": "Tērzēt privāti"
+    },
+    "attachments": {
+      "name": "Faili",
+      "description": "Pievienojiet ziņojumiem failus"
+    },
+    "linkPreviews": {
+      "name": "Saišu priekšskatījumi",
+      "description": "Priekšskatīt kopīgotās lapas"
+    },
+    "typingIndicators": {
+      "name": "Rakstīšanas indikatori",
+      "description": "Skatīt, kas raksta"
+    },
+    "presence": {
+      "name": "Klātbūtne šajā serverī",
+      "description": "Skatīt, kas ir tiešsaistē"
+    },
+    "notifications": {
+      "name": "Paziņojumi",
+      "description": "Konfigurējiet paziņojumu saņemšanas veidu"
+    },
+    "webPush": {
+      "name": "Push paziņojumi",
+      "description": "Push paziņojumi šajā ierīcē"
+    },
+    "jumpToPresent": {
+      "name": "Pāriet uz klāt",
+      "description": "Atgriezties pie jaunākajiem ziņojumiem"
+    },
+    "quickSwitcher": {
+      "name": "Ātrā pārslēgšana",
+      "description": "Aiziet kaut kur vai rakstīt? lai meklētu ziņas..."
+    },
+    "calls": {
+      "name": "Zvani",
+      "description": "Iestatiet mikrofonu, skaļruņus un zvanu preferences"
+    },
+    "roomGroups": {
+      "name": "Telpu grupas",
+      "description": "Sakārtojiet visas istabas un saites jūsu pārvaldītajā grupā."
+    },
+    "accountLifecycle": {
+      "name": "Konts",
+      "description": "Pārvaldiet paroli, e-pasta adreses un pierakstīšanās metodes"
+    },
+    "rooms": {
+      "name": "Istabas",
+      "description": "Izveidojiet, rediģējiet, kārtojiet un arhivējiet telpas"
+    },
+    "serverBranding": {
+      "name": "Servera noformējums",
+      "description": "Servera identitāte, zīmols un ziņojumi"
+    },
+    "adminDashboard": {
+      "name": "Sistēma",
+      "description": "Pārbaudiet servera stāvokli, krātuvi un fona uzdevumus"
+    },
+    "profile": {
+      "name": "Lietotāja profils",
+      "description": "Atjauniniet savu vārdu, avatāru un profila informāciju"
+    },
+    "authentication": {
+      "name": "Pierakstīšanās un sesijas",
+      "description": "Reģistrēšanās ierobežojumi un konta aizsardzība"
+    },
+    "permissionInspection": {
+      "name": "Atļaujas",
+      "description": "Pārbaudīt faktiskās atļaujas"
+    },
+    "memberDirectory": {
+      "name": "Biedri",
+      "description": "Skatiet un pārvaldiet servera dalībniekus un viņu lomas"
+    },
+    "lastRoom": {
+      "name": "Pēdējā istaba",
+      "description": "Atkārtoti atvērt katra servera pēdējo istabu"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "Pievienojiet Chatto sākuma ekrānam un ieslēdziet paziņojumus."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Pārvaldīt serveri lokāli"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Publiska kopienas statistika"
+    },
+    "inlineTimestamps": {
+      "name": "Ievietojiet laikspiedolu",
+      "description": "Rādīt laiku lasītāja laika joslā"
+    },
+    "compatibility": {
+      "name": "Saderība",
+      "description": "Salīdzināt lietotnes un servera versijas"
+    },
+    "formatting": {
+      "name": "Formatēšanas opcijas",
+      "description": "Pievienojiet izcēlumu un kodu tekstā."
+    },
+    "messageSearch": {
+      "name": "Meklēt ziņas",
+      "description": "Vārdi, frāzes vai filtri..."
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "Lēnais režīms",
+      "description": "Ierobežot ziņojumu biežumu"
+    },
+    "invitationCodes": {
+      "name": "Uzaicinājuma kodi",
+      "description": "Izveidojiet un pārvaldiet ielūgumu kodus"
+    },
+    "pins": {
+      "name": "Piespraustie ziņojumi",
+      "description": "Piespraust un atspraust ziņojumus"
+    },
+    "messageAccess": {
+      "name": "Piekļuve ziņojumiem",
+      "description": "Lasīt pilnus pavedienus, kurus izveidojāt vai kuros cits lietotājs jūs tieši pieminēja"
+    },
+    "backup": {
+      "name": "Dublējumkopijas",
+      "description": "Saglabāt un atjaunot servera datus"
+    },
+    "email": {
+      "name": "E-pasts",
+      "description": "Sūtīt pārbaudes un atkopšanas kodus"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "Savienot MI rīkus ar Chatto"
+    },
+    "threads": {
+      "name": "Pavedieni",
+      "description": "Jauna aktivitāte jūsu pavedienos"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Saņemt notikumus reāllaikā"
+    },
+    "privilegedMode": {
+      "name": "Ieslēgt privileģēto režīmu",
+      "description": "Izvēlieties lomas, kuras vēlaties aktivizēt uz 15 minūtēm."
+    },
+    "setup": {
+      "name": "Iestati savu serveri",
+      "description": "Izveidot īpašnieka kontu"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "Serveru josla",
+      "description": "Pārslēgt un kārtot serverus"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "Piešķirt lomas pēc identitātes nodrošinātāja grupām"
+    },
+    "roomInvitations": {
+      "name": "Uzaicinājumi uz telpām",
+      "description": "Uzaiciniet cilvēkus uz telpām, kurās esat dalībnieks, vai pievienojiet viņus savām sarunām."
+    },
+    "sendRetries": {
+      "name": "Atkārtota sūtīšana",
+      "description": "Mēģināt vēlreiz bez dublikātiem"
+    },
+    "historyTransfer": {
+      "name": "Ziņojumu vēsture",
+      "description": "Importēt un eksportēt sarunas"
+    },
+    "roomNotices": {
+      "name": "Telpas paziņojums",
+      "description": "Publicēt, labot, atkārtoti izziņot un notīrīt telpas paziņojumus"
+    },
+    "shortcutHelp": {
+      "name": "Tastatūras īsinājumtaustiņi",
+      "description": "Rādīt īsinājumtaustiņus"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Pierakstieties ar savu Atmosphere kontu"
+    },
+    "clientExperiments": {
+      "name": "Eksperimentālās funkcijas",
+      "description": "Izmēģināt jaunas funkcijas"
+    },
+    "releaseHighlights": {
+      "name": "Kas jauns",
+      "description": "Katras Chatto versijas galvenās izmaiņas angļu valodā."
+    },
+    "serverOverview": {
+      "name": "Pārskats",
+      "description": "Skatīt servera jaunumus un istabas"
+    },
+    "cryptoShredding": {
+      "name": "Konta atslēgu dzēšana",
+      "description": "Atlikt konta atslēgu iznīcināšanu"
+    },
+    "messageErasure": {
+      "name": "Ziņojumu satura dzēšana",
+      "description": "Dzēst veco saturu ar aizkavi"
+    },
+    "featureCatalog": {
+      "name": "Funkciju katalogs",
+      "description": "Pārbaudīt funkciju gatavību"
     }
   }
 }

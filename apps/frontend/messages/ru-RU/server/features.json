@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "Соседи",
       "description": "Рекомендуйте дружественные серверы Chatto в своём публичном каталоге."
+    },
+    "rolesAndPermissions": {
+      "name": "Роли",
+      "description": "Создание, редактирование, удаление и изменение порядка ролей и их разрешений."
+    },
+    "repliesAndThreads": {
+      "name": "Ответы",
+      "description": "Публикуйте ответы внутри темы"
+    },
+    "threadReplyEcho": {
+      "name": "Эхо",
+      "description": "При публикации в теме также размещайте сообщение в основном канале."
+    },
+    "editingAndDeletion": {
+      "name": "Редактировать сообщение",
+      "description": "Изменение и удаление сообщений"
+    },
+    "reactions": {
+      "name": "Реакции",
+      "description": "Добавляйте и удаляйте реакции на сообщения"
+    },
+    "mentions": {
+      "name": "Упоминания",
+      "description": "Уведомления через @упоминания"
+    },
+    "directMessages": {
+      "name": "Прямые сообщения",
+      "description": "Общение в личных чатах"
+    },
+    "attachments": {
+      "name": "Файлы",
+      "description": "Прикрепляйте файлы к сообщениям"
+    },
+    "linkPreviews": {
+      "name": "Предпросмотр ссылок",
+      "description": "Просмотр страниц по ссылкам"
+    },
+    "typingIndicators": {
+      "name": "Индикаторы набора",
+      "description": "Кто сейчас печатает"
+    },
+    "presence": {
+      "name": "Присутствие на этом сервере",
+      "description": "Кто сейчас в сети"
+    },
+    "notifications": {
+      "name": "Уведомления",
+      "description": "Настройте способ получения уведомлений"
+    },
+    "webPush": {
+      "name": "Push-уведомления",
+      "description": "Push-уведомления на этом устройстве"
+    },
+    "jumpToPresent": {
+      "name": "Перейти к представлению",
+      "description": "Возврат к новым сообщениям"
+    },
+    "quickSwitcher": {
+      "name": "Быстрое переключение",
+      "description": "Сходить куда-нибудь или набрать? для поиска сообщений..."
+    },
+    "calls": {
+      "name": "Звонки",
+      "description": "Настройте микрофон, динамики и параметры звонков"
+    },
+    "roomGroups": {
+      "name": "Группы комнат",
+      "description": "Меняйте порядок всех комнат и ссылок в группе, которой вы управляете."
+    },
+    "accountLifecycle": {
+      "name": "Аккаунт",
+      "description": "Управляйте паролем, адресами электронной почты и способами входа"
+    },
+    "rooms": {
+      "name": "Номера",
+      "description": "Создавайте, редактируйте, систематизируйте и архивируйте комнаты"
+    },
+    "serverBranding": {
+      "name": "Оформление сервера",
+      "description": "Идентификация сервера, брендинг и сообщения"
+    },
+    "adminDashboard": {
+      "name": "Система",
+      "description": "Проверьте состояние сервера, хранилище и фоновые задачи"
+    },
+    "profile": {
+      "name": "Профиль пользователя",
+      "description": "Обновите имя, аватар и данные профиля"
+    },
+    "authentication": {
+      "name": "Вход и сеансы",
+      "description": "Ограничения при регистрации и защита аккаунта"
+    },
+    "permissionInspection": {
+      "name": "Разрешения",
+      "description": "Проверка действующих разрешений"
+    },
+    "memberDirectory": {
+      "name": "Члены",
+      "description": "Просмотр и управление участниками сервера и их ролями"
+    },
+    "lastRoom": {
+      "name": "Последняя комната",
+      "description": "Открытие последней комнаты каждого сервера"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "Добавьте Chatto на главный экран и включите уведомления."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Локальное управление сервером"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Открытая статистика сообщества"
+    },
+    "inlineTimestamps": {
+      "name": "Вставить временную метку",
+      "description": "Время в часовом поясе читателя"
+    },
+    "compatibility": {
+      "name": "Совместимость",
+      "description": "Сравнение версий приложения и сервера"
+    },
+    "formatting": {
+      "name": "Параметры форматирования",
+      "description": "Добавьте выделение и код в тексте."
+    },
+    "messageSearch": {
+      "name": "Поиск сообщений",
+      "description": "Слова, фразы или фильтры..."
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "Медленный режим",
+      "description": "Ограничение частоты сообщений"
+    },
+    "invitationCodes": {
+      "name": "Коды приглашений",
+      "description": "Создавайте коды приглашения и управляйте ими"
+    },
+    "pins": {
+      "name": "Закреплённые сообщения",
+      "description": "Закрепление и открепление сообщений"
+    },
+    "messageAccess": {
+      "name": "Доступ к сообщениям",
+      "description": "Читать целые ветки, которые вы создали или в которых другой пользователь упомянул вас напрямую"
+    },
+    "backup": {
+      "name": "Резервные копии",
+      "description": "Сохранение и восстановление данных сервера"
+    },
+    "email": {
+      "name": "электронная почта",
+      "description": "Отправка кодов проверки и восстановления"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "Подключение инструментов ИИ к Chatto"
+    },
+    "threads": {
+      "name": "Темы",
+      "description": "Новая активность в ваших темах"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Получение событий в реальном времени"
+    },
+    "privilegedMode": {
+      "name": "Включить привилегированный режим",
+      "description": "Выберите роли, которые хотите активировать на 15 минут."
+    },
+    "setup": {
+      "name": "Настрой свой сервер",
+      "description": "Создать учётную запись владельца"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "Панель серверов",
+      "description": "Переключение и сортировка серверов"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "Назначение ролей по группам поставщика удостоверений"
+    },
+    "roomInvitations": {
+      "name": "Приглашения в комнаты",
+      "description": "Приглашайте людей в комнаты, где вы состоите, или добавляйте их в свои беседы."
+    },
+    "sendRetries": {
+      "name": "Повторная отправка",
+      "description": "Повтор без дубликатов"
+    },
+    "historyTransfer": {
+      "name": "История сообщений",
+      "description": "Импорт и экспорт бесед"
+    },
+    "roomNotices": {
+      "name": "Объявление комнаты",
+      "description": "Публиковать, исправлять, повторно объявлять и удалять объявления комнаты"
+    },
+    "shortcutHelp": {
+      "name": "Сочетания клавиш",
+      "description": "Просмотр сочетаний клавиш"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Войдите с помощью аккаунта Atmosphere"
+    },
+    "clientExperiments": {
+      "name": "Экспериментальные функции",
+      "description": "Проверка новых функций"
+    },
+    "releaseHighlights": {
+      "name": "Что нового",
+      "description": "Главные изменения каждого выпуска Chatto на английском языке."
+    },
+    "serverOverview": {
+      "name": "Обзор",
+      "description": "Новости и комнаты сервера"
+    },
+    "cryptoShredding": {
+      "name": "Удаление ключей аккаунта",
+      "description": "Отложенное уничтожение ключей аккаунта"
+    },
+    "messageErasure": {
+      "name": "Удаление содержимого сообщений",
+      "description": "Удаление старых данных с задержкой"
+    },
+    "featureCatalog": {
+      "name": "Каталог функций",
+      "description": "Стадии готовности функций"
     }
   }
 }

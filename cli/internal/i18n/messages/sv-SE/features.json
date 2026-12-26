@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "Grannar",
       "description": "Marknadsför vänliga Chatto-servrar i din offentliga katalog."
+    },
+    "rolesAndPermissions": {
+      "name": "Roller",
+      "description": "Skapa, redigera, ta bort och ändra ordning på roller och deras tillstånd"
+    },
+    "repliesAndThreads": {
+      "name": "Svar",
+      "description": "Lägg upp svar i en tråd"
+    },
+    "threadReplyEcho": {
+      "name": "Eko",
+      "description": "När du gör ett inlägg i en tråd ska du också visa meddelandet i huvudkanalen"
+    },
+    "editingAndDeletion": {
+      "name": "Redigera meddelande",
+      "description": "Redigera eller radera meddelanden"
+    },
+    "reactions": {
+      "name": "Reaktioner",
+      "description": "Lägg till och ta bort reaktioner på meddelanden"
+    },
+    "mentions": {
+      "name": "Omnämnanden",
+      "description": "Avisera med @omnämnanden"
+    },
+    "directMessages": {
+      "name": "Direktmeddelanden",
+      "description": "Chatta privat"
+    },
+    "attachments": {
+      "name": "Filer",
+      "description": "Bifoga filer till meddelanden"
+    },
+    "linkPreviews": {
+      "name": "Länkförhandsvisningar",
+      "description": "Förhandsvisa delade sidor"
+    },
+    "typingIndicators": {
+      "name": "Skrivindikatorer",
+      "description": "Se vem som skriver"
+    },
+    "presence": {
+      "name": "Närvaro på den här servern",
+      "description": "Se vem som är online"
+    },
+    "notifications": {
+      "name": "Aviseringar",
+      "description": "Konfigurera hur du tar emot aviseringar"
+    },
+    "webPush": {
+      "name": "Push-meddelanden",
+      "description": "Push-meddelanden på den här enheten"
+    },
+    "jumpToPresent": {
+      "name": "Hoppa till Present",
+      "description": "Återgå till de senaste meddelandena"
+    },
+    "quickSwitcher": {
+      "name": "Snabbväxlare",
+      "description": "Gå någonstans eller skriv ? för att söka meddelanden..."
+    },
+    "calls": {
+      "name": "Samtal",
+      "description": "Ställ in mikrofon, högtalare och samtalsinställningar"
+    },
+    "roomGroups": {
+      "name": "Rumsgrupper",
+      "description": "Ordna alla rum och länkar i en grupp du hanterar."
+    },
+    "accountLifecycle": {
+      "name": "Konto",
+      "description": "Hantera ditt lösenord, dina e-postadresser och inloggningsmetoder"
+    },
+    "rooms": {
+      "name": "Rum",
+      "description": "Skapa, redigera, organisera och arkivera rum"
+    },
+    "serverBranding": {
+      "name": "Serverprofil",
+      "description": "Serveridentitet, varumärke och meddelanden"
+    },
+    "adminDashboard": {
+      "name": "System",
+      "description": "Kontrollera serverstatus, lagring och bakgrundsuppgifter"
+    },
+    "profile": {
+      "name": "Användarprofil",
+      "description": "Uppdatera ditt namn, din avatar och dina profiluppgifter"
+    },
+    "authentication": {
+      "name": "Inloggning och sessioner",
+      "description": "Registreringsbegränsningar och kontoskydd"
+    },
+    "permissionInspection": {
+      "name": "Behörigheter",
+      "description": "Kontrollera effektiva behörigheter"
+    },
+    "memberDirectory": {
+      "name": "Medlemmar",
+      "description": "Visa och hantera servermedlemmar och deras roller"
+    },
+    "lastRoom": {
+      "name": "Senaste rummet",
+      "description": "Öppna senaste rummet på varje server igen"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "Lägg till Chatto på hemskärmen och aktivera aviseringar."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Hantera servern lokalt"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Offentlig gruppstatistik"
+    },
+    "inlineTimestamps": {
+      "name": "Infoga tidsstämpel",
+      "description": "Visa tider i läsarens tidszon"
+    },
+    "compatibility": {
+      "name": "Kompatibilitet",
+      "description": "Jämför appens och serverns versioner"
+    },
+    "formatting": {
+      "name": "Formateringsalternativ",
+      "description": "Lägg till betoning och kod i texten."
+    },
+    "messageSearch": {
+      "name": "Sök bland meddelanden",
+      "description": "Ord, fraser eller filter…"
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "Långsamt läge",
+      "description": "Begränsa hur ofta meddelanden skickas"
+    },
+    "invitationCodes": {
+      "name": "Inbjudningskoder",
+      "description": "Skapa och hantera inbjudningskoder"
+    },
+    "pins": {
+      "name": "Fästa meddelanden",
+      "description": "Fäst och lossa meddelanden"
+    },
+    "messageAccess": {
+      "name": "Meddelandeåtkomst",
+      "description": "Läs hela trådar som du har skapat eller där en annan användare nämnde dig direkt"
+    },
+    "backup": {
+      "name": "Säkerhetskopior",
+      "description": "Spara och återställ serverdata"
+    },
+    "email": {
+      "name": "E-post",
+      "description": "Skicka verifierings- och återställningskoder"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "Anslut AI-verktyg till Chatto"
+    },
+    "threads": {
+      "name": "Trådar",
+      "description": "Ny aktivitet i dina trådar"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Ta emot händelser i realtid"
+    },
+    "privilegedMode": {
+      "name": "Aktivera privilegierat läge",
+      "description": "Välj vilka roller du vill aktivera i 15 minuter."
+    },
+    "setup": {
+      "name": "Konfigurera din server",
+      "description": "Skapa ägarkontot"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "Serverfält",
+      "description": "Byt och sortera servrar"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "Tilldela roller via identitetsleverantörens grupper"
+    },
+    "roomInvitations": {
+      "name": "Inbjudningar till rum",
+      "description": "Bjud in personer till rum du är med i eller lägg till dem i dina konversationer."
+    },
+    "sendRetries": {
+      "name": "Nytt sändningsförsök",
+      "description": "Försök igen utan dubbletter"
+    },
+    "historyTransfer": {
+      "name": "Meddelandehistorik",
+      "description": "Importera och exportera samtal"
+    },
+    "roomNotices": {
+      "name": "Rumsmeddelande",
+      "description": "Publicera, rätta, tillkännage igen och rensa rumsmeddelanden"
+    },
+    "shortcutHelp": {
+      "name": "Kortkommandon",
+      "description": "Visa kortkommandon"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Logga in med ditt Atmosphere-konto"
+    },
+    "clientExperiments": {
+      "name": "Experimentella funktioner",
+      "description": "Prova nya funktioner"
+    },
+    "releaseHighlights": {
+      "name": "Nyheter",
+      "description": "Höjdpunkterna i varje Chatto-version, på engelska."
+    },
+    "serverOverview": {
+      "name": "Översikt",
+      "description": "Se servernyheter och rum"
+    },
+    "cryptoShredding": {
+      "name": "Radering av kontonycklar",
+      "description": "Fördröj förstöring av kontonycklar"
+    },
+    "messageErasure": {
+      "name": "Radering av meddelandeinnehåll",
+      "description": "Radera äldre innehåll efter en väntetid"
+    },
+    "featureCatalog": {
+      "name": "Funktionskatalog",
+      "description": "Se funktionernas mognadsgrad"
     }
   }
 }

@@ -4,4 +4,4 @@ type: feature
 
 Check the feature catalog in the documentation to see which features are stable, in beta or experimental. The settings overview uses the selected server’s maturity labels when available. It falls back to the app’s catalog for older servers.
 
-API clients can read `maturity` on each `ListFeatures` entry. The catalog now includes `botAccounts` and `neighbors`.
+`ListFeatures` now returns all published features and keeps existing discovery IDs. API clients can use `product_id` to group entries, `maturity` to show status and `client_only` to identify app features. Skip empty `introduced_version` values when comparing versions. The release filter omits entries with unknown versions.

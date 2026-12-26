@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "Neighbors",
       "description": "Advertise friendly Chatto servers in your public directory."
+    },
+    "rolesAndPermissions": {
+      "name": "Roles & Permissions (RBAC)",
+      "description": "Create, edit, delete, and reorder roles and their permission grants"
+    },
+    "repliesAndThreads": {
+      "name": "Replies & Threads",
+      "description": "Post replies inside a thread"
+    },
+    "threadReplyEcho": {
+      "name": "Thread Reply Echo",
+      "description": "When posting in a thread, also surface the message in the main channel"
+    },
+    "editingAndDeletion": {
+      "name": "Message Editing & Deletion",
+      "description": "Edit or delete messages"
+    },
+    "reactions": {
+      "name": "Reactions",
+      "description": "Add and remove reactions on messages"
+    },
+    "mentions": {
+      "name": "@Mentions",
+      "description": "Notify people with @mentions"
+    },
+    "directMessages": {
+      "name": "Direct Messages",
+      "description": "Chat privately"
+    },
+    "attachments": {
+      "name": "File Attachments & Video Processing",
+      "description": "Attach files to messages"
+    },
+    "linkPreviews": {
+      "name": "Link Previews",
+      "description": "Preview shared pages"
+    },
+    "typingIndicators": {
+      "name": "Typing Indicators",
+      "description": "See who is typing"
+    },
+    "presence": {
+      "name": "User Presence",
+      "description": "See who is online"
+    },
+    "notifications": {
+      "name": "Notifications",
+      "description": "Configure how you receive notifications"
+    },
+    "webPush": {
+      "name": "Web Push Notifications",
+      "description": "Push notifications on this device"
+    },
+    "jumpToPresent": {
+      "name": "Jump to Present",
+      "description": "Return to the latest messages"
+    },
+    "quickSwitcher": {
+      "name": "Quick Switcher (Cmd-K)",
+      "description": "Jump to a room, conversation or server."
+    },
+    "calls": {
+      "name": "Voice and video calls",
+      "description": "Join voice and video calls."
+    },
+    "roomGroups": {
+      "name": "Room Groups & Sidebar Layout",
+      "description": "Arrange all rooms and links in a group you manage."
+    },
+    "accountLifecycle": {
+      "name": "Account Lifecycle",
+      "description": "Manage your password, email addresses, and sign-in methods"
+    },
+    "rooms": {
+      "name": "Room Lifecycle",
+      "description": "Create, edit, organise, and archive rooms"
+    },
+    "serverBranding": {
+      "name": "Server Branding & Configuration",
+      "description": "Server identity, branding, and messages"
+    },
+    "adminDashboard": {
+      "name": "Admin Dashboard & System Monitoring",
+      "description": "Check server health, storage, and background tasks"
+    },
+    "profile": {
+      "name": "User Profile",
+      "description": "Update your name, avatar, and profile details"
+    },
+    "authentication": {
+      "name": "Authentication & Sessions",
+      "description": "Sign in and manage active sessions."
+    },
+    "permissionInspection": {
+      "name": "Permission Inspection Tool",
+      "description": "Check effective permissions"
+    },
+    "memberDirectory": {
+      "name": "User Search & Member Directory",
+      "description": "View and manage server members and their roles"
+    },
+    "lastRoom": {
+      "name": "Last-Room Memory",
+      "description": "Reopen the last room on each server"
+    },
+    "pwa": {
+      "name": "PWA & Service Worker",
+      "description": "Add Chatto to your Home Screen and enable notifications."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Manage the server locally"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Public community statistics"
+    },
+    "inlineTimestamps": {
+      "name": "Inline Message Timestamps",
+      "description": "Show times in each reader’s time zone"
+    },
+    "compatibility": {
+      "name": "Client–Server Compatibility Discovery",
+      "description": "Compare app and server versions"
+    },
+    "formatting": {
+      "name": "Message Formatting",
+      "description": "Format messages, share code, and make longer updates easy to read."
+    },
+    "messageSearch": {
+      "name": "Message Search",
+      "description": "Find messages by word, phrase or filter."
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "Slow Mode",
+      "description": "Limit how often members can post"
+    },
+    "invitationCodes": {
+      "name": "Invitation Codes",
+      "description": "Create and manage invitation codes"
+    },
+    "pins": {
+      "name": "Pinned Messages",
+      "description": "Pin and unpin messages"
+    },
+    "messageAccess": {
+      "name": "Message Access & Interactions",
+      "description": "Read complete threads that you authored or where another user directly mentioned you"
+    },
+    "backup": {
+      "name": "Backup and Restore",
+      "description": "Save and restore server data"
+    },
+    "email": {
+      "name": "Transactional Email Delivery",
+      "description": "Deliver verification and reset codes"
+    },
+    "mcp": {
+      "name": "Model Context Protocol Integration",
+      "description": "Connect AI tools to Chatto"
+    },
+    "threads": {
+      "name": "Threads",
+      "description": "New activity in your threads"
+    },
+    "realtime": {
+      "name": "Realtime Event Stream",
+      "description": "Receive live events"
+    },
+    "privilegedMode": {
+      "name": "Privileged Mode",
+      "description": "Choose the roles to activate for 15 minutes."
+    },
+    "setup": {
+      "name": "First-Run Setup",
+      "description": "Create the owner account"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "Server Gutter",
+      "description": "Switch and reorder servers"
+    },
+    "providerRoles": {
+      "name": "Provider Group Roles",
+      "description": "Assign roles from identity provider groups"
+    },
+    "roomInvitations": {
+      "name": "Room Invitations",
+      "description": "Invite people to rooms you belong to or add them to your conversations."
+    },
+    "sendRetries": {
+      "name": "Message Send Retries",
+      "description": "Retry without duplicate messages"
+    },
+    "historyTransfer": {
+      "name": "History Import and Export",
+      "description": "Import and export conversations"
+    },
+    "roomNotices": {
+      "name": "Room Notices",
+      "description": "Publish, correct, republish, and clear room notices"
+    },
+    "shortcutHelp": {
+      "name": "Keyboard Shortcut Help",
+      "description": "Show keyboard shortcuts"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol Sign-In",
+      "description": "Sign in with your Atmosphere account"
+    },
+    "clientExperiments": {
+      "name": "Client Experimental Features",
+      "description": "Try new app features"
+    },
+    "releaseHighlights": {
+      "name": "Release Highlights and Changelog",
+      "description": "Highlights from each Chatto release, in English."
+    },
+    "serverOverview": {
+      "name": "Server Overview",
+      "description": "See server news and rooms"
+    },
+    "cryptoShredding": {
+      "name": "Delayed Crypto-Shredding",
+      "description": "Delay account key destruction"
+    },
+    "messageErasure": {
+      "name": "Delayed Message Erasure",
+      "description": "Erase old content after a delay"
+    },
+    "featureCatalog": {
+      "name": "Feature catalog",
+      "description": "Check feature maturity"
     }
   }
 }

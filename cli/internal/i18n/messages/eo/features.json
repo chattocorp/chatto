@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "Najbaroj",
       "description": "Reklamu amikajn Chatto-servilojn en via publika katalogo."
+    },
+    "rolesAndPermissions": {
+      "name": "Roloj",
+      "description": "Krei, redakti, forigi kaj reordigi rolojn kaj iliajn permesojn."
+    },
+    "repliesAndThreads": {
+      "name": "Respondoj",
+      "description": "Afiŝu respondojn ene de fadeno"
+    },
+    "threadReplyEcho": {
+      "name": "Eĥo",
+      "description": "Kiam vi afiŝas en fadenon, ankaŭ aperigu la mesaĝon en la ĉefa kanalo"
+    },
+    "editingAndDeletion": {
+      "name": "Redakti mesaĝon",
+      "description": "Redakti aŭ forigi mesaĝojn"
+    },
+    "reactions": {
+      "name": "Reagoj",
+      "description": "Aldonu kaj forigu reagojn pri mesaĝoj"
+    },
+    "mentions": {
+      "name": "Mencioj",
+      "description": "Sciigi per @mencioj"
+    },
+    "directMessages": {
+      "name": "Rektaj Mesaĝoj",
+      "description": "Babili private"
+    },
+    "attachments": {
+      "name": "Dosieroj",
+      "description": "Aligu dosierojn al mesaĝoj"
+    },
+    "linkPreviews": {
+      "name": "Antaŭrigardoj de ligiloj",
+      "description": "Antaŭrigardi dividitajn paĝojn"
+    },
+    "typingIndicators": {
+      "name": "Tajpindikiloj",
+      "description": "Vidi kiu tajpas"
+    },
+    "presence": {
+      "name": "Ĉeesto en ĉi tiu servilo",
+      "description": "Vidi kiu ĉeestas"
+    },
+    "notifications": {
+      "name": "Sciigoj",
+      "description": "Agordu kiel vi ricevas sciigojn"
+    },
+    "webPush": {
+      "name": "Puŝaj Sciigoj",
+      "description": "Puŝaj sciigoj en ĉi tiu aparato"
+    },
+    "jumpToPresent": {
+      "name": "Saltu al Prezentaro",
+      "description": "Reiri al la plej novaj mesaĝoj"
+    },
+    "quickSwitcher": {
+      "name": "Rapida ŝanĝilo",
+      "description": "Iru ien aŭ tajpu ? por serĉi mesaĝojn..."
+    },
+    "calls": {
+      "name": "Vokoj",
+      "description": "Agordu vian mikrofonon, laŭtparolilojn kaj alvokajn preferojn"
+    },
+    "roomGroups": {
+      "name": "Ĉambrogrupoj",
+      "description": "Aranĝu ĉiujn ĉambrojn kaj ligilojn en grupo, kiun vi administras."
+    },
+    "accountLifecycle": {
+      "name": "Konto",
+      "description": "Administru vian pasvorton, retpoŝtadresojn kaj ensalutmetodojn"
+    },
+    "rooms": {
+      "name": "Ĉambroj",
+      "description": "Krei, redakti, organizi kaj arkivi ĉambrojn"
+    },
+    "serverBranding": {
+      "name": "Aspekto de servilo",
+      "description": "Servila identeco, marko kaj mesaĝoj"
+    },
+    "adminDashboard": {
+      "name": "Sistemo",
+      "description": "Kontrolu servilan staton, stokadon kaj fonajn taskojn"
+    },
+    "profile": {
+      "name": "Profilo de uzanto",
+      "description": "Ĝisdatigu vian nomon, avataron kaj profilajn detalojn"
+    },
+    "authentication": {
+      "name": "Ensaluto kaj seancoj",
+      "description": "Limigoj de registriĝo kaj protekto de konto"
+    },
+    "permissionInspection": {
+      "name": "Permesoj",
+      "description": "Kontroli efektivajn permesojn"
+    },
+    "memberDirectory": {
+      "name": "Membroj",
+      "description": "Rigardu kaj administru servilmembrojn kaj iliajn rolojn"
+    },
+    "lastRoom": {
+      "name": "Lasta ĉambro",
+      "description": "Remalfermi la lastan ĉambron de ĉiu servilo"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "Aldonu Chatto al via hejmekrano kaj ebligu sciigojn."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Administri la servilon loke"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Publika statistiko de la komunumo"
+    },
+    "inlineTimestamps": {
+      "name": "Enmeti tempomarkon",
+      "description": "Montri horojn laŭ la horzono de la leganto"
+    },
+    "compatibility": {
+      "name": "Kongrueco",
+      "description": "Kompari versiojn de la aplikaĵo kaj servilo"
+    },
+    "formatting": {
+      "name": "Formataj opcioj",
+      "description": "Aldonu emfazon kaj entekstan kodon."
+    },
+    "messageSearch": {
+      "name": "Serĉi mesaĝojn",
+      "description": "Vortoj, frazoj aŭ filtriloj…"
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "Malrapida reĝimo",
+      "description": "Limigi la oftecon de mesaĝoj"
+    },
+    "invitationCodes": {
+      "name": "Invitkodoj",
+      "description": "Kreu kaj administru invitkodojn"
+    },
+    "pins": {
+      "name": "Fiksitaj mesaĝoj",
+      "description": "Alpingli kaj malalpingli mesaĝojn"
+    },
+    "messageAccess": {
+      "name": "Aliro al mesaĝoj",
+      "description": "Legi kompletajn fadenojn, kiujn vi verkis aŭ en kiuj alia uzanto rekte menciis vin"
+    },
+    "backup": {
+      "name": "Sekurkopioj",
+      "description": "Konservi kaj restaŭri servilajn datumojn"
+    },
+    "email": {
+      "name": "Retpoŝto",
+      "description": "Sendi kodojn por konfirmo kaj reakiro"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "Konekti ilojn de artefarita intelekto al Chatto"
+    },
+    "threads": {
+      "name": "Fadenoj",
+      "description": "Nova agado en viaj fadenoj"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Ricevi eventojn realtempe"
+    },
+    "privilegedMode": {
+      "name": "Ŝalti privilegian reĝimon",
+      "description": "Elektu la rolojn por aktivigi dum 15 minutoj."
+    },
+    "setup": {
+      "name": "Agordu vian servilon",
+      "description": "Krei la posedantan konton"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "Servilbreto",
+      "description": "Ŝanĝi kaj ordigi servilojn"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "Atribui rolojn laŭ grupoj de la identecprovizanto"
+    },
+    "roomInvitations": {
+      "name": "Invitoj al ĉambroj",
+      "description": "Invitu homojn al ĉambroj, al kiuj vi aliĝis, aŭ aldonu ilin al viaj konversacioj."
+    },
+    "sendRetries": {
+      "name": "Resendo",
+      "description": "Reprovi sen duobligi mesaĝojn"
+    },
+    "historyTransfer": {
+      "name": "Mesaĝhistorio",
+      "description": "Importi kaj eksporti konversaciojn"
+    },
+    "roomNotices": {
+      "name": "Ĉambra avizo",
+      "description": "Publikigi, korekti, reanonci kaj forigi ĉambrajn avizojn"
+    },
+    "shortcutHelp": {
+      "name": "Klavkombinoj",
+      "description": "Montri klavkombinojn"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Ensalutu per via konto ĉe Atmosphere"
+    },
+    "clientExperiments": {
+      "name": "Eksperimentaj funkcioj",
+      "description": "Provi novajn funkciojn"
+    },
+    "releaseHighlights": {
+      "name": "Kio estas nova",
+      "description": "La ĉefaj novaĵoj de ĉiu eldono de Chatto, en la angla."
+    },
+    "serverOverview": {
+      "name": "Superrigardo",
+      "description": "Vidi novaĵojn kaj ĉambrojn de la servilo"
+    },
+    "cryptoShredding": {
+      "name": "Forigo de kontŝlosiloj",
+      "description": "Prokrasti detruon de kontaj ŝlosiloj"
+    },
+    "messageErasure": {
+      "name": "Forviŝado de mesaĝenhavo",
+      "description": "Forigi malnovan enhavon post prokrasto"
+    },
+    "featureCatalog": {
+      "name": "Katalogo de funkcioj",
+      "description": "Kontroli maturecon de funkcioj"
     }
   }
 }

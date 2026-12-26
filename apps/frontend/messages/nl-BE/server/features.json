@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "Buren",
       "description": "Promoot bevriende Chatto-servers in je openbare gids."
+    },
+    "rolesAndPermissions": {
+      "name": "Rollen",
+      "description": "Rollen en hun machtigingen maken, bewerken, verwijderen en opnieuw rangschikken"
+    },
+    "repliesAndThreads": {
+      "name": "Antwoorden",
+      "description": "Plaats antwoorden in een thread"
+    },
+    "threadReplyEcho": {
+      "name": "Echo",
+      "description": "Wanneer u in een thread post, laat het bericht dan ook in het hoofdkanaal zien"
+    },
+    "editingAndDeletion": {
+      "name": "Bericht bewerken",
+      "description": "Berichten bewerken of verwijderen"
+    },
+    "reactions": {
+      "name": "Reacties",
+      "description": "Reacties op berichten toevoegen en verwijderen"
+    },
+    "mentions": {
+      "name": "Vermeldingen",
+      "description": "Mensen waarschuwen met @vermeldingen"
+    },
+    "directMessages": {
+      "name": "Privéberichten",
+      "description": "Privé chatten"
+    },
+    "attachments": {
+      "name": "Bestanden",
+      "description": "Bestanden bij berichten voegen"
+    },
+    "linkPreviews": {
+      "name": "Linkvoorbeelden",
+      "description": "Gedeelde pagina’s vooraf bekijken"
+    },
+    "typingIndicators": {
+      "name": "Typindicatoren",
+      "description": "Zien wie typt"
+    },
+    "presence": {
+      "name": "Aanwezigheid op deze server",
+      "description": "Zien wie online is"
+    },
+    "notifications": {
+      "name": "Meldingen",
+      "description": "Configureer hoe u meldingen ontvangt"
+    },
+    "webPush": {
+      "name": "Pushmeldingen",
+      "description": "Pushmeldingen op dit apparaat"
+    },
+    "jumpToPresent": {
+      "name": "Ga naar heden",
+      "description": "Terug naar de nieuwste berichten"
+    },
+    "quickSwitcher": {
+      "name": "Snel wisselen",
+      "description": "Ga ergens heen of typ ? om berichten te zoeken..."
+    },
+    "calls": {
+      "name": "Oproepen",
+      "description": "Stel je microfoon, luidsprekers en gespreksvoorkeuren in"
+    },
+    "roomGroups": {
+      "name": "Kamergroepen",
+      "description": "Orden alle kamers en links in een groep die je beheert."
+    },
+    "accountLifecycle": {
+      "name": "Account",
+      "description": "Beheer je wachtwoord, e-mailadressen en aanmeldmethoden"
+    },
+    "rooms": {
+      "name": "Kamers",
+      "description": "Ruimtes maken, bewerken, ordenen en archiveren"
+    },
+    "serverBranding": {
+      "name": "Serverhuisstijl",
+      "description": "Serveridentiteit, branding en berichten"
+    },
+    "adminDashboard": {
+      "name": "Systeem",
+      "description": "Controleer de serverstatus, opslag en achtergrondtaken"
+    },
+    "profile": {
+      "name": "Gebruikersprofiel",
+      "description": "Werk je naam, avatar en profielgegevens bij"
+    },
+    "authentication": {
+      "name": "Aanmelden en sessies",
+      "description": "Aanmeldingsbeperkingen en accountbescherming"
+    },
+    "permissionInspection": {
+      "name": "Rechten",
+      "description": "Effectieve rechten controleren"
+    },
+    "memberDirectory": {
+      "name": "Leden",
+      "description": "Bekijk en beheer serverleden en hun rollen"
+    },
+    "lastRoom": {
+      "name": "Laatste ruimte",
+      "description": "De laatste ruimte per server opnieuw openen"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "Voeg Chatto toe aan je startscherm en schakel meldingen in."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "De server lokaal beheren"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Openbare communitystatistieken"
+    },
+    "inlineTimestamps": {
+      "name": "Tijdstempel invoegen",
+      "description": "Tijden in de tijdzone van elke lezer tonen"
+    },
+    "compatibility": {
+      "name": "Compatibiliteit",
+      "description": "App- en serverversies vergelijken"
+    },
+    "formatting": {
+      "name": "Opmaakopties",
+      "description": "Voeg nadruk en inlinecode toe."
+    },
+    "messageSearch": {
+      "name": "Berichten doorzoeken",
+      "description": "Woorden, zinnen of filters…"
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "Langzame modus",
+      "description": "De berichtfrequentie beperken"
+    },
+    "invitationCodes": {
+      "name": "Uitnodigingscodes",
+      "description": "Maak en beheer uitnodigingscodes"
+    },
+    "pins": {
+      "name": "Vastgezette berichten",
+      "description": "Berichten vastmaken en losmaken"
+    },
+    "messageAccess": {
+      "name": "Berichttoegang",
+      "description": "Volledige threads lezen die je hebt gemaakt of waarin een andere gebruiker je rechtstreeks heeft vermeld"
+    },
+    "backup": {
+      "name": "Back-ups",
+      "description": "Servergegevens opslaan en herstellen"
+    },
+    "email": {
+      "name": "E-mail",
+      "description": "Verificatie- en herstelcodes verzenden"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "AI-tools met Chatto verbinden"
+    },
+    "threads": {
+      "name": "Discussies",
+      "description": "Nieuwe activiteit in je discussies"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Live gebeurtenissen ontvangen"
+    },
+    "privilegedMode": {
+      "name": "Bevoorrechte modus inschakelen",
+      "description": "Kies de rollen die je 15 minuten wilt activeren."
+    },
+    "setup": {
+      "name": "Stel je server in",
+      "description": "Eigenaarsaccount aanmaken"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "Serverbalk",
+      "description": "Servers wisselen en rangschikken"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "Rollen toewijzen via groepen van de identiteitsprovider"
+    },
+    "roomInvitations": {
+      "name": "Uitnodigingen voor ruimtes",
+      "description": "Nodig mensen uit voor je kamers of voeg ze toe aan je gesprekken."
+    },
+    "sendRetries": {
+      "name": "Opnieuw verzenden",
+      "description": "Opnieuw proberen zonder dubbele berichten"
+    },
+    "historyTransfer": {
+      "name": "Berichtgeschiedenis",
+      "description": "Gesprekken importeren en exporteren"
+    },
+    "roomNotices": {
+      "name": "Kamermededeling",
+      "description": "Kamermededelingen publiceren, corrigeren, opnieuw aankondigen en wissen"
+    },
+    "shortcutHelp": {
+      "name": "Sneltoetsen",
+      "description": "Sneltoetsen tonen"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Meld je aan met je Atmosphere-account"
+    },
+    "clientExperiments": {
+      "name": "Experimentele functies",
+      "description": "Nieuwe functies uitproberen"
+    },
+    "releaseHighlights": {
+      "name": "Wat is er nieuw",
+      "description": "De hoogtepunten van elke Chatto-versie, in het Engels."
+    },
+    "serverOverview": {
+      "name": "Overzicht",
+      "description": "Servernieuws en ruimtes bekijken"
+    },
+    "cryptoShredding": {
+      "name": "Accountsleutels verwijderen",
+      "description": "Vernietiging van accountsleutels uitstellen"
+    },
+    "messageErasure": {
+      "name": "Berichtinhoud wissen",
+      "description": "Oude inhoud na een wachttijd wissen"
+    },
+    "featureCatalog": {
+      "name": "Functiecatalogus",
+      "description": "De ontwikkelingsfase van functies bekijken"
     }
   }
 }

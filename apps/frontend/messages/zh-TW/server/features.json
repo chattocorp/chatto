@@ -79,6 +79,246 @@
     "neighbors": {
       "name": "鄰居",
       "description": "在你的公開目錄中推廣友好的 Chatto 伺服器。"
+    },
+    "rolesAndPermissions": {
+      "name": "角色",
+      "description": "建立、編輯、刪除及重新排序角色與其授予的權限"
+    },
+    "repliesAndThreads": {
+      "name": "回覆",
+      "description": "在討論串內回覆"
+    },
+    "threadReplyEcho": {
+      "name": "回音",
+      "description": "在討論串中發佈時，也在主頻道顯示該訊息"
+    },
+    "editingAndDeletion": {
+      "name": "編輯訊息",
+      "description": "編輯或刪除訊息"
+    },
+    "reactions": {
+      "name": "表情回應",
+      "description": "新增及移除訊息回應"
+    },
+    "mentions": {
+      "name": "提及",
+      "description": "透過 @提及 通知他人"
+    },
+    "directMessages": {
+      "name": "私人訊息",
+      "description": "私下聊天"
+    },
+    "attachments": {
+      "name": "檔案",
+      "description": "在訊息中附加檔案"
+    },
+    "linkPreviews": {
+      "name": "連結預覽",
+      "description": "預覽分享的頁面"
+    },
+    "typingIndicators": {
+      "name": "輸入狀態",
+      "description": "查看誰正在輸入"
+    },
+    "presence": {
+      "name": "此伺服器上的上線狀態",
+      "description": "查看誰在線上"
+    },
+    "notifications": {
+      "name": "通知",
+      "description": "設定通知接收方式"
+    },
+    "webPush": {
+      "name": "推播通知",
+      "description": "此裝置上的推播通知"
+    },
+    "jumpToPresent": {
+      "name": "前往最新訊息",
+      "description": "返回最新訊息"
+    },
+    "quickSwitcher": {
+      "name": "快速切換",
+      "description": "前往任意位置，或輸入 ? 搜尋訊息..."
+    },
+    "calls": {
+      "name": "通話",
+      "description": "設定麥克風、喇叭和通話偏好"
+    },
+    "roomGroups": {
+      "name": "聊天室群組",
+      "description": "排列你管理的群組中所有聊天室和連結。"
+    },
+    "accountLifecycle": {
+      "name": "帳號",
+      "description": "管理密碼、電子郵件地址和登入方式"
+    },
+    "rooms": {
+      "name": "聊天室",
+      "description": "建立、編輯、整理及封存聊天室"
+    },
+    "serverBranding": {
+      "name": "伺服器品牌",
+      "description": "伺服器識別資訊、品牌與訊息"
+    },
+    "adminDashboard": {
+      "name": "系統",
+      "description": "檢查伺服器狀態、儲存空間和背景工作"
+    },
+    "profile": {
+      "name": "使用者個人檔案",
+      "description": "更新名稱、頭像和個人檔案詳細資料"
+    },
+    "authentication": {
+      "name": "登入與工作階段",
+      "description": "註冊限制與帳號保護"
+    },
+    "permissionInspection": {
+      "name": "權限",
+      "description": "檢查有效權限"
+    },
+    "memberDirectory": {
+      "name": "成員",
+      "description": "檢視及管理伺服器成員與角色"
+    },
+    "lastRoom": {
+      "name": "上次的聊天室",
+      "description": "重新開啟各伺服器上次造訪的聊天室"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "將 Chatto 加入主畫面並啟用通知。"
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "在本機管理伺服器"
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "公開社群統計資料"
+    },
+    "inlineTimestamps": {
+      "name": "插入時間戳記",
+      "description": "依讀者的時區顯示時間"
+    },
+    "compatibility": {
+      "name": "相容性",
+      "description": "比較應用程式和伺服器版本"
+    },
+    "formatting": {
+      "name": "格式選項",
+      "description": "加入強調與行內程式碼。"
+    },
+    "messageSearch": {
+      "name": "搜尋訊息",
+      "description": "輸入字詞、片語或篩選條件..."
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux"
+    },
+    "slowMode": {
+      "name": "慢速模式",
+      "description": "限制訊息傳送頻率"
+    },
+    "invitationCodes": {
+      "name": "邀請碼",
+      "description": "建立和管理邀請碼"
+    },
+    "pins": {
+      "name": "釘選訊息",
+      "description": "釘選和取消釘選訊息"
+    },
+    "messageAccess": {
+      "name": "訊息存取權限",
+      "description": "閱讀你建立的完整討論串，或其他使用者直接提及你的完整討論串"
+    },
+    "backup": {
+      "name": "備份",
+      "description": "儲存和還原伺服器資料"
+    },
+    "email": {
+      "name": "電子郵件",
+      "description": "傳送驗證和重設代碼"
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "將 AI 工具連接至 Chatto"
+    },
+    "threads": {
+      "name": "討論串",
+      "description": "你的討論串中的新動態"
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "接收即時事件"
+    },
+    "privilegedMode": {
+      "name": "啟用特權模式",
+      "description": "選擇要啟用 15 分鐘的角色。"
+    },
+    "setup": {
+      "name": "設定你的伺服器",
+      "description": "建立擁有者帳號"
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android"
+    },
+    "serverGutter": {
+      "name": "伺服器列",
+      "description": "切換和排列伺服器"
+    },
+    "providerRoles": {
+      "name": "SSO · RBAC",
+      "description": "依身分提供者群組指派角色"
+    },
+    "roomInvitations": {
+      "name": "房間邀請",
+      "description": "邀請其他人加入你所在的房間，或將他們新增至你的對話中。"
+    },
+    "sendRetries": {
+      "name": "重新傳送",
+      "description": "重試而不產生重複訊息"
+    },
+    "historyTransfer": {
+      "name": "訊息記錄",
+      "description": "匯入和匯出對話"
+    },
+    "roomNotices": {
+      "name": "房間公告",
+      "description": "發布、修正、重新公告及清除房間公告"
+    },
+    "shortcutHelp": {
+      "name": "鍵盤快捷鍵",
+      "description": "顯示鍵盤快速鍵"
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "使用你的 Atmosphere 帳號登入"
+    },
+    "clientExperiments": {
+      "name": "實驗性功能",
+      "description": "試用新功能"
+    },
+    "releaseHighlights": {
+      "name": "新功能",
+      "description": "Chatto 每個版本的亮點（英文）。"
+    },
+    "serverOverview": {
+      "name": "總覽",
+      "description": "查看伺服器動態和聊天室"
+    },
+    "cryptoShredding": {
+      "name": "刪除帳號金鑰",
+      "description": "延遲銷毀帳戶金鑰"
+    },
+    "messageErasure": {
+      "name": "清除訊息內文",
+      "description": "延遲清除舊內容"
+    },
+    "featureCatalog": {
+      "name": "功能目錄",
+      "description": "查看功能成熟度"
     }
   }
 }

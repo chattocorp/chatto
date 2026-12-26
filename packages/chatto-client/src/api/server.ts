@@ -28,13 +28,17 @@ function reportedMaturity(value: FeatureMaturity): ServerFeatureMaturity | undef
   }
 }
 
-/** Advisory product metadata. Unknown IDs remain useful to older clients. */
+/** Advisory product metadata. An empty introducedVersion means the release is unknown. */
 export type PublicServerFeature = Pick<
   ServerFeature,
   'id' | 'name' | 'description' | 'introducedVersion'
 > & {
   /** Missing for older servers and unrecognised stages. */
   maturity?: ServerFeatureMaturity;
+  /** Equals id for a product. Absent on older servers. */
+  productId?: string;
+  /** App-only features need no dedicated server support. Older servers omit this. */
+  clientOnly?: boolean;
 };
 
 export type PublicAuthProvider = {
@@ -130,13 +134,17 @@ export async function listServerFeatures(
       },
       { signal: options.signal, timeoutMs: 10_000 }
     );
-    return response.features.map(({ id, name, description, introducedVersion, maturity }) => ({
-      id,
-      name,
-      description,
-      introducedVersion,
-      maturity: reportedMaturity(maturity)
-    }));
+    return response.features.map(
+      ({ id, name, description, introducedVersion, maturity, productId, clientOnly }) => ({
+        id,
+        name,
+        description,
+        introducedVersion,
+        productId: productId || undefined,
+        clientOnly,
+        maturity: reportedMaturity(maturity)
+      })
+    );
   } catch (error) {
     if (ConnectError.from(error).code === Code.Unimplemented) return [];
     throw error;

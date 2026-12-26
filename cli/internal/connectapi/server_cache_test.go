@@ -54,13 +54,27 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, feature := range features {
-		if feature.Id == "" || feature.Name == "" || feature.Description == "" || feature.IntroducedVersion == "" || seen[feature.Id] {
+		if feature.Id == "" || feature.Name == "" || feature.Description == "" || feature.ProductId == "" || feature.ClientOnly == nil || seen[feature.Id] {
 			t.Fatalf("incomplete or duplicate feature: %v", feature)
 		}
 		if feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
 			t.Errorf("no maturity for %s", feature.Id)
 		}
 		seen[feature.Id] = true
+	}
+	for _, feature := range features {
+		if feature.Id == "desktop" && !feature.GetClientOnly() {
+			t.Error("desktop must be labelled as client-only")
+		}
+		if feature.Id == "markServerRead" && feature.ProductId != "notifications" {
+			t.Error("wrong product for markServerRead")
+		}
+		if !seen[feature.ProductId] {
+			t.Errorf("missing product %s", feature.ProductId)
+		}
+	}
+	if !seen["messageSearch"] || !seen["desktop"] || seen["searchDuringRebuild"] {
+		t.Fatal("incorrect published products")
 	}
 	if !seen["messageReports"] {
 		t.Fatal("discovery omitted message reports")
@@ -204,8 +218,8 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, feature := range response.Msg.Features {
-				if feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
-					t.Errorf("filtered feature %s lost maturity", feature.Id)
+				if feature.IntroducedVersion == "" || feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
+					t.Errorf("filtered feature %s lacks a version or maturity", feature.Id)
 				}
 			}
 			if len(response.Msg.Features) != test.count {
