@@ -186,24 +186,24 @@ export function useUnreadMarker<TReadResult>(
     }, delay);
   }
 
-  function finishAttempt(attempt: ReadAttempt) {
+  function finishAttempt(attempt: ReadAttempt, sentThrough: string | undefined) {
     if (attempt.updatesMarker) {
       if (lifecycleAttempt === attempt) lifecycleAttempt = null;
     } else if (explicitAttempt === attempt) {
       explicitAttempt = null;
+      if (attempt.upToEventId !== sentThrough) {
+        void markTargetAsRead(attempt.targetId, attempt.upToEventId);
+      }
     }
   }
 
   async function runAttempt(attempt: ReadAttempt): Promise<TReadResult | null> {
     if (!isCurrentAttempt(attempt) || attempt.inFlight) return null;
 
+    const sentThrough = attempt.upToEventId;
     attempt.inFlight = true;
     try {
-      const result = await markAsRead(
-        attempt.targetId,
-        attempt.upToEventId,
-        attempt.controller.signal
-      );
+      const result = await markAsRead(attempt.targetId, sentThrough, attempt.controller.signal);
       if (!isCurrentAttempt(attempt)) return null;
 
       if (attempt.updatesMarker && attempt.markerGeneration === markerGeneration) {
@@ -215,7 +215,7 @@ export function useUnreadMarker<TReadResult>(
         unreadMarkerEventId = eventId;
         unreadMarkerWindow = eventId === null ? markerWindow : null;
       }
-      finishAttempt(attempt);
+      finishAttempt(attempt, sentThrough);
       return result;
     } catch (error) {
       if (!isCurrentAttempt(attempt)) return null;
@@ -227,7 +227,7 @@ export function useUnreadMarker<TReadResult>(
       if (isTransientReadError(error)) {
         scheduleRetry(attempt, attempt.retryWhenSettled);
       } else {
-        finishAttempt(attempt);
+        finishAttempt(attempt, sentThrough);
       }
       return null;
     } finally {
@@ -274,6 +274,17 @@ export function useUnreadMarker<TReadResult>(
     const attempt = createAttempt(targetId, upToEventId, false);
     explicitAttempt = attempt;
     return runAttempt(attempt);
+  }
+
+  // Arrivals are in delivery order. Keep the newest visible event while a
+  // request runs or waits to retry. Never move a read past that event.
+  function markArrivalAsRead(targetId: string, eventId: string) {
+    if (!eventId || targetId !== getTargetId()) return;
+    if (explicitAttempt && isCurrentAttempt(explicitAttempt)) {
+      explicitAttempt.upToEventId = eventId;
+      return;
+    }
+    void markTargetAsRead(targetId, eventId);
   }
 
   function retryAttemptNow(attempt: ReadAttempt | null) {
@@ -416,6 +427,7 @@ export function useUnreadMarker<TReadResult>(
       return unreadMarkerWindow;
     },
     markAsRead: markTargetAsRead,
+    markArrivalAsRead,
     setUnreadMarkerEventId,
     clearUnreadMarker,
     markArrivalWhileAway

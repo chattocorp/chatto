@@ -18,6 +18,7 @@ type HarnessAPI = {
   } | null;
   markAsRead(targetId: string, upToEventId?: string): Promise<unknown>;
   setUnreadMarkerEventId(eventId: string | null): void;
+  markArrivalAsRead(targetId: string, eventId: string): void;
   markArrivalWhileAway(eventId: string): void;
 };
 
@@ -61,6 +62,81 @@ describe('useUnreadMarker', () => {
     setPresent(true);
     vi.restoreAllMocks();
   });
+
+  function renderArrivals() {
+    const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
+    let api: HarnessAPI | undefined;
+    const props = { targetId: 'room', markAsRead, onReady: (value: HarnessAPI) => (api = value) };
+    const rendered = render(Harness, { props });
+    flushSync();
+    expect(markAsRead).toHaveBeenCalledOnce();
+    markAsRead.mockClear();
+    return { rendered, props, markAsRead, unread: getApi(api) };
+  }
+
+  it.each(['success', 'denied'])('reads the first and last arrival after %s', async (outcome) => {
+    const { rendered, markAsRead, unread } = renderArrivals();
+    const first = deferred<void>();
+    markAsRead.mockImplementationOnce(async () => {
+      await first.promise;
+      if (outcome === 'denied') throw new ConnectError('denied', Code.PermissionDenied);
+      return NO_MARKER_RESULT;
+    });
+    for (const id of ['z', 'b', 'c', 'a']) unread.markArrivalAsRead('room', id);
+    expect(markAsRead).toHaveBeenCalledExactlyOnceWith('room', 'z', expect.any(AbortSignal));
+    expect(markAsRead.mock.calls[0][2].aborted).toBe(false);
+    first.resolve();
+    await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
+    expect(markAsRead).toHaveBeenLastCalledWith('room', 'a', expect.any(AbortSignal));
+    rendered.unmount();
+  });
+
+  it('lets an explicit read finish before reporting a newer arrival', async () => {
+    const { rendered, markAsRead, unread } = renderArrivals();
+    const first = deferred<typeof NO_MARKER_RESULT>();
+    markAsRead.mockReturnValueOnce(first.promise);
+    const read = unread.markAsRead('room');
+    unread.markArrivalAsRead('room', 'next');
+    expect(markAsRead.mock.calls[0][2].aborted).toBe(false);
+    first.resolve(NO_MARKER_RESULT);
+    expect(await read).toEqual(NO_MARKER_RESULT);
+    expect(markAsRead).toHaveBeenLastCalledWith('room', 'next', expect.any(AbortSignal));
+    rendered.unmount();
+  });
+
+  it('keeps the retry deadline and retries through the newest arrival', async () => {
+    vi.useFakeTimers();
+    const { rendered, markAsRead, unread } = renderArrivals();
+    markAsRead.mockRejectedValueOnce(new ConnectError('offline', Code.Unavailable));
+    unread.markArrivalAsRead('room', 'first');
+    await vi.advanceTimersByTimeAsync(499);
+    unread.markArrivalAsRead('room', 'second');
+    expect(markAsRead).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(markAsRead).toHaveBeenCalledTimes(2);
+    expect(markAsRead).toHaveBeenLastCalledWith('room', 'second', expect.any(AbortSignal));
+    rendered.unmount();
+  });
+
+  it.each(['hidden', 'unmount', 'changed', 'denied'])(
+    'drops waiting arrivals when %s',
+    async (reason) => {
+      const { rendered, markAsRead, unread, props } = renderArrivals();
+      const first = deferred<typeof NO_MARKER_RESULT>();
+      markAsRead.mockReturnValueOnce(first.promise);
+      unread.markArrivalAsRead('room', 'first');
+      unread.markArrivalAsRead('room', 'second');
+      if (reason === 'hidden') setPresent(false);
+      if (reason === 'unmount') rendered.unmount();
+      if (reason === 'changed') await rendered.rerender({ ...props, targetId: 'other' });
+      if (reason === 'denied') await rendered.rerender({ ...props, canMarkAsRead: false });
+      expect(markAsRead.mock.calls[0][2].aborted).toBe(true);
+      first.resolve(NO_MARKER_RESULT);
+      await first.promise;
+      expect(markAsRead).not.toHaveBeenCalledWith('room', 'second', expect.anything());
+      if (reason !== 'unmount') rendered.unmount();
+    }
+  );
 
   it('marks the same target as read again on refocus', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
