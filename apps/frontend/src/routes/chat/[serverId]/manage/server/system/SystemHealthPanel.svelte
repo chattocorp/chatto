@@ -6,8 +6,7 @@ health checks. See `systemHealth.ts` for the rules behind each status. A
 check whose details are in a different System section links to that section.
 -->
 <script lang="ts">
-  import { getLocale } from '$lib/i18n/runtime';
-  import { timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { formatMessageTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { useSystem } from './systemContext';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
@@ -29,11 +28,7 @@ check whose details are in a different System section links to that section.
   const updatedAt = $derived.by(() => {
     if (!system.updatedAt) return null;
     const settings = timeFormatSettingsFor(serverScope.store.currentUser.user?.settings);
-    return new Intl.DateTimeFormat(getLocale(), {
-      timeStyle: 'medium',
-      hour12: settings.effectiveHour12,
-      timeZone: settings.effectiveTimezone
-    }).format(system.updatedAt);
+    return formatMessageTime(new Date(system.updatedAt), settings);
   });
 
   const checks = $derived(systemHealthChecks(system.info));

@@ -29,7 +29,7 @@ to the section that shows its details.
     eventStream && eventStream.messages > 0 ? eventStream.bytes / eventStream.messages : 0
   );
   const serverSegment = serverIdToSegment(useServerScope().serverId);
-  const colors = ['bg-action', 'bg-success', 'bg-warning', 'bg-muted'];
+  const colors = ['bg-action', 'bg-action/70', 'bg-action/45', 'bg-action/25'];
   const storage = $derived.by(() => {
     if (!systemInfo.natsAvailable) return [];
     const ranked = streams.filter((stream) => stream.bytes > 0).sort((a, b) => b.bytes - a.bytes);
@@ -99,7 +99,7 @@ to the section that shows its details.
         <span aria-hidden="true" class="iconify icon-[uil--arrow-right] rtl:-scale-x-100"></span></a
       >
     {/snippet}
-    <div aria-hidden="true" class="flex h-4 overflow-hidden rounded-full">
+    <div aria-hidden="true" class="flex h-4 gap-px overflow-hidden rounded-full">
       {#each storage as group, i (i)}
         <span class={colors[i]} style:flex-grow={group.bytes}></span>
       {/each}
