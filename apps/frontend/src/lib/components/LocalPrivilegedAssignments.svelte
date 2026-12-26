@@ -14,9 +14,15 @@
 
   let {
     selected = $bindable(),
+    roleDisplayName,
     disabled,
     full
-  }: { selected: LocalRoleAssignment[]; disabled: boolean; full: boolean } = $props();
+  }: {
+    selected: LocalRoleAssignment[];
+    roleDisplayName: (role: string) => string | undefined;
+    disabled: boolean;
+    full: boolean;
+  } = $props();
   const scope = useServerScope();
   const projection = scope.store.projection;
   const query = createInfiniteQuery(() => ({
@@ -29,12 +35,24 @@
     gcTime: 0,
     refetchOnWindowFocus: false
   }));
-  const assignments = $derived(
+  const loaded = $derived(
     flattenUniquePages(
       query.data,
       (page) => page.assignments,
       (item) => item.toJsonString()
     )
+  );
+  // Keep a checked row visible after a refetch removes it. Only the user
+  // can remove a key from the selection before confirming the request.
+  const assignments = $derived.by(() => {
+    const keys = new Set(loaded.map((item) => item.toJsonString()));
+    return [...loaded, ...selected.filter((item) => !keys.has(item.toJsonString()))];
+  });
+  const rows = $derived(
+    assignments.flatMap((assignment) => {
+      const target = label(assignment);
+      return target ? [{ assignment, target }] : [];
+    })
   );
   const loadMore = useLoadMoreWhenVisible({
     getCursor: () => (query.hasNextPage ? (query.data?.pages.length ?? 0) : null),
@@ -47,6 +65,7 @@
   // Use only visible names. A thread assignment grants no access to its root text.
   function label(assignment: LocalRoleAssignment) {
     const target = assignment.target?.target;
+    if (!assignment.roleName || !target?.value) return;
     const owner = assignment.roleName === 'owner';
     switch (target?.case) {
       case 'groupId':
@@ -61,6 +80,7 @@
           name: roomName(target.value)
         };
       case 'thread':
+        if (!target.value.roomId || !target.value.threadRootEventId) return;
         return {
           scope: owner ? m('chat.role_scope.thread_owner') : m('chat.role_scope.thread'),
           name: roomName(target.value.roomId),
@@ -74,30 +94,32 @@
   }
 </script>
 
-{#each assignments as assignment, index (assignment.toJsonString())}
-  {@const target = label(assignment)}
+{#each rows as { assignment, target }, index (assignment.toJsonString())}
+  {@const roleLabel = roleDisplayName(assignment.roleName)}
   {@const checked = selected.some((item) => LocalRoleAssignment.equals(item, assignment))}
-  {#if target}
-    <Checkbox
-      id={`privileged-assignment-${index}`}
-      {checked}
-      disabled={disabled || (full && !checked)}
-      onCheckedChange={(value) => {
-        selected = value
-          ? [...selected, assignment]
-          : selected.filter((item) => !LocalRoleAssignment.equals(item, assignment));
-      }}
-    >
-      <span class="wrap-anywhere">
-        {target.scope}
-        {#if assignment.roleName !== 'owner'}
-          · <bdi>{assignment.roleName}</bdi>{/if}
-        · <bdi>{target.name}</bdi>
-        {#if target.root}
-          · <bdi dir="ltr">{target.root}</bdi>{/if}
-      </span>
-    </Checkbox>
-  {/if}
+  <Checkbox
+    id={`privileged-assignment-${index}`}
+    {checked}
+    disabled={disabled || (full && !checked)}
+    onCheckedChange={(value) => {
+      selected = value
+        ? [...selected, assignment]
+        : selected.filter((item) => !LocalRoleAssignment.equals(item, assignment));
+    }}
+  >
+    <span class="wrap-anywhere">
+      {target.scope}
+      {#if assignment.roleName !== 'owner'}
+        · <bdi>{roleLabel || assignment.roleName}</bdi>
+        {#if roleLabel && roleLabel !== assignment.roleName}
+          <bdi class="ms-1 text-muted">{assignment.roleName}</bdi>
+        {/if}
+      {/if}
+      · <bdi>{target.name}</bdi>
+      {#if target.root}
+        · <bdi dir="ltr">{target.root}</bdi>{/if}
+    </span>
+  </Checkbox>
 {/each}
 {#if query.isError}
   <Hint tone="warning">{errorMessage(query.error)}</Hint>
@@ -108,6 +130,6 @@
   >
 {:else if query.isPending || query.hasNextPage}
   <div {@attach loadMore}><LoadingDots class="h-8 w-full" /></div>
-{:else if !assignments.length}
+{:else if !rows.length}
   <Hint>{m('chat.privileged_mode.empty_local')}</Hint>
 {/if}

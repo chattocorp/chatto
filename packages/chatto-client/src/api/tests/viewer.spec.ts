@@ -280,10 +280,15 @@ describe('getCurrentUserViaConnect', () => {
     await expect(api.activate(selection)).rejects.toMatchObject({ code: Code.Unimplemented });
     expect(mocks.activatePrivilegedMode).not.toHaveBeenCalled();
     expect(mocks.activatePrivilegedRoles).not.toHaveBeenCalled();
-    mocks.listPrivilegedAssignments.mockReturnValueOnce({ assignments: [{ roleName: 'owner' }] });
-    await expect(api.listAssignments(0, 10)).rejects.toThrow(
-      'Unsupported privileged assignment target'
-    );
+    // A future oneof variant decodes as unset. Keep the raw page length for pagination.
+    mocks.listPrivilegedAssignments.mockReturnValueOnce({
+      assignments: [{ roleName: 'owner' }, selection.localAssignments[1]],
+      page: { hasMore: true }
+    });
+    const page = await api.listAssignments(0, 2);
+    expect(page.assignments).toHaveLength(2);
+    expect(page.assignments[1]).toEqual(selection.localAssignments[1]);
+    expect(page.hasMore).toBe(true);
   });
 
   it('rejects explicit selections when an older replica lacks the selective RPC', async () => {

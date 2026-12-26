@@ -11,7 +11,6 @@
   import { canActivatePrivilegedMode, MAX_PRIVILEGED_ASSIGNMENTS } from '@chatto/client/api/viewer';
   import { PrivilegedAssignmentSelection } from '@chatto/api-types/api/v1/viewer_pb';
   import type { LocalRoleAssignment } from '@chatto/api-types/api/v1/role_assignments_pb';
-
   import { privilegedModeIcon } from './privilegedModeIcon';
 
   let { children }: { children: Snippet } = $props();
@@ -38,6 +37,10 @@
   );
   let afterActivation: (() => void) | undefined;
 
+  function roleDisplayName(role: string) {
+    return activeStore.mentionRoles.roles.find(({ name }) => name === role)?.displayName;
+  }
+
   function openShieldDialog(onActivated?: () => void) {
     if (
       privilegedModeLoading ||
@@ -48,7 +51,7 @@
     afterActivation = onActivated;
     selectedLocal = [];
     selectedRoles = !hasLocal && availableRoles.length === 1 ? [...availableRoles] : [];
-    if (availableRoles.length) void activeStore.mentionRoles.load();
+    if (availableRoles.length || hasLocal) void activeStore.mentionRoles.load();
     privilegedModeDialogVisible = true;
   }
 
@@ -116,13 +119,11 @@
     selectedLocal = [];
   }}
 >
-  {#if availableRoles.length || hasLocal}
+  {#if availableRoles.length || hasLocal || selectedLocal.length}
     <fieldset class="flex flex-col gap-2">
       <legend class="mb-3 text-muted">{m('chat.privileged_mode.select_roles')}</legend>
       {#each availableRoles as role (role)}
-        {@const roleLabel = activeStore.mentionRoles.roles.find(
-          ({ name }) => name === role
-        )?.displayName}
+        {@const roleLabel = roleDisplayName(role)}
         <Checkbox
           id={`shield-role-${role}`}
           checked={selectedRoles.includes(role)}
@@ -145,11 +146,16 @@
           {/if}
         </Checkbox>
       {/each}
-      {#if hasLocal && privilegedModeDialogVisible}
+      {#if (hasLocal || selectedLocal.length) && privilegedModeDialogVisible}
         {#await import('./LocalPrivilegedAssignments.svelte')}
           <LoadingDots class="h-8 w-full" />
         {:then picker}
-          <picker.default bind:selected={selectedLocal} disabled={privilegedModeLoading} {full} />
+          <picker.default
+            bind:selected={selectedLocal}
+            {roleDisplayName}
+            disabled={privilegedModeLoading}
+            {full}
+          />
         {:catch}
           <Hint tone="warning">{m('common.error.generic')}</Hint>
         {/await}

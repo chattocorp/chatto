@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../app.css';
+import { refreshServerQueries } from '$lib/query/queryClient';
 import { q } from '$lib/test-utils';
 import { toast } from '$lib/ui/toast';
 
@@ -388,6 +389,47 @@ describe('CurrentUserBar', () => {
     projectionState.rooms.clear();
   });
 
+  it('skips unknown targets and keeps revoked selections visible until unchecked', async () => {
+    projectionState.viewer = {
+      privilegedMode: {
+        available: false,
+        active: false,
+        roleSelection: { availableRoles: [], hasProtectedLocalAssignments: true }
+      }
+    };
+    const room = (id: string) =>
+      new LocalRoleAssignment({
+        roleName: 'owner',
+        target: { target: { case: 'roomId', value: id } }
+      });
+    const remaining = room('second-room');
+    const unknown = new LocalRoleAssignment({ roleName: 'unknown-target' });
+    privilegedModeActions.listAssignments
+      .mockResolvedValueOnce({
+        assignments: [unknown, room('first-room'), remaining],
+        hasMore: false
+      })
+      .mockResolvedValue({ assignments: [unknown, remaining], hasMore: false });
+    const { getByRole, getByText } = render(CurrentUserBarTestHarness);
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
+    await userEvent.click(getByText('first-room'));
+    await expect.element(getByText('unknown-target')).not.toBeInTheDocument();
+    await refreshServerQueries(server.serverId);
+    expect(privilegedModeActions.listAssignments).toHaveBeenCalledTimes(2);
+    const revoked = getByRole('checkbox', { name: /Room owner.*first-room/ });
+    await expect.element(revoked).toBeChecked();
+    await userEvent.click(getByText('first-room'));
+    await expect.element(revoked).not.toBeInTheDocument();
+    const confirm = getByRole('button', { name: 'Enable privileged mode' }).last();
+    await expect.element(confirm).toBeDisabled();
+    await userEvent.click(getByText('second-room'));
+    await userEvent.click(confirm);
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(
+      true,
+      new PrivilegedAssignmentSelection({ localAssignments: [remaining] })
+    );
+  });
+
   it('offers local-only activation with ID fallback on a narrow screen', async () => {
     await page.viewport(375, 510);
     try {
@@ -408,7 +450,7 @@ describe('CurrentUserBar', () => {
       });
       const { getByRole, getByText } = render(CurrentUserBarTestHarness);
       await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
-      const choice = getByRole('checkbox', { name: /Room.*moderator.*unreadable-room/ });
+      const choice = getByRole('checkbox', { name: /Room Moderator.*moderator.*unreadable-room/ });
       await expect.element(choice).not.toBeChecked();
       await userEvent.click(getByText('unreadable-room'));
       await expect.element(choice).toBeChecked();

@@ -101,7 +101,8 @@ export function canActivatePrivilegedMode(mode: PrivilegedModeState | undefined)
 }
 
 export type PrivilegedModeAPI = {
-  /** List one page of the caller's protected local assignments. */
+  /** List a raw page of protected local assignments. Skip unsupported targets
+   * for display, but count them when advancing the page offset. */
   listAssignments(
     offset: number,
     limit: number,
@@ -125,17 +126,6 @@ export function createPrivilegedModeAPI(config: ConnectAPIConfig): PrivilegedMod
   return {
     async listAssignments(offset, limit, options) {
       const response = await client.listPrivilegedAssignments({ page: { offset, limit } }, options);
-      for (const assignment of response.assignments) {
-        const target = assignment.target?.target;
-        if (
-          !assignment.roleName ||
-          !target?.case ||
-          !target.value ||
-          (target.case === 'thread' && (!target.value.roomId || !target.value.threadRootEventId))
-        ) {
-          throw new Error('Unsupported privileged assignment target');
-        }
-      }
       return { assignments: response.assignments, hasMore: response.page?.hasMore ?? false };
     },
     async activate(selection) {
