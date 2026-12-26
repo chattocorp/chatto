@@ -91,7 +91,9 @@
     },
     "server_info": {
       "title": "معلومات الخادم",
-      "details": "تفاصيل الخادم"
+      "details": "تفاصيل الخادم",
+      "features": "الميزات",
+      "search_features": "البحث في الميزات"
     },
     "compatibility": {
       "older_frontend": "تطبيقك لا يدعم جميع ميزات هذا الخادم",

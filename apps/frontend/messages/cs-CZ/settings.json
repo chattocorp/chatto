@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "Beta",
       "experimental": "Experimentální",
-      "deprecated": "Zastaralé"
+      "deprecated": "Zastaralé",
+      "stable": "Stabilní"
     },
     "experiments": {
       "nav": "Experimenty",

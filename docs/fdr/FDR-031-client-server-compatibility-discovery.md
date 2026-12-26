@@ -78,11 +78,11 @@ Chatto's pre-1.0 API remains experimental.
   only entries with a known introduction version after that Chatto release. It requires
   a full Semantic Version; invalid values return `INVALID_ARGUMENT`. Omit the
   filter for the complete catalog. Third-party clients should omit it.
-  The bundled frontend enables `discoverFeatures` in the client. It reads the unfiltered catalog after successful profile discovery, for both origin and remote servers. It also reads the catalog when a new store receives a retained discovery profile after authentication changes. Other hosts, such as bots, do not make these requests unless they enable this option. A recovery attempt can repeat profile discovery. Full realtime catch-up and inactive-server polling do not read the catalog. The `allSessionsSignOut` entry enables the **All devices and apps** choice in the sign-out dialog. A missing catalog or failed read hides that choice without blocking sign-in. The app loads the advisory catalog on Server information for remote servers.
-  It sends its selected language and normalized frontend release. Responses
-  are cached in memory by server, server version, language, and version filter.
-  A language or server version change selects a new cache entry. The app does
-  not request this filtered catalog for its origin server. `GetServer` and
+  The bundled frontend enables `discoverFeatures` in the client. It reads the unfiltered catalog after successful profile discovery, for both origin and remote servers. It also reads the catalog when a new store receives a retained discovery profile after authentication changes. Other hosts, such as bots, do not make these requests unless they enable this option. A recovery attempt can repeat profile discovery. Full realtime catch-up and inactive-server polling do not read the catalog. The `allSessionsSignOut` entry enables the **All devices and apps** choice in the sign-out dialog. A missing catalog or failed read hides that choice without blocking sign-in.
+  Server information requests the full catalog in the selected language
+  for both origin and remote servers (FDR-072). The app caches the response
+  in memory by server, server version and language. For remote servers only,
+  it also uses this response to find features that need a newer app. `GetServer` and
   `/.well-known/chatto` do not include the catalog.
   Older servers that return `UNIMPLEMENTED` produce no frontend upgrade advice.
   Other catalog errors show a retry action without blocking chat. Unknown

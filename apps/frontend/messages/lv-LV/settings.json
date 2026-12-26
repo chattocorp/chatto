@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "Beta",
       "experimental": "Eksperimentāls",
-      "deprecated": "Novecojis"
+      "deprecated": "Novecojis",
+      "stable": "Stabila"
     },
     "experiments": {
       "nav": "Eksperimenti",

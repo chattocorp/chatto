@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "Beta",
       "experimental": "Deneysel",
-      "deprecated": "Kullanımdan kaldırılacak"
+      "deprecated": "Kullanımdan kaldırılacak",
+      "stable": "Kararlı"
     },
     "experiments": {
       "nav": "Deneyler",

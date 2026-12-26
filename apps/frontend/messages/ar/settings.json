@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "بيتا",
       "experimental": "تجريبي",
-      "deprecated": "مهمل"
+      "deprecated": "مهمل",
+      "stable": "مستقرة"
     },
     "experiments": {
       "nav": "تجارب",

@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "Бета",
       "experimental": "Экспериментальная функция",
-      "deprecated": "Устаревшая функция"
+      "deprecated": "Устаревшая функция",
+      "stable": "Стабильная"
     },
     "experiments": {
       "nav": "Эксперименты",

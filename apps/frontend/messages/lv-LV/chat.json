@@ -88,7 +88,9 @@
     },
     "server_info": {
       "title": "Servera informācija",
-      "details": "Servera dati"
+      "details": "Servera dati",
+      "features": "Funkcijas",
+      "search_features": "Meklēt funkcijas"
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",

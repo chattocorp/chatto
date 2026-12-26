@@ -190,4 +190,56 @@ describe('ServerInformation', () => {
     expect(screen.container.querySelector('[data-testid="feature-limitations"]')).toBeNull();
     expect(screen.container.textContent).not.toContain('Your app does not support');
   });
+  it('groups capabilities with their product and searches the whole group', async () => {
+    const screen = render(ServerInformation, {
+      name: 'Example',
+      host: 'chat.example.test',
+      version: '1.0.0',
+      compatibility: { status: 'supported', reason: 'version-confirmed' },
+      features: [],
+      catalog: [
+        {
+          id: 'private',
+          productId: 'rooms',
+          name: 'Private rooms',
+          description: 'Invite only',
+          introducedVersion: '1.0.0',
+          maturity: 'stable'
+        },
+        { id: 'legacy', name: 'Legacy entry', description: 'No maturity', introducedVersion: '' },
+        {
+          id: 'rooms',
+          productId: 'rooms',
+          name: 'Rooms',
+          description: 'Create rooms',
+          introducedVersion: '',
+          maturity: 'stable'
+        },
+        {
+          id: 'customEmoji',
+          productId: 'customEmoji',
+          name: 'Emoji',
+          description: 'Upload icons',
+          introducedVersion: '',
+          maturity: 'beta'
+        }
+      ]
+    });
+    const room = screen
+      .getByRole('heading', { name: 'Rooms', exact: true })
+      .element()
+      .closest('li');
+    expect(room?.textContent).toContain('Private rooms');
+    expect(room?.textContent?.match(/Stable/g)).toHaveLength(1);
+    await expect.element(screen.getByText('Beta')).toBeVisible();
+    expect(screen.getByText('Legacy entry').element().closest('li')?.textContent?.trim()).toMatch(
+      /^Legacy entry\s+No maturity$/
+    );
+    const input = screen.getByRole('textbox', { name: 'Search features' });
+    await input.fill('INVITE');
+    await expect.element(screen.getByText('Create rooms')).toBeVisible();
+    await expect.element(screen.getByText('Beta')).not.toBeInTheDocument();
+    await input.fill('nothing matches');
+    await expect.element(screen.getByText('No results')).toBeVisible();
+  });
 });

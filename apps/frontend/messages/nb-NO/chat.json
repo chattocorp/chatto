@@ -87,7 +87,9 @@
     },
     "server_info": {
       "title": "Serverinformasjon",
-      "details": "Serverdetaljer"
+      "details": "Serverdetaljer",
+      "features": "Funksjoner",
+      "search_features": "Søk etter funksjoner"
     },
     "compatibility": {
       "older_frontend": "Appen din støtter ikke alle funksjonene på denne serveren",

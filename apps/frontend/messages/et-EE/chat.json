@@ -87,7 +87,9 @@
     },
     "server_info": {
       "title": "Serveri teave",
-      "details": "Serveri üksikasjad"
+      "details": "Serveri üksikasjad",
+      "features": "Funktsioonid",
+      "search_features": "Otsi funktsioone"
     },
     "compatibility": {
       "older_frontend": "Teie rakendus ei toeta kõiki selle serveri funktsioone",

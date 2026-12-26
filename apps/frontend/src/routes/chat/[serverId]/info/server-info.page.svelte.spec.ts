@@ -65,26 +65,41 @@ describe('public feature catalog on Server information', () => {
   it('loads on entry, reuses the cache, and changes keys with locale and server version', async () => {
     expect(requests).toHaveLength(0);
     const first = render(ServerInfoPage);
-    await expect.element(first.getByRole('heading', { name: 'Future feature' })).toBeVisible();
-    expect(requests).toEqual([{ locale: 'en-GB', introducedAfterVersion: expect.any(String) }]);
+    await expect
+      .element(first.getByRole('heading', { name: 'Future feature', level: 3 }))
+      .toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].locale).toBe('en-GB');
+    expect(requests[0].introducedAfterVersion).toBeUndefined();
+    await expect
+      .element(first.getByRole('heading', { name: 'Future feature', level: 5 }))
+      .toBeVisible();
     await first.unmount();
     const second = render(ServerInfoPage);
-    await expect.element(second.getByRole('heading', { name: 'Future feature' })).toBeVisible();
+    await expect
+      .element(second.getByRole('heading', { name: 'Future feature', level: 3 }))
+      .toBeVisible();
     expect(requests).toHaveLength(1);
     setReactiveLocale('de-DE');
-    await expect.element(second.getByRole('heading', { name: 'Neue Funktion' })).toBeVisible();
+    await expect
+      .element(second.getByRole('heading', { name: 'Neue Funktion', level: 3 }))
+      .toBeVisible();
     expect(requests).toHaveLength(2);
     info.version = '0.7.0';
     await vi.waitFor(() => expect(requests).toHaveLength(3));
   });
 
-  it('does not request the catalog for the origin server', async () => {
+  it('shows the origin catalog without frontend upgrade advice', async () => {
     const origin = new ServerInfoState('origin', undefined, () => null, true);
     origin.loading = false;
     origin.lastDiscoveredAt = Date.now();
     createTestServerScope({ store: { serverInfo: origin } });
     const screen = render(ServerInfoPage);
     await expect.element(screen.getByText('No known compatibility issues')).toBeVisible();
-    expect(requests).toHaveLength(0);
+    await expect
+      .element(screen.getByRole('heading', { name: 'Future feature', level: 3 }))
+      .toBeVisible();
+    expect(screen.container.querySelector('#frontend-future-feature')).toBeNull();
+    expect(requests).toHaveLength(1);
   });
 });

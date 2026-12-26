@@ -89,7 +89,9 @@
     },
     "server_info": {
       "title": "Informacje o serwerze",
-      "details": "Szczegóły serwera"
+      "details": "Szczegóły serwera",
+      "features": "Funkcje",
+      "search_features": "Szukaj funkcji"
     },
     "compatibility": {
       "older_frontend": "Twoja aplikacja nie obsługuje wszystkich funkcji tego serwera",

@@ -87,7 +87,9 @@
     },
     "server_info": {
       "title": "Sunucu bilgileri",
-      "details": "Sunucu ayrıntıları"
+      "details": "Sunucu ayrıntıları",
+      "features": "Özellikler",
+      "search_features": "Özelliklerde ara"
     },
     "compatibility": {
       "older_frontend": "Uygulamanız bu sunucudaki tüm özellikleri desteklemiyor",

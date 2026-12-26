@@ -87,7 +87,9 @@
     },
     "server_info": {
       "title": "サーバー情報",
-      "details": "サーバーの詳細"
+      "details": "サーバーの詳細",
+      "features": "機能",
+      "search_features": "機能を検索"
     },
     "compatibility": {
       "older_frontend": "このアプリはサーバーのすべての機能には対応していません",

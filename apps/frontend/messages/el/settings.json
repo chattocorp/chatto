@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "Beta",
       "experimental": "Πειραματικό",
-      "deprecated": "Υπό κατάργηση"
+      "deprecated": "Υπό κατάργηση",
+      "stable": "Σταθερή"
     },
     "experiments": {
       "nav": "Πειράματα",

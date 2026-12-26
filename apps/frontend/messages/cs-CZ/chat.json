@@ -89,7 +89,9 @@
     },
     "server_info": {
       "title": "Informace o serveru",
-      "details": "Podrobnosti serveru"
+      "details": "Podrobnosti serveru",
+      "features": "Funkce",
+      "search_features": "Hledat funkce"
     },
     "compatibility": {
       "older_frontend": "Vaše aplikace nepodporuje všechny funkce tohoto serveru",

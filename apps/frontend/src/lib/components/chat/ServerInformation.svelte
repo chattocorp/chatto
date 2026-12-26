@@ -10,6 +10,7 @@
   import { m } from '$lib/i18n/messages';
   import { CompactActionButton, Hint, LoadingDots, PaneContent, PaneHeader, Panel } from '$lib/ui';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
+  import ServerFeatureCatalog from './ServerFeatureCatalog.svelte';
   import ServerBranding from '$lib/components/ServerBranding.svelte';
   import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
   import type { PublicServerFeature } from '@chatto/client/api/server';
@@ -27,6 +28,7 @@
     version,
     compatibility,
     features,
+    catalog = [],
     frontendFeatures = [],
     frontendVersion = '',
     frontendFeaturesLoading = false,
@@ -46,6 +48,8 @@
     version: string;
     compatibility: ServerCompatibilityResult;
     features: readonly ServerFeature[];
+    /** All entries reported by the selected server, in the app language. */
+    catalog?: readonly PublicServerFeature[];
     /** Server catalog entries that this bundled frontend release cannot use. */
     frontendFeatures?: readonly PublicServerFeature[];
     frontendVersion?: string;
@@ -229,6 +233,11 @@
           </section>
         </div>
       </div>
+      {#if !loading && catalog.length}
+        <div class="mt-6">
+          <ServerFeatureCatalog entries={catalog} />
+        </div>
+      {/if}
     </div>
   </PaneContent>
 </div>

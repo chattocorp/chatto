@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "Beeta",
       "experimental": "Katseline",
-      "deprecated": "Aegunud"
+      "deprecated": "Aegunud",
+      "stable": "Stabiilne"
     },
     "experiments": {
       "nav": "Katsed",

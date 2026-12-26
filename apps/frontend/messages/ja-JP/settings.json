@@ -3,7 +3,8 @@
     "maturity": {
       "beta": "ベータ版",
       "experimental": "試験運用中",
-      "deprecated": "非推奨"
+      "deprecated": "非推奨",
+      "stable": "安定版"
     },
     "experiments": {
       "nav": "実験",
