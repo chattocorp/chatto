@@ -13,6 +13,7 @@ when the menu uses a sheet or there is no space beside the parent.
 **Props:**
 - `position` - Viewport coordinates {x, y} for point-based positioning (context menus)
 - `anchor` - A live trigger element, or a fixed rectangle for static layouts
+- `focusOrigin` - Return lost focus to the control focused within this element at open (floating only)
 - `role` - ARIA role (default: "menu")
 - `ariaLabel` - ARIA label for the container
 - `presentation` - "auto" uses input capability, "floating" or "sheet" forces a mode
@@ -26,7 +27,9 @@ In sheet mode, the content wrapper has `data-menu-presentation="sheet"`. Content
 picker uses it to fill the sheet width.
 -->
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
+  import { navigationVisits } from '$lib/navigation/mutationCompletion';
+  import { focusIfLost } from '$lib/utils/focusIfLost';
   import BottomSheet from './BottomSheet.svelte';
   import FloatingPopover from './FloatingPopover.svelte';
   import { provideMenuContext } from './menuContext.svelte';
@@ -37,6 +40,7 @@ picker uses it to fill the sheet width.
   let {
     position,
     anchor,
+    focusOrigin,
     role = 'menu',
     ariaLabel,
     presentation = 'auto',
@@ -49,6 +53,7 @@ picker uses it to fill the sheet width.
   }: {
     position?: { x: number; y: number; alignRight?: boolean; centerX?: boolean };
     anchor?: HTMLElement | { top: number; bottom: number; left: number } | null;
+    focusOrigin?: HTMLElement;
     role?: string;
     ariaLabel?: string;
     presentation?: ContextMenuPresentation;
@@ -89,6 +94,28 @@ picker uses it to fill the sheet width.
   });
   let sheetVisible = $state(true);
 
+  // Actions can unmount the menu without calling onclose. Remember the last
+  // focus owner because removal itself can move focus to body before teardown.
+  function trackFocus(panel: HTMLElement) {
+    const origin = document.activeElement;
+    if (useSheet || !(origin instanceof HTMLElement) || !focusOrigin?.contains(origin)) return;
+
+    // A command can start navigation before the shell dismisses floating menus.
+    const sameVisit = navigationVisits.capture();
+    let inside = false;
+    function rememberFocus(event: FocusEvent) {
+      inside = panel.contains(event.target as Node);
+    }
+    document.addEventListener('focusin', rememberFocus, true);
+    return () => {
+      document.removeEventListener('focusin', rememberFocus, true);
+      if (inside)
+        void tick().then(() => {
+          if (sameVisit()) focusIfLost(origin);
+        });
+    };
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     if (useSheet && !inline) return;
     if (e.key === 'Escape') {
@@ -106,6 +133,7 @@ picker uses it to fill the sheet width.
 {#snippet content()}
   <div
     class="flex flex-col gap-1"
+    {@attach trackFocus}
     data-menu-presentation={useSheet ? 'sheet' : 'floating'}
     role={innerMenu ? 'menu' : undefined}
     aria-label={innerMenu ? ariaLabel : undefined}

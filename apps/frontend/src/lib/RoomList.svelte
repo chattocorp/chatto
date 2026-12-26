@@ -97,9 +97,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   );
   type RoomMenuTarget = { roomId: string; trigger: HTMLElement };
   let roomContextMenu = $state<(ContextMenuTriggerDetails & RoomMenuTarget) | null>(null);
-  let groupContextMenu = $state<(ContextMenuTriggerDetails & { group: RoomsListGroup }) | null>(
-    null
-  );
+  let groupContextMenu = $state<
+    (ContextMenuTriggerDetails & { group: RoomsListGroup; focusOrigin: HTMLElement }) | null
+  >(null);
   const dmUserMenu = new UserMenuState<RoomMenuTarget>(closeSidebarMenus, () => {
     dmUserMenu.target?.trigger.focus({ preventScroll: true });
   });
@@ -137,12 +137,13 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     };
   }
 
-  function groupMenuTrigger(group: RoomsListGroup) {
+  function groupMenuTrigger(group: RoomsListGroup): Attachment<HTMLElement> | undefined {
     if (!group.viewerCanManageGroup) return undefined;
-    return contextMenuTrigger((details) => {
-      closeSidebarMenus();
-      groupContextMenu = { ...details, group };
-    });
+    return (node) =>
+      contextMenuTrigger((details) => {
+        closeSidebarMenus();
+        groupContextMenu = { ...details, group, focusOrigin: node };
+      })(node);
   }
 
   function handleConfigureGroup(group: RoomsListGroup): void {
@@ -874,6 +875,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   {@const contextGroup = groupContextMenu.group}
   <ContextMenu
     position={groupContextMenu.position}
+    focusOrigin={groupContextMenu.focusOrigin}
     presentation={groupContextMenu.presentation}
     ariaLabel={m('room_list.group_settings', { group: contextGroup.name })}
     onclose={() => (groupContextMenu = null)}

@@ -44,6 +44,7 @@
     ).toBe('0s');
     await userEvent.click(canvas.getByRole('menuitem', { name: 'Copy' }));
     await expect(canvas.queryByRole('menu', { name: 'Example actions' })).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Open menu' })).toHaveFocus();
   }}
 >
   <button type="button" class="btn-action" onclick={(event) => (trigger = event.currentTarget)}
@@ -53,6 +54,7 @@
   {#if trigger}
     <ContextMenu
       anchor={trigger}
+      focusOrigin={trigger}
       presentation="floating"
       ariaLabel="Example actions"
       onclose={() => (trigger = undefined)}
