@@ -153,15 +153,18 @@ func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a sc
 	p := c.rbacModel.rbac.Projection()
 	protected := p.RoleRequiresShieldMode(a.roleName)
 	return c.checkDelegation(ctx, actor, t, func(at permissionTarget) error {
-		if r.resolveHuman(ctx, actor, at, PermRoleAssign).state != DecisionAllow {
+		if at != t && r.resolveHuman(ctx, actor, at, PermRoleAssign).state != DecisionAllow {
 			return ErrPermissionDenied
 		}
 		scope := ScopeGroup
 		if at.roomID != "" {
 			scope = ScopeRoom
 		}
-		for _, meta := range PermissionsForScope(scope) {
+		for _, meta := range allPermissions {
 			perm := meta.Permission
+			if !PermissionAppliesAtScope(perm, scope) {
+				continue
+			}
 			scopes := at.scopes(perm)
 			active, _ := p.nearestDecision(permissionSubject{a.roleName, true}, perm, scopes)
 			if active.Decision == "" {
@@ -180,7 +183,7 @@ func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a sc
 					}
 				}
 			}
-			if r.resolveHuman(ctx, actor, at, perm).state != DecisionAllow {
+			if perm != PermRoleAssign && r.resolveHuman(ctx, actor, at, perm).state != DecisionAllow {
 				return ErrPermissionDenied
 			}
 		}
