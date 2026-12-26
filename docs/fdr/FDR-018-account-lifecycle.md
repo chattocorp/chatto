@@ -115,7 +115,10 @@ This FDR covers human accounts from registration through deletion: signup, email
   identity.
 - From the key shredding request onward, reaction summaries, reactor lists
   and visible reaction notifications exclude the account. This includes
-  imported reactions. The original reaction facts remain in the event history
+  imported reactions. When the client learns of the deletion, it clears the
+  actor's profile from loaded notifications. A reaction notification can
+  remain visible without a name until the client reloads the list.
+  The original reaction facts remain in the event history
   (FDR-005).
 - Historical room join and leave facts remain stored, but timeline messages omit deleted users from membership activity. Grouped activity includes only visible actors, and the row is hidden when none remain.
 - Deleting an account removes its room suspensions and their reasons from the

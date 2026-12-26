@@ -160,9 +160,9 @@ a stronger OCC boundary explicitly.
 ### 10. Exclude deleted accounts from current reactions
 
 **Decision:** When the server applies the key shredding request or learns that
-an account was deleted, its reactions disappear from counts, previews, reactor
-lists and visible reaction notifications. An emoji disappears when it has no
-remaining reactors. The earliest remaining reaction determines its order.
+an account was deleted, it excludes the reactions of that account from counts,
+previews, reactor lists and notification reads (FDR-018). An emoji disappears
+when it has no remaining reactors. The earliest remaining reaction determines its order.
 Temporary account deactivation does not remove reactions.
 
 **Why:** Checking the current account state also covers old events, restored
