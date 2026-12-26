@@ -15,7 +15,7 @@ When a user is reading older messages in a room — either because they scrolled
 - In either case, clicking the button cancels any pending scroll to an older message and returns the user to the latest messages.
 - The button shows the date of the first visible message ("Yesterday | Jump to Present", "March 12 | Jump to Present").
 - When new messages arrive while the user is scrolled up, the button label switches from "Jump to present" to "New messages".
-- When new messages move a focused control out of view, it keeps keyboard focus while its message stays in the loaded room or thread. Focus does not prevent the room from dropping old messages as described in decision 8.
+- When new messages move a focused control out of view, it keeps keyboard focus while its message stays in the loaded room or thread. The control also stays available for focus to return from a message action or user menu (FDR-032). Focus does not prevent the room from dropping old messages as described in decision 8.
 - A focused name in a group of joins or leaves keeps focus when the group grows. If the shorter list would hide that name, the group shows all names while the name has focus.
 - The button auto-dismisses when the user is back near the bottom (within ~50px). In jumped mode, it also dismisses if the user has scrolled all the way to the bottom and all newer messages have loaded.
 - When the user posts a message while the timeline shows a window around a historical message, the timeline loads the latest messages and shows the posted message.

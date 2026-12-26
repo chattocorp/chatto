@@ -57,7 +57,7 @@ sheet, plus toolbar-only controls for opening those surfaces.
 <div
   class={[
     'invisible absolute end-0 bottom-full z-10 mb-[-6px] hidden flex-row gap-0.5 rounded-t-md rounded-b-none border border-b-0 border-border bg-surface p-0.5 hover-actions:flex',
-    'hover-actions:group-hover:visible'
+    'focus-within:visible hover-actions:group-hover:visible'
   ]}
   class:!visible={forceVisible}
   role="toolbar"

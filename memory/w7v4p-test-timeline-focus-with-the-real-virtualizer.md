@@ -14,3 +14,5 @@ An unchanged event key cannot keep a message mounted when Virtua drops its index
 Use the real virtualizer as in [the EventList tests](../apps/frontend/src/routes/chat/%5BserverId%5D/%5BroomId%5D/timeline/EventList.actionOverlays.svelte.spec.ts). The shared mock does not exercise `keepMounted`. Check that a nearby row unmounts and that the focused row can unmount after focus moves.
 
 Use a native key press such as `userEvent.keyboard('{Tab}')` to move between controls in the same off-screen row. A call to `.focus()` alone can hide a failure because Svelte can update between `focusout` and `focusin` during a native key press. Also test window blur, which can send `focusout` with no related target while the control remains the document's active element.
+
+For a menu, check Escape with the row in view before testing a burst of messages. Move focus into the menu first. The timeline has two jobs: keep the original control mounted and return focus when the menu releases it. A manual popover can close with focus on the document body even if the control is still connected. Check that the composer keeps focus after an outside click.

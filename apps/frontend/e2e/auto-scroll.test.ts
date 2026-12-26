@@ -61,6 +61,70 @@ test.describe('Message pane auto-scroll', () => {
     await expect(names.nth(1)).toBeFocused();
   });
 
+  for (const kind of ['author', 'actions'] as const) {
+    test(`returns focus from the ${kind} menu after incoming messages scroll the row away`, async ({
+      page,
+      browser,
+      serverURL
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 500 });
+      const { roomPage } = await loginAndEnterRoom(page);
+      const roomId = await getRoomIdByNameViaConnect(page, 'general');
+      await withServerUser(browser, serverURL, async ({ user, page: sender }) => {
+        const body = 'Open a keyboard menu';
+        await postMessagesViaConnect(sender, roomId, [body]);
+        const message = roomPage.getMessage(body);
+        const trigger =
+          kind === 'actions'
+            ? message.hoverToolbar.getByLabel('More actions')
+            : message.locator.getByRole('button', { name: user.displayName, exact: true });
+        await message.locator.hover();
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+        const menu =
+          kind === 'actions'
+            ? message.contextMenu
+            : page.getByRole('dialog').filter({ has: page.getByTestId('user-menu-profile') });
+        const command = menu.locator('button:enabled').first();
+        await expect(command).toBeVisible();
+        if (kind === 'actions') await page.keyboard.press('Tab');
+        else await command.focus();
+        await expect(command).toBeFocused();
+        await page.mouse.move(0, 0);
+        const burst = Array.from({ length: 40 }, (_, i) => `Next post ${i}`);
+        await postMessagesViaConnect(sender, roomId, burst);
+        const last = roomPage.getMessage(burst.at(-1)!).locator;
+        await expect(last).toBeInViewport();
+        if (kind === 'actions') {
+          await expect(menu).toBeVisible();
+          await page.keyboard.press('Escape');
+        }
+        await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(trigger).not.toBeInViewport();
+        await expect(last).toBeInViewport();
+        await roomPage.composer.focus();
+        await expect(message.locator).toHaveCount(0);
+      });
+    });
+  }
+
+  test('a pointer dismissal leaves focus in the composer', async ({ page, browser, serverURL }) => {
+    const { roomPage } = await loginAndEnterRoom(page);
+    const roomId = await getRoomIdByNameViaConnect(page, 'general');
+    await withServerUser(browser, serverURL, async ({ user, page: sender }) => {
+      const body = 'Open a user menu';
+      await postMessagesViaConnect(sender, roomId, [body]);
+      const message = roomPage.getMessage(body).locator;
+      await message.getByRole('button', { name: user.displayName, exact: true }).click();
+      const menu = page.getByRole('dialog').filter({ has: page.getByTestId('user-menu-profile') });
+      await menu.locator('button:enabled').first().focus();
+      await roomPage.composer.click();
+      await expect(menu).toBeHidden();
+      await expect(roomPage.composer).toBeFocused();
+    });
+  });
+
   test('keeps focus on a message author while incoming messages scroll the row away', async ({
     page,
     browser,

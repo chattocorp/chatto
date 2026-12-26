@@ -40,7 +40,7 @@ function row(id: string) {
 }
 
 function actionSheet() {
-  return Array.from(document.querySelectorAll('dialog[open] button')).find(
+  return Array.from(document.querySelectorAll<HTMLButtonElement>('dialog[open] button')).find(
     (item) => item.textContent?.trim() === 'Copy message link'
   );
 }
@@ -158,6 +158,31 @@ describe('EventList message action overlays', () => {
     expect(button).toHaveFocus();
     button.blur();
     await vi.waitFor(() => expect(row('first')).toBeNull());
+  });
+
+  it('keeps the opener mounted while focus is in the action sheet', async () => {
+    const rendered = render(EventListTestHarness, {
+      props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
+    });
+    rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+    await vi.waitFor(() => expect(row('first')).not.toBeNull());
+    const button = row('first')!;
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(actionSheet()).toBeTruthy());
+    actionSheet()!.focus();
+
+    await rendered.rerender({
+      eventIds: ['first', 'second', ...Array.from({ length: 60 }, (_, i) => `msg-${i}`)]
+    });
+    await vi.waitFor(() => {
+      expect(row('msg-59')).not.toBeNull();
+      expect(row('second')).toBeNull();
+    });
+    expect(row('first')).toBe(button);
+    expect(actionSheet()).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(button).toHaveFocus());
   });
 
   it('keeps an overlay open after its row unmounts and closes it when the message leaves', async () => {

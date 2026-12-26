@@ -1,3 +1,4 @@
+import type { TimelineOverlayFocus } from '../timeline/TimelineRowRetention.svelte';
 import type { UserAvatarUserView } from '@chatto/client/timeline/users';
 import type { RoomMember } from '$lib/state/room';
 import type { ContextMenuTriggerDetails } from '$lib/ui';
@@ -12,9 +13,13 @@ export class MessageUserInteractionState {
   user = $state<RoomMember | null>(null);
   placement = $state.raw<{ anchor: HTMLElement } | ContextMenuTriggerDetails | null>(null);
 
-  constructor(private readonly getMembers: () => RoomMember[]) {}
+  constructor(
+    private readonly getMembers: () => RoomMember[],
+    private readonly focus?: TimelineOverlayFocus
+  ) {}
 
   showUser(user: UserAvatarUserView | RoomMember, trigger: UserMenuTrigger | null): void {
+    this.focus?.open(trigger instanceof HTMLElement ? trigger : null);
     this.user =
       this.getMembers().find((candidate) => candidate.id === user.id) ??
       ({
@@ -36,6 +41,7 @@ export class MessageUserInteractionState {
   }
 
   close(): void {
+    void this.focus?.close();
     this.user = null;
     this.placement = null;
   }
