@@ -123,3 +123,39 @@ func TestLocalRoleCommandsUnavailableWithoutFallback(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 }
+
+func TestLocalRoleReadsRequireSupport(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	target := apiRoleAssignmentTarget(core.RoleAssignmentTarget{GroupID: env.defaultRoomGroupID(t)})
+	_, err := env.adminUsers.ListLocalRoleAssignments(ctx, connect.NewRequest(&adminv1.ListLocalRoleAssignmentsRequest{Target: target}))
+	requireConnectCode(t, err, connect.CodeUnimplemented)
+	_, err = env.adminUsers.GetUserLocalRoleAssignments(ctx, connect.NewRequest(&adminv1.GetUserLocalRoleAssignmentsRequest{UserId: env.viewer.Id, Target: target}))
+	requireConnectCode(t, err, connect.CodeUnimplemented)
+	_, err = env.permissions.ExplainLocalPermissions(ctx, connect.NewRequest(&adminv1.ExplainLocalPermissionsRequest{UserId: env.viewer.Id, Target: target}))
+	requireConnectCode(t, err, connect.CodeUnimplemented)
+}
+
+func TestLocalRoleFilterRejectsLossyQueries(t *testing.T) {
+	key := core.RoleAssignmentTarget{RoomID: "room", ThreadRootEventID: "root"}
+	msg := &adminv1.ListLocalRoleAssignmentsRequest{UserId: new("member"), RoleName: new("helper"), Target: apiRoleAssignmentTarget(key)}
+	filter, err := localRoleFilter(msg)
+	require.NoError(t, err)
+	require.Equal(t, core.LocalRoleFilter{UserID: "member", RoleName: "helper", Target: &key}, filter)
+	msg.ProtoReflect().SetUnknown([]byte{80, 1})
+	for _, invalid := range []*adminv1.ListLocalRoleAssignmentsRequest{msg, {UserId: new("")}, {RoleName: new("")}, {Target: &apiv1.RoleAssignmentTarget{}}} {
+		_, err := localRoleFilter(invalid)
+		require.ErrorIs(t, err, core.ErrInvalidArgument)
+	}
+}
+
+func TestLocalOwnerOverrideHasNoMatrixLevel(t *testing.T) {
+	for _, level := range []core.PermissionLevel{core.LevelGroup, core.LevelRoom, core.LevelThread} {
+		exp := apiPermissionExplanation(core.PermissionExplanation{State: core.DecisionAllow, DecidedAt: level, DecidedByRole: core.RoleOwner, Trace: []core.TraceEntry{{Level: level, RoleName: core.RoleOwner, Decision: core.DecisionAllow}}})
+		require.Zero(t, exp.DecidedAt)
+		require.Zero(t, exp.Trace[0].Level)
+		require.True(t, exp.Trace[0].Applied)
+	}
+	require.Equal(t, adminv1.PermissionDecisionLevel_PERMISSION_DECISION_LEVEL_SERVER, apiPermissionDecisionLevel(core.LevelServer, core.RoleOwner))
+	require.Equal(t, adminv1.PermissionDecisionLevel_PERMISSION_DECISION_LEVEL_ROOM, apiPermissionDecisionLevel(core.LevelRoom, "helper"))
+}

@@ -51,6 +51,9 @@ const (
 	// AdminPermissionServiceExplainPermissionsProcedure is the fully-qualified name of the
 	// AdminPermissionService's ExplainPermissions RPC.
 	AdminPermissionServiceExplainPermissionsProcedure = "/chatto.admin.v1.AdminPermissionService/ExplainPermissions"
+	// AdminPermissionServiceExplainLocalPermissionsProcedure is the fully-qualified name of the
+	// AdminPermissionService's ExplainLocalPermissions RPC.
+	AdminPermissionServiceExplainLocalPermissionsProcedure = "/chatto.admin.v1.AdminPermissionService/ExplainLocalPermissions"
 	// AdminPermissionServiceSetRolePermissionProcedure is the fully-qualified name of the
 	// AdminPermissionService's SetRolePermission RPC.
 	AdminPermissionServiceSetRolePermissionProcedure = "/chatto.admin.v1.AdminPermissionService/SetRolePermission"
@@ -80,7 +83,14 @@ type AdminPermissionServiceClient interface {
 	// bot.manage. Returns NOT_FOUND when the user does not exist.
 	ListUserPermissionDecisions(context.Context, *connect.Request[v1.ListUserPermissionDecisionsRequest]) (*connect.Response[v1.ListUserPermissionDecisionsResponse], error)
 	// Explains permission resolution for another user. Requires role.manage.
+	// Room decisions include applicable local roles. Use ExplainLocalPermissions
+	// to distinguish their assignment scopes from decision levels.
 	ExplainPermissions(context.Context, *connect.Request[v1.ExplainPermissionsRequest]) (*connect.Response[v1.ExplainPermissionsResponse], error)
+	// Explains another user's permissions at a group or grouped channel room.
+	// Requires server role.manage. Missing and inaccessible targets return
+	// PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
+	// for scopedRoleAssignments.
+	ExplainLocalPermissions(context.Context, *connect.Request[v1.ExplainLocalPermissionsRequest]) (*connect.Response[v1.ExplainLocalPermissionsResponse], error)
 	// Sets one role permission decision. Server scope requires role.manage;
 	// group and room scopes also accept effective room.manage at that resource.
 	// Returns NOT_FOUND when the role does not exist.
@@ -138,6 +148,12 @@ func NewAdminPermissionServiceClient(httpClient connect.HTTPClient, baseURL stri
 			connect.WithSchema(adminPermissionServiceMethods.ByName("ExplainPermissions")),
 			connect.WithClientOptions(opts...),
 		),
+		explainLocalPermissions: connect.NewClient[v1.ExplainLocalPermissionsRequest, v1.ExplainLocalPermissionsResponse](
+			httpClient,
+			baseURL+AdminPermissionServiceExplainLocalPermissionsProcedure,
+			connect.WithSchema(adminPermissionServiceMethods.ByName("ExplainLocalPermissions")),
+			connect.WithClientOptions(opts...),
+		),
 		setRolePermission: connect.NewClient[v1.SetRolePermissionRequest, v1.SetRolePermissionResponse](
 			httpClient,
 			baseURL+AdminPermissionServiceSetRolePermissionProcedure,
@@ -161,6 +177,7 @@ type adminPermissionServiceClient struct {
 	getUserPermissionMatrix     *connect.Client[v1.GetUserPermissionMatrixRequest, v1.GetUserPermissionMatrixResponse]
 	listUserPermissionDecisions *connect.Client[v1.ListUserPermissionDecisionsRequest, v1.ListUserPermissionDecisionsResponse]
 	explainPermissions          *connect.Client[v1.ExplainPermissionsRequest, v1.ExplainPermissionsResponse]
+	explainLocalPermissions     *connect.Client[v1.ExplainLocalPermissionsRequest, v1.ExplainLocalPermissionsResponse]
 	setRolePermission           *connect.Client[v1.SetRolePermissionRequest, v1.SetRolePermissionResponse]
 	setUserPermission           *connect.Client[v1.SetUserPermissionRequest, v1.SetUserPermissionResponse]
 }
@@ -198,6 +215,11 @@ func (c *adminPermissionServiceClient) ExplainPermissions(ctx context.Context, r
 	return c.explainPermissions.CallUnary(ctx, req)
 }
 
+// ExplainLocalPermissions calls chatto.admin.v1.AdminPermissionService.ExplainLocalPermissions.
+func (c *adminPermissionServiceClient) ExplainLocalPermissions(ctx context.Context, req *connect.Request[v1.ExplainLocalPermissionsRequest]) (*connect.Response[v1.ExplainLocalPermissionsResponse], error) {
+	return c.explainLocalPermissions.CallUnary(ctx, req)
+}
+
 // SetRolePermission calls chatto.admin.v1.AdminPermissionService.SetRolePermission.
 func (c *adminPermissionServiceClient) SetRolePermission(ctx context.Context, req *connect.Request[v1.SetRolePermissionRequest]) (*connect.Response[v1.SetRolePermissionResponse], error) {
 	return c.setRolePermission.CallUnary(ctx, req)
@@ -230,7 +252,14 @@ type AdminPermissionServiceHandler interface {
 	// bot.manage. Returns NOT_FOUND when the user does not exist.
 	ListUserPermissionDecisions(context.Context, *connect.Request[v1.ListUserPermissionDecisionsRequest]) (*connect.Response[v1.ListUserPermissionDecisionsResponse], error)
 	// Explains permission resolution for another user. Requires role.manage.
+	// Room decisions include applicable local roles. Use ExplainLocalPermissions
+	// to distinguish their assignment scopes from decision levels.
 	ExplainPermissions(context.Context, *connect.Request[v1.ExplainPermissionsRequest]) (*connect.Response[v1.ExplainPermissionsResponse], error)
+	// Explains another user's permissions at a group or grouped channel room.
+	// Requires server role.manage. Missing and inaccessible targets return
+	// PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
+	// for scopedRoleAssignments.
+	ExplainLocalPermissions(context.Context, *connect.Request[v1.ExplainLocalPermissionsRequest]) (*connect.Response[v1.ExplainLocalPermissionsResponse], error)
 	// Sets one role permission decision. Server scope requires role.manage;
 	// group and room scopes also accept effective room.manage at that resource.
 	// Returns NOT_FOUND when the role does not exist.
@@ -284,6 +313,12 @@ func NewAdminPermissionServiceHandler(svc AdminPermissionServiceHandler, opts ..
 		connect.WithSchema(adminPermissionServiceMethods.ByName("ExplainPermissions")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminPermissionServiceExplainLocalPermissionsHandler := connect.NewUnaryHandler(
+		AdminPermissionServiceExplainLocalPermissionsProcedure,
+		svc.ExplainLocalPermissions,
+		connect.WithSchema(adminPermissionServiceMethods.ByName("ExplainLocalPermissions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminPermissionServiceSetRolePermissionHandler := connect.NewUnaryHandler(
 		AdminPermissionServiceSetRolePermissionProcedure,
 		svc.SetRolePermission,
@@ -310,6 +345,8 @@ func NewAdminPermissionServiceHandler(svc AdminPermissionServiceHandler, opts ..
 			adminPermissionServiceListUserPermissionDecisionsHandler.ServeHTTP(w, r)
 		case AdminPermissionServiceExplainPermissionsProcedure:
 			adminPermissionServiceExplainPermissionsHandler.ServeHTTP(w, r)
+		case AdminPermissionServiceExplainLocalPermissionsProcedure:
+			adminPermissionServiceExplainLocalPermissionsHandler.ServeHTTP(w, r)
 		case AdminPermissionServiceSetRolePermissionProcedure:
 			adminPermissionServiceSetRolePermissionHandler.ServeHTTP(w, r)
 		case AdminPermissionServiceSetUserPermissionProcedure:
@@ -345,6 +382,10 @@ func (UnimplementedAdminPermissionServiceHandler) ListUserPermissionDecisions(co
 
 func (UnimplementedAdminPermissionServiceHandler) ExplainPermissions(context.Context, *connect.Request[v1.ExplainPermissionsRequest]) (*connect.Response[v1.ExplainPermissionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminPermissionService.ExplainPermissions is not implemented"))
+}
+
+func (UnimplementedAdminPermissionServiceHandler) ExplainLocalPermissions(context.Context, *connect.Request[v1.ExplainLocalPermissionsRequest]) (*connect.Response[v1.ExplainLocalPermissionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminPermissionService.ExplainLocalPermissions is not implemented"))
 }
 
 func (UnimplementedAdminPermissionServiceHandler) SetRolePermission(context.Context, *connect.Request[v1.SetRolePermissionRequest]) (*connect.Response[v1.SetRolePermissionResponse], error) {
