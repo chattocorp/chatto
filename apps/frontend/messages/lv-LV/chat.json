@@ -6,7 +6,18 @@
       "unavailable": "Šis saturs nav pieejams. Kopīgojiet to vēlreiz no otras lietotnes.",
       "no_rooms": "Nav pieejamu istabu. Pierakstieties serverī ar istabu, kurā varat publicēt ziņas."
     },
+    "role_scope": {
+      "server": "Serveris",
+      "group": "Grupa",
+      "room": "Istaba",
+      "thread": "Pavediens",
+      "server_owner": "Servera īpašnieks",
+      "group_owner": "Grupas īpašnieks",
+      "room_owner": "Istabas īpašnieks",
+      "thread_owner": "Pavediena īpašnieks"
+    },
     "privileged_mode": {
+      "empty_local": "Nav pieejama neviena vietējā loma.",
       "enable": "Ieslēgt privileģēto režīmu",
       "disable": "Izslēgt privileģēto režīmu",
       "select_roles": "Izvēlieties lomas, kuras vēlaties aktivizēt uz 15 minūtēm.",

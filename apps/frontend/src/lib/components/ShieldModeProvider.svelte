@@ -5,9 +5,13 @@
   import { provideShieldMode } from '$lib/state/server/shieldMode';
   import { m } from '$lib/i18n/messages';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
-  import { FormDialog } from '$lib/ui';
+  import { FormDialog, LoadingDots, Hint } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
-  import { toast } from '$lib/ui/toast';
+  import { toastError } from '$lib/utils/errorMessage';
+  import { canActivatePrivilegedMode, MAX_PRIVILEGED_ASSIGNMENTS } from '@chatto/client/api/viewer';
+  import { PrivilegedAssignmentSelection } from '@chatto/api-types/api/v1/viewer_pb';
+  import type { LocalRoleAssignment } from '@chatto/api-types/api/v1/role_assignments_pb';
+
   import { privilegedModeIcon } from './privilegedModeIcon';
 
   let { children }: { children: Snippet } = $props();
@@ -22,12 +26,28 @@
     availableRoles.filter((role) => selectedRoles.includes(role))
   );
 
+  const hasLocal = $derived(!!privilegedMode?.roleSelection?.hasProtectedLocalAssignments);
+  let selectedLocal = $state.raw<LocalRoleAssignment[]>([]);
+  const count = $derived(selectedAvailableRoles.length + selectedLocal.length);
+  const full = $derived(hasLocal && count >= MAX_PRIVILEGED_ASSIGNMENTS);
+  const canSubmit = $derived(
+    canActivatePrivilegedMode(privilegedMode) &&
+      !privilegedMode?.active &&
+      (!privilegedMode?.roleSelection || count > 0) &&
+      (!selectedLocal.length || hasLocal)
+  );
   let afterActivation: (() => void) | undefined;
 
   function openShieldDialog(onActivated?: () => void) {
-    if (privilegedModeLoading || privilegedMode?.active || !privilegedMode?.available) return;
+    if (
+      privilegedModeLoading ||
+      privilegedMode?.active ||
+      !canActivatePrivilegedMode(privilegedMode)
+    )
+      return;
     afterActivation = onActivated;
-    selectedRoles = availableRoles.length === 1 ? [...availableRoles] : [];
+    selectedLocal = [];
+    selectedRoles = !hasLocal && availableRoles.length === 1 ? [...availableRoles] : [];
     if (availableRoles.length) void activeStore.mentionRoles.load();
     privilegedModeDialogVisible = true;
   }
@@ -41,10 +61,17 @@
     privilegedModeLoading = true;
     try {
       if (active) {
-        if (privilegedMode?.roleSelection && !selectedAvailableRoles.length) return;
+        if (!canSubmit) return;
         await activeStore.setPrivilegedMode(
           true,
-          privilegedMode?.roleSelection ? selectedAvailableRoles : undefined
+          hasLocal
+            ? new PrivilegedAssignmentSelection({
+                serverRoleNames: selectedAvailableRoles,
+                localAssignments: selectedLocal
+              })
+            : privilegedMode?.roleSelection
+              ? selectedAvailableRoles
+              : undefined
         );
       } else {
         await activeStore.setPrivilegedMode(false);
@@ -52,8 +79,8 @@
       if (active && privilegedModeDialogVisible && scope.isCurrent()) afterActivation?.();
       afterActivation = undefined;
       privilegedModeDialogVisible = false;
-    } catch {
-      toast.error(m('common.error.generic'));
+    } catch (error) {
+      toastError(error, m('common.error.generic'));
     } finally {
       privilegedModeLoading = false;
     }
@@ -78,16 +105,18 @@
   title={m('chat.privileged_mode.enable')}
   size="sm"
   submitTone="warning"
-  disabled={!privilegedMode?.available ||
-    (!!privilegedMode?.roleSelection && !selectedAvailableRoles.length)}
+  disabled={!canSubmit}
   submitLabel={m('chat.privileged_mode.enable')}
   submitIcon={`iconify ${privilegedModeIcon(true)}`}
   loading={privilegedModeLoading}
   onsubmit={() => void setPrivilegedMode(true)}
   oncloserequest={() => (afterActivation = undefined)}
-  onclose={() => (privilegedModeDialogVisible = false)}
+  onclose={() => {
+    privilegedModeDialogVisible = false;
+    selectedLocal = [];
+  }}
 >
-  {#if availableRoles.length}
+  {#if availableRoles.length || hasLocal}
     <fieldset class="flex flex-col gap-2">
       <legend class="mb-3 text-muted">{m('chat.privileged_mode.select_roles')}</legend>
       {#each availableRoles as role (role)}
@@ -97,19 +126,34 @@
         <Checkbox
           id={`shield-role-${role}`}
           checked={selectedRoles.includes(role)}
-          disabled={privilegedModeLoading}
+          disabled={privilegedModeLoading || (full && !selectedRoles.includes(role))}
           onCheckedChange={(checked) => {
             selectedRoles = checked
               ? [...selectedRoles, role]
               : selectedRoles.filter((name) => name !== role);
           }}
         >
-          <bdi>{roleLabel || role}</bdi>
-          {#if roleLabel && roleLabel !== role}
-            <bdi class="ms-1 text-muted">{role}</bdi>
+          {#if hasLocal && role === 'owner'}
+            {m('chat.role_scope.server_owner')}
+          {:else}
+            {#if hasLocal}{m('chat.role_scope.server')} ·
+            {/if}
+            <bdi>{roleLabel || role}</bdi>
+            {#if roleLabel && roleLabel !== role}
+              <bdi class="ms-1 text-muted">{role}</bdi>
+            {/if}
           {/if}
         </Checkbox>
       {/each}
+      {#if hasLocal && privilegedModeDialogVisible}
+        {#await import('./LocalPrivilegedAssignments.svelte')}
+          <LoadingDots class="h-8 w-full" />
+        {:then picker}
+          <picker.default bind:selected={selectedLocal} disabled={privilegedModeLoading} {full} />
+        {:catch}
+          <Hint tone="warning">{m('common.error.generic')}</Hint>
+        {/await}
+      {/if}
     </fieldset>
   {:else}
     {m('chat.privileged_mode.confirmation')}

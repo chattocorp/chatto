@@ -6,7 +6,18 @@
       "unavailable": "Jagatud sisu pole saadaval. Jagage seda teisest rakendusest uuesti.",
       "no_rooms": "Ühtegi ruumi pole saadaval. Logige sisse serverisse, kus saate mõnda ruumi postitada."
     },
+    "role_scope": {
+      "server": "Server",
+      "group": "Rühm",
+      "room": "Tuba",
+      "thread": "Lõim",
+      "server_owner": "Serveri omanik",
+      "group_owner": "Rühma omanik",
+      "room_owner": "Toa omanik",
+      "thread_owner": "Lõime omanik"
+    },
     "privileged_mode": {
+      "empty_local": "Kohalikke rolle pole saadaval.",
       "enable": "Lülita privilegeeritud režiim sisse",
       "disable": "Lülita privilegeeritud režiim välja",
       "select_roles": "Valige rollid, mida soovite 15 minutiks aktiveerida.",

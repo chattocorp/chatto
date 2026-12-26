@@ -6,7 +6,18 @@
       "unavailable": "Bu içerik kullanılamıyor. Diğer uygulamadan tekrar paylaşın.",
       "no_rooms": "Kullanılabilir oda yok. Gönderi paylaşabileceğiniz bir odası olan bir sunucuda oturum açın."
     },
+    "role_scope": {
+      "server": "Sunucu",
+      "group": "Grup",
+      "room": "Oda",
+      "thread": "Konu",
+      "server_owner": "Sunucu sahibi",
+      "group_owner": "Grup sahibi",
+      "room_owner": "Oda sahibi",
+      "thread_owner": "Konu sahibi"
+    },
     "privileged_mode": {
+      "empty_local": "Kullanılabilir yerel rol yok.",
       "enable": "Ayrıcalıklı modu etkinleştir",
       "disable": "Ayrıcalıklı modu devre dışı bırak",
       "select_roles": "15 dakika boyunca etkinleştirmek istediğiniz rolleri seçin.",
