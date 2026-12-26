@@ -3,7 +3,7 @@
 
 Full emoji picker with search and categories.
 Pure content component — rendered inside a ContextMenu by the parent.
-Uses the same section styling as MessageActionMenu (rounded-md bg-background sections).
+The category strip follows the scroll position. Search and keyboard navigation share the same grid.
 
 **Props:**
 - `serverId` - The active server. Used to scope the per-server "Recently used" list.
@@ -13,7 +13,6 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
 -->
 <script lang="ts">
   import { hasEmojiUpload, useEmojiUpload } from './emojiUpload';
-  const upload = hasEmojiUpload() ? useEmojiUpload() : undefined;
   import {
     customChoices,
     recentChoices,
@@ -22,10 +21,11 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   } from '$lib/emojiChoices';
   import type { EmojiResult } from '$lib/emoji';
   import EmojiChoiceImage from './EmojiChoiceImage.svelte';
+  import { hasMenuContext, useMenuContext } from '$lib/ui';
   import { tick } from 'svelte';
   import { emojiToneBase } from '$lib/emojiTones';
   import { m } from '$lib/i18n/messages';
-  import { searchEmojis, EMOJI_BY_CATEGORY, emojiWithTone } from '$lib/emoji';
+  import { emojiToName, searchEmojis, EMOJI_BY_CATEGORY, emojiWithTone } from '$lib/emoji';
   import { emojiPreferences } from '$lib/state/emojiPreferences.svelte';
   import EmojiToneSelector from './EmojiToneSelector.svelte';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
@@ -33,8 +33,8 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
 
   type PickerEntry = Omit<EmojiResult, 'tags'>;
 
-  const headingClass =
-    'mb-1 px-1 text-sm font-medium text-muted compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs';
+  const upload = hasEmojiUpload() ? useEmojiUpload() : undefined;
+  const menu = hasMenuContext() ? useMenuContext() : undefined;
   const scopedSource = usePickerSource();
   let {
     serverId,
@@ -83,25 +83,128 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   );
   const isSearching = $derived(query.trim().length > 0);
 
+  const sections = $derived([
+    ...(recent.length ? [{ name: m('emoji.recently_used'), icon: '🕘', emojis: recent }] : []),
+    ...(custom.length || canUpload
+      ? [{ name: m('emoji.custom'), icon: '✨', emojis: custom }]
+      : []),
+    ...categories
+  ]);
+  let input: HTMLInputElement;
+  let results: HTMLDivElement;
+  let strip: HTMLDivElement;
+  let active = $state(0);
+  let shown = $derived<PickerEntry | undefined>(
+    isSearching ? searchResults[0] : sections[active]?.emojis[0]
+  );
+
+  function resetResults() {
+    active = 0;
+    results.scrollTop = 0;
+    strip.scrollLeft = 0;
+  }
+
+  function clearSearch() {
+    query = '';
+    resetResults();
+    input.focus();
+  }
+
+  function trackSection() {
+    if (isSearching || qualifying) return;
+    let index = 0;
+    while (
+      index + 1 < results.children.length &&
+      (results.children[index + 1] as HTMLElement).offsetTop <= results.scrollTop + 1
+    )
+      index++;
+    if (index === active) return;
+    active = index;
+    const tab = strip.children[index] as HTMLElement;
+    // Scroll only the strip. scrollIntoView can move the enclosing sheet.
+    strip.scrollLeft +=
+      tab.getBoundingClientRect().left -
+      strip.getBoundingClientRect().left +
+      (tab.offsetWidth - strip.clientWidth) / 2;
+  }
+
+  async function jump(index: number, keyboard: boolean) {
+    query = '';
+    await tick();
+    const section = results?.children[index] as HTMLElement | undefined;
+    if (!section) return;
+    results.scrollTop = section.offsetTop;
+    if (keyboard) section.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  // A short final row must not shift the column in the next category.
+  function moveInGrid(target: HTMLButtonElement, key: string) {
+    const grid = target.parentElement!;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const index = Array.from(grid.children).indexOf(target);
+    const column = index % columns;
+    const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+    const forward = vertical
+      ? key === 'ArrowDown'
+      : (key === 'ArrowRight') !== grid.matches(':dir(rtl)');
+    const next = index + (forward ? 1 : -1) * (vertical ? columns : 1);
+    if (
+      next >= 0 &&
+      (!vertical ? next < grid.childElementCount : next - column < grid.childElementCount)
+    ) {
+      (grid.children[Math.min(next, grid.childElementCount - 1)] as HTMLButtonElement).focus();
+      return;
+    }
+    const grids = Array.from(results.querySelectorAll<HTMLElement>('.grid:has(button)'));
+    const adjacent = grids[grids.indexOf(grid) + (forward ? 1 : -1)];
+    if (!adjacent) {
+      if (key === 'ArrowUp') input.focus();
+      return;
+    }
+    const last = adjacent.childElementCount - 1;
+    const row = forward ? 0 : last - (last % columns);
+    const destination = vertical ? Math.min(row + column, last) : forward ? 0 : last;
+    (adjacent.children[destination] as HTMLButtonElement).focus();
+  }
+
+  function navigate(event: KeyboardEvent) {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target === input) {
+      const first = results.querySelector<HTMLButtonElement>('.grid button');
+      if (!first) return;
+      if (event.key === 'ArrowDown') first.focus();
+      else if (event.key === 'Enter' && isSearching) first.click();
+      else return;
+    } else {
+      const target = event.target;
+      if (
+        !(target instanceof HTMLButtonElement) ||
+        !target.matches('.grid button') ||
+        !event.key.startsWith('Arrow')
+      )
+        return;
+      moveInGrid(target, event.key);
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   function focusSearchInput(node: HTMLInputElement) {
     if (shouldAutoFocus()) queueMicrotask(() => node.focus());
   }
 
+  function back() {
+    if (qualifying) backToResults();
+    else if (query) clearSearch();
+    else onClose();
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
-      if (qualifying) {
-        e.preventDefault();
-        e.stopPropagation();
-        backToResults();
-        return;
-      }
-      if (query) {
-        query = '';
-        e.stopPropagation();
-      } else {
-        onClose();
-      }
-    }
+      e.preventDefault();
+      e.stopPropagation();
+      back();
+    } else if (!qualifying) navigate(e);
   }
 
   function selectEmoji(emoji: string) {
@@ -132,11 +235,16 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
 </script>
 
 {#snippet grid(entries: PickerEntry[], isRecent = false)}
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-8">
-    {#each entries as entry (entry.name)}
+  <div
+    class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-[repeat(auto-fill,minmax(36px,1fr))]"
+  >
+    {#each entries as entry, index (entry.name)}
       <button
         type="button"
-        class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface-hover active:bg-surface-hover compact-density:min-h-8 compact-density:text-base"
+        class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-2xl hover:bg-action/10 focus-visible:bg-action/10 active:bg-surface-hover compact-density:min-h-9 compact-density:text-xl"
+        tabindex={index === 0 ? 0 : -1}
+        onpointerenter={() => (shown = entry)}
+        onfocus={() => (shown = entry)}
         onclick={(event) => {
           if (entry.custom) selectCustom(entry);
           else if (isRecent) selectEmoji(entry.emoji);
@@ -157,7 +265,8 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
 <!-- Escape returns to results before dismissing the picker. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="flex w-88 max-w-full flex-col gap-2 in-data-[menu-presentation=sheet]:w-full compact-density:w-72 compact-density:gap-1"
+  class="flex w-96 max-w-full flex-col gap-2 in-data-[menu-presentation=sheet]:w-full compact-density:gap-1"
+  {@attach () => menu?.registerSubmenu?.(back)}
   onkeydown={handleKeydown}
 >
   {#if qualifying}
@@ -170,59 +279,104 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
     <EmojiToneSelector name={qualifying} onSelect={(choice) => selectEmoji(choice.emoji)} />
   {/if}
   <div class={qualifying ? 'hidden' : 'contents'}>
-    <!-- Search section -->
-    <div class="menu-section p-2 compact-density:p-1">
-      <input
-        {@attach focusSearchInput}
-        bind:value={query}
-        type="text"
-        placeholder={m('emoji.search_placeholder')}
-        aria-label={m('emoji.search_placeholder')}
-        class="w-full rounded bg-surface px-3 py-2.5 text-base outline-none placeholder:text-muted compact-density:px-2.5 compact-density:py-1.5 compact-density:text-sm"
-      />
-    </div>
-
-    <!-- Emoji grid section -->
-    <div class="menu-section p-2 compact-density:p-1">
-      <!-- Emoji grid -->
-      <div class="max-h-[min(50vh,18rem)] overflow-y-auto">
+    <div class="flex min-w-0 flex-col gap-1 menu-section p-2">
+      <div
+        class="flex items-center gap-2 rounded-lg bg-surface ps-3 text-muted focus-within:ring-2 focus-within:ring-action"
+      >
+        <span aria-hidden="true" class="iconify icon-[uil--search] shrink-0 text-lg"></span>
+        <input
+          {@attach focusSearchInput}
+          bind:this={input}
+          bind:value={query}
+          oninput={resetResults}
+          type="text"
+          placeholder={m('emoji.search_placeholder')}
+          aria-label={m('emoji.search_placeholder')}
+          class="h-11 min-w-0 flex-1 text-base text-text outline-none placeholder:text-muted compact-density:h-9 compact-density:text-sm"
+        />
+        {#if query}
+          <button
+            type="button"
+            class="flex size-11 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-hover compact-density:size-9"
+            aria-label={m('common.clear')}
+            onclick={clearSearch}
+          >
+            <span aria-hidden="true" class="iconify icon-[uil--times] text-lg"></span>
+          </button>
+        {/if}
+      </div>
+      <div
+        bind:this={results}
+        onscroll={trackSection}
+        class="relative h-[min(48dvh,20rem)] [scrollbar-width:thin] overflow-y-auto overscroll-contain in-data-[menu-presentation=sheet]:h-[min(52dvh,24rem,calc(var(--modal-viewport-height,100dvh)-11rem))]"
+      >
         {#if isSearching}
           {#if searchResults.length === 0}
-            <div class="py-6 text-center text-sm text-muted">{m('emoji.no_results')}</div>
+            <div
+              role="status"
+              class="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted"
+            >
+              <span aria-hidden="true" class="text-4xl">🫥</span>
+              {m('emoji.no_results')}
+            </div>
           {:else}
             {@render grid(searchResults)}
           {/if}
         {:else}
-          {#if recent.length > 0}
-            <div class={[headingClass, 'mt-1 compact-density:mt-0']}>
-              {m('emoji.recently_used')}
-            </div>
-            {@render grid(recent, true)}
-          {/if}
-          {#if custom.length || canUpload}
-            <div class={[headingClass, 'mt-1 compact-density:mt-0']}>
-              <div class="flex items-center justify-between">
-                {m('emoji.custom')}
-                {#if canUpload}<button
+          {#each sections as section (section.name)}
+            <div class="pt-2 last:min-h-full">
+              <div
+                class="mb-1 flex items-center justify-between px-1 text-sm font-semibold text-muted compact-density:text-xs"
+              >
+                {section.name}
+                {#if section.emojis === custom && canUpload}
+                  <button
                     type="button"
-                    class="flex size-9 cursor-pointer items-center justify-center rounded hover:bg-surface-hover"
+                    class="flex size-11 cursor-pointer items-center justify-center rounded hover:bg-surface-hover compact-density:size-9"
                     title={m('emoji.add')}
                     aria-label={m('emoji.add')}
                     onclick={() => {
                       onClose();
                       upload?.();
                     }}><span aria-hidden="true" class="iconify icon-[uil--plus]"></span></button
-                  >{/if}
+                  >
+                {/if}
               </div>
+              {@render grid(section.emojis, section.emojis === recent)}
             </div>
-            {@render grid(custom)}
-          {/if}
-          {#each categories as cat (cat.name)}
-            <div class={[headingClass, 'mt-3 compact-density:mt-1']}>
-              {cat.name}
-            </div>
-            {@render grid(cat.emojis)}
           {/each}
+        {/if}
+      </div>
+      <div
+        bind:this={strip}
+        class="flex [scrollbar-width:none] overflow-x-auto overscroll-contain border-t border-text/10 pt-1"
+      >
+        {#each sections as section, index (section.name)}
+          <button
+            type="button"
+            class="flex h-11 min-w-11 flex-1 cursor-pointer items-center justify-center rounded-lg text-xl hover:bg-surface-hover aria-[current=true]:bg-action/15 aria-[current=true]:ring-1 aria-[current=true]:ring-action aria-[current=true]:ring-inset compact-density:h-9 compact-density:min-w-8 compact-density:text-lg"
+            aria-label={section.name}
+            title={section.name}
+            aria-current={!isSearching && index === active ? 'true' : undefined}
+            onclick={(event) => jump(index, event.detail === 0)}>{section.icon}</button
+          >
+        {/each}
+      </div>
+      <div
+        aria-hidden="true"
+        class="hidden h-12 items-center gap-3 rounded-lg bg-surface px-3 in-data-[menu-presentation=sheet]:hidden compact-density:flex"
+      >
+        {#if shown}
+          <span class="shrink-0 text-3xl">
+            {#if shown.custom}
+              <EmojiChoiceImage custom={shown.custom} name={shown.name} />
+            {:else}
+              {shown.emoji}
+            {/if}
+          </span>
+          <bdi dir="ltr" class="truncate text-sm font-medium"
+            >:{shown.custom ? shown.name : (emojiToName(shown.emoji) ?? shown.name)}:</bdi
+          >
         {/if}
       </div>
     </div>

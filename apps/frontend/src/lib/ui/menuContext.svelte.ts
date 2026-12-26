@@ -16,7 +16,7 @@ export type MenuContext = {
   registerSubmenu?: (close: () => void) => () => void;
 };
 
-const [getMenuContext, setMenuContext] = createContext<MenuContext>();
+const [getMenuContext, setMenuContext, hasMenuContext] = createContext<MenuContext>();
 
 /** Provides presentation and semantic context to menu descendants. */
 export function provideMenuContext(context: MenuContext): void {
@@ -27,3 +27,6 @@ export function provideMenuContext(context: MenuContext): void {
 export function useMenuContext(): MenuContext {
   return getMenuContext();
 }
+
+/** Pickers can also render without a surrounding menu. */
+export { hasMenuContext };

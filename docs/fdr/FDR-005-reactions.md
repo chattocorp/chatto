@@ -13,6 +13,7 @@ Users can react to a message with emoji. Reactions are aggregated into pills sho
   The five-user preview does not limit this list. The list requires the same
   access as the message and accepts channel echoes as aliases.
 
+- The composer, reactions and personal status share the emoji picker. The category bar follows the grid as it scrolls. Select a category to clear the search and jump to that group. On desktop, hover or focus an emoji to see its preview and shortcode. Use the arrow keys to browse. In the search field, Enter selects the first match.
 - Each pill shows: the emoji, how many users reacted with it, and a highlight when the current user has reacted.
 - Hovering a pill shows a tooltip with up to 5 reactor names plus an overflow count.
 - The desktop message menu and touch action sheet show **View reactions** even when the reader cannot add a reaction. The action is disabled while the message has no reactions. It opens a details view with the count for each emoji. Readers select an emoji to see all accounts that used it. Long lists load in pages.

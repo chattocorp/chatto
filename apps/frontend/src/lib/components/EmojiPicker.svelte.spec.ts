@@ -43,6 +43,62 @@ async function type(input: HTMLInputElement, value: string) {
 }
 
 describe('EmojiPicker', () => {
+  it('jumps from search to a category and follows manual scrolling', async () => {
+    const { container } = renderPicker();
+    const input = searchInput(container);
+    await type(input, 'rocket');
+    const last = container.querySelector<HTMLButtonElement>('button[aria-label="Flags"]')!;
+    last.click();
+    await expect.poll(() => last.getAttribute('aria-current')).toBe('true');
+    expect(input.value).toBe('');
+    const results = container.querySelector('.grid')!.parentElement!.parentElement!;
+    expect(results.lastElementChild!.getBoundingClientRect().top).toBeCloseTo(
+      results.getBoundingClientRect().top,
+      0
+    );
+    results.scrollTop = 0;
+    await expect
+      .poll(() => container.querySelector('[aria-current]')?.getAttribute('aria-label'))
+      .toBe(EMOJI_BY_CATEGORY[0].name);
+  });
+
+  it.each(['ltr', 'rtl'])(
+    'browses results and previews the focused shortcode in %s',
+    async (dir) => {
+      const { container } = renderPicker();
+      container.dir = dir;
+      const input = searchInput(container);
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const buttons = container.querySelectorAll<HTMLButtonElement>('.grid button');
+      expect(document.activeElement).toBe(buttons[0]);
+      await userEvent.keyboard(dir === 'ltr' ? '{ArrowRight}' : '{ArrowLeft}');
+      expect(document.activeElement).toBe(buttons[1]);
+      expect(container.querySelector('bdi')?.textContent).toBe(`:${buttons[1].title}:`);
+    }
+  );
+
+  it('keeps the column when moving past a short row of recent emoji', async () => {
+    localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🔥', '🚀']));
+    const { container } = renderPicker();
+    searchInput(container).focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}');
+    const grids = container.querySelectorAll('.grid');
+    expect(document.activeElement).toBe(grids[1].children[1]);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(grids[0].children[1]);
+  });
+
+  it('chooses the first search match with Enter', async () => {
+    const onSelect = vi.fn();
+    const { container } = renderPicker({ onSelect });
+    const input = searchInput(container);
+    await type(input, 'rocket');
+    input.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('🚀');
+  });
+
   it('finds fuzzy names in the full picker search', async () => {
     const { container } = renderPicker();
     await type(searchInput(container), 'headshakingvertically');
@@ -344,6 +400,7 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
 // Keep the asset version observable without contacting a server.
 vi.mock('@chatto/client/util/assetUrls', async (original) => ({
   ...(await original<typeof import('@chatto/client/util/assetUrls')>()),
-  emojiAssetUrl: (path: string) =>
-    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + path
+  emojiAssetUrls: ({ imageUrl }: { imageUrl: string }) => ({
+    imageUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + imageUrl
+  })
 }));

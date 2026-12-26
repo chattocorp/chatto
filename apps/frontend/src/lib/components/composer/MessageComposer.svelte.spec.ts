@@ -599,7 +599,16 @@ describe('MessageComposer', () => {
         await userEvent.keyboard('Hello world');
         await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
         await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Search emojis...' }).fill('grinning');
+        const search = page.getByRole('textbox', { name: 'Search emojis...' });
+        if (!touch) {
+          await search.fill('wave');
+          await page.getByTitle('wave', { exact: true }).click();
+          await userEvent.keyboard('{Escape}');
+          await expect.element(search).toHaveValue('wave');
+          await userEvent.keyboard('{Escape}');
+          await expect.element(search).toHaveValue('');
+        }
+        await search.fill('grinning');
         await page.getByTitle('grinning', { exact: true }).click();
         await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
         await settleEditorFocus();
