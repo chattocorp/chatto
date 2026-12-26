@@ -109,6 +109,7 @@
 
 <!-- @component Manages one named bot-credential collection, including create, show-once, and revoke dialogs. -->
 <BotIntegrationSection
+  limitNotice={atLimit ? labels.limitReached : undefined}
   title={labels.title}
   description={labels.description}
   {testId}
@@ -137,11 +138,6 @@
     >
       <span class="iconify icon-[uil--times-circle]" aria-hidden="true"></span>
     </Button>
-  {/snippet}
-  {#snippet footer()}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted max-md:px-4">
-        {labels.limitReached}
-      </div>{/if}
   {/snippet}
 </BotIntegrationSection>
 

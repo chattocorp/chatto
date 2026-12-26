@@ -12,7 +12,8 @@
     actions,
     details,
     itemActions,
-    footer
+    footer,
+    limitNotice
   }: {
     title: string;
     description: string;
@@ -25,6 +26,8 @@
     details: Snippet<[Item]>;
     itemActions: Snippet<[Item]>;
     footer?: Snippet;
+    /** Text below the list when no more items can be added. */
+    limitNotice?: string;
   } = $props();
 </script>
 
@@ -47,4 +50,7 @@
     <div class="panel-section text-muted" data-testid={testId}>{empty}</div>
   {/if}
   {@render footer?.()}
+  {#if limitNotice}
+    <div class="border-t border-border px-5 py-3 text-muted max-md:px-4">{limitNotice}</div>
+  {/if}
 </Panel>

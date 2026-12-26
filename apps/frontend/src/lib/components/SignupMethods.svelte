@@ -13,6 +13,13 @@
 </script>
 
 <!-- @component Displays signup methods configured by the server's hosting operator. -->
+{#snippet method(icon: string, label: string)}
+  <li class="flex max-w-full min-w-0 items-center gap-3 rounded border border-border p-3">
+    <span aria-hidden="true" class={['iconify shrink-0 text-lg text-muted', icon]}></span>
+    <span class="min-w-0 font-medium wrap-anywhere">{label}</span>
+  </li>
+{/snippet}
+
 <Panel title={m('admin.registration.methods')}>
   <div class="flex flex-col gap-3 text-sm">
     {#if serverInfo.loading}
@@ -26,24 +33,10 @@
         aria-label={m('admin.registration.methods')}
       >
         {#if serverInfo.directRegistrationEnabled}
-          <li class="flex max-w-full min-w-0 items-center gap-3 rounded border border-border p-3">
-            <span
-              aria-hidden="true"
-              class="iconify icon-[uil--envelope] shrink-0 text-lg text-muted"
-            ></span>
-            <span class="min-w-0 font-medium wrap-anywhere"
-              >{m('admin.registration.email_password')}</span
-            >
-          </li>
+          {@render method('icon-[uil--envelope]', m('admin.registration.email_password'))}
         {/if}
         {#each registrationProviders as provider (provider.id)}
-          <li class="flex max-w-full min-w-0 items-center gap-3 rounded border border-border p-3">
-            <span
-              aria-hidden="true"
-              class={['iconify shrink-0 text-lg text-muted', providerIcon(provider.type)]}
-            ></span>
-            <span class="min-w-0 font-medium wrap-anywhere">{provider.label}</span>
-          </li>
+          {@render method(providerIcon(provider.type), provider.label)}
         {/each}
       </ul>
     {:else}
