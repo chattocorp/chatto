@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -147,6 +148,17 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
         ).view.document.json;
       const shared = await document();
       expect(shared).not.toContain('meter');
+      // Reproduce a lost Create response: the accepted poll is stored and
+      // visible, but SQLite still marks setup as unfinished and dirty.
+      const db = new DatabaseSync(info.outputPath('polls.sqlite'));
+      try {
+        db.prepare(
+          'INSERT INTO setups (message,room,request,creator) SELECT message,room,request,? FROM polls WHERE message=?'
+        ).run('another-account', eventId!);
+        db.prepare('UPDATE polls SET dirty=1 WHERE message=?').run(eventId!);
+      } finally {
+        db.close();
+      }
       await button(page, 'Pizza').click();
       await expect(page.getByText('You voted for Pizza')).toBeVisible();
       await total(page, 'Sushi', 0);

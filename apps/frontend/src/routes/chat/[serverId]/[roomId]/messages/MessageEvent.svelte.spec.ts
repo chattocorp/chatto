@@ -569,6 +569,8 @@ describe('MessageEvent action model integration', () => {
   });
 
   it.each([
+    '<input>',
+    '<textarea></textarea>',
     '<span data-link-preview-trigger><a href="#">Link</a></span>',
     '<dialog><button>Preview action</button></dialog>',
     '<div popover><button>Preview action</button></div>'
@@ -580,7 +582,13 @@ describe('MessageEvent action model integration', () => {
     });
     const body = q(container, '[data-testid="message-body"]')!;
     body.innerHTML = html;
-    const child = body.querySelector('a, button')!;
+    const child = body.querySelector('a, button, input, textarea')!;
+    if (child.matches('input, textarea')) {
+      const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      child.dispatchEvent(menu);
+      expect(menu.defaultPrevented).toBe(false);
+      expect(actionOverlays.current).toBeNull();
+    }
     vi.useFakeTimers();
     child.dispatchEvent(new Event('touchstart', { bubbles: true }));
     child.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));

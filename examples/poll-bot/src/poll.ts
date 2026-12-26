@@ -123,7 +123,7 @@ export function apply(poll: Poll, userId: string, action: string): MessageUIView
 
 export const preparing = ui.document(ui.text('A poll is being prepared.'));
 
-export function setupForm(count: number, error?: string) {
+export function setupForm(count: number, error?: { index: number; message: string }) {
   return ui.document(
     ui.form(
       'poll',
@@ -131,13 +131,14 @@ export function setupForm(count: number, error?: string) {
       ui.input('question', 'Question', {
         required: true,
         maxLength: 200,
+        error: error?.index === -1 ? error.message : undefined,
         placeholder: 'What would you like to ask?'
       }),
       ...Array.from({ length: count }, (_, i) =>
         ui.input('option' + i, 'Option ' + (i + 1), {
           required: true,
           maxLength: 80,
-          error: i === count - 1 ? error : undefined
+          error: i === error?.index ? error.message : undefined
         })
       ),
       ...(count < 10 ? [ui.button('Add option', { id: 'add-' + count })] : []),

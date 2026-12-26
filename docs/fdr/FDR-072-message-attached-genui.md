@@ -12,7 +12,7 @@ decides who can vote and what results each person can see.
 
 ## Behavior
 
-- Render the six v1 primitives inline after any message text, before file
+- Render v1 components inline after any message text, before file
   attachments. Chatto draws one padded frame around each view, including
   UI-only messages. Keep the frame during live updates. Leave ordinary
   message text and attachments outside it. Rows wrap. Show the author. A message can have only UI.

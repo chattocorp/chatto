@@ -43,7 +43,11 @@ async function run(store: Store) {
     if (publication?.status !== 'available' && publication?.status !== 'unavailable') return;
     const setup = store.setup(messageId, roomId);
     let saved = store.read(messageId, roomId);
-    if (setup) {
+    // A real voting button proves that creation committed, even if its response
+    // was lost. Finish setup and process this same vote through the normal path.
+    if (setup && saved && 'action' in target && target.action.id.startsWith('vote-')) {
+      store.finish(messageId);
+    } else if (setup) {
       const click = 'action' in target ? target : undefined;
       if (click && click.actorId !== setup.creator) return;
       const action = click?.action.id;
@@ -54,7 +58,7 @@ async function run(store: Store) {
         return forget(messageId);
       }
       let count = setup.count;
-      let error: string | undefined;
+      let error: { index: number; message: string } | undefined;
       if (!saved && action === 'create' && click?.submission?.formId === 'poll') {
         const { values } = click.submission;
         const options = Array.from({ length: count }, (_, i) => values['option' + i]?.trim() ?? '');
@@ -62,7 +66,14 @@ async function run(store: Store) {
         if (poll) {
           store.add(roomId, messageId, setup.request, poll, true);
           saved = { poll, dirty: true };
-        } else error = 'Use distinct options and keep the question and answers short.';
+        } else {
+          const names = options.map((value) => value.toLowerCase());
+          const index = names.findIndex((value, i) => names.indexOf(value) !== i);
+          error =
+            index < 0
+              ? { index, message: 'Shorten the question or options to fit the poll.' }
+              : { index, message: 'Use distinct options.' };
+        }
       } else if (!saved && action === 'add-' + count && count < 10) {
         // The action ID includes the old count so duplicate clicks cannot add twice.
         store.addOption(messageId);
