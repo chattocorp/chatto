@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "Kom ikapp",
       "asset_cleanup_events_waiting": "Nya händelser väntar",
       "asset_cleanup_in_progress": "Pågår",
+      "sort_by": "Sortera efter",
       "ascending": "Stigande",
       "descending": "Fallande",
       "auto_refresh": "Automatisk uppdatering",

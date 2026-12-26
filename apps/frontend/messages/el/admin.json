@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "Ενημερωμένη",
       "asset_cleanup_events_waiting": "Νέα συμβάντα σε αναμονή",
       "asset_cleanup_in_progress": "Σε εξέλιξη",
+      "sort_by": "Ταξινόμηση κατά",
       "ascending": "Αύξουσα σειρά",
       "descending": "Φθίνουσα σειρά",
       "auto_refresh": "Αυτόματη ανανέωση",

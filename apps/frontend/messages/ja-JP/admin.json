@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "追いつきました",
       "asset_cleanup_events_waiting": "新しいイベントが待機中です",
       "asset_cleanup_in_progress": "進行中です",
+      "sort_by": "並べ替え",
       "ascending": "昇順",
       "descending": "降順",
       "auto_refresh": "自動更新",

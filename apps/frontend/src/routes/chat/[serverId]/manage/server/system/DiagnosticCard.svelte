@@ -8,6 +8,7 @@
     badge,
     metrics,
     bar,
+    alert,
     summary,
     children
   }: {
@@ -15,6 +16,7 @@
     badge: Snippet;
     metrics: { label: string; value: string; warning?: boolean }[];
     bar?: { value: number; total: number };
+    alert?: Snippet;
     summary?: Snippet;
     children: Snippet;
   } = $props();
@@ -37,6 +39,7 @@
     {/each}
   </dl>
   {#if bar}<MetricBar {...bar} />{/if}
+  {@render alert?.()}
   <details class="mt-3 flow-root text-sm">
     <summary class="cursor-pointer text-action">
       <span class="font-medium">{m('admin.system.details')}</span>

@@ -7,7 +7,7 @@ each projection. Failed projections come first.
 -->
 <script lang="ts">
   import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { Hint, Panel, Pill } from '$lib/ui';
+  import { EmptyState, Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { useSystem } from '../systemContext';
 
@@ -52,7 +52,8 @@ each projection. Failed projections come first.
 </script>
 
 {#if system.info.projectionsAvailable}
-  <Panel title={m('admin.system.projection_summary')} icon="iconify icon-[uil--layers]">
+  <section>
+    <h2 class="mb-3 font-semibold">{m('admin.system.projection_summary')}</h2>
     <SystemMetrics
       metrics={[
         { key: 'memory', label: m('admin.system.projection_memory'), icon: 'icon-[uil--database]' },
@@ -69,7 +70,7 @@ each projection. Failed projections come first.
         >{m('admin.system.projection_failures')} · {formatNumber(failedProjectionCount)}</span
       >
     </div>
-  </Panel>
+  </section>
 
   <Panel title={m('admin.system.projections')} icon="iconify icon-[uil--chart-line]">
     <div class="@container">
@@ -98,6 +99,10 @@ each projection. Failed projections come first.
               {:else if projection.started}<Pill tone="success">{m('admin.system.started')}</Pill>
               {:else}<Pill tone="muted">{m('admin.system.stopped')}</Pill>{/if}
             {/snippet}
+            {#snippet alert()}
+              {#if projection.failed}<div class="mt-3 text-sm text-danger">
+                  {m('admin.system.failed_at', { sequence: projection.failedSequence })} · {projection.failure}
+                </div>{/if}{/snippet}
             {#snippet summary()}{m('admin.system.lag')} · {formatNumber(
                 projection.lag
               )}{#if projection.pendingSeconds != null}
@@ -111,9 +116,7 @@ each projection. Failed projections come first.
                 total={Number(projection.matchingStreamSequence)}
               />
             </div>
-            {#if projection.failed}<div class="text-danger">
-                {m('admin.system.failed_at', { sequence: projection.failedSequence })} · {projection.failure}
-              </div>{/if}
+
             <div>
               {m('admin.system.average_entry_size')} · {formatBytes(projection.averageEntryBytes)}
             </div>
@@ -132,7 +135,9 @@ each projection. Failed projections come first.
             {/each}
           </DiagnosticCard>
         {:else}
-          <Hint>{m('admin.system.no_projections')}</Hint>{/each}
+          <div class="col-span-full">
+            <EmptyState title={m('admin.system.no_projections')} />
+          </div>{/each}
       </div>
     </div>
   </Panel>

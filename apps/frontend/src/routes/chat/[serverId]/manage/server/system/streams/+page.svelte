@@ -6,13 +6,13 @@ consumers, with consumer backlog and acknowledgement state.
 -->
 <script lang="ts">
   import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { Hint, Panel, Pill } from '$lib/ui';
+  import { EmptyState, Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { useSystem } from '../systemContext';
 
   import SystemMetrics from '../SystemMetrics.svelte';
   import DiagnosticCard from '../DiagnosticCard.svelte';
-  import SortButton from '../SortButton.svelte';
+  import CardOrder from '../CardOrder.svelte';
   import { CardSort } from '../cardSort.svelte';
 
   const system = useSystem();
@@ -43,13 +43,17 @@ consumers, with consumer backlog and acknowledgement state.
   />
   <Panel title={m('admin.system.streams')} icon="iconify icon-[uil--exchange]">
     <div class="@container">
-      <div class="mb-3 flex flex-wrap gap-1">
-        <SortButton label={m('admin.system.stream')} field="name" sort={streamSort} />
-        <SortButton label={m('admin.system.messages')} field="messages" sort={streamSort} />
-        <SortButton label={m('admin.system.bytes')} field="bytes" sort={streamSort} />
-        <SortButton label={m('admin.system.consumers')} field="consumerCount" sort={streamSort} />
-        <SortButton label={m('admin.system.replicas')} field="replicas" sort={streamSort} />
-      </div>
+      {#if streams.length}<CardOrder
+          label={m('admin.system.streams')}
+          sort={streamSort}
+          options={[
+            { value: 'name', label: m('admin.system.stream') },
+            { value: 'messages', label: m('admin.system.messages') },
+            { value: 'bytes', label: m('admin.system.bytes') },
+            { value: 'consumerCount', label: m('admin.system.consumers') },
+            { value: 'replicas', label: m('admin.system.replicas') }
+          ]}
+        />{/if}
       <div class="grid items-start gap-4 @2xl:grid-cols-2">
         {#each streams as stream (stream.name)}
           <DiagnosticCard
@@ -81,19 +85,25 @@ consumers, with consumer backlog and acknowledgement state.
             </ul>
           </DiagnosticCard>
         {:else}
-          <Hint>{m('admin.system.no_streams')}</Hint>{/each}
+          <div class="col-span-full">
+            <EmptyState title={m('admin.system.no_streams')} />
+          </div>{/each}
       </div>
     </div>
   </Panel>
 
   <Panel title={m('admin.system.consumers')} icon="iconify icon-[uil--users-alt]">
     <div class="@container">
-      <div class="mb-3 flex flex-wrap gap-1">
-        <SortButton label={m('admin.system.consumer')} field="name" sort={consumerSort} />
-        <SortButton label={m('admin.system.pending')} field="pending" sort={consumerSort} />
-        <SortButton label={m('admin.system.ack_pending')} field="ackPending" sort={consumerSort} />
-        <SortButton label={m('admin.system.redelivered')} field="redelivered" sort={consumerSort} />
-      </div>
+      {#if consumers.length}<CardOrder
+          label={m('admin.system.consumers')}
+          sort={consumerSort}
+          options={[
+            { value: 'name', label: m('admin.system.consumer') },
+            { value: 'pending', label: m('admin.system.pending') },
+            { value: 'ackPending', label: m('admin.system.ack_pending') },
+            { value: 'redelivered', label: m('admin.system.redelivered') }
+          ]}
+        />{/if}
       <div class="grid items-start gap-4 @2xl:grid-cols-2">
         {#each consumers as consumer (JSON.stringify([consumer.stream, consumer.name]))}
           <DiagnosticCard
@@ -129,7 +139,9 @@ consumers, with consumer backlog and acknowledgement state.
                 sequence: consumer.ackFloorConsumerSequence
               })}
             </div></DiagnosticCard
-          >{:else}<Hint>{m('admin.system.no_consumers')}</Hint>{/each}
+          >{:else}<div class="col-span-full">
+            <EmptyState title={m('admin.system.no_consumers')} />
+          </div>{/each}
       </div>
     </div>
   </Panel>

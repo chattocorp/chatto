@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "Nadrobiłem zaległości",
       "asset_cleanup_events_waiting": "Nowe wydarzenia czekają",
       "asset_cleanup_in_progress": "W toku",
+      "sort_by": "Sortuj według",
       "ascending": "Rosnąco",
       "descending": "Malejąco",
       "auto_refresh": "Automatyczne odświeżanie",

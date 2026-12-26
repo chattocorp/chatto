@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatNumber } from '$lib/utils/formatNumber';
   import type { AdminDurableWorkerStatus } from '$lib/api/adminDiagnostics';
-  import { Hint, Panel, Pill } from '$lib/ui';
+  import { EmptyState, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { knownJobTypeLabel } from '../jobs/jobPresentation';
 
@@ -102,7 +102,9 @@
             {m('admin.system.acked_through')} ·
             <bdi dir="ltr">{worker.ackFloorSequence} / {worker.lastDeliveredSequence}</bdi>
           </div></DiagnosticCard
-        >{:else}<Hint>{m('admin.system.no_durable_workers')}</Hint>{/each}
+        >{:else}<div class="col-span-full">
+          <EmptyState title={m('admin.system.no_durable_workers')} />
+        </div>{/each}
     </div>
   </div>
 </Panel>

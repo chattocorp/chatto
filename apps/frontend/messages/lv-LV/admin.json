@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "Pieķērās",
       "asset_cleanup_events_waiting": "Gaidāmi jauni notikumi",
       "asset_cleanup_in_progress": "Notiek",
+      "sort_by": "Kārtot pēc",
       "ascending": "Augošā secībā",
       "descending": "Dilstošā secībā",
       "auto_refresh": "Automātiska atsvaidzināšana",

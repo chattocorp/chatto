@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "Догнал",
       "asset_cleanup_events_waiting": "Ожидаются новые события",
       "asset_cleanup_in_progress": "В процессе",
+      "sort_by": "Сортировать по",
       "ascending": "По возрастанию",
       "descending": "По убыванию",
       "auto_refresh": "Автообновление",

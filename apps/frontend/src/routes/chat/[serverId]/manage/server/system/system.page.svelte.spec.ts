@@ -280,16 +280,16 @@ describe('server admin system diagnostics', () => {
     expect(first()).toBe('Large');
     screen.container.querySelector('summary')!.click();
     expect(screen.container.querySelector('details[open]')?.textContent).toContain('Delivery');
-    await screen.getByRole('button', { name: 'Messages' }).click();
+    await screen.getByRole('combobox', { name: 'Sort by · Streams' }).selectOptions('messages');
     expect(first()).toBe('Small');
     expect(screen.container.querySelector('article:has(details[open]) h3')?.textContent).toBe(
       'Large'
     );
-    await screen.getByRole('button', { name: 'Messages' }).click();
+    await screen.getByRole('button', { name: 'Ascending' }).first().click();
     expect(first()).toBe('Large');
-    await screen.getByRole('button', { name: 'Stream', exact: true }).click();
+    await screen.getByRole('combobox', { name: 'Sort by · Streams' }).selectOptions('name');
     expect(first()).toBe('Large');
-    await screen.getByRole('button', { name: 'Stream', exact: true }).click();
+    await screen.getByRole('button', { name: 'Descending' }).first().click();
     expect(first()).toBe('Small');
     expect(streams[0].name).toBe('Large');
   });
@@ -359,6 +359,30 @@ describe('server admin system diagnostics', () => {
     await vi.waitFor(() => expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(3));
     await vi.waitFor(() => expect(screen.container.textContent).toContain('42'));
     expect(history()).toHaveLength(0);
+  });
+
+  it('shows a failed projection reason without expanding details', async () => {
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      projections: [
+        {
+          key: 'rooms',
+          name: 'Rooms',
+          failed: true,
+          failedSequence: '42',
+          failure: 'Replay failed',
+          metrics: [],
+          lag: 1,
+          estimatedBytes: 12,
+          entryCount: 2,
+          averageEntryBytes: 6
+        }
+      ]
+    });
+    const screen = renderSection('projections');
+    await settle();
+    expect(screen.container.querySelector('details')?.open).toBe(false);
+    await expect.element(screen.getByText(/failed at 42.*Replay failed/)).toBeVisible();
   });
 
   it('shows stalled projections before large ones and distinguishes ordinary catch-up', async () => {

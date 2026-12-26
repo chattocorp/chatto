@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "Наздогнали",
       "asset_cleanup_events_waiting": "Чекають нові події",
       "asset_cleanup_in_progress": "Виконується",
+      "sort_by": "Сортувати за",
       "ascending": "За зростанням",
       "descending": "За спаданням",
       "auto_refresh": "Автооновлення",

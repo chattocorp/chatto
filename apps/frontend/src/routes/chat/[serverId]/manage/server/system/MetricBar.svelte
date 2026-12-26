@@ -1,4 +1,4 @@
-<!-- @component A visual comparison for values already printed in table cells. -->
+<!-- @component A visual comparison for values already printed in the card. -->
 <script lang="ts">
   let { value, total }: { value: number; total: number } = $props();
 </script>

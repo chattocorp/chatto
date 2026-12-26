@@ -355,6 +355,7 @@
       "asset_cleanup_caught_up": "已追上進度",
       "asset_cleanup_events_waiting": "有新事件待處理",
       "asset_cleanup_in_progress": "進行中",
+      "sort_by": "排序依據",
       "ascending": "遞增",
       "descending": "遞減",
       "auto_refresh": "自動重新整理",
