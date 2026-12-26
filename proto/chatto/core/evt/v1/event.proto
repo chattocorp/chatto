@@ -227,6 +227,7 @@ message Event {
     UserAccountDeactivationChangedEvent user_account_deactivation_changed = 729;
 
     UserSessionsRevokedEvent user_sessions_revoked = 730;
+    UserVerifiedEmailRemovedEvent user_verified_email_removed = 731;
 
     // ----- RBAC (800-839, durable, evt.rbac.>) -----
     RbacRoleCreatedEvent rbac_role_created = 800;

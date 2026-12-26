@@ -182,6 +182,7 @@ const (
 	EventUserAvatarSet                  = "avatar_set"
 	EventUserAvatarCleared              = "avatar_cleared"
 	EventUserVerifiedEmailAdded         = "verified_email_added"
+	EventUserVerifiedEmailRemoved       = "verified_email_removed"
 	EventUserPrimaryEmailChanged        = "primary_email_changed"
 	EventUserSessionsRevoked            = "sessions_revoked"
 	EventUserPasswordHashChanged        = "password_hash_changed"
@@ -480,6 +481,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventUserAvatarCleared
 	case *evtv1.Event_UserVerifiedEmailAdded:
 		return EventUserVerifiedEmailAdded
+	case *evtv1.Event_UserVerifiedEmailRemoved:
+		return EventUserVerifiedEmailRemoved
 	case *evtv1.Event_UserPrimaryEmailChanged:
 		return EventUserPrimaryEmailChanged
 	case *evtv1.Event_UserSessionsRevoked:

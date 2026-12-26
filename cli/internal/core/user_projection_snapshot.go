@@ -12,7 +12,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-var userSnapshotContractID = snapshotContractID("v5", &projectionv1.UserProfileProjectionSnapshot{})
+var userSnapshotContractID = snapshotContractID("v6", &projectionv1.UserProfileProjectionSnapshot{})
 
 func (*UserProjection) SnapshotContractID() string { return userSnapshotContractID }
 

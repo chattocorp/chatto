@@ -49,7 +49,16 @@ This FDR covers human accounts from registration through deletion: signup, email
   primary email in member lists and all verified emails in member details. The
   API identifies the primary email explicitly; clients do not infer it from
   address order.
-- Email removal is not available yet.
+- With fresh authentication (FDR-023), a human member can use
+  `MyAccountService.RemoveVerifiedEmail` to remove a secondary address.
+  To remove the primary address, first verify and select a different primary.
+  The last address cannot be removed. The username, password and linked
+  sign-in methods stay unchanged.
+- Removal releases the address for another account to verify. It stops
+  matching for sign-in, password reset and configured ownership. An existing
+  owner role stays in place. The removal fact records the verification event
+  ID, an email hash and audit request metadata. The original encrypted
+  verification stays in the event history.
 - Email verification code issuance is recorded in the EVT audit log with a hashed email, expiry, and safe request metadata; the raw code is not recorded.
 
 ### Account deactivation
@@ -150,7 +159,10 @@ resets, and identity correlation.
 **Why:** People have work and personal addresses, change jobs, or have an alias. Single-email accounts force needless friction during transitions. Multiple email addresses also help the `owners.emails` config — operators can list either an old or new email and the right user gets owner status.
 **Tradeoff:** The data model and resolvers have to handle a list and a durable
 selection, not a scalar. The primary selection references the original
-verified-email event so it does not duplicate user PII.
+verified-email event so it does not duplicate user PII. Removal also
+references that event. This prevents a repeated removal fact from dropping
+a later verification of the same address. Requiring a replacement primary
+keeps a verified recovery address available.
 
 ### 2a. Confirm new addresses before sending
 
