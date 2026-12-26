@@ -81,68 +81,68 @@
       "description": "Propagujte spřátelené servery Chatto ve svém veřejném adresáři."
     },
     "rolesAndPermissions": {
-      "name": "Role",
-      "description": "Vytvářet, upravovat, mazat a měnit pořadí rolí a jejich udělení oprávnění"
+      "name": "Role a oprávnění",
+      "description": "Vytvářet, upravovat, mazat a měnit pořadí rolí a jejich udělení oprávnění."
     },
     "repliesAndThreads": {
       "name": "Odpovědi",
-      "description": "Zveřejňujte odpovědi uvnitř vlákna"
+      "description": "Zveřejňujte odpovědi uvnitř vlákna."
     },
     "threadReplyEcho": {
       "name": "Echo",
-      "description": "Při přidávání příspěvků do vlákna také zveřejněte zprávu v hlavním kanálu"
+      "description": "Při přidávání příspěvků do vlákna také zveřejněte zprávu v hlavním kanálu."
     },
     "editingAndDeletion": {
-      "name": "Upravit zprávu",
-      "description": "Upravit nebo smazat zprávy"
+      "name": "Úpravy a mazání zpráv",
+      "description": "Upravit nebo smazat zprávy."
     },
     "reactions": {
       "name": "Reakce",
-      "description": "Přidávat a odebírat reakce na zprávy"
+      "description": "Přidávat a odebírat reakce na zprávy."
     },
     "mentions": {
       "name": "Zmínky",
-      "description": "Upozornit pomocí @zmínek"
+      "description": "Upozornit pomocí @zmínek."
     },
     "directMessages": {
       "name": "Přímé zprávy",
-      "description": "Soukromý chat"
+      "description": "Soukromý chat."
     },
     "attachments": {
       "name": "Soubory",
-      "description": "Připojování souborů ke zprávám"
+      "description": "Připojování souborů ke zprávám."
     },
     "linkPreviews": {
       "name": "Náhledy odkazů",
-      "description": "Zobrazit náhled sdílených stránek"
+      "description": "Zobrazit náhled sdílených stránek."
     },
     "typingIndicators": {
       "name": "Indikátory psaní",
-      "description": "Zjistit, kdo píše"
+      "description": "Zjistit, kdo píše."
     },
     "presence": {
-      "name": "Přítomnost na tomto serveru",
-      "description": "Zjistit, kdo je online"
+      "name": "Přítomnost",
+      "description": "Zjistit, kdo je online."
     },
     "notifications": {
       "name": "Oznámení",
-      "description": "Nakonfigurujte způsob přijímání oznámení"
+      "description": "Nakonfigurujte způsob přijímání oznámení."
     },
     "webPush": {
       "name": "Push oznámení",
-      "description": "Push oznámení na tomto zařízení"
+      "description": "Push oznámení na tomto zařízení."
     },
     "jumpToPresent": {
       "name": "Přejít na současnost",
-      "description": "Vrátit se k nejnovějším zprávám"
+      "description": "Vrátit se k nejnovějším zprávám."
     },
     "quickSwitcher": {
       "name": "Rychlé přepínání",
-      "description": "Jít někam, nebo napsat? hledat zprávy..."
+      "description": "Přejít do místnosti, konverzace nebo na server."
     },
     "calls": {
       "name": "Hovory",
-      "description": "Nastavte mikrofon, reproduktory a předvolby hovorů"
+      "description": "Připojit se k hlasovým hovorům a videohovorům."
     },
     "roomGroups": {
       "name": "Skupiny místností",
@@ -150,127 +150,127 @@
     },
     "accountLifecycle": {
       "name": "účet",
-      "description": "Spravujte heslo, e-mailové adresy a způsoby přihlášení"
+      "description": "Spravujte heslo, e-mailové adresy a způsoby přihlášení."
     },
     "rooms": {
-      "name": "Pokoje",
-      "description": "Vytvářejte, upravujte, organizujte a archivujte místnosti"
+      "name": "Místnosti",
+      "description": "Vytvářejte, upravujte, organizujte a archivujte místnosti."
     },
     "serverBranding": {
       "name": "Vzhled serveru",
-      "description": "Identita serveru, branding a zprávy"
+      "description": "Identita serveru, branding a zprávy."
     },
     "adminDashboard": {
       "name": "Systém",
-      "description": "Zkontrolujte stav serveru, úložiště a úlohy na pozadí"
+      "description": "Zkontrolujte stav serveru, úložiště a úlohy na pozadí."
     },
     "profile": {
       "name": "Uživatelský profil",
-      "description": "Aktualizujte jméno, avatar a údaje profilu"
+      "description": "Aktualizujte jméno, avatar a údaje profilu."
     },
     "authentication": {
       "name": "Přihlášení a relace",
-      "description": "Omezení registrace a ochrana účtu"
+      "description": "Přihlásit se a spravovat relace."
     },
     "permissionInspection": {
       "name": "Oprávnění",
-      "description": "Ověřit výsledná oprávnění"
+      "description": "Ověřit výsledná oprávnění."
     },
     "memberDirectory": {
       "name": "členové",
-      "description": "Zobrazení a správa členů serveru a jejich rolí"
+      "description": "Zobrazení a správa členů serveru a jejich rolí."
     },
     "lastRoom": {
       "name": "Poslední místnost",
-      "description": "Znovu otevřít poslední místnost každého serveru"
+      "description": "Znovu otevřít poslední místnost každého serveru."
     },
     "pwa": {
-      "name": "PWA",
+      "name": "Instalovatelná webová aplikace",
       "description": "Přidejte si Chatto na domovskou obrazovku a zapněte oznámení."
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "Spravovat server místně"
+      "description": "Spravovat server místně."
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "Veřejné statistiky komunity"
+      "description": "Veřejné statistiky komunity."
     },
     "inlineTimestamps": {
-      "name": "Vložte časové razítko",
-      "description": "Zobrazit čas v pásmu čtenáře"
+      "name": "Časové údaje ve zprávách",
+      "description": "Zobrazit čas v pásmu čtenáře."
     },
     "compatibility": {
       "name": "Kompatibilita",
-      "description": "Porovnat verze aplikace a serveru"
+      "description": "Porovnat verze aplikace a serveru."
     },
     "formatting": {
-      "name": "Možnosti formátování",
+      "name": "Formátování zpráv",
       "description": "Přidejte zvýraznění a kód v textu."
     },
     "messageSearch": {
-      "name": "Hledat zprávy",
-      "description": "Slova, fráze nebo filtry..."
+      "name": "Hledání zpráv",
+      "description": "Hledat podle slova, fráze nebo filtru."
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux."
     },
     "slowMode": {
       "name": "Pomalý režim",
-      "description": "Omezit četnost zpráv"
+      "description": "Omezit četnost zpráv."
     },
     "invitationCodes": {
       "name": "Kódy pozvánek",
-      "description": "Vytvářejte a spravujte kódy pozvánek"
+      "description": "Vytvářejte a spravujte kódy pozvánek."
     },
     "pins": {
       "name": "Připnuté zprávy",
-      "description": "Připínat a odepínat zprávy"
+      "description": "Připínat a odepínat zprávy."
     },
     "messageAccess": {
       "name": "Přístup ke zprávám",
-      "description": "Číst celá vlákna, která jste vytvořili nebo ve kterých vás přímo zmínil jiný uživatel"
+      "description": "Omezit čtení na vlákna s interakcemi."
     },
     "backup": {
       "name": "Zálohy",
-      "description": "Uložit a obnovit data serveru"
+      "description": "Uložit a obnovit data serveru."
     },
     "email": {
       "name": "Email",
-      "description": "Odeslat kódy pro ověření a obnovu"
+      "description": "Odeslat kódy pro ověření a obnovu."
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "Propojit nástroje AI s Chatto"
+      "description": "Propojit nástroje AI s Chatto."
     },
     "threads": {
       "name": "Vlákna",
-      "description": "Nová aktivita ve vašich vláknech"
+      "description": "Sledovat odebíraná a vlastní vlákna."
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "Přijímat události v reálném čase"
+      "description": "Přijímat události v reálném čase."
     },
     "privilegedMode": {
-      "name": "Zapnout privilegovaný režim",
+      "name": "Privilegovaný režim",
       "description": "Vyberte role, které chcete aktivovat na 15 minut."
     },
     "setup": {
-      "name": "Nastav svůj server",
-      "description": "Vytvořit účet vlastníka"
+      "name": "Počáteční nastavení",
+      "description": "Vytvořit účet vlastníka."
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android."
     },
     "serverGutter": {
       "name": "Panel serverů",
-      "description": "Přepínat a řadit servery"
+      "description": "Přepínat a řadit servery."
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "Přiřadit role podle skupin poskytovatele identity"
+      "name": "Role ze skupin poskytovatele",
+      "description": "Přiřadit role podle skupin poskytovatele identity."
     },
     "roomInvitations": {
       "name": "Pozvánky do místností",
@@ -278,27 +278,27 @@
     },
     "sendRetries": {
       "name": "Opakované odeslání",
-      "description": "Opakovat bez duplikace zpráv"
+      "description": "Opakovat bez duplikace zpráv."
     },
     "historyTransfer": {
       "name": "Historie zpráv",
-      "description": "Importovat a exportovat konverzace"
+      "description": "Importovat a exportovat konverzace."
     },
     "roomNotices": {
       "name": "Oznámení místnosti",
-      "description": "Zveřejňovat, opravovat, znovu oznamovat a mazat oznámení místnosti"
+      "description": "Zveřejňovat, opravovat, znovu oznamovat a mazat oznámení místnosti."
     },
     "shortcutHelp": {
       "name": "Klávesové zkratky",
-      "description": "Zobrazit klávesové zkratky"
+      "description": "Zobrazit klávesové zkratky."
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "Přihlaste se pomocí svého účtu Atmosphere"
+      "description": "Přihlaste se pomocí svého účtu Atmosphere."
     },
     "clientExperiments": {
       "name": "Experimentální funkce",
-      "description": "Vyzkoušet nové funkce"
+      "description": "Vyzkoušet nové funkce."
     },
     "releaseHighlights": {
       "name": "Co je nového",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "Přehled",
-      "description": "Zobrazit novinky a místnosti serveru"
+      "description": "Zobrazit novinky a místnosti serveru."
     },
     "cryptoShredding": {
       "name": "Mazání klíčů účtu",
-      "description": "Odložit zničení klíčů účtu"
+      "description": "Odložit zničení klíčů účtu."
     },
     "messageErasure": {
       "name": "Výmaz obsahu zpráv",
-      "description": "Smazat starý obsah po uplynutí lhůty"
+      "description": "Smazat starý obsah po uplynutí lhůty."
     },
     "featureCatalog": {
       "name": "Katalog funkcí",
-      "description": "Zjistit stav vývoje funkcí"
+      "description": "Zjistit stav vývoje funkcí."
     }
   }
 }

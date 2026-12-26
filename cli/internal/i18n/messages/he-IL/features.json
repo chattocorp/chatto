@@ -81,68 +81,68 @@
       "description": "קדם שרתי Chatto ידידותיים במדריך הציבורי שלך."
     },
     "rolesAndPermissions": {
-      "name": "תפקידים",
-      "description": "יצירה, עריכה, מחיקה וסדר מחדש של תפקידים והענקת ההרשאות שלהם"
+      "name": "תפקידים והרשאות",
+      "description": "יצירה, עריכה, מחיקה וסדר מחדש של תפקידים והענקת ההרשאות שלהם."
     },
     "repliesAndThreads": {
       "name": "תשובות",
-      "description": "פרסם תשובות בתוך שרשור"
+      "description": "פרסם תשובות בתוך שרשור."
     },
     "threadReplyEcho": {
       "name": "Echo",
-      "description": "בעת פרסום בשרשור, הצג את ההודעה גם בערוץ הראשי"
+      "description": "בעת פרסום בשרשור, הצג את ההודעה גם בערוץ הראשי."
     },
     "editingAndDeletion": {
-      "name": "ערוך הודעה",
-      "description": "עריכה ומחיקה של הודעות"
+      "name": "עריכה ומחיקה של הודעות",
+      "description": "עריכה ומחיקה של הודעות."
     },
     "reactions": {
       "name": "תגובות רגש",
-      "description": "הוסף והסר תגובות על הודעות"
+      "description": "הוסף והסר תגובות על הודעות."
     },
     "mentions": {
       "name": "אזכורים",
-      "description": "התראות באמצעות אזכורי @"
+      "description": "התראות באמצעות אזכורי @."
     },
     "directMessages": {
       "name": "הודעות ישירות",
-      "description": "שיחה פרטית"
+      "description": "שיחה פרטית."
     },
     "attachments": {
       "name": "קבצים",
-      "description": "צרף קבצים להודעות"
+      "description": "צרף קבצים להודעות."
     },
     "linkPreviews": {
       "name": "תצוגה מקדימה של קישורים",
-      "description": "הצגת דפים משותפים מראש"
+      "description": "הצגת דפים משותפים מראש."
     },
     "typingIndicators": {
       "name": "מחווני הקלדה",
-      "description": "בדיקה מי מקליד"
+      "description": "בדיקה מי מקליד."
     },
     "presence": {
-      "name": "נוכחות בשרת הזה",
-      "description": "בדיקה מי מחובר"
+      "name": "נוכחות",
+      "description": "בדיקה מי מחובר."
     },
     "notifications": {
       "name": "התראות",
-      "description": "הגדר כיצד אתה מקבל התראות"
+      "description": "הגדר כיצד אתה מקבל התראות."
     },
     "webPush": {
       "name": "התראות דחיפה",
-      "description": "התראות דחיפה במכשיר הזה"
+      "description": "התראות דחיפה במכשיר הזה."
     },
     "jumpToPresent": {
       "name": "קפוץ להצגה",
-      "description": "חזרה להודעות האחרונות"
+      "description": "חזרה להודעות האחרונות."
     },
     "quickSwitcher": {
       "name": "מעבר מהיר",
-      "description": "ללכת לאנשהו, או להקליד ? לחפש הודעות..."
+      "description": "מעבר לחדר, לשיחה או לשרת."
     },
     "calls": {
       "name": "שיחות",
-      "description": "הגדר את המיקרופון, הרמקולים והעדפות השיחות"
+      "description": "הצטרפות לשיחות קול ווידאו."
     },
     "roomGroups": {
       "name": "קבוצות חדרים",
@@ -150,127 +150,127 @@
     },
     "accountLifecycle": {
       "name": "חשבון",
-      "description": "נהל את הסיסמה, כתובות הדוא״ל ושיטות הכניסה שלך"
+      "description": "נהל את הסיסמה, כתובות הדוא״ל ושיטות הכניסה שלך."
     },
     "rooms": {
       "name": "חדרים",
-      "description": "צור, ערוך, ארגן ואחסן חדרים"
+      "description": "צור, ערוך, ארגן ואחסן חדרים."
     },
     "serverBranding": {
       "name": "מיתוג השרת",
-      "description": "זהות שרת, מיתוג והודעות"
+      "description": "זהות שרת, מיתוג והודעות."
     },
     "adminDashboard": {
       "name": "מערכת",
-      "description": "בדוק את תקינות השרת, האחסון ומשימות הרקע"
+      "description": "בדוק את תקינות השרת, האחסון ומשימות הרקע."
     },
     "profile": {
       "name": "פרופיל משתמש",
-      "description": "עדכן את השם, האווטאר ופרטי הפרופיל שלך"
+      "description": "עדכן את השם, האווטאר ופרטי הפרופיל שלך."
     },
     "authentication": {
       "name": "כניסה והפעלות",
-      "description": "הגבלות הרשמה והגנה על חשבון"
+      "description": "כניסה וניהול הפעלות."
     },
     "permissionInspection": {
       "name": "הרשאות",
-      "description": "בדיקת ההרשאות בפועל"
+      "description": "בדיקת ההרשאות בפועל."
     },
     "memberDirectory": {
       "name": "חברים",
-      "description": "הצג ונהל את חברי השרת ואת תפקידיהם"
+      "description": "הצג ונהל את חברי השרת ואת תפקידיהם."
     },
     "lastRoom": {
       "name": "החדר האחרון",
-      "description": "פתיחה מחדש של החדר האחרון בכל שרת"
+      "description": "פתיחה מחדש של החדר האחרון בכל שרת."
     },
     "pwa": {
-      "name": "PWA",
+      "name": "יישום אינטרנט להתקנה",
       "description": "הוסף את Chatto למסך הבית והפעל התראות."
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "ניהול מקומי של השרת"
+      "description": "ניהול מקומי של השרת."
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "נתונים ציבוריים על הקהילה"
+      "description": "נתונים ציבוריים על הקהילה."
     },
     "inlineTimestamps": {
-      "name": "הכנס חותמת זמן",
-      "description": "הצגת שעות באזור הזמן של הקורא"
+      "name": "חותמות זמן בהודעות",
+      "description": "הצגת שעות באזור הזמן של הקורא."
     },
     "compatibility": {
       "name": "תאימות",
-      "description": "השוואת גרסאות היישום והשרת"
+      "description": "השוואת גרסאות היישום והשרת."
     },
     "formatting": {
-      "name": "אפשרויות עיצוב",
+      "name": "עיצוב הודעות",
       "description": "הוסף הדגשה וקוד בתוך הטקסט."
     },
     "messageSearch": {
       "name": "חיפוש הודעות",
-      "description": "מילים, ביטויים או מסננים..."
+      "description": "חיפוש לפי מילה, ביטוי או מסנן."
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux."
     },
     "slowMode": {
       "name": "מצב איטי",
-      "description": "הגבלת תדירות ההודעות"
+      "description": "הגבלת תדירות ההודעות."
     },
     "invitationCodes": {
       "name": "קודי הזמנה",
-      "description": "יצירה וניהול של קודי הזמנה"
+      "description": "יצירה וניהול של קודי הזמנה."
     },
     "pins": {
       "name": "הודעות נעוצות",
-      "description": "הצמדה וביטול הצמדה של הודעות"
+      "description": "הצמדה וביטול הצמדה של הודעות."
     },
     "messageAccess": {
       "name": "גישה להודעות",
-      "description": "קריאת שרשורים מלאים שיצרת או שבהם משתמש אחר הזכיר אותך ישירות"
+      "description": "הגבלת הקריאה לשרשורים עם אינטראקציות."
     },
     "backup": {
       "name": "גיבויים",
-      "description": "שמירה ושחזור של נתוני השרת"
+      "description": "שמירה ושחזור של נתוני השרת."
     },
     "email": {
       "name": "דוא״ל",
-      "description": "שליחת קודי אימות ואיפוס"
+      "description": "שליחת קודי אימות ואיפוס."
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "חיבור כלי בינה מלאכותית אל Chatto"
+      "description": "חיבור כלי בינה מלאכותית אל Chatto."
     },
     "threads": {
       "name": "שרשורים",
-      "description": "פעילות חדשה בשרשורים שלך"
+      "description": "הצגת שרשורים שבמעקב או שפתחת."
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "קבלת אירועים בזמן אמת"
+      "description": "קבלת אירועים בזמן אמת."
     },
     "privilegedMode": {
-      "name": "הפעלת מצב הרשאות מוגברות",
+      "name": "מצב מיוחס",
       "description": "בחר את התפקידים שברצונך להפעיל למשך 15 דקות."
     },
     "setup": {
-      "name": "הגדרת השרת שלך",
-      "description": "יצירת חשבון הבעלים"
+      "name": "הגדרה ראשונית",
+      "description": "יצירת חשבון הבעלים."
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android."
     },
     "serverGutter": {
       "name": "סרגל שרתים",
-      "description": "מעבר בין שרתים ושינוי הסדר"
+      "description": "מעבר בין שרתים ושינוי הסדר."
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "הקצאת תפקידים לפי קבוצות ספק הזהות"
+      "name": "תפקידים מקבוצות הספק",
+      "description": "הקצאת תפקידים לפי קבוצות ספק הזהות."
     },
     "roomInvitations": {
       "name": "הזמנות לחדרים",
@@ -278,27 +278,27 @@
     },
     "sendRetries": {
       "name": "שליחה חוזרת",
-      "description": "ניסיון חוזר ללא כפילות"
+      "description": "ניסיון חוזר ללא כפילות."
     },
     "historyTransfer": {
       "name": "היסטוריית הודעות",
-      "description": "ייבוא וייצוא של שיחות"
+      "description": "ייבוא וייצוא של שיחות."
     },
     "roomNotices": {
       "name": "הודעת החדר",
-      "description": "פרסום, תיקון, הכרזה מחדש וניקוי של הודעות החדר"
+      "description": "פרסום, תיקון, הכרזה מחדש וניקוי של הודעות החדר."
     },
     "shortcutHelp": {
       "name": "קיצורי מקלדת",
-      "description": "הצגת קיצורי מקלדת"
+      "description": "הצגת קיצורי מקלדת."
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "התחבר באמצעות חשבון Atmosphere שלך"
+      "description": "התחבר באמצעות חשבון Atmosphere שלך."
     },
     "clientExperiments": {
       "name": "תכונות ניסיוניות",
-      "description": "ניסוי תכונות חדשות"
+      "description": "ניסוי תכונות חדשות."
     },
     "releaseHighlights": {
       "name": "מה חדש",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "סקירה כללית",
-      "description": "הצגת חדשות וחדרים בשרת"
+      "description": "הצגת חדשות וחדרים בשרת."
     },
     "cryptoShredding": {
       "name": "מחיקת מפתחות חשבון",
-      "description": "דחיית השמדת מפתחות החשבון"
+      "description": "דחיית השמדת מפתחות החשבון."
     },
     "messageErasure": {
       "name": "מחיקת תוכן הודעות",
-      "description": "מחיקת תוכן ישן לאחר השהיה"
+      "description": "מחיקת תוכן ישן לאחר השהיה."
     },
     "featureCatalog": {
       "name": "קטלוג תכונות",
-      "description": "בדיקת רמת הבשלות של התכונות"
+      "description": "בדיקת רמת הבשלות של התכונות."
     }
   }
 }

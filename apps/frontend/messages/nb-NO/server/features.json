@@ -81,68 +81,68 @@
       "description": "Promoter vennlige Chatto-servere i den offentlige katalogen din."
     },
     "rolesAndPermissions": {
-      "name": "Roller",
-      "description": "Opprett, rediger, slett og omorganiser roller og deres tillatelser"
+      "name": "Roller og tillatelser",
+      "description": "Opprett, rediger, slett og omorganiser roller og deres tillatelser."
     },
     "repliesAndThreads": {
       "name": "Svar",
-      "description": "Legg inn svar i en tråd"
+      "description": "Legg inn svar i en tråd."
     },
     "threadReplyEcho": {
       "name": "Ekko",
-      "description": "Når du poster i en tråd, må du også vise meldingen i hovedkanalen"
+      "description": "Når du poster i en tråd, må du også vise meldingen i hovedkanalen."
     },
     "editingAndDeletion": {
-      "name": "Rediger melding",
-      "description": "Rediger eller slett meldinger"
+      "name": "Redigering og sletting av meldinger",
+      "description": "Rediger eller slett meldinger."
     },
     "reactions": {
       "name": "Reaksjoner",
-      "description": "Legg til og fjern reaksjoner på meldinger"
+      "description": "Legg til og fjern reaksjoner på meldinger."
     },
     "mentions": {
       "name": "Omtaler",
-      "description": "Varsle med @omtaler"
+      "description": "Varsle med @omtaler."
     },
     "directMessages": {
       "name": "Direktemeldinger",
-      "description": "Chat privat"
+      "description": "Chat privat."
     },
     "attachments": {
       "name": "Filer",
-      "description": "Legg ved filer til meldinger"
+      "description": "Legg ved filer til meldinger."
     },
     "linkPreviews": {
       "name": "Lenkeforhåndsvisning",
-      "description": "Forhåndsvis delte sider"
+      "description": "Forhåndsvis delte sider."
     },
     "typingIndicators": {
       "name": "Skriveindikatorer",
-      "description": "Se hvem som skriver"
+      "description": "Se hvem som skriver."
     },
     "presence": {
-      "name": "Tilstedeværelse på denne serveren",
-      "description": "Se hvem som er pålogget"
+      "name": "Tilstedeværelse",
+      "description": "Se hvem som er pålogget."
     },
     "notifications": {
       "name": "Varsler",
-      "description": "Konfigurer hvordan du mottar varsler"
+      "description": "Konfigurer hvordan du mottar varsler."
     },
     "webPush": {
       "name": "Push-varsler",
-      "description": "Push-varsler på denne enheten"
+      "description": "Push-varsler på denne enheten."
     },
     "jumpToPresent": {
       "name": "Gå til presentasjon",
-      "description": "Gå tilbake til de nyeste meldingene"
+      "description": "Gå tilbake til de nyeste meldingene."
     },
     "quickSwitcher": {
       "name": "Hurtigbytte",
-      "description": "Gå et sted, eller skriv ? for å søke i meldinger..."
+      "description": "Gå til et rom, en samtale eller en server."
     },
     "calls": {
       "name": "Samtaler",
-      "description": "Sett opp mikrofon, høyttalere og samtaleinnstillinger"
+      "description": "Delta i tale- og videosamtaler."
     },
     "roomGroups": {
       "name": "Romgrupper",
@@ -150,127 +150,127 @@
     },
     "accountLifecycle": {
       "name": "Konto",
-      "description": "Administrer passordet ditt, e-postadressene dine og påloggingsmetodene"
+      "description": "Administrer passordet ditt, e-postadressene dine og påloggingsmetodene."
     },
     "rooms": {
       "name": "Rom",
-      "description": "Opprett, rediger, organiser og arkiver rom"
+      "description": "Opprett, rediger, organiser og arkiver rom."
     },
     "serverBranding": {
       "name": "Serverprofil",
-      "description": "Serveridentitet, merkevarebygging og meldinger"
+      "description": "Serveridentitet, merkevarebygging og meldinger."
     },
     "adminDashboard": {
       "name": "System",
-      "description": "Kontroller serverstatus, lagring og bakgrunnsoppgaver"
+      "description": "Kontroller serverstatus, lagring og bakgrunnsoppgaver."
     },
     "profile": {
       "name": "Brukerprofil",
-      "description": "Oppdater navnet ditt, avataren din og profilopplysningene dine"
+      "description": "Oppdater navnet ditt, avataren din og profilopplysningene dine."
     },
     "authentication": {
       "name": "Innlogging og økter",
-      "description": "Registreringsbegrensninger og kontobeskyttelse"
+      "description": "Logg inn og administrer økter."
     },
     "permissionInspection": {
       "name": "Tillatelser",
-      "description": "Sjekk effektive tillatelser"
+      "description": "Sjekk effektive tillatelser."
     },
     "memberDirectory": {
       "name": "Medlemmer",
-      "description": "Se og administrer tjenermedlemmer og deres roller"
+      "description": "Se og administrer tjenermedlemmer og deres roller."
     },
     "lastRoom": {
       "name": "Siste rom",
-      "description": "Åpne siste rom på hver server igjen"
+      "description": "Åpne siste rom på hver server igjen."
     },
     "pwa": {
-      "name": "PWA",
+      "name": "Installerbar nettapp",
       "description": "Legg Chatto til på startskjermen og slå på varsler."
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "Administrer serveren lokalt"
+      "description": "Administrer serveren lokalt."
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "Offentlig statistikk for fellesskapet"
+      "description": "Offentlig statistikk for fellesskapet."
     },
     "inlineTimestamps": {
-      "name": "Sett inn tidsstempel",
-      "description": "Vis tider i leserens tidssone"
+      "name": "Tidsstempler i meldinger",
+      "description": "Vis tider i leserens tidssone."
     },
     "compatibility": {
       "name": "Kompatibilitet",
-      "description": "Sammenlign app- og serverversjoner"
+      "description": "Sammenlign app- og serverversjoner."
     },
     "formatting": {
-      "name": "Formateringsalternativer",
+      "name": "Meldingsformatering",
       "description": "Legg til utheving og kode i teksten."
     },
     "messageSearch": {
-      "name": "Søk i meldinger",
-      "description": "Ord, uttrykk eller filtre…"
+      "name": "Meldingssøk",
+      "description": "Søk med ord, fraser eller filtre."
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux."
     },
     "slowMode": {
       "name": "Sakte modus",
-      "description": "Begrens hvor ofte meldinger sendes"
+      "description": "Begrens hvor ofte meldinger sendes."
     },
     "invitationCodes": {
       "name": "Invitasjonskoder",
-      "description": "Opprett og administrer invitasjonskoder"
+      "description": "Opprett og administrer invitasjonskoder."
     },
     "pins": {
       "name": "Festede meldinger",
-      "description": "Fest og løsne meldinger"
+      "description": "Fest og løsne meldinger."
     },
     "messageAccess": {
       "name": "Meldingstilgang",
-      "description": "Les hele tråder som du opprettet, eller der en annen bruker nevnte deg direkte"
+      "description": "Begrens lesing til tråder med interaksjoner."
     },
     "backup": {
       "name": "Sikkerhetskopier",
-      "description": "Lagre og gjenopprett serverdata"
+      "description": "Lagre og gjenopprett serverdata."
     },
     "email": {
       "name": "E-post",
-      "description": "Send bekreftelses- og tilbakestillingskoder"
+      "description": "Send bekreftelses- og tilbakestillingskoder."
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "Koble KI-verktøy til Chatto"
+      "description": "Koble KI-verktøy til Chatto."
     },
     "threads": {
       "name": "Tråder",
-      "description": "Ny aktivitet i trådene dine"
+      "description": "Hold oversikt over tråder du følger eller har startet."
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "Motta hendelser i sanntid"
+      "description": "Motta hendelser i sanntid."
     },
     "privilegedMode": {
-      "name": "Aktiver privilegert modus",
+      "name": "Privilegert modus",
       "description": "Velg rollene du vil aktivere i 15 minutter."
     },
     "setup": {
-      "name": "Sett opp serveren din",
-      "description": "Opprett eierkontoen"
+      "name": "Førstegangsoppsett",
+      "description": "Opprett eierkontoen."
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android."
     },
     "serverGutter": {
       "name": "Serverlinje",
-      "description": "Bytt og sorter servere"
+      "description": "Bytt og sorter servere."
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "Tildel roller fra identitetsleverandørens grupper"
+      "name": "Roller fra leverandørgrupper",
+      "description": "Tildel roller fra identitetsleverandørens grupper."
     },
     "roomInvitations": {
       "name": "Invitasjoner til rom",
@@ -278,27 +278,27 @@
     },
     "sendRetries": {
       "name": "Nytt sendeforsøk",
-      "description": "Prøv igjen uten duplikater"
+      "description": "Prøv igjen uten duplikater."
     },
     "historyTransfer": {
       "name": "Meldingshistorikk",
-      "description": "Importer og eksporter samtaler"
+      "description": "Importer og eksporter samtaler."
     },
     "roomNotices": {
       "name": "Romkunngjøring",
-      "description": "Publiser, rett, kunngjør på nytt og fjern romkunngjøringer"
+      "description": "Publiser, rett, kunngjør på nytt og fjern romkunngjøringer."
     },
     "shortcutHelp": {
       "name": "Hurtigtaster",
-      "description": "Vis hurtigtaster"
+      "description": "Vis hurtigtaster."
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "Logg inn med Atmosphere-kontoen din"
+      "description": "Logg inn med Atmosphere-kontoen din."
     },
     "clientExperiments": {
       "name": "Eksperimentelle funksjoner",
-      "description": "Prøv nye funksjoner"
+      "description": "Prøv nye funksjoner."
     },
     "releaseHighlights": {
       "name": "Nyheter",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "Oversikt",
-      "description": "Se servernyheter og rom"
+      "description": "Se servernyheter og rom."
     },
     "cryptoShredding": {
       "name": "Sletting av kontonøkler",
-      "description": "Utsett destruksjon av kontonøkler"
+      "description": "Utsett destruksjon av kontonøkler."
     },
     "messageErasure": {
       "name": "Sletting av meldingsinnhold",
-      "description": "Slett gammelt innhold etter en ventetid"
+      "description": "Slett gammelt innhold etter en ventetid."
     },
     "featureCatalog": {
       "name": "Funksjonskatalog",
-      "description": "Se hvor modne funksjonene er"
+      "description": "Se hvor modne funksjonene er."
     }
   }
 }

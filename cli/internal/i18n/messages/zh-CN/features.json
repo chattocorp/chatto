@@ -81,68 +81,68 @@
       "description": "在你的公开目录中推广友好的 Chatto 服务器。"
     },
     "rolesAndPermissions": {
-      "name": "角色",
-      "description": "创建、编辑、删除角色并调整角色顺序及其权限授予"
+      "name": "角色和权限",
+      "description": "创建、编辑、删除角色并调整角色顺序及其权限授予。"
     },
     "repliesAndThreads": {
       "name": "回复",
-      "description": "在话题串中发布回复"
+      "description": "在话题串中发布回复。"
     },
     "threadReplyEcho": {
       "name": "回声",
-      "description": "在话题串中发布消息时，同时在主频道中显示该消息"
+      "description": "在话题串中发布消息时，同时在主频道中显示该消息。"
     },
     "editingAndDeletion": {
-      "name": "编辑消息",
-      "description": "编辑或删除消息"
+      "name": "消息编辑和删除",
+      "description": "编辑或删除消息。"
     },
     "reactions": {
       "name": "表情回应",
-      "description": "添加和移除消息回应"
+      "description": "添加和移除消息回应。"
     },
     "mentions": {
       "name": "提及",
-      "description": "通过 @提及 通知他人"
+      "description": "通过 @提及 通知他人。"
     },
     "directMessages": {
       "name": "私信",
-      "description": "私下聊天"
+      "description": "私下聊天。"
     },
     "attachments": {
       "name": "文件",
-      "description": "在消息中添加附件"
+      "description": "在消息中添加附件。"
     },
     "linkPreviews": {
       "name": "链接预览",
-      "description": "预览分享的页面"
+      "description": "预览分享的页面。"
     },
     "typingIndicators": {
       "name": "输入状态",
-      "description": "查看谁正在输入"
+      "description": "查看谁正在输入。"
     },
     "presence": {
-      "name": "此服务器上的在线状态",
-      "description": "查看谁在线"
+      "name": "在线状态",
+      "description": "查看谁在线。"
     },
     "notifications": {
       "name": "通知",
-      "description": "设置通知接收方式"
+      "description": "设置通知接收方式。"
     },
     "webPush": {
       "name": "推送通知",
-      "description": "此设备上的推送通知"
+      "description": "此设备上的推送通知。"
     },
     "jumpToPresent": {
       "name": "跳转到最新消息",
-      "description": "返回最新消息"
+      "description": "返回最新消息。"
     },
     "quickSwitcher": {
       "name": "快速切换",
-      "description": "前往任意位置，或输入 ? 搜索消息..."
+      "description": "快速前往房间、对话或服务器。"
     },
     "calls": {
       "name": "通话",
-      "description": "设置麦克风、扬声器和通话偏好"
+      "description": "加入语音和视频通话。"
     },
     "roomGroups": {
       "name": "聊天室群组",
@@ -150,155 +150,155 @@
     },
     "accountLifecycle": {
       "name": "账号",
-      "description": "管理密码、电子邮件地址和登录方式"
+      "description": "管理密码、电子邮件地址和登录方式。"
     },
     "rooms": {
-      "name": "聊天室",
-      "description": "创建、编辑、整理和归档聊天室"
+      "name": "房间",
+      "description": "创建、编辑、整理和归档聊天室。"
     },
     "serverBranding": {
       "name": "服务器品牌",
-      "description": "服务器标识、品牌和消息"
+      "description": "服务器标识、品牌和消息。"
     },
     "adminDashboard": {
       "name": "系统",
-      "description": "检查服务器状态、存储空间和后台任务"
+      "description": "检查服务器状态、存储空间和后台任务。"
     },
     "profile": {
       "name": "用户个人资料",
-      "description": "更新名称、头像和个人资料"
+      "description": "更新名称、头像和个人资料。"
     },
     "authentication": {
       "name": "登录和会话",
-      "description": "注册限制和账号保护"
+      "description": "登录并管理会话。"
     },
     "permissionInspection": {
       "name": "权限",
-      "description": "检查实际权限"
+      "description": "检查实际权限。"
     },
     "memberDirectory": {
       "name": "成员",
-      "description": "查看和管理服务器成员及其角色"
+      "description": "查看和管理服务器成员及其角色。"
     },
     "lastRoom": {
       "name": "上次的房间",
-      "description": "重新打开每台服务器上次访问的房间"
+      "description": "重新打开每台服务器上次访问的房间。"
     },
     "pwa": {
-      "name": "PWA",
+      "name": "可安装的网页应用",
       "description": "将 Chatto 添加到主屏幕并启用通知。"
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "在本地管理服务器"
+      "description": "在本地管理服务器。"
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "公开社区统计信息"
+      "description": "公开社区统计信息。"
     },
     "inlineTimestamps": {
-      "name": "插入时间戳",
-      "description": "按读者的时区显示时间"
+      "name": "消息时间戳",
+      "description": "按读者的时区显示时间。"
     },
     "compatibility": {
       "name": "兼容性",
-      "description": "比较应用和服务器版本"
+      "description": "比较应用和服务器版本。"
     },
     "formatting": {
-      "name": "格式选项",
+      "name": "消息格式",
       "description": "添加强调和行内代码。"
     },
     "messageSearch": {
-      "name": "搜索消息",
-      "description": "输入字词、短语或筛选条件..."
+      "name": "消息搜索",
+      "description": "按字词、短语或筛选条件搜索。"
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux。"
     },
     "slowMode": {
       "name": "慢速模式",
-      "description": "限制消息发送频率"
+      "description": "限制消息发送频率。"
     },
     "invitationCodes": {
       "name": "邀请码",
-      "description": "创建和管理邀请码"
+      "description": "创建和管理邀请码。"
     },
     "pins": {
       "name": "置顶消息",
-      "description": "置顶和取消置顶消息"
+      "description": "置顶和取消置顶消息。"
     },
     "messageAccess": {
       "name": "消息访问权限",
-      "description": "阅读你创建的完整话题，或其他用户直接提及你的完整话题"
+      "description": "仅允许阅读有互动的消息串。"
     },
     "backup": {
       "name": "备份",
-      "description": "保存和恢复服务器数据"
+      "description": "保存和恢复服务器数据。"
     },
     "email": {
       "name": "邮箱",
-      "description": "发送验证和重置代码"
+      "description": "发送验证和重置代码。"
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "将 AI 工具连接到 Chatto"
+      "description": "将 AI 工具连接到 Chatto。"
     },
     "threads": {
       "name": "话题串",
-      "description": "你的话题串中的新动态"
+      "description": "查看你关注和发起的消息串。"
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "接收实时事件"
+      "description": "接收实时事件。"
     },
     "privilegedMode": {
-      "name": "启用特权模式",
+      "name": "特权模式",
       "description": "选择要启用 15 分钟的角色。"
     },
     "setup": {
-      "name": "设置你的服务器",
-      "description": "创建所有者账号"
+      "name": "初始设置",
+      "description": "创建所有者账号。"
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android。"
     },
     "serverGutter": {
       "name": "服务器栏",
-      "description": "切换和排列服务器"
+      "description": "切换和排列服务器。"
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "根据身份提供商群组分配角色"
+      "name": "身份提供商群组角色",
+      "description": "根据身份提供商群组分配角色。"
     },
     "roomInvitations": {
-      "name": "房间邀请",
+      "name": "邀请加入房间",
       "description": "邀请他人加入你所在的房间，或将他们添加到你的对话中。"
     },
     "sendRetries": {
       "name": "重新发送",
-      "description": "重试而不产生重复消息"
+      "description": "重试而不产生重复消息。"
     },
     "historyTransfer": {
       "name": "消息历史记录",
-      "description": "导入和导出对话"
+      "description": "导入和导出对话。"
     },
     "roomNotices": {
       "name": "房间公告",
-      "description": "发布、修正、重新公告和清除房间公告"
+      "description": "发布、修正、重新公告和清除房间公告。"
     },
     "shortcutHelp": {
       "name": "键盘快捷键",
-      "description": "显示键盘快捷键"
+      "description": "显示键盘快捷键。"
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "使用你的 Atmosphere 账号登录"
+      "description": "使用你的 Atmosphere 账号登录。"
     },
     "clientExperiments": {
       "name": "实验性功能",
-      "description": "试用新功能"
+      "description": "试用新功能。"
     },
     "releaseHighlights": {
       "name": "新功能",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "概览",
-      "description": "查看服务器动态和房间"
+      "description": "查看服务器动态和房间。"
     },
     "cryptoShredding": {
       "name": "删除账户密钥",
-      "description": "延迟销毁账户密钥"
+      "description": "延迟销毁账户密钥。"
     },
     "messageErasure": {
       "name": "擦除消息正文",
-      "description": "延迟清除旧内容"
+      "description": "延迟清除旧内容。"
     },
     "featureCatalog": {
       "name": "功能目录",
-      "description": "查看功能成熟度"
+      "description": "查看功能成熟度。"
     }
   }
 }

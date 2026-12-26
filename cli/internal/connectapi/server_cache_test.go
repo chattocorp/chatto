@@ -63,8 +63,15 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		seen[feature.Id] = true
 	}
 	for _, feature := range features {
-		if feature.Id == "desktop" && !feature.GetClientOnly() {
-			t.Error("desktop must be labelled as client-only")
+		switch feature.Id {
+		case "serverOverview", "formatting":
+			if !feature.GetClientOnly() {
+				t.Errorf("%s must be labelled as client-only", feature.Id)
+			}
+		case "desktop", "mobile", "pwa", "inlineTimestamps":
+			if feature.GetClientOnly() {
+				t.Errorf("%s needs dedicated server support", feature.Id)
+			}
 		}
 		if feature.Id == "markServerRead" && feature.ProductId != "notifications" {
 			t.Error("wrong product for markServerRead")

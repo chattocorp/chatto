@@ -193,14 +193,14 @@ describe('public server discovery', () => {
     respondWith(
       new ListFeaturesResponse({
         features: [
-          { id: 'desktop', productId: 'desktop', clientOnly: true },
+          { id: 'quickSwitcher', productId: 'quickSwitcher', clientOnly: true },
           { id: 'markServerRead', productId: 'notifications', clientOnly: false },
           { id: 'legacy' }
         ]
       })
     );
     expect(await listServerFeatures('https://chat.example.test')).toMatchObject([
-      { id: 'desktop', productId: 'desktop', clientOnly: true, introducedVersion: '' },
+      { id: 'quickSwitcher', productId: 'quickSwitcher', clientOnly: true, introducedVersion: '' },
       { id: 'markServerRead', productId: 'notifications', clientOnly: false },
       { id: 'legacy', productId: undefined, clientOnly: undefined }
     ]);

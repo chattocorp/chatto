@@ -81,68 +81,68 @@
       "description": "روّج لخوادم Chatto الصديقة في دليلك العام."
     },
     "rolesAndPermissions": {
-      "name": "الأدوار",
-      "description": "إنشاء الأدوار وتحريرها وحذفها وإعادة ترتيبها ومنح الأذونات الخاصة بها"
+      "name": "الأدوار والصلاحيات",
+      "description": "إنشاء الأدوار وتحريرها وحذفها وإعادة ترتيبها ومنح الأذونات الخاصة بها."
     },
     "repliesAndThreads": {
       "name": "ردود",
-      "description": "قم بنشر الردود داخل الموضوع"
+      "description": "قم بنشر الردود داخل الموضوع."
     },
     "threadReplyEcho": {
       "name": "صدى",
-      "description": "عند النشر في سلسلة رسائل، قم أيضًا بعرض الرسالة في القناة الرئيسية"
+      "description": "عند النشر في سلسلة رسائل، قم أيضًا بعرض الرسالة في القناة الرئيسية."
     },
     "editingAndDeletion": {
-      "name": "تحرير الرسالة",
-      "description": "تعديل الرسائل وحذفها"
+      "name": "تعديل الرسائل وحذفها",
+      "description": "تعديل الرسائل وحذفها."
     },
     "reactions": {
       "name": "تفاعلات",
-      "description": "إضافة وإزالة التفاعلات على الرسائل"
+      "description": "إضافة وإزالة التفاعلات على الرسائل."
     },
     "mentions": {
       "name": "إشارات",
-      "description": "التنبيه بالإشارات @"
+      "description": "التنبيه بالإشارات @."
     },
     "directMessages": {
       "name": "الرسائل المباشرة",
-      "description": "محادثة خاصة"
+      "description": "محادثة خاصة."
     },
     "attachments": {
       "name": "الملفات",
-      "description": "إرفاق الملفات بالرسائل"
+      "description": "إرفاق الملفات بالرسائل."
     },
     "linkPreviews": {
       "name": "معاينات الروابط",
-      "description": "معاينة الصفحات المشتركة"
+      "description": "معاينة الصفحات المشتركة."
     },
     "typingIndicators": {
       "name": "مؤشرات الكتابة",
-      "description": "معرفة من يكتب"
+      "description": "معرفة من يكتب."
     },
     "presence": {
-      "name": "التواجد على هذا الخادم",
-      "description": "معرفة المتصلين"
+      "name": "الحضور",
+      "description": "معرفة المتصلين."
     },
     "notifications": {
       "name": "الإشعارات",
-      "description": "قم بتكوين كيفية تلقي الإشعارات"
+      "description": "قم بتكوين كيفية تلقي الإشعارات."
     },
     "webPush": {
       "name": "الإشعارات الفورية",
-      "description": "الإشعارات الفورية على هذا الجهاز"
+      "description": "الإشعارات الفورية على هذا الجهاز."
     },
     "jumpToPresent": {
       "name": "انتقل إلى الحاضر",
-      "description": "العودة إلى أحدث الرسائل"
+      "description": "العودة إلى أحدث الرسائل."
     },
     "quickSwitcher": {
       "name": "التبديل السريع",
-      "description": "اذهب إلى مكان ما، أو اكتب ؟ للبحث في الرسائل..."
+      "description": "الانتقال إلى غرفة أو محادثة أو خادم."
     },
     "calls": {
       "name": "المكالمات",
-      "description": "اضبط الميكروفون ومكبرات الصوت وتفضيلات المكالمات"
+      "description": "المشاركة في المكالمات الصوتية والمرئية."
     },
     "roomGroups": {
       "name": "مجموعات الغرف",
@@ -150,155 +150,155 @@
     },
     "accountLifecycle": {
       "name": "الحساب",
-      "description": "أدر كلمة المرور وعناوين البريد الإلكتروني وطرق تسجيل الدخول"
+      "description": "أدر كلمة المرور وعناوين البريد الإلكتروني وطرق تسجيل الدخول."
     },
     "rooms": {
       "name": "الغرف",
-      "description": "إنشاء الغرف وتحريرها وتنظيمها وأرشفتها"
+      "description": "إنشاء الغرف وتحريرها وتنظيمها وأرشفتها."
     },
     "serverBranding": {
       "name": "هوية الخادم",
-      "description": "هوية الخادم والعلامة التجارية والرسائل"
+      "description": "هوية الخادم والعلامة التجارية والرسائل."
     },
     "adminDashboard": {
       "name": "النظام",
-      "description": "تحقق من حالة الخادم والتخزين والمهام في الخلفية"
+      "description": "تحقق من حالة الخادم والتخزين والمهام في الخلفية."
     },
     "profile": {
       "name": "الملف الشخصي للمستخدم",
-      "description": "حدّث اسمك وصورتك الرمزية وتفاصيل ملفك الشخصي"
+      "description": "حدّث اسمك وصورتك الرمزية وتفاصيل ملفك الشخصي."
     },
     "authentication": {
       "name": "تسجيل الدخول والجلسات",
-      "description": "قيود التسجيل وحماية الحساب"
+      "description": "تسجيل الدخول وإدارة الجلسات."
     },
     "permissionInspection": {
       "name": "الأذونات",
-      "description": "التحقق من الصلاحيات الفعلية"
+      "description": "التحقق من الصلاحيات الفعلية."
     },
     "memberDirectory": {
       "name": "الأعضاء",
-      "description": "عرض وإدارة أعضاء الخادم وأدوارهم"
+      "description": "عرض وإدارة أعضاء الخادم وأدوارهم."
     },
     "lastRoom": {
       "name": "آخر غرفة",
-      "description": "إعادة فتح آخر غرفة في كل خادم"
+      "description": "إعادة فتح آخر غرفة في كل خادم."
     },
     "pwa": {
-      "name": "PWA",
+      "name": "تطبيق ويب قابل للتثبيت",
       "description": "أضف Chatto إلى شاشتك الرئيسية وفعّل الإشعارات."
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "إدارة الخادم محليًا"
+      "description": "إدارة الخادم محليًا."
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "إحصاءات المجتمع العامة"
+      "description": "إحصاءات المجتمع العامة."
     },
     "inlineTimestamps": {
-      "name": "أدخل الطابع الزمني",
-      "description": "عرض الوقت حسب منطقة القارئ الزمنية"
+      "name": "الطوابع الزمنية في الرسائل",
+      "description": "عرض الوقت حسب منطقة القارئ الزمنية."
     },
     "compatibility": {
       "name": "التوافق",
-      "description": "مقارنة إصدارات التطبيق والخادم"
+      "description": "مقارنة إصدارات التطبيق والخادم."
     },
     "formatting": {
-      "name": "خيارات التنسيق",
+      "name": "تنسيق الرسائل",
       "description": "أضف إبرازًا وشيفرة ضمن النص."
     },
     "messageSearch": {
-      "name": "رسائل البحث",
-      "description": "الكلمات أو العبارات أو المرشحات..."
+      "name": "البحث في الرسائل",
+      "description": "البحث بكلمة أو عبارة أو عامل تصفية."
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux."
     },
     "slowMode": {
       "name": "الوضع البطيء",
-      "description": "تحديد معدل إرسال الرسائل"
+      "description": "تحديد معدل إرسال الرسائل."
     },
     "invitationCodes": {
       "name": "رموز الدعوة",
-      "description": "أنشئ رموز الدعوة وأدرها"
+      "description": "أنشئ رموز الدعوة وأدرها."
     },
     "pins": {
       "name": "الرسائل المثبتة",
-      "description": "تثبيت الرسائل وإلغاء تثبيتها"
+      "description": "تثبيت الرسائل وإلغاء تثبيتها."
     },
     "messageAccess": {
       "name": "الوصول إلى الرسائل",
-      "description": "قراءة سلاسل المحادثات الكاملة التي أنشأتها أو ذكرك فيها مستخدم آخر مباشرةً"
+      "description": "قصر القراءة على سلاسل المحادثات ذات التفاعلات."
     },
     "backup": {
       "name": "النسخ الاحتياطية",
-      "description": "حفظ بيانات الخادم واستعادتها"
+      "description": "حفظ بيانات الخادم واستعادتها."
     },
     "email": {
       "name": "البريد الإلكتروني",
-      "description": "إرسال رموز التحقق والاسترداد"
+      "description": "إرسال رموز التحقق والاسترداد."
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "ربط أدوات الذكاء الاصطناعي بتشاتو"
+      "description": "ربط أدوات الذكاء الاصطناعي بتشاتو."
     },
     "threads": {
       "name": "المواضيع",
-      "description": "نشاط جديد في مواضيعك"
+      "description": "متابعة سلاسل المحادثات التي تتابعها أو بدأتها."
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "تلقي الأحداث فورًا"
+      "description": "تلقي الأحداث فورًا."
     },
     "privilegedMode": {
-      "name": "تفعيل الوضع المميز",
+      "name": "الوضع المميز",
       "description": "اختر الأدوار التي تريد تفعيلها لمدة 15 دقيقة."
     },
     "setup": {
-      "name": "إعداد خادمك",
-      "description": "إنشاء حساب المالك"
+      "name": "الإعداد الأولي",
+      "description": "إنشاء حساب المالك."
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android."
     },
     "serverGutter": {
       "name": "شريط الخوادم",
-      "description": "التبديل بين الخوادم وترتيبها"
+      "description": "التبديل بين الخوادم وترتيبها."
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "تعيين الأدوار حسب مجموعات موفر الهوية"
+      "name": "أدوار من مجموعات الموفر",
+      "description": "تعيين الأدوار حسب مجموعات موفر الهوية."
     },
     "roomInvitations": {
-      "name": "دعوات الغرف",
+      "name": "دعوات إلى الغرف",
       "description": "ادعُ أشخاصًا إلى الغرف التي انضممت إليها أو أضفهم إلى محادثاتك."
     },
     "sendRetries": {
       "name": "إعادة الإرسال",
-      "description": "المحاولة مجددًا دون تكرار الرسائل"
+      "description": "المحاولة مجددًا دون تكرار الرسائل."
     },
     "historyTransfer": {
       "name": "سجل الرسائل",
-      "description": "استيراد المحادثات وتصديرها"
+      "description": "استيراد المحادثات وتصديرها."
     },
     "roomNotices": {
       "name": "إعلان الغرفة",
-      "description": "نشر إعلانات الغرفة وتصحيحها وإعادة إعلانها ومسحها"
+      "description": "نشر إعلانات الغرفة وتصحيحها وإعادة إعلانها ومسحها."
     },
     "shortcutHelp": {
       "name": "اختصارات لوحة المفاتيح",
-      "description": "عرض اختصارات لوحة المفاتيح"
+      "description": "عرض اختصارات لوحة المفاتيح."
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "سجّل الدخول باستخدام حسابك على Atmosphere"
+      "description": "سجّل الدخول باستخدام حسابك على Atmosphere."
     },
     "clientExperiments": {
       "name": "ميزات تجريبية",
-      "description": "تجربة الميزات الجديدة"
+      "description": "تجربة الميزات الجديدة."
     },
     "releaseHighlights": {
       "name": "ما الجديد",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "نظرة عامة",
-      "description": "عرض أخبار الخادم وغرفه"
+      "description": "عرض أخبار الخادم وغرفه."
     },
     "cryptoShredding": {
       "name": "حذف مفاتيح الحساب",
-      "description": "تأجيل إتلاف مفاتيح الحساب"
+      "description": "تأجيل إتلاف مفاتيح الحساب."
     },
     "messageErasure": {
       "name": "محو محتوى الرسائل",
-      "description": "مسح المحتوى القديم بعد مهلة"
+      "description": "مسح المحتوى القديم بعد مهلة."
     },
     "featureCatalog": {
       "name": "دليل الميزات",
-      "description": "معرفة مدى نضج الميزات"
+      "description": "معرفة مدى نضج الميزات."
     }
   }
 }

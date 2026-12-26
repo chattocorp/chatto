@@ -81,68 +81,68 @@
       "description": "Dost Chatto sunucularını herkese açık dizininizde tanıtın."
     },
     "rolesAndPermissions": {
-      "name": "Roller",
-      "description": "Rolleri ve bunların izinlerini oluşturun, düzenleyin, silin ve yeniden sıralayın"
+      "name": "Roller ve izinler",
+      "description": "Rolleri ve bunların izinlerini oluşturun, düzenleyin, silin ve yeniden sıralayın."
     },
     "repliesAndThreads": {
       "name": "Yanıtlar",
-      "description": "Yanıtları bir ileti dizisinde yayınlama"
+      "description": "Yanıtları bir ileti dizisinde yayınlama."
     },
     "threadReplyEcho": {
       "name": "Yankı",
-      "description": "Bir konuya mesaj gönderirken mesajı ana kanalda da gösterin"
+      "description": "Bir konuya mesaj gönderirken mesajı ana kanalda da gösterin."
     },
     "editingAndDeletion": {
-      "name": "Mesajı düzenleyin",
-      "description": "Mesajları düzenleme ve silme"
+      "name": "Mesaj düzenleme ve silme",
+      "description": "Mesajları düzenleme ve silme."
     },
     "reactions": {
       "name": "Tepkiler",
-      "description": "Mesajlara tepki ekleme ve kaldırma"
+      "description": "Mesajlara tepki ekleme ve kaldırma."
     },
     "mentions": {
       "name": "Bahsetmeler",
-      "description": "@bahsetmeler ile bildirim"
+      "description": "@bahsetmeler ile bildirim."
     },
     "directMessages": {
       "name": "Doğrudan Mesajlar",
-      "description": "Özel sohbet"
+      "description": "Özel sohbet."
     },
     "attachments": {
       "name": "Dosyalar",
-      "description": "Mesajlara dosya ekleyin"
+      "description": "Mesajlara dosya ekleyin."
     },
     "linkPreviews": {
       "name": "Bağlantı önizlemeleri",
-      "description": "Paylaşılan sayfaları önizleyin"
+      "description": "Paylaşılan sayfaları önizleyin."
     },
     "typingIndicators": {
       "name": "Yazma göstergeleri",
-      "description": "Kimin yazdığını görün"
+      "description": "Kimin yazdığını görün."
     },
     "presence": {
-      "name": "Bu sunucudaki durum",
-      "description": "Kimin çevrimiçi olduğunu görün"
+      "name": "Çevrimiçi durum",
+      "description": "Kimin çevrimiçi olduğunu görün."
     },
     "notifications": {
       "name": "Bildirimler",
-      "description": "Bildirimleri nasıl alacağınızı yapılandırın"
+      "description": "Bildirimleri nasıl alacağınızı yapılandırın."
     },
     "webPush": {
       "name": "Anlık bildirimler",
-      "description": "Bu cihazda anlık bildirimler"
+      "description": "Bu cihazda anlık bildirimler."
     },
     "jumpToPresent": {
       "name": "Sun'a Atla",
-      "description": "Son mesajlara dönün"
+      "description": "Son mesajlara dönün."
     },
     "quickSwitcher": {
       "name": "Hızlı geçiş",
-      "description": "Bir yere mi git, yoksa yaz mı? mesajları aramak için..."
+      "description": "Bir odaya, sohbete veya sunucuya geçin."
     },
     "calls": {
       "name": "Aramalar",
-      "description": "Mikrofonunuzu, hoparlörlerinizi ve arama tercihlerinizi ayarlayın"
+      "description": "Sesli ve görüntülü aramalara katılın."
     },
     "roomGroups": {
       "name": "Oda grupları",
@@ -150,155 +150,155 @@
     },
     "accountLifecycle": {
       "name": "Hesap",
-      "description": "Parolanızı, e-posta adreslerinizi ve oturum açma yöntemlerinizi yönetin"
+      "description": "Parolanızı, e-posta adreslerinizi ve oturum açma yöntemlerinizi yönetin."
     },
     "rooms": {
       "name": "Odalar",
-      "description": "Odaları oluşturun, düzenleyin, organize edin ve arşivleyin"
+      "description": "Odaları oluşturun, düzenleyin, organize edin ve arşivleyin."
     },
     "serverBranding": {
       "name": "Sunucu kimliği",
-      "description": "Sunucu kimliği, markalama ve mesajlar"
+      "description": "Sunucu kimliği, markalama ve mesajlar."
     },
     "adminDashboard": {
       "name": "Sistem",
-      "description": "Sunucu sağlığını, depolamayı ve arka plan görevlerini kontrol edin"
+      "description": "Sunucu sağlığını, depolamayı ve arka plan görevlerini kontrol edin."
     },
     "profile": {
       "name": "Kullanıcı profili",
-      "description": "Adınızı, avatarınızı ve profil bilgilerinizi güncelleyin"
+      "description": "Adınızı, avatarınızı ve profil bilgilerinizi güncelleyin."
     },
     "authentication": {
       "name": "Giriş ve oturumlar",
-      "description": "Kayıt kısıtlamaları ve hesap koruması"
+      "description": "Giriş yapın ve oturumları yönetin."
     },
     "permissionInspection": {
       "name": "İzinler",
-      "description": "Geçerli izinleri denetleyin"
+      "description": "Geçerli izinleri denetleyin."
     },
     "memberDirectory": {
       "name": "Üyeler",
-      "description": "Sunucu üyelerini ve rollerini görüntüleyin ve yönetin"
+      "description": "Sunucu üyelerini ve rollerini görüntüleyin ve yönetin."
     },
     "lastRoom": {
       "name": "Son oda",
-      "description": "Her sunucunun son odasını yeniden açın"
+      "description": "Her sunucunun son odasını yeniden açın."
     },
     "pwa": {
-      "name": "PWA",
+      "name": "Yüklenebilir web uygulaması",
       "description": "Chatto’yu ana ekranınıza ekleyin ve bildirimleri etkinleştirin."
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "Sunucuyu yerel olarak yönetin"
+      "description": "Sunucuyu yerel olarak yönetin."
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "Herkese açık topluluk istatistikleri"
+      "description": "Herkese açık topluluk istatistikleri."
     },
     "inlineTimestamps": {
-      "name": "Zaman damgası ekle",
-      "description": "Saatleri okuyucunun saat diliminde gösterin"
+      "name": "Mesajlarda zaman damgaları",
+      "description": "Saatleri okuyucunun saat diliminde gösterin."
     },
     "compatibility": {
       "name": "Uyumluluk",
-      "description": "Uygulama ve sunucu sürümlerini karşılaştırın"
+      "description": "Uygulama ve sunucu sürümlerini karşılaştırın."
     },
     "formatting": {
-      "name": "Biçimlendirme seçenekleri",
+      "name": "Mesaj biçimlendirme",
       "description": "Vurgu ve satır içi kod ekleyin."
     },
     "messageSearch": {
-      "name": "Mesajlarda ara",
-      "description": "Kelimeler, ifadeler veya filtreler..."
+      "name": "Mesaj arama",
+      "description": "Kelime, ifade veya filtreyle arayın."
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux."
     },
     "slowMode": {
       "name": "Yavaş mod",
-      "description": "Mesaj sıklığını sınırlayın"
+      "description": "Mesaj sıklığını sınırlayın."
     },
     "invitationCodes": {
       "name": "Davet kodları",
-      "description": "Davet kodları oluşturun ve yönetin"
+      "description": "Davet kodları oluşturun ve yönetin."
     },
     "pins": {
       "name": "Sabitlenmiş mesajlar",
-      "description": "Mesajları sabitleme ve sabitlemeyi kaldırma"
+      "description": "Mesajları sabitleme ve sabitlemeyi kaldırma."
     },
     "messageAccess": {
       "name": "Mesaj erişimi",
-      "description": "Oluşturduğunuz veya başka bir kullanıcının doğrudan sizden bahsettiği ileti dizilerinin tamamını okuyun"
+      "description": "Okumayı etkileşimli dizilerle sınırlayın."
     },
     "backup": {
       "name": "Yedekler",
-      "description": "Sunucu verilerini kaydedin ve geri yükleyin"
+      "description": "Sunucu verilerini kaydedin ve geri yükleyin."
     },
     "email": {
       "name": "E-posta",
-      "description": "Doğrulama ve sıfırlama kodları gönderin"
+      "description": "Doğrulama ve sıfırlama kodları gönderin."
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "Yapay zekâ araçlarını Chatto’ya bağlayın"
+      "description": "Yapay zekâ araçlarını Chatto’ya bağlayın."
     },
     "threads": {
       "name": "Konular",
-      "description": "Konularınızdaki yeni etkinlikler"
+      "description": "Takip ettiğiniz ve başlattığınız dizileri görün."
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "Canlı olayları alın"
+      "description": "Canlı olayları alın."
     },
     "privilegedMode": {
-      "name": "Ayrıcalıklı modu etkinleştir",
+      "name": "Ayrıcalıklı mod",
       "description": "15 dakika boyunca etkinleştirmek istediğiniz rolleri seçin."
     },
     "setup": {
-      "name": "Sunucunu kur",
-      "description": "Sahip hesabını oluştur"
+      "name": "İlk kurulum",
+      "description": "Sahip hesabını oluştur."
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android."
     },
     "serverGutter": {
       "name": "Sunucu çubuğu",
-      "description": "Sunucular arasında geçiş yapın ve sıralayın"
+      "description": "Sunucular arasında geçiş yapın ve sıralayın."
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "Kimlik sağlayıcı gruplarından rol atayın"
+      "name": "Sağlayıcı gruplarından roller",
+      "description": "Kimlik sağlayıcı gruplarından rol atayın."
     },
     "roomInvitations": {
-      "name": "Oda davetleri",
+      "name": "Odalara davetler",
       "description": "Üyesi olduğunuz odalara kişi davet edin veya sohbetlerinize kişi ekleyin."
     },
     "sendRetries": {
       "name": "Yeniden gönderme",
-      "description": "Yinelenen mesajlar olmadan tekrar deneyin"
+      "description": "Yinelenen mesajlar olmadan tekrar deneyin."
     },
     "historyTransfer": {
       "name": "Mesaj geçmişi",
-      "description": "Sohbetleri içe ve dışa aktarın"
+      "description": "Sohbetleri içe ve dışa aktarın."
     },
     "roomNotices": {
       "name": "Oda duyurusu",
-      "description": "Oda duyurularını yayımlama, düzeltme, yeniden duyurma ve temizleme"
+      "description": "Oda duyurularını yayımlama, düzeltme, yeniden duyurma ve temizleme."
     },
     "shortcutHelp": {
       "name": "Klavye kısayolları",
-      "description": "Klavye kısayollarını gösterin"
+      "description": "Klavye kısayollarını gösterin."
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "Atmosphere hesabınızla oturum açın"
+      "description": "Atmosphere hesabınızla oturum açın."
     },
     "clientExperiments": {
       "name": "Deneysel özellikler",
-      "description": "Yeni özellikleri deneyin"
+      "description": "Yeni özellikleri deneyin."
     },
     "releaseHighlights": {
       "name": "Yenilikler",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "Genel Bakış",
-      "description": "Sunucu haberlerini ve odaları görün"
+      "description": "Sunucu haberlerini ve odaları görün."
     },
     "cryptoShredding": {
       "name": "Hesap anahtarı silme",
-      "description": "Hesap anahtarlarının imhasını erteleyin"
+      "description": "Hesap anahtarlarının imhasını erteleyin."
     },
     "messageErasure": {
       "name": "Mesaj içeriğini silme",
-      "description": "Eski içeriği gecikmeli silin"
+      "description": "Eski içeriği gecikmeli silin."
     },
     "featureCatalog": {
       "name": "Özellik kataloğu",
-      "description": "Özelliklerin olgunluk düzeyini denetleyin"
+      "description": "Özelliklerin olgunluk düzeyini denetleyin."
     }
   }
 }

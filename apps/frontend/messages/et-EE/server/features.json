@@ -81,68 +81,68 @@
       "description": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis."
     },
     "rolesAndPermissions": {
-      "name": "Rollid",
-      "description": "Looge, muutke, kustutage ja järjestage ümber rolle ja nende lubasid"
+      "name": "Rollid ja õigused",
+      "description": "Looge, muutke, kustutage ja järjestage ümber rolle ja nende lubasid."
     },
     "repliesAndThreads": {
       "name": "Vastused",
-      "description": "Postitage vastused lõime sees"
+      "description": "Postitage vastused lõime sees."
     },
     "threadReplyEcho": {
       "name": "Kaja",
-      "description": "Lõime postitades tõsta sõnum ka põhikanalisse"
+      "description": "Lõime postitades tõsta sõnum ka põhikanalisse."
     },
     "editingAndDeletion": {
-      "name": "Redigeeri sõnumit",
-      "description": "Sõnumite muutmine ja kustutamine"
+      "name": "Sõnumite muutmine ja kustutamine",
+      "description": "Sõnumite muutmine ja kustutamine."
     },
     "reactions": {
       "name": "Reaktsioonid",
-      "description": "Lisage ja eemaldage sõnumitele reaktsioone"
+      "description": "Lisage ja eemaldage sõnumitele reaktsioone."
     },
     "mentions": {
       "name": "Mainimised",
-      "description": "Teavitused @mainimistega"
+      "description": "Teavitused @mainimistega."
     },
     "directMessages": {
       "name": "Otsesõnumid",
-      "description": "Privaatvestlus"
+      "description": "Privaatvestlus."
     },
     "attachments": {
       "name": "Failid",
-      "description": "Failide manustamine sõnumitele"
+      "description": "Failide manustamine sõnumitele."
     },
     "linkPreviews": {
       "name": "Linkide eelvaated",
-      "description": "Jagatud lehtede eelvaated"
+      "description": "Jagatud lehtede eelvaated."
     },
     "typingIndicators": {
       "name": "Tippimisnäidikud",
-      "description": "Vaadake, kes kirjutab"
+      "description": "Vaadake, kes kirjutab."
     },
     "presence": {
-      "name": "Kohalolek selles serveris",
-      "description": "Vaadake, kes on võrgus"
+      "name": "Kohalolek",
+      "description": "Vaadake, kes on võrgus."
     },
     "notifications": {
       "name": "Märguanded",
-      "description": "Seadistage teatiste saamise viis"
+      "description": "Seadistage teatiste saamise viis."
     },
     "webPush": {
       "name": "Tõukemärguanded",
-      "description": "Tõukemärguanded selles seadmes"
+      "description": "Tõukemärguanded selles seadmes."
     },
     "jumpToPresent": {
       "name": "Hüppa oleviku juurde",
-      "description": "Tagasi uusimate sõnumite juurde"
+      "description": "Tagasi uusimate sõnumite juurde."
     },
     "quickSwitcher": {
       "name": "Kiirvahetus",
-      "description": "Mine kuhugi või kirjuta? sõnumite otsimiseks..."
+      "description": "Liikumine tuppa, vestlusse või serverisse."
     },
     "calls": {
       "name": "Kõned",
-      "description": "Seadistage mikrofon, kõlarid ja kõneeelistused"
+      "description": "Hääl- ja videokõnedega liitumine."
     },
     "roomGroups": {
       "name": "Ruumirühmad",
@@ -150,155 +150,155 @@
     },
     "accountLifecycle": {
       "name": "konto",
-      "description": "Hallake parooli, e-posti aadresse ja sisselogimisviise"
+      "description": "Hallake parooli, e-posti aadresse ja sisselogimisviise."
     },
     "rooms": {
       "name": "Toad",
-      "description": "Looge, redigeerige, korraldage ja arhiivige ruume"
+      "description": "Looge, redigeerige, korraldage ja arhiivige ruume."
     },
     "serverBranding": {
       "name": "Serveri kujundus",
-      "description": "Serveri identiteet, kaubamärk ja sõnumid"
+      "description": "Serveri identiteet, kaubamärk ja sõnumid."
     },
     "adminDashboard": {
       "name": "Süsteem",
-      "description": "Kontrollige serveri seisundit, salvestusruumi ja taustaülesandeid"
+      "description": "Kontrollige serveri seisundit, salvestusruumi ja taustaülesandeid."
     },
     "profile": {
       "name": "Kasutajaprofiil",
-      "description": "Uuendage oma nime, avatari ja profiiliandmeid"
+      "description": "Uuendage oma nime, avatari ja profiiliandmeid."
     },
     "authentication": {
       "name": "Sisselogimine ja seansid",
-      "description": "Registreerumispiirangud ja konto kaitse"
+      "description": "Sisselogimine ja seansside haldamine."
     },
     "permissionInspection": {
       "name": "load",
-      "description": "Kehtivate õiguste kontrollimine"
+      "description": "Kehtivate õiguste kontrollimine."
     },
     "memberDirectory": {
       "name": "liikmed",
-      "description": "Saate vaadata ja hallata serveriliikmeid ja nende rolle"
+      "description": "Saate vaadata ja hallata serveriliikmeid ja nende rolle."
     },
     "lastRoom": {
       "name": "Viimane tuba",
-      "description": "Iga serveri viimase toa taasavamine"
+      "description": "Iga serveri viimase toa taasavamine."
     },
     "pwa": {
-      "name": "PWA",
+      "name": "Installitav veebirakendus",
       "description": "Lisage Chatto avakuvale ja lubage teavitused."
     },
     "operatorApi": {
       "name": "Operator API & CLI",
-      "description": "Serveri kohalik haldus"
+      "description": "Serveri kohalik haldus."
     },
     "shields": {
       "name": "Chatto Shields",
-      "description": "Kogukonna avalik statistika"
+      "description": "Kogukonna avalik statistika."
     },
     "inlineTimestamps": {
-      "name": "Sisestage ajatempel",
-      "description": "Kellaajad lugeja ajavööndis"
+      "name": "Ajatemplid sõnumites",
+      "description": "Kellaajad lugeja ajavööndis."
     },
     "compatibility": {
       "name": "Ühilduvus",
-      "description": "Rakenduse ja serveri versioonide võrdlus"
+      "description": "Rakenduse ja serveri versioonide võrdlus."
     },
     "formatting": {
-      "name": "Vormindusvalikud",
+      "name": "Sõnumite vormindamine",
       "description": "Lisage rõhutusi ja tekstisisest koodi."
     },
     "messageSearch": {
-      "name": "Otsi sõnumeid",
-      "description": "Sõnad, fraasid või filtrid..."
+      "name": "Sõnumiotsing",
+      "description": "Otsing sõna, fraasi või filtri järgi."
     },
     "desktop": {
       "name": "Chatto Desktop",
-      "description": "macOS · Windows · Linux"
+      "description": "macOS · Windows · Linux."
     },
     "slowMode": {
       "name": "Aeglane režiim",
-      "description": "Sõnumite sageduse piiramine"
+      "description": "Sõnumite sageduse piiramine."
     },
     "invitationCodes": {
       "name": "Kutsekoodid",
-      "description": "Looge ja hallake kutsekoode"
+      "description": "Looge ja hallake kutsekoode."
     },
     "pins": {
       "name": "Kinnitatud sõnumid",
-      "description": "Sõnumite kinnitamine ja vabastamine"
+      "description": "Sõnumite kinnitamine ja vabastamine."
     },
     "messageAccess": {
       "name": "Juurdepääs sõnumitele",
-      "description": "Lugeda terveid lõimi, mille olete loonud või kus teine kasutaja teid otse mainis"
+      "description": "Lugemise piiramine suhtlusega lõimedele."
     },
     "backup": {
       "name": "Varukoopiad",
-      "description": "Serveri andmete salvestamine ja taastamine"
+      "description": "Serveri andmete salvestamine ja taastamine."
     },
     "email": {
       "name": "Meil",
-      "description": "Kinnitus- ja taastekoodide saatmine"
+      "description": "Kinnitus- ja taastekoodide saatmine."
     },
     "mcp": {
       "name": "Model Context Protocol",
-      "description": "Tehisarutööriistade ühendamine Chattoga"
+      "description": "Tehisarutööriistade ühendamine Chattoga."
     },
     "threads": {
       "name": "Lõimed",
-      "description": "Uus tegevus teie lõimedes"
+      "description": "Jälgitavate ja enda algatatud lõimede vaatamine."
     },
     "realtime": {
       "name": "Realtime API",
-      "description": "Sündmuste vastuvõtt reaalajas"
+      "description": "Sündmuste vastuvõtt reaalajas."
     },
     "privilegedMode": {
-      "name": "Lülita privilegeeritud režiim sisse",
+      "name": "Eelisõigustega režiim",
       "description": "Valige rollid, mida soovite 15 minutiks aktiveerida."
     },
     "setup": {
-      "name": "Seadista oma server",
-      "description": "Loo omanikukonto"
+      "name": "Esmane seadistus",
+      "description": "Loo omanikukonto."
     },
     "mobile": {
       "name": "Chatto Mobile",
-      "description": "iOS · Android"
+      "description": "iOS · Android."
     },
     "serverGutter": {
       "name": "Serveririba",
-      "description": "Serverite vahetamine ja järjestamine"
+      "description": "Serverite vahetamine ja järjestamine."
     },
     "providerRoles": {
-      "name": "SSO · RBAC",
-      "description": "Rollide määramine identiteedipakkuja rühmade järgi"
+      "name": "Rollid teenusepakkuja rühmadest",
+      "description": "Rollide määramine identiteedipakkuja rühmade järgi."
     },
     "roomInvitations": {
-      "name": "Ruumide kutsed",
+      "name": "Kutsed tubadesse",
       "description": "Kutsu inimesi tubadesse, millega oled liitunud, või lisa neid oma vestlustesse."
     },
     "sendRetries": {
       "name": "Uuesti saatmine",
-      "description": "Uus katse sõnumeid dubleerimata"
+      "description": "Uus katse sõnumeid dubleerimata."
     },
     "historyTransfer": {
       "name": "Sõnumiajalugu",
-      "description": "Vestluste import ja eksport"
+      "description": "Vestluste import ja eksport."
     },
     "roomNotices": {
       "name": "Ruumi teade",
-      "description": "Ruumi teadete avaldamine, parandamine, uuesti väljakuulutamine ja eemaldamine"
+      "description": "Ruumi teadete avaldamine, parandamine, uuesti väljakuulutamine ja eemaldamine."
     },
     "shortcutHelp": {
       "name": "Klaviatuuri otseteed",
-      "description": "Kiirklahvide kuvamine"
+      "description": "Kiirklahvide kuvamine."
     },
     "atprotoSignIn": {
       "name": "AT Protocol",
-      "description": "Logige sisse oma Atmosphere’i kontoga"
+      "description": "Logige sisse oma Atmosphere’i kontoga."
     },
     "clientExperiments": {
       "name": "Katsefunktsioonid",
-      "description": "Uute funktsioonide katsetamine"
+      "description": "Uute funktsioonide katsetamine."
     },
     "releaseHighlights": {
       "name": "Mis on uut",
@@ -306,19 +306,19 @@
     },
     "serverOverview": {
       "name": "Ülevaade",
-      "description": "Serveri uudised ja toad"
+      "description": "Serveri uudised ja toad."
     },
     "cryptoShredding": {
       "name": "Kontovõtmete kustutamine",
-      "description": "Kontovõtmete hävitamise edasilükkamine"
+      "description": "Kontovõtmete hävitamise edasilükkamine."
     },
     "messageErasure": {
       "name": "Sõnumite sisu kustutamine",
-      "description": "Vana sisu kustutamine viivitusega"
+      "description": "Vana sisu kustutamine viivitusega."
     },
     "featureCatalog": {
       "name": "Funktsioonide kataloog",
-      "description": "Funktsioonide valmiduse kontrollimine"
+      "description": "Funktsioonide valmiduse kontrollimine."
     }
   }
 }

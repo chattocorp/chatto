@@ -190,8 +190,7 @@
       "fdr": "FDR-027",
       "name": "PWA & Service Worker",
       "category": "Apps",
-      "maturity": "stable",
-      "clientOnly": true
+      "maturity": "stable"
     },
     {
       "id": "operatorApi",
@@ -212,8 +211,7 @@
       "fdr": "FDR-030",
       "name": "Inline Message Timestamps",
       "category": "Apps",
-      "maturity": "stable",
-      "clientOnly": true
+      "maturity": "stable"
     },
     {
       "id": "compatibility",
@@ -242,8 +240,7 @@
       "fdr": "FDR-034",
       "name": "Chatto Desktop",
       "category": "Apps",
-      "maturity": "experimental",
-      "clientOnly": true
+      "maturity": "experimental"
     },
     {
       "id": "slowMode",
@@ -341,8 +338,7 @@
       "fdr": "FDR-048",
       "name": "Chatto Mobile",
       "category": "Apps",
-      "maturity": "experimental",
-      "clientOnly": true
+      "maturity": "experimental"
     },
     {
       "id": "serverGutter",
@@ -437,7 +433,8 @@
       "fdr": "FDR-061",
       "name": "Server Overview",
       "category": "Apps",
-      "maturity": "stable"
+      "maturity": "stable",
+      "clientOnly": true
     },
     {
       "id": "hiddenMessages",

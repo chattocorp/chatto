@@ -53,12 +53,12 @@ test('every published product has exactly one canonical row alongside existing d
 
 test('accept a product version and reject a collision with another product', () => {
   const catalog = JSON.parse(readFileSync('features.json', 'utf8'));
-  const desktop = catalog.features.find((entry) => entry.id === 'desktop');
-  desktop.introducedVersion = '1.2.3';
-  const row = discoveryEntries(catalog).find((entry) => entry.id === 'desktop');
+  const quickSwitcher = catalog.features.find((entry) => entry.id === 'quickSwitcher');
+  quickSwitcher.introducedVersion = '1.2.3';
+  const row = discoveryEntries(catalog).find((entry) => entry.id === 'quickSwitcher');
   assert.equal(row.introducedVersion, '1.2.3');
   assert.equal(row.clientOnly, true);
-  catalog.discovery.push({ id: 'desktop', feature: 'threads', introducedVersion: '1.2.3' });
+  catalog.discovery.push({ id: 'quickSwitcher', feature: 'threads', introducedVersion: '1.2.3' });
   assert.throws(() => discoveryEntries(catalog), /collides/);
 });
 
