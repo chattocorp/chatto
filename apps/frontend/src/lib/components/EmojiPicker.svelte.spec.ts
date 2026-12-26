@@ -23,6 +23,7 @@ function renderPicker(
 }
 
 beforeEach(() => {
+  uploadAllowed.value = false;
   emojiPreferences.tone = 0;
   localStorage.clear();
   __resetRecentEmojisForTests();
@@ -43,6 +44,76 @@ async function type(input: HTMLInputElement, value: string) {
 }
 
 describe('EmojiPicker', () => {
+  it('jumps from search to a category and follows manual scrolling', async () => {
+    const { container } = renderPicker();
+    const input = searchInput(container);
+    await type(input, 'rocket');
+    const last = container.querySelector<HTMLButtonElement>('button[aria-label="Flags"]')!;
+    last.click();
+    await expect.poll(() => last.getAttribute('aria-current')).toBe('true');
+    expect(input.value).toBe('');
+    const results = container.querySelector('.grid')!.parentElement!.parentElement!;
+    expect(results.lastElementChild!.getBoundingClientRect().top).toBeCloseTo(
+      results.getBoundingClientRect().top,
+      0
+    );
+    results.scrollTop = 0;
+    await expect
+      .poll(() => container.querySelector('[aria-current]')?.getAttribute('aria-label'))
+      .toBe(EMOJI_BY_CATEGORY[0].name);
+  });
+
+  it.each(['ltr', 'rtl'])(
+    'browses results and previews the focused shortcode in %s',
+    async (dir) => {
+      const { container } = renderPicker();
+      container.dir = dir;
+      const input = searchInput(container);
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const buttons = container.querySelectorAll<HTMLButtonElement>('.grid button');
+      expect(document.activeElement).toBe(buttons[0]);
+      await userEvent.keyboard(dir === 'ltr' ? '{ArrowRight}' : '{ArrowLeft}');
+      expect(document.activeElement).toBe(buttons[1]);
+      expect(container.querySelector('bdi')?.textContent).toBe(`:${buttons[1].title}:`);
+    }
+  );
+
+  it('keeps the column when moving past a short row of recent emoji', async () => {
+    localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🔥', '🚀']));
+    const { container } = renderPicker();
+    searchInput(container).focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}');
+    const grids = container.querySelectorAll('.grid');
+    expect(document.activeElement).toBe(grids[1].children[1]);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(grids[0].children[1]);
+  });
+
+  it('keeps the preview on the focused choice across a category boundary', async () => {
+    const { container } = renderPicker();
+    const food = container.querySelector<HTMLButtonElement>('button[aria-label="Food & Drink"]')!;
+    await tick();
+    food.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => food.getAttribute('aria-current')).toBe('true');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.poll(() => food.getAttribute('aria-current')).toBeNull();
+    const focused = document.activeElement as HTMLButtonElement;
+    expect(focused.matches('.grid button')).toBe(true);
+    expect(container.querySelector('bdi')?.textContent).toBe(`:${focused.title}:`);
+  });
+
+  it('chooses the first search match with Enter', async () => {
+    const onSelect = vi.fn();
+    const { container } = renderPicker({ onSelect });
+    const input = searchInput(container);
+    await type(input, 'rocket');
+    input.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('🚀');
+  });
+
   it('finds fuzzy names in the full picker search', async () => {
     const { container } = renderPicker();
     await type(searchInput(container), 'headshakingvertically');
@@ -311,6 +382,7 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
   const serverId = TEST_SERVER_ID;
   const recent = getRecentEmojis(serverId);
   recent.record('🚀');
+  uploadAllowed.value = true;
   const view = render(EmojiPicker, {
     serverId,
     source: catalogue('a', '1'),
@@ -321,6 +393,11 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
   expect(recentIndex).toBeGreaterThanOrEqual(0);
   expect(view.container.textContent!.indexOf('Custom emoji')).toBeGreaterThan(recentIndex);
   const button = () => view.container.querySelector<HTMLButtonElement>('button[title="MyKitty"]')!;
+  expect(view.container.querySelector('button[title="Add emoji"]')).toBeTruthy();
+  await tick();
+  view.container.querySelector<HTMLButtonElement>('button[aria-label="Custom emoji"]')!.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(document.activeElement).toBe(button());
   button().click();
   expect(onSelect).toHaveBeenCalledWith(':MyKitty:', 'a');
   expect(recent.recent).toEqual(['custom:a', '🚀']);
@@ -344,6 +421,18 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
 // Keep the asset version observable without contacting a server.
 vi.mock('@chatto/client/util/assetUrls', async (original) => ({
   ...(await original<typeof import('@chatto/client/util/assetUrls')>()),
-  emojiAssetUrl: (path: string) =>
-    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + path
+  emojiAssetUrls: ({ imageUrl }: { imageUrl: string }) => ({
+    imageUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + imageUrl
+  })
+}));
+
+const uploadAllowed = vi.hoisted(() => ({ value: false }));
+vi.mock('./emojiUpload', () => ({
+  hasEmojiUpload: () => uploadAllowed.value,
+  useEmojiUpload: () => () => {}
+}));
+vi.mock('$lib/emojiChoices', async (original) => ({
+  ...(await original<typeof import('$lib/emojiChoices')>()),
+  usePickerSource: () => () =>
+    uploadAllowed.value ? { permissions: { canCreateEmojis: true } } : undefined
 }));

@@ -68,6 +68,7 @@ export { default as MenuSubmenu } from './MenuSubmenu.svelte';
 export { contextMenuTrigger, type ContextMenuTriggerDetails } from './contextMenuTrigger.svelte';
 export {
   dismissFloatingMenus,
+  hasMenuContext,
   provideMenuContext,
   useMenuContext,
   type MenuContext,
