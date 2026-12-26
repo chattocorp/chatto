@@ -237,7 +237,7 @@ snapshot frame. It does not signal that recovery has finished.
 and inactive poll. It sends its resume cursor when available. It keeps the
 server profile, viewer and viewer roles current. The room directory (rooms
 and groups), active calls, runtime settings and MOTD, custom emoji catalogue
-and notifications each have a `retain()` method. The client reads retained
+and notifications each have a `retain()` method. The client reconciles retained
 resources at the catch-up cursor. Changing demand does not reopen the socket.
 
 On a confirmed `RESUMED` result, even with no events, the projection stays
@@ -275,8 +275,23 @@ room groups in both clients. It skips unrelated active call and runtime
 reads. The emoji catalogue still checks permissions. See
 [FDR-046](../../../docs/fdr/FDR-046-privileged-mode.md).
 During full catch-up, including ordinary resumes, the bundled frontend replaces the server
-runtime state, viewer, visible rooms, room groups, active calls and notifications
+runtime configuration, viewer, visible rooms, room groups and notifications
 with cursor-bounded ConnectRPC results. It refreshes presence separately.
+Room groups include filtered sidebar entries and group permissions. Access
+can change without a layout event, for example when an invitation expires.
+
+The on-demand client reads the message of the day and active calls on first
+load and after a gap. On live and poll resumes, replayed changes trigger
+reads. A loaded announcement needs no other read. The client always reads
+runtime configuration because it can change at restart. Both settings share
+the `serverState` handle.
+
+The client reuses an empty call list from a successful catch-up if the room
+directory and runtime settings are still loaded, the LiveKit URL is unchanged
+and the viewer has gained no member rooms. A local change to the list also
+requires a new read. A populated list always gets a fresh read on ordinary
+resume to update room and participant details.
+
 It replaces mounted timelines only after a gap because durable replay already repairs timeline
 changes. It saves the `caught_up` cursor only after this reconciliation and all
 earlier event-triggered resource reads succeed.

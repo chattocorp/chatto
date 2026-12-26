@@ -26,7 +26,14 @@ const REALTIME_RESOURCE_TIMEOUT_MS = 10_000;
 const USER_BATCH_SIZE = 100;
 
 export type RealtimeResourceFamily =
-  'server' | 'serverState' | 'viewer' | 'rooms' | 'roomGroups' | 'notifications' | 'activeCalls';
+  | 'server'
+  | 'motd'
+  | 'runtimeConfig'
+  | 'viewer'
+  | 'rooms'
+  | 'roomGroups'
+  | 'notifications'
+  | 'activeCalls';
 
 export type RealtimeResource =
   | { case: 'server'; value: ServerPublicProfile }
@@ -84,15 +91,13 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
           ? [new RealtimeResourceUpdate({ resource: { case: 'server', value: response.profile } })]
           : [];
       }
-      case 'serverState': {
-        const [motd, runtime] = await Promise.all([
-          server.getMotd({}, options(minimumCursor)),
-          server.getRuntimeConfig({}, options(minimumCursor))
-        ]);
-        return [
-          new RealtimeResourceUpdate({ resource: { case: 'motd', value: motd } }),
-          new RealtimeResourceUpdate({ resource: { case: 'runtimeConfig', value: runtime } })
-        ];
+      case 'motd': {
+        const value = await server.getMotd({}, options(minimumCursor));
+        return [new RealtimeResourceUpdate({ resource: { case: 'motd', value } })];
+      }
+      case 'runtimeConfig': {
+        const value = await server.getRuntimeConfig({}, options(minimumCursor));
+        return [new RealtimeResourceUpdate({ resource: { case: 'runtimeConfig', value } })];
       }
       case 'viewer': {
         const response = await viewer.getViewer({}, options(minimumCursor));

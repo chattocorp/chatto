@@ -960,26 +960,30 @@ describe('On-demand resources', () => {
     })
   ];
 
-  it.each(['rooms', 'roomGroups', 'activeCalls', 'serverState', 'notifications'] as const)(
-    'retries a failed retained %s read before completing catch-up',
-    async (failed) => {
-      const store = createStore();
-      store.roomList.retain();
-      store.activeCalls.retain();
-      store.serverState.retain();
-      store.notifications.retain();
-      apiMocks.readRealtimeResource.mockImplementation(async (family, cursor) => {
-        if (family === failed && cursor === 'first') throw new Error('unavailable');
-        return [];
-      });
+  it.each([
+    'rooms',
+    'roomGroups',
+    'activeCalls',
+    'motd',
+    'runtimeConfig',
+    'notifications'
+  ] as const)('retries a failed retained %s read before completing catch-up', async (failed) => {
+    const store = createStore();
+    store.roomList.retain();
+    store.activeCalls.retain();
+    store.serverState.retain();
+    store.notifications.retain();
+    apiMocks.readRealtimeResource.mockImplementation(async (family, cursor) => {
+      if (family === failed && cursor === 'first') throw new Error('unavailable');
+      return [];
+    });
 
-      await expect(store.completeRealtimeCatchUp('first')).rejects.toThrow('unavailable');
-      await store.completeRealtimeCatchUp('retry');
-      store.realtimeSync.markCaughtUp('retry');
-      expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith(failed, 'retry');
-      expect(store.roomList.hasLoaded).toBe(true);
-    }
-  );
+    await expect(store.completeRealtimeCatchUp('first')).rejects.toThrow('unavailable');
+    await store.completeRealtimeCatchUp('retry');
+    store.realtimeSync.markCaughtUp('retry');
+    expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith(failed, 'retry');
+    expect(store.roomList.hasLoaded).toBe(true);
+  });
 
   it('reloads an open timeline when an already loaded directory grants access', async () => {
     const store = createStore();
@@ -1356,13 +1360,170 @@ describe('On-demand resources', () => {
     expect(store.mentionRoles.status).toBe('idle');
   });
 
+  async function connectedRoom() {
+    const store = createStore();
+    const state = {
+      motd: 'Welcome',
+      livekitUrl: 'wss://calls.example.test',
+      rooms: [room('A')],
+      call: ''
+    };
+    apiMocks.readRealtimeResource.mockImplementation(async (family) => {
+      switch (family) {
+        case 'rooms':
+          return [roomResource(state.rooms)];
+        case 'motd':
+          return [
+            new RealtimeResourceUpdate({
+              resource: { case: 'motd', value: new GetMotdResponse({ motd: state.motd }) }
+            })
+          ];
+        case 'runtimeConfig':
+          return [
+            new RealtimeResourceUpdate({
+              resource: {
+                case: 'runtimeConfig',
+                value: new GetRuntimeConfigResponse({ runtime: { livekitUrl: state.livekitUrl } })
+              }
+            })
+          ];
+        case 'activeCalls':
+          return state.call
+            ? calls(state.call)
+            : [
+                new RealtimeResourceUpdate({
+                  resource: { case: 'activeCalls', value: new ListActiveCallsResponse() }
+                })
+              ];
+        default:
+          return [];
+      }
+    });
+    store.roomList.retain();
+    const releaseCalls = store.activeCalls.retain();
+    const releaseState = store.serverState.retain();
+    await store.completeRealtimeCatchUp('first');
+    store.realtimeSync.markCaughtUp('first');
+    apiMocks.readRealtimeResource.mockClear();
+    const reads = () => apiMocks.readRealtimeResource.mock.calls.map(([family]) => family);
+    return { store, state, reads, releaseCalls, releaseState };
+  }
+
+  it.each([false, true])(
+    'reuses the MOTD and empty call list only on resume (poll %s)',
+    async (poll) => {
+      const { store, reads } = await connectedRoom();
+      await store.completeRealtimeCatchUp('resume', undefined, poll);
+      expect(reads().sort()).toEqual(['roomGroups', 'rooms', 'runtimeConfig', 'server', 'viewer']);
+      expect(store.projection.serverState?.motd).toBe('Welcome');
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({ reset: true, retainView: true })
+      );
+      await store.completeRealtimeCatchUp('gap');
+      expect(reads()).toContain('motd');
+      expect(reads()).toContain('activeCalls');
+    }
+  );
+
+  it('reads a replayed announcement once and keeps runtime settings independent', async () => {
+    const { store, state, reads } = await connectedRoom();
+    state.motd = 'New announcement';
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'change',
+        event: new RealtimeEvent({ event: { case: 'serverMotdChanged', value: {} } })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+    expect(reads()).toEqual(['motd']);
+    await store.completeRealtimeCatchUp('resume');
+    expect(reads().filter((f) => f === 'motd')).toHaveLength(1);
+    expect(store.projection.serverState?.motd).toBe(state.motd);
+  });
+
+  it('replays a call start and rechecks a populated list on resume', async () => {
+    const { store, state, reads } = await connectedRoom();
+    state.call = 'started';
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'start',
+        event: new RealtimeEvent({
+          event: { case: 'voiceCallStarted', value: { roomId: 'A', callId: state.call } }
+        })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+    expect(store.projection.activeCalls[0]?.callId).toBe(state.call);
+    state.call = '';
+    await store.completeRealtimeCatchUp('resume');
+    expect(reads().filter((f) => f === 'activeCalls')).toHaveLength(2);
+    expect(store.projection.activeCalls).toEqual([]);
+  });
+
+  it.each(['membership', 'deployment', 'local change'])(
+    'reloads calls after a silent %s change',
+    async (change) => {
+      const { store, state, reads } = await connectedRoom();
+      if (change === 'membership') state.rooms.push(room('B'));
+      if (change === 'deployment') state.livekitUrl = 'wss://other.example.test';
+      if (change === 'local change') store.projection.activeCalls = [];
+      state.call = 'already-active';
+      await store.completeRealtimeCatchUp('resume');
+      expect(reads()).toContain('activeCalls');
+      expect(store.projection.activeCalls[0]?.callId).toBe(state.call);
+      expect(store.projection.serverState?.runtime?.livekitUrl).toBe(state.livekitUrl);
+    }
+  );
+
+  it('retries a failed runtime read without losing the loaded announcement', async () => {
+    const { store } = await connectedRoom();
+    const read = apiMocks.readRealtimeResource.getMockImplementation()!;
+    const failure = new Error('runtime unavailable');
+    apiMocks.readRealtimeResource.mockImplementation(async (family, cursor) => {
+      if (family === 'runtimeConfig') throw failure;
+      return read(family, cursor);
+    });
+    await expect(store.completeRealtimeCatchUp('resume')).rejects.toThrow(failure);
+    expect(store.serverState.error).toBe(failure);
+    expect(store.projection.serverState?.motd).toBe('Welcome');
+    apiMocks.readRealtimeResource.mockImplementation(read);
+    await store.completeRealtimeCatchUp('retry');
+    expect(store.serverState.error).toBeNull();
+  });
+
+  it('does not commit a newly visible room until its calls are verified', async () => {
+    const { store, state } = await connectedRoom();
+    state.rooms.push(room('B'));
+    const read = apiMocks.readRealtimeResource.getMockImplementation()!;
+    apiMocks.readRealtimeResource.mockImplementation(async (family, cursor) => {
+      if (family === 'activeCalls') throw new Error('call check failed');
+      return read(family, cursor);
+    });
+    await expect(store.completeRealtimeCatchUp('resume')).rejects.toThrow('call check failed');
+    expect(store.realtimeSync.resumeCursor).toBe('first');
+    apiMocks.readRealtimeResource.mockImplementation(read);
+    state.call = 'restored';
+    await store.completeRealtimeCatchUp('retry');
+    expect(store.projection.activeCalls[0]?.callId).toBe('restored');
+  });
+
+  it('loads both server resources and calls again after release', async () => {
+    const { store, releaseCalls, releaseState, reads } = await connectedRoom();
+    releaseCalls();
+    releaseState();
+    store.serverState.retain();
+    store.activeCalls.retain();
+    await store.waitForRealtimeReconciliation();
+    expect(reads().sort()).toEqual(['activeCalls', 'motd', 'runtimeConfig']);
+  });
+
   it('shares calls and runtime settings, refreshes across a gap and stops on last release', async () => {
     const store = createStore();
     let id = 'first';
     apiMocks.readRealtimeResource.mockImplementation(async (family) =>
       family === 'activeCalls'
         ? calls(id)
-        : family === 'serverState'
+        : family === 'motd'
           ? [
               new RealtimeResourceUpdate({
                 resource: { case: 'motd', value: new GetMotdResponse() }
@@ -2621,7 +2782,8 @@ describe('ServerStateStore privileged mode', () => {
 
     expect(apiMocks.readRealtimeResource.mock.calls.map(([family]) => family)).toEqual([
       'server',
-      'serverState',
+      'motd',
+      'runtimeConfig',
       'viewer',
       'rooms',
       'roomGroups',
@@ -2645,7 +2807,8 @@ describe('ServerStateStore privileged mode', () => {
     await store.completeRealtimeCatchUp('retry-cursor');
     expect(apiMocks.readRealtimeResource.mock.calls.map(([family]) => family)).toEqual([
       'server',
-      'serverState',
+      'motd',
+      'runtimeConfig',
       'viewer',
       'rooms',
       'roomGroups',
@@ -4820,7 +4983,7 @@ describe('ServerStateStore unified realtime resources', () => {
         resource: { case: 'motd', value: new GetMotdResponse({ motd }) }
       });
     apiMocks.readRealtimeResource.mockImplementation((family, cursor) => {
-      if (family !== 'serverState') return Promise.resolve([]);
+      if (family !== 'motd') return Promise.resolve([]);
       return cursor === 'cursor-old'
         ? oldState.promise
         : Promise.resolve([stateResource('Current MOTD')]);
@@ -4916,10 +5079,7 @@ describe('ServerStateStore unified realtime resources', () => {
 
     const bootstrap = store.completeRealtimeCatchUp('opaque-reset-cursor');
     await flushPromises();
-    expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith(
-      'serverState',
-      'opaque-reset-cursor'
-    );
+    expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith('motd', 'opaque-reset-cursor');
     expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith('viewer', 'opaque-reset-cursor');
     expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith('rooms', 'opaque-reset-cursor');
     expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith(
@@ -6588,7 +6748,7 @@ describe('ServerStateStore realtime resource hints', () => {
     ['roomDeleted', { roomId: 'R1' }, ['roomGroups']],
     ['roomLayoutChanged', {}, ['rooms', 'roomGroups', 'notifications']],
     ['serverProfileChanged', {}, ['server']],
-    ['serverMotdChanged', {}, ['serverState']],
+    ['serverMotdChanged', {}, ['motd']],
     ['viewerPreferencesChanged', {}, ['viewer', 'rooms']]
   ] as const)('reads the resources that a %s event changes', async (kind, value, families) => {
     const store = makeStore(new FakeServerConnection([]));

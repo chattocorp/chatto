@@ -180,9 +180,12 @@ activity is live-only. During full catch-up, the bundled client reconciles
 the current server runtime state, viewer, rooms and notifications
 through cursor-bounded resource reads. On resume, it refreshes presence
 from the list of users who are not offline. If the list is unavailable, it reads
-presence from user profiles. It replaces mounted
-timelines only after a gap. Durable replay already repairs their
-changes.
+presence from user profiles. Replay covers changes to the message of the day
+and voice calls. The app can reuse an empty call list if room access and
+voice configuration still permit it. It checks room groups on every full
+catch-up because permissions and visibility can change without a layout event.
+It replaces mounted timelines only after a gap. Durable replay already
+repairs their changes.
 **Why:** Typing and presence transitions have no useful historical meaning.
 Durable domain changes need ordering and short-gap recovery.
 **Tradeoff:** A reconnect does not recreate cursorless presentation effects.

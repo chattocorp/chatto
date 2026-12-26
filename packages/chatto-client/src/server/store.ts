@@ -435,6 +435,13 @@ export class ServerStateStore {
   readonly #realtimeResources: RealtimeResourceAPI;
   #realtimeProjectionGeneration = 0;
   #realtimeSnapshotPending = false;
+  // Only an authoritative empty result can survive a resume. A local leave
+  // or an access cleanup can also empty the array, but replaces its identity.
+  #emptyCalls?: {
+    calls: ServerProjectionStore['activeCalls'];
+    livekitUrl?: string;
+    memberRooms: Set<string>;
+  };
   /** Catch-up reads can replace retained state while live hints arrive. */
   #catchUpResourceReads = 0;
   #permissionCheckGeneration = 0;
@@ -536,14 +543,17 @@ export class ServerStateStore {
         clear
       );
     this.#calls = handle(['activeCalls'], () => {
+      this.#emptyCalls = undefined;
       this.projection.activeCalls = [];
     });
     this.activeCalls = this.#calls;
-    this.#runtime = handle(['serverState'], () => {
+    this.#runtime = handle(['motd', 'runtimeConfig'], () => {
+      this.#emptyCalls = undefined;
       this.projection.serverState = null;
     });
     this.serverState = this.#runtime;
     this.#directory = handle(['rooms', 'roomGroups'], () => {
+      this.#emptyCalls = undefined;
       // Releasing the directory is not a revocation. Keep individual access rows.
       this.projection.roomGroups = [];
       for (const id of this.projection.rooms.keys())
@@ -771,35 +781,41 @@ export class ServerStateStore {
     }
     const generation = this.#realtimeProjectionGeneration;
     const transportGeneration = this.realtimeSync.transportGeneration;
+    const resumed = !this.#realtimeSnapshotPending && this.realtimeSync.hasUsableProjection;
     // Replay carries profile changes but not presence. Start the complete
     // presence read alongside other resume reads, before collecting missing IDs.
     const resumedPresence =
-      this.#loadUserDirectory &&
-      !inactivePoll &&
-      !this.#realtimeSnapshotPending &&
-      this.realtimeSync.hasUsableProjection
+      this.#loadUserDirectory && !inactivePoll && resumed
         ? this.refreshPresence(transportGeneration)
         : undefined;
-    // On-demand loads use the same queue as hints, including when a host
-    // releases and retains the list again while catch-up is in flight.
+    const emptyCalls =
+      resumed &&
+      this.#calls.ready &&
+      !this.#calls.error &&
+      this.#emptyCalls?.calls === this.projection.activeCalls
+        ? this.#emptyCalls
+        : undefined;
     if (this.#onDemand) {
-      // A retained resource is part of catch-up. Only a consumer-started
-      // read after connection can fail without blocking the cursor.
-      for (const family of [
-        'rooms',
-        'roomGroups',
-        'activeCalls',
-        'serverState',
-        'notifications'
-      ] as const)
+      // Replay already refreshed changed announcements and call state.
+      // Deployment settings and viewer-specific layout can change silently.
+      for (const family of ['rooms', 'roomGroups', 'runtimeConfig', 'notifications'] as const)
         this.refreshRealtimeResource(family, cursor);
+      if (
+        !resumed ||
+        !this.#runtime.ready ||
+        this.#runtime.error ||
+        !('motd' in (this.projection.serverState ?? {}))
+      )
+        this.refreshRealtimeResource('motd', cursor);
+      if (!emptyCalls) this.refreshRealtimeResource('activeCalls', cursor);
     }
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
       (
         [
           'server',
-          'serverState',
+          'motd',
+          'runtimeConfig',
           'viewer',
           'rooms',
           'roomGroups',
@@ -899,6 +915,32 @@ export class ServerStateStore {
     }
     await this.waitForRealtimeReconciliation(transportGeneration);
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
+    if (this.#onDemand && this.#calls.generation !== undefined) {
+      const runtime = this.projection.serverState?.runtime;
+      const rooms = this.projection.rooms;
+      const memberRooms = new Set<string>();
+      if (this.#directory.ready) {
+        for (const [id, row] of rooms) if (row.viewerState?.isMember) memberRooms.add(id);
+      }
+      // A ban can expire or LiveKit can be enabled without a call event.
+      // Compare with the last successful catch-up, not a partially updated view.
+      if (
+        emptyCalls &&
+        (!runtime ||
+          !this.#directory.ready ||
+          runtime.livekitUrl !== emptyCalls.livekitUrl ||
+          [...memberRooms].some((id) => !emptyCalls.memberRooms.has(id)))
+      ) {
+        this.refreshRealtimeResource('activeCalls', cursor);
+        await this.waitForRealtimeReconciliation(transportGeneration);
+        this.requireCurrentRealtimeProjection(generation, transportGeneration);
+      }
+      const calls = this.projection.activeCalls;
+      this.#emptyCalls =
+        runtime && this.#directory.ready && this.#calls.ready && !calls.length
+          ? { calls, livekitUrl: runtime.livekitUrl, memberRooms }
+          : undefined;
+    }
     if (this.#emojiDemand.generation !== undefined)
       this.customEmojis.catchUp(
         cursor,
@@ -1675,6 +1717,7 @@ export class ServerStateStore {
     const sourceEvent = update.event;
 
     if (update.reset) {
+      this.#emptyCalls = undefined;
       if (this.#onDemand && !update.retainView) {
         this.#directory.reset();
         this.#calls.reset();
@@ -1849,7 +1892,8 @@ export class ServerStateStore {
         'viewer',
         'rooms',
         'roomGroups',
-        'serverState',
+        'motd',
+        'runtimeConfig',
         'notifications',
         'activeCalls'
       ] as const;
@@ -2042,9 +2086,13 @@ export class ServerStateStore {
       case 'roomGroups':
         this.projection.roomGroups = [];
         break;
-      case 'serverState':
-        this.projection.serverState = null;
+      case 'motd':
+      case 'runtimeConfig': {
+        const state = { ...this.projection.serverState };
+        delete state[family === 'motd' ? 'motd' : 'runtime'];
+        this.projection.serverState = state;
         break;
+      }
       case 'notifications':
         this.notifications.resetProjectionState();
         break;
@@ -2107,7 +2155,8 @@ export class ServerStateStore {
         return this.#directory;
       case 'activeCalls':
         return this.#calls;
-      case 'serverState':
+      case 'motd':
+      case 'runtimeConfig':
         return this.#runtime;
     }
   }
@@ -2630,7 +2679,7 @@ export class ServerStateStore {
         this.refreshRealtimeResource('server');
         return;
       case 'serverMotdChanged':
-        this.refreshRealtimeResource('serverState');
+        this.refreshRealtimeResource('motd');
         return;
       case 'userProfileChanged':
       case 'userAccountCreated':
@@ -2785,6 +2834,7 @@ export class ServerStateStore {
 
   /** Clean up resources. */
   dispose(): void {
+    this.#emptyCalls = undefined;
     // Listeners release their copies and media first; a failing listener
     // does not stop the privacy cleanup below.
     this.#events.dispose.emit();
