@@ -147,6 +147,11 @@ relationships, and other metadata stay in the event history.
   account-deletion warnings.
 </Aside>
 
+Chatto excludes the deleted account from reaction counts, reactor lists, and
+reaction notifications. Event history, snapshots, and backups can still
+contain the user ID, emoji, and reaction time. Destroying the account keys
+does not erase this metadata.
+
 Chatto never starts LiveKit recordings. If you record calls directly in
 LiveKit, deleting a Chatto account does not delete those recordings.
 

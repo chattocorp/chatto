@@ -864,6 +864,15 @@ func (p *UserProjection) GetReferenceContext(ctx context.Context, userID string)
 	return nil, false, nil
 }
 
+// erased checks only durable lifecycle facts. Unknown IDs and temporarily
+// deactivated accounts are not evidence of deletion.
+func (p *UserProjection) erased(id string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	u := p.users[id]
+	return u != nil && (u.deleted || u.shredded)
+}
+
 func (p *UserProjection) activeLocked(id string) bool {
 	user := p.users[id]
 	return user != nil && !user.deleted && !user.shredded

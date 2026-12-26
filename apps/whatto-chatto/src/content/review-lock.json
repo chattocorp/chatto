@@ -106,13 +106,13 @@
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-25",
+    "reviewed": "2026-12-26",
     "records": {
       "ADR-007": "d0cad7592613",
       "ADR-050": "25c3631f6094",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "b1538a4b23cf",
-      "FDR-018": "b76bc1944576",
+      "FDR-018": "397a26940366",
       "FDR-066": "66e6d2ae6401",
       "FDR-068": "ca1f53936ccd",
       "FDR-069": "129cc9a86862"
