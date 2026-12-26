@@ -420,6 +420,12 @@ delivered. The client retains it only after earlier reconciliation succeeds. It 
 socket after a heartbeat stall. An undecodable or unknown top-level frame
 causes a reconnect without cursor advancement.
 
+If a required read fails during the first live reconnect, the client retries
+immediately once. A read that started on the previous socket can cause this
+failure. The retry uses the last safe cursor and still counts toward backoff.
+If it fails again, the next ordinary retry waits 10 to 12.5 seconds.
+Network failures and server-directed retries keep their usual delays.
+
 ## Bots and headless hosts
 
 [`@chatto/client`](../README.md) consumes the realtime protocol for the

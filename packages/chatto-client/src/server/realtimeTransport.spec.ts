@@ -419,6 +419,59 @@ describe('eventBusManager realtime transport', () => {
       expect(sync.resumeCursor).toBeNull();
     });
 
+    it('retries a failed first reconnect immediately only once, then backs off', async () => {
+      vi.useFakeTimers();
+      const fake = new FakeServerConnection();
+      const sync = new RealtimeProjectionSyncState();
+      const reads = vi.fn().mockResolvedValue(undefined);
+      startLiveBus(fake, { sync, completeProjectionCatchUp: reads });
+      sockets[0].open();
+      await sockets[0].receive(caughtUp('safe'));
+      sockets[0].serverClose();
+      await vi.advanceTimersByTimeAsync(0);
+
+      reads.mockRejectedValueOnce(new Error('interrupted read'));
+      sockets[1].open();
+      await sockets[1].receive(caughtUp('unsafe', RealtimeRecovery.RESUMED));
+      expect(fake.status).toBe('connecting');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sockets).toHaveLength(3);
+      sockets[2].open();
+      expect(RealtimeSubscribe.fromBinary(sockets[2].sent[0]).resumeCursor).toBe('safe');
+
+      reads.mockRejectedValueOnce(new Error('still unavailable'));
+      await sockets[2].receive(caughtUp('unsafe', RealtimeRecovery.RESUMED));
+      expect(fake.status).toBe('disconnected');
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(sockets).toHaveLength(3);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sockets).toHaveLength(4);
+      sockets[3].open();
+      expect(RealtimeSubscribe.fromBinary(sockets[3].sent[0]).resumeCursor).toBe('safe');
+      await sockets[3].receive(caughtUp('repaired', RealtimeRecovery.RESUMED));
+      expect(sync.resumeCursor).toBe('repaired');
+      expect(fake.status).toBe('connected');
+    });
+
+    it('leaves a failed inactive poll dormant', async () => {
+      vi.useFakeTimers();
+      const fake = new FakeServerConnection();
+      const controller = eventBusManager.ensureBus({
+        serverId: TEST_SERVER,
+        connection: fake as unknown as ServerConnection,
+        projectionSupported: true,
+        sync: new RealtimeProjectionSyncState(),
+        projectionHandler: vi.fn(),
+        completeProjectionCatchUp: vi.fn().mockRejectedValue(new Error('poll read failed'))
+      });
+      const poll = controller.pollOnce();
+      sockets[0].open();
+      await sockets[0].receive(caughtUp('unsafe'));
+      await expect(poll).resolves.toBe(false);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(sockets).toHaveLength(1);
+    });
+
     it('uses the same fallback on polls and does not reset again on promotion', async () => {
       const fake = new FakeServerConnection();
       const sync = new RealtimeProjectionSyncState();
@@ -965,8 +1018,9 @@ describe('eventBusManager realtime transport', () => {
   });
 
   it('retains the last complete cursor when event resource reconciliation fails', async () => {
+    vi.useFakeTimers();
+    setRealtimeReconnectRandomForTests(() => 0.5);
     const sync = new RealtimeProjectionSyncState();
-    sync.markCaughtUp('cursor-before-failure');
     const fake = new FakeServerConnection();
     const waitForReconciliation = vi.fn().mockRejectedValue(new Error('resource read failed'));
     startLiveBus(fake, {
@@ -976,12 +1030,23 @@ describe('eventBusManager realtime transport', () => {
     });
     const socket = sockets[0];
     socket.open();
+    await socket.receive(
+      serverFrame({
+        case: 'caughtUp',
+        value: new RealtimeCaughtUp({ cursor: 'cursor-before-failure' })
+      })
+    );
 
     await socket.receive(projectionFrame('cursor-failed'));
 
     expect(socket.closeCalls.at(-1)?.reason).toBe('resource reconciliation failed');
     expect(sync.resumeCursor).toBe('cursor-before-failure');
     expect(sync.phase).toBe('stale');
+    // A failure after catch-up still uses the normal first-retry jitter.
+    await vi.advanceTimersByTimeAsync(499);
+    expect(sockets).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sockets).toHaveLength(2);
   });
 
   it('closes and reconnects without advancing after an undecodable frame', async () => {

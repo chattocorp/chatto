@@ -5440,7 +5440,9 @@ describe('ServerStateStore unified realtime resources', () => {
       apiMocks.readMessages.mockResolvedValue([
         { message: root, timeline: messageToTimelineEvent(root, {}) }
       ]);
-      await vi.advanceTimersByTimeAsync(5_000);
+      // A zero-delay retry scheduled inside the message batch timer runs on the next tick.
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sockets).toHaveLength(3);
       sockets[2].onopen?.();
       expect(
         RealtimeSubscribe.fromBinary(vi.mocked(sockets[2].send).mock.calls[0][0]).resumeCursor
