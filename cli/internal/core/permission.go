@@ -387,11 +387,19 @@ func includingPermissionsFrom(index map[Permission]PermissionMetadata, perm Perm
 	return result
 }
 
+// Do not offer local role.assign edits before the rollout. A stored
+// decision would silently become effective as soon as the gate opens.
+// Enable the matching scopes in the client permission catalog at rollout.
+func matrixPermissionAvailable(perm Permission, scope PermissionScope) bool {
+	return PermissionAppliesAtScope(perm, scope) &&
+		(perm != PermRoleAssign || scope == ScopeServer || ScopedRoleAssignmentsEnabled())
+}
+
 // PermissionsForScope returns all permissions that can be configured at a given scope.
 func PermissionsForScope(scope PermissionScope) []PermissionMetadata {
 	var result []PermissionMetadata
 	for _, p := range allPermissions {
-		if slices.Contains(p.Scopes, scope) {
+		if matrixPermissionAvailable(p.Permission, scope) {
 			result = append(result, p)
 		}
 	}

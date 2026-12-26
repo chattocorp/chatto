@@ -520,9 +520,7 @@ func (c *ChattoCore) applyPermissionState(ctx context.Context, actorID string, s
 func (c *ChattoCore) buildTierRoles(ctx context.Context, scope PermissionScope, roomID, groupID string) (*TierRoles, error) {
 	out := &TierRoles{}
 	for _, meta := range PermissionsForScope(scope) {
-		if matrixPermissionAvailable(meta.Permission, scope) {
-			out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
-		}
+		out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
 	}
 
 	roles, err := c.ListServerRoles(ctx)
@@ -913,13 +911,6 @@ func buildRolePermissionCell(
 	return cell, true
 }
 
-// Do not offer local role.assign edits before the rollout. A stored
-// decision would silently become effective as soon as the gate opens.
-func matrixPermissionAvailable(perm Permission, scope PermissionScope) bool {
-	return PermissionAppliesAtScope(perm, scope) &&
-		(perm != PermRoleAssign || scope == ScopeServer || ScopedRoleAssignmentsEnabled())
-}
-
 func buildExactRolePermissionCell(
 	perm Permission,
 	scope PermissionMatrixScope,
@@ -1092,7 +1083,7 @@ func newCoreTierPermissions(grants, denials []Permission) TierPermissions {
 func filterCorePermsByScope(perms []Permission, scope PermissionScope) []string {
 	out := make([]string, 0, len(perms))
 	for _, perm := range perms {
-		if PermissionAppliesAtScope(perm, scope) {
+		if matrixPermissionAvailable(perm, scope) {
 			out = append(out, string(perm))
 		}
 	}
@@ -1102,7 +1093,7 @@ func filterCorePermsByScope(perms []Permission, scope PermissionScope) []string 
 func scopedCorePerms(perms []Permission, scope PermissionScope) []Permission {
 	out := make([]Permission, 0, len(perms))
 	for _, perm := range perms {
-		if PermissionAppliesAtScope(perm, scope) {
+		if matrixPermissionAvailable(perm, scope) {
 			out = append(out, perm)
 		}
 	}

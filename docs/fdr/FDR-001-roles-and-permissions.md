@@ -221,8 +221,11 @@ matching accounts.
 A manager who uses `room.manage` to edit a role or `everyone` must hold
 the permission to allow it or clear a denial. The check covers the group
 or room and all affected descendants. A personal denial in one private
-or archived room can stop a group edit. A server role manager with
-`role.manage` keeps full control of the matrix.
+or archived room can stop a group edit. Check current authority even
+if the manager set the denial. A manager who loses `message.post` after
+denying it to `everyone` needs an active covering owner or a server role
+manager to clear the denial. Server role managers with `role.manage`
+keep full control of the matrix.
 
 Local assignment commands remain disabled during rollout. When available,
 they change one human user's assignment at one exact group, grouped room

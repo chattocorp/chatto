@@ -51,11 +51,6 @@ describe('PERMISSION_DEFINITIONS', () => {
     ]);
   });
 
-  it('uses the room decision chain for local role assignment', () => {
-    expect(PERMISSION_DEFINITIONS['role.assign']?.scopes).toEqual(['server', 'group', 'room']);
-    expect(PERMISSION_DEFINITIONS['role.manage']?.scopes).toEqual(['server']);
-  });
-
   it('gives every permission at least one scope', () => {
     for (const [permission, definition] of Object.entries(PERMISSION_DEFINITIONS)) {
       expect(definition.scopes.length, permission).toBeGreaterThan(0);

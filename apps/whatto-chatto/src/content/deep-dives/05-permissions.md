@@ -18,7 +18,7 @@ A bot is different. It does not inherit `everyone` or a named role. It has only 
 
 For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
 
-A room manager can edit the role permissions of the room. To allow a permission or clear a denial for a role or `everyone`, the manager must hold that permission. For a group edit, the check also covers the rooms in the group. A server role manager with `role.manage` can edit the full matrix (FDR-001, FDR-019).
+A room manager can edit the role permissions of the room. To allow a permission or clear a denial for a role or `everyone`, the manager must hold that permission. For a group edit, the check also covers the rooms in the group. A manager who loses permission to post after denying it to `everyone` needs help from an active owner or a server role manager to reopen the room. A server role manager with `role.manage` can edit the full matrix (FDR-001, FDR-019).
 
 ## Scopes, and how one check resolves
 
