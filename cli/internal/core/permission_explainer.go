@@ -2,7 +2,10 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
+	"strings"
 )
 
 // PermissionExplanation captures the full resolution trace for a single
@@ -82,12 +85,16 @@ func (r *PermissionResolver) collectFullTrace(ctx context.Context, userID string
 	if err != nil {
 		return err
 	}
+	r.explainTarget(ctx, userID, target, perm, exp)
+	return nil
+}
+
+func (r *PermissionResolver) explainTarget(ctx context.Context, userID string, target permissionTarget, perm Permission, exp *PermissionExplanation) {
 	if isBot, owner, exists := r.users.isBotAndOwner(userID); exists && isBot {
 		r.resolveBot(ctx, userID, owner, target, perm, exp)
 	} else {
 		exp.applyResult(r.resolveHuman(ctx, userID, target, perm))
 	}
-	return nil
 }
 
 func (exp *PermissionExplanation) applyResult(result permissionResult) {
@@ -202,4 +209,86 @@ func (exp *PermissionExplanation) applyBotPolicyDeny(roomID, marker string) {
 		RoleName: marker,
 		Decision: DecisionDeny,
 	}}
+}
+
+// ExplainedRoleAssignment lists every source of one covering role, independent
+// of the nearest decision that the resolver chooses for each permission.
+type ExplainedRoleAssignment struct {
+	RoleName         string
+	AssignedOnServer bool
+	LocalTargets     []RoleAssignmentTarget
+}
+
+// ExplainLocalPermissions inspects another user's decisions and the assignments
+// that cover the target. For bots, only the human owner has assignments.
+func (c *ChattoCore) ExplainLocalPermissions(ctx context.Context, actor, userID string, key RoleAssignmentTarget) ([]PermissionExplanation, []ExplainedRoleAssignment, error) {
+	var explanations []PermissionExplanation
+	var assignments []ExplainedRoleAssignment
+	err := c.readLocalRoles(ctx, func(ctx context.Context, _ uint64) error {
+		if err := c.requirePermissionInspector(ctx, actor, userID); err != nil {
+			return err
+		}
+		// Thread operations need their own permission set. A room permission
+		// such as room.manage cannot be inferred from a thread assignment.
+		if key.ThreadRootEventID != "" {
+			return ErrScopedRolesUnsupported
+		}
+		target, err := c.assignmentTarget(ctx, key, false)
+		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomGroupNotFound) {
+			return ErrPermissionDenied
+		}
+		if err != nil {
+			return err
+		}
+		subject := userID
+		if bot, owner, exists := c.userModel.isBotAndOwner(userID); !exists {
+			return ErrNotFound
+		} else if bot {
+			subject = owner
+		}
+		assignments = c.rbacModel.rbac.Projection().explainedAssignments(subject, target)
+		scope := ScopeGroup
+		if target.roomID != "" {
+			scope = ScopeRoom
+		}
+		for _, meta := range PermissionsForScope(scope) {
+			exp := PermissionExplanation{Permission: meta.Permission, State: DecisionNone}
+			c.PermResolver().explainTarget(ctx, userID, target, meta.Permission, &exp)
+			explanations = append(explanations, exp)
+		}
+		return nil
+	})
+	return explanations, assignments, err
+}
+
+func (p *RBACProjection) explainedAssignments(userID string, t permissionTarget) []ExplainedRoleAssignment {
+	var roles []ExplainedRoleAssignment
+	index := make(map[string]int)
+	add := func(names []string, key RoleAssignmentTarget) {
+		for _, name := range names {
+			if name == RoleEveryone {
+				continue
+			}
+			i, ok := index[name]
+			if !ok {
+				i = len(roles)
+				index[name] = i
+				roles = append(roles, ExplainedRoleAssignment{RoleName: name})
+			}
+			if key == (RoleAssignmentTarget{}) {
+				roles[i].AssignedOnServer = true
+			} else {
+				roles[i].LocalTargets = append(roles[i].LocalTargets, key)
+			}
+		}
+	}
+	add(p.GetUserRoles(userID), RoleAssignmentTarget{})
+	group := RoleAssignmentTarget{GroupID: t.groupID}
+	add(p.ScopedRoles(userID, group), group)
+	if t.roomID != "" {
+		room := RoleAssignmentTarget{RoomID: t.roomID}
+		add(p.ScopedRoles(userID, room), room)
+	}
+	slices.SortFunc(roles, func(a, b ExplainedRoleAssignment) int { return strings.Compare(a.RoleName, b.RoleName) })
+	return roles
 }
