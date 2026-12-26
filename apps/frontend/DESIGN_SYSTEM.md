@@ -1014,8 +1014,10 @@ track scrolls sideways and keeps the selected option in view. Use short labels,
 so that people rarely need to scroll. The accessible name of the group gives the
 context, for example "All" in the notification type filter.
 
-Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
-their rounded corners, and one-pixel border. `segmented-track` softens the track
+Form inputs, option rows and `SegmentedControl` share the rounded corners and
+one-pixel border of `control-frame`. Inputs, selects, checkboxes and radio rows
+use `field-frame` for the same padding and 40 px minimum height. When text wraps,
+the row grows and the indicator stays beside the first line. `segmented-track` softens the track
 fill and border, with space around every option. `segmented-selection` gives
 the selected pill a fill that contrasts with its track. Buttons do
 not use `control-frame`.
