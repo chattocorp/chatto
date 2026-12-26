@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/authctx"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
 // PermissionResolver handles permission resolution using a deliberately small
@@ -188,10 +189,10 @@ type privilegedModeEvaluationKey struct{}
 // privilegedModeEvaluation is the fixed privileged-mode state of one human.
 // Checks for any other user resolve as inactive.
 type privilegedModeEvaluation struct {
-	userID   string
-	active   bool
-	roles    []string
-	allRoles bool
+	userID    string
+	active    bool
+	selection readmodel.PrivilegedSelection
+	allRoles  bool
 }
 
 // withPrivilegedModeEvaluation fixes the privileged-mode state that effective
@@ -199,7 +200,11 @@ type privilegedModeEvaluation struct {
 // class of sessions with the same state as their request credentials. It
 // takes precedence over a request credential in ctx.
 func withPrivilegedModeEvaluation(ctx context.Context, userID string, active bool, roles ...string) context.Context {
-	return context.WithValue(ctx, privilegedModeEvaluationKey{}, privilegedModeEvaluation{userID: userID, active: active, roles: roles})
+	return withPrivilegedSelection(ctx, userID, active, readmodel.PrivilegedSelection{Roles: roles})
+}
+
+func withPrivilegedSelection(ctx context.Context, userID string, active bool, selection readmodel.PrivilegedSelection) context.Context {
+	return context.WithValue(ctx, privilegedModeEvaluationKey{}, privilegedModeEvaluation{userID: userID, active: active, selection: selection})
 }
 
 // withRoleEntitlement evaluates durable grants independent of a session.
@@ -240,12 +245,12 @@ func privilegedAssignmentAllows(ctx context.Context, userID, role string, target
 	if !privilegedModeAllows(ctx, userID, time.Now()) {
 		return false
 	}
-	server := target == (RoleAssignmentTarget{})
+
 	if evaluation, ok := ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation); ok {
-		return evaluation.allRoles || server && slices.Contains(evaluation.roles, role)
+		return evaluation.allRoles || evaluation.selection.Allows(role, target)
 	}
 	credential, ok := authctx.CredentialForContext(ctx)
-	return !ok || server && slices.Contains(credential.PrivilegedRoles, role)
+	return !ok || credential.PrivilegedSelection.Allows(role, target)
 }
 
 // resolveEntitlementWithGroup resolves durable RBAC entitlement without the

@@ -47,7 +47,7 @@ func (s *viewerService) GetViewer(ctx context.Context, _ *connect.Request[apiv1.
 }
 
 func (s *viewerService) ActivatePrivilegedMode(ctx context.Context, _ *connect.Request[apiv1.ActivatePrivilegedModeRequest]) (*connect.Response[apiv1.ActivatePrivilegedModeResponse], error) {
-	result, err := s.activatePrivilegedRoles(ctx, nil, core.ActivateAllPrivilegedRoles)
+	result, err := s.activatePrivilegedRoles(ctx, readmodel.PrivilegedSelection{}, core.ActivateAllPrivilegedRoles)
 	if err != nil {
 		return nil, err
 	}
@@ -55,14 +55,14 @@ func (s *viewerService) ActivatePrivilegedMode(ctx context.Context, _ *connect.R
 }
 
 func (s *viewerService) ActivatePrivilegedRoles(ctx context.Context, req *connect.Request[apiv1.ActivatePrivilegedRolesRequest]) (*connect.Response[apiv1.ActivatePrivilegedRolesResponse], error) {
-	result, err := s.activatePrivilegedRoles(ctx, req.Msg.RoleNames, core.ActivateSelectedPrivilegedRoles)
+	result, err := s.activatePrivilegedRoles(ctx, readmodel.PrivilegedSelection{Roles: req.Msg.RoleNames}, core.ActivateSelectedPrivilegedRoles)
 	if err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(result), nil
 }
 
-func (s *viewerService) activatePrivilegedRoles(ctx context.Context, requested []string, action core.PrivilegedModeAction) (*apiv1.ActivatePrivilegedRolesResponse, error) {
+func (s *viewerService) activatePrivilegedRoles(ctx context.Context, requested readmodel.PrivilegedSelection, action core.PrivilegedModeAction) (*apiv1.ActivatePrivilegedRolesResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return nil, err
@@ -70,16 +70,16 @@ func (s *viewerService) activatePrivilegedRoles(ctx context.Context, requested [
 	if credential, ok := authctx.CredentialForContext(ctx); ok && credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
 		return nil, core.ErrHumanAccountRequired
 	}
-	activation, err := s.api.setPrivilegedMode(ctx, caller.UserID, action, requested...)
+	activation, err := s.api.setPrivilegedMode(ctx, caller.UserID, action, requested)
 	if err != nil {
 		return nil, err
 	}
-	ctx = privilegedModeContext(ctx, activation.ExpiresAt, activation.Roles...)
+	ctx = privilegedModeContext(ctx, activation.ExpiresAt, activation.PrivilegedSelection)
 	capabilities, permissions, err := s.api.buildViewerAuthorization(ctx, caller.UserID)
 	if err != nil {
 		return nil, err
 	}
-	state := privilegedModeState(activation.ExpiresAt, s.api.core.ProtectedRoles(caller.UserID)...)
+	state := s.api.privilegedModeState(ctx, caller.UserID)
 	if err := s.api.addPrivilegedPreview(ctx, caller.UserID, state); err != nil {
 		return nil, err
 	}
@@ -95,16 +95,15 @@ func (s *viewerService) DeactivatePrivilegedMode(ctx context.Context, _ *connect
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.api.setPrivilegedMode(ctx, caller.UserID, core.DeactivatePrivilegedMode); err != nil {
+	if _, err := s.api.setPrivilegedMode(ctx, caller.UserID, core.DeactivatePrivilegedMode, readmodel.PrivilegedSelection{}); err != nil {
 		return nil, err
 	}
-	roles := s.api.core.ProtectedRoles(caller.UserID)
-	ctx = privilegedModeContext(ctx, time.Time{})
+	ctx = privilegedModeContext(ctx, time.Time{}, readmodel.PrivilegedSelection{})
 	capabilities, permissions, err := s.api.buildViewerAuthorization(ctx, caller.UserID)
 	if err != nil {
 		return nil, err
 	}
-	state := privilegedModeState(time.Time{}, roles...)
+	state := s.api.privilegedModeState(ctx, caller.UserID)
 	if err := s.api.addPrivilegedPreview(ctx, caller.UserID, state); err != nil {
 		return nil, err
 	}
@@ -115,26 +114,26 @@ func (s *viewerService) DeactivatePrivilegedMode(ctx context.Context, _ *connect
 	}), nil
 }
 
-func privilegedModeContext(ctx context.Context, deadline time.Time, roles ...string) context.Context {
+func privilegedModeContext(ctx context.Context, deadline time.Time, selection readmodel.PrivilegedSelection) context.Context {
 	credential, ok := authctx.CredentialForContext(ctx)
 	if !ok {
 		return ctx
 	}
 	credential.PrivilegedModeExpiresAt = deadline
-	credential.PrivilegedRoles = roles
+	credential.PrivilegedSelection = selection
 	return authctx.WithCredential(ctx, credential)
 }
 
-func (a *API) setPrivilegedMode(ctx context.Context, userID string, action core.PrivilegedModeAction, roles ...string) (core.PrivilegedModeActivation, error) {
+func (a *API) setPrivilegedMode(ctx context.Context, userID string, action core.PrivilegedModeAction, selection readmodel.PrivilegedSelection) (core.PrivilegedModeActivation, error) {
 	credential, ok := authctx.CredentialForContext(ctx)
 	if !ok || credential.UserID != userID {
 		return core.PrivilegedModeActivation{}, core.ErrNotAuthenticated
 	}
 	switch credential.Kind {
 	case authctx.RuntimeCredentialKindBearerToken:
-		return a.core.SetBearerPrivilegedMode(ctx, credential.Handle, action, roles...)
+		return a.core.SetBearerPrivilegedMode(ctx, credential.Handle, action, selection)
 	case authctx.RuntimeCredentialKindCookieSession:
-		return a.core.SetCookiePrivilegedMode(ctx, credential.Handle, action, roles...)
+		return a.core.SetCookiePrivilegedMode(ctx, credential.Handle, action, selection)
 	case authctx.RuntimeCredentialKindBotAPIKey:
 		return core.PrivilegedModeActivation{}, core.ErrHumanAccountRequired
 	default:
@@ -142,12 +141,20 @@ func (a *API) setPrivilegedMode(ctx context.Context, userID string, action core.
 	}
 }
 
-func privilegedModeState(deadline time.Time, roles ...string) *apiv1.PrivilegedModeState {
-	available := len(roles) > 0
-	active := time.Now().Before(deadline)
-	state := &apiv1.PrivilegedModeState{Available: available, Active: active, RoleSelection: &apiv1.PrivilegedRoleSelection{AvailableRoles: roles}}
-	if active {
-		state.ExpiresAt = timestamppb.New(deadline)
+func (a *API) privilegedModeState(ctx context.Context, userID string) *apiv1.PrivilegedModeState {
+	credential, ok := authctx.CredentialForContext(ctx)
+	state := &apiv1.PrivilegedModeState{RoleSelection: &apiv1.PrivilegedRoleSelection{}}
+	if ok && credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
+		return state
+	}
+	eligible := a.core.ProtectedAssignments(userID, core.ScopedRoleAssignmentsEnabled())
+	state.Available = len(eligible.Roles) > 0
+	state.RoleSelection.AvailableRoles = eligible.Roles
+	state.RoleSelection.HasProtectedLocalAssignments = len(eligible.LocalAssignments) > 0
+	if ok && credential.UserID == userID && time.Now().Before(credential.PrivilegedModeExpiresAt) {
+		state.Active = true
+		state.ExpiresAt = timestamppb.New(credential.PrivilegedModeExpiresAt)
+		state.ActiveSelection = &apiv1.PrivilegedAssignmentSelection{ServerRoleNames: credential.PrivilegedSelection.Roles, LocalAssignments: apiLocalRoleAssignments(credential.PrivilegedSelection.LocalAssignments)}
 	}
 	return state
 }
@@ -159,10 +166,10 @@ func (a *API) addPrivilegedPreview(ctx context.Context, userID string, state *ap
 		return nil
 	}
 	basis := apiv1.PrivilegedPermissionPreview_BASIS_NO_PROTECTED_ROLES_ACTIVE
-	previewCtx := privilegedModeContext(ctx, time.Time{})
+	previewCtx := privilegedModeContext(ctx, time.Time{}, readmodel.PrivilegedSelection{})
 	if !state.Active {
 		basis = apiv1.PrivilegedPermissionPreview_BASIS_ALL_PROTECTED_ROLES_ACTIVE
-		previewCtx = privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), state.RoleSelection.AvailableRoles...)
+		previewCtx = privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), readmodel.PrivilegedSelection{Roles: state.RoleSelection.AvailableRoles})
 	}
 	permissions, err := a.serverViewerPermissions(previewCtx, userID)
 	if err != nil {
@@ -207,7 +214,6 @@ func (a *API) buildViewer(ctx context.Context, userID string) (*apiv1.GetViewerR
 	if err != nil {
 		return nil, err
 	}
-	credential, hasCredential := authctx.CredentialForContext(ctx)
 
 	// Assemble independent projection and runtime-state reads concurrently so
 	// one slow source does not serialize the entire viewer response.
@@ -235,16 +241,7 @@ func (a *API) buildViewer(ctx context.Context, userID string) (*apiv1.GetViewerR
 		return err
 	})
 	group.Go(func() error {
-		if hasCredential && credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
-			privilegedMode = privilegedModeState(time.Time{})
-			return nil
-		}
-		roles := a.core.ProtectedRoles(userID)
-		deadline := time.Time{}
-		if hasCredential && credential.UserID == userID {
-			deadline = credential.PrivilegedModeExpiresAt
-		}
-		privilegedMode = privilegedModeState(deadline, roles...)
+		privilegedMode = a.privilegedModeState(groupCtx, userID)
 		return a.addPrivilegedPreview(groupCtx, userID, privilegedMode)
 	})
 	if err := group.Wait(); err != nil {

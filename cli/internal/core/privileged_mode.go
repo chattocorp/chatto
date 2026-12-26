@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -29,42 +30,54 @@ const (
 	DeactivatePrivilegedMode PrivilegedModeAction = iota
 	ActivateAllPrivilegedRoles
 	ActivateSelectedPrivilegedRoles
+	ActivatePrivilegedAssignments
 )
 
 // PrivilegedModeActivation is the selection and deadline from one session revision.
 type PrivilegedModeActivation struct {
-	Roles     []string
+	readmodel.PrivilegedSelection
 	ExpiresAt time.Time
 }
 
-// nextActivation runs against the session revision used for the write. A legacy
-// retry keeps that revision's selection even if the user's assignments changed.
-func (c *ChattoCore) nextActivation(userID string, action PrivilegedModeAction, requested, stored []string, deadline, sessionEnd, now time.Time) (PrivilegedModeActivation, error) {
+// nextActivation validates the complete request against one projection read
+// for each attempted session revision. A retry never extends the window.
+func (c *ChattoCore) nextActivation(userID string, action PrivilegedModeAction, requested, stored readmodel.PrivilegedSelection, deadline, sessionEnd, now time.Time) (PrivilegedModeActivation, error) {
 	if action == DeactivatePrivilegedMode {
 		return PrivilegedModeActivation{}, nil
 	}
-	current := PrivilegedModeActivation{Roles: stored, ExpiresAt: deadline}
+	current := PrivilegedModeActivation{PrivilegedSelection: stored, ExpiresAt: deadline}
 	active := now.Before(deadline)
-	if active && action == ActivateAllPrivilegedRoles {
-		return current, nil
+	if action != ActivatePrivilegedAssignments {
+		if len(requested.LocalAssignments) > 0 || active && len(stored.LocalAssignments) > 0 {
+			return PrivilegedModeActivation{}, ErrInvalidArgument
+		}
+		// Preserve the legacy retry contract only for server-only windows.
+		if active && action == ActivateAllPrivilegedRoles {
+			return current, nil
+		}
+	} else if requested.Empty() || !validLocalSelection(requested) || len(requested.Roles)+len(requested.LocalAssignments) > MaxPrivilegedAssignments || slices.Contains(requested.Roles, "") {
+		return PrivilegedModeActivation{}, ErrInvalidArgument
 	}
-	available := c.ProtectedRoles(userID)
-	if len(available) == 0 {
+	available := c.ProtectedAssignments(userID, action == ActivatePrivilegedAssignments)
+	if available.Empty() {
 		return PrivilegedModeActivation{}, ErrPrivilegedModeUnavailable
 	}
-	var selected []string
+	var selected readmodel.PrivilegedSelection
 	switch action {
 	case ActivateAllPrivilegedRoles:
 		selected = available
-	case ActivateSelectedPrivilegedRoles:
-		if len(requested) == 0 {
+	case ActivateSelectedPrivilegedRoles, ActivatePrivilegedAssignments:
+		if requested.Empty() {
 			return PrivilegedModeActivation{}, fmt.Errorf("%w: select at least one protected role", ErrInvalidArgument)
 		}
-		selected = slices.Clone(requested)
-		slices.Sort(selected)
-		selected = slices.Compact(selected)
-		for _, name := range selected {
-			if _, ok := slices.BinarySearch(available, name); !ok {
+		selected = requested.Normalized()
+		for _, name := range selected.Roles {
+			if _, ok := slices.BinarySearch(available.Roles, name); !ok {
+				return PrivilegedModeActivation{}, ErrPermissionDenied
+			}
+		}
+		for _, a := range selected.LocalAssignments {
+			if _, ok := slices.BinarySearchFunc(available.LocalAssignments, a, readmodel.CompareLocalAssignments); !ok {
 				return PrivilegedModeActivation{}, ErrPermissionDenied
 			}
 		}
@@ -72,7 +85,7 @@ func (c *ChattoCore) nextActivation(userID string, action PrivilegedModeAction, 
 		return PrivilegedModeActivation{}, ErrInvalidArgument
 	}
 	if active {
-		if !slices.Equal(stored, selected) {
+		if !stored.Equal(selected) {
 			return PrivilegedModeActivation{}, fmt.Errorf("%w: deactivate before changing selected roles", ErrInvalidArgument)
 		}
 		return current, nil
@@ -81,13 +94,13 @@ func (c *ChattoCore) nextActivation(userID string, action PrivilegedModeAction, 
 	if sessionEnd.Before(deadline) {
 		deadline = sessionEnd
 	}
-	return PrivilegedModeActivation{Roles: selected, ExpiresAt: deadline}, nil
+	return PrivilegedModeActivation{PrivilegedSelection: selected, ExpiresAt: deadline}, nil
 }
 
 // SetBearerPrivilegedMode activates or deactivates privileged mode on the
 // renewable session behind one current public bearer token. Activation is
 // idempotent and does not extend an activation that is already current.
-func (c *ChattoCore) SetBearerPrivilegedMode(ctx context.Context, token string, action PrivilegedModeAction, roles ...string) (PrivilegedModeActivation, error) {
+func (c *ChattoCore) SetBearerPrivilegedMode(ctx context.Context, token string, action PrivilegedModeAction, selection readmodel.PrivilegedSelection) (PrivilegedModeActivation, error) {
 	credential, err := c.ValidatePublicBearerCredential(ctx, token)
 	if err != nil {
 		return PrivilegedModeActivation{}, err
@@ -95,10 +108,10 @@ func (c *ChattoCore) SetBearerPrivilegedMode(ctx context.Context, token string, 
 	if credential.RenewableSessionID == "" {
 		return PrivilegedModeActivation{}, ErrAuthTokenNotFound
 	}
-	return c.setRenewableSessionPrivilegedMode(ctx, credential.RenewableSessionID, action, roles...)
+	return c.setRenewableSessionPrivilegedMode(ctx, credential.RenewableSessionID, action, selection)
 }
 
-func (c *ChattoCore) setRenewableSessionPrivilegedMode(ctx context.Context, sessionID string, action PrivilegedModeAction, roles ...string) (PrivilegedModeActivation, error) {
+func (c *ChattoCore) setRenewableSessionPrivilegedMode(ctx context.Context, sessionID string, action PrivilegedModeAction, selection readmodel.PrivilegedSelection) (PrivilegedModeActivation, error) {
 	for range 8 {
 		now := time.Now()
 		session, entry, err := c.validateRenewableSession(ctx, sessionID, now)
@@ -109,14 +122,14 @@ func (c *ChattoCore) setRenewableSessionPrivilegedMode(ctx context.Context, sess
 			return PrivilegedModeActivation{}, err
 		}
 		wasActive := now.Before(session.PrivilegedModeExpiresAt)
-		next, err := c.nextActivation(session.UserID, action, roles, session.PrivilegedRoles, session.PrivilegedModeExpiresAt, session.ExpiresAt, now)
+		next, err := c.nextActivation(session.UserID, action, selection, session.PrivilegedSelection, session.PrivilegedModeExpiresAt, session.ExpiresAt, now)
 		if err != nil {
 			return PrivilegedModeActivation{}, err
 		}
 		if wasActive && action != DeactivatePrivilegedMode {
 			return next, nil
 		}
-		session.PrivilegedRoles = next.Roles
+		session.PrivilegedSelection = next.PrivilegedSelection
 		session.PrivilegedModeExpiresAt = next.ExpiresAt
 		value, err := json.Marshal(session)
 		if err != nil {
@@ -144,7 +157,7 @@ func (c *ChattoCore) setRenewableSessionPrivilegedMode(ctx context.Context, sess
 
 // SetCookiePrivilegedMode activates or deactivates privileged mode on one
 // same-origin browser session. Activation is idempotent and does not slide.
-func (c *ChattoCore) SetCookiePrivilegedMode(ctx context.Context, sessionID string, action PrivilegedModeAction, roles ...string) (PrivilegedModeActivation, error) {
+func (c *ChattoCore) SetCookiePrivilegedMode(ctx context.Context, sessionID string, action PrivilegedModeAction, selection readmodel.PrivilegedSelection) (PrivilegedModeActivation, error) {
 	if sessionID == "" {
 		return PrivilegedModeActivation{}, ErrCookieSessionNotFound
 	}
@@ -159,7 +172,7 @@ func (c *ChattoCore) SetCookiePrivilegedMode(ctx context.Context, sessionID stri
 		}
 		var tokenData AuthTokenData
 		if err := json.Unmarshal(entry.Value(), &tokenData); err != nil ||
-			tokenData.UserID == "" ||
+			tokenData.UserID == "" || !validLocalSelection(tokenData.PrivilegedSelection) ||
 			tokenData.kindOrDefault() != AuthTokenKindFirstPartySession ||
 			tokenData.presentationOrDefault() != AuthTokenPresentationCookie ||
 			tokenData.CreatedAt.IsZero() {
@@ -177,14 +190,14 @@ func (c *ChattoCore) SetCookiePrivilegedMode(ctx context.Context, sessionID stri
 			return PrivilegedModeActivation{}, err
 		}
 		wasActive := now.Before(tokenData.PrivilegedModeExpiresAt)
-		next, err := c.nextActivation(tokenData.UserID, action, roles, tokenData.PrivilegedRoles, tokenData.PrivilegedModeExpiresAt, tokenData.ExpiresAt, now)
+		next, err := c.nextActivation(tokenData.UserID, action, selection, tokenData.PrivilegedSelection, tokenData.PrivilegedModeExpiresAt, tokenData.ExpiresAt, now)
 		if err != nil {
 			return PrivilegedModeActivation{}, err
 		}
 		if wasActive && action != DeactivatePrivilegedMode {
 			return next, nil
 		}
-		tokenData.PrivilegedRoles = next.Roles
+		tokenData.PrivilegedSelection = next.PrivilegedSelection
 		tokenData.PrivilegedModeExpiresAt = next.ExpiresAt
 		value, err := json.Marshal(tokenData)
 		if err != nil {

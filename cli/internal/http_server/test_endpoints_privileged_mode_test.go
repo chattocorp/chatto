@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/core"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
 func TestPrivilegedModeDeadlineEndpoint(t *testing.T) {
@@ -59,7 +60,7 @@ func TestPrivilegedModeDeadlineEndpoint(t *testing.T) {
 		t.Fatal("login did not return a cookie session")
 	}
 	post(`{"remainingMs":5000}`, http.StatusConflict)
-	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.ActivateAllPrivilegedRoles); err != nil {
+	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{}); err != nil {
 		t.Fatalf("activate: %v", err)
 	}
 	deadline := post(`{"remainingMs":5000}`, http.StatusOK)
@@ -74,7 +75,7 @@ func TestPrivilegedModeDeadlineEndpoint(t *testing.T) {
 		t.Fatal("stored deadline does not match the endpoint response")
 	}
 	post(`{"remainingMs":60000}`, http.StatusConflict)
-	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.DeactivatePrivilegedMode); err != nil {
+	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.DeactivatePrivilegedMode, readmodel.PrivilegedSelection{}); err != nil {
 		t.Fatalf("deactivate: %v", err)
 	}
 	post(`{"remainingMs":5000}`, http.StatusConflict)

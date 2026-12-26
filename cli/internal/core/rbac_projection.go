@@ -667,6 +667,10 @@ func (p *RBACProjection) DecisionsForRoleServer(roleName string) (grants []Permi
 func (p *RBACProjection) ProtectedRoles(userID string) []string {
 	p.RLock()
 	defer p.RUnlock()
+	return p.protectedRolesLocked(userID)
+}
+
+func (p *RBACProjection) protectedRolesLocked(userID string) []string {
 	var names []string
 	for assignment := range p.assignments.byUser.Find(userID) {
 		if role := p.roles[assignment.roleName]; role != nil && role.RequiresShieldMode {

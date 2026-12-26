@@ -63,12 +63,12 @@ func (c *ChattoCore) StoreCallRoleSelection(ctx context.Context, roomName, ident
 		return "", nil
 	}
 	ttl := credential.PrivilegedModeExpiresAt.Sub(now)
-	if ttl <= 0 || len(credential.PrivilegedRoles) == 0 {
+	if ttl <= 0 || credential.PrivilegedSelection.Empty() {
 		return "", nil
 	}
 	value, err := proto.Marshal(&runtimestatev1.CallRoleSelection{
 		RoomName: roomName, ParticipantIdentity: identity, UserId: userID,
-		Roles: credential.PrivilegedRoles, ExpiresAt: timestamppb.New(credential.PrivilegedModeExpiresAt),
+		Roles: credential.PrivilegedSelection.Roles, LocalAssignments: privilegedLocalRoles(credential.PrivilegedSelection), ExpiresAt: timestamppb.New(credential.PrivilegedModeExpiresAt),
 	})
 	if err != nil {
 		return "", err
@@ -84,25 +84,25 @@ func (c *ChattoCore) StoreCallRoleSelection(ctx context.Context, roomName, ident
 func callSelectionKey(ref string) string { return "call_role_selection." + ref }
 
 // callRoles returns only the unexpired selection for this exact connection.
-func (c *ChattoCore) callRoles(ctx context.Context, ref, roomName, identity, userID string) ([]string, error) {
+func (c *ChattoCore) callRoles(ctx context.Context, ref, roomName, identity, userID string) (readmodel.PrivilegedSelection, error) {
 	if ref == "" {
-		return nil, nil
+		return readmodel.PrivilegedSelection{}, nil
 	}
 	entry, err := c.storage.runtimeStateKV.Get(ctx, callSelectionKey(ref))
 	if errors.Is(err, jetstream.ErrKeyNotFound) {
-		return nil, nil
+		return readmodel.PrivilegedSelection{}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("read call role selection: %w", err)
+		return readmodel.PrivilegedSelection{}, fmt.Errorf("read call role selection: %w", err)
 	}
 	var selection runtimestatev1.CallRoleSelection
 	if err := proto.Unmarshal(entry.Value(), &selection); err != nil {
-		return nil, err
+		return readmodel.PrivilegedSelection{}, err
 	}
 	if selection.RoomName != roomName || selection.ParticipantIdentity != identity || selection.UserId != userID || !time.Now().Before(selection.ExpiresAt.AsTime()) {
-		return nil, nil
+		return readmodel.PrivilegedSelection{}, nil
 	}
-	return selection.Roles, nil
+	return storedPrivilegedSelection(selection.Roles, selection.LocalAssignments), nil
 }
 
 // ParseParticipantMetadata parses JSON metadata from a LiveKit participant.
