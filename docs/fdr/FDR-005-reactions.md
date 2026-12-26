@@ -1,7 +1,7 @@
 # FDR-005: Reactions
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -156,6 +156,23 @@ decisions.
 authorized reaction commits. Subsequent attempts observe the new authorization
 state. A command with a genuine stream-wide invariant must select and document
 a stronger OCC boundary explicitly.
+
+### 10. Exclude deleted accounts from current reactions
+
+**Decision:** When the server applies the key shredding request or learns that
+an account was deleted, it excludes the reactions of that account from counts,
+previews, reactor lists and notification reads (FDR-018). An emoji disappears
+when it has no remaining reactors. The earliest remaining reaction determines its order.
+Temporary account deactivation does not remove reactions.
+
+**Why:** Checking the current account state also covers old events, restored
+snapshots and reactions imported after deletion. For imports, the original
+reactor determines visibility. Appending a removal for each reaction would
+repeat the user ID and could miss a concurrent import.
+
+**Tradeoff:** The event history, projection snapshots and backups can still
+contain the user ID, emoji and reaction time. Key shredding does not erase
+these facts (FDR-018).
 
 ## Permissions
 

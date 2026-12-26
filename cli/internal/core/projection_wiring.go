@@ -172,6 +172,8 @@ func initializeCoreProjections(
 	roomTimeline := newRoomTimelineProjection(eventIDs)
 	threads := newThreadProjection(eventIDs)
 	users := newUserProjectionWithDEKResolver(infra.dekResolver)
+	reactions := newReactionProjection(eventIDs)
+	reactions.actorErased = users.erased
 	userAuth := newUserAuthProjection()
 	contentKeys := NewContentKeyProjection()
 	// The content-key projection is the authority on shredded users for this
@@ -194,7 +196,7 @@ func initializeCoreProjections(
 		infallibleComponent(projectionsnapshot.ProjectionCallStateKey, NewCallStateProjection(), &projections.callState),
 		infallibleComponent(projectionsnapshot.ProjectionAssetsKey, NewAssetProjection(), &projections.assets),
 		infallibleComponent(projectionsnapshot.ProjectionThreadsKey, threads, &projections.threads),
-		infallibleComponent(projectionsnapshot.ProjectionReactionsKey, newReactionProjection(eventIDs), &projections.reactions),
+		infallibleComponent(projectionsnapshot.ProjectionReactionsKey, reactions, &projections.reactions),
 		preparedComponent(projectionsnapshot.ProjectionUsersKey, users, &projections.users),
 		infallibleComponent(projectionsnapshot.ProjectionContentKeysKey, contentKeys, &projections.contentKeys),
 		infallibleComponent(projectionsnapshot.ProjectionRBACKey, NewRBACProjection(), &projections.rbac),
