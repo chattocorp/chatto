@@ -60,6 +60,10 @@
       "name": "Egna emojier",
       "description": "Ladda upp egna emojier"
     },
+    "messageUIForms": {
+      "name": "GenUI-formulär",
+      "description": "Skicka formulärsvar till meddelandets författare."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Bifoga och uppdatera GenUI-vyer i egna meddelanden."

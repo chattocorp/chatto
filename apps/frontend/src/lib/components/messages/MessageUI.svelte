@@ -1,5 +1,6 @@
 <!-- The parent keys this instance by room and original message, including for echoes. -->
 <script lang="ts">
+  import { genUISubmitForm, genUIValues, validGenUISubmission } from '@chatto/client';
   import { onMount, tick } from 'svelte';
   import { isNetworkError } from '@chatto/client/api/connect';
   import { Code, ConnectError } from '@connectrpc/connect';
@@ -25,7 +26,7 @@
     server: Pick<Server, 'onReset' | 'sessionEnded' | 'closed'> & {
       messageUI(
         target: MessageUITarget
-      ): Pick<LiveMessageUIHandle, 'submit' | 'subscribe' | 'refresh'>;
+      ): Pick<LiveMessageUIHandle, 'submit' | 'subscribe' | 'refresh' | 'edit' | 'setPending'>;
     };
     roomId: string;
     messageId: string;
@@ -33,23 +34,38 @@
     onlyContent: boolean;
   } = $props();
 
-  let handle: Pick<LiveMessageUIHandle, 'submit' | 'subscribe' | 'refresh'>;
+  let handle: ReturnType<typeof server.messageUI>;
+  let attempted = $state<string>();
   let region: HTMLElement;
   let display = $state.raw<MessageUIState>({ status: 'loading' });
   let pending = $state.raw<{ id: string; until: number; focus: boolean }>();
   let feedback = $state('');
   let announcement = $state('');
-  let stale = $state(false);
+  let stale = false;
   let generation = 0;
 
   // Return focus only if the user has not moved to another control.
   async function restoreFocus(id: string) {
+    const owner = region.querySelector<HTMLElement>(`[data-action-id="${CSS.escape(id)}"]`)?.dataset
+      .ownerForm;
+    const selector = `[data-form-id="${CSS.escape(owner ?? '')}"] :is(input,textarea)`;
+    const previous = new Set(Array.from(region.querySelectorAll(selector), (node) => node.id));
     await tick();
     if (
       !region?.isConnected ||
       (document.activeElement !== document.body && !region.contains(document.activeElement))
     )
       return;
+    if (owner) {
+      const fields = Array.from(region.querySelectorAll<HTMLElement>(selector + ':enabled'));
+      const target =
+        fields.find((field) => field.getAttribute('aria-invalid') === 'true') ??
+        fields.find((field) => !previous.has(field.id));
+      if (target) {
+        target.focus();
+        return;
+      }
+    }
     const button = region.querySelector<HTMLButtonElement>(
       `[data-action-id="${CSS.escape(id)}"] button:enabled`
     );
@@ -61,6 +77,7 @@
       display.status === 'available' &&
       (next.status !== 'available' || next.view.id !== display.view.id);
     if (changed) {
+      attempted = undefined;
       const focused = region.contains(document.activeElement)
         ? document.activeElement?.closest<HTMLElement>('[data-action-id]')?.dataset.actionId
         : undefined;
@@ -96,6 +113,7 @@
     });
     return () => {
       generation++;
+      if (pending) handle.setPending();
       pending = undefined;
       off();
       stop?.();
@@ -105,19 +123,36 @@
   function finish(message: string) {
     if (pending?.focus) void restoreFocus(pending.id);
     pending = undefined;
+    handle.setPending();
     feedback = message;
   }
 
   async function activate(id: string) {
-    if (archived || pending || display.status !== 'available') return;
+    if (archived || pending || display.status !== 'available' || display.pendingAction) return;
+    const { view, edits } = display;
+    const form = genUISubmitForm(view.document, id);
+    const values = form ? genUIValues(form, edits) : undefined;
+    if (form && values && !validGenUISubmission(form, values)) {
+      feedback = '';
+      attempted = form.id;
+      await tick();
+      const field = region.querySelector<HTMLElement>(
+        `[data-form-id="${CSS.escape(form.id)}"] [aria-invalid="true"]:enabled`
+      );
+      if (field) field.focus();
+      else feedback = m('room.genui.size');
+      return;
+    }
     const click = { id, until: Date.now() + 5000, focus: region.contains(document.activeElement) };
     pending = click;
+    handle.setPending(id);
     stale = false;
     feedback = '';
     announcement = '';
     try {
       // Publication is not acknowledgement. Wait for a replacement or timeout.
-      await handle.submit(display.view, id);
+      if (values) await handle.submit(view, id, { values });
+      else await handle.submit(view, id);
     } catch (error) {
       if (pending !== click) return;
       stale = error instanceof ConnectError && error.code === Code.FailedPrecondition;
@@ -143,7 +178,10 @@
     <GenUIRenderer
       document={display.view.document}
       disabled={archived}
-      pending={pending?.id}
+      pending={pending?.id ?? display.pendingAction}
+      edits={display.edits}
+      {attempted}
+      edit={(form, field, value) => handle.edit(form, field, value)}
       {activate}
     />
     {#if pending}

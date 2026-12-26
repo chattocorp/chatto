@@ -93,6 +93,7 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 		{Id: "pendingInvitees", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "customEmoji", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "messageUI", IntroducedVersion: "0.7.0-beta.0"},
+		{Id: "messageUIForms", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "roomGroupLayout", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "directUploads", IntroducedVersion: "0.7.0-beta.0"},
 	}

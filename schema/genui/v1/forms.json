@@ -26,12 +26,12 @@
   },
   {
     "name": "duplicateActions",
-    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"validate\"}}]},{\"type\":\"form\",\"id\":\"other\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"validate\"}}]}]}}",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":true}}]},{\"type\":\"form\",\"id\":\"other\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":true}}]}]}}",
     "valid": false
   },
   {
     "name": "foreignSubmit",
-    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"validate\"}}]}}",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":true}}]}}",
     "valid": false
   },
   {
@@ -41,7 +41,7 @@
   },
   {
     "name": "wrongTarget",
-    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Go\",\"action\":{\"id\":\"test\",\"formId\":\"other\",\"submit\":\"draft\"}}]}}",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Go\",\"action\":{\"id\":\"test\",\"formId\":\"other\",\"submit\":true}}]}}",
     "valid": false
   },
   {
@@ -266,5 +266,25 @@
     "valid": false,
     "repeat": "🍕",
     "count": 8001
+  },
+  {
+    "name": "reject submit false",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":false}}]}}",
+    "valid": false
+  },
+  {
+    "name": "reject submit \"draft\"",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"draft\"}}]}}",
+    "valid": false
+  },
+  {
+    "name": "reject submit \"validate\"",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"validate\"}}]}}",
+    "valid": false
+  },
+  {
+    "name": "reject submit null",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":null}}]}}",
+    "valid": false
   }
 ]

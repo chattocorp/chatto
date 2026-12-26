@@ -60,6 +60,10 @@
       "name": "Свои эмодзи",
       "description": "Загружать свои эмодзи"
     },
+    "messageUIForms": {
+      "name": "Формы GenUI",
+      "description": "Отправляйте ответы из формы автору сообщения."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Добавлять и обновлять представления GenUI в своих сообщениях."

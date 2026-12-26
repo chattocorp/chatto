@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Odešle odpovědi autorovi zprávy.",
+      "length": "Použijte {min} až {max} znaků.",
+      "size": "Zkraťte odpovědi.",
       "no_text": "Zpráva nemá text",
       "label": "Interaktivní zpráva",
       "changed": "Možnosti se změnily. Před dalším pokusem je zkontrolujte.",

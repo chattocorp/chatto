@@ -60,6 +60,10 @@
       "name": "Custom emoji",
       "description": "Upload custom emoji"
     },
+    "messageUIForms": {
+      "name": "GenUI forms",
+      "description": "Send form responses to the message author."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Attach and update GenUI views on your own messages."

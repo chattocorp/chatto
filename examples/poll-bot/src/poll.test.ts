@@ -94,3 +94,18 @@ test('a repeated interaction cannot reopen editing after cancel', (t) => {
   db.remove('m');
   assert.deepEqual(db.targets(), []);
 });
+
+test('private setups are independent and remember cancellation before retraction', (t) => {
+  const store = new Store(':memory:', 'bot');
+  t.after(() => store.close());
+  store.start('room', 'first', 'one', 'alice');
+  store.start('room', 'second', 'two', 'alice');
+  store.addOption('first');
+  store.cancel('second');
+  assert.equal(store.setup('first', 'room')?.count, 3);
+  assert.equal(store.setup('second', 'room')?.cancelled, true);
+  assert.equal(store.setup('second', 'other'), undefined);
+  assert.equal(store.hasRequest('two'), true);
+  store.remove('second');
+  assert.deepEqual(store.targets(), [{ roomId: 'room', messageId: 'first' }]);
+});

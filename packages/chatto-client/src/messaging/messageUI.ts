@@ -8,7 +8,13 @@ import {
   type MessageUIPublication
 } from '@chatto/api-types/api/v1/message_ui_pb';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
-import { validateGenUI, type GenUIDocument, type GenUIAction } from '../genui.js';
+import {
+  genUISubmitForm,
+  validGenUISubmission,
+  validateGenUI,
+  type GenUIDocument,
+  type GenUIAction
+} from '../genui.js';
 import type { RequestOptions } from './types.js';
 import { StaleResponseError } from '../api/connect.js';
 
@@ -28,13 +34,21 @@ export interface GenUIInteraction extends MessageUITarget {
   createdAt: string;
   view: GenUIView;
   action: GenUIAction;
+  /** Private user input from an explicit submit button. Never log these values. */
+  submission?: { formId: string; values: Record<string, string> };
 }
 export type MessageUIPublicationStatus =
   | { status: 'available'; revision: string }
   | { status: 'unavailable'; revision?: string }
   | { status: 'removed' | 'unsupported' };
 export type MessageUIState =
-  | { status: 'available'; view: GenUIView; refreshing?: boolean }
+  | {
+      status: 'available';
+      view: GenUIView;
+      refreshing?: boolean;
+      edits?: ReadonlyMap<string, string>;
+      pendingAction?: string;
+    }
   | { status: 'unavailable' | 'removed' | 'unsupported' | 'loading' }
   | { status: 'error'; error: unknown };
 /** Omit userId for shared. A null document explicitly clears that audience. */
@@ -121,7 +135,21 @@ export function interactionFromEvent(event: RealtimeEvent): GenUIInteraction | u
       throw new Error('Invalid GenUI action data');
     action.data = Object.fromEntries(Object.entries(data));
   }
+  const form = genUISubmitForm(result.document, e.actionId);
+  let submission: GenUIInteraction['submission'];
+  if (form || e.submission) {
+    if (!form || e.submission?.formId !== form.id) throw new Error('Invalid GenUI submission');
+    const values = Object.fromEntries(e.submission.fields.map(({ name, value }) => [name, value]));
+    if (
+      Object.keys(values).length !== e.submission.fields.length ||
+      !validGenUISubmission(form, values)
+    )
+      throw new Error('Invalid GenUI submission');
+    submission = { formId: form.id, values };
+    action.submit = true;
+  }
   return {
+    ...(submission ? { submission } : {}),
     id: e.interactionId,
     actorId: event.actorId,
     createdAt: event.createdAt.toDate().toISOString(),
@@ -262,13 +290,20 @@ export class MessageUIHandle {
     actionId: string,
     {
       signal,
+      values,
       idempotencyKey = crypto.randomUUID()
-    }: RequestOptions & { idempotencyKey?: string } = {}
+    }: RequestOptions & { idempotencyKey?: string; values?: Record<string, string> } = {}
   ) {
     this.#check(signal);
     try {
+      const form = genUISubmitForm(view.document, actionId);
+      if (form ? !values || !validGenUISubmission(form, values) : values !== undefined)
+        throw new Error('Invalid GenUI submission');
+      const submission = values
+        ? { fields: Object.entries(values).map(([name, value]) => ({ name, value })) }
+        : undefined;
       const { interactionId } = await this.#messages.submitMessageUIAction(
-        { ...this.#target, viewId: view.id, actionId, idempotencyKey },
+        { ...this.#target, viewId: view.id, actionId, idempotencyKey, submission },
         { signal, timeoutMs: 10000 }
       );
       this.#check(undefined, true);

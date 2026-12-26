@@ -19,6 +19,10 @@ export function parsePoll(body: string, login: string): Poll | undefined {
   const match = /^@(\S+)\s+([\s\S]+)$/.exec(body.trim());
   if (match?.[1]?.toLowerCase() !== login.toLowerCase()) return;
   const [question, ...options] = match[2]!.split('|').map((part) => part.trim());
+  return makePoll(question ?? '', options);
+}
+
+export function makePoll(question: string, options: string[]): Poll | undefined {
   if (
     !question ||
     options.length < 2 ||
@@ -115,4 +119,33 @@ export function apply(poll: Poll, userId: string, action: string): MessageUIView
     if (!voter.editing) changes.push({ userId: voter.userId, document: personal(poll, voter) });
   }
   return changes;
+}
+
+export const preparing = ui.document(ui.text('A poll is being prepared.'));
+
+export function setupForm(count: number, error?: string) {
+  return ui.document(
+    ui.form(
+      'poll',
+      ui.text('Create a poll', 'heading'),
+      ui.input('question', 'Question', {
+        required: true,
+        maxLength: 200,
+        placeholder: 'What would you like to ask?'
+      }),
+      ...Array.from({ length: count }, (_, i) =>
+        ui.input('option' + i, 'Option ' + (i + 1), {
+          required: true,
+          maxLength: 80,
+          error: i === count - 1 ? error : undefined
+        })
+      ),
+      ...(count < 10 ? [ui.button('Add option', { id: 'add-' + count })] : []),
+      ui.divider(),
+      ui.row(
+        ui.button('Cancel', { id: 'cancel-setup' }),
+        ui.button('Create poll', { id: 'create', submit: true }, { variant: 'primary' })
+      )
+    )
+  );
 }

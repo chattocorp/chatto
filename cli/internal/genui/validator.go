@@ -16,7 +16,7 @@ import (
 
 // newValidator compiles the trusted v1 schema once. Validation errors exclude
 // document content, including strings from the schema library's diagnostics.
-func newValidator(schema []byte, allowForms bool) (func([]byte) error, error) {
+func newValidator(schema []byte) (func([]byte) error, error) {
 	var s jsonschema.Schema
 	if err := json.Unmarshal(schema, &s); err != nil {
 		return nil, err
@@ -26,11 +26,11 @@ func newValidator(schema []byte, allowForms bool) (func([]byte) error, error) {
 		return nil, err
 	}
 	return func(raw []byte) error {
-		return validate(resolved, raw, allowForms)
+		return validate(resolved, raw)
 	}, nil
 }
 
-func validate(resolved *jsonschema.Resolved, raw []byte, allowForms bool) error {
+func validate(resolved *jsonschema.Resolved, raw []byte) error {
 	if len(raw) > 32768 {
 		return errLimit
 	}
@@ -54,7 +54,7 @@ func validate(resolved *jsonschema.Resolved, raw []byte, allowForms bool) error 
 	if resolved.Validate(value) != nil {
 		return errInvalid
 	}
-	rules := documentRules{actions: make(map[string]bool), forms: make(map[string]bool), allowForms: allowForms}
+	rules := documentRules{actions: make(map[string]bool), forms: make(map[string]bool)}
 	return rules.check(doc["root"].(map[string]any), nil)
 }
 
@@ -78,7 +78,6 @@ func boundTree(v any, depth int, count *int) error {
 
 type documentRules struct {
 	actions, forms map[string]bool
-	allowForms     bool
 }
 
 // The schema has checked all shapes. Each form introduces a field namespace
@@ -87,7 +86,7 @@ func (r documentRules) check(node map[string]any, fields map[string]bool) error 
 	switch node["type"] {
 	case "form":
 		id := node["id"].(string)
-		if !r.allowForms || fields != nil || r.forms[id] {
+		if fields != nil || r.forms[id] {
 			return errInvalid
 		}
 		if len(r.forms) >= 4 {
@@ -144,8 +143,7 @@ var (
 //go:embed document.schema.json
 var schemaJSON []byte
 
-// Reject forms as a whole until the submission and rendering paths ship (#4321–#4323).
-var compiled = sync.OnceValues(func() (func([]byte) error, error) { return newValidator(schemaJSON, false) })
+var compiled = sync.OnceValues(func() (func([]byte) error, error) { return newValidator(schemaJSON) })
 
 // Validate checks the received bytes before any normalization.
 func Validate(raw []byte) error {

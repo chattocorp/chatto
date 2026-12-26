@@ -60,6 +60,10 @@
       "name": "Propraj emoĝioj",
       "description": "Alŝuti proprajn emoĝiojn"
     },
+    "messageUIForms": {
+      "name": "Formularoj de GenUI",
+      "description": "Sendu respondojn de formularoj al la aŭtoro de la mesaĝo."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Aldoni kaj ĝisdatigi GenUI-vidojn en propraj mesaĝoj."

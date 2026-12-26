@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Skickar svaren till meddelandets författare.",
+      "length": "Använd {min} till {max} tecken.",
+      "size": "Korta ned svaren.",
       "no_text": "Ingen meddelandetext",
       "label": "Interaktivt meddelande",
       "changed": "Alternativen har ändrats. Kontrollera dem innan du försöker igen.",

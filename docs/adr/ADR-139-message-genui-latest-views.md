@@ -163,7 +163,8 @@ authorized realtime sessions, including human accounts. The envelope carries
 the actor and time. Include the action data and exact accepted view so an
 application can reconstruct the context even after a replacement. This sends
 up to 32 KiB of document plus action data in plaintext inside the trusted
-NATS Core transport. Never log the payload. Keep it out of EVT, notifications,
+NATS Core transport. Submissions can add 32 KiB of field names and values. Limit the recipient
+burst to 20 events to fit the 2 MiB session queue. Never log the payload. Keep it out of EVT, notifications,
 search and webhooks. Recheck both accounts' access, the original attachment,
 the active room and publication authority at delivery. Dispatch determines
 which view was valid. A subsequent replacement cannot change the event.
@@ -176,11 +177,11 @@ after restart. Applications must reject actions they cannot safely handle.
 
 ### Form state and submission
 
-This decision covers [the draft v1 contract](../../schema/genui/v1/README.md#forms-draft-only)
+This decision covers [the draft v1 contract](../../schema/genui/v1/README.md#forms)
 and [form state](https://github.com/chattocorp/chatto/issues/4320).
-Keep forms unavailable until [server delivery](https://github.com/chattocorp/chatto/issues/4321),
+Require `messageUIForms` for publication. This capability covers [server delivery](https://github.com/chattocorp/chatto/issues/4321),
 [client support](https://github.com/chattocorp/chatto/issues/4322) and
-[rendering](https://github.com/chattocorp/chatto/issues/4323) work together.
+[rendering](https://github.com/chattocorp/chatto/issues/4323) together.
 Reject the complete document on an unsupported runtime. An older client
 must never turn a submission into a click without values.
 
@@ -193,11 +194,11 @@ Keep three kinds of data separate.
   outside the lifetime of a mounted view. Key each field by server, account,
   original message, form ID and field name. Echoes share this state.
   Never persist edits, synchronize them between devices or transmit keystrokes.
-  Evict least recently used unmounted drafts first. Clear all drafts at
+  Retain at most 32 inactive messages per session. Evict the oldest first. Clear all drafts at
   session end, account change or privacy reset.
 - **Submitted values.** Only an explicit submission sends values. Send the
   complete set of enabled fields from one form, separate from `action.data`.
-  A draft submission discloses even incomplete entries to **all authorized
+  A submission discloses entries to **all authorized
   sessions of the author**. Use the same best-effort realtime path and
   access checks as a click. Values travel in plaintext inside trusted NATS
   Core. Keep them out of EVT, `RUNTIME_STATE`, logs, notices, webhooks,
@@ -212,13 +213,13 @@ Clear message drafts on removal, retraction or confirmed loss of access.
 Hide drafts while authority is uncertain. Loading, transient errors and
 ordinary reconnects do not establish removal.
 
-At dispatch, derive the form and submission mode from the enabled button
+At dispatch, derive the form and submit flag from the enabled button
 in the current effective document. Reject a missing submission on a submit
 button and any submission on an ordinary action. Treat values as untrusted.
-Apply the schema's submission rules on the server, including for drafts.
-Bind the form ID, mode and exact values to the interaction ID in a separate
-domain. Sort fields by ASCII name and length-prefix each UTF-8 name and
-value. Retain the existing identity calculation for ordinary clicks.
+Apply all field constraints on the server. An ordinary Add option action sends no values.
+Bind the form ID and exact values to the interaction ID in a separate
+domain. Sort fields by ASCII name. Append the form ID and alternating names and
+values to the existing JSON array of strings before hashing. Retain the existing identity calculation for ordinary clicks.
 Never merge a submission with a previous one. After a stale or uncertain
 result, require a fresh user action.
 

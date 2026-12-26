@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Sendet die Antworten an den Verfasser der Nachricht.",
+      "length": "Verwende {min} bis {max} Zeichen.",
+      "size": "Kürze deine Antworten.",
       "no_text": "Kein Nachrichtentext",
       "label": "Interaktive Nachricht",
       "changed": "Die Auswahl hat sich geändert. Prüfe sie vor einem neuen Versuch.",

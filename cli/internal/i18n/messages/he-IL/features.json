@@ -60,6 +60,10 @@
       "name": "אימוג׳י מותאמים אישית",
       "description": "העלאת אימוג׳י מותאמים אישית"
     },
+    "messageUIForms": {
+      "name": "טופסי GenUI",
+      "description": "שליחת תשובות לטופס אל כותב ההודעה."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "הוספה ועדכון של תצוגות GenUI בהודעות שלך."

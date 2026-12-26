@@ -110,12 +110,11 @@ for (const [name, doc] of Object.entries(JSON.parse(read('invalid')))) {
 }
 
 type Case = { name: string; template: string; repeat?: string; count?: number; valid: boolean };
-// Keep publication and rendering closed until the complete interaction path ships.
 for (const name of ['poll-create', 'poll-add-option', 'poll-errors', 'feedback']) {
   test(name, () => {
     const raw = read('examples/' + name);
     expect(conforms(raw)).toBe(true);
-    expect(validateGenUI(raw).ok).toBe(false);
+    expect(validateGenUI(raw).ok).toBe(true);
   });
 }
 for (const suite of ['cases', 'forms']) {
@@ -124,7 +123,7 @@ for (const suite of ['cases', 'forms']) {
     test(name, () => {
       const raw = template.replaceAll('@', repeat.repeat(count));
       expect(conforms(raw)).toBe(valid);
-      expect(validateGenUI(raw).ok).toBe(suite === 'cases' && valid);
+      expect(validateGenUI(raw).ok).toBe(valid);
     });
   }
 }

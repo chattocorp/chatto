@@ -1,6 +1,14 @@
 import '../../../app.css';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { ui, validateGenUI, type MessageUIState, type Server } from '@chatto/client';
+import {
+  genUIFieldKey,
+  type GenUIForm,
+  type GenUIField,
+  ui,
+  validateGenUI,
+  type MessageUIState,
+  type Server
+} from '@chatto/client';
 import { it, expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { tick } from 'svelte';
@@ -35,6 +43,11 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
         return stop;
       },
       submit,
+      edit: (form: GenUIForm, field: GenUIField, value: string) => {
+        if (initial.status === 'available')
+          receive({ ...initial, edits: new Map([[genUIFieldKey(form, field), value]]) });
+      },
+      setPending: vi.fn(),
       refresh
     }))
   };
@@ -186,3 +199,27 @@ it('does not confirm a vote when no reply arrives', async () => {
   await expect.element(choice).toBeEnabled();
   expect(submit).toHaveBeenCalledOnce();
 }, 10000);
+
+it('keeps multiline Enter local and submits only the selected form', async () => {
+  const doc = ui.document(
+    ui.stack(
+      ui.form(
+        'a',
+        ui.textarea('notes', 'Notes', { value: 'First', rows: 3 }),
+        ui.button('Send', { id: 'send', submit: true })
+      ),
+      ui.form('b', ui.input('notes', 'Private', { value: 'Other' }))
+    )
+  );
+  const { rendered, submit } = setup(available('form', doc));
+  const field = rendered.getByRole('textbox', { name: 'Notes' });
+  await expect.element(field).toBeVisible();
+  await field.click();
+  await userEvent.keyboard('{End}{Enter}');
+  expect(submit).not.toHaveBeenCalled();
+  await expect.element(field).toHaveValue('First\n');
+  await rendered.getByRole('button', { name: 'Send' }).click();
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ id: 'form', document: doc }, 'send', {
+    values: { notes: 'First\n' }
+  });
+});

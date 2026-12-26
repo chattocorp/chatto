@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Saadab vastused sõnumi autorile.",
+      "length": "Kasuta {min} kuni {max} märki.",
+      "size": "Lühenda vastuseid.",
       "no_text": "Sõnumil pole teksti",
       "label": "Interaktiivne sõnum",
       "changed": "Valikud muutusid. Kontrollige neid enne uuesti proovimist.",

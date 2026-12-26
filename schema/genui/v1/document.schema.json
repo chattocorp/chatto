@@ -137,7 +137,7 @@
           "description": "Opaque application data. Visible to recipients."
         },
         "submit": {
-          "enum": ["draft", "validate"],
+          "const": true,
           "description": "Send enabled fields from the enclosing form. Omit for an ordinary action."
         }
       },

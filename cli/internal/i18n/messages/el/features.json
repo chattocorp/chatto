@@ -60,6 +60,10 @@
       "name": "Προσαρμοσμένα emoji",
       "description": "Μεταφόρτωση προσαρμοσμένων emoji"
     },
+    "messageUIForms": {
+      "name": "Φόρμες GenUI",
+      "description": "Στείλτε απαντήσεις φόρμας στον συντάκτη του μηνύματος."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Προσθήκη και ενημέρωση προβολών GenUI στα δικά σας μηνύματα."

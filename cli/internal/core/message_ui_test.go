@@ -18,8 +18,8 @@ import (
 const voteUI = `{"version":1,"root":{"type":"text","text":"vote now"}}`
 const resultUI = `{"version":1,"root":{"type":"text","text":"private result"}}`
 
-func TestMessageUIRejectsDraftForms(t *testing.T) {
-	const form = `{"version":1,"root":{"type":"form","id":"f","children":[{"type":"input","name":"q","label":"Question"}]}}`
+func TestMessageUIRejectsObsoleteSubmissionMode(t *testing.T) {
+	const form = `{"version":1,"root":{"type":"form","id":"f","children":[{"type":"button","label":"Send","action":{"id":"send","submit":"draft"}}]}}`
 	c, _, in := setupMessageRetry(t)
 	ctx := testContext(t)
 	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))

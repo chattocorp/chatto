@@ -31,6 +31,9 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		}
 		seen[feature.Id] = true
 	}
+	if !seen["messageUIForms"] {
+		t.Fatal("discovery omitted message forms")
+	}
 	if !seen["messageReports"] {
 		t.Fatal("discovery omitted message reports")
 	}
@@ -150,15 +153,15 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
-		{"0.5.0-beta.15", 19},
-		{"0.5.0-beta.16", 18},
-		{"0.5.0-beta.17", 18},
-		{"0.5.0-beta.18", 17},
-		{"0.5.0-beta.18+custom.1", 17},
-		{"0.5.0", 17},
-		{"0.6.0-beta.0", 15},
-		{"0.6.0", 15},
-		{"0.6.1", 13},
+		{"0.5.0-beta.15", 20},
+		{"0.5.0-beta.16", 19},
+		{"0.5.0-beta.17", 19},
+		{"0.5.0-beta.18", 18},
+		{"0.5.0-beta.18+custom.1", 18},
+		{"0.5.0", 18},
+		{"0.6.0-beta.0", 16},
+		{"0.6.0", 16},
+		{"0.6.1", 14},
 		{"0.7.0-beta.0", 0},
 		{"9.0.0", 0},
 	} {

@@ -7,7 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { RoomFormat, RoomKind } from "../../api/v1/rooms_pb.js";
 import { RoomThreadingMode } from "../../api/v1/common_pb.js";
-import { GenUIDocument } from "../../api/v1/message_ui_pb.js";
+import { GenUIDocument, MessageUIFieldValue } from "../../api/v1/message_ui_pb.js";
 import { PresenceStatus } from "../../api/v1/presence_pb.js";
 
 /**
@@ -1400,6 +1400,13 @@ export class MessageUIInteractionRequestedEvent extends Message<MessageUIInterac
    */
   document?: GenUIDocument;
 
+  /**
+   * Present only for an explicit submission. Treat values as private user input.
+   *
+   * @generated from field: chatto.realtime.v1.MessageUIFormSubmission submission = 8;
+   */
+  submission?: MessageUIFormSubmission;
+
   constructor(data?: PartialMessage<MessageUIInteractionRequestedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1415,6 +1422,7 @@ export class MessageUIInteractionRequestedEvent extends Message<MessageUIInterac
     { no: 5, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "data_json", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 7, name: "document", kind: "message", T: GenUIDocument },
+    { no: 8, name: "submission", kind: "message", T: MessageUIFormSubmission },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIInteractionRequestedEvent {
@@ -1431,6 +1439,55 @@ export class MessageUIInteractionRequestedEvent extends Message<MessageUIInterac
 
   static equals(a: MessageUIInteractionRequestedEvent | PlainMessage<MessageUIInteractionRequestedEvent> | undefined, b: MessageUIInteractionRequestedEvent | PlainMessage<MessageUIInteractionRequestedEvent> | undefined): boolean {
     return proto3.util.equals(MessageUIInteractionRequestedEvent, a, b);
+  }
+}
+
+/**
+ * Validated fields from the authenticated actor, separate from application data.
+ *
+ * @generated from message chatto.realtime.v1.MessageUIFormSubmission
+ */
+export class MessageUIFormSubmission extends Message<MessageUIFormSubmission> {
+  /**
+   * Identity of the form enclosing the button in the accepted view.
+   *
+   * @generated from field: string form_id = 1;
+   */
+  formId = "";
+
+  /**
+   * Enabled fields sorted by name. Applications must still check their own rules.
+   *
+   * @generated from field: repeated chatto.api.v1.MessageUIFieldValue fields = 2;
+   */
+  fields: MessageUIFieldValue[] = [];
+
+  constructor(data?: PartialMessage<MessageUIFormSubmission>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.MessageUIFormSubmission";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "form_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "fields", kind: "message", T: MessageUIFieldValue, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIFormSubmission {
+    return new MessageUIFormSubmission().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIFormSubmission {
+    return new MessageUIFormSubmission().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIFormSubmission {
+    return new MessageUIFormSubmission().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUIFormSubmission | PlainMessage<MessageUIFormSubmission> | undefined, b: MessageUIFormSubmission | PlainMessage<MessageUIFormSubmission> | undefined): boolean {
+    return proto3.util.equals(MessageUIFormSubmission, a, b);
   }
 }
 

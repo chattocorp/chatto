@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Nosūta atbildes ziņojuma autoram.",
+      "length": "Izmantojiet no {min} līdz {max} rakstzīmēm.",
+      "size": "Saīsiniet atbildes.",
       "no_text": "Ziņojumam nav teksta",
       "label": "Interaktīvs ziņojums",
       "changed": "Izvēles mainījās. Pārbaudiet tās pirms nākamā mēģinājuma.",

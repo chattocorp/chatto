@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { ui, type MessageUIState } from '../index.js';
+import { ui, genUIValues, type MessageUIState } from '../index.js';
 import { emptyServerSession } from './sessions.js';
 import { Timestamp } from '@bufbuild/protobuf';
 import {
@@ -559,7 +559,59 @@ describe('GenUI', () => {
     await running;
   });
 
-  function batchServer() {
+  it('shares cleared fields, survives unmount, and drops edits on a new form identity', async () => {
+    const { connection: server } = await connection();
+    const field = ui.input('name', 'Name', { value: 'Default' });
+    const form = ui.form('first', field);
+    let current = form;
+    const calls = batchServer(() => JSON.stringify(ui.document(current)));
+    const handle = server.messageUI(target);
+    let state: MessageUIState = { status: 'loading' };
+    const listen = () =>
+      handle.subscribe((next) => {
+        state = next;
+      });
+    function value() {
+      if (state.status !== 'available') return;
+      return genUIValues(current, state.edits).name;
+    }
+    const answer = async (index: number) => {
+      await vi.waitFor(() => expect(calls[index]).toBeDefined());
+      calls[index]!.answer(String(index));
+      await vi.waitFor(() => expect(state).toMatchObject({ view: { id: String(index) } }));
+    };
+    let stop = listen();
+    await answer(0);
+    expect(value()).toBe('Default');
+    const echo = server.messageUI(target);
+    echo.edit(form, field, '');
+    expect(value()).toBe('');
+    stop();
+    current = ui.form('first', ui.input('name', 'Name', { value: 'New' }));
+    stop = listen();
+    await answer(1);
+    expect(value()).toBe('');
+    current = ui.form('second', field);
+    handle.refresh();
+    await answer(2);
+    expect(value()).toBe('Default');
+    handle.edit(current, field, 'Local');
+    stop();
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({
+          actorId: 'bot',
+          event: { case: 'userLeftRoom', value: { roomId: 'room' } }
+        })
+      })
+    );
+    stop = listen();
+    await answer(3);
+    expect(value()).toBe('Default');
+    stop();
+  });
+
+  function batchServer(document = () => json) {
     const calls: { ids: string[]; answer: (viewId?: string) => void }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       if (url.endsWith('/SubmitMessageUIAction'))
@@ -577,7 +629,7 @@ describe('GenUI', () => {
           ids,
           answer(viewId) {
             const body = new BatchGetMessageUIsResponse({
-              views: viewId ? [{ eventId: 'reply', viewId, document: { json } }] : []
+              views: viewId ? [{ eventId: 'reply', viewId, document: { json: document() } }] : []
             });
             resolve(
               new Response(new Uint8Array(body.toBinary()), {

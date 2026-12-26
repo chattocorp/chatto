@@ -11,12 +11,11 @@ additional limits below. This draft can change during the Poll Bot prototype.
 Freeze v1 before public release. After that, new fields and components need
 a new version.
 
-Forms extend draft v1. The current server and public client reject them.
-The existing message UI capability covers only the six original components.
-Until the server, client and renderer support submissions together, use
-the original subset. Require explicit server support before sending forms.
-There is no per-reader version negotiation. Older readers reject the whole
-view and use the fallback. If v1 freezes first, forms need a new version.
+Forms extend draft v1. Check for `messageUIForms` in `ListFeatures`
+before publishing them. The original `messageUI` feature covers only
+the first six components. There is no per-reader version negotiation.
+Older readers reject a form view in full. Supply fallback text where
+older clients need it.
 
 ## Components
 
@@ -54,7 +53,7 @@ defaults to omitted fields. No fields merge. Resolve an action ID against
 the authorized revision that contained it. Use the data from that view.
 A reused ID in another revision does not authorize an old action.
 
-## Forms (draft only)
+## Forms
 
 A form arranges its children like a stack. Use up to four forms in a
 document. Give each a unique `id`. Do not nest forms. A field belongs
@@ -83,19 +82,17 @@ label. Use plain text throughout. Never ask for passwords or secrets.
 Only a button inside a form can set `action.submit`. The enclosing form
 is the only possible target. Action IDs stay unique across the document.
 
-| `action.submit` | Effect                                                                         |
-| --------------- | ------------------------------------------------------------------------------ |
-| Omitted         | Send no fields. Skip field validation, for example on Cancel.                  |
-| `draft`         | Send a complete snapshot. Allow incomplete entries, for example on Add option. |
-| `validate`      | Send a complete snapshot only after all enabled fields pass validation.        |
+Set `action.submit` to `true` to validate and send the complete form.
+Omit it on ordinary buttons such as Add option and Cancel. These actions
+skip validation and send no fields. No other value is valid.
 
-For both submission modes, require exactly one string per enabled field,
+Require exactly one string per enabled field,
 including empty optional values. Reject missing, duplicate, disabled and
 unknown names. Enforce the field maximum and line break rules. Limit the
 sum of the UTF-8 byte lengths of all submitted names and values to 32,768.
 Keep text exactly as entered. Do not trim or normalize it.
 
-For `validate`, each required field must contain a character that matches
+Each required field must contain a character that matches
 the schema's non-blank label pattern. Check `minLength` for every nonempty
 value. An empty optional value passes. The client and server apply the
 same checks. The application still checks its own rules.

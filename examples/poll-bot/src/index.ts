@@ -1,6 +1,7 @@
+import { MessageService, ServerDiscoveryService } from '@chatto/client/types';
 import { createClient, type GenUIInteraction, type MessageUIViewChange } from '@chatto/client';
 import { Code, isConnectCode } from '@chatto/client/api/connect';
-import { allViews, parsePoll, shared } from './poll.ts';
+import { allViews, parsePoll, shared, makePoll, preparing, setupForm } from './poll.ts';
 import { DatabaseMismatch, Store } from './store.ts';
 
 const serverUrl = process.env.POLL_BOT_URL;
@@ -17,6 +18,8 @@ function warn() {
 }
 
 async function run(store: Store) {
+  const { features } = await server.service(ServerDiscoveryService).listFeatures({});
+  const supportsForms = features.some((f) => f.id === 'messageUIForms');
   // Avoid paying for the same denied batch on every vote. A new click
   // proves that the voter can see the poll again.
   const denied = new Map<string, Set<string>>();
@@ -38,7 +41,49 @@ async function run(store: Store) {
     const publication = await handle.getPublication();
     if (publication?.status === 'removed') return forget(messageId);
     if (publication?.status !== 'available' && publication?.status !== 'unavailable') return;
-    const saved = store.read(messageId, roomId);
+    const setup = store.setup(messageId, roomId);
+    let saved = store.read(messageId, roomId);
+    if (setup) {
+      const click = 'action' in target ? target : undefined;
+      if (click && click.actorId !== setup.creator) return;
+      const action = click?.action.id;
+      // Record the terminal decision before publication. A restart can finish it.
+      if (setup.cancelled || (!saved && action === 'cancel-setup')) {
+        store.cancel(messageId);
+        await server.service(MessageService).deleteMessage({ roomId, eventId: messageId });
+        return forget(messageId);
+      }
+      let count = setup.count;
+      let error: string | undefined;
+      if (!saved && action === 'create' && click?.submission?.formId === 'poll') {
+        const { values } = click.submission;
+        const options = Array.from({ length: count }, (_, i) => values['option' + i]?.trim() ?? '');
+        const poll = makePoll(values.question?.trim() ?? '', options);
+        if (poll) {
+          store.add(roomId, messageId, setup.request, poll, true);
+          saved = { poll, dirty: true };
+        } else error = 'Use distinct options and keep the question and answers short.';
+      } else if (!saved && action === 'add-' + count && count < 10) {
+        // The action ID includes the old count so duplicate clicks cannot add twice.
+        store.addOption(messageId);
+        count++;
+      }
+      const changes: MessageUIViewChange[] = saved
+        ? [{ document: shared(saved.poll) }, { userId: setup.creator, document: null }]
+        : [
+            ...(publication.status === 'unavailable' ? [{ document: preparing }] : []),
+            { userId: setup.creator, document: setupForm(count, error) }
+          ];
+      const result = await handle.update(changes, {
+        expectedRevision: publication.revision ?? null
+      });
+      if (result.status !== 'available') throw new Error('Poll unavailable');
+      if (saved) {
+        store.finish(messageId);
+        store.setDirty(messageId, false);
+      }
+      return;
+    }
     if (!saved) return;
     const skipped = denied.get(messageId) ?? new Set<string>();
     if ('action' in target) skipped.delete(target.actorId);
@@ -87,6 +132,13 @@ async function run(store: Store) {
         const { id, roomId, body } = ctx.message;
         const login = server.viewerUser?.login;
         if (!login || store.hasRequest(id)) return;
+        if (supportsForms && body?.trim().toLowerCase() === '@' + login.toLowerCase()) {
+          const result = await ctx.reply('', { ui: preparing });
+          const messageId = result.ids[0]!;
+          store.start(roomId, messageId, id, ctx.message.authorId);
+          await sync({ roomId, messageId });
+          return;
+        }
         const poll = parsePoll(body ?? '', login);
         if (!poll) {
           await ctx.reply(

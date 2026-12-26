@@ -1,7 +1,7 @@
 # FDR-072: Message-Attached GenUI
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -74,10 +74,9 @@ decides who can vote and what results each person can see.
   existing empty-message display. Deleting the message removes its views from
   ordinary use immediately, even when erasure is delayed.
 
-### Forms and private poll creation (planned)
+### Forms and private poll creation
 
-[Draft v1 forms](https://github.com/chattocorp/chatto/issues/4319) are
-not available yet. The first host is a message. Other surfaces and slash
+[Draft v1 forms](https://github.com/chattocorp/chatto/issues/4319) appear in messages. Other surfaces and slash
 commands are separate work.
 
 - Show fields vertically in a form unless a row groups them. Use visible
@@ -102,11 +101,9 @@ request starts a separate setup.
    Other readers see only the shared message. If the second write fails,
    the information stays visible. Check the latest revision and setup
    state before retrying. Never edit the user's request.
-2. Explain that **Add option** sends the current entries to Poll Bot.
-   This draft submission allows incomplete fields. The bot adds a field
-   with a fresh name and keeps existing names and the form ID. It keeps
-   the option count without saving or returning draft text. The client
-   retains edits. After a reload, the next submission stands on its own.
+2. **Add option** sends no entries. The bot adds a field
+   with a fresh name and keeps existing names and the form ID. Only
+   the client holds the text until the initiator selects **Create poll**.
 3. **Create poll** validates all enabled fields. The bot checks the
    question and options. Return errors only in the initiator's view.
    On success, publish the accepted question and options to the room
@@ -151,7 +148,7 @@ restore the original choices.
   while the room is active.
   This authority does not let the moderator act as the bot.
 
-### Form acceptance checks (planned)
+### Form acceptance checks
 
 | Exercise                                                                 | Expected result                                                                          |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -159,7 +156,7 @@ restore the original choices.
 | Clear a default, add an option, reconnect and replace the defaults.      | The cleared field stays empty. Untouched fields update. Focus stays on the active field. |
 | Remove and restore a field, then change the form ID.                     | Removed text stays gone. A new form starts from defaults.                                |
 | Revoke access, sign out, switch accounts, retract or remove the UI.      | Private edits disappear and do not return on remount.                                    |
-| Observe setup from another account and submit an incomplete draft.       | Only the author receives enabled values. Other readers see no fields or errors.          |
+| Add an option, then submit from the initiator account.                   | Add sends no values. Only the author receives the submission.                            |
 | Lose the response, deliver a late update or submit against a stale view. | No automatic retry occurs. Surviving edits remain available.                             |
 | Repeat creation or race it against cancellation.                         | One setup ends in one poll or one retraction.                                            |
 

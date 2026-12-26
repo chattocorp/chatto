@@ -43,6 +43,7 @@ Activate one enabled button in the caller's current view.
 | `view_id` | `string` | Opaque ID returned with the displayed document. |
 | `action_id` | `string` | Unique button action in that document. |
 | `idempotency_key` | `string` | Fresh UUID per activation. Exact retries may deliver again with the same interaction ID. |
+| `submission` | [`MessageUISubmission`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUISubmission) | Required for submit buttons, even with no enabled fields. Omit for ordinary clicks. |
 
 
 <a id="chatto-api-v1-SubmitMessageUIActionResponse"></a>

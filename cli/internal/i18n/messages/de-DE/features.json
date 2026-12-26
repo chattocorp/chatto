@@ -60,6 +60,10 @@
       "name": "Eigene Emoji",
       "description": "Eigene Emoji hochladen"
     },
+    "messageUIForms": {
+      "name": "GenUI-Formulare",
+      "description": "Sende Formulareingaben an den Verfasser der Nachricht."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "GenUI-Ansichten an eigene Nachrichten anhängen und aktualisieren."

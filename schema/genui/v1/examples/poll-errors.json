@@ -36,8 +36,7 @@
         "type": "button",
         "label": "Add option",
         "action": {
-          "id": "add-option",
-          "submit": "draft"
+          "id": "add-option"
         }
       },
       {
@@ -58,7 +57,7 @@
             "label": "Create poll",
             "action": {
               "id": "create",
-              "submit": "validate"
+              "submit": true
             },
             "variant": "primary"
           }

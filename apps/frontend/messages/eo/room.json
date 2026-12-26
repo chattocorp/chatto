@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Sendas respondojn al la aŭtoro de la mesaĝo.",
+      "length": "Uzu inter {min} kaj {max} signojn.",
+      "size": "Mallongigu viajn respondojn.",
       "no_text": "Neniu mesaĝteksto",
       "label": "Interaga mesaĝo",
       "changed": "La elektoj ŝanĝiĝis. Kontrolu ilin antaŭ ol reprovi.",

@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "Stuurt antwoorden naar de auteur van het bericht.",
+      "length": "Gebruik {min} tot {max} tekens.",
+      "size": "Kort je antwoorden in.",
       "no_text": "Geen berichttekst",
       "label": "Interactief bericht",
       "changed": "De keuzes zijn gewijzigd. Controleer ze voordat je het opnieuw probeert.",

@@ -26,7 +26,7 @@
             "label": "Send",
             "action": {
               "id": "send",
-              "submit": "validate"
+              "submit": true
             }
           }
         ]
@@ -43,10 +43,9 @@
           },
           {
             "type": "button",
-            "label": "Save draft",
+            "label": "Cancel",
             "action": {
-              "id": "save",
-              "submit": "draft"
+              "id": "cancel"
             }
           }
         ]

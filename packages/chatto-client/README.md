@@ -87,7 +87,7 @@ the server rejects the key or does not support this client, and, without
 
 ### Message UI (GenUI)
 
-Use the six builders or pass a plain `{ version: 1, root: ... }` document.
+Use the `ui` builders or pass a plain `{ version: 1, root: ... }` document.
 `validateGenUI(input)` checks an object or JSON text. The client also checks
 each document before sending or exposing it. An invalid document fails as a
 whole. Treat all text as plain text.
@@ -164,6 +164,24 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
   For `unavailable`, reconstruct **all** views from your application state
   in one update with `expectedRevision: publication.revision ?? null`.
   Null requires an absent snapshot. A removed attachment cannot be recovered.
+
+#### Forms
+
+Check for `messageUIForms` in `ListFeatures`. Compose a form with
+`ui.form('feedback', ui.textarea('notes', 'Notes'), ui.button('Send', { id: 'send', submit: true }))`.
+Use `ui.input` for one line. Ordinary buttons send no values.
+
+For a mounted view, call `handle.edit(form, field, value)` on input.
+Subscriptions share `state.edits` across the original and its echoes.
+Read `genUIValues(form, state.edits)` and pass the result as `values` in
+`handle.submit(view, actionId, { values })` only for submit buttons.
+The client retains edits in memory across replacements with the same
+field identities. A reload drops edits.
+
+In `onInteraction`, read `interaction.submission?.formId` and
+`interaction.submission?.values` separately from `interaction.action.data`.
+Treat all submitted values as private user input. Never log an interaction
+or a raw event passed to `onError`.
 
 #### Read and submit
 

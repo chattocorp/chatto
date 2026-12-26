@@ -60,6 +60,10 @@
       "name": "Pielāgotas emocijzīmes",
       "description": "Augšupielādēt pielāgotas emocijzīmes"
     },
+    "messageUIForms": {
+      "name": "GenUI veidlapas",
+      "description": "Nosūtiet veidlapas atbildes ziņojuma autoram."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Pievienot un atjaunināt GenUI skatus savos ziņojumos."
