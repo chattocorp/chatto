@@ -63,7 +63,7 @@
 </script>
 
 <div class="grid gap-2 sm:grid-cols-3 sm:gap-3">
-  {#each metrics as card (card.icon)}
+  {#each metrics as card, index (index)}
     <div
       class="min-w-0 panel-shell p-4 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2 max-sm:px-3 max-sm:py-2"
     >
