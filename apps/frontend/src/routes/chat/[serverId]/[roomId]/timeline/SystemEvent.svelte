@@ -4,6 +4,7 @@
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
+  import SystemEventRow from './SystemEventRow.svelte';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import {
     TimelineEventKind,
@@ -101,61 +102,46 @@
 </script>
 
 {#if eventKind === TimelineEventKind.CallEnded}
-  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
-    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
-      <span class="iconify icon-[uil--phone-slash] text-base" aria-hidden="true"></span>
-    </div>
-    <span class="text-sm text-muted">{m('room.system_events.call_ended')}</span>
-  </div>
+  <SystemEventRow eventId={event.id} icon="icon-[uil--phone-slash]">
+    {m('room.system_events.call_ended')}
+  </SystemEventRow>
 {:else if recipient && !recipient.deleted && subject.user}
-  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
-    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
-      <span class="iconify icon-[uil--user-plus] text-base" aria-hidden="true"></span>
-    </div>
-    <span class="text-sm text-muted">
-      <AccountNameTokens
-        text={wording.invitation(accountNameToken(0), accountNameToken(1))}
-        accounts={[
-          { name: subject.name, identity: subject.user },
-          { name: displayName(recipient), identity: recipient }
-        ]}
-      />
-    </span>
-  </div>
+  <SystemEventRow eventId={event.id} icon="icon-[uil--user-plus]">
+    <AccountNameTokens
+      text={wording.invitation(accountNameToken(0), accountNameToken(1))}
+      accounts={[
+        { name: subject.name, identity: subject.user },
+        { name: displayName(recipient), identity: recipient }
+      ]}
+    />
+  </SystemEventRow>
 {:else if changedBy !== undefined && (added || subject.user)}
-  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
-    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
-      <span
-        class={['iconify text-base', added ? 'icon-[uil--user-plus]' : 'icon-[uil--user-minus]']}
-        aria-hidden="true"
-      ></span>
-    </div>
-    <span class="text-sm text-muted">
-      <AccountNameTokens
-        text={added
-          ? m('room.system_events.added_member', {
-              sender: accountNameToken(0),
-              member: accountNameToken(1)
-            })
-          : m('room.system_events.removed_member', {
-              remover: accountNameToken(0),
-              member: accountNameToken(1)
-            })}
-        accounts={[
-          {
-            name:
-              changedBy && !changedBy.deleted ? displayName(changedBy) : m('common.unknown_user'),
-            identity: changedBy
-          },
-          { name: subject.name, identity: subject.user }
-        ]}
-      />
-    </span>
-  </div>
+  <SystemEventRow
+    eventId={event.id}
+    icon={added ? 'icon-[uil--user-plus]' : 'icon-[uil--user-minus]'}
+  >
+    <AccountNameTokens
+      text={added
+        ? m('room.system_events.added_member', {
+            sender: accountNameToken(0),
+            member: accountNameToken(1)
+          })
+        : m('room.system_events.removed_member', {
+            remover: accountNameToken(0),
+            member: accountNameToken(1)
+          })}
+      accounts={[
+        {
+          name: changedBy && !changedBy.deleted ? displayName(changedBy) : m('common.unknown_user'),
+          identity: changedBy
+        },
+        { name: subject.name, identity: subject.user }
+      ]}
+    />
+  </SystemEventRow>
 {:else if action && !isDeletedJoinLeave}
-  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
-    <!-- Avatar column (w-11 matches MessageEvent avatar width) -->
-    <div class="flex w-11 shrink-0 items-center justify-center">
+  <SystemEventRow eventId={event.id}>
+    {#snippet leading()}
       {#if subject.user}
         <SystemEventUserTrigger user={subject.user} {onOpenUser} class="flex rounded-full">
           <UserAvatar user={subject.user} size="xs" />
@@ -168,31 +154,29 @@
           <span class="iconify icon-[uil--user-times] text-xs" aria-hidden="true"></span>
         </div>
       {/if}
-    </div>
+    {/snippet}
 
-    <span class="text-sm text-muted">
-      {#if subject.user}
-        <SystemEventUserTrigger
-          user={subject.user}
-          {onOpenUser}
-          class="max-w-full hover:text-text hover:underline"
-        >
-          <AccountName name={subject.name} identity={subject.user} badgeSize="md" />
-        </SystemEventUserTrigger>
-      {:else}
-        <DeletedUserLabel />
-      {/if}
-      {action}
-      {#if isActiveCallStart}
-        <span aria-hidden="true" class="mx-1">·</span>
-        <button
-          type="button"
-          class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
-          onclick={onOpenCall}
-        >
-          {m('voice.join_call')}
-        </button>
-      {/if}
-    </span>
-  </div>
+    {#if subject.user}
+      <SystemEventUserTrigger
+        user={subject.user}
+        {onOpenUser}
+        class="max-w-full hover:text-text hover:underline"
+      >
+        <AccountName name={subject.name} identity={subject.user} badgeSize="md" />
+      </SystemEventUserTrigger>
+    {:else}
+      <DeletedUserLabel />
+    {/if}
+    {action}
+    {#if isActiveCallStart}
+      <span aria-hidden="true" class="mx-1">·</span>
+      <button
+        type="button"
+        class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
+        onclick={onOpenCall}
+      >
+        {m('voice.join_call')}
+      </button>
+    {/if}
+  </SystemEventRow>
 {/if}
