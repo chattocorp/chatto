@@ -170,6 +170,10 @@
   & > :first-child {
     @apply min-w-[min(100%,16rem)] flex-1;
   }
+
+  & .option-row:has(> input[type='checkbox']) {
+    @apply min-h-10 items-center rounded-xl py-1.5;
+  }
 }
 
 @utility selectable-list {
