@@ -80,6 +80,10 @@
       "name": "Komşular",
       "description": "Dost Chatto sunucularını herkese açık dizininizde tanıtın."
     },
+    "scopedRoleAssignments": {
+      "name": "Yerel rol atamaları",
+      "description": "Tek bir oda grubu, oda veya konu için rol atayın."
+    },
     "rolesAndPermissions": {
       "name": "Roller ve izinler",
       "description": "Rolleri ve bunların izinlerini oluşturun, düzenleyin, silin ve yeniden sıralayın."

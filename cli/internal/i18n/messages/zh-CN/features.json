@@ -80,6 +80,10 @@
       "name": "邻居",
       "description": "在你的公开目录中推广友好的 Chatto 服务器。"
     },
+    "scopedRoleAssignments": {
+      "name": "局部角色分配",
+      "description": "为单个聊天室群组、聊天室或主题分配角色。"
+    },
     "rolesAndPermissions": {
       "name": "角色和权限",
       "description": "创建、编辑、删除角色并调整角色顺序及其权限授予。"

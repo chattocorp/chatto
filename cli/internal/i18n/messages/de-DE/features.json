@@ -80,6 +80,10 @@
       "name": "Nachbarn",
       "description": "Bewirb befreundete Chatto-Server in deinem öffentlichen Verzeichnis."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokale Rollenzuweisungen",
+      "description": "Weise eine Rolle für eine einzelne Raumgruppe, einen Raum oder einen Thread zu."
+    },
     "rolesAndPermissions": {
       "name": "Rollen und Berechtigungen",
       "description": "Rollen und ihre Berechtigungsvergaben erstellen, bearbeiten, löschen und neu ordnen."

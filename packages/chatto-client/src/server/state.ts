@@ -50,6 +50,11 @@ export class ServerInfoState {
     return this.#features.get().get(id);
   }
 
+  /** Require explicit support even on development builds and the origin server. */
+  get supportsScopedRoleAssignments(): boolean {
+    return this.error === null && this.#features.get().has('scopedRoleAssignments');
+  }
+
   /** True only when this server advertises the server-wide read RPC. */
   get supportsMarkServerRead(): boolean {
     return this.error === null && this.#features.get().has('markServerRead');

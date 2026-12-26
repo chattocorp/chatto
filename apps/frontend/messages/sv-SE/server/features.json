@@ -80,6 +80,10 @@
       "name": "Grannar",
       "description": "Marknadsför vänliga Chatto-servrar i din offentliga katalog."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokala rolltilldelningar",
+      "description": "Tilldela en roll för en enskild rumsgrupp, ett rum eller en tråd."
+    },
     "rolesAndPermissions": {
       "name": "Roller och behörigheter",
       "description": "Skapa, redigera, ta bort och ändra ordning på roller och deras tillstånd."

@@ -578,6 +578,14 @@ creation, metadata changes, and ordering changes refresh role data without a
 full reload. Role catalogue, individual role, and role-member reads wait for
 the committed RBAC boundary before the server reads its local projection. Thus
 a follow-up read can use a different replica from the realtime connection.
+
+Local assignment rosters are separate, paginated reads. Check
+`ServerInfoState.supportsScopedRoleAssignments` before using
+`createLocalRoleAPI` from `@chatto/client/api/localRoles`. Keep the exact
+target with each row. Refresh after a change and discard stale pages on
+authority loss. An unavailable local RPC must never trigger a server role
+operation. Server badges use only server assignments.
+
 Assignment and removal events name the user and role so member lists can
 update. Role permission events name only the role; direct user permission
 events go only to that viewer and contain no private decisions or scope IDs.

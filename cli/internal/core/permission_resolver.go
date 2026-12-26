@@ -627,8 +627,12 @@ func permissionLevelSpecificity(level PermissionLevel) int {
 }
 
 func (t permissionTarget) scopes(perm Permission) []permissionScopeTarget {
+	return t.appendScopes(nil, perm)
+}
+
+// Delegation can reuse storage when it checks many permissions in one view.
+func (t permissionTarget) appendScopes(targets []permissionScopeTarget, perm Permission) []permissionScopeTarget {
 	kind, roomID, groupID := t.kind, t.roomID, t.groupID
-	var targets []permissionScopeTarget
 	if kind == KindDM && PermissionAppliesAtScope(perm, ScopeDM) {
 		targets = append(targets, permissionScopeTarget{scope: ScopeDM, level: LevelDM})
 	} else if roomID != "" && PermissionAppliesAtScope(perm, ScopeRoom) {

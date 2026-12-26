@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AssignLocalRoleRequest, AssignLocalRoleResponse, AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, RevokeLocalRoleRequest, RevokeLocalRoleResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse } from "./members_pb.js";
+import { AssignLocalRoleRequest, AssignLocalRoleResponse, AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, GetUserLocalRoleAssignmentsRequest, GetUserLocalRoleAssignmentsResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListLocalRoleAssignmentsRequest, ListLocalRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, RevokeLocalRoleRequest, RevokeLocalRoleResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse } from "./members_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -61,6 +61,36 @@ export const AdminUserService = {
       name: "GetUserRoleAssignments",
       I: GetUserRoleAssignmentsRequest,
       O: GetUserRoleAssignmentsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Gets explicit roles and assignment limits at one local target. A human
+     * caller needs role.assign there. A missing target returns PERMISSION_DENIED
+     * unless the caller has server role.assign. Missing users return NOT_FOUND.
+     * Bot users return FAILED_PRECONDITION. Check ListFeatures for scopedRoleAssignments.
+     * Never substitute a server role operation on UNIMPLEMENTED.
+     *
+     * @generated from rpc chatto.admin.v1.AdminUserService.GetUserLocalRoleAssignments
+     */
+    getUserLocalRoleAssignments: {
+      name: "GetUserLocalRoleAssignments",
+      I: GetUserLocalRoleAssignmentsRequest,
+      O: GetUserLocalRoleAssignmentsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Lists local assignments where the human caller has effective role.assign.
+     * An inaccessible target filter returns PERMISSION_DENIED. A missing target
+     * returns NOT_FOUND to a caller with server role.assign. Without a target
+     * filter the response omits inaccessible assignments. Unknown users or roles
+     * give an empty page. Check ListFeatures for scopedRoleAssignments.
+     *
+     * @generated from rpc chatto.admin.v1.AdminUserService.ListLocalRoleAssignments
+     */
+    listLocalRoleAssignments: {
+      name: "ListLocalRoleAssignments",
+      I: ListLocalRoleAssignmentsRequest,
+      O: ListLocalRoleAssignmentsResponse,
       kind: MethodKind.Unary,
     },
     /**

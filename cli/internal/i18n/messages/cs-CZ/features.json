@@ -80,6 +80,10 @@
       "name": "Sousedé",
       "description": "Propagujte spřátelené servery Chatto ve svém veřejném adresáři."
     },
+    "scopedRoleAssignments": {
+      "name": "Místní přiřazení rolí",
+      "description": "Přiřaďte roli pro jednu skupinu místností, místnost nebo vlákno."
+    },
     "rolesAndPermissions": {
       "name": "Role a oprávnění",
       "description": "Vytvářet, upravovat, mazat a měnit pořadí rolí a jejich udělení oprávnění."

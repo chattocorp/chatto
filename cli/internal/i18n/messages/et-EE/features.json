@@ -80,6 +80,10 @@
       "name": "Naabrid",
       "description": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis."
     },
+    "scopedRoleAssignments": {
+      "name": "Kohalikud rollimäärangud",
+      "description": "Määrake roll ühe ruumirühma, ruumi või lõime jaoks."
+    },
     "rolesAndPermissions": {
       "name": "Rollid ja õigused",
       "description": "Looge, muutke, kustutage ja järjestage ümber rolle ja nende lubasid."

@@ -93,30 +93,64 @@ func (p *RBACProjection) assignedThreads(userID string) map[RoleAssignmentTarget
 	return threads
 }
 
-// scopedRoleAuthority is shared by writes and assignment hints. Call it
-// inside one content view, before checking if the write is a no-op.
-func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a scopedRoleAssignment, revoke bool) error {
+// A scopedRoleManager is valid only inside the content view that created it.
+// The same target gate protects roster reads, hints and commands.
+type scopedRoleManager struct {
+	core           *ChattoCore
+	actor          string
+	serverAssigner bool
+}
+
+func (c *ChattoCore) scopedRoleManager(ctx context.Context, actor string) (scopedRoleManager, error) {
 	if err := requireAuthenticatedActor(actor); err != nil {
-		return err
+		return scopedRoleManager{}, err
 	}
 	if !c.userModel.activeHuman(actor) {
-		return ErrPermissionDenied
+		return scopedRoleManager{}, ErrPermissionDenied
+	}
+	server := c.PermResolver().resolveHuman(ctx, actor, permissionTarget{kind: KindChannel}, PermRoleAssign)
+	return scopedRoleManager{c, actor, server.state == DecisionAllow}, nil
+}
+
+type scopedRoleAccess struct {
+	scopedRoleManager
+	target permissionTarget
+	owner  bool
+	// Hints check many roles against the same actor in one view.
+	grants map[delegationCheck]bool
+}
+
+type delegationCheck struct {
+	target     permissionTarget
+	permission Permission
+}
+
+func (m scopedRoleManager) access(ctx context.Context, key RoleAssignmentTarget, revoke bool) (scopedRoleAccess, error) {
+	t, err := m.core.assignmentTarget(ctx, key, revoke)
+	if err != nil {
+		if !m.serverAssigner && (errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomGroupNotFound)) {
+			return scopedRoleAccess{}, ErrPermissionDenied
+		}
+		return scopedRoleAccess{}, err
+	}
+	assign := m.core.PermResolver().resolveHuman(ctx, m.actor, t, PermRoleAssign)
+	if assign.state != DecisionAllow {
+		return scopedRoleAccess{}, ErrPermissionDenied
+	}
+	return scopedRoleAccess{scopedRoleManager: m, target: t, owner: assign.winner.RoleName == RoleOwner}, nil
+}
+
+func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a scopedRoleAssignment, revoke bool) error {
+	manager, err := c.scopedRoleManager(ctx, actor)
+	if err != nil {
+		return err
 	}
 	if a.userID == "" || a.roleName == "" {
 		return ErrInvalidArgument
 	}
-	r := c.PermResolver()
-	serverAssigner := r.resolveHuman(ctx, actor, permissionTarget{kind: KindChannel}, PermRoleAssign).state == DecisionAllow
-	t, err := c.assignmentTarget(ctx, a.target, revoke)
+	access, err := manager.access(ctx, a.target, revoke)
 	if err != nil {
-		if !serverAssigner && (errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomGroupNotFound)) {
-			return ErrPermissionDenied
-		}
 		return err
-	}
-	assign := r.resolveHuman(ctx, actor, t, PermRoleAssign)
-	if assign.state != DecisionAllow {
-		return ErrPermissionDenied
 	}
 	if a.roleName == RoleEveryone {
 		return ErrImplicitRole
@@ -124,12 +158,37 @@ func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a sc
 	if !c.rbacModel.roleExists(a.roleName) {
 		return ErrRoleNotFound
 	}
-	if bot, _, exists := c.userModel.isBotAndOwner(a.userID); !exists {
+	if err := c.requireHumanAssignee(a.userID); err != nil {
+		return err
+	}
+	return access.authorize(ctx, a.userID, a.roleName, revoke)
+}
+
+func (c *ChattoCore) requireHumanAssignee(userID string) error {
+	if bot, _, exists := c.userModel.isBotAndOwner(userID); !exists {
 		return ErrNotFound
 	} else if bot {
 		return ErrHumanAccountRequired
 	}
-	if revoke && isProtectedSelfRoleRevocation(actor, a.userID, a.roleName) {
+	return nil
+}
+
+func (access scopedRoleAccess) allows(ctx context.Context, at permissionTarget, perm Permission) bool {
+	key := delegationCheck{at, perm}
+	if granted, ok := access.grants[key]; ok {
+		return granted
+	}
+	granted := access.core.PermResolver().resolveHuman(ctx, access.actor, at, perm).state == DecisionAllow
+	if access.grants != nil {
+		access.grants[key] = granted
+	}
+	return granted
+}
+
+// authorize checks a known human and explicit role at an authorized target.
+func (access scopedRoleAccess) authorize(ctx context.Context, userID, roleName string, revoke bool) error {
+	c, actor, t := access.core, access.actor, access.target
+	if revoke && isProtectedSelfRoleRevocation(actor, userID, roleName) {
 		// The narrower assignment cannot authorize its own removal.
 		parent := t
 		switch {
@@ -140,50 +199,51 @@ func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a sc
 		default:
 			parent.groupID = ""
 		}
-		if r.resolveHuman(ctx, actor, parent, PermRoleAssign).winner.RoleName != RoleOwner {
+		if c.PermResolver().resolveHuman(ctx, actor, parent, PermRoleAssign).winner.RoleName != RoleOwner {
 			return ErrPermissionDenied
 		}
 	}
-	if assign.winner.RoleName == RoleOwner {
+	if access.owner {
 		return nil
 	}
-	if a.roleName == RoleOwner {
+	if roleName == RoleOwner {
 		return ErrPermissionDenied
 	}
 	p := c.rbacModel.rbac.Projection()
-	protected := p.RoleRequiresShieldMode(a.roleName)
+	protected := p.RoleRequiresShieldMode(roleName)
 	return c.checkDelegation(ctx, actor, t, func(at permissionTarget) error {
-		if at != t && r.resolveHuman(ctx, actor, at, PermRoleAssign).state != DecisionAllow {
+		if at != t && !access.allows(ctx, at, PermRoleAssign) {
 			return ErrPermissionDenied
 		}
 		scope := ScopeGroup
 		if at.roomID != "" {
 			scope = ScopeRoom
 		}
+		var chain [3]permissionScopeTarget
 		for _, meta := range allPermissions {
-			perm := meta.Permission
-			if !PermissionAppliesAtScope(perm, scope) {
+			if !permissionMetadataHasScope(meta, scope) {
 				continue
 			}
-			scopes := at.scopes(perm)
-			active, _ := p.nearestDecision(permissionSubject{a.roleName, true}, perm, scopes)
+			perm := meta.Permission
+			scopes := at.appendScopes(chain[:0], perm)
+			active, _ := p.nearestDecision(permissionSubject{roleName, true}, perm, scopes)
 			if active.Decision == "" {
 				continue
 			}
 			// A nearer protected allow can hide an inherited denial until
 			// the assignee leaves privileged mode.
-			if !revoke && !serverAssigner {
+			if !revoke && !access.serverAssigner {
 				if active.Decision == DecisionDeny {
 					return ErrPermissionDenied
 				}
 				if protected {
-					inactive, _ := p.nearestDecision(permissionSubject{a.roleName, false}, perm, scopes)
+					inactive, _ := p.nearestDecision(permissionSubject{roleName, false}, perm, scopes)
 					if inactive.Decision == DecisionDeny {
 						return ErrPermissionDenied
 					}
 				}
 			}
-			if perm != PermRoleAssign && r.resolveHuman(ctx, actor, at, perm).state != DecisionAllow {
+			if perm != PermRoleAssign && !access.allows(ctx, at, perm) {
 				return ErrPermissionDenied
 			}
 		}
