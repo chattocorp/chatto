@@ -13,7 +13,7 @@ For small self-hosted servers, the recommended backup is a single encrypted arch
 chatto backup -c chatto.toml --encrypt --include-keys
 ```
 
-This is the easiest backup to restore correctly. Keep the passphrase somewhere safe; anyone with the archive and passphrase can read the restored data.
+This is the easiest backup to restore correctly. Keep the passphrase somewhere safe; anyone with the archive and passphrase can read data protected only by the built-in keys. If you enable [file protection](#root-key-file), also keep a separate copy of the root key file.
 
 ## What's included
 
@@ -39,7 +39,7 @@ Certain streams are intentionally excluded:
 | S3-backed assets and projection snapshot generations | Stored outside NATS; protect them through the deployment's S3 backup policy. The encrypted snapshot pointer remains in `RUNTIME_STATE`, but is disposable without its generation object |
 
 <Aside type="tip">
-  Use `--encrypt --include-keys` for the simplest complete backup of the built-in KMS. A monolithic encrypted backup is simpler to automate, easier to test, and harder to restore incorrectly.
+  Use `--encrypt --include-keys` to include the built-in key store. A mounted root key file is always separate. A monolithic encrypted backup is simpler to automate, easier to test, and harder to restore incorrectly.
 </Aside>
 
 <Aside type="caution">
@@ -53,6 +53,59 @@ Certain streams are intentionally excluded:
 <Aside type="note">
   Projection snapshots are never required to restore server state. NATS-backed snapshots and their revisioned pointers remain reusable after restore when the same `core.secret_key` is retained and the snapshot has not expired. Missing or expired generations and key changes only cause the affected projection cohort to replay `EVT`. Snapshot retention defaults to seven days. NATS enforces it through Object Store TTL; S3 deployments use Chatto's marked-object expiry by default or an operator-managed lifecycle policy.
 </Aside>
+
+## Root key file
+
+You can protect new key encryption keys (KEKs) and call keys with a secret
+outside NATS. This includes new account and private report KEKs. Existing
+keys stay unprotected, even when Chatto uses them for new data. Anyone
+with access to the file can read the root key. Protect the running server
+and restrict access to the mount.
+
+1. Make and test an encrypted backup with `--include-keys`. Stop all core
+   and search instances and key transfers. Upgrade every instance before
+   activation. Older versions cannot read protected keys and can still
+   write unprotected keys.
+2. In a private directory outside the data and backup volumes, create a
+   new file with exactly 32 random binary bytes. Do not use hex, base64
+   text or a trailing newline. Keep a separate secure recovery copy.
+
+   ```bash
+   (umask 077 && set -C && openssl rand 32 > chatto-root)
+   ```
+
+3. Mount the same file read-only for core and search. On Unix, use mode
+   `0400` for the service owner or `0440` for a dedicated service group.
+   Chatto rejects group write or execute access and any access for others.
+   On Windows, restrict the file ACL to the service account.
+   - In Docker, bind mount the file at `/run/secrets/chatto-root` with
+     `:ro`. Check the container user's access.
+   - In Kubernetes, create a Secret from the binary file with
+     `kubectl create secret generic chatto-root --from-file=chatto-root`.
+     Mount the Secret volume at `/run/secrets` with `defaultMode: 0440`
+     and a dedicated pod group that can read it.
+4. Set `CHATTO_CORE_ROOT_KEY_FILE=/run/secrets/chatto-root` or configure
+   the path in the existing core section on every instance.
+
+   ```toml
+   [core]
+   root_key_file = "/run/secrets/chatto-root"
+   ```
+
+5. Start the upgraded instances. First startup creates one wrapped storage
+   key in `ENCRYPTION_KEYS`. Run `chatto keys status -c chatto.toml` to
+   check activation and the protected and unprotected counts. Take a new
+   encrypted backup with `--include-keys`. Test a restore with the file
+   and confirm that core and search can read protected data.
+
+Chatto reads the file at startup. Removing it does not revoke a running
+process. After activation, a missing or incorrect file prevents startup.
+Do not rotate the Docker mount or Kubernetes Secret to different bytes.
+Rotation and disabling protection are unsupported. To recover, restore
+the matching file and restart. Keep the original file for every backup
+that uses it. Losing the file or the wrapped storage key can permanently
+prevent recovery. To roll back to an older binary, restore the complete
+pre-activation backup. This discards changes made since that backup.
 
 ## Creating a backup
 
@@ -105,7 +158,7 @@ backup outside the server. For unattended backups, use the
 
 ### Encrypted backups
 
-Use `--encrypt` to protect the backup archive with a passphrase. For small self-hosted servers, also pass `--include-keys` so the archive is self-contained:
+Use `--encrypt` to protect the backup archive with a passphrase. For small self-hosted servers, also pass `--include-keys` to include the key store:
 
 ```bash
 chatto backup -c chatto.toml --encrypt --include-keys
@@ -130,7 +183,7 @@ Chatto does not accept passphrases directly in command-line arguments because se
 Non-interactive commands do not consume stdin unless `--passphrase-stdin` is present; this prevents inherited pipes from hanging a backup or becoming an accidental secret source.
 
 <Aside type="caution">
-  A backup made with `--include-keys` contains the keys needed to decrypt message bodies and durable user PII after restore. Always combine `--include-keys` with `--encrypt`, and treat the archive as sensitive material.
+  A backup made with `--include-keys` contains the key store. Keep the matching root key file separately if you use one. Always combine `--include-keys` with `--encrypt`, and treat the archive as sensitive material.
 </Aside>
 
 ## Restoring a backup
@@ -220,6 +273,10 @@ chatto restore backup.tar.gz -c chatto.toml --conflict=overwrite
 
 ## Advanced: separate key backup
 
+Standalone `keys export` and `keys import` are unavailable with root
+protection. Use `backup --encrypt --include-keys` and retain the file
+separately. You can still run the inspection commands below.
+
 By default, encryption key records are excluded from data backups. This keeps leaked data archives unable to decrypt their own message bodies or durable user PII.
 
 Most small self-hosted servers should use `chatto backup --encrypt --include-keys` instead. Use separate key exports only when you intentionally want data archives and key material stored or retained separately.
@@ -240,7 +297,7 @@ chatto keys verify -c chatto.toml
 
 Both commands exit with code 1 if they cannot open the bucket or complete the scan. They discard partial counts. The scan has a five-minute timeout.
 
-Verification checks the format of records present in the bucket. It cannot confirm that every required key exists, that encrypted content can be read, or that a backup can be restored. Test your restore separately.
+Inspection reads the stored protection state without opening the root file. Verification checks the format of records present in the bucket. It cannot confirm that every required key exists, that encrypted content can be read, or that a backup can be restored. Test your restore separately.
 
 ### Exporting keys
 
@@ -286,6 +343,8 @@ For a full restore from a monolithic encrypted backup:
    ```
 
 2. **Start the server**
+
+   If you enabled root protection, mount the matching file on every instance first.
 
    ```bash
    chatto run -c chatto.toml

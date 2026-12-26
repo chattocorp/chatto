@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -78,6 +79,17 @@ func TestUnitName(t *testing.T) {
 }
 
 func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
+	t.Run("default", func(t *testing.T) { checkUnitReplay(t, "") })
+	t.Run("file", func(t *testing.T) {
+		path := t.TempDir() + "/root"
+		key, err := encryption.GenerateKey()
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(path, key, 0600))
+		checkUnitReplay(t, path)
+	})
+}
+
+func checkUnitReplay(t *testing.T, rootFile string) {
 	_, nc := testutil.StartNATS(t)
 	js, err := jetstream.New(nc)
 	require.NoError(t, err)
@@ -96,7 +108,9 @@ func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
 	require.NoError(t, err)
 	runtimeState, err := jetstreamutil.NewKeyValue(js, runtimeStateBucket)
 	require.NoError(t, err)
-	keyStore := kms.NewBuiltin(encryptionKeys, log.New(io.Discard))
+	keys, err := kms.NewProviders(ctx, encryptionKeys, log.New(io.Discard), rootFile)
+	require.NoError(t, err)
+	keyStore := keys.Wrapper
 	wrappingKeyRef, err := keyStore.CreateKey(ctx, "U1")
 	require.NoError(t, err)
 	contentKey, err := encryption.GenerateKey()
@@ -148,7 +162,7 @@ func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
 	unitLogger := log.New(&unitLogs)
 	unitLogger.SetFormatter(log.JSONFormatter)
 	indexDirectory := t.TempDir() + "/index"
-	unitConfig := config.ChattoConfig{SearchProvider: config.SearchProviderConfig{Directory: indexDirectory, Languages: []string{}}}
+	unitConfig := config.ChattoConfig{Core: config.CoreConfig{RootKeyFile: rootFile}, SearchProvider: config.SearchProviderConfig{Directory: indexDirectory, Languages: []string{}}}
 	var stopUnit context.CancelFunc
 	var done chan error
 	startUnit := func() {
@@ -172,6 +186,20 @@ func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
 		done = nil
 	}
 	t.Cleanup(stopActiveUnit)
+	if rootFile != "" {
+		original, err := os.ReadFile(rootFile)
+		require.NoError(t, err)
+		wrong, err := encryption.GenerateKey()
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(rootFile, wrong, 0600))
+		probe, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err = (Unit{}).Run(probe, runtimeunit.Env{Config: unitConfig, NC: nc, JS: js, Logger: unitLogger})
+		cancel()
+		require.ErrorContains(t, err, "does not authenticate")
+		require.NotContains(t, err.Error(), rootFile)
+		require.NoError(t, os.WriteFile(rootFile, original, 0600))
+	}
+	started := time.Now()
 	startUnit()
 
 	client := search.NewClient(nc)
@@ -187,6 +215,7 @@ func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
 	}
 	require.NoError(t, err)
 	require.Equal(t, []string{"M1"}, hitIDs(response))
+	t.Logf("cold index to first hit %v", time.Since(started))
 	// Match the operator wrapper's JSON readiness marker, not the human log text.
 	require.Eventually(t, func() bool {
 		return strings.Contains(unitLogs.String(), `"stage":"service_ready"`)
@@ -210,7 +239,7 @@ func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
 		indexDirectory,
 		unitConfig.SearchProvider.LanguagesOrDefault(),
 		keyStore,
-		keyStore,
+		keys.Legacy,
 		dekstore.New(runtimeState, unitLogger),
 		unitLogger,
 	)
@@ -253,7 +282,7 @@ func TestUnitReplaysEVTAndServesNATSContract(t *testing.T) {
 	// Upgrade an on-disk v10 checkpoint through the real startup/replay path.
 	// Remove its message to prove the new result comes from EVT, not old state.
 	stopActiveUnit()
-	legacyProjection, err = NewProjection(indexDirectory, unitConfig.SearchProvider.LanguagesOrDefault(), keyStore, keyStore, dekstore.New(runtimeState, unitLogger), unitLogger)
+	legacyProjection, err = NewProjection(indexDirectory, unitConfig.SearchProvider.LanguagesOrDefault(), keyStore, keys.Legacy, dekstore.New(runtimeState, unitLogger), unitLogger)
 	require.NoError(t, err)
 	data, err := legacyProjection.index.GetInternal([]byte(checkpointInternalKey))
 	require.NoError(t, err)
@@ -299,7 +328,8 @@ func TestUnitFailsClosedWhenCheckpointPrecedesRetainedEVT(t *testing.T) {
 	var unitLogs synchronizedBuffer
 	logger := log.New(&unitLogs)
 	logger.SetFormatter(log.JSONFormatter)
-	keyStore := kms.NewBuiltin(encryptionKeys, logger)
+	keys, err := kms.NewProviders(ctx, encryptionKeys, logger, "")
+	require.NoError(t, err)
 
 	retraction := &evtv1.Event{
 		Id: "E1", ActorId: "U1", CreatedAt: timestamppb.Now(),
@@ -321,8 +351,8 @@ func TestUnitFailsClosedWhenCheckpointPrecedesRetainedEVT(t *testing.T) {
 	projection, err := NewProjection(
 		unitConfig.SearchProvider.Directory,
 		unitConfig.SearchProvider.LanguagesOrDefault(),
-		keyStore,
-		keyStore,
+		keys.Wrapper,
+		keys.Legacy,
 		dekstore.New(runtimeState, logger),
 		logger,
 	)

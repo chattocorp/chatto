@@ -2,6 +2,7 @@
 package kms
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/encryption"
+	"github.com/chattocorp/chatto/pkg/datacrypto"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
 
@@ -78,23 +80,38 @@ type Providers struct {
 
 // NewProviders selects the key providers for both core and standalone search.
 // Each runtime supplies its own handle to ENCRYPTION_KEYS.
-func NewProviders(kv *jetstreamutil.KeyValue, logger *log.Logger) Providers {
-	builtin := NewBuiltin(kv, logger)
-	return Providers{Wrapper: builtin, Legacy: builtin, Calls: builtin}
+func NewProviders(ctx context.Context, kv *jetstreamutil.KeyValue, logger *log.Logger, rootFile string) (Providers, error) {
+	var root rootProvider
+	if rootFile != "" {
+		f, err := loadFileRoot(rootFile)
+		if err != nil {
+			return Providers{}, err
+		}
+		defer clear(f)
+		root = f
+	}
+	sk, err := openStorage(ctx, kv, root)
+	if err != nil {
+		return Providers{}, err
+	}
+	builtin := newBuiltin(kv, logger)
+	builtin.storage = sk
+	return Providers{Wrapper: builtin, Legacy: builtin, Calls: builtin}, nil
 }
 
 // Builtin is Chatto's default in-process KMS.
 type Builtin struct {
-	kv     *jetstreamutil.KeyValue
-	logger *log.Logger
+	storage *storageKey
+	kv      *jetstreamutil.KeyValue
+	logger  *log.Logger
 }
 
 var _ KeyWrapper = (*Builtin)(nil)
 var _ LegacyKeyProvider = (*Builtin)(nil)
 var _ CallKeyStore = (*Builtin)(nil)
 
-// NewBuiltin creates a KV-backed KMS. The KV bucket should be ENCRYPTION_KEYS.
-func NewBuiltin(kv *jetstreamutil.KeyValue, logger *log.Logger) *Builtin {
+// newBuiltin creates a KV-backed KMS. The KV bucket should be ENCRYPTION_KEYS.
+func newBuiltin(kv *jetstreamutil.KeyValue, logger *log.Logger) *Builtin {
 	if logger == nil {
 		logger = log.WithPrefix("kms.Builtin")
 	}
@@ -126,66 +143,99 @@ func ValidateKeyRef(keyRef string) error {
 	if IsKeyRef(keyRef) {
 		return nil
 	}
-	return fmt.Errorf("%w for KMS operation: %s", ErrInvalidKeyRef, keyRef)
+	return ErrInvalidKeyRef
 }
 
 func ValidateCallKeyRef(keyRef string) error {
 	if IsCallKeyRef(keyRef) {
 		return nil
 	}
-	return fmt.Errorf("%w for call key operation: %s", ErrInvalidKeyRef, keyRef)
+	return ErrInvalidKeyRef
 }
 
 func keyPath(keyRef string) string {
 	return keyRef
 }
 
-func encodeUserKeyEncryptionKey(key []byte) ([]byte, error) {
-	if len(key) != encryption.KeySize {
-		return nil, fmt.Errorf("invalid KEK length: got %d, want %d", len(key), encryption.KeySize)
+func (b *Builtin) encode(ref, algorithm string, key []byte) ([]byte, error) {
+	r := &keymaterialv1.UserKeyEncryptionKey{Algorithm: algorithm}
+	if b.storage == nil {
+		r.Key = key
+	} else {
+		sk := b.storage
+		sealed, err := datacrypto.WrapKey(sk.key, key, binding("chatto:record:v1", sk.id, ref, algorithm))
+		if err != nil {
+			return nil, errCorrupt
+		}
+		r.ProtectedKey = &keymaterialv1.ProtectedKey{Version: 1, StorageKeyId: sk.id, Nonce: sealed.Nonce, Ciphertext: sealed.Ciphertext}
 	}
-	data, err := proto.Marshal(&keymaterialv1.UserKeyEncryptionKey{
-		Key:       key,
-		Algorithm: AlgorithmBuiltinXChaCha20Poly1305V1,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to encode encryption key: %w", err)
-	}
-	return data, nil
+	return proto.Marshal(r)
 }
 
-func DecodeUserKeyEncryptionKeyRecord(keyRef string, data []byte) ([]byte, error) {
-	if err := ValidateKeyRef(keyRef); err != nil {
+func parseRecord(ref string, data []byte) (RecordKind, *keymaterialv1.UserKeyEncryptionKey, error) {
+	var r keymaterialv1.UserKeyEncryptionKey
+	kind := RecordKEK
+	algorithm := AlgorithmBuiltinXChaCha20Poly1305V1
+	switch {
+	case IsCallKeyRef(ref):
+		kind, algorithm = RecordCall, AlgorithmLiveKitCallE2EEV1
+	case strings.HasPrefix(ref, "user."):
+		if len(data) != encryption.KeySize {
+			return RecordLegacyUser, nil, errors.New("invalid legacy user key record")
+		}
+		r.Key = data
+		return RecordLegacyUser, &r, nil
+	case IsKeyRef(ref):
+		if len(data) == encryption.KeySize {
+			r.Key = data
+			return kind, &r, nil
+		}
+	default:
+		return "", nil, ErrInvalidKeyRef
+	}
+	if proto.Unmarshal(data, &r) != nil {
+		return kind, nil, errCorrupt
+	}
+	if r.Algorithm != algorithm {
+		return kind, nil, ErrUnsupportedWrappingAlgorithm
+	}
+	if p := r.ProtectedKey; p != nil {
+		if len(r.Key) != 0 || p.Version != 1 || len(p.StorageKeyId) != 16 || len(p.Nonce) != datacrypto.NonceSize || len(p.Ciphertext) != 48 {
+			return kind, nil, errCorrupt
+		}
+	} else if len(r.Key) != encryption.KeySize {
+		return kind, nil, errors.New("invalid key-encryption-key length")
+	}
+	return kind, &r, nil
+}
+
+func (b *Builtin) decode(ref string, data []byte) ([]byte, error) {
+	_, r, err := parseRecord(ref, data)
+	if err != nil {
 		return nil, err
 	}
-	if strings.HasPrefix(keyRef, "user.") {
-		if len(data) == encryption.KeySize {
-			return append([]byte(nil), data...), nil
-		}
-		return nil, fmt.Errorf("invalid legacy user key record")
+	p := r.ProtectedKey
+	if p == nil {
+		return bytes.Clone(r.Key), nil
 	}
-	var stored keymaterialv1.UserKeyEncryptionKey
-	if err := proto.Unmarshal(data, &stored); err == nil &&
-		stored.GetAlgorithm() == AlgorithmBuiltinXChaCha20Poly1305V1 &&
-		len(stored.GetKey()) == encryption.KeySize {
-		return append([]byte(nil), stored.GetKey()...), nil
+	if b.storage == nil {
+		return nil, errRootRequired
 	}
-	if len(data) == encryption.KeySize {
-		return append([]byte(nil), data...), nil
+	if !bytes.Equal(b.storage.id, p.StorageKeyId) {
+		return nil, errCorrupt
 	}
-	if stored.GetAlgorithm() != "" && stored.GetAlgorithm() != AlgorithmBuiltinXChaCha20Poly1305V1 {
-		return nil, fmt.Errorf("%w: %s", ErrUnsupportedWrappingAlgorithm, stored.GetAlgorithm())
+	key, err := datacrypto.UnwrapKey(b.storage.key, p.Ciphertext, p.Nonce, binding("chatto:record:v1", p.StorageKeyId, ref, r.Algorithm))
+	if err != nil {
+		return nil, errCorrupt
 	}
-	if len(stored.GetKey()) > 0 && len(stored.GetKey()) != encryption.KeySize {
-		return nil, fmt.Errorf("invalid key-encryption-key length: got %d, want %d", len(stored.GetKey()), encryption.KeySize)
-	}
-	return nil, fmt.Errorf("invalid key-encryption-key record")
+	return key, nil
 }
 
 // RecordKind identifies the role of a record in ENCRYPTION_KEYS.
 type RecordKind string
 
 const (
+	RecordStorage    RecordKind = "storage"
 	RecordKEK        RecordKind = "key encryption"
 	RecordLegacyUser RecordKind = "legacy user"
 	RecordCall       RecordKind = "call"
@@ -194,46 +244,14 @@ const (
 // ValidateRecord checks the stored format independently of export policy.
 // It returns the known kind even for malformed data. Errors omit references
 // and stored values so callers can report them to operators.
-func ValidateRecord(ref string, data []byte) (RecordKind, error) {
-	var kind RecordKind
-	var err error
-	switch {
-	case IsCallKeyRef(ref):
-		kind = RecordCall
-		_, err = decodeCallKeyRecord(ref, data)
-	case IsKeyRef(ref):
-		kind = RecordKEK
-		if strings.HasPrefix(ref, "user.") {
-			kind = RecordLegacyUser
-		}
-		_, err = DecodeUserKeyEncryptionKeyRecord(ref, data)
-	default:
-		return "", ErrInvalidKeyRef
+// The second result reports protection of a valid inner key.
+func ValidateRecord(ref string, data []byte) (RecordKind, bool, error) {
+	if ref == StorageKeyRef {
+		_, err := parseStorage(data)
+		return RecordStorage, false, err
 	}
-	if err != nil {
-		return kind, fmt.Errorf("invalid %s key record", kind)
-	}
-	return kind, nil
-}
-
-func decodeCallKeyRecord(keyRef string, data []byte) ([]byte, error) {
-	if err := ValidateCallKeyRef(keyRef); err != nil {
-		return nil, err
-	}
-	var stored keymaterialv1.UserKeyEncryptionKey
-	if err := proto.Unmarshal(data, &stored); err != nil {
-		return nil, fmt.Errorf("failed to decode call key: %w", err)
-	}
-	if stored.GetAlgorithm() != AlgorithmLiveKitCallE2EEV1 {
-		if stored.GetAlgorithm() == "" {
-			return nil, fmt.Errorf("invalid call key: algorithm is empty")
-		}
-		return nil, fmt.Errorf("%w: %s", ErrUnsupportedWrappingAlgorithm, stored.GetAlgorithm())
-	}
-	if len(stored.GetKey()) != encryption.KeySize {
-		return nil, fmt.Errorf("invalid call key length: got %d, want %d", len(stored.GetKey()), encryption.KeySize)
-	}
-	return append([]byte(nil), stored.GetKey()...), nil
+	kind, r, err := parseRecord(ref, data)
+	return kind, r.GetProtectedKey() != nil, err
 }
 
 // getEntry reads a KEK from any replica. KEKs never change after Create, so
@@ -259,9 +277,9 @@ func (b *Builtin) getKey(ctx context.Context, keyRef string) ([]byte, error) {
 		}
 		return nil, fmt.Errorf("failed to get encryption key: %w", err)
 	}
-	key, err := DecodeUserKeyEncryptionKeyRecord(keyRef, entry.Value())
+	key, err := b.decode(keyRef, entry.Value())
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode encryption key %s: %w", keyRef, err)
+		return nil, fmt.Errorf("failed to decode encryption key: %w", err)
 	}
 	return key, nil
 }
@@ -280,7 +298,7 @@ func newKeyRef() (string, error) {
 }
 
 // CreateKey generates and stores a new KEK, returning its opaque KMS key ref.
-func (b *Builtin) CreateKey(ctx context.Context, owner string) (string, error) {
+func (b *Builtin) CreateKey(ctx context.Context, _ string) (string, error) {
 	key, err := encryption.GenerateKey()
 	if err != nil {
 		return "", err
@@ -290,7 +308,7 @@ func (b *Builtin) CreateKey(ctx context.Context, owner string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		data, err := encodeUserKeyEncryptionKey(key)
+		data, err := b.encode(keyRef, AlgorithmBuiltinXChaCha20Poly1305V1, key)
 		if err != nil {
 			return "", err
 		}
@@ -300,7 +318,7 @@ func (b *Builtin) CreateKey(ctx context.Context, owner string) (string, error) {
 			}
 			return "", fmt.Errorf("failed to store encryption key: %w", err)
 		}
-		b.logger.Info("created encryption key", "key_ref", keyRef, "owner", owner)
+		b.logger.Info("created encryption key")
 		return keyRef, nil
 	}
 	return "", fmt.Errorf("failed to allocate unique encryption key ref")
@@ -331,10 +349,7 @@ func (b *Builtin) CreateCallKey(ctx context.Context, callID string) (string, str
 		return "", "", err
 	}
 	keyRef := CallKeyRef(callID)
-	data, err := proto.Marshal(&keymaterialv1.UserKeyEncryptionKey{
-		Key:       key,
-		Algorithm: AlgorithmLiveKitCallE2EEV1,
-	})
+	data, err := b.encode(keyRef, AlgorithmLiveKitCallE2EEV1, key)
 	if err != nil {
 		return "", "", fmt.Errorf("failed to encode call key: %w", err)
 	}
@@ -344,7 +359,7 @@ func (b *Builtin) CreateCallKey(ctx context.Context, callID string) (string, str
 		}
 		return "", "", fmt.Errorf("failed to store call key: %w", err)
 	}
-	b.logger.Info("created call encryption key", "key_ref", keyRef)
+	b.logger.Info("created call encryption key")
 	return keyRef, base64.RawStdEncoding.EncodeToString(key), nil
 }
 
@@ -360,7 +375,7 @@ func (b *Builtin) GetCallKey(ctx context.Context, keyRef string) (string, error)
 		}
 		return "", fmt.Errorf("failed to get call key: %w", err)
 	}
-	key, err := decodeCallKeyRecord(keyRef, entry.Value())
+	key, err := b.decode(keyRef, entry.Value())
 	if err != nil {
 		return "", err
 	}
@@ -428,7 +443,7 @@ func (b *Builtin) ShredKey(ctx context.Context, keyRef string) error {
 		}
 		return fmt.Errorf("failed to delete encryption key: %w", err)
 	}
-	b.logger.Info("shredded encryption key", "key_ref", keyRef)
+	b.logger.Info("shredded encryption key")
 	return nil
 }
 
@@ -443,6 +458,6 @@ func (b *Builtin) ShredCallKey(ctx context.Context, keyRef string) error {
 		}
 		return fmt.Errorf("failed to delete call key: %w", err)
 	}
-	b.logger.Info("shredded call encryption key", "key_ref", keyRef)
+	b.logger.Info("shredded call encryption key")
 	return nil
 }

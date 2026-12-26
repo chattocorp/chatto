@@ -7,6 +7,10 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"github.com/chattocorp/chatto/pkg/jetstreamutil"
+	"github.com/nats-io/jsm.go"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -100,4 +104,53 @@ func TestKeyScanRequiresCompletion(t *testing.T) {
 	cancel()
 	_, err = scanKeyRecords(canceled, updates)
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+func TestProtectedKeyBackup(t *testing.T) {
+	ctx := t.Context()
+	_, nc, js := startTestNATS(t)
+	kv, err := js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: natsresources.EncryptionKeys})
+	require.NoError(t, err)
+	leader, err := jetstreamutil.NewKeyValue(js, kv)
+	require.NoError(t, err)
+	file := t.TempDir() + "/root"
+	require.NoError(t, os.WriteFile(file, bytes.Repeat([]byte{7}, 32), 0600))
+	keys, err := kms.NewProviders(ctx, leader, nil, file)
+	require.NoError(t, err)
+	ref, err := keys.Wrapper.CreateKey(ctx, "user")
+	require.NoError(t, err)
+	wrapped, err := keys.Wrapper.WrapContentKey(ctx, ref, make([]byte, 32), nil)
+	require.NoError(t, err)
+	_, err = exportAllKeys(ctx, leader)
+	require.ErrorIs(t, err, protectedTransfer)
+	_, _, _, err = importKeys(ctx, leader, []ExportedKey{{KeyRef: "kek.other", Key: make([]byte, 32)}})
+	require.ErrorIs(t, err, protectedTransfer)
+	var out bytes.Buffer
+	require.NoError(t, inspectKeys(ctx, js, &out, "status"))
+	require.Contains(t, out.String(), "Root key protection: file")
+	require.Contains(t, out.String(), "Protected records: 1")
+	require.NotContains(t, out.String(), file)
+	require.NoError(t, inspectKeys(ctx, js, &out, "verify"))
+	mgr, err := jsm.New(nc)
+	require.NoError(t, err)
+	dir := t.TempDir()
+	name := "KV_" + natsresources.EncryptionKeys
+	info := backupStream(ctx, mgr, name, dir, 1, 1, true)
+	require.Empty(t, info.Error)
+	_, dstConn, dst := startTestNATS(t)
+	receiver, err := jsm.New(dstConn)
+	require.NoError(t, err)
+	_, _, err = receiver.RestoreSnapshotFromDirectory(ctx, name, filepath.Join(dir, name))
+	require.NoError(t, err)
+	bucket, err := dst.KeyValue(ctx, natsresources.EncryptionKeys)
+	require.NoError(t, err)
+	restored, err := jetstreamutil.NewKeyValue(dst, bucket)
+	require.NoError(t, err)
+	_, err = kms.NewProviders(ctx, restored, nil, "")
+	require.Error(t, err)
+	cold, err := kms.NewProviders(ctx, restored, nil, file)
+	require.NoError(t, err)
+	got, err := cold.Wrapper.UnwrapContentKey(ctx, ref, *wrapped, nil)
+	require.NoError(t, err)
+	require.Equal(t, make([]byte, 32), got)
 }

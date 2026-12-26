@@ -138,6 +138,8 @@ type AssetsConfig struct {
 
 // CoreConfig contains settings for the Chatto core service.
 type CoreConfig struct {
+	// RootKeyFile selects file protection for new built-in keys, including calls.
+	RootKeyFile string `toml:"root_key_file,commented" env:"CHATTO_CORE_ROOT_KEY_FILE" comment:"Path to a separate 32-byte binary root key file for core and search. Stop all replicas and back up first. Removing the file after activation prevents startup."`
 	// DeletionGraceDays delays physical erasure only. Zero erases immediately.
 	DeletionGraceDays int `toml:"deletion_grace_days,commented" env:"CHATTO_CORE_DELETION_GRACE_DAYS" comment:"Days to retain keys for deleted accounts and closed cases, obsolete message versions and removed attachments (0-30, default 0)."`
 	// JobConcurrency bounds the worker pool of each webhook, cleanup, and

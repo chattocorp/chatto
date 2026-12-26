@@ -11,7 +11,8 @@ lists.
 
 Core and the Bleve search unit each use
 [`kms.NewProviders`](../../cli/internal/kms/builtin.go) to select their key
-providers (ADR-141).
+providers (ADR-141). Both read `core.root_key_file` at startup for optional
+protection of new built-in keys (ADR-142).
 
 ## Process and runtime units
 

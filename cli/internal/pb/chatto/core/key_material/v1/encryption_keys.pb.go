@@ -21,13 +21,15 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// UserKeyEncryptionKey is the built-in KMS storage record for opaque kek.*
-// refs in ENCRYPTION_KEYS. It is a local implementation detail; external KMS
-// backends may not store key-encryption-key material in Chatto at all.
+// UserKeyEncryptionKey stores a built-in KEK or call key in ENCRYPTION_KEYS.
+// Exactly one of key and protected_key must be populated. Keep the original
+// key field for compatibility with existing records and generated callers.
 type UserKeyEncryptionKey struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           []byte                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	Algorithm     string                 `protobuf:"bytes,2,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   []byte                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// Identifies the inner key's purpose and algorithm in either representation.
+	Algorithm     string        `protobuf:"bytes,2,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
+	ProtectedKey  *ProtectedKey `protobuf:"bytes,3,opt,name=protected_key,json=protectedKey,proto3" json:"protected_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -76,14 +78,186 @@ func (x *UserKeyEncryptionKey) GetAlgorithm() string {
 	return ""
 }
 
+func (x *UserKeyEncryptionKey) GetProtectedKey() *ProtectedKey {
+	if x != nil {
+		return x.ProtectedKey
+	}
+	return nil
+}
+
+// ProtectedKey binds one 32-byte key to its bucket reference, inner algorithm
+// and storage key ID. Version 1 uses XChaCha20-Poly1305.
+type ProtectedKey struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       uint32                 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	StorageKeyId  []byte                 `protobuf:"bytes,2,opt,name=storage_key_id,json=storageKeyId,proto3" json:"storage_key_id,omitempty"` // 16 random bytes, shared with StorageKey.
+	Nonce         []byte                 `protobuf:"bytes,3,opt,name=nonce,proto3" json:"nonce,omitempty"`                                     // 24 bytes for version 1.
+	Ciphertext    []byte                 `protobuf:"bytes,4,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`                           // 48 bytes including the authentication tag.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProtectedKey) Reset() {
+	*x = ProtectedKey{}
+	mi := &file_chatto_core_key_material_v1_encryption_keys_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProtectedKey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProtectedKey) ProtoMessage() {}
+
+func (x *ProtectedKey) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_key_material_v1_encryption_keys_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProtectedKey.ProtoReflect.Descriptor instead.
+func (*ProtectedKey) Descriptor() ([]byte, []int) {
+	return file_chatto_core_key_material_v1_encryption_keys_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ProtectedKey) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ProtectedKey) GetStorageKeyId() []byte {
+	if x != nil {
+		return x.StorageKeyId
+	}
+	return nil
+}
+
+func (x *ProtectedKey) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+func (x *ProtectedKey) GetCiphertext() []byte {
+	if x != nil {
+		return x.Ciphertext
+	}
+	return nil
+}
+
+// StorageKey is the singleton root.storage record. All fields are required.
+// The configured provider authenticates the envelope metadata and returns
+// exactly 32 bytes. Neither the file path nor the root secret is stored here.
+type StorageKey struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Version        uint32                 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	StorageKeyId   []byte                 `protobuf:"bytes,2,opt,name=storage_key_id,json=storageKeyId,proto3" json:"storage_key_id,omitempty"`
+	Provider       string                 `protobuf:"bytes,3,opt,name=provider,proto3" json:"provider,omitempty"`                                     // Stable provider and wrapping scheme identifier.
+	RootKeyVersion string                 `protobuf:"bytes,4,opt,name=root_key_version,json=rootKeyVersion,proto3" json:"root_key_version,omitempty"` // Non-secret version within the provider.
+	WrappedKey     []byte                 `protobuf:"bytes,5,opt,name=wrapped_key,json=wrappedKey,proto3" json:"wrapped_key,omitempty"`               // Provider-specific authenticated ciphertext.
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *StorageKey) Reset() {
+	*x = StorageKey{}
+	mi := &file_chatto_core_key_material_v1_encryption_keys_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StorageKey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StorageKey) ProtoMessage() {}
+
+func (x *StorageKey) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_key_material_v1_encryption_keys_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StorageKey.ProtoReflect.Descriptor instead.
+func (*StorageKey) Descriptor() ([]byte, []int) {
+	return file_chatto_core_key_material_v1_encryption_keys_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *StorageKey) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *StorageKey) GetStorageKeyId() []byte {
+	if x != nil {
+		return x.StorageKeyId
+	}
+	return nil
+}
+
+func (x *StorageKey) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *StorageKey) GetRootKeyVersion() string {
+	if x != nil {
+		return x.RootKeyVersion
+	}
+	return ""
+}
+
+func (x *StorageKey) GetWrappedKey() []byte {
+	if x != nil {
+		return x.WrappedKey
+	}
+	return nil
+}
+
 var File_chatto_core_key_material_v1_encryption_keys_proto protoreflect.FileDescriptor
 
 const file_chatto_core_key_material_v1_encryption_keys_proto_rawDesc = "" +
 	"\n" +
-	"1chatto/core/key_material/v1/encryption_keys.proto\x12\x1bchatto.core.key_material.v1\"F\n" +
+	"1chatto/core/key_material/v1/encryption_keys.proto\x12\x1bchatto.core.key_material.v1\"\x96\x01\n" +
 	"\x14UserKeyEncryptionKey\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\fR\x03key\x12\x1c\n" +
-	"\talgorithm\x18\x02 \x01(\tR\talgorithmB\x99\x02\n" +
+	"\talgorithm\x18\x02 \x01(\tR\talgorithm\x12N\n" +
+	"\rprotected_key\x18\x03 \x01(\v2).chatto.core.key_material.v1.ProtectedKeyR\fprotectedKey\"\x84\x01\n" +
+	"\fProtectedKey\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12$\n" +
+	"\x0estorage_key_id\x18\x02 \x01(\fR\fstorageKeyId\x12\x14\n" +
+	"\x05nonce\x18\x03 \x01(\fR\x05nonce\x12\x1e\n" +
+	"\n" +
+	"ciphertext\x18\x04 \x01(\fR\n" +
+	"ciphertext\"\xb3\x01\n" +
+	"\n" +
+	"StorageKey\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12$\n" +
+	"\x0estorage_key_id\x18\x02 \x01(\fR\fstorageKeyId\x12\x1a\n" +
+	"\bprovider\x18\x03 \x01(\tR\bprovider\x12(\n" +
+	"\x10root_key_version\x18\x04 \x01(\tR\x0erootKeyVersion\x12\x1f\n" +
+	"\vwrapped_key\x18\x05 \x01(\fR\n" +
+	"wrappedKeyB\x99\x02\n" +
 	"\x1fcom.chatto.core.key_material.v1B\x13EncryptionKeysProtoP\x01ZVgithub.com/chattocorp/chatto/cli/internal/pb/chatto/core/key_material/v1;keymaterialv1\xa2\x02\x03CCK\xaa\x02\x1aChatto.Core.KeyMaterial.V1\xca\x02\x1aChatto\\Core\\KeyMaterial\\V1\xe2\x02&Chatto\\Core\\KeyMaterial\\V1\\GPBMetadata\xea\x02\x1dChatto::Core::KeyMaterial::V1b\x06proto3"
 
 var (
@@ -98,16 +272,19 @@ func file_chatto_core_key_material_v1_encryption_keys_proto_rawDescGZIP() []byte
 	return file_chatto_core_key_material_v1_encryption_keys_proto_rawDescData
 }
 
-var file_chatto_core_key_material_v1_encryption_keys_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_chatto_core_key_material_v1_encryption_keys_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_chatto_core_key_material_v1_encryption_keys_proto_goTypes = []any{
 	(*UserKeyEncryptionKey)(nil), // 0: chatto.core.key_material.v1.UserKeyEncryptionKey
+	(*ProtectedKey)(nil),         // 1: chatto.core.key_material.v1.ProtectedKey
+	(*StorageKey)(nil),           // 2: chatto.core.key_material.v1.StorageKey
 }
 var file_chatto_core_key_material_v1_encryption_keys_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: chatto.core.key_material.v1.UserKeyEncryptionKey.protected_key:type_name -> chatto.core.key_material.v1.ProtectedKey
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_key_material_v1_encryption_keys_proto_init() }
@@ -121,7 +298,7 @@ func file_chatto_core_key_material_v1_encryption_keys_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_key_material_v1_encryption_keys_proto_rawDesc), len(file_chatto_core_key_material_v1_encryption_keys_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -17,8 +17,13 @@ separate backup policy.
 - The archive includes `EVT`, `RUNTIME_STATE`, notification history,
   NATS-backed assets, and NATS-backed projection snapshots.
 - Regeneratable caches, user presence, and S3-backed objects are not included.
-- Encryption keys are not included by default. `--include-keys` makes a backup
-  self-contained for the built-in KMS.
+- Encryption keys are not included by default. `--include-keys` copies the
+  built-in key store, including the wrapped storage key when present.
+- Operators can set `core.root_key_file` on all stopped core and search
+  instances before a coordinated restart. This protects new KEKs and call
+  keys only. Keep the original file separately for recovery. The archive
+  never contains it. Standalone key export and import are unavailable with
+  root protection. This prevents incomplete transfers and plaintext imports.
 - `chatto keys status` reports the backend, root key protection and counts
   by record type. `chatto keys verify` checks record formats and fails for
   malformed, unsupported or unknown records. Both read the existing key
@@ -75,7 +80,7 @@ key export supports recovery of durable data without retaining call secrets.
 **Why:** A data archive without the key-encryption keys cannot decrypt its own
 protected message bodies and user data. Explicit inclusion makes the security
 tradeoff visible.
-**Tradeoff:** A backup without keys needs the matching separate key export.
+**Tradeoff:** Without root protection, a data-only backup needs the matching key export.
 Losing either part makes protected data unavailable.
 
 ### 4. Make passphrase handling explicit
@@ -102,7 +107,8 @@ product limits rather than an unbounded override.
 
 - **ADRs:** ADR-007 (per-user encryption and crypto-shredding), ADR-021 (dual
   asset storage), ADR-036 (runtime state), ADR-050 (projection snapshots),
-  [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF), ADR-141
+  [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF), ADR-141,
+  [ADR-142](../adr/ADR-142-file-root-protection.md)
 - **FDRs:** FDR-008 (File Attachments & Video Processing), FDR-016 (Voice
   Calls), FDR-018 (Account Lifecycle), FDR-033 (Message Search),
   [FDR-053](FDR-053-history-import-export.md) (History Import and Export)
