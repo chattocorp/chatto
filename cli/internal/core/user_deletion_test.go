@@ -1,6 +1,8 @@
 package core
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -8,6 +10,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 func TestChattoCore_DeleteUser(t *testing.T) {
@@ -505,4 +508,77 @@ func TestDeleteUserForgetsRoomSuspension(t *testing.T) {
 	bans, err = core.roomMemberships.ListActiveRoomBans(ctx, nil)
 	require.NoError(t, err)
 	require.Empty(t, bans)
+}
+
+func TestDeletionCleanupRetry(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "cleanup-user", "Cleanup User", "password")
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "cleanup-room", "")
+	_, err := c.JoinRoom(ctx, u.Id, KindChannel, u.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, u.Id, RoleAdmin))
+
+	stopped, cancel := context.WithCancel(ctx)
+	cancel()
+	require.Error(t, c.deleteUserRoomMembershipsOfKind(stopped, u.Id, KindChannel))
+	require.True(t, c.roomModel.hasExplicitRoomMembership(room.Id, u.Id))
+
+	other := startReplica(t, ns, testCoreConfig())
+	before, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	cleanup := func(replica *ChattoCore) error {
+		return errors.Join(
+			replica.deleteUserRoomMembershipsOfKind(ctx, u.Id, KindChannel),
+			replica.RevokeAllUserRoles(ctx, SystemActorID, u.Id),
+		)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cleanup(other) }()
+	first := cleanup(c)
+	require.NoError(t, <-done)
+	require.NoError(t, first)
+	require.NoError(t, cleanup(c))
+	require.False(t, c.roomModel.hasExplicitRoomMembership(room.Id, u.Id))
+	require.Empty(t, c.rbacModel.userRoles(u.Id))
+
+	facts, _, err := c.EventPublisher.SubjectEventsWithSubjectsAfter(ctx, evtstream.EventSubjectFilter(), before)
+	require.NoError(t, err)
+	var leaves, revocations int
+	for _, fact := range facts {
+		if fact.Event.GetUserLeftRoom().GetRoomId() == room.Id {
+			leaves++
+		}
+		if fact.Event.GetRbacRoleRevoked().GetUserId() == u.Id {
+			revocations++
+		}
+	}
+	require.Equal(t, 1, leaves)
+	require.Equal(t, 1, revocations)
+}
+
+func TestDeletionCleanupKeepsDMAndLeavesCallOnce(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "cleanup-dm", "DM User", "password")
+	peer := mustCreateUser(t, ctx, c, SystemActorID, "cleanup-peer", "DM Peer", "password")
+	dm, _, err := c.FindOrCreateDM(ctx, peer.Id, []string{u.Id})
+	require.NoError(t, err)
+	tail := func() uint64 {
+		seq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RoomAggregate(dm.Id).AllEventsFilter())
+		require.NoError(t, err)
+		return seq
+	}
+	before := tail()
+	require.NoError(t, c.deleteUserRoomMembershipsOfKind(ctx, u.Id, KindDM))
+	require.Equal(t, before, tail())
+	require.NoError(t, c.RecordCallParticipantJoined(ctx, dm.Id, u.Id, evtv1.CallParticipantEventSource_CALL_PARTICIPANT_EVENT_SOURCE_USER))
+	require.NoError(t, c.DeleteUser(ctx, u.Id, u.Id))
+	participants, _ := c.GetCallParticipants(dm.Id)
+	require.Empty(t, participants)
+	after := tail()
+	require.NoError(t, c.deleteUserRoomMembershipsOfKind(ctx, u.Id, KindDM))
+	require.Equal(t, after, tail())
+	require.True(t, c.roomModel.hasExplicitRoomMembership(dm.Id, u.Id))
 }

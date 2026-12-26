@@ -262,9 +262,15 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 		return ErrCannotLeaveUniversalRoom
 	}
 
-	agg := evtstream.RoomAggregate(room_id)
+	return m.leaveExplicitMembership(ctx, kind, user_id, room_id)
+}
+
+// leaveExplicitMembership commits an authorized leave or an account deletion
+// cleanup. Only the latter can reach this point for DMs and Universal rooms.
+func (m *RoomMembershipModel) leaveExplicitMembership(ctx context.Context, kind RoomKind, userID, roomID string) error {
+	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	_, err = retryOnConflict(ctx, "publish room leave", nil, func(int) (struct{}, error) {
+	_, err := retryOnConflict(ctx, "publish room leave", nil, func(int) (struct{}, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return struct{}{}, fmt.Errorf("read room leave OCC tail: %w", err)
@@ -272,14 +278,22 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 		if err := m.waitForRoomLeaveTail(ctx, filter, expectedSeq); err != nil {
 			return struct{}{}, fmt.Errorf("wait for room projections before leave: %w", err)
 		}
-		if !m.rooms.hasExplicitRoomMembership(room_id, user_id) {
+		if !m.rooms.hasExplicitRoomMembership(roomID, userID) {
 			return struct{}{}, nil
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, newRoomLeaveEvent(room_id, user_id)); err != nil {
+		// DM membership is permanent. Account deletion needs a departure
+		// only to end participation in a call. Recheck after each conflict.
+		if kind == KindDM {
+			if _, active := callParticipantByUser(m.calls.roomSnapshot(roomID).Participants, userID); !active {
+				return struct{}{}, nil
+			}
+		}
+
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, newRoomLeaveEvent(roomID, userID)); err != nil {
 			return struct{}{}, err
 		}
-		m.logger.Info("Deleted room membership", "user_id", user_id, "kind", kind, "room_id", room_id)
+		m.logger.Info("Deleted room membership", "user_id", userID, "kind", kind, "room_id", roomID)
 		return struct{}{}, nil
 	})
 	return err
@@ -548,94 +562,26 @@ func (m *RoomMembershipModel) GetUserRoomMemberships(ctx context.Context, kind R
 	return out, nil
 }
 
-// deleteUserRoomMembershipsOfKind removes all of a user's memberships of
-// the given kind. Called when a user is deleted.
-// Publishes UserLeftRoomEvent for each affected room, which projections apply.
-//
-// ADR-035 phase 6: event-only. The list of rooms to leave is read
-// from the projection rather than scanning the KV bucket. The kind
-// filter is applied via GetRoom to skip rooms of other kinds.
-func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Context, user_id string, kind RoomKind) error {
-	allRoomIDs := m.rooms.explicitRoomIDsForUser(user_id)
-	if len(allRoomIDs) == 0 {
-		return nil
-	}
-
-	type roomEntry struct {
-		roomID string
-	}
-	var entries []roomEntry
-	for _, roomID := range allRoomIDs {
-		// Filter by kind: GetRoom returns ErrNotFound when the
-		// room exists but is of a different kind.
+// deleteUserRoomMembershipsOfKind attempts every room and reports incomplete
+// cleanup. A retry selects only memberships or call participants still present.
+func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Context, userID string, kind RoomKind) error {
+	var failures []error
+	for _, roomID := range m.rooms.explicitRoomIDsForUser(userID) {
+		if err := ctx.Err(); err != nil {
+			return errors.Join(append(failures, err)...)
+		}
+		// GetRoom also returns ErrNotFound for rooms of the other kind.
 		if _, err := m.rooms.GetRoom(ctx, kind, roomID); err != nil {
-			if errors.Is(err, ErrNotFound) {
-				continue
+			if !errors.Is(err, ErrNotFound) {
+				failures = append(failures, fmt.Errorf("lookup room during membership cleanup: %w", err))
 			}
-			return fmt.Errorf("lookup room %s during membership cleanup: %w", roomID, err)
+			continue
 		}
-		entries = append(entries, roomEntry{roomID: roomID})
-	}
-
-	var lastSubject string
-	var lastSeq uint64
-	for _, entry := range entries {
-		agg := evtstream.RoomAggregate(entry.roomID)
-		filter := agg.AllEventsFilter()
-		published := false
-		for attempt := range maxJoinRoomRetries {
-			expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
-			if err != nil {
-				m.logger.Warn("Failed to read room leave OCC tail during user cleanup", "room_id", entry.roomID, "error", err)
-				break
-			}
-			if err := m.waitForRoomLeaveTail(ctx, filter, expectedSeq); err != nil {
-				m.logger.Warn("Failed to wait for room projections during user cleanup", "room_id", entry.roomID, "error", err)
-				break
-			}
-			if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, newRoomLeaveEvent(entry.roomID, user_id)); err != nil {
-				if errors.Is(err, events.ErrConflict) {
-					select {
-					case <-ctx.Done():
-						return ctx.Err()
-					case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-					}
-					continue
-				}
-				m.logger.Warn("Failed to publish UserLeftRoomEvent to EVT", "room_id", entry.roomID, "error", err)
-				break
-			}
-			pos, err := m.publisher.LastSubjectPosition(ctx, filter)
-			if err != nil {
-				m.logger.Warn("Failed to read room leave position after user cleanup", "room_id", entry.roomID, "error", err)
-				break
-			}
-			if pos.Seq > lastSeq {
-				lastSubject = filter
-				lastSeq = pos.Seq
-			}
-			published = true
-			break
-		}
-		if !published {
-			m.logger.Warn("Failed to publish UserLeftRoomEvent to EVT after retries", "room_id", entry.roomID)
-		}
-
-	}
-
-	if len(entries) > 0 {
-		m.logger.Info("Deleted user room memberships", "user_id", user_id, "kind", kind, "count", len(entries))
-	}
-
-	if lastSeq > 0 {
-		if err := m.rooms.waitForDirectory(ctx, events.SubjectPosition(lastSubject, lastSeq)); err != nil {
-			return fmt.Errorf("wait for room directory projection after membership cleanup: %w", err)
-		}
-		if err := m.rooms.waitForTimeline(ctx, events.SubjectPosition(lastSubject, lastSeq)); err != nil {
-			return fmt.Errorf("wait for room timeline projection after membership cleanup: %w", err)
+		if err := m.leaveExplicitMembership(ctx, kind, userID, roomID); err != nil {
+			failures = append(failures, err)
 		}
 	}
-	return nil
+	return errors.Join(failures...)
 }
 
 // GetRoomMembersList returns every user currently a member of the room.
