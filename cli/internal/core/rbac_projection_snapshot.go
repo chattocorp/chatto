@@ -35,6 +35,9 @@ func (p *RBACProjection) Snapshot() ([]byte, error) {
 		}
 		snapshot.Assignments = append(snapshot.Assignments, row)
 	}
+	for _, a := range slices.SortedFunc(p.scopedAssignments.All(), compareScopedRoles) {
+		snapshot.ScopedAssignments = append(snapshot.ScopedAssignments, a.toProto())
+	}
 	keys := make([]rbacDecisionKey, 0, len(p.decisions))
 	for key := range p.decisions {
 		keys = append(keys, key)
@@ -106,6 +109,15 @@ func (p *RBACProjection) Restore(data []byte) error {
 			assignments.Put(row)
 		}
 	}
+	scoped := newScopedRoleAssignments()
+	for _, a := range snapshot.GetScopedAssignments() {
+		if err := p.validateScopedAssignment(a); err != nil {
+			return fmt.Errorf("RBAC snapshot: %w", err)
+		}
+		if !scoped.Insert(scopedRoleFromProto(a)) {
+			return fmt.Errorf("RBAC snapshot repeats scoped assignment")
+		}
+	}
 	decisions := make(map[rbacDecisionKey]DecisionKind, len(snapshot.GetDecisions()))
 	for _, row := range snapshot.GetDecisions() {
 		scope := PermissionScope(row.GetScope())
@@ -132,6 +144,7 @@ func (p *RBACProjection) Restore(data []byte) error {
 	}
 	p.Lock()
 	p.roles, p.assignments, p.decisions, p.replayGuard = roles, assignments, decisions, guard
+	p.scopedAssignments = scoped
 	p.Unlock()
 	return nil
 }

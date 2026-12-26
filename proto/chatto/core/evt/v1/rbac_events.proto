@@ -8,7 +8,7 @@ option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/ev
 // DURABLE RBAC EVENTS (evt.rbac.>)
 //
 // Top-level Event oneof tags owned by this file:
-//   - 800-814: durable RBAC role, assignment, and permission events
+//   - 800-816: durable RBAC role, assignment, and permission events
 //
 // Keep these tags coordinated with event.proto. Message-internal field numbers
 // are local to each message and do not consume top-level Event tag space.
@@ -66,6 +66,41 @@ message RbacRoleRevokedEvent {
   // Why the role was revoked. Absent for admin revocations and for events
   // from older server versions.
   RbacRoleChangeReason reason = 3;
+}
+
+// A local assignment has exactly one target. IDs must be nonempty.
+// Server and provider assignments use the original server events.
+message RbacRoleAssignmentTarget {
+  oneof target {
+    string group_id = 1;
+    string room_id = 2;
+    RbacThreadTarget thread = 3;
+  }
+}
+
+// Both the containing channel and its root message identify a thread.
+message RbacThreadTarget {
+  string room_id = 1;
+  string root_event_id = 2;
+}
+
+// The complete key of one local assignment. The user, role and target are
+// required. The implicit everyone role has no assignments.
+message RbacScopedRoleAssignment {
+  string user_id = 1;
+  string role_name = 2;
+  RbacRoleAssignmentTarget target = 3;
+}
+
+// Both local assignment events require the EVT version 1 frame before the
+// Event bytes. Earlier readers must stop instead of ignoring a local denial.
+message RbacScopedRoleAssignedEvent {
+  RbacScopedRoleAssignment assignment = 1;
+}
+
+// Remove only this assignment. Other targets and server assignments remain.
+message RbacScopedRoleRevokedEvent {
+  RbacScopedRoleAssignment assignment = 1;
 }
 
 // RbacRoleChangeReason records an automatic cause of a role assignment or

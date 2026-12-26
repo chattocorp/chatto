@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -48,7 +47,7 @@ func (m *NotificationMaterializer) runSetAside(ctx context.Context, delivery eve
 		return err
 	}
 	var event evtv1.Event
-	if err := proto.Unmarshal(delivery.Data, &event); err != nil {
+	if err := evtstream.DecodeEvent(delivery.Data, &event); err != nil {
 		return events.TerminateDelivery("invalid Chatto event envelope", err)
 	}
 	if err := m.waitForDecisions(ctx); err != nil {

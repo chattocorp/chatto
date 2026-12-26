@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	cachestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/cache_state/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -208,7 +209,7 @@ func (s *Server) handleEVTMessage(msg jetstream.Msg) error {
 		return fmt.Errorf("EVT message metadata: %w", err)
 	}
 	var event evtv1.Event
-	if err := proto.Unmarshal(msg.Data(), &event); err != nil {
+	if err := evtstream.DecodeEvent(msg.Data(), &event); err != nil {
 		return fmt.Errorf("unmarshal EVT event at seq %d: %w", meta.Sequence.Stream, err)
 	}
 	s.stats.apply(&event, meta.Sequence.Stream)

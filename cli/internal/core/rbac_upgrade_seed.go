@@ -122,7 +122,7 @@ func (c *ChattoCore) scanRBACUpgradeState(ctx context.Context) (rbacUpgradeState
 		}
 		for _, record := range page.Records {
 			event := &evtv1.Event{}
-			if err := proto.Unmarshal(record.Data, event); err != nil {
+			if err := evtstream.DecodeEvent(record.Data, event); err != nil {
 				return rbacUpgradeState{}, fmt.Errorf("decode RBAC record at sequence %d: %w", record.Sequence, err)
 			}
 			if state.v05Pending {
