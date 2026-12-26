@@ -1413,6 +1413,11 @@ describe('On-demand resources', () => {
     'reuses the MOTD and empty call list only on resume (poll %s)',
     async (poll) => {
       const { store, reads } = await connectedRoom();
+      const other = room('not-joined');
+      other.viewerState!.isMember = false;
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({ resource: roomResource([room('A'), other]) })
+      );
       await store.completeRealtimeCatchUp('resume', undefined, poll);
       expect(reads().sort()).toEqual(['roomGroups', 'rooms', 'runtimeConfig', 'server', 'viewer']);
       expect(store.projection.serverState?.motd).toBe('Welcome');
@@ -1474,6 +1479,23 @@ describe('On-demand resources', () => {
       expect(store.projection.serverState?.runtime?.livekitUrl).toBe(state.livekitUrl);
     }
   );
+
+  it('does not treat a local removal during catch-up as an empty server response', async () => {
+    const { store, state, reads } = await connectedRoom();
+    const held = deferred<RealtimeResourceUpdate[]>();
+    const read = apiMocks.readRealtimeResource.getMockImplementation()!;
+    apiMocks.readRealtimeResource.mockImplementation((family, cursor) =>
+      family === 'viewer' ? held.promise : read(family, cursor)
+    );
+    const resumed = store.completeRealtimeCatchUp('resume');
+    store.projection.activeCalls = [];
+    held.resolve([]);
+    await resumed;
+    state.call = 'still-active';
+    await store.completeRealtimeCatchUp('retry');
+    expect(reads()).toContain('activeCalls');
+    expect(store.projection.activeCalls[0]?.callId).toBe(state.call);
+  });
 
   it('retries a failed runtime read without losing the loaded announcement', async () => {
     const { store } = await connectedRoom();

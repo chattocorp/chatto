@@ -437,8 +437,8 @@ export class ServerStateStore {
   #realtimeSnapshotPending = false;
   // Only an authoritative empty result can survive a resume. A local leave
   // or an access cleanup can also empty the array, but replaces its identity.
+  #confirmedEmptyCalls?: ServerProjectionStore['activeCalls'];
   #emptyCalls?: {
-    calls: ServerProjectionStore['activeCalls'];
     livekitUrl?: string;
     memberRooms: Set<string>;
   };
@@ -792,7 +792,7 @@ export class ServerStateStore {
       resumed &&
       this.#calls.ready &&
       !this.#calls.error &&
-      this.#emptyCalls?.calls === this.projection.activeCalls
+      this.#confirmedEmptyCalls === this.projection.activeCalls
         ? this.#emptyCalls
         : undefined;
     if (this.#onDemand) {
@@ -935,10 +935,12 @@ export class ServerStateStore {
         await this.waitForRealtimeReconciliation(transportGeneration);
         this.requireCurrentRealtimeProjection(generation, transportGeneration);
       }
-      const calls = this.projection.activeCalls;
       this.#emptyCalls =
-        runtime && this.#directory.ready && this.#calls.ready && !calls.length
-          ? { calls, livekitUrl: runtime.livekitUrl, memberRooms }
+        runtime &&
+        this.#directory.ready &&
+        this.#calls.ready &&
+        this.#confirmedEmptyCalls === this.projection.activeCalls
+          ? { livekitUrl: runtime.livekitUrl, memberRooms }
           : undefined;
     }
     if (this.#emojiDemand.generation !== undefined)
@@ -1822,6 +1824,11 @@ export class ServerStateStore {
           for (const roomId of previousRoomIds) {
             if (!this.projection.rooms.has(roomId)) this.scrubRemovedRoom(roomId);
           }
+          break;
+        case 'activeCalls':
+          this.#confirmedEmptyCalls = this.projection.activeCalls.length
+            ? undefined
+            : this.projection.activeCalls;
           break;
         case 'roomGroups':
           break;
