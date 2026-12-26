@@ -39,7 +39,7 @@
     findReadPosition,
     findViewportAnchor
   } from './virtualItemPositions';
-  import { TIMELINE_ITEM_KEY_ATTRIBUTE } from './timelineSelection';
+  import { TIMELINE_ITEM_KEY_ATTRIBUTE, timelineItemKey } from './timelineSelection';
   import { TimelineRowRetention } from './TimelineRowRetention.svelte';
   import { findLastEditableMessage } from '../messages/lastEditableMessage';
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
@@ -838,6 +838,9 @@
   >
     <div
       class="mt-auto mobile-presentation:px-1"
+      onfocusin={(event) =>
+        (rowRetention.focusedKey = timelineItemKey(event.target, event.currentTarget))}
+      onfocusout={() => (rowRetention.focusedKey = null)}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}

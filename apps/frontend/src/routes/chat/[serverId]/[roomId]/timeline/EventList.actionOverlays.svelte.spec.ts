@@ -71,6 +71,29 @@ describe('EventList message action overlays', () => {
     await vi.waitFor(() => expect(actionSheet()).toBeTruthy());
   });
 
+  it('retains the focused button across a burst until focus moves to another row', async () => {
+    const rendered = render(EventListTestHarness, {
+      props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
+    });
+    rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+    await vi.waitFor(() => expect(row('first')).not.toBeNull());
+    const button = row('first')!;
+    button.focus();
+
+    await rendered.rerender({
+      eventIds: ['first', 'second', ...Array.from({ length: 60 }, (_, i) => `msg-${i}`)]
+    });
+    await vi.waitFor(() => {
+      expect(row('msg-59')).not.toBeNull();
+      expect(row('second')).toBeNull();
+    });
+    expect(row('first')).toBe(button);
+    expect(button).toHaveFocus();
+
+    row('msg-59')!.focus();
+    await vi.waitFor(() => expect(row('first')).toBeNull());
+  });
+
   it('keeps an overlay open after its row unmounts and closes it when the message leaves', async () => {
     const eventIds = Array.from({ length: 60 }, (_, i) => `msg-${i}`);
     const rendered = render(EventListTestHarness, {
