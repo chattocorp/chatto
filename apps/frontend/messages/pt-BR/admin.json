@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "A integridade da limpeza não é relatada por esta versão do servidor.",
       "asset_cleanup_pending": "Novas tentativas pendentes",
       "asset_cleanup_in_progress": "Em andamento",
-      "auto_refresh": "Atualização automática",
-      "refresh_off": "Desativada",
       "recent_readings": "Leituras recentes",
       "details": "Detalhes",
       "refresh": "Atualizar",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Armazenamento por fluxo",
         "other_streams": "Outros fluxos",
-        "updated_at": "Atualizado às {time}",
         "stored_data": "Dados armazenados"
       },
       "usage": {

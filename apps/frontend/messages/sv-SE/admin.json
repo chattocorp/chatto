@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Rensningsstatus rapporteras inte av den här serverversionen.",
       "asset_cleanup_pending": "Väntar på nytt försök",
       "asset_cleanup_in_progress": "Pågår",
-      "auto_refresh": "Automatisk uppdatering",
-      "refresh_off": "Av",
       "recent_readings": "Senaste mätningar",
       "details": "Detaljer",
       "refresh": "Uppdatera",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Lagring per ström",
         "other_streams": "Övriga strömmar",
-        "updated_at": "Uppdaterad {time}",
         "stored_data": "Lagrad data"
       },
       "usage": {

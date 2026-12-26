@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Puriga sano ne estas raportita de ĉi tiu servila versio.",
       "asset_cleanup_pending": "Reprovoj atendas",
       "asset_cleanup_in_progress": "En progreso",
-      "auto_refresh": "Aŭtomata ĝisdatigo",
-      "refresh_off": "Malŝaltita",
       "recent_readings": "Lastaj mezuroj",
       "details": "Detaloj",
       "refresh": "Aktualigi",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Spaco laŭ fluo",
         "other_streams": "Aliaj fluoj",
-        "updated_at": "Ĝisdatigita je {time}",
         "stored_data": "Stokitaj Datumoj"
       },
       "usage": {

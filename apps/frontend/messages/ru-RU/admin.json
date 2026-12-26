@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Эта версия сервера не сообщает о работоспособности очистки.",
       "asset_cleanup_pending": "Ожидаются повторные попытки",
       "asset_cleanup_in_progress": "В процессе",
-      "auto_refresh": "Автообновление",
-      "refresh_off": "Выкл.",
       "recent_readings": "Последние показатели",
       "details": "Подробности",
       "refresh": "Обновить",
@@ -414,7 +412,6 @@
         },
         "storage_by_stream": "Место по потокам",
         "other_streams": "Другие потоки",
-        "updated_at": "Обновлено в {time}",
         "stored_data": "Сохраненные данные"
       },
       "usage": {

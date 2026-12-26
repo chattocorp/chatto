@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Šajā servera versijā netiek ziņots par tīrīšanas stāvokli.",
       "asset_cleanup_pending": "Gaida atkārtotus mēģinājumus",
       "asset_cleanup_in_progress": "Notiek",
-      "auto_refresh": "Automātiska atsvaidzināšana",
-      "refresh_off": "Izslēgta",
       "recent_readings": "Jaunākie rādījumi",
       "details": "Detalizēta informācija",
       "refresh": "Atsvaidzināt",
@@ -406,7 +404,6 @@
         },
         "storage_by_stream": "Krātuve pēc straumes",
         "other_streams": "Citas straumes",
-        "updated_at": "Atjaunināts {time}",
         "stored_data": "Saglabātie dati"
       },
       "usage": {

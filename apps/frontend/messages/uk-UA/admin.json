@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Ця версія сервера не повідомляє про стан очищення.",
       "asset_cleanup_pending": "Очікуються повторні спроби",
       "asset_cleanup_in_progress": "Виконується",
-      "auto_refresh": "Автооновлення",
-      "refresh_off": "Вимкнено",
       "recent_readings": "Останні показники",
       "details": "Подробиці",
       "refresh": "Оновити",
@@ -414,7 +412,6 @@
         },
         "storage_by_stream": "Пам’ять за потоками",
         "other_streams": "Інші потоки",
-        "updated_at": "Оновлено о {time}",
         "stored_data": "Збережені дані"
       },
       "usage": {

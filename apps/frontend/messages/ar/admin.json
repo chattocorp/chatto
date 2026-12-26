@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "لا يبلّغ إصدار الخادم هذا عن سلامة التنظيف.",
       "asset_cleanup_pending": "إعادة المحاولة معلقة",
       "asset_cleanup_in_progress": "قيد التقدم",
-      "auto_refresh": "تحديث تلقائي",
-      "refresh_off": "متوقف",
       "recent_readings": "آخر القراءات",
       "details": "التفاصيل",
       "refresh": "تحديث",
@@ -430,7 +428,6 @@
         },
         "storage_by_stream": "التخزين حسب التدفق",
         "other_streams": "تدفقات أخرى",
-        "updated_at": "آخر تحديث {time}",
         "stored_data": "البيانات المخزّنة"
       },
       "usage": {

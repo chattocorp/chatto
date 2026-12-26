@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "此伺服器版本未回報清理健康狀態。",
       "asset_cleanup_pending": "待重試",
       "asset_cleanup_in_progress": "進行中",
-      "auto_refresh": "自動重新整理",
-      "refresh_off": "關閉",
       "recent_readings": "最近讀數",
       "details": "詳細資料",
       "refresh": "重新整理",
@@ -390,7 +388,6 @@
         },
         "storage_by_stream": "各串流的儲存用量",
         "other_streams": "其他串流",
-        "updated_at": "更新時間 {time}",
         "stored_data": "已儲存資料"
       },
       "usage": {

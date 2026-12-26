@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Η κατάσταση εκκαθάρισης δεν αναφέρεται από αυτή την έκδοση διακομιστή.",
       "asset_cleanup_pending": "Εκκρεμείς επαναλήψεις",
       "asset_cleanup_in_progress": "Σε εξέλιξη",
-      "auto_refresh": "Αυτόματη ανανέωση",
-      "refresh_off": "Ανενεργή",
       "recent_readings": "Πρόσφατες μετρήσεις",
       "details": "Λεπτομέρειες",
       "refresh": "Ανανέωση",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Χώρος ανά ροή",
         "other_streams": "Άλλες ροές",
-        "updated_at": "Ενημέρωση {time}",
         "stored_data": "Αποθηκευμένα δεδομένα"
       },
       "usage": {

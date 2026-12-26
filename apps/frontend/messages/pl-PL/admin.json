@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Ta wersja serwera nie raportuje stanu czyszczenia.",
       "asset_cleanup_pending": "Oczekujące ponowne próby",
       "asset_cleanup_in_progress": "W toku",
-      "auto_refresh": "Automatyczne odświeżanie",
-      "refresh_off": "Wyłączone",
       "recent_readings": "Ostatnie odczyty",
       "details": "Szczegóły",
       "refresh": "Odśwież",
@@ -414,7 +412,6 @@
         },
         "storage_by_stream": "Miejsce według strumienia",
         "other_streams": "Pozostałe strumienie",
-        "updated_at": "Aktualizacja {time}",
         "stored_data": "Przechowywane dane"
       },
       "usage": {

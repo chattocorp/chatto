@@ -42,7 +42,7 @@ The server-management section gives owners and admins visibility into the server
   permission.
 - **Jobs page** — users with `server.manage` can inspect background jobs and retry eligible failures. See [FDR-056](FDR-056-background-jobs.md).
 - **System Info page** — owner-only page showing backing message-broker connection status, storage account limits and current usage, worker queues, projection health and estimated memory use, and `AdminDiagnosticsService.GetSystemInfo` stats (user count, channel room count, DM room count).
-- The System Info page has three tabs with separate routes for Overview, Resources and Diagnostics. All tabs use one diagnostics snapshot. The header refresh action reads a new snapshot. Each tab shows the last update time. If a refresh fails, the page shows the error and keeps the last authorised snapshot visible. Loss of access clears the snapshot. Auto-refresh starts off. Owners can select 15, 30 or 60 seconds. Polling pauses while the browser tab is hidden and stops when the owner leaves System.
+- The System Info page has three tabs with separate routes for Overview, Resources and Diagnostics. All tabs use one diagnostics snapshot. The header refresh action reads a new snapshot. If a refresh fails, the page shows the error and keeps the last authorised snapshot visible. Loss of access clears the snapshot.
 - The admin query keeps up to 30 successful readings in memory. Charts show successive readings from left to right. A missing measurement breaks the line. The readings expire with the query and clear when access is revoked. Different replicas can answer successive requests.
 - Overview shows the overall status, users, rooms and stored data. Problems, warnings and missing readings stay visible. Owners can expand the list of healthy checks. Links lead to the relevant details. Resources and Diagnostics show a status dot for the most severe problem on each tab.
 - Resources shows stored data, estimated projection memory, pending work and configured account limits. A bar compares the three largest streams and groups the rest. Saved Streams links redirect here. System omits individual consumer records.
@@ -75,8 +75,8 @@ The server-management section gives owners and admins visibility into the server
 ### 4. Live data, not cached
 
 **Decision:** Each System Info request reads current NATS and projection diagnostics. The frontend can reuse a recent snapshot in memory under [ADR-062](../adr/ADR-062-tanstack-query-for-snapshot-reads.md).
-**Why:** The data is fundamentally point-in-time ("how much storage are we using right now?"). The update time lets owners decide when to refresh the snapshot. The fetch cost is low because NATS already has the data internally.
-**Tradeoff:** Each refresh also checks the configured LiveKit server. Automatic refresh is optional to limit this work.
+**Why:** The data is fundamentally point-in-time ("how much storage are we using right now?"). Owners can request a fresh snapshot from any tab. The fetch cost is low because NATS already has the data internally.
+**Tradeoff:** Each refresh also checks the configured LiveKit server. The page does not poll the server.
 
 ### 5. Diagnostic values are operator tooling, not product contracts
 

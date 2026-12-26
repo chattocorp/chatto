@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "此服务器版本未报告清理健康状态。",
       "asset_cleanup_pending": "待重试",
       "asset_cleanup_in_progress": "进行中",
-      "auto_refresh": "自动刷新",
-      "refresh_off": "关闭",
       "recent_readings": "最近读数",
       "details": "详细信息",
       "refresh": "刷新",
@@ -390,7 +388,6 @@
         },
         "storage_by_stream": "各流的存储用量",
         "other_streams": "其他流",
-        "updated_at": "更新时间 {time}",
         "stored_data": "已存储数据"
       },
       "usage": {

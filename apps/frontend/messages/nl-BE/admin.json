@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "De opschoonstatus wordt niet gerapporteerd door deze serverversie.",
       "asset_cleanup_pending": "Nieuwe pogingen in behandeling",
       "asset_cleanup_in_progress": "Bezig",
-      "auto_refresh": "Automatisch vernieuwen",
-      "refresh_off": "Uit",
       "recent_readings": "Recente metingen",
       "details": "Gegevens",
       "refresh": "Vernieuwen",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Opslag per stream",
         "other_streams": "Andere streams",
-        "updated_at": "Bijgewerkt om {time}",
         "stored_data": "Opgeslagen gegevens"
       },
       "usage": {

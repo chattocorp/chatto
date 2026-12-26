@@ -226,7 +226,6 @@ describe('server admin system diagnostics', () => {
     await settle();
     expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
     await settle();
-    expect(container.textContent).toContain('Updated ');
     expect(container.textContent).toMatch(
       /Storage by stream.*stream-5.*60%.*stream-1.*20%.*stream-3.*10%.*Other streams.*100 B.*10%/s
     );
@@ -282,32 +281,19 @@ describe('server admin system diagnostics', () => {
     await expect.element(screen.getByText('Network error. Please try again.')).toBeVisible();
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect.element(screen.getByText('test-server')).toBeVisible();
-    expect(screen.container.textContent).toContain('Updated ');
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
     await refresh.click();
     await expect.element(toggle).not.toBeInTheDocument();
-    expect(screen.container.textContent).not.toContain('Updated ');
   });
 
-  it('polls only when enabled and stops when the owner switches it off', async () => {
+  it('leaves refresh to the header action', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
       const screen = renderSection();
       await settle();
-      const picker = screen.container.querySelector('select')!;
-      const choose = (value: string) => {
-        picker.value = value;
-        picker.dispatchEvent(new Event('change', { bubbles: true }));
-        flushSync();
-      };
+      expect(screen.container.textContent).not.toMatch(/Updated |Auto-refresh/);
       await vi.advanceTimersByTimeAsync(60_000);
       expect(mocks.getAdminSystemInfo).toHaveBeenCalledOnce();
-      choose('15');
-      await vi.advanceTimersByTimeAsync(15_000);
-      expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(2);
-      choose('0');
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(2);
       screen.unmount();
     } finally {
       vi.useRealTimers();
@@ -319,7 +305,6 @@ describe('server admin system diagnostics', () => {
     await settle();
     const history = () => screen.container.querySelectorAll('svg[aria-label^="Recent readings"]');
     expect(history()).toHaveLength(0);
-    await expect.element(screen.getByRole('combobox', { name: 'Auto-refresh' })).toHaveValue('0');
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
       nats: { ...systemInfo.nats, totalBytes: 42 }

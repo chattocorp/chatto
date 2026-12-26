@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Diese Serverversion meldet keinen Bereinigungszustand.",
       "asset_cleanup_pending": "Ausstehende Wiederholungen",
       "asset_cleanup_in_progress": "Läuft",
-      "auto_refresh": "Automatisch aktualisieren",
-      "refresh_off": "Aus",
       "recent_readings": "Letzte Messwerte",
       "details": "Details",
       "refresh": "Aktualisieren",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Speicherplatz nach Stream",
         "other_streams": "Weitere Streams",
-        "updated_at": "Aktualisiert um {time}",
         "stored_data": "Gespeicherte Daten"
       },
       "usage": {

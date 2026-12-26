@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "L'integrità della pulizia non viene segnalata da questa versione del server.",
       "asset_cleanup_pending": "Nuovi tentativi in sospeso",
       "asset_cleanup_in_progress": "In corso",
-      "auto_refresh": "Aggiornamento automatico",
-      "refresh_off": "Disattivato",
       "recent_readings": "Ultime letture",
       "details": "Dettagli",
       "refresh": "Aggiorna",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Spazio per flusso",
         "other_streams": "Altri flussi",
-        "updated_at": "Aggiornato alle {time}",
         "stored_data": "Dati archiviati"
       },
       "usage": {

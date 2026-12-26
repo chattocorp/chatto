@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Oppryddingshelse rapporteres ikke av denne serverversjonen.",
       "asset_cleanup_pending": "Venter på nytt forsøk",
       "asset_cleanup_in_progress": "Pågår",
-      "auto_refresh": "Automatisk oppdatering",
-      "refresh_off": "Av",
       "recent_readings": "Siste målinger",
       "details": "Detaljer",
       "refresh": "Oppdater",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Lagring per strøm",
         "other_streams": "Andre strømmer",
-        "updated_at": "Oppdatert {time}",
         "stored_data": "Lagrede data"
       },
       "usage": {

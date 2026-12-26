@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "L'état du nettoyage n'est pas signalé par cette version du serveur.",
       "asset_cleanup_pending": "Nouvelles tentatives en attente",
       "asset_cleanup_in_progress": "En cours",
-      "auto_refresh": "Actualisation automatique",
-      "refresh_off": "Désactivée",
       "recent_readings": "Dernières mesures",
       "details": "Détails",
       "refresh": "Actualiser",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Stockage par flux",
         "other_streams": "Autres flux",
-        "updated_at": "Mise à jour à {time}",
         "stored_data": "Données stockées"
       },
       "usage": {

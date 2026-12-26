@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Tato verze serveru nehlásí stav vyčištění.",
       "asset_cleanup_pending": "Čeká se na opětovné pokusy",
       "asset_cleanup_in_progress": "Probíhá",
-      "auto_refresh": "Automatická aktualizace",
-      "refresh_off": "Vypnuto",
       "recent_readings": "Poslední hodnoty",
       "details": "Podrobnosti",
       "refresh": "Obnovit",
@@ -414,7 +412,6 @@
         },
         "storage_by_stream": "Úložiště podle streamu",
         "other_streams": "Ostatní streamy",
-        "updated_at": "Aktualizováno {time}",
         "stored_data": "Uložená data"
       },
       "usage": {

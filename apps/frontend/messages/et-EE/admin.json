@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "See serveriversioon ei teata puhastamise seisundist.",
       "asset_cleanup_pending": "Uued katsed on ootel",
       "asset_cleanup_in_progress": "Pooleli",
-      "auto_refresh": "Automaatne värskendus",
-      "refresh_off": "Väljas",
       "recent_readings": "Viimased näidud",
       "details": "Üksikasjad",
       "refresh": "Värskenda",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Salvestusruum voogude kaupa",
         "other_streams": "Muud vood",
-        "updated_at": "Uuendatud {time}",
         "stored_data": "Salvestatud andmed"
       },
       "usage": {

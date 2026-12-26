@@ -15,9 +15,6 @@ its section explains reports a warning or a problem.
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
   import { adminQueryKeys } from '$lib/query/admin';
-  import { getLocale } from '$lib/i18n/runtime';
-  import { formatMessageTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
-  import { Select } from '$lib/ui/form';
   import { nextSnapshot, type SystemSnapshot } from './systemReadings';
   import { createQuery } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -48,23 +45,10 @@ its section explains reports a warning or a problem.
   const serverScope = useServerScope();
   const serverSegment = serverIdToSegment(serverScope.serverId);
 
-  let interval = $state('0');
-  const choices = $derived.by(() => {
-    const seconds = new Intl.NumberFormat(getLocale(), {
-      style: 'unit',
-      unit: 'second',
-      unitDisplay: 'short'
-    });
-    return [
-      { value: '0', label: m('admin.system.refresh_off') },
-      ...[15, 30, 60].map((value) => ({ value: String(value), label: seconds.format(value) }))
-    ];
-  });
   const systemInfoQuery = createQuery(() => {
     const activeConnection = serverScope.connection;
     return {
       queryKey: adminQueryKeys.systemInfo(serverScope),
-      refetchInterval: Number(interval) * 1000 || false,
       queryFn: async ({ signal, client, queryKey }) => {
         const info = await getAdminSystemInfo(activeConnection.apiConfig, { signal });
         return nextSnapshot(info, client.getQueryData<SystemSnapshot>(queryKey));
@@ -147,30 +131,6 @@ its section explains reports a warning or a problem.
 
   <PaneContent>
     <div class="flex flex-col gap-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        {#if systemInfo}
-          <span
-            >{m('admin.system.overview.updated_at', {
-              time: formatMessageTime(
-                new Date(systemInfoQuery.dataUpdatedAt),
-                timeFormatSettingsFor(serverScope.store.currentUser.user?.settings)
-              )
-            })}</span
-          >
-        {/if}
-        <div class="ms-auto flex flex-wrap items-center gap-2">
-          <span aria-hidden="true">{m('admin.system.auto_refresh')}</span>
-          <div class="min-w-24">
-            <Select
-              id="system-auto-refresh"
-              label={m('admin.system.auto_refresh')}
-              labelHidden
-              options={choices}
-              bind:value={interval}
-            />
-          </div>
-        </div>
-      </div>
       {#if loading}
         <LoadingDots class="h-40 w-full" label={m('admin.system.loading')} />
       {/if}

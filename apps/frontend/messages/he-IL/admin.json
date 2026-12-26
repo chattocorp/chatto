@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "תקינות הניקוי אינה מדווחת על ידי גרסת שרת זו.",
       "asset_cleanup_pending": "ניסיונות חוזרים בהמתנה",
       "asset_cleanup_in_progress": "בתהליך",
-      "auto_refresh": "רענון אוטומטי",
-      "refresh_off": "כבוי",
       "recent_readings": "מדידות אחרונות",
       "details": "פרטים",
       "refresh": "רענון",
@@ -406,7 +404,6 @@
         },
         "storage_by_stream": "אחסון לפי זרם",
         "other_streams": "זרמים אחרים",
-        "updated_at": "עודכן ב־{time}",
         "stored_data": "נתונים מאוחסנים"
       },
       "usage": {

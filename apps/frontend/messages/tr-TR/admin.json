@@ -322,8 +322,6 @@
       "asset_cleanup_unavailable_summary": "Temizleme durumu bu sunucu sürümü tarafından raporlanmıyor.",
       "asset_cleanup_pending": "Yeniden denemeler beklemede",
       "asset_cleanup_in_progress": "Devam ediyor",
-      "auto_refresh": "Otomatik yenileme",
-      "refresh_off": "Kapalı",
       "recent_readings": "Son ölçümler",
       "details": "Ayrıntılar",
       "refresh": "Yenile",
@@ -398,7 +396,6 @@
         },
         "storage_by_stream": "Akışa göre depolama",
         "other_streams": "Diğer akışlar",
-        "updated_at": "Güncelleme {time}",
         "stored_data": "Depolanan Veriler"
       },
       "usage": {
