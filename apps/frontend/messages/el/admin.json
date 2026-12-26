@@ -383,7 +383,6 @@
         "overall_critical": "Βρέθηκαν προβλήματα",
         "overall_ok_summary": "Όλοι οι έλεγχοι πέρασαν όταν λήφθηκε αυτό το στιγμιότυπο.",
         "overall_partial_summary": "Δεν βρέθηκαν προβλήματα. Ορισμένοι έλεγχοι δεν έχουν δεδομένα.",
-        "overall_problem_summary": "Ελέγξτε τους παρακάτω ελέγχους. Ορισμένοι συνδέονται με καρτέλα με περισσότερες λεπτομέρειες.",
         "broker": "Σύνδεση διαμεσολαβητή",
         "projections": "Προβολές",
         "workers": "Εργασίες παρασκηνίου",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Χώρος ανά ροή",
         "other_streams": "Άλλες ροές",
         "updated_at": "Ενημέρωση {time}",
-        "stored_data": "Αποθηκευμένα δεδομένα",
-        "stored_data_subtitle_count": {
-          "one": "Σε {count} ροή",
-          "other": "Σε {count} ροές"
-        }
+        "stored_data": "Αποθηκευμένα δεδομένα"
       },
       "usage": {
         "title": "Χρήση JetStream",

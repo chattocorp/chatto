@@ -383,7 +383,6 @@
         "overall_critical": "Problemoj troviĝis",
         "overall_ok_summary": "Ĉiuj kontroloj sukcesis kiam ĉi tiu momentfoto estis farita.",
         "overall_partial_summary": "Neniuj problemoj troviĝis. Kelkaj kontroloj ne havas datumojn.",
-        "overall_problem_summary": "Kontrolu la subajn kontrolojn. Kelkaj kontroloj ligas al langeto kun pliaj detaloj.",
         "broker": "Konekto al makleristo",
         "projections": "Projekcioj",
         "workers": "Fonaj laboristoj",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Spaco laŭ fluo",
         "other_streams": "Aliaj fluoj",
         "updated_at": "Ĝisdatigita je {time}",
-        "stored_data": "Stokitaj Datumoj",
-        "stored_data_subtitle_count": {
-          "one": "En {count} fluo",
-          "other": "En {count} fluoj"
-        }
+        "stored_data": "Stokitaj Datumoj"
       },
       "usage": {
         "title": "JetStream-Uzado",

@@ -383,7 +383,6 @@
         "overall_critical": "发现问题",
         "overall_ok_summary": "生成此快照时，所有检查均已通过。",
         "overall_partial_summary": "未发现问题。部分检查没有数据。",
-        "overall_problem_summary": "请查看下面的检查。部分检查链接到包含更多详细信息的标签页。",
         "broker": "Broker 连接",
         "projections": "Projection",
         "workers": "后台 worker",
@@ -437,10 +436,7 @@
         "storage_by_stream": "各流的存储用量",
         "other_streams": "其他流",
         "updated_at": "更新时间 {time}",
-        "stored_data": "已存储数据",
-        "stored_data_subtitle_count": {
-          "other": "位于 {count} 个 stream 中"
-        }
+        "stored_data": "已存储数据"
       },
       "usage": {
         "title": "JetStream 用量",

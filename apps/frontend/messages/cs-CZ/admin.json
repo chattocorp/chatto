@@ -383,7 +383,6 @@
         "overall_critical": "Nalezeny problémy",
         "overall_ok_summary": "Všechny kontroly při pořízení tohoto snímku prošly.",
         "overall_partial_summary": "Nebyly nalezeny žádné problémy. Některé kontroly nemají data.",
-        "overall_problem_summary": "Zkontrolujte níže uvedené kontroly. Některé kontroly odkazují na kartu s dalšími podrobnostmi.",
         "broker": "Připojení k brokeru",
         "projections": "Projekce",
         "workers": "Pracovníci na pozadí",
@@ -464,13 +463,7 @@
         "storage_by_stream": "Úložiště podle streamu",
         "other_streams": "Ostatní streamy",
         "updated_at": "Aktualizováno {time}",
-        "stored_data": "Uložená data",
-        "stored_data_subtitle_count": {
-          "one": "V {count} proudu",
-          "few": "Ve {count} proudech",
-          "many": "Ve {count} proudu",
-          "other": "Ve {count} proudech"
-        }
+        "stored_data": "Uložená data"
       },
       "usage": {
         "title": "Využití JetStreamu",

@@ -1,9 +1,8 @@
 <!--
 @component
 
-LiveKit section of the System page: the voice and video call setup. The tab
-is hidden when the server does not report LiveKit status; a direct visit
-then shows a hint.
+Diagnostics omits the call setup section when the server does not report
+LiveKit status. A direct visit then shows a hint.
 -->
 <script lang="ts">
   import { Hint } from '$lib/ui';

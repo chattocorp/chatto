@@ -2,8 +2,7 @@
 @component
 
 Summarizes System page diagnostics as one overall status and a short list of
-health checks. See `systemHealth.ts` for the rules behind each status. A
-check whose details are in a different System section links to that section.
+health checks. See `systemHealth.ts` for the rules behind each status. Each check links to its details.
 -->
 <script lang="ts">
   import { statusIcon, healthLabels } from './healthPresentation';
@@ -47,11 +46,9 @@ check whose details are in a different System section links to that section.
   );
 
   const overallSummary = $derived(
-    overall !== 'ok'
-      ? m('admin.system.health.overall_problem_summary')
-      : checks.some((check) => check.status === 'unknown')
-        ? m('admin.system.health.overall_partial_summary')
-        : m('admin.system.health.overall_ok_summary')
+    checks.some((check) => check.status === 'unknown')
+      ? m('admin.system.health.overall_partial_summary')
+      : m('admin.system.health.overall_ok_summary')
   );
 
   const checkLabel = $derived<Record<HealthCheckId, string>>({
@@ -79,10 +76,6 @@ check whose details are in a different System section links to that section.
         return m('admin.system.health.projections_catching_up_count', { count: detail.count });
       case 'projections_running':
         return m('admin.system.health.projections_running_count', { count: detail.count });
-      case 'cleanup_stalled':
-        return m('admin.system.asset_cleanup_stalled_summary');
-      case 'cleanup_inactive':
-        return m('admin.system.asset_cleanup_inactive_summary');
       case 'workers_failing':
         return m('admin.system.health.workers_failing_count', { count: detail.count });
       case 'workers_unconfirmed':
@@ -131,7 +124,7 @@ check whose details are in a different System section links to that section.
     ></span>
     <div class="min-w-0 flex-1">
       <div class="text-xl font-semibold" data-testid="system-health-overall">{overallTitle}</div>
-      <div class="text-sm text-muted">{overallSummary}</div>
+      {#if overall === 'ok'}<div class="text-sm text-muted">{overallSummary}</div>{/if}
     </div>
   </div>
   {#if issues.length}
@@ -166,9 +159,7 @@ check whose details are in a different System section links to that section.
               serverId: serverSegment
             })}
           >
-            {check.detail.kind === 'cleanup_stalled' || check.detail.kind === 'cleanup_inactive'
-              ? m('admin.system.asset_cleanup')
-              : checkLabel[check.id]}
+            {checkLabel[check.id]}
             <span
               aria-hidden="true"
               class="iconify icon-[uil--angle-right] shrink-0 rtl:-scale-x-100"

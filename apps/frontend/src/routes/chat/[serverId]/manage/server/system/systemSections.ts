@@ -22,6 +22,7 @@ export const systemSectionRoutes = {
   livekit: `${base}/livekit`
 } as const satisfies Record<SystemSection, string>;
 
+/** Each check links to this section and contributes to its tab’s status dot. */
 export const healthCheckSection: Record<HealthCheckId, SystemSection> = {
   broker: 'diagnostics',
   storage: 'resources',

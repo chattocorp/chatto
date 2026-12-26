@@ -383,7 +383,6 @@
         "overall_critical": "تم العثور على مشكلات",
         "overall_ok_summary": "اجتازت جميع الفحوصات عند التقاط هذه اللقطة.",
         "overall_partial_summary": "لم يتم العثور على مشكلات. لا توجد بيانات لبعض الفحوصات.",
-        "overall_problem_summary": "راجع الفحوصات أدناه. ترتبط بعض الفحوصات بعلامة تبويب فيها تفاصيل أكثر.",
         "broker": "اتصال الوسيط",
         "projections": "الإسقاطات",
         "workers": "عمال الخلفية",
@@ -482,15 +481,7 @@
         "storage_by_stream": "التخزين حسب التدفق",
         "other_streams": "تدفقات أخرى",
         "updated_at": "آخر تحديث {time}",
-        "stored_data": "البيانات المخزّنة",
-        "stored_data_subtitle_count": {
-          "zero": "في {count} تدفقات",
-          "one": "في {count} تدفق",
-          "two": "في {count} تدفقين",
-          "few": "في {count} تدفقات",
-          "many": "في {count} تدفقًا",
-          "other": "في {count} تدفق"
-        }
+        "stored_data": "البيانات المخزّنة"
       },
       "usage": {
         "title": "استخدام JetStream",

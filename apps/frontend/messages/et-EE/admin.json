@@ -383,7 +383,6 @@
         "overall_critical": "Leiti probleeme",
         "overall_ok_summary": "Kõik kontrollid läbiti selle hetktõmmise tegemise ajal.",
         "overall_partial_summary": "Probleeme ei leitud. Mõne kontrolli kohta puuduvad andmed.",
-        "overall_problem_summary": "Vaadake allolevaid kontrolle üle. Mõni kontroll viib vahekaardile, kus on rohkem üksikasju.",
         "broker": "Ühendus maakleriga",
         "projections": "Projektsioonid",
         "workers": "Taustatöötajad",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Salvestusruum voogude kaupa",
         "other_streams": "Muud vood",
         "updated_at": "Uuendatud {time}",
-        "stored_data": "Salvestatud andmed",
-        "stored_data_subtitle_count": {
-          "one": "{count} voos",
-          "other": "{count} voogudes"
-        }
+        "stored_data": "Salvestatud andmed"
       },
       "usage": {
         "title": "JetStreami kasutus",

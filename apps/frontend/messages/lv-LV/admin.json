@@ -383,7 +383,6 @@
         "overall_critical": "Konstatētas problēmas",
         "overall_ok_summary": "Visas pārbaudes bija sekmīgas, kad tika izveidots šis momentuzņēmums.",
         "overall_partial_summary": "Problēmas netika atrastas. Dažām pārbaudēm nav datu.",
-        "overall_problem_summary": "Pārskatiet tālāk norādītās pārbaudes. Dažas pārbaudes ved uz cilni ar plašāku informāciju.",
         "broker": "Brokera savienojums",
         "projections": "Projekcijas",
         "workers": "Fona darbinieki",
@@ -455,12 +454,7 @@
         "storage_by_stream": "Krātuve pēc straumes",
         "other_streams": "Citas straumes",
         "updated_at": "Atjaunināts {time}",
-        "stored_data": "Saglabātie dati",
-        "stored_data_subtitle_count": {
-          "zero": "Ietverts {count} straumēs",
-          "one": "Ietverts {count} straumē",
-          "other": "Ietverts {count} straumēs"
-        }
+        "stored_data": "Saglabātie dati"
       },
       "usage": {
         "title": "JetStream lietojums",

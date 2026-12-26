@@ -383,7 +383,6 @@
         "overall_critical": "Foram encontrados problemas",
         "overall_ok_summary": "Todas as verificações passaram quando este instantâneo foi criado.",
         "overall_partial_summary": "Nenhum problema encontrado. Algumas verificações não têm dados.",
-        "overall_problem_summary": "Reveja as verificações abaixo. Algumas verificações levam a um separador com mais detalhes.",
         "broker": "Ligação ao corretor",
         "projections": "Projeções",
         "workers": "Trabalhadores em segundo plano",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Armazenamento por fluxo",
         "other_streams": "Outros fluxos",
         "updated_at": "Atualizado às {time}",
-        "stored_data": "Dados armazenados",
-        "stored_data_subtitle_count": {
-          "one": "Em {count} transmissão",
-          "other": "Em {count} transmissões"
-        }
+        "stored_data": "Dados armazenados"
       },
       "usage": {
         "title": "Utilização do JetStream",

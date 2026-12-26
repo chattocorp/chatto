@@ -383,7 +383,6 @@
         "overall_critical": "Des problèmes ont été détectés",
         "overall_ok_summary": "Toutes les vérifications ont réussi au moment de cet instantané.",
         "overall_partial_summary": "Aucun problème détecté. Certaines vérifications n'ont pas de données.",
-        "overall_problem_summary": "Examinez les vérifications ci-dessous. Certaines vérifications mènent à un onglet avec plus de détails.",
         "broker": "Connexion au courtier",
         "projections": "Projections",
         "workers": "Tâches d'arrière-plan",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Stockage par flux",
         "other_streams": "Autres flux",
         "updated_at": "Mise à jour à {time}",
-        "stored_data": "Données stockées",
-        "stored_data_subtitle_count": {
-          "one": "Dans {count} flux",
-          "other": "Dans {count} flux"
-        }
+        "stored_data": "Données stockées"
       },
       "usage": {
         "title": "Utilisation de JetStream",

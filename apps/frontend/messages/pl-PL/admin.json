@@ -383,7 +383,6 @@
         "overall_critical": "Znaleziono problemy",
         "overall_ok_summary": "Wszystkie kontrole zakończyły się powodzeniem w chwili wykonania tej migawki.",
         "overall_partial_summary": "Nie znaleziono problemów. Część kontroli nie ma danych.",
-        "overall_problem_summary": "Przejrzyj poniższe testy. Niektóre testy prowadzą do karty z dodatkowymi szczegółami.",
         "broker": "Połączenie z brokerem",
         "projections": "Projekcje",
         "workers": "Pracownicy w tle",
@@ -464,13 +463,7 @@
         "storage_by_stream": "Miejsce według strumienia",
         "other_streams": "Pozostałe strumienie",
         "updated_at": "Aktualizacja {time}",
-        "stored_data": "Przechowywane dane",
-        "stored_data_subtitle_count": {
-          "one": "W {count} strumieniu",
-          "few": "W {count} strumieniach",
-          "many": "W {count} strumieniach",
-          "other": "W {count} strumienia"
-        }
+        "stored_data": "Przechowywane dane"
       },
       "usage": {
         "title": "Użycie JetStream",

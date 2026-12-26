@@ -383,7 +383,6 @@
         "overall_critical": "Problem hittades",
         "overall_ok_summary": "Alla kontroller godkändes när den här ögonblicksbilden togs.",
         "overall_partial_summary": "Inga problem hittades. Vissa kontroller saknar data.",
-        "overall_problem_summary": "Granska kontrollerna nedan. Vissa kontroller länkar till en flik med fler detaljer.",
         "broker": "Mäklaranslutning",
         "projections": "Projektioner",
         "workers": "Bakgrundsarbetare",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Lagring per ström",
         "other_streams": "Övriga strömmar",
         "updated_at": "Uppdaterad {time}",
-        "stored_data": "Lagrad data",
-        "stored_data_subtitle_count": {
-          "one": "I {count} ström",
-          "other": "I {count} strömmar"
-        }
+        "stored_data": "Lagrad data"
       },
       "usage": {
         "title": "JetStream-användning",

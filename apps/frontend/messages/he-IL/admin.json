@@ -383,7 +383,6 @@
         "overall_critical": "נמצאו בעיות",
         "overall_ok_summary": "כל הבדיקות עברו בעת יצירת תמונת מצב זו.",
         "overall_partial_summary": "לא נמצאו בעיות. לחלק מהבדיקות אין נתונים.",
-        "overall_problem_summary": "עבור על הבדיקות שלהלן. חלק מהבדיקות מקשרות ללשונית עם פרטים נוספים.",
         "broker": "חיבור לברוקר",
         "projections": "הטלות",
         "workers": "עובדי רקע",
@@ -455,12 +454,7 @@
         "storage_by_stream": "אחסון לפי זרם",
         "other_streams": "זרמים אחרים",
         "updated_at": "עודכן ב־{time}",
-        "stored_data": "נתונים מאוחסנים",
-        "stored_data_subtitle_count": {
-          "one": "ב-{count} זרם",
-          "two": "ב-{count} זרמים",
-          "other": "ב-{count} זרמים"
-        }
+        "stored_data": "נתונים מאוחסנים"
       },
       "usage": {
         "title": "שימוש ב-JetStream",

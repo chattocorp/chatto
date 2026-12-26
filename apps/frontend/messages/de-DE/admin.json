@@ -383,7 +383,6 @@
         "overall_critical": "Probleme gefunden",
         "overall_ok_summary": "Alle Prüfungen waren beim Erstellen dieser Momentaufnahme erfolgreich.",
         "overall_partial_summary": "Keine Probleme gefunden. Für einige Prüfungen liegen keine Daten vor.",
-        "overall_problem_summary": "Sieh dir die Prüfungen unten an. Einige Prüfungen verlinken auf einen Tab mit mehr Details.",
         "broker": "Broker-Verbindung",
         "projections": "Projektionen",
         "workers": "Hintergrund-Worker",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Speicherplatz nach Stream",
         "other_streams": "Weitere Streams",
         "updated_at": "Aktualisiert um {time}",
-        "stored_data": "Gespeicherte Daten",
-        "stored_data_subtitle_count": {
-          "one": "In {count} Stream",
-          "other": "In {count} Streams"
-        }
+        "stored_data": "Gespeicherte Daten"
       },
       "usage": {
         "title": "JetStream-Nutzung",

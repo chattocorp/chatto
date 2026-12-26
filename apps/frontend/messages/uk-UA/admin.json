@@ -383,7 +383,6 @@
         "overall_critical": "Виявлено проблеми",
         "overall_ok_summary": "Усі перевірки пройдено на момент створення цього знімка.",
         "overall_partial_summary": "Проблем не знайдено. Для деяких перевірок немає даних.",
-        "overall_problem_summary": "Перегляньте перевірки нижче. Деякі перевірки ведуть на вкладку з подробицями.",
         "broker": "З’єднання з брокером",
         "projections": "Проекції",
         "workers": "Фонові обробники",
@@ -464,13 +463,7 @@
         "storage_by_stream": "Пам’ять за потоками",
         "other_streams": "Інші потоки",
         "updated_at": "Оновлено о {time}",
-        "stored_data": "Збережені дані",
-        "stored_data_subtitle_count": {
-          "one": "У {count} потоці",
-          "few": "У {count} потоках",
-          "many": "У {count} потоках",
-          "other": "У {count} потока"
-        }
+        "stored_data": "Збережені дані"
       },
       "usage": {
         "title": "Використання JetStream",

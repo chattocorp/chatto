@@ -383,7 +383,6 @@
         "overall_critical": "Problemen gevonden",
         "overall_ok_summary": "Alle controles waren geslaagd toen deze momentopname werd gemaakt.",
         "overall_partial_summary": "Geen problemen gevonden. Voor sommige controles zijn geen gegevens beschikbaar.",
-        "overall_problem_summary": "Bekijk de controles hieronder. Sommige controles linken naar een tabblad met meer details.",
         "broker": "Makelaarverbinding",
         "projections": "Projecties",
         "workers": "Achtergrondwerkers",
@@ -446,11 +445,7 @@
         "storage_by_stream": "Opslag per stream",
         "other_streams": "Andere streams",
         "updated_at": "Bijgewerkt om {time}",
-        "stored_data": "Opgeslagen gegevens",
-        "stored_data_subtitle_count": {
-          "one": "Verdeeld over {count} stream",
-          "other": "Verdeeld over {count} streams"
-        }
+        "stored_data": "Opgeslagen gegevens"
       },
       "usage": {
         "title": "JetStream-gebruik",

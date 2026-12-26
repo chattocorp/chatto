@@ -383,7 +383,6 @@
         "overall_critical": "Обнаружены проблемы",
         "overall_ok_summary": "Все проверки пройдены на момент создания этого снимка.",
         "overall_partial_summary": "Проблем не найдено. Для некоторых проверок нет данных.",
-        "overall_problem_summary": "Просмотрите проверки ниже. Некоторые проверки ведут на вкладку с подробностями.",
         "broker": "Соединение с брокером",
         "projections": "Проекции",
         "workers": "Фоновые обработчики",
@@ -464,13 +463,7 @@
         "storage_by_stream": "Место по потокам",
         "other_streams": "Другие потоки",
         "updated_at": "Обновлено в {time}",
-        "stored_data": "Сохраненные данные",
-        "stored_data_subtitle_count": {
-          "one": "В {count} потоке",
-          "few": "В {count} потоках",
-          "many": "В {count} потоках",
-          "other": "В {count} потока"
-        }
+        "stored_data": "Сохраненные данные"
       },
       "usage": {
         "title": "Использование JetStream",
