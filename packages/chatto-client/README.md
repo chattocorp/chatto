@@ -100,11 +100,64 @@ the server rejects the key or does not support this client, and, without
 - A server that `connect` added receives events from its creation, also
   before `ready()` resolves, and keeps them for the first `consumeEvents` or
   `run` call. A later call reports a gap first.
-- `onEvent(listener)` and `onSnapshot(listener)` receive events and new
-  snapshots directly, without a loop.
+- `onEvent(listener)` and `onSnapshot(listener)` receive events and projection
+  resets directly, without a loop.
 - The server's data is reactive: for example `roomList.rooms`,
   `notifications.occurrences`, `projection.users`, and `rooms.messages(id)`
   for a paged, live room timeline.
+
+### Resource lifetimes
+
+`createClient()` keeps the standard projection current automatically.
+The experimental `createOnDemandClient()` takes the same options and returns
+the same client type. Call `retain()` on each resource you need.
+
+| Retain on the server | Read                                                               |
+| -------------------- | ------------------------------------------------------------------ |
+| `roomList`           | `roomList.rooms` and `roomList.roomGroups`                         |
+| `activeCalls`        | `projection.activeCalls`                                           |
+| `serverState`        | `projection.serverState` (message of the day and runtime settings) |
+| `customEmojis`       | The custom emoji catalogue and its `status`                        |
+| `notifications`      | Notification occurrences and counts                                |
+
+```ts
+import { createOnDemandClient } from '@chatto/client';
+
+const client = createOnDemandClient();
+const server = client.connect({ serverUrl, apiKey });
+const release = server.notifications.retain();
+
+// Read the reactive occurrences, unreadNotificationCount, loading and error.
+// When this consumer no longer needs notifications, call the function once.
+release();
+```
+
+The first consumer starts a read at the latest realtime boundary, or waits
+for catch-up if there is no boundary yet. Consumers share updates across reconnects.
+The last release clears the resource and stops automatic reads. Calling the same release function again is safe.
+Catch-up retries the connection if a retained directory, active calls,
+runtime settings or notifications read fails. The emoji catalogue handles
+errors separately. After connection, a first read started by `retain()`
+sets `error` on failure and keeps the connection open. Call
+`server.notifications.fetch()` to retry immediately. Without a consumer, an
+explicit fetch loads the list once and automatic updates stay off. Reading a
+property never starts a request. With `createClient()`, releasing
+a consumer leaves automatic updates enabled.
+
+The server profile and viewer remain current. Opening a room or thread
+loads that room’s access state independently. You can release the room
+list and keep using the room. Check `roomList.hasLoaded` before treating
+an empty list as an empty server. Calls and runtime settings expose
+`loading` and `error` on their handles. A new retain after the last release
+retries a failed load. Use `loadUserDirectory` for a complete user directory.
+
+`createClient()` requests a protocol 4 `SNAPSHOT`. `createOnDemandClient()`
+requests `LIVE_ONLY`, even when you retain resources before connecting.
+Both factories resume from the last confirmed cursor when possible.
+If replay is unavailable, the on-demand client rebuilds retained data
+with reads at the new event boundary. `onSnapshot` reports the projection
+reset before those reads finish. Wait for the connected status to use
+the repaired timelines. The next ready status reports any event gap.
 
 ### Live timelines and room stores
 

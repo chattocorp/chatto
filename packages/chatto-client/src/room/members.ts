@@ -105,6 +105,16 @@ export class RoomMembersStore {
     this.#mentions.invalidate({ retainResults: true });
     this.#mentions.resume();
   }
+  /** Membership IDs include members whose profiles have not loaded yet. @internal */
+  get loadedMemberIds(): readonly string[] {
+    return this.#projected ?? this.#memberIds;
+  }
+
+  /** Membership can arrive before the corresponding shared profile. */
+  needsProfile(id: string): boolean {
+    return this.loadedMemberIds.includes(id) || this.#mentions.ids.includes(id);
+  }
+
   #listRequested = false;
   /** A full list was requested, independently of bounded mention searches. Survives recovery. */
   get hasRequestedList(): boolean {

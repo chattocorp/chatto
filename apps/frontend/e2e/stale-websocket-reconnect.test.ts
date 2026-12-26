@@ -5,7 +5,12 @@ import { waitForRoomReady } from './fixtures/realtimeSync';
 import { postThreadReplyViaConnect, postMessagesViaConnect } from './fixtures/connectHelpers';
 import { test } from './setup';
 import { TIMEOUTS } from './constants';
-import { RealtimeServerFrame, RealtimeSubscribe } from '@chatto/api-types/realtime/v1/realtime_pb';
+import {
+  RealtimeInitialState,
+  RealtimeRecovery,
+  RealtimeServerFrame,
+  RealtimeSubscribe
+} from '@chatto/api-types/realtime/v1/realtime_pb';
 
 async function simulateBackgroundResumeAndReconnect(page: Page, hiddenMs = 31_000) {
   await page.evaluate((durationMs: number) => {
@@ -36,12 +41,15 @@ async function simulateBackgroundResumeAndReconnect(page: Page, hiddenMs = 31_00
 }
 
 for (const mobile of [false, true]) {
-  test(`keeps room and thread instances through a replacement snapshot (${mobile ? 'mobile' : 'desktop'})`, async ({
+  test(`keeps room and thread instances after cursor expiry (${mobile ? 'mobile' : 'desktop'})`, async ({
     page,
     chatPage,
     roomPage
   }) => {
-    let forceSnapshot = false;
+    const initialStates: RealtimeInitialState[] = [];
+    const recoveries: RealtimeRecovery[] = [];
+    let snapshots = 0;
+    let expireCursor = false;
     let releaseCatchUp: (() => void) | undefined;
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -51,21 +59,23 @@ for (const mobile of [false, true]) {
       let held = false;
       const queued: Array<string | Buffer> = [];
       socket.onMessage((message) => {
-        if (forceSnapshot && typeof message !== 'string') {
-          forceSnapshot = false;
+        if (typeof message === 'string') return server.send(message);
+        const subscribe = RealtimeSubscribe.fromBinary(message);
+        initialStates.push(subscribe.initialState);
+        if (expireCursor) {
+          expireCursor = false;
           recovering = true;
-          const subscribe = RealtimeSubscribe.fromBinary(message);
           // Exercise the same fallback as cursor expiry without a 15-minute wait.
           subscribe.resumeCursor = 'expired-test-cursor';
           server.send(Buffer.from(subscribe.toBinary()));
         } else server.send(message);
       });
       server.onMessage((message) => {
-        if (
-          recovering &&
-          typeof message !== 'string' &&
-          RealtimeServerFrame.fromBinary(message).frame.case === 'caughtUp'
-        ) {
+        const frame =
+          typeof message === 'string' ? undefined : RealtimeServerFrame.fromBinary(message).frame;
+        if (frame?.case === 'snapshot') snapshots++;
+        if (frame?.case === 'caughtUp') recoveries.push(frame.value.recovery);
+        if (recovering && frame?.case === 'caughtUp') {
           held = true;
           releaseCatchUp = () => {
             recovering = false;
@@ -82,6 +92,9 @@ for (const mobile of [false, true]) {
     await chatPage.goto();
     await chatPage.enterRoom('general');
     await waitForRoomReady(page, 'general');
+    expect(initialStates[0]).toBe(RealtimeInitialState.LIVE_ONLY);
+    expect(recoveries[0]).toBe(RealtimeRecovery.LIVE_ONLY);
+    expect(snapshots).toBe(0);
     const root = `snapshot-root-${Date.now()}`;
     await roomPage.sendMessage(root);
     await roomPage.getMessage(root).openThread();
@@ -123,9 +136,12 @@ for (const mobile of [false, true]) {
     const room = await page.getByTestId('room-main-pane').elementHandle();
     const thread = await page.getByTestId('thread-pane').elementHandle();
     const url = page.url();
-    forceSnapshot = true;
+    expireCursor = true;
     await simulateBackgroundResumeAndReconnect(page);
     await expect.poll(() => !!releaseCatchUp).toBe(true);
+    expect(initialStates.at(-1)).toBe(RealtimeInitialState.LIVE_ONLY);
+    expect(recoveries.at(-1)).toBe(RealtimeRecovery.LIVE_ONLY);
+    expect(snapshots).toBe(0);
     await expect(page.getByTestId('room-main-pane')).toBeVisible();
     await expect(
       page.getByTestId('thread-pane').getByText('snapshot reply', { exact: true })

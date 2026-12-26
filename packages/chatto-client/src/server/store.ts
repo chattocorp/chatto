@@ -3,6 +3,7 @@
  * Created and managed by the ServerRegistry — do not instantiate directly.
  */
 
+import { Demand, ProjectionDemand, type ResourceHandle } from './demand.js';
 import { ReadStateStore, type ReadStateChange } from './readState.js';
 import { TimelineSync, type LocalMessageMutation } from './timelineSync.js';
 import { createMessageResourcesAPI } from '../api/messageResources.js';
@@ -44,7 +45,7 @@ import { RealtimeProjectionUpdate, type ProjectionHandler } from '../realtime/ev
 import type { ServerConnection } from './serverConnection.js';
 import type { ServerRegistration } from './catalog.js';
 import type { ServerSession } from './sessions.js';
-import { ReactiveMap, ReactiveSet, batch, computed, signal } from '../reactivity/index.js';
+import { ReactiveMap, ReactiveSet, batch, computed, signal, untrack } from '../reactivity/index.js';
 import { ServerProjectionStore } from './projection.js';
 import { clearUserStores, getUserStore } from './users.js';
 import {
@@ -116,6 +117,8 @@ export interface ServerStoreContext {
   readonly realtime: EventBusManager;
   /** The number of recently used rooms and threads to keep; see {@link KeepRecent}. */
   readonly keepRecent?: KeepRecent;
+  /** When to load optional resources. Default: eager. */
+  readonly loading?: 'eager' | 'on-demand';
   /** Whether the host needs the public feature catalog. Default: false. */
   readonly discoverFeatures?: boolean;
   /** Whether each live server loads its complete user directory. Default: false. */
@@ -132,6 +135,18 @@ export class ServerStateStore {
   readonly notifications: NotificationStore;
   /** The rooms and room groups of the projection. */
   readonly roomList: RoomListView;
+  /** Controls projection.activeCalls. */
+  readonly activeCalls: ResourceHandle;
+  /** Controls projection.serverState (message of the day and runtime settings). */
+  readonly serverState: ResourceHandle;
+  readonly #onDemand: boolean;
+  readonly #directory: ProjectionDemand;
+  readonly #calls: ProjectionDemand;
+  readonly #runtime: ProjectionDemand;
+  readonly #emojiDemand: Demand;
+  readonly #requestedRooms = new Set<string>();
+  readonly #failedRoomReads = new Set<string>();
+  readonly #readingProfiles = new Set<string>();
   readonly customEmojis: CustomEmojiStore;
   readonly mentionRoles: MentionRolesStore;
   readonly projection: ServerProjectionStore;
@@ -178,7 +193,7 @@ export class ServerStateStore {
   #invitationExpiryTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #realtime: EventBusManager;
   #latestEventCursor: string | undefined;
-  /** Minimum cursor for snapshot reads triggered by or mounted after a realtime event. */
+  /** Minimum read boundary from the latest event or caught_up frame. */
   get latestEventCursor(): string | undefined {
     return this.#latestEventCursor;
   }
@@ -190,6 +205,9 @@ export class ServerStateStore {
       this.#latestEventCursor = update.cursor;
       this.customEmojis.observeCursor(update.cursor);
     }
+    // Even if a server sends a snapshot, on-demand catch-up reads
+    // authorized rows at its boundary, including the viewer's own roles.
+    if (this.#onDemand && update.resource && update.resource.case !== 'server') return;
     const applied = this.ingestProjectionEvent(update);
     const event = update.event;
     if (event?.event.case === 'presenceChanged' && event.actorId) {
@@ -417,6 +435,13 @@ export class ServerStateStore {
   readonly #realtimeResources: RealtimeResourceAPI;
   #realtimeProjectionGeneration = 0;
   #realtimeSnapshotPending = false;
+  // Only an authoritative empty result can survive a resume. A local leave
+  // or an access cleanup can also empty the array, but replaces its identity.
+  #confirmedEmptyCalls?: ServerProjectionStore['activeCalls'];
+  #emptyCalls?: {
+    livekitUrl?: string;
+    memberRooms: Set<string>;
+  };
   /** Catch-up reads can replace retained state while live hints arrive. */
   #catchUpResourceReads = 0;
   #permissionCheckGeneration = 0;
@@ -433,7 +458,7 @@ export class ServerStateStore {
   readonly #resourceRefreshes = new ReactiveMap<RealtimeResourceFamily, Promise<boolean>>();
   readonly #pendingResourceRefreshes = new ReactiveMap<
     RealtimeResourceFamily,
-    { minimumCursor?: string; generation: number; roomIds?: Set<string> }
+    { minimumCursor?: string; generation: number; roomIds?: Set<string>; optional: boolean }
   >();
   #currentEventMinimumCursor: string | undefined;
   #userRefresh: Promise<void> | null = null;
@@ -504,15 +529,84 @@ export class ServerStateStore {
       originServer,
       context.discoverFeatures
     );
-    this.notifications = new NotificationStore(notificationAPI);
-    this.roomList = new RoomListView(this.projection, this.realtimeSync);
+    this.#onDemand = context.loading === 'on-demand';
+    const handle = (families: RealtimeResourceFamily[], clear: () => void) =>
+      new ProjectionDemand(
+        families,
+        this.#onDemand
+          ? () => {
+              if (this.#latestEventCursor)
+                for (const family of families)
+                  this.refreshRealtimeResource(family, this.#latestEventCursor, undefined, true);
+            }
+          : undefined,
+        clear
+      );
+    this.#calls = handle(['activeCalls'], () => {
+      this.#emptyCalls = undefined;
+      this.projection.activeCalls = [];
+    });
+    this.activeCalls = this.#calls;
+    this.#runtime = handle(['motd', 'runtimeConfig'], () => {
+      this.#emptyCalls = undefined;
+      this.projection.serverState = null;
+    });
+    this.serverState = this.#runtime;
+    this.#directory = handle(['rooms', 'roomGroups'], () => {
+      this.#emptyCalls = undefined;
+      // Releasing the directory is not a revocation. Keep individual access rows.
+      this.projection.roomGroups = [];
+      for (const id of this.projection.rooms.keys())
+        if (!this.ownsRoom(id)) this.projection.rooms.delete(id);
+      this.scheduleInvitationExpiry();
+      if (this.#resourceRefreshes.has('rooms'))
+        this.refreshRealtimeResource('rooms', this.#latestEventCursor);
+    });
+    this.#emojiDemand = new Demand(
+      this.#onDemand
+        ? () => {
+            if (this.#latestEventCursor)
+              this.customEmojis.catchUp(this.#latestEventCursor, this.projection.server?.version);
+          }
+        : undefined,
+      () => this.customEmojis.reset()
+    );
+    this.notifications = new NotificationStore(
+      notificationAPI,
+      context.loading === 'on-demand'
+        ? () => {
+            // Before the first boundary, catch-up owns the initial read.
+            if (!this.#disposed && this.#latestEventCursor)
+              this.refreshRealtimeResource(
+                'notifications',
+                this.#latestEventCursor,
+                undefined,
+                true
+              );
+          }
+        : undefined
+    );
+    this.roomList = new RoomListView(this.projection, this.realtimeSync, this.#directory);
     this.customEmojis = new CustomEmojiStore(
       this.#realtimeResources,
       (id) => this.#deletedRealtimeUserIds.has(id),
-      (names, cursor) => this.#timelines.refreshEmojiReactions(names, cursor)
+      (names, cursor) => this.#timelines.refreshEmojiReactions(names, cursor),
+      this.#emojiDemand
     );
     this.mentionRoles = new MentionRolesStore(roleAPI, () => this.isAuthenticated);
     this.#rooms = new RoomStores({
+      onUse: (id, first) => {
+        if (!this.#onDemand || (!this.#failedRoomReads.delete(id) && !first)) return;
+        this.#requestedRooms.delete(id);
+        untrack(() => {
+          if (this.#latestEventCursor && !this.#directory.ready && !this.projection.rooms.has(id))
+            this.refreshRealtimeResource('rooms', this.#latestEventCursor, new Set([id]), true);
+        });
+      },
+      onEvict: (id) => {
+        this.#failedRoomReads.delete(id);
+        if (this.#directory.generation === undefined) this.projection.rooms.delete(id);
+      },
       serverId: this.serverId,
       connection: serverConnection,
       presence: this.presence,
@@ -678,25 +772,58 @@ export class ServerStateStore {
     inactivePoll = false
   ): Promise<void> {
     if (this.#privacyCleanupFailed) throw new Error('Private data cleanup did not complete');
+    this.#latestEventCursor = cursor;
     if (authorizationRefreshGeneration !== undefined && !this.#realtimeSnapshotPending) {
       await this.completePrivilegedModeRefresh(cursor, authorizationRefreshGeneration);
-      this.customEmojis.catchUp(cursor, this.projection.server?.version, true, inactivePoll);
+      if (this.#emojiDemand.generation !== undefined)
+        this.customEmojis.catchUp(cursor, this.projection.server?.version, true, inactivePoll);
       return;
     }
     const generation = this.#realtimeProjectionGeneration;
     const transportGeneration = this.realtimeSync.transportGeneration;
+    const resumed = !this.#realtimeSnapshotPending && this.realtimeSync.hasUsableProjection;
+    // Replay carries profile changes but not presence. Start the complete
+    // presence read alongside other resume reads, before collecting missing IDs.
+    const resumedPresence =
+      this.#loadUserDirectory && !inactivePoll && resumed
+        ? this.refreshPresence(transportGeneration)
+        : undefined;
+    const emptyCalls =
+      resumed &&
+      this.#calls.ready &&
+      !this.#calls.error &&
+      this.#confirmedEmptyCalls === this.projection.activeCalls
+        ? this.#emptyCalls
+        : undefined;
+    if (this.#onDemand) {
+      // Replay already refreshed changed announcements and call state.
+      // Deployment settings and viewer-specific layout can change silently.
+      for (const family of ['rooms', 'roomGroups', 'runtimeConfig', 'notifications'] as const)
+        this.refreshRealtimeResource(family, cursor);
+      if (
+        !resumed ||
+        !this.#runtime.ready ||
+        this.#runtime.error ||
+        !('motd' in (this.projection.serverState ?? {}))
+      )
+        this.refreshRealtimeResource('motd', cursor);
+      if (!emptyCalls) this.refreshRealtimeResource('activeCalls', cursor);
+    }
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
       (
         [
           'server',
-          'serverState',
+          'motd',
+          'runtimeConfig',
           'viewer',
           'rooms',
           'roomGroups',
           'notifications'
         ] as RealtimeResourceFamily[]
-      ).map((family) => this.#realtimeResources.read(family, cursor))
+      )
+        .filter((family) => !this.#onDemand || family === 'viewer' || family === 'server')
+        .map((family) => this.#realtimeResources.read(family, cursor))
     ).finally(() => {
       this.#catchUpResourceReads--;
     });
@@ -707,42 +834,47 @@ export class ServerStateStore {
       }
     });
 
-    // Read every user that the projection references again, because replay
-    // does not carry presence. Replay carries all other profile changes. The
-    // poll of an inactive server skips this read after a resumed stream, so its
-    // presence becomes stale until the server becomes active and catches up in
-    // full. After a snapshot, the read also detects deleted accounts.
-    //
-    // After a complete directory load, the known users are the whole server.
-    // The read then has only the users whose presence is on screen: the
-    // members of loaded member lists, DM participants, and the viewer. The
-    // presence of the other users stays as it was until their next presence
-    // event. After a snapshot, the directory load that follows this catch-up
-    // detects the deleted accounts among them.
-    if (!inactivePoll || this.#realtimeSnapshotPending) {
-      const userIds = new Set(
-        this.#directorySuppliedUsers
-          ? this.#unconfirmedDirectoryUserIds
-          : this.projection.users.keys()
-      );
-      for (const store of this.#rooms.all('members')) {
-        for (const member of store.members) userIds.add(member.id);
-      }
-      const viewerId = this.realtimeViewerId();
-      if (viewerId) userIds.add(viewerId);
-      for (const room of this.projection.rooms.values()) {
-        for (const userId of room.memberUserIds) userIds.add(userId);
-      }
-      // The snapshot user family is partial. Only this requested batch can
-      // confirm an omitted cached account, and a newer write wins the race.
-      const requestedCachedUsers = this.knownUsers(userIds);
-      const presenceReadVersion = this.presence.version;
-      const userResources = await this.#realtimeResources.readUsers(userIds, cursor);
+    if (this.#onDemand) {
+      await this.waitForRealtimeResourceRefresh('rooms');
       this.requireCurrentRealtimeProjection(generation, transportGeneration);
-      this.applyKnownUserRead(requestedCachedUsers, userResources, presenceReadVersion);
-      for (const id of userIds) this.#unconfirmedDirectoryUserIds.delete(id);
+      if (this.#reconciliationError) await this.waitForRealtimeReconciliation(transportGeneration);
     }
 
+    if (!inactivePoll || this.#realtimeSnapshotPending) {
+      const currentPresence = resumedPresence && (await resumedPresence);
+      this.requireCurrentRealtimeProjection(generation, transportGeneration);
+      // Older servers supply presence only in profile rows. Without a complete
+      // directory, refresh every cached profile in that case. Always verify
+      // unconfirmed accounts: absence from ListPresences only means offline.
+      const userIds = new Set(this.#unconfirmedDirectoryUserIds);
+      const users = this.projection.users;
+      if (!currentPresence && !this.#directorySuppliedUsers) {
+        for (const id of users.keys()) userIds.add(id);
+      }
+      const include = (id: string) => {
+        if (!currentPresence || (!users.has(id) && !users.isDeleted(id))) userIds.add(id);
+      };
+      for (const store of this.#rooms.all('members')) {
+        if (currentPresence) {
+          for (const id of store.loadedMemberIds) include(id);
+        } else {
+          for (const member of store.members) include(member.id);
+        }
+      }
+      const viewerId = this.realtimeViewerId();
+      if (viewerId) include(viewerId);
+      for (const room of this.projection.rooms.values()) {
+        for (const id of room.memberUserIds) include(id);
+      }
+      if (!currentPresence || userIds.size) {
+        const requestedCachedUsers = this.knownUsers(userIds);
+        const presenceReadVersion = this.presence.version;
+        const userResources = await this.#realtimeResources.readUsers(userIds, cursor);
+        this.requireCurrentRealtimeProjection(generation, transportGeneration);
+        this.applyKnownUserRead(requestedCachedUsers, userResources, presenceReadVersion);
+        for (const id of userIds) this.#unconfirmedDirectoryUserIds.delete(id);
+      }
+    }
     if (this.#realtimeSnapshotPending) {
       await Promise.all(
         this.#rooms
@@ -768,23 +900,62 @@ export class ServerStateStore {
       if (this.realtimeSync.hasDisplayableView) await Promise.all(memberRefreshes);
       this.requireCurrentRealtimeProjection(generation, transportGeneration);
       for (const members of this.#rooms.all('members')) members.refreshMentions(cursor);
+      if (this.#onDemand && this.realtimeSync.hasDisplayableView) {
+        // Replay could not cover the gap. Recheck mounted room resources
+        // after access reconciliation, even when membership did not change.
+        for (const [id, entry] of this.#rooms.entries()) {
+          if (!this.projection.rooms.get(id)?.viewerState?.isMember) continue;
+          entry.files?.refreshRetained();
+          entry.pins?.reset({ rehydrateRetained: true });
+          entry.notice?.invalidate(cursor);
+        }
+      }
       this.#realtimeSnapshotPending = false;
       this.loadPendingRoomMembers();
     }
     await this.waitForRealtimeReconciliation(transportGeneration);
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
-    this.customEmojis.catchUp(
-      cursor,
-      this.projection.server?.version,
-      this.realtimeSync.authorizationRefreshRequired,
-      inactivePoll
-    );
+    if (this.#onDemand && this.#calls.generation !== undefined) {
+      const runtime = this.projection.serverState?.runtime;
+      const rooms = this.projection.rooms;
+      const memberRooms = new Set<string>();
+      if (this.#directory.ready) {
+        for (const [id, row] of rooms) if (row.viewerState?.isMember) memberRooms.add(id);
+      }
+      // A ban can expire or LiveKit can be enabled without a call event.
+      // Compare with the last successful catch-up, not a partially updated view.
+      if (
+        emptyCalls &&
+        (!runtime ||
+          !this.#directory.ready ||
+          runtime.livekitUrl !== emptyCalls.livekitUrl ||
+          [...memberRooms].some((id) => !emptyCalls.memberRooms.has(id)))
+      ) {
+        this.refreshRealtimeResource('activeCalls', cursor);
+        await this.waitForRealtimeReconciliation(transportGeneration);
+        this.requireCurrentRealtimeProjection(generation, transportGeneration);
+      }
+      this.#emptyCalls =
+        runtime &&
+        this.#directory.ready &&
+        this.#calls.ready &&
+        this.#confirmedEmptyCalls === this.projection.activeCalls
+          ? { livekitUrl: runtime.livekitUrl, memberRooms }
+          : undefined;
+    }
+    if (this.#emojiDemand.generation !== undefined)
+      this.customEmojis.catchUp(
+        cursor,
+        this.projection.server?.version,
+        this.realtimeSync.authorizationRefreshRequired,
+        inactivePoll
+      );
     // A resumed stream may have no events. Reconcile retained lists at its boundary too.
     for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
     // load it: its users are not shown, and its presence is not current.
     if (this.#loadUserDirectory && !inactivePoll) {
-      this.refreshPresence();
+      if (!resumedPresence) void this.refreshPresence();
       if (this.userDirectory.start()) {
         this.#knownBeforeDirectoryLoad = new Set(this.projection.users.keys());
         this.#directoryLoadUserIds.clear();
@@ -792,37 +963,33 @@ export class ServerStateStore {
     }
   }
 
-  /**
-   * Read the presence of every user who is not offline. Replay does not carry
-   * presence, so each full catch-up of a live server reads it again. The read
-   * does not delay catch-up. An older server has no such read; then presence
-   * comes from user rows and events only.
-   */
-  private refreshPresence(): void {
-    if (this.#presenceReadUnsupported) return;
+  /** True only when this read applied a complete presence list. On resume
+   * a failed or unsupported read falls back to cursor-bounded profile reads. */
+  private async refreshPresence(transport?: number): Promise<boolean> {
+    if (this.#presenceReadUnsupported) return false;
     const generation = this.#realtimeProjectionGeneration;
     const readVersion = this.presence.version;
-    // Only the newest read applies. An older read that ends later has older
-    // presence, and no version fence can tell the two apart.
     const serial = ++this.#presenceReadSerial;
-    this.#realtimeResources
-      .readPresences()
-      .then((statuses) => {
-        if (generation !== this.#realtimeProjectionGeneration) return;
-        if (serial !== this.#presenceReadSerial) return;
-        this.presence.applyComplete(
-          statuses.filter(([userId]) => !this.#deletedRealtimeUserIds.has(userId)),
-          readVersion
-        );
-      })
-      .catch((error: unknown) => {
-        if (isConnectCode(error, Code.Unimplemented)) {
-          this.#presenceReadUnsupported = true;
-          return;
-        }
-        if (generation !== this.#realtimeProjectionGeneration) return;
-        console.error(`[server:${this.serverId}] presence read failed`, error);
-      });
+    // Background reads survive a privilege-only reconnect, which does not
+    // start a replacement read. A resume read belongs to its transport.
+    const current = () =>
+      generation === this.#realtimeProjectionGeneration &&
+      (transport === undefined || transport === this.realtimeSync.transportGeneration) &&
+      serial === this.#presenceReadSerial;
+    try {
+      const statuses = await this.#realtimeResources.readPresences();
+      if (!current()) return false;
+      this.presence.applyComplete(
+        statuses.filter(([userId]) => !this.#deletedRealtimeUserIds.has(userId)),
+        readVersion
+      );
+      return true;
+    } catch (error) {
+      if (!current()) return false;
+      if (isConnectCode(error, Code.Unimplemented)) this.#presenceReadUnsupported = true;
+      else console.error(`[server:${this.serverId}] presence read failed`, error);
+      return false;
+    }
   }
 
   /**
@@ -1211,11 +1378,15 @@ export class ServerStateStore {
       }
     };
     requireCurrent();
+    if (this.#onDemand) {
+      this.refreshRealtimeResource('rooms', cursor);
+      this.refreshRealtimeResource('roomGroups', cursor);
+    }
     this.#catchUpResourceReads++;
     const batches = await Promise.all(
-      (['rooms', 'roomGroups'] as const).map((family) =>
-        this.#realtimeResources.read(family, cursor)
-      )
+      (['rooms', 'roomGroups'] as const)
+        .filter(() => !this.#onDemand)
+        .map((family) => this.#realtimeResources.read(family, cursor))
     ).finally(() => {
       this.#catchUpResourceReads--;
     });
@@ -1268,6 +1439,7 @@ export class ServerStateStore {
    * call-start event use different deliveries and can arrive in either order.
    */
   async refreshNotificationCalls(): Promise<boolean> {
+    if (this.#calls.generation === undefined) return false;
     this.refreshRealtimeResource('activeCalls');
     return this.waitForRealtimeResourceRefresh('activeCalls');
   }
@@ -1301,6 +1473,7 @@ export class ServerStateStore {
    * Failed reads and resets never postpone a read.
    */
   reconcileNotifications(): Promise<void> {
+    if (this.notifications.demandGeneration === undefined) return Promise.resolve();
     const live =
       this.#serverConnection.status === 'connected' && this.realtimeSync.phase === 'ready';
     return this.notifications.reconcile(
@@ -1316,13 +1489,22 @@ export class ServerStateStore {
   async ensureRoomAvailable(roomId: string): Promise<void> {
     const generation = this.#realtimeProjectionGeneration;
     if (!this.projection.rooms.get(roomId)?.room) {
-      this.refreshRealtimeResource('rooms');
+      if (this.#onDemand && !this.#rooms.loaded(roomId)) this.#requestedRooms.add(roomId);
+      if (this.#directory.generation === undefined || this.#directory.error) {
+        this.refreshRealtimeResource('rooms', this.#latestEventCursor, new Set([roomId]), true);
+      } else this.refreshRealtimeResource('rooms');
     }
     const refreshed = await this.waitForRealtimeResourceRefresh('rooms');
     this.requireCurrentRealtimeProjection(generation);
-    if (!refreshed) throw new Error('Could not load the conversation');
+    if (!refreshed) {
+      this.#requestedRooms.delete(roomId);
+      throw new Error('Could not load the conversation');
+    }
     const room = this.projection.rooms.get(roomId)?.room;
-    if (!room || room.archived) throw new Error('Conversation is unavailable');
+    if (!room || room.archived) {
+      this.#requestedRooms.delete(roomId);
+      throw new Error('Conversation is unavailable');
+    }
   }
 
   /** Read a message from existing timelines without creating stores or making requests. */
@@ -1475,6 +1657,8 @@ export class ServerStateStore {
     this.#rooms.loaded(roomId)?.pendingInvitees?.reset(true);
     this.#rooms.loaded(roomId)?.notice?.reset(true);
     this.#rooms.loaded(roomId)?.members?.resetProjectionState();
+    // A call can start while this room is hidden and survive a timed ban.
+    this.#emptyCalls?.memberRooms.delete(roomId);
     this.projection.removeRoomCalls(roomId);
     if (this.notifications.clearRoom(roomId, invitationId)) {
       // Its creation hint may have arrived before the invitation directory row.
@@ -1537,6 +1721,14 @@ export class ServerStateStore {
     const sourceEvent = update.event;
 
     if (update.reset) {
+      this.#emptyCalls = undefined;
+      if (this.#onDemand && !update.retainView) {
+        this.#directory.reset();
+        this.#calls.reset();
+        this.#runtime.reset();
+        this.#requestedRooms.clear();
+        this.#failedRoomReads.clear();
+      }
       this.customEmojis.reset(update.retainView && !update.privacyReset);
       for (const store of this.#rooms.all('pendingInvitees')) store.reset(update.privacyReset);
       this.#timelines.reset();
@@ -1635,6 +1827,11 @@ export class ServerStateStore {
             if (!this.projection.rooms.has(roomId)) this.scrubRemovedRoom(roomId);
           }
           break;
+        case 'activeCalls':
+          this.#confirmedEmptyCalls = this.projection.activeCalls.length
+            ? undefined
+            : this.projection.activeCalls;
+          break;
         case 'roomGroups':
           break;
         case 'notifications':
@@ -1704,29 +1901,50 @@ export class ServerStateStore {
         'viewer',
         'rooms',
         'roomGroups',
-        'serverState',
+        'motd',
+        'runtimeConfig',
         'notifications',
         'activeCalls'
       ] as const;
       const reads = await Promise.allSettled(
         families.map(async (family) => {
-          try {
-            const resources = await this.#realtimeResources.read(
-              family,
-              update.cursor ?? undefined
-            );
-            if (!current()) return;
-            batch(() => {
-              for (const resource of resources) {
-                this.publishProjectionUpdate(
-                  new RealtimeProjectionUpdate({ resource, cursor: update.cursor })
-                );
+          // A directory can be released while its individual rooms still
+          // need authorization. Retry with the new scope before committing.
+          while (current()) {
+            const demand = this.resourceGeneration(family);
+            if (demand === undefined) return;
+            const valid = () => current() && demand === this.resourceGeneration(family);
+            try {
+              const ids =
+                family === 'rooms' && this.#directory.generation === undefined
+                  ? this.accessRoomIds()
+                  : undefined;
+              const resources = ids
+                ? await this.#realtimeResources.readRooms(ids, update.cursor ?? undefined)
+                : await this.#realtimeResources.read(family, update.cursor ?? undefined);
+              if (!valid()) {
+                if (family === 'rooms') continue;
+                return;
               }
-            });
-          } catch (error) {
-            if (!current()) return;
-            this.clearFailedPermissionResource(family);
-            throw error;
+              batch(() => {
+                for (const resource of resources) {
+                  this.publishProjectionUpdate(
+                    new RealtimeProjectionUpdate({
+                      resource: this.limitRoomRows(resource),
+                      cursor: update.cursor
+                    })
+                  );
+                }
+              });
+              return;
+            } catch (error) {
+              if (!valid()) {
+                if (family === 'rooms') continue;
+                return;
+              }
+              this.clearFailedPermissionResource(family);
+              throw error;
+            }
           }
         })
       );
@@ -1793,7 +2011,15 @@ export class ServerStateStore {
         (grant) => grant.permission === 'message.read' && grant.granted
       );
       // Snapshot catch-up owns the first full-access timeline read.
-      if (!previous && canReadAllMessages && this.#realtimeSnapshotPending) continue;
+      if (
+        !previous &&
+        canReadAllMessages &&
+        (this.#realtimeSnapshotPending ||
+          (this.#onDemand &&
+            !this.#directory.ready &&
+            !this.#rooms.timelines(roomId).some((timeline) => timeline.needsAccessRestore)))
+      )
+        continue;
       if (previous && messageAccess(previous) === messageAccess(next)) {
         const bypassesSlowMode = (room: RoomWithViewerState) =>
           room.viewerState?.permissions.some(
@@ -1869,9 +2095,13 @@ export class ServerStateStore {
       case 'roomGroups':
         this.projection.roomGroups = [];
         break;
-      case 'serverState':
-        this.projection.serverState = null;
+      case 'motd':
+      case 'runtimeConfig': {
+        const state = { ...this.projection.serverState };
+        delete state[family === 'motd' ? 'motd' : 'runtime'];
+        this.projection.serverState = state;
         break;
+      }
       case 'notifications':
         this.notifications.resetProjectionState();
         break;
@@ -1907,14 +2137,62 @@ export class ServerStateStore {
     this.clearRoomAccess(roomId, true);
   }
 
+  private ownsRoom(id: string) {
+    return !!this.#rooms.loaded(id) || this.#requestedRooms.has(id);
+  }
+
+  private accessRoomIds() {
+    return new Set([...this.#rooms.roomIds(), ...this.#requestedRooms]);
+  }
+
+  /** An eviction or directory release can occur during the RPC. */
+  private limitRoomRows(update: RealtimeResourceUpdate) {
+    if (update.resource.case !== 'rooms' || this.#directory.generation !== undefined) return update;
+    const value = update.resource.value.clone();
+    value.rooms = value.rooms.filter((row) => this.ownsRoom(row.room?.id ?? ''));
+    return new RealtimeResourceUpdate({
+      resource: { case: 'rooms', value },
+      replace: update.replace,
+      removedRoomIds: update.removedRoomIds.filter((id) => this.ownsRoom(id))
+    });
+  }
+
+  private projectionDemand(family: RealtimeResourceFamily) {
+    switch (family) {
+      case 'rooms':
+      case 'roomGroups':
+        return this.#directory;
+      case 'activeCalls':
+        return this.#calls;
+      case 'motd':
+      case 'runtimeConfig':
+        return this.#runtime;
+    }
+  }
+
+  private resourceGeneration(family: RealtimeResourceFamily) {
+    if (family === 'notifications') return this.notifications.demandGeneration;
+    // Directory generations are nonnegative. Individual room reads use
+    // a separate scope and filter evicted IDs when the result arrives.
+    if (family === 'rooms' && this.#directory.generation === undefined)
+      return this.accessRoomIds().size ? -1 : undefined;
+    const handle = this.projectionDemand(family);
+    return handle ? handle.generation : 0;
+  }
+
   /** Full reads and targeted room reads share one queue, so responses cannot race.
    * A full read supersedes pending room IDs; later hints queue a follow-up read.
    */
   private refreshRealtimeResource(
     family: RealtimeResourceFamily,
     minimumCursor?: string,
-    roomIds?: Set<string>
+    roomIds?: Set<string>,
+    optional = false
   ): void {
+    if (family === 'rooms' && this.#directory.generation === undefined) {
+      roomIds ??= this.accessRoomIds();
+      if (!roomIds.size) return;
+    } else if (this.resourceGeneration(family) === undefined) return;
     minimumCursor ??= this.#currentEventMinimumCursor;
     const generation = this.#realtimeProjectionGeneration;
     const pending = this.#pendingResourceRefreshes.get(family);
@@ -1922,6 +2200,8 @@ export class ServerStateStore {
       minimumCursor:
         minimumCursor ?? (pending?.generation === generation ? pending.minimumCursor : undefined),
       generation,
+      // An event that joins a first load still owns cursor reconciliation.
+      optional: optional && (pending?.optional ?? true),
       roomIds:
         pending?.generation === generation
           ? pending.roomIds && roomIds
@@ -1932,31 +2212,68 @@ export class ServerStateStore {
     if (this.#resourceRefreshes.has(family)) return;
     // Collect adjacent event frames before reading. Once a read starts, later
     // hints stay pending for a follow-up read at their own minimum boundary.
+    let demand: number | undefined;
     const refresh = new Promise<void>((resolve) => setTimeout(resolve, 10))
       .then(() => {
         this.requireCurrentRealtimeProjection(generation);
         const queued = this.#pendingResourceRefreshes.get(family);
         minimumCursor = queued?.minimumCursor;
         roomIds = queued?.roomIds;
+        optional = queued?.optional ?? false;
+        demand = this.resourceGeneration(family);
         this.#pendingResourceRefreshes.delete(family);
+        if (demand === undefined) return [];
+        if (family === 'rooms' && this.#directory.generation === undefined) {
+          roomIds = roomIds
+            ? new Set([...roomIds].filter((id) => this.ownsRoom(id)))
+            : this.accessRoomIds();
+          if (!roomIds.size) return [];
+        }
         return roomIds
           ? this.#realtimeResources.readRooms(roomIds, minimumCursor)
           : this.#realtimeResources.read(family, minimumCursor);
       })
       .then(async (resources) => {
         this.requireCurrentRealtimeProjection(generation);
+        if (demand === undefined || demand !== this.resourceGeneration(family)) {
+          // A destination can change scope while loading. Let the queued
+          // replacement determine whether the read succeeded.
+          return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
+        }
         batch(() => {
           for (const resource of resources) {
-            this.publishProjectionUpdate(new RealtimeProjectionUpdate({ resource }));
+            this.publishProjectionUpdate(
+              new RealtimeProjectionUpdate({ resource: this.limitRoomRows(resource) })
+            );
           }
         });
         if (family === 'rooms') {
           await this.hydrateProjectedDMUsers(minimumCursor, generation);
         }
+        if (this.#onDemand && !roomIds && demand === this.resourceGeneration(family)) {
+          this.projectionDemand(family)?.finish(family);
+        }
         return true;
       })
       .catch((error) => {
         if (generation !== this.#realtimeProjectionGeneration) return false;
+        if (demand !== this.resourceGeneration(family))
+          return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
+        if (family === 'rooms' && this.#onDemand) {
+          // A full directory read may have absorbed individual lookups.
+          for (const id of roomIds ?? this.accessRoomIds()) {
+            if (this.#rooms.loaded(id) && !this.projection.rooms.has(id))
+              this.#failedRoomReads.add(id);
+          }
+          if (roomIds && optional)
+            console.error('Room access read failed. The next use will retry.');
+        }
+        if (this.#onDemand && !roomIds) this.projectionDemand(family)?.finish(family, error);
+        if (family === 'notifications' && this.notifications.onDemand) {
+          this.notifications.loading = false;
+          this.notifications.error = error;
+        }
+        if (optional) return false;
         this.#reconciliationError ??= error;
         console.error(`[server:${this.serverId}] resource refresh failed`, family, error);
         return false;
@@ -1967,12 +2284,18 @@ export class ServerStateStore {
         if (!pending) return;
         this.#pendingResourceRefreshes.delete(family);
         if (pending.generation !== this.#realtimeProjectionGeneration) return;
-        this.refreshRealtimeResource(family, pending.minimumCursor, pending.roomIds);
+        this.refreshRealtimeResource(
+          family,
+          pending.minimumCursor,
+          pending.roomIds,
+          pending.optional
+        );
       });
     this.#resourceRefreshes.set(family, refresh);
   }
 
   private refreshRealtimeRooms(roomId: string): void {
+    if (this.#directory.generation === undefined && !this.ownsRoom(roomId)) return;
     if (roomId) this.refreshRealtimeResource('rooms', undefined, new Set([roomId]));
   }
 
@@ -1986,20 +2309,43 @@ export class ServerStateStore {
     const missingIds = userIds.filter((userId) => !this.projection.users.has(userId));
     if (missingIds.length === 0) return;
     const presenceReadVersion = this.presence.version;
+    // A profile event can finish before this initial participant read.
+    const revision = this.projection.users.revision;
     const resources = await this.#realtimeResources.readUsers(missingIds, minimumCursor);
     requireCurrent();
     batch(() => {
       for (const resource of resources) {
         this.publishProjectionUpdate(
-          new RealtimeProjectionUpdate({ resource }),
+          new RealtimeProjectionUpdate({
+            resource: this.#onDemand ? this.withoutChangedUsers(resource, revision) : resource
+          }),
           presenceReadVersion
         );
       }
     });
   }
 
-  private refreshRealtimeUsers(userIds: Iterable<string>, minimumCursor?: string): void {
-    for (const userId of userIds) if (userId) this.#pendingUserRefreshIds.add(userId);
+  private needsProfile(id: string) {
+    return (
+      !this.#onDemand ||
+      this.#loadUserDirectory ||
+      id === this.realtimeViewerId() ||
+      this.projection.users.has(id) ||
+      this.#pendingUserRefreshIds.has(id) ||
+      this.#readingProfiles.has(id) ||
+      [...this.projection.rooms.values()].some((room) => room.memberUserIds.includes(id)) ||
+      this.#rooms.all('members').some((store) => store.needsProfile(id))
+    );
+  }
+
+  private refreshRealtimeUsers(
+    userIds: Iterable<string>,
+    minimumCursor?: string,
+    wasCached = false
+  ): void {
+    for (const userId of userIds)
+      if (userId && (wasCached || this.needsProfile(userId)))
+        this.#pendingUserRefreshIds.add(userId);
     if (this.#pendingUserRefreshIds.size === 0) return;
     const nextCursor = minimumCursor ?? this.#currentEventMinimumCursor;
     const generation = this.#realtimeProjectionGeneration;
@@ -2021,7 +2367,10 @@ export class ServerStateStore {
         this.#pendingUserRefreshCursor = undefined;
         failedGeneration = readGeneration;
         const presenceReadVersion = this.presence.version;
-        const resources = await this.#realtimeResources.readUsers(ids, cursor);
+        for (const id of ids) this.#readingProfiles.add(id);
+        const resources = await this.#realtimeResources
+          .readUsers(ids, cursor)
+          .finally(() => this.#readingProfiles.clear());
         this.requireCurrentRealtimeProjection(readGeneration);
         batch(() => {
           for (const resource of resources) {
@@ -2115,14 +2464,18 @@ export class ServerStateStore {
             this.setProjectedUserRole(userId, payload.value.roleName, false);
           }
         }
-        this.mentionRoles.invalidate();
-        void this.mentionRoles.load();
+        if (!this.#onDemand || this.mentionRoles.status !== 'idle') {
+          this.mentionRoles.invalidate();
+          void this.mentionRoles.load();
+        }
         return;
       case 'roleCreated':
       case 'roleUpdated':
       case 'rolesReordered':
-        this.mentionRoles.invalidate();
-        void this.mentionRoles.load();
+        if (!this.#onDemand || this.mentionRoles.status !== 'idle') {
+          this.mentionRoles.invalidate();
+          void this.mentionRoles.load();
+        }
         return;
       case 'rolePermissionsChanged':
         this.invalidateUniversalMembership();
@@ -2130,6 +2483,11 @@ export class ServerStateStore {
       case 'customEmojiCreated':
       case 'customEmojiImageReplaced':
       case 'customEmojiDeleted': {
+        if (this.#emojiDemand.generation === undefined) {
+          if (this.#currentEventMinimumCursor)
+            this.#timelines.refreshEmojiReactions(null, this.#currentEventMinimumCursor);
+          return;
+        }
         const read = this.customEmojis.change(
           payload.value.customEmojiId,
           this.#currentEventMinimumCursor,
@@ -2143,6 +2501,9 @@ export class ServerStateStore {
         return;
       case 'userAccountDeactivationChanged':
         this.projection.users.setDeactivated(payload.value.userId, payload.value.deactivated);
+        // Deactivation invalidates an outstanding first participant read.
+        if (this.#onDemand && !this.projection.users.has(payload.value.userId))
+          this.refreshRealtimeUsers([payload.value.userId]);
         return;
       case 'roomDeleted':
         this.projection.removeRoom(payload.value.roomId);
@@ -2328,15 +2689,18 @@ export class ServerStateStore {
         this.refreshRealtimeResource('server');
         return;
       case 'serverMotdChanged':
-        this.refreshRealtimeResource('serverState');
+        this.refreshRealtimeResource('motd');
         return;
       case 'userProfileChanged':
       case 'userAccountCreated':
-        if (rawValue?.userId) this.projection.users.invalidate(rawValue.userId);
+        if (rawValue?.userId) {
+          const needed = this.needsProfile(rawValue.userId);
+          this.projection.users.invalidate(rawValue.userId);
+          if (needed) this.refreshRealtimeUsers([rawValue.userId], undefined, true);
+        }
         if (payload.case === 'userAccountCreated' && rawValue?.userId) {
           this.invalidateUniversalMembership();
         }
-        if (rawValue?.userId) this.refreshRealtimeUsers([rawValue.userId]);
         return;
       case 'viewerPreferencesChanged':
         this.refreshRealtimeResource('viewer');
@@ -2480,10 +2844,20 @@ export class ServerStateStore {
 
   /** Clean up resources. */
   dispose(): void {
+    this.#emptyCalls = undefined;
     // Listeners release their copies and media first; a failing listener
     // does not stop the privacy cleanup below.
     this.#events.dispose.emit();
     this.#disposed = true;
+    this.notifications.dispose();
+    for (const demand of [this.#directory, this.#runtime, this.#calls, this.#emojiDemand])
+      demand.dispose();
+    if (this.#onDemand) {
+      this.projection.reset();
+      this.#directory.reset();
+      this.#runtime.reset();
+      this.#calls.reset();
+    }
     clearTimeout(this.#invitationExpiryTimer);
     this.#realtime.getBus(this.serverId)?.clearReducer(this.realtimeProjectionHandler);
     this.customEmojis.reset();

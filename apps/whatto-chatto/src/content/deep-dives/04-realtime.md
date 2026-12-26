@@ -73,8 +73,8 @@ Resume repairs a short gap. A cursor expires 15 minutes after the server issues 
 
 When the cursor is missing, expired, or too expensive, the server uses the fallback that the subscription selected:
 
-- `SNAPSHOT`: the server sends the current state in one frame. The bundled app uses this.
-- `LIVE_ONLY`: the server starts at the current position and sends no past events.
+- `SNAPSHOT`: the server sends the current state in one frame.
+- `LIVE_ONLY`: the server starts at the current position and sends no past events. The bundled app uses this mode. It reads current data through ConnectRPC at the position in `caught_up`.
 
 The `caught_up` frame reports the result: `RESUMED`, `SNAPSHOT`, or `LIVE_ONLY`. The server does not create a JetStream consumer for a client. It reads the range of `EVT` directly (ADR-091).
 

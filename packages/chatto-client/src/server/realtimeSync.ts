@@ -1,3 +1,5 @@
+import { RealtimeRecovery } from '@chatto/api-types/realtime/v1/realtime_pb';
+import { StoreEvent } from './storeEvents.js';
 import { signal } from '../reactivity/index.js';
 
 /** How current one server's client-side resource view is. */
@@ -51,6 +53,24 @@ export class RealtimeProjectionSyncState {
   #authorizationRefreshGeneration = 0;
   #completedAuthorizationRefreshGeneration = 0;
   #caughtUpGeneration = 0;
+  // A resync discards the cursor, but consumers still need to hear about
+  // a gap, even if the previous socket delivered events before caught_up.
+  #deliveredEvents = false;
+  readonly recovered = new StoreEvent<
+    [
+      {
+        recovery: RealtimeRecovery;
+        cursor: string;
+        gap: boolean;
+      }
+    ]
+  >();
+
+  /** Record delivery independently of whether reconciliation has committed a cursor. */
+  recordDelivery(): void {
+    this.#deliveredEvents = true;
+  }
+
   #transportGeneration = 0;
   /** Identifies the current transport attempt, including while it catches up. */
   get transportGeneration(): number {
@@ -105,7 +125,14 @@ export class RealtimeProjectionSyncState {
     if (cursor) this.#resumeCursor = cursor;
   }
 
-  markCaughtUp(cursor: string | undefined, authorizationRefreshGeneration = 0): void {
+  markCaughtUp(
+    cursor: string | undefined,
+    authorizationRefreshGeneration = 0,
+    recovery?: RealtimeRecovery
+  ): void {
+    const gap =
+      (this.#caughtUpGeneration > 0 || this.#deliveredEvents) &&
+      recovery !== RealtimeRecovery.RESUMED;
     if (cursor) this.#resumeCursor = cursor;
     this.#completedAuthorizationRefreshGeneration = Math.max(
       this.#completedAuthorizationRefreshGeneration,
@@ -116,6 +143,7 @@ export class RealtimeProjectionSyncState {
     this.isRecoveringSnapshot = false;
     this.lastCaughtUpAt = authorizationCurrent ? Date.now() : null;
     this.#caughtUpGeneration++;
+    if (cursor && recovery !== undefined) this.recovered.emit({ recovery, cursor, gap });
     for (const waiter of this.#catchUpWaiters) {
       if (waiter.afterGeneration >= this.#caughtUpGeneration) continue;
       if (waiter.authorizationRefreshGeneration > this.#completedAuthorizationRefreshGeneration)

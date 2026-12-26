@@ -131,6 +131,10 @@ mise test-e2e
 - Use stable selectors (`data-testid` where needed) and unique message/body text.
 - Monitor browser console/page errors in e2e when touching runtime behavior.
 
+The bundled frontend uses `createOnDemandClient()` in the standard suite.
+The reconnect tests check for `LIVE_ONLY` and zero snapshot frames on startup
+and after cursor expiry. The protobuf tests also exercise `SNAPSHOT` clients.
+
 ## Storybook
 
 - Add or update stories for reusable components in `src/lib/ui/`,

@@ -33,8 +33,10 @@ Refresh the case if another report arrived. Only an explicit
 a decision or rejection and every 30 seconds while the view is mounted.
 
 `ServerStateStore.latestEventCursor` is the opaque cursor of the last realtime
-event that carried one. The reducer records it before it notifies listeners.
-It is `undefined` before the first such event and after a projection reset.
+event that carried one or the latest `caught_up` boundary. The store records
+it before event listeners run or catch-up reads start. It is `undefined`
+before the first such frame and after a projection reset. The resume cursor
+advances separately, only after required reads succeed.
 Read it when a snapshot request starts, including when a view opens after an
 event. Pass it to `minimumCursorHeaders` so the serving replica waits for that
 boundary. For example, the room group editor refreshes its layout even when
@@ -63,7 +65,7 @@ current at the full catch-up when the server becomes active. A partial user read
 without a presence value does not change a known value. A complete replacement,
 such as the snapshot, which never carries presence, removes all values until
 catch-up reads the users again. Presence dots and the member list read this map.
-The catch-up of a live server refreshes profiles and presence for retained
+Replay updates profiles. Live catch-up also refreshes presence for retained
 members. A user read that this client starts does not replace a presence change
 that arrived during the read. An event during offset pagination restarts the
 membership read with the event's minimum cursor. Recovery resets and room access
@@ -81,8 +83,8 @@ Snapshot user lists contain only referenced users. The client merges them into
 the shared store. During full recovery at `caught_up`, it requests cached user
 IDs at that cursor. The catch-up of an inactive server's poll does not make
 this request after a resumed stream. Replay carries every profile change, and
-only presence becomes stale. The full catch-up when the server becomes active
-makes the request. A confirmed privilege-only resume reads only missing DM
+only presence becomes stale. When the server becomes active, the client
+refreshes presence. A confirmed privilege-only resume reads only missing DM
 profiles, as described above.
 A host can enable the client option `loadUserDirectory`. Then each live
 server store reads the complete user directory after a full catch-up, in pages
@@ -92,17 +94,21 @@ it. `userDirectory.status` reports `idle`, `loading`, `complete`, `skipped`
 (more than 20,000 users on a server without `UserService.SyncUsers`), or
 `failed`. A projection reset stops the load and
 the next full catch-up starts it again. A resumed stream does not repeat it.
-On-demand profile reads stay available. After a complete load, a catch-up
-reads again only the members of loaded member lists, direct message
-participants, and the viewer. The presence of the other users can be out of
-date after a reconnect, until their next presence event. After a snapshot
+On-demand profile reads stay available. On a successful live resume, the client
+starts `ListPresences` alongside other reads and waits for it before reporting
+ready. If it succeeds, the client reads only missing profiles and accounts
+that still need a deletion check. Replay handles profile changes.
+If the read fails or the server does not support it, the client refreshes
+presence from profile rows. It reads loaded members, DM participants and
+the viewer, plus all cached profiles if the directory is incomplete.
+Only an unsupported RPC stops future attempts. After a reset
 that keeps the view, the load reads by ID each known user that it did not
 return, and removes the accounts that this read omits. The bundled frontend
 enables the option; a bot usually does not. See
 [ADR-101](../../../docs/adr/ADR-101-shared-client-user-profiles.md).
 Against a server that has `UserService.SyncUsers`, the load is a sync. The
 store keeps the sync cursor with its users. The first load has no cursor and
-lists every user. A later load, after a snapshot that keeps the view, sends
+lists every user. A later load, after a reset that keeps the view, sends
 the cursor and gets only the users that changed, with the deleted accounts as
 IDs. If the server does not accept the cursor, it lists every user and the
 store checks the users that the listing did not return. A server without the
@@ -112,7 +118,7 @@ and their cursor from the device after a start, and writes each sync response
 with its cursor. A stored user does not replace a profile that memory has,
 and carries no presence. The registry deletes the copy of a server at
 sign-out and removal.
-Each full catch-up of a live server also reads `UserService.ListPresences`.
+On initial load and after a gap, the presence read runs in the background.
 The presence map then has every user who is not offline, and a user without
 an entry is offline. A presence event during the read takes precedence. See
 [ADR-130](../../../docs/adr/ADR-130-sync-the-user-directory-by-changes.md).
@@ -220,31 +226,90 @@ outstanding read can replace it. These recovery reads use the existing refresh
 scheduler without requiring a realtime invalidation.
 This read does not replace the open thread's loaded message window.
 
-The bundled frontend selects `SNAPSHOT`. A cold snapshot resets its server
-projection. A warm replacement keeps the prior room and timeline view while
-it applies the resource families from the new snapshot frame.
-After every `caught_up`, including a successful resume, it replaces the server
-runtime state, viewer, visible rooms, room groups, notifications, and displayed user
-presence with cursor-bounded ConnectRPC results. It replaces mounted timelines
-only after snapshot fallback because durable replay already repairs timeline
+The client reports the recovery kind, cursor and possible gap together when
+catch-up succeeds. A fallback after an earlier catch-up or a delivered event
+means that events can be missing. A reset does not clear this history.
+`consumeEvents` and `run` report the gap with the next ready status.
+`onSnapshot` reports projection resets, including a reset without a
+snapshot frame. It does not signal that recovery has finished.
+
+`createOnDemandClient()` requests protocol 4 `LIVE_ONLY` on every connection
+and inactive poll. It sends its resume cursor when available. It keeps the
+server profile, viewer and viewer roles current. The room directory (rooms
+and groups), active calls, runtime settings and MOTD, custom emoji catalogue
+and notifications each have a `retain()` method. The client reconciles retained
+resources at the catch-up cursor. Changing demand does not reopen the socket.
+
+On a confirmed `RESUMED` result, even with no events, the projection stays
+in place. Otherwise, if no snapshot arrived, the transport resets the
+projection at `caught_up` before it starts the reads. This also covers
+account erasure on 0.6.x servers that cannot replay the deletion.
+Cold recovery clears private data. Warm recovery keeps the view while it
+checks permissions and reloads mounted timelines. The reset clears the old
+resume cursor. If repair fails, the next connection repeats recovery.
+The client processes later frames only after catch-up finishes.
+
+Without directory demand, the client uses `BatchGetRooms` for open rooms
+and threads. It checks them again after catch-up and permission changes.
+An omitted room loses access. Directory release leaves these rows in the
+projection until eviction and hides them from `roomList`. After a warm
+fallback the client also refreshes retained files, pins and notices.
+A failed initial access lookup retries when a caller uses the room again.
+Profile reads follow cached users, active reads and loaded member lists.
+The client records presence events even while a profile is loading.
+A fallback rechecks cached accounts for deletions. The complete user directory remains opt-in.
+
+For queued projection reads, the first retain and realtime hints share the refresh queue. A hint
+during a read schedules another read. A failed read started by a consumer after connection sets the store
+error. A failed catch-up or event read blocks the cursor and triggers a retry.
+The last release invalidates outstanding results, including permission reads.
+Emoji reads use the catalogue's own cancellation and retry logic. Servers
+without that RPC report `unsupported`.
+
+The bundled frontend uses `createOnDemandClient()` and selects `LIVE_ONLY`.
+It retains the room directory, notifications, active calls, runtime settings
+and custom emojis for the lifetime of each server store. It releases all
+five when the store detaches.
+A confirmed resume after a privileged mode change refreshes room access and
+room groups in both clients. It skips unrelated active call and runtime
+reads. The emoji catalogue still checks permissions. See
+[FDR-046](../../../docs/fdr/FDR-046-privileged-mode.md).
+During full catch-up, including ordinary resumes, the bundled frontend replaces the server
+runtime configuration, viewer, visible rooms, room groups and notifications
+with cursor-bounded ConnectRPC results. It refreshes presence separately.
+Room groups include filtered sidebar entries and group permissions. Access
+can change without a layout event, for example when an invitation expires.
+
+The on-demand client reads the message of the day and active calls on first
+load and after a gap. On live and poll resumes, replayed changes trigger
+reads. A loaded announcement needs no other read. The client always reads
+runtime configuration because it can change at restart. Both settings share
+the `serverState` handle.
+
+The client reuses an empty call list from a successful catch-up if the room
+directory and runtime settings are still loaded, the LiveKit URL is unchanged
+and the viewer has gained no member rooms. A local change to the list also
+requires a new read. A populated list always gets a fresh read on ordinary
+resume to update room and participant details.
+
+It replaces mounted timelines only after a gap because durable replay already repairs timeline
 changes. It saves the `caught_up` cursor only after this reconciliation and all
 earlier event-triggered resource reads succeed.
 Event and heartbeat cursors wait for pending reads without starting this
 auxiliary refresh. Thus a replay runs one auxiliary refresh at `caught_up`,
 not one refresh per event.
-If the socket closes during a snapshot, the client has no resume cursor and
-requests a new snapshot.
+If recovery after a gap fails, the next connection starts without a cursor.
 
 A warm replacement keeps the normal route visible. Fresh room permissions
 remove access to affected rooms; cursor-bounded timeline reads replace retained
 message windows when they complete. An interrupted replacement leaves the
-prior view visible while the client requests another snapshot. The client
+prior view visible while the client retries the reads. The client
 keeps each projection and its resume cursor in memory only. A page load starts
-without a cursor and requests a snapshot. See
+without a cursor and reads current data. See
 [ADR-107](../../../docs/adr/ADR-107-keep-chat-data-out-of-device-storage.md).
 The runtime coordinator starts realtime and notification sync when viewer
 verification succeeds. Room and DM selectors keep retained data displayable
-during warm snapshot hydration and retry. Actions stay gated by verified
+during recovery and retry. Actions stay gated by verified
 authority. Verified origin authentication also starts browser-session renewal.
 The chat root installs origin-session termination handling from the registry's
 verified viewer, even when the route still has no loaded viewer. When the
@@ -313,8 +378,8 @@ cursor.
 After account deletion, the frontend rejects that user's profile in later
 user-resource responses before it updates local state or notifies other consumers.
 This applies to profile refreshes, DM user reads, and catch-up user batches.
-The deletion record stays in memory until the next exact snapshot resets the
-projection. Reads from an earlier reset generation cannot update that snapshot.
+The deletion record stays in memory until the next reset of the
+projection. Reads from an earlier reset generation cannot update the new projection.
 
 The server does not close the connection for an account deletion. Thus the
 client discards that user's content itself when it gets the deletion event.
@@ -433,10 +498,10 @@ original reply after projection readiness. Canonical edit and reaction events
 refresh loaded echo rows through their original-message links. No extra
 durable echo edit is required.
 
-## Snapshot recovery and timelines
+## Recovery and timelines
 
 Room and thread timelines are not unconditional bootstrap families. The
-frontend reloads each mounted timeline at the snapshot boundary through
+frontend reloads each mounted timeline after a gap at the catch-up boundary through
 `RoomService` or `ThreadService`. A read caused by a later durable event uses
 that event's cursor as its minimum boundary. Files and pins retain independent
 paginated reads for their collection membership. Changes to their message
@@ -559,7 +624,7 @@ reaction groups. The client reads affected loaded messages again at the
 latest received cursor. An image replacement keeps the name and ID.
 
 Permission changes reload action availability. Deleted creators lose their
-link. A warm snapshot retains visible rows until the new scan completes.
+link. A warm reset retains visible rows until the new scan completes.
 Account reset and disposal abort reads and clear the catalogue. An older
 server can return `UNIMPLEMENTED`. The client retries after a version change.
 No image bytes or catalogue entries go into device storage.
