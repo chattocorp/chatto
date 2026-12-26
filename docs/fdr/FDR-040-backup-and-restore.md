@@ -1,7 +1,7 @@
 # FDR-040: Backup and Restore
 
 **Status:** Active
-**Last reviewed:** 2026-10-26
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -19,6 +19,10 @@ separate backup policy.
 - Regeneratable caches, user presence, and S3-backed objects are not included.
 - Encryption keys are not included by default. `--include-keys` makes a backup
   self-contained for the built-in KMS.
+- `chatto keys export` includes key encryption keys and legacy user keys.
+  It skips valid call keys and writes no file if no eligible keys remain.
+  An unknown or malformed record stops the export. `chatto keys import`
+  rejects call keys before it writes any records.
 - `--encrypt` protects the complete archive with an age passphrase. Automated
   commands can read the passphrase from a restricted file or from explicitly
   selected standard input. Chatto does not accept a passphrase argument.
@@ -60,6 +64,8 @@ restore procedure.
 
 **Decision:** Normal data backups exclude built-in KMS key-encryption records.
 Operators can include them explicitly and should encrypt that archive.
+Only the full backup with keys includes short-lived call keys. A separate
+key export supports recovery of durable data without retaining call secrets.
 **Why:** A data archive without the key-encryption keys cannot decrypt its own
 protected message bodies and user data. Explicit inclusion makes the security
 tradeoff visible.

@@ -58,7 +58,8 @@ var keysCmd = &cobra.Command{
 var keysExportCmd = &cobra.Command{
 	Use:   "export",
 	Short: "Export encryption keys",
-	Long: `Exports all Chatto encryption key records to a file, encrypted with a passphrase.
+	Long: `Exports key encryption keys and legacy user keys to a passphrase-encrypted file.
+The export excludes short-lived call keys.
 
 The export file is encrypted using age (age-encryption.org) and contains
 the key-encryption keys needed to unwrap encrypted message bodies and durable
@@ -146,7 +147,7 @@ func runKeysExport(cmd *cobra.Command, args []string) {
 	log.Info("Exported keys", "count", len(keys))
 
 	if len(keys) == 0 {
-		log.Warn("No encryption keys found. Nothing to export.")
+		log.Warn("No exportable encryption keys found. No file written.")
 		return
 	}
 
@@ -231,39 +232,24 @@ func keyRefForImport(key ExportedKey) string {
 	return "user." + key.UserID
 }
 
-func validateKEKRecord(keyRef string, data []byte) error {
-	if !kms.IsKeyRef(keyRef) {
-		return fmt.Errorf("unknown ENCRYPTION_KEYS key ref prefix: %s", keyRef)
-	}
-	return kms.ValidateUserKeyEncryptionKeyRecord(keyRef, data)
-}
-
-func validateExportedKey(key ExportedKey) (string, error) {
-	keyRef := keyRefForImport(key)
-	if keyRef == "" {
-		return "", fmt.Errorf("missing key_ref/user_id")
-	}
-	if err := validateKEKRecord(keyRef, key.Key); err != nil {
-		return "", err
-	}
-	return keyRef, nil
-}
-
 func importKeys(ctx context.Context, kv jetstream.KeyValue, keys []ExportedKey) (imported int, skippedExisting int, skippedWrappedDEKs int, err error) {
 	type importableKey struct {
 		ref string
 		key []byte
 	}
 	importable := make([]importableKey, 0, len(keys))
-	for _, key := range keys {
+	for i, key := range keys {
 		keyRef := keyRefForImport(key)
 		if strings.HasPrefix(keyRef, "dek.") {
 			skippedWrappedDEKs++
 			continue
 		}
-		keyRef, err := validateExportedKey(key)
+		kind, err := kms.ValidateRecord(keyRef, key.Key)
 		if err != nil {
-			return 0, 0, 0, fmt.Errorf("invalid exported key %q: %w", keyRefForImport(key), err)
+			return 0, 0, 0, fmt.Errorf("invalid export entry %d: %w", i+1, err)
+		}
+		if kind == kms.RecordCall {
+			return 0, 0, 0, fmt.Errorf("cannot import call key at entry %d", i+1)
 		}
 		importable = append(importable, importableKey{ref: keyRef, key: key.Key})
 	}
@@ -272,13 +258,13 @@ func importKeys(ctx context.Context, kv jetstream.KeyValue, keys []ExportedKey) 
 		_, err := kv.Create(ctx, key.ref, key.key)
 		if err != nil {
 			if !jetstreamutil.IsSequenceConflict(err) {
-				return imported, skippedExisting, skippedWrappedDEKs, fmt.Errorf("failed to import key %s: %w", key.ref, err)
+				return imported, skippedExisting, skippedWrappedDEKs, fmt.Errorf("failed to import key: %w", err)
 			}
 			// A conflict can come from a write that is still in progress and
 			// can still fail. Count the key as existing only after a read
 			// confirms it.
 			if _, getErr := kv.Get(ctx, key.ref); getErr != nil {
-				return imported, skippedExisting, skippedWrappedDEKs, fmt.Errorf("failed to import key %s: %w", key.ref, errors.Join(err, getErr))
+				return imported, skippedExisting, skippedWrappedDEKs, fmt.Errorf("failed to import key: %w", errors.Join(err, getErr))
 			}
 			skippedExisting++
 			continue
@@ -301,19 +287,27 @@ func exportAllKeys(ctx context.Context, kv jetstream.KeyValue) ([]ExportedKey, e
 	var exported []ExportedKey
 	for _, key := range keys {
 		entry, err := kv.Get(ctx, key)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get key %s: %w", key, err)
+		// Calls can end between listing the bucket and reading the key.
+		if kms.IsCallKeyRef(key) && errors.Is(err, jetstream.ErrKeyNotFound) {
+			continue
 		}
-		if err := validateKEKRecord(key, entry.Value()); err != nil {
-			return nil, fmt.Errorf("invalid ENCRYPTION_KEYS record %s: %w", key, err)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read encryption key: %w", err)
+		}
+		kind, err := kms.ValidateRecord(key, entry.Value())
+		if err != nil {
+			return nil, fmt.Errorf("invalid ENCRYPTION_KEYS record: %w", err)
+		}
+		if kind == kms.RecordCall {
+			continue
 		}
 
 		exportedKey := ExportedKey{
 			KeyRef: key,
 			Key:    entry.Value(),
 		}
-		if after, ok := strings.CutPrefix(key, "user."); ok {
-			exportedKey.UserID = after
+		if kind == kms.RecordLegacyUser {
+			exportedKey.UserID = strings.TrimPrefix(key, "user.")
 		}
 		exported = append(exported, exportedKey)
 	}
