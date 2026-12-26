@@ -184,6 +184,12 @@ type RoomMentionResolution struct {
 //
 // Invalid handles are silently ignored, matching existing @user behavior.
 func (c *ChattoCore) ResolveRoomMentionKinds(ctx context.Context, kind RoomKind, roomID string, handles []string) (*RoomMentionResolution, error) {
+	return c.resolveMessageMentionKinds(ctx, kind, roomID, "", handles)
+}
+
+// A reply uses its validated containing thread, even when it quotes a
+// different message. Roots and room-only callers supply no thread.
+func (c *ChattoCore) resolveMessageMentionKinds(ctx context.Context, kind RoomKind, roomID, threadRootEventID string, handles []string) (*RoomMentionResolution, error) {
 	result := &RoomMentionResolution{}
 	if len(handles) == 0 {
 		return result, nil
@@ -257,16 +263,18 @@ func (c *ChattoCore) ResolveRoomMentionKinds(ctx context.Context, kind RoomKind,
 			continue
 		}
 
-		if role, ok := c.rbacModel.role(normalized); ok {
-			if !role.GetPingable() {
-				continue
-			}
-			roleUsers, err := c.GetRoleUsers(ctx, normalized)
-			if err != nil {
-				if errors.Is(err, ErrRoleNotFound) {
-					continue
-				}
+		if c.rbacModel.roleExists(normalized) {
+			if err := c.waitForCurrentRoleState(ctx); err != nil {
 				return nil, fmt.Errorf("resolve role mention: %w", err)
+			}
+			var roleUsers []string
+			err := c.ReadServerContentView(ctx, func(context.Context, uint64) error {
+				target := permissionTarget{kind: kind, groupID: c.roomModel.roomGroupForRoom(roomID), roomID: roomID, threadRootEventID: threadRootEventID}
+				roleUsers = c.rbacModel.rbac.Projection().mentionRecipients(normalized, target, roomMembers)
+				return nil
+			})
+			if err != nil {
+				return nil, err
 			}
 			addMembers(roleUsers, "role:"+normalized, func() *evtv1.MessageMention {
 				return &evtv1.MessageMention{Cause: &evtv1.MessageMention_Role{Role: &evtv1.RoleMessageMention{RoleName: normalized}}}
@@ -285,6 +293,32 @@ func (c *ChattoCore) ResolveRoomMentionKinds(ctx context.Context, kind RoomKind,
 	}
 
 	return result, nil
+}
+
+// A role mention selects holders, independent of privileged mode. Probe
+// only the enclosing scopes for each member, regardless of how many other
+// rooms and threads have assignments for the same role.
+func (p *RBACProjection) mentionRecipients(role string, target permissionTarget, members map[string]struct{}) []string {
+	p.RLock()
+	defer p.RUnlock()
+	if r := p.roles[role]; r == nil || !r.Pingable {
+		return nil
+	}
+	var users []string
+	for user := range members {
+		has := func(scope RoleAssignmentTarget) bool {
+			_, ok := p.scopedAssignments.Get(scopedRoleAssignment{user, role, scope})
+			return ok
+		}
+		if _, ok := p.assignments.Get(rbacAssignmentKey{user, role}); ok || target.kind == KindChannel && target.groupID != "" &&
+			(has(RoleAssignmentTarget{GroupID: target.groupID}) ||
+				has(RoleAssignmentTarget{RoomID: target.roomID}) ||
+				target.threadRootEventID != "" && has(RoleAssignmentTarget{RoomID: target.roomID, ThreadRootEventID: target.threadRootEventID})) {
+			users = append(users, user)
+		}
+	}
+	sort.Strings(users)
+	return users
 }
 
 // ResolveRoomMentions is the compatibility view used by message rendering and

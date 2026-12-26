@@ -28,7 +28,7 @@
       "ADR-110": "25c5132202cd",
       "ADR-115": "574a52d763f5",
       "ADR-123": "9eb1f852d7a2",
-      "FDR-045": "ba674f9cacea"
+      "FDR-045": "32b180bb459c"
     }
   },
   "one-program": {
@@ -83,7 +83,7 @@
       "ADR-093": "4cb29864a9a1",
       "ADR-094": "b6baa327e341",
       "FDR-010": "e4086dae891c",
-      "FDR-045": "ba674f9cacea"
+      "FDR-045": "32b180bb459c"
     }
   },
   "permissions": {

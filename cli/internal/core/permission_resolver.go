@@ -176,11 +176,18 @@ func (r *PermissionResolver) resolveWithGroupDetail(ctx context.Context, userID 
 	if err != nil {
 		return DecisionNone, false, err
 	}
+	state, gated := r.resolveTargetDetail(ctx, userID, target, perm)
+	return state, gated, nil
+}
+
+// resolveTargetDetail accepts a target whose ancestry the caller obtained
+// inside the same content view. A thread target must use stored containment.
+func (r *PermissionResolver) resolveTargetDetail(ctx context.Context, userID string, target permissionTarget, perm Permission) (DecisionKind, bool) {
 	if isBot, ownerUserID, exists := r.users.isBotAndOwner(userID); exists && isBot {
-		return r.resolveBot(ctx, userID, ownerUserID, target, perm, nil), false, nil
+		return r.resolveBot(ctx, userID, ownerUserID, target, perm, nil), false
 	}
 	result := r.resolveHuman(ctx, userID, target, perm)
-	return result.state, result.winner.RoleName == "@privileged-mode", nil
+	return result.state, result.winner.RoleName == "@privileged-mode"
 }
 
 // privilegedModeEvaluationKey carries a fixed privileged-mode state for work

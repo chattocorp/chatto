@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -381,6 +381,12 @@ room or thread.
 Channel-room recipients must currently have `message.read`.
 A direct mention also permits its recipient when `message.read-interactions`
 applies, because the same message fact creates the interaction relationship.
+A bot can also receive follow activity for that interaction (FDR-038).
+For replies, check access in the containing thread at delivery and again
+when the recipient reads a notification. A thread denial can hide a reply
+even when the rest of the room is visible. Delivery and badges use no
+human session's active Shield Mode grants. Protected denials still apply.
+Bots need direct permission within their owner's authority at that target.
 
 **Why:** Notifications are eventual attention, not permanent domain facts.
 Current state avoids sending work that is already stale and avoids retaining

@@ -31,13 +31,13 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
 | [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-26    |
-| [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-11-02    |
+| [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-12-26    |
 | [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-26    |
 | [FDR-008](FDR-008-file-attachments-and-video.md)            | File Attachments & Video Processing   | Active       | 2026-12-25    |
 | [FDR-009](FDR-009-link-previews.md)                         | Link Previews                         | Active       | 2026-12-04    |
 | [FDR-010](FDR-010-typing-indicators.md)                     | Typing Indicators                     | Active       | 2026-10-15    |
 | [FDR-011](FDR-011-user-presence.md)                         | User Presence                         | Active       | 2026-09-19    |
-| [FDR-012](FDR-012-notifications.md)                         | Notifications                         | Experimental | 2026-12-22    |
+| [FDR-012](FDR-012-notifications.md)                         | Notifications                         | Experimental | 2026-12-26    |
 | [FDR-013](FDR-013-web-push-notifications.md)                | Web Push Notifications                | Active       | 2026-12-25    |
 | [FDR-014](FDR-014-jump-to-present.md)                       | Jump to Present                       | Active       | 2026-12-26    |
 | [FDR-015](FDR-015-quick-switcher.md)                        | Quick Switcher (Cmd-K)                | Active       | 2026-12-22    |
@@ -70,7 +70,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-042](FDR-042-chatto-neighbors.md)                      | Chatto Neighbors                      | Experimental | 2026-10-27    |
 | [FDR-043](FDR-043-model-context-protocol-integration.md)    | Model Context Protocol Integration    | Experimental | 2026-10-08    |
 | [FDR-044](FDR-044-my-threads.md)                            | Threads                               | Active       | 2026-12-22    |
-| [FDR-045](FDR-045-realtime-event-stream.md)                 | Realtime Event Stream                 | Experimental | 2026-09-25    |
+| [FDR-045](FDR-045-realtime-event-stream.md)                 | Realtime Event Stream                 | Experimental | 2026-12-26    |
 | [FDR-046](FDR-046-privileged-mode.md)                       | Privileged Mode                       | Active       | 2026-12-26    |
 | [FDR-047](FDR-047-first-run-setup.md)                       | First-Run Setup                       | Active       | 2026-10-10    |
 | [FDR-048](FDR-048-chatto-mobile.md)                         | Chatto Mobile                         | Experimental | 2026-12-22    |

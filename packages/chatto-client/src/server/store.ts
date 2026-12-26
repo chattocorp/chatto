@@ -689,6 +689,11 @@ export class ServerStateStore {
     if (this.#disposed) throw new Error('privileged-mode update has no active server store');
     const viewer = this.projection.viewer?.clone();
     if (!viewer) throw new Error('privileged-mode update has no viewer projection');
+    if (
+      viewer.privilegedMode?.activeSelection?.localAssignments.length ||
+      update.privilegedMode?.activeSelection?.localAssignments.length
+    )
+      this.invalidateLocalMessageAccess();
     viewer.privilegedMode = update.privilegedMode;
     viewer.capabilities = update.capabilities;
     viewer.viewerPermissions = update.viewerPermissions;
@@ -706,6 +711,8 @@ export class ServerStateStore {
   /** Reflect local expiry immediately; the reconnect obtains authoritative
    * effective permissions and catches role changes made during activation. */
   async expirePrivilegedMode(): Promise<void> {
+    if (this.projection.viewer?.privilegedMode?.activeSelection?.localAssignments.length)
+      this.invalidateLocalMessageAccess();
     this.applyPrivilegedModeState(
       new PrivilegedModeState({
         available: this.projection.viewer?.privilegedMode?.available ?? false,
@@ -1688,6 +1695,16 @@ export class ServerStateStore {
     this.#rooms.clearMessageAccess(roomId, forgetStores);
   }
 
+  /** A private change can revoke just one thread. The event deliberately
+   * omits hidden targets, and room grants cannot describe thread access.
+   * Fence in-flight plaintext reads before the cursor-bounded refresh. */
+  private invalidateLocalMessageAccess(): void {
+    for (const roomId of this.#rooms.roomIds()) {
+      this.clearRoomMessageAccess(roomId);
+      this.#emitRoomAccessLost({ roomId, messagesOnly: true, removed: false });
+    }
+  }
+
   /** Reacquire cached members and mounted resources after access returns. */
   private restoreRoomAccess(roomId: string): void {
     const members = this.#rooms.loaded(roomId)?.members;
@@ -1716,6 +1733,10 @@ export class ServerStateStore {
         this.projection.users.get(this.realtimeViewerId() ?? '')?.roles
       )
     ) {
+      const kind = update.event.event.case;
+      if (kind === 'viewerPermissionsChanged' || kind === 'roleDeleted') {
+        this.invalidateLocalMessageAccess();
+      }
       this.customEmojis.permissionsChanged(update.cursor ?? undefined);
       this.refreshViewerPermissions(update);
       return true;
@@ -1822,7 +1843,11 @@ export class ServerStateStore {
         }
         case 'rooms':
           this.scheduleInvitationExpiry();
-          for (const [roomId, room] of this.projection.rooms) {
+          // A partial response cannot restore other rooms that are waiting
+          // for a permission check, even if they were previously visible.
+          for (const room of resource.value.rooms) {
+            const roomId = room.room?.id;
+            if (!roomId) continue;
             if (room.viewerState?.isMember === false)
               this.clearRoomAccess(roomId, false, room.viewerState.invitation?.id);
             else if (room.viewerState?.isMember === true) this.restoreRoomAccess(roomId);
@@ -2024,7 +2049,13 @@ export class ServerStateStore {
             !this.#rooms.timelines(roomId).some((timeline) => timeline.needsAccessRestore)))
       )
         continue;
-      if (previous && messageAccess(previous) === messageAccess(next)) {
+      const cleared = this.#rooms.timelines(roomId).some((timeline) => timeline.needsAccessRestore);
+      if (
+        previous &&
+        !cleared &&
+        previous.room?.groupId === next.room?.groupId &&
+        messageAccess(previous) === messageAccess(next)
+      ) {
         const bypassesSlowMode = (room: RoomWithViewerState) =>
           room.viewerState?.permissions.some(
             (grant) =>
@@ -2040,8 +2071,10 @@ export class ServerStateStore {
       }
       // Rebuild only affected plaintext stores. Their owners and surrounding
       // page stay mounted, and their request generations fence old responses.
-      this.clearRoomMessageAccess(roomId);
-      this.#emitRoomAccessLost({ roomId, messagesOnly: true, removed: false });
+      if (!cleared) {
+        this.clearRoomMessageAccess(roomId);
+        this.#emitRoomAccessLost({ roomId, messagesOnly: true, removed: false });
+      }
       this.restoreRoomAccess(roomId);
       const generation = this.#realtimeProjectionGeneration;
       for (const store of this.#rooms.timelines(roomId)) {
@@ -2217,11 +2250,15 @@ export class ServerStateStore {
     // Collect adjacent event frames before reading. Once a read starts, later
     // hints stay pending for a follow-up read at their own minimum boundary.
     let demand: number | undefined;
+    let authority: number;
     const refresh = new Promise<void>((resolve) => setTimeout(resolve, 10))
       .then(() => {
         this.requireCurrentRealtimeProjection(generation);
         const queued = this.#pendingResourceRefreshes.get(family);
+        authority = this.#permissionCheckGeneration;
         minimumCursor = queued?.minimumCursor;
+        if (family === 'rooms' && this.checkingPermissions)
+          minimumCursor = this.#latestEventCursor ?? minimumCursor;
         roomIds = queued?.roomIds;
         optional = queued?.optional ?? false;
         demand = this.resourceGeneration(family);
@@ -2244,10 +2281,19 @@ export class ServerStateStore {
           // replacement determine whether the read succeeded.
           return family === 'rooms' && this.#pendingResourceRefreshes.has(family);
         }
+        if (family === 'rooms' && authority !== this.#permissionCheckGeneration) {
+          // A stale response must not restore cleared messages. Retry through
+          // the same queue so directory loads and destination waiters finish.
+          this.refreshRealtimeResource(family, this.#latestEventCursor, roomIds, optional);
+          return this.#pendingResourceRefreshes.has(family);
+        }
         batch(() => {
           for (const resource of resources) {
             this.publishProjectionUpdate(
-              new RealtimeProjectionUpdate({ resource: this.limitRoomRows(resource) })
+              new RealtimeProjectionUpdate({
+                resource: this.limitRoomRows(resource),
+                cursor: minimumCursor
+              })
             );
           }
         });

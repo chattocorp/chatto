@@ -644,6 +644,14 @@ func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 			h.model.core.logger.Warn("Live EVT room-group projection readiness failed", "subject", msg.Subject, "sequence", seq, "error", err)
 			return true
 		}
+		// Moving a universal room can change effective membership without
+		// a join or leave. Replace the index before the next room event.
+		if event.GetRoomAddedToGroup() != nil || event.GetRoomRemovedFromGroup() != nil {
+			if err := h.refreshMemberRooms(waitCtx); err != nil {
+				h.model.core.logger.Warn("Live room move visibility refresh failed", "sequence", seq, "error", err)
+				return true
+			}
+		}
 		h.fanoutAll(NewEVTEventEnvelopeWithDeliverySeq(&event, seq), bytes)
 		return false
 	}
@@ -1035,6 +1043,15 @@ func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID stri
 		if err != nil {
 			return nil, 0, fmt.Errorf("read RBAC visibility tail: %w", err)
 		}
+		groupPos, err := h.model.core.EventPublisher.LastSubjectPosition(ctx, evtstream.GroupSubjectFilter())
+		if err != nil {
+			return nil, 0, fmt.Errorf("read group visibility tail: %w", err)
+		}
+		if !groupPos.IsZero() {
+			if err := h.model.core.roomModel.waitForGroupLayout(ctx, groupPos); err != nil {
+				return nil, 0, fmt.Errorf("wait for group visibility snapshot: %w", err)
+			}
+		}
 		if roomTail > 0 {
 			if err := h.model.core.roomModel.waitForDirectory(ctx, events.SubjectPosition(evtstream.RoomSubjectFilter(), roomTail)); err != nil {
 				return nil, 0, fmt.Errorf("wait for room visibility snapshot: %w", err)
@@ -1059,7 +1076,11 @@ func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID stri
 		if err != nil {
 			return nil, 0, fmt.Errorf("verify RBAC visibility tail: %w", err)
 		}
-		if roomSeqs == verifiedRoomSeqs && rbacTail == rbacPos.Seq {
+		groupTail, err := h.model.core.EventPublisher.LastSubjectSeq(ctx, evtstream.GroupSubjectFilter())
+		if err != nil {
+			return nil, 0, fmt.Errorf("verify group visibility tail: %w", err)
+		}
+		if roomSeqs == verifiedRoomSeqs && rbacTail == rbacPos.Seq && groupTail == groupPos.Seq {
 			return memberRooms, verifiedRoomTail, nil
 		}
 	}

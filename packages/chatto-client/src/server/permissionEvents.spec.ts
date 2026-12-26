@@ -26,7 +26,7 @@ describe('permission event recipients', () => {
       new RealtimeEvent({
         event: { case: 'rolePermissionsChanged', value: { roleName: 'helper' } }
       }),
-      new RealtimeEvent({ event: { case: 'roleDeleted', value: { roleName: 'helper' } } }),
+      new RealtimeEvent({ event: { case: 'roleDeleted', value: { roleName: 'local-only' } } }),
       new RealtimeEvent({
         event: { case: 'rolePermissionsChanged', value: { roleName: 'everyone' } }
       }),
