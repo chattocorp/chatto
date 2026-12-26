@@ -155,6 +155,27 @@ func (s *accountService) SetPrimaryEmail(ctx context.Context, req *connect.Reque
 	return connect.NewResponse(&apiv1.SetPrimaryEmailResponse{VerifiedEmails: verifiedEmailsToAPI(emails)}), nil
 }
 
+func (s *accountService) RemoveVerifiedEmail(ctx context.Context, req *connect.Request[apiv1.RemoveVerifiedEmailRequest]) (*connect.Response[apiv1.RemoveVerifiedEmailResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireExpectedUser(caller, req.Msg.GetExpectedUserId()); err != nil {
+		return nil, err
+	}
+	if err := s.api.requireFreshCredentialOrPassword(ctx, caller, req.Msg.GetCurrentPassword()); err != nil {
+		return nil, err
+	}
+	if err := s.api.core.RemoveVerifiedEmail(ctx, caller.UserID, req.Msg.GetEmail()); err != nil {
+		return nil, err
+	}
+	emails, err := s.api.core.GetVerifiedEmails(ctx, caller.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&apiv1.RemoveVerifiedEmailResponse{VerifiedEmails: verifiedEmailsToAPI(emails)}), nil
+}
+
 // requireExpectedUser prevents a stale browser tab from applying an ambient
 // cookie session for one account to self-service state that it loaded for a
 // different account.

@@ -184,6 +184,17 @@ objects and retention after account deletion.
 An old backup with keys can make deleted data readable again. Apply your deletion
 policy to data archives, key exports, object versions, and storage snapshots.
 
+## Removing a verified email address
+
+Upgrade all server replicas before you use `RemoveVerifiedEmail`. Older
+servers ignore the removal event and can still accept the old address for
+sign-in and password resets. Rolling back to such a server can restore a
+removed address on that server.
+
+The account must keep a primary address. A member can select another verified
+address as primary before removing the old one. Check `owners.emails` before
+you transfer an address that grants the owner role.
+
 ## HTTPS and reverse proxies
 
 Chatto can get Let's Encrypt certificates by itself:

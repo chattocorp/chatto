@@ -506,6 +506,103 @@ export class SetPrimaryEmailResponse extends Message<SetPrimaryEmailResponse> {
 }
 
 /**
+ * Remove one secondary verified address from the authenticated account.
+ *
+ * @generated from message chatto.api.v1.RemoveVerifiedEmailRequest
+ */
+export class RemoveVerifiedEmailRequest extends Message<RemoveVerifiedEmailRequest> {
+  /**
+   * Address to remove. Select a different primary address first.
+   *
+   * @generated from field: string email = 1;
+   */
+  email = "";
+
+  /**
+   * User ID that the client expects to be authenticated.
+   *
+   * @generated from field: string expected_user_id = 2;
+   */
+  expectedUserId = "";
+
+  /**
+   * Optional password proof when the session is no longer fresh and
+   * the server permits password sign-in.
+   *
+   * @generated from field: string current_password = 3;
+   */
+  currentPassword = "";
+
+  constructor(data?: PartialMessage<RemoveVerifiedEmailRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.RemoveVerifiedEmailRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "email", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "expected_user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "current_password", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RemoveVerifiedEmailRequest {
+    return new RemoveVerifiedEmailRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RemoveVerifiedEmailRequest {
+    return new RemoveVerifiedEmailRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RemoveVerifiedEmailRequest {
+    return new RemoveVerifiedEmailRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RemoveVerifiedEmailRequest | PlainMessage<RemoveVerifiedEmailRequest> | undefined, b: RemoveVerifiedEmailRequest | PlainMessage<RemoveVerifiedEmailRequest> | undefined): boolean {
+    return proto3.util.equals(RemoveVerifiedEmailRequest, a, b);
+  }
+}
+
+/**
+ * Verified addresses that remain after removal.
+ *
+ * @generated from message chatto.api.v1.RemoveVerifiedEmailResponse
+ */
+export class RemoveVerifiedEmailResponse extends Message<RemoveVerifiedEmailResponse> {
+  /**
+   * @generated from field: repeated chatto.api.v1.VerifiedEmail verified_emails = 1;
+   */
+  verifiedEmails: VerifiedEmail[] = [];
+
+  constructor(data?: PartialMessage<RemoveVerifiedEmailResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.RemoveVerifiedEmailResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "verified_emails", kind: "message", T: VerifiedEmail, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RemoveVerifiedEmailResponse {
+    return new RemoveVerifiedEmailResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RemoveVerifiedEmailResponse {
+    return new RemoveVerifiedEmailResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RemoveVerifiedEmailResponse {
+    return new RemoveVerifiedEmailResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RemoveVerifiedEmailResponse | PlainMessage<RemoveVerifiedEmailResponse> | undefined, b: RemoveVerifiedEmailResponse | PlainMessage<RemoveVerifiedEmailResponse> | undefined): boolean {
+    return proto3.util.equals(RemoveVerifiedEmailResponse, a, b);
+  }
+}
+
+/**
  * Request the authenticated user's display preferences. Human and bot accounts
  * use the same operation; no target account ID is accepted.
  *
