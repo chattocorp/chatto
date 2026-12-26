@@ -110,7 +110,7 @@
           <h3 class="mt-3 text-base font-semibold text-text" dir="auto">{product.name}</h3>
           <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
           {#if children.length || product.clientOnly || product.introducedVersion.trim()}
-            <div class="mt-auto flex flex-wrap items-center gap-2 pt-4">
+            <div class="flex flex-wrap items-center gap-2 pt-4">
               {#if product.clientOnly}
                 <Pill compact tone="neutral">{m('chat.server_info.client_only')}</Pill>
               {/if}

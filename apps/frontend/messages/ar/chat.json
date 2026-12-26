@@ -98,7 +98,7 @@
       "maturity": "مستوى النضج",
       "all_maturities": "كل مستويات النضج",
       "hide_client_only": "إخفاء الميزات الخاصة بالتطبيق فقط",
-      "since_version": "منذ الإصدار ⁦{version}⁩",
+      "since_version": "منذ الإصدار \u2066{version}\u2069",
       "capabilities_count": {
         "zero": "عدد الميزات الفرعية: {count}",
         "one": "عدد الميزات الفرعية: {count}",

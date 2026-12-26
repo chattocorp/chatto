@@ -95,7 +95,7 @@
       "maturity": "רמת בשלות",
       "all_maturities": "כל רמות הבשלות",
       "hide_client_only": "הסתר תכונות שפועלות בצד הלקוח בלבד",
-      "since_version": "מגרסה ⁦{version}⁩",
+      "since_version": "מגרסה \u2066{version}\u2069",
       "capabilities_count": {
         "one": "יכולות משנה: {count}",
         "two": "יכולות משנה: {count}",
