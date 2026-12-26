@@ -95,7 +95,12 @@
       "maturity": "Brieduma pakāpe",
       "all_maturities": "Visas brieduma pakāpes",
       "hide_client_only": "Paslēpt tikai klientā pieejamās funkcijas",
-      "since_version": "Sākot ar versiju {version}"
+      "since_version": "Sākot ar versiju {version}",
+      "capabilities_count": {
+        "zero": "{count} apakšfunkcijas",
+        "one": "{count} apakšfunkcija",
+        "other": "{count} apakšfunkcijas"
+      }
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",

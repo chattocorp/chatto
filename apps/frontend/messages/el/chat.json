@@ -94,7 +94,11 @@
       "maturity": "Βαθμός ωριμότητας",
       "all_maturities": "Όλοι οι βαθμοί ωριμότητας",
       "hide_client_only": "Απόκρυψη λειτουργιών μόνο της εφαρμογής",
-      "since_version": "Από την έκδοση {version}"
+      "since_version": "Από την έκδοση {version}",
+      "capabilities_count": {
+        "one": "{count} επιμέρους λειτουργία",
+        "other": "{count} επιμέρους λειτουργίες"
+      }
     },
     "compatibility": {
       "older_frontend": "Η εφαρμογή σας δεν υποστηρίζει όλες τις λειτουργίες αυτού του διακομιστή",

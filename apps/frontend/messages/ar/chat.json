@@ -98,7 +98,15 @@
       "maturity": "مستوى النضج",
       "all_maturities": "كل مستويات النضج",
       "hide_client_only": "إخفاء الميزات الخاصة بالتطبيق فقط",
-      "since_version": "منذ الإصدار \u2066{version}\u2069"
+      "since_version": "منذ الإصدار ⁦{version}⁩",
+      "capabilities_count": {
+        "zero": "عدد الميزات الفرعية: {count}",
+        "one": "عدد الميزات الفرعية: {count}",
+        "two": "عدد الميزات الفرعية: {count}",
+        "few": "عدد الميزات الفرعية: {count}",
+        "many": "عدد الميزات الفرعية: {count}",
+        "other": "عدد الميزات الفرعية: {count}"
+      }
     },
     "compatibility": {
       "older_frontend": "تطبيقك لا يدعم جميع ميزات هذا الخادم",

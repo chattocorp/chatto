@@ -94,7 +94,12 @@
       "maturity": "Maturité",
       "all_maturities": "Tous les niveaux de maturité",
       "hide_client_only": "Masquer les fonctionnalités propres au client",
-      "since_version": "Depuis la version {version}"
+      "since_version": "Depuis la version {version}",
+      "capabilities_count": {
+        "one": "{count} sous-fonctionnalité",
+        "many": "{count} sous-fonctionnalités",
+        "other": "{count} sous-fonctionnalités"
+      }
     },
     "compatibility": {
       "older_frontend": "Votre application ne prend pas en charge toutes les fonctionnalités de ce serveur",

@@ -96,7 +96,13 @@
       "maturity": "Dojrzałość",
       "all_maturities": "Wszystkie poziomy dojrzałości",
       "hide_client_only": "Ukryj funkcje działające tylko po stronie klienta",
-      "since_version": "Od wersji {version}"
+      "since_version": "Od wersji {version}",
+      "capabilities_count": {
+        "one": "{count} podfunkcja",
+        "few": "{count} podfunkcje",
+        "many": "{count} podfunkcji",
+        "other": "{count} podfunkcji"
+      }
     },
     "compatibility": {
       "older_frontend": "Twoja aplikacja nie obsługuje wszystkich funkcji tego serwera",

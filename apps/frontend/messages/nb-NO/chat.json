@@ -94,7 +94,11 @@
       "maturity": "Modenhet",
       "all_maturities": "Alle modenhetsnivåer",
       "hide_client_only": "Skjul funksjoner som bare finnes i klienten",
-      "since_version": "Fra versjon {version}"
+      "since_version": "Fra versjon {version}",
+      "capabilities_count": {
+        "one": "{count} underfunksjon",
+        "other": "{count} underfunksjoner"
+      }
     },
     "compatibility": {
       "older_frontend": "Appen din støtter ikke alle funksjonene på denne serveren",

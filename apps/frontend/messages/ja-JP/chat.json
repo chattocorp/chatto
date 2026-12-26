@@ -94,7 +94,10 @@
       "maturity": "成熟度",
       "all_maturities": "すべての成熟度",
       "hide_client_only": "クライアントのみの機能を非表示",
-      "since_version": "バージョン {version} 以降"
+      "since_version": "バージョン {version} 以降",
+      "capabilities_count": {
+        "other": "{count} 件のサブ機能"
+      }
     },
     "compatibility": {
       "older_frontend": "このアプリはサーバーのすべての機能には対応していません",

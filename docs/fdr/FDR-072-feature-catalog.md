@@ -20,7 +20,8 @@ support. A catalog entry does not imply that a server enables the feature.
 Server information lists products in alphabetical order with the maturity
 that the selected server reports. A **Client only** label appears beside
 the product name only when the server sets `client_only` to true.
-Each product lists its capabilities. Products and capabilities each show
+Each product has a card. Expand the card to see its capabilities.
+Search opens the details when a capability matches. Products and capabilities each show
 their own introduction version if the selected server reports it.
 By default, the list includes all products.
 Readers can select one maturity level and hide client-only products.

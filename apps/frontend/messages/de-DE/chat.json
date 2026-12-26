@@ -94,7 +94,11 @@
       "maturity": "Reifegrad",
       "all_maturities": "Alle Reifegrade",
       "hide_client_only": "Rein clientseitige Funktionen ausblenden",
-      "since_version": "Seit Version {version}"
+      "since_version": "Seit Version {version}",
+      "capabilities_count": {
+        "one": "{count} Unterfunktion",
+        "other": "{count} Unterfunktionen"
+      }
     },
     "compatibility": {
       "older_frontend": "Deine App unterstützt nicht alle Funktionen dieses Servers",

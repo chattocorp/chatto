@@ -94,7 +94,11 @@
       "maturity": "Küpsusaste",
       "all_maturities": "Kõik küpsusastmed",
       "hide_client_only": "Peida ainult kliendis töötavad funktsioonid",
-      "since_version": "Alates versioonist {version}"
+      "since_version": "Alates versioonist {version}",
+      "capabilities_count": {
+        "one": "{count} alamfunktsioon",
+        "other": "{count} alamfunktsiooni"
+      }
     },
     "compatibility": {
       "older_frontend": "Teie rakendus ei toeta kõiki selle serveri funktsioone",

@@ -244,6 +244,10 @@ describe('ServerInformation', () => {
     const marked = clientOnly.element().closest('li');
     expect(marked?.textContent).toContain('Quick switcher');
     expect(marked?.textContent).toContain('Stable');
+    const disclosure = screen.getByText('1 capability', { exact: true });
+    await expect.element(screen.getByText('Private rooms')).not.toBeVisible();
+    await disclosure.click();
+    await expect.element(screen.getByText('Private rooms')).toBeVisible();
     const child = screen.getByText('Private rooms').element().closest('li');
     expect(child?.textContent).toContain('Since version 1.0.0');
     expect(room?.textContent?.match(/Since version/g)).toHaveLength(1);
@@ -251,7 +255,8 @@ describe('ServerInformation', () => {
     expect(screen.getByText('Upload icons').element().closest('li')?.textContent).toContain(
       'Since version 0.7.0-beta.0'
     );
-    expect(room?.textContent).toContain('Private rooms');
+    await disclosure.click();
+    await expect.element(screen.getByText('Private rooms')).not.toBeVisible();
     expect(room?.textContent?.match(/Stable/g)).toHaveLength(1);
     expect(screen.getByText('Upload icons').element().closest('li')?.textContent).toContain('Beta');
     expect(screen.getByText('Legacy entry').element().closest('li')?.textContent?.trim()).toMatch(
@@ -267,6 +272,7 @@ describe('ServerInformation', () => {
     await hide.click();
     await expect.element(screen.getByText('Quick switcher')).not.toBeInTheDocument();
     await input.fill('INVITE');
+    await expect.element(screen.getByText('Private rooms')).toBeVisible();
     await expect.element(screen.getByText('Create rooms')).toBeVisible();
     await expect.element(screen.getByText('Quick switcher')).not.toBeInTheDocument();
     await maturity.selectOptions('beta');

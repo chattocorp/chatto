@@ -94,7 +94,11 @@
       "maturity": "Matureco",
       "all_maturities": "Ĉiuj maturecniveloj",
       "hide_client_only": "Kaŝi nurklientajn funkciojn",
-      "since_version": "Ekde versio {version}"
+      "since_version": "Ekde versio {version}",
+      "capabilities_count": {
+        "one": "{count} subfunkcio",
+        "other": "{count} subfunkcioj"
+      }
     },
     "compatibility": {
       "older_frontend": "Via aplikaĵo ne subtenas ĉiujn funkciojn de ĉi tiu servilo",

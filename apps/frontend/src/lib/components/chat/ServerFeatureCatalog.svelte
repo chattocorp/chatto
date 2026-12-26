@@ -5,6 +5,7 @@
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
   import { Panel, Pill } from '$lib/ui';
   import { Checkbox, Select, TextInput } from '$lib/ui/form';
+  import { featureArtwork } from './featureArtwork';
   import FeatureBadge from '../settings/FeatureBadge.svelte';
 
   let { entries }: { entries: readonly PublicServerFeature[] } = $props();
@@ -41,21 +42,24 @@
     const collator = new Intl.Collator(locale);
     return [...products.values()].sort((a, b) => collator.compare(a.product.name, b.product.name));
   });
-  const results = $derived.by(() => {
-    const term = search.trim().toLocaleLowerCase(locale);
-    const matches = (entry: PublicServerFeature) =>
-      [entry.name, entry.description].some((text) => text.toLocaleLowerCase(locale).includes(term));
-    return groups.filter(({ product, children }) => {
+  const term = $derived(search.trim().toLocaleLowerCase(locale));
+  function matches(entry: PublicServerFeature) {
+    return [entry.name, entry.description].some((text) =>
+      text.toLocaleLowerCase(locale).includes(term)
+    );
+  }
+  const results = $derived(
+    groups.filter(({ product, children }) => {
       if (hideClientOnly && product.clientOnly) return false;
       if (maturity !== 'all' && product.maturity !== maturity) return false;
       return !term || matches(product) || children.some(matches);
-    });
-  });
+    })
+  );
 </script>
 
 {#snippet introduced(version: string)}
   {#if version.trim()}
-    <span class="ms-auto min-w-0 text-xs text-muted">
+    <span class="min-w-0 text-xs text-muted">
       {m('chat.server_info.since_version', { version })}
     </span>
   {/if}
@@ -91,30 +95,56 @@
     {results.length ? '' : m('quick_switcher.no_results')}
   </p>
   {#if results.length}
-    <ul class="mt-4 divide-y divide-border">
+    <ul class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
       {#each results as { product, children } (product.id)}
-        <li class="py-4 break-words first:pt-0 last:pb-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 class="min-w-0 font-medium text-text" dir="auto">{product.name}</h3>
+        {@const artwork = featureArtwork(product.id)}
+        <li
+          class="flex min-w-0 flex-col rounded-xl border border-border bg-background p-4 break-words"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class={['grid size-10 shrink-0 place-items-center rounded-lg', artwork.tint]}>
+              <span aria-hidden="true" class={['iconify size-6', artwork.icon]}></span>
+            </span>
             <FeatureBadge serverMaturity={product.maturity} showStable />
-            {#if product.clientOnly}
-              <Pill compact tone="neutral">{m('chat.server_info.client_only')}</Pill>
-            {/if}
-            {@render introduced(product.introducedVersion)}
           </div>
+          <h3 class="mt-3 text-base font-semibold text-text" dir="auto">{product.name}</h3>
           <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
-          {#if children.length}
-            <ul class="mt-3 space-y-3 border-s-2 border-border ps-4 text-sm">
-              {#each children as child (child.id)}
-                <li>
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <h4 class="min-w-0 font-medium text-text" dir="auto">{child.name}</h4>
-                    {@render introduced(child.introducedVersion)}
-                  </div>
-                  <p class="text-muted" dir="auto">{child.description}</p>
-                </li>
-              {/each}
-            </ul>
+          {#if children.length || product.clientOnly || product.introducedVersion.trim()}
+            <div class="mt-auto flex flex-wrap items-center gap-2 pt-4">
+              {#if product.clientOnly}
+                <Pill compact tone="neutral">{m('chat.server_info.client_only')}</Pill>
+              {/if}
+              {@render introduced(product.introducedVersion)}
+              {#if children.length}
+                {#key term}
+                  <details class="group w-full" open={!!term && children.some(matches)}>
+                    <summary
+                      class="flex cursor-pointer list-none items-center gap-1 rounded text-sm font-medium text-link hover:text-link-hover [&::-webkit-details-marker]:hidden"
+                    >
+                      <span
+                        class="iconify icon-[uil--angle-down] size-5 shrink-0 group-open:rotate-180"
+                        aria-hidden="true"
+                      ></span>
+                      <span
+                        >{m('chat.server_info.capabilities_count', {
+                          count: children.length
+                        })}</span
+                      >
+                      <span class="sr-only" dir="auto">{product.name}</span>
+                    </summary>
+                    <ul class="mt-3 space-y-3 text-sm">
+                      {#each children as child (child.id)}
+                        <li class="border-t border-border pt-3">
+                          <h4 class="font-medium text-text" dir="auto">{child.name}</h4>
+                          <p class="mt-1 text-muted" dir="auto">{child.description}</p>
+                          {@render introduced(child.introducedVersion)}
+                        </li>
+                      {/each}
+                    </ul>
+                  </details>
+                {/key}
+              {/if}
+            </div>
           {/if}
         </li>
       {/each}

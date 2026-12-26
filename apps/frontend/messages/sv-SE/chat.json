@@ -94,7 +94,11 @@
       "maturity": "Mognadsgrad",
       "all_maturities": "Alla mognadsgrader",
       "hide_client_only": "Dölj funktioner som bara finns i klienten",
-      "since_version": "Från version {version}"
+      "since_version": "Från version {version}",
+      "capabilities_count": {
+        "one": "{count} delfunktion",
+        "other": "{count} delfunktioner"
+      }
     },
     "compatibility": {
       "older_frontend": "Din app stöder inte alla funktioner på den här servern",

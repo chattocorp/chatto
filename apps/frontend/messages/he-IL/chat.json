@@ -95,7 +95,12 @@
       "maturity": "רמת בשלות",
       "all_maturities": "כל רמות הבשלות",
       "hide_client_only": "הסתר תכונות שפועלות בצד הלקוח בלבד",
-      "since_version": "מגרסה \u2066{version}\u2069"
+      "since_version": "מגרסה ⁦{version}⁩",
+      "capabilities_count": {
+        "one": "יכולות משנה: {count}",
+        "two": "יכולות משנה: {count}",
+        "other": "יכולות משנה: {count}"
+      }
     },
     "compatibility": {
       "older_frontend": "האפליקציה שלך לא תומכת בכל התכונות בשרת הזה",

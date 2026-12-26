@@ -94,7 +94,11 @@
       "maturity": "Volwassenheid",
       "all_maturities": "Alle volwassenheidsniveaus",
       "hide_client_only": "Functies die alleen in de client werken verbergen",
-      "since_version": "Sinds versie {version}"
+      "since_version": "Sinds versie {version}",
+      "capabilities_count": {
+        "one": "{count} deelfunctie",
+        "other": "{count} deelfuncties"
+      }
     },
     "compatibility": {
       "older_frontend": "Je app ondersteunt niet alle functies op deze server",

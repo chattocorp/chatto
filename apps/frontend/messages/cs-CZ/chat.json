@@ -96,7 +96,13 @@
       "maturity": "Úroveň vyspělosti",
       "all_maturities": "Všechny úrovně",
       "hide_client_only": "Skrýt čistě klientské funkce",
-      "since_version": "Od verze {version}"
+      "since_version": "Od verze {version}",
+      "capabilities_count": {
+        "one": "{count} dílčí funkce",
+        "few": "{count} dílčí funkce",
+        "many": "{count} dílčích funkcí",
+        "other": "{count} dílčích funkcí"
+      }
     },
     "compatibility": {
       "older_frontend": "Vaše aplikace nepodporuje všechny funkce tohoto serveru",

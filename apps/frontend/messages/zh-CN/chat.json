@@ -93,7 +93,10 @@
       "maturity": "成熟度",
       "all_maturities": "所有成熟度",
       "hide_client_only": "隐藏仅限客户端的功能",
-      "since_version": "自 {version} 版本起"
+      "since_version": "自 {version} 版本起",
+      "capabilities_count": {
+        "other": "{count} 项子功能"
+      }
     },
     "compatibility": {
       "older_frontend": "你的应用不支持此服务器的所有功能",

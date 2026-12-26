@@ -94,7 +94,11 @@
       "maturity": "Maturity",
       "all_maturities": "All maturity levels",
       "hide_client_only": "Hide client-only features",
-      "since_version": "Since version {version}"
+      "since_version": "Since version {version}",
+      "capabilities_count": {
+        "one": "{count} capability",
+        "other": "{count} capabilities"
+      }
     },
     "compatibility": {
       "older_frontend": "Your app does not support all features on this server",

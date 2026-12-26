@@ -96,7 +96,13 @@
       "maturity": "Зрілість",
       "all_maturities": "Усі рівні зрілості",
       "hide_client_only": "Приховати функції, що працюють лише на клієнті",
-      "since_version": "З версії {version}"
+      "since_version": "З версії {version}",
+      "capabilities_count": {
+        "one": "{count} підфункція",
+        "few": "{count} підфункції",
+        "many": "{count} підфункцій",
+        "other": "{count} підфункцій"
+      }
     },
     "compatibility": {
       "older_frontend": "Ваш застосунок підтримує не всі функції цього сервера",
