@@ -778,7 +778,7 @@ export class ServerStateStore {
       !inactivePoll &&
       !this.#realtimeSnapshotPending &&
       this.realtimeSync.hasUsableProjection
-        ? this.refreshPresence()
+        ? this.refreshPresence(transportGeneration)
         : undefined;
     // On-demand loads use the same queue as hints, including when a host
     // releases and retains the list again while catch-up is in flight.
@@ -921,15 +921,16 @@ export class ServerStateStore {
 
   /** True only when this read applied a complete presence list. On resume
    * a failed or unsupported read falls back to cursor-bounded profile reads. */
-  private async refreshPresence(): Promise<boolean> {
+  private async refreshPresence(transport?: number): Promise<boolean> {
     if (this.#presenceReadUnsupported) return false;
     const generation = this.#realtimeProjectionGeneration;
     const readVersion = this.presence.version;
     const serial = ++this.#presenceReadSerial;
-    const transport = this.realtimeSync.transportGeneration;
+    // Background reads survive a privilege-only reconnect, which does not
+    // start a replacement read. A resume read belongs to its transport.
     const current = () =>
       generation === this.#realtimeProjectionGeneration &&
-      transport === this.realtimeSync.transportGeneration &&
+      (transport === undefined || transport === this.realtimeSync.transportGeneration) &&
       serial === this.#presenceReadSerial;
     try {
       const statuses = await this.#realtimeResources.readPresences();

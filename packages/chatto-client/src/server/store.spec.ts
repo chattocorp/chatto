@@ -7566,6 +7566,19 @@ describe('ServerStateStore user directory sync', () => {
     expect(store.realtimeSync.resumeCursor).toBe('first');
   });
 
+  it('keeps a background presence read when the next transport does not replace it', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage.mockResolvedValue(syncPage([], { next: 'c1' }));
+    const read = deferred<Array<[string, PresenceStatus]>>();
+    apiMocks.readPresences.mockReturnValueOnce(read.promise);
+    await store.completeRealtimeCatchUp('first');
+    store.realtimeSync.markCaughtUp('first');
+    store.realtimeSync.beginCatchUp();
+    read.resolve([['U2', PresenceStatus.ONLINE]]);
+    await vi.waitFor(() => expect(store.presence.get('U2')).toBe(PresenceStatus.ONLINE));
+  });
+
   it('does not start fallback reads on a replaced transport', async () => {
     const store = await connectedDirectory();
     const read = deferred<Array<[string, PresenceStatus]>>();
