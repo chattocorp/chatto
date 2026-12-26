@@ -78,6 +78,8 @@ When the cursor is missing, expired, or too expensive, the server uses the fallb
 
 The `caught_up` frame reports the result: `RESUMED`, `SNAPSHOT`, or `LIVE_ONLY`. The server does not create a JetStream consumer for a client. It reads the range of `EVT` directly (ADR-091).
 
+The app can also send a checkpoint for data that it read earlier. Each response must have the matching tag. If the server confirms that the data is still current, the app can skip those reads. A server that does not support this check leaves the app to read the data again. The app always checks presence separately on a live resume (FDR-045).
+
 Typing and other transient signals have no cursor, and the server does not replay them. A client can get an event two times, so it uses the event ID to discard the copy (FDR-045).
 
 ## Read the code

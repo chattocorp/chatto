@@ -26,6 +26,11 @@ message RealtimeSubscribe {
   optional string resume_cursor = 3;
   // Required fallback when the cursor is absent or cannot resume safely.
   RealtimeInitialState initial_state = 4;
+  // Omit to disable state validation. Send an empty value to request a first
+  // checkpoint, with or without a resume cursor. Echo a saved token only with
+  // a resume cursor and the unchanged reads it covers. An invalid, foreign or
+  // expired token disables reuse without failing the subscription.
+  optional string state_checkpoint = 5;
 }
 
 // Server-to-client frame for Chatto's protobuf WebSocket realtime protocol.
@@ -86,6 +91,25 @@ message RealtimeCaughtUp {
   string cursor = 1;
   // Actual recovery result, including a successful replay with no events.
   RealtimeRecovery recovery = 2;
+  // When state_current is false, discard the previous checkpoint. After any
+  // recovery mode, save this replacement only after successful tagged reads.
+  RealtimeStateCheckpoint state_checkpoint = 3;
+  // True only on RESUMED. Keep the submitted checkpoint and reuse its tagged
+  // responses. No replacement is sent. Live presence is never covered.
+  // False or absent requires normal reconciliation.
+  bool state_current = 4;
+}
+
+// Identifies completed reads that the server can validate on a later resume.
+// Discard on reset, authorization change, incomplete reads or local changes.
+message RealtimeStateCheckpoint {
+  // Opaque viewer-bound value. The server limits its lifetime. Reuse does
+  // not extend it. A checkpoint cannot replace a resume cursor.
+  string token = 1;
+  // Covers only responses with this Chatto-Realtime-Read-Tag header value
+  // when sending RealtimeCaughtUp.cursor as Chatto-Realtime-Minimum-Cursor.
+  // Require a match on every page. An untagged response is not covered.
+  string read_tag = 2;
 }
 
 // How the server reached the live-delivery boundary.

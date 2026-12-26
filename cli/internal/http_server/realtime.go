@@ -493,12 +493,20 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 			recovery = realtimev1.RealtimeRecovery_REALTIME_RECOVERY_SNAPSHOT
 		}
 	}
+	caught := &realtimev1.RealtimeCaughtUp{Cursor: boundaryCursor, Recovery: recovery}
+	if subscribe.StateCheckpoint != nil && s.connectAPI != nil {
+		previous := ""
+		if replayPlan.Unchanged && !replayPlan.Reset {
+			previous = subscribe.GetStateCheckpoint()
+		}
+		s.connectAPI.ValidateRealtimeState(catchUpCtx, user.Id, boundarySequence, previous, caught)
+	}
 	// Release catch-up admission before the client can observe caught_up and
 	// immediately reconnect with its new cursor. The final marker contains no
 	// authorization work, and finishCatchUp is idempotent on write failure.
 	finishCatchUp()
 	if err := writeCatchUpFrame(&realtimev1.RealtimeServerFrame{Frame: &realtimev1.RealtimeServerFrame_CaughtUp{
-		CaughtUp: &realtimev1.RealtimeCaughtUp{Cursor: boundaryCursor, Recovery: recovery},
+		CaughtUp: caught,
 	}}); err != nil {
 		handleCatchUpWriteError(err)
 		return

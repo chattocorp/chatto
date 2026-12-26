@@ -59,7 +59,12 @@ import type { RoomMember } from '../room/members.js';
 import { RoomStores, type KeepRecent, type RoomStoreAccess } from './roomStores.js';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
-import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
+import {
+  RealtimeRecovery,
+  type RealtimeEvent,
+  type RealtimeCaughtUp,
+  type RealtimeStateCheckpoint
+} from '@chatto/api-types/realtime/v1/realtime_pb';
 import { roomActivityAccess, RoomKind } from '../api/roomDirectory.js';
 import { mapDirectoryMember } from '../api/memberDirectory.js';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
@@ -435,6 +440,59 @@ export class ServerStateStore {
   readonly #realtimeResources: RealtimeResourceAPI;
   #realtimeProjectionGeneration = 0;
   #realtimeSnapshotPending = false;
+  #checkpoint?: RealtimeStateCheckpoint;
+  readonly #readTags = new Map<string, string>();
+  #notificationRevision?: number;
+
+  /** A read on another replica, a partial directory or a local change
+   * invalidates reuse. Check again at caught_up because demand can change. */
+  stateCheckpoint(): string | undefined {
+    const checkpoint = this.#checkpoint;
+    if (
+      !checkpoint?.token ||
+      !checkpoint.readTag ||
+      this.#realtimeSnapshotPending ||
+      this.checkingPermissions ||
+      this.realtimeSync.authorizationRefreshRequired
+    )
+      return;
+    for (const family of [
+      'server',
+      'viewer',
+      'runtimeConfig',
+      'rooms',
+      'roomGroups',
+      'notifications'
+    ] as const) {
+      const generation = this.resourceGeneration(family);
+      if (generation === undefined) continue;
+      if (
+        generation < 0 ||
+        this.#readTags.get(family) !== checkpoint.readTag ||
+        this.#resourceRefreshes.has(family) ||
+        this.projectionDemand(family)?.ready === false
+      )
+        return;
+      if (family === 'notifications') {
+        if (
+          this.#notificationRevision === undefined ||
+          this.#notificationRevision !== this.notifications.checkpointRevision
+        )
+          return;
+      } else if (this.projectionDemand(family)?.error) return;
+    }
+    return checkpoint.token;
+  }
+
+  private applyCatchUpRead(resource: RealtimeResourceUpdate) {
+    this.publishProjectionUpdate(new RealtimeProjectionUpdate({ resource }));
+    if (resource.readTag) {
+      this.#readTags.set(resource.resource.case, resource.readTag);
+      if (resource.resource.case === 'notifications')
+        this.#notificationRevision = this.notifications.checkpointRevision;
+    }
+  }
+
   // Only an authoritative empty result can survive a resume. A local leave
   // or an access cleanup can also empty the array, but replaces its identity.
   #confirmedEmptyCalls?: ServerProjectionStore['activeCalls'];
@@ -727,6 +785,7 @@ export class ServerStateStore {
     const viewer = this.projection.viewer?.clone();
     if (!viewer) return;
     viewer.privilegedMode = state;
+    this.#checkpoint = undefined;
     this.projection.viewer = viewer;
   }
 
@@ -735,6 +794,7 @@ export class ServerStateStore {
     this.#permissionCheckGeneration++;
     this.checkingPermissions = false;
     const previousViewer = this.projection.viewer;
+    this.#checkpoint = undefined;
     this.projection.viewer = response;
     if (!this.currentUser.apply(viewerResponseToState(response).user)) return;
     // Mutation and expiry responses are authoritative. Refresh snapshots now,
@@ -763,16 +823,29 @@ export class ServerStateStore {
    * The catch-up of an inactive server's poll (`inactivePoll`) does not read
    * users again after a resumed stream.
    *
-   * Every full catch-up also reads the public server profile. A server upgrade
+   * Every unvalidated full catch-up also reads the public server profile. A server upgrade
    * restarts the server but emits no event, so a resumed stream alone would
    * keep the old version and its compatibility warning until a reload. */
   async completeRealtimeCatchUp(
     cursor: string,
     authorizationRefreshGeneration?: number,
-    inactivePoll = false
+    inactivePoll = false,
+    validation?: { submitted: string; result: RealtimeCaughtUp }
   ): Promise<void> {
     if (this.#privacyCleanupFailed) throw new Error('Private data cleanup did not complete');
     this.#latestEventCursor = cursor;
+    const prior = this.#checkpoint;
+    const reuse = !!(
+      this.#onDemand &&
+      this.realtimeSync.hasUsableProjection &&
+      validation?.submitted &&
+      validation.result.stateCurrent &&
+      !validation.result.stateCheckpoint &&
+      validation.result.recovery === RealtimeRecovery.RESUMED &&
+      validation.submitted === this.stateCheckpoint()
+    );
+    this.#checkpoint = undefined;
+    if (!reuse) this.#readTags.clear();
     if (authorizationRefreshGeneration !== undefined && !this.#realtimeSnapshotPending) {
       await this.completePrivilegedModeRefresh(cursor, authorizationRefreshGeneration);
       if (this.#emojiDemand.generation !== undefined)
@@ -798,8 +871,9 @@ export class ServerStateStore {
     if (this.#onDemand) {
       // Replay already refreshed changed announcements and call state.
       // Deployment settings and viewer-specific layout can change silently.
-      for (const family of ['rooms', 'roomGroups', 'runtimeConfig', 'notifications'] as const)
-        this.refreshRealtimeResource(family, cursor);
+      if (!reuse)
+        for (const family of ['rooms', 'roomGroups', 'runtimeConfig', 'notifications'] as const)
+          this.refreshRealtimeResource(family, cursor);
       if (
         !resumed ||
         !this.#runtime.ready ||
@@ -822,7 +896,9 @@ export class ServerStateStore {
           'notifications'
         ] as RealtimeResourceFamily[]
       )
-        .filter((family) => !this.#onDemand || family === 'viewer' || family === 'server')
+        .filter(
+          (family) => !reuse && (!this.#onDemand || family === 'viewer' || family === 'server')
+        )
         .map((family) => this.#realtimeResources.read(family, cursor))
     ).finally(() => {
       this.#catchUpResourceReads--;
@@ -830,7 +906,7 @@ export class ServerStateStore {
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
     batch(() => {
       for (const resource of batches.flat()) {
-        this.publishProjectionUpdate(new RealtimeProjectionUpdate({ resource }));
+        this.applyCatchUpRead(resource);
       }
     });
 
@@ -950,6 +1026,7 @@ export class ServerStateStore {
         this.realtimeSync.authorizationRefreshRequired,
         inactivePoll
       );
+    this.#checkpoint = reuse ? prior : validation?.result.stateCheckpoint;
     // A resumed stream may have no events. Reconcile retained lists at its boundary too.
     for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
@@ -1720,7 +1797,9 @@ export class ServerStateStore {
     const previousRoomIds = new Set(this.projection.rooms.keys());
     const sourceEvent = update.event;
 
+    if (update.resource) this.#readTags.delete(update.resource.case);
     if (update.reset) {
+      this.#checkpoint = undefined;
       this.#emptyCalls = undefined;
       if (this.#onDemand && !update.retainView) {
         this.#directory.reset();
@@ -2242,9 +2321,7 @@ export class ServerStateStore {
         }
         batch(() => {
           for (const resource of resources) {
-            this.publishProjectionUpdate(
-              new RealtimeProjectionUpdate({ resource: this.limitRoomRows(resource) })
-            );
+            this.applyCatchUpRead(this.limitRoomRows(resource));
           }
         });
         if (family === 'rooms') {

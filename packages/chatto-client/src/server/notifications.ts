@@ -194,7 +194,9 @@ export class NotificationStore {
   get occurrences(): NotificationOccurrenceItem[] {
     return this.#occurrencesSignal.get();
   }
+  #listRevision = 0;
   set occurrences(value: NotificationOccurrenceItem[]) {
+    this.#listRevision++;
     this.#occurrencesSignal.set(value);
   }
   /** Raw server rows consumed by the retained occurrence page. */
@@ -374,6 +376,13 @@ export class NotificationStore {
   /** Whether automatic reads require a consumer. */
   get onDemand(): boolean {
     return !!this.onRetain;
+  }
+
+  /** Invalidated by a new page, local mutation, reset or release. */
+  get checkpointRevision() {
+    return this.#pendingMutationCount || !this.hasLoaded || this.error
+      ? undefined
+      : this.#listRevision + this.#fetchGeneration;
   }
 
   /** Internal lifetime of automatic reads. A later retain cannot reuse an old response. */

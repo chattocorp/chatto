@@ -211,6 +211,16 @@ export class RealtimeSubscribe extends Message<RealtimeSubscribe> {
    */
   initialState = RealtimeInitialState.UNSPECIFIED;
 
+  /**
+   * Omit to disable state validation. Send an empty value to request a first
+   * checkpoint, with or without a resume cursor. Echo a saved token only with
+   * a resume cursor and the unchanged reads it covers. An invalid, foreign or
+   * expired token disables reuse without failing the subscription.
+   *
+   * @generated from field: optional string state_checkpoint = 5;
+   */
+  stateCheckpoint?: string;
+
   constructor(data?: PartialMessage<RealtimeSubscribe>) {
     super();
     proto3.util.initPartial(data, this);
@@ -223,6 +233,7 @@ export class RealtimeSubscribe extends Message<RealtimeSubscribe> {
     { no: 2, name: "bearer_token", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 3, name: "resume_cursor", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 4, name: "initial_state", kind: "enum", T: proto3.getEnumType(RealtimeInitialState) },
+    { no: 5, name: "state_checkpoint", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeSubscribe {
@@ -430,6 +441,23 @@ export class RealtimeCaughtUp extends Message<RealtimeCaughtUp> {
    */
   recovery = RealtimeRecovery.UNSPECIFIED;
 
+  /**
+   * When state_current is false, discard the previous checkpoint. After any
+   * recovery mode, save this replacement only after successful tagged reads.
+   *
+   * @generated from field: chatto.realtime.v1.RealtimeStateCheckpoint state_checkpoint = 3;
+   */
+  stateCheckpoint?: RealtimeStateCheckpoint;
+
+  /**
+   * True only on RESUMED. Keep the submitted checkpoint and reuse its tagged
+   * responses. No replacement is sent. Live presence is never covered.
+   * False or absent requires normal reconciliation.
+   *
+   * @generated from field: bool state_current = 4;
+   */
+  stateCurrent = false;
+
   constructor(data?: PartialMessage<RealtimeCaughtUp>) {
     super();
     proto3.util.initPartial(data, this);
@@ -440,6 +468,8 @@ export class RealtimeCaughtUp extends Message<RealtimeCaughtUp> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "recovery", kind: "enum", T: proto3.getEnumType(RealtimeRecovery) },
+    { no: 3, name: "state_checkpoint", kind: "message", T: RealtimeStateCheckpoint },
+    { no: 4, name: "state_current", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeCaughtUp {
@@ -456,6 +486,59 @@ export class RealtimeCaughtUp extends Message<RealtimeCaughtUp> {
 
   static equals(a: RealtimeCaughtUp | PlainMessage<RealtimeCaughtUp> | undefined, b: RealtimeCaughtUp | PlainMessage<RealtimeCaughtUp> | undefined): boolean {
     return proto3.util.equals(RealtimeCaughtUp, a, b);
+  }
+}
+
+/**
+ * Identifies completed reads that the server can validate on a later resume.
+ * Discard on reset, authorization change, incomplete reads or local changes.
+ *
+ * @generated from message chatto.realtime.v1.RealtimeStateCheckpoint
+ */
+export class RealtimeStateCheckpoint extends Message<RealtimeStateCheckpoint> {
+  /**
+   * Opaque viewer-bound value. The server limits its lifetime. Reuse does
+   * not extend it. A checkpoint cannot replace a resume cursor.
+   *
+   * @generated from field: string token = 1;
+   */
+  token = "";
+
+  /**
+   * Covers only responses with this Chatto-Realtime-Read-Tag header value
+   * when sending RealtimeCaughtUp.cursor as Chatto-Realtime-Minimum-Cursor.
+   * Require a match on every page. An untagged response is not covered.
+   *
+   * @generated from field: string read_tag = 2;
+   */
+  readTag = "";
+
+  constructor(data?: PartialMessage<RealtimeStateCheckpoint>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.RealtimeStateCheckpoint";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "token", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "read_tag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeStateCheckpoint {
+    return new RealtimeStateCheckpoint().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RealtimeStateCheckpoint {
+    return new RealtimeStateCheckpoint().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RealtimeStateCheckpoint {
+    return new RealtimeStateCheckpoint().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RealtimeStateCheckpoint | PlainMessage<RealtimeStateCheckpoint> | undefined, b: RealtimeStateCheckpoint | PlainMessage<RealtimeStateCheckpoint> | undefined): boolean {
+    return proto3.util.equals(RealtimeStateCheckpoint, a, b);
   }
 }
 

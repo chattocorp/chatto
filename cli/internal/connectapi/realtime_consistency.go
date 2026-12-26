@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -39,7 +40,13 @@ func (a *API) realtimeConsistencyInterceptor() connect.Interceptor {
 					return nil, connect.NewError(connect.CodeUnavailable, errors.New("realtime consistency boundary unavailable"))
 				}
 			}
-			return next(ctx, req)
+			resp, err := next(ctx, req)
+			if err == nil && resp != nil && reusableResponse(resp.Any(), time.Now()) {
+				if scope := a.checkpointScope(ctx, caller.UserID); scope != "" {
+					resp.Header().Set(RealtimeReadTagHeader, readTag(scope, cursor))
+				}
+			}
+			return resp, err
 		}
 	})
 }

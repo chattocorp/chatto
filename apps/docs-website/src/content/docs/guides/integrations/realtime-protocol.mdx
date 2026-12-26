@@ -237,9 +237,31 @@ or account-security state. Read these through ConnectRPC when you need them.
 Do not show the new state as current before `caught_up`. If the socket closes
 first, discard the snapshot and reconnect without its cursor.
 
-Resume does not replay cursorless events. After every `caught_up`, not only
-after a snapshot, read the latest-value resources that your client keeps, such
-as the viewer, notifications, and presence.
+Resume does not replay cursorless events. By default, refresh the latest
+values you keep after each `caught_up`, including the viewer, notifications
+and presence.
+
+### Reuse validated reads
+
+`createOnDemandClient()` handles this optional protocol 4 optimization.
+If you implement your own client, you can continue to refresh all reads.
+To request validation instead, follow these steps.
+
+1. Send an empty `state_checkpoint` in the subscription. If the server
+   returns a checkpoint in `caught_up`, use its cursor as
+   `Chatto-Realtime-Minimum-Cursor` for your reads.
+2. Keep the checkpoint in memory only after all required reads succeed.
+   Only responses with a `Chatto-Realtime-Read-Tag` header equal to
+   `state_checkpoint.read_tag` are covered. Check every page.
+3. On reconnect, send `state_checkpoint.token` in `state_checkpoint`
+   alongside the latest resume cursor. Discard the checkpoint if the
+   cached data or authorization changed.
+4. Only `RESUMED` with `state_current: true` permits reuse. Keep the
+   original checkpoint in that case. Otherwise discard it, refresh your
+   data and check for a replacement. A 0.6.x server omits these fields.
+
+Always refresh live presence separately. A checkpoint cannot recover missed
+events or replace the resume cursor.
 
 ## Bind a targeted resource read to an event
 

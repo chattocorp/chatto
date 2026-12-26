@@ -19,6 +19,7 @@ import {
   RealtimeCloseCode,
   RealtimeServerFrame,
   RealtimeSubscribe,
+  type RealtimeCaughtUp,
   type RealtimeEvent
 } from '@chatto/api-types/realtime/v1/realtime_pb';
 import { RealtimeResourceUpdate } from '../api/realtimeResources.js';
@@ -77,13 +78,16 @@ export type RealtimeServerRegistration = {
   sync: RealtimeProjectionSyncState;
   /** Canonical store reducer that must be present before transport startup. */
   projectionHandler: ProjectionHandler;
+  /** The store supplies a token only for a complete set of unchanged reads. */
+  stateCheckpoint?: () => string | undefined;
   /** Refresh auxiliary state at caught-up. The optional generation selects a
    * privilege-only refresh after an uninterrupted, successfully resumed stream.
    * `inactivePoll` is true for the catch-up of an inactive server's poll. */
   completeProjectionCatchUp?: (
     cursor: string,
     authorizationRefreshGeneration?: number,
-    inactivePoll?: boolean
+    inactivePoll?: boolean,
+    validation?: { submitted: string; result: RealtimeCaughtUp }
   ) => Promise<void>;
   /** Wait for event-triggered reads without fetching unrelated resources. */
   waitForProjectionReconciliation?: () => Promise<void>;
@@ -124,13 +128,15 @@ async function messageDataToBytes(data: RealtimeMessageEvent['data']): Promise<U
 function subscribeFrame(
   token: string | null,
   resumeCursor: string | null,
-  initialState: RealtimeInitialState
+  initialState: RealtimeInitialState,
+  stateCheckpoint?: string
 ): Uint8Array {
   return new RealtimeSubscribe({
     protocolVersion: REALTIME_PROTOCOL_VERSION,
     bearerToken: token ?? undefined,
     resumeCursor: resumeCursor ?? undefined,
-    initialState
+    initialState,
+    stateCheckpoint
   }).toBinary();
 }
 
@@ -187,6 +193,7 @@ export class EventBusManager {
       projectionSupported: realtimeProjectionSupported,
       sync,
       projectionHandler,
+      stateCheckpoint,
       completeProjectionCatchUp,
       waitForProjectionReconciliation
     } = registration;
@@ -437,10 +444,20 @@ export class EventBusManager {
         void cursorReconciliation.catch(failReconciliation);
       };
 
+      let submitted: string | undefined;
       nextSocket.onopen = () => {
         if (stopped || socket !== nextSocket) return;
+        submitted =
+          this.#initialState === RealtimeInitialState.LIVE_ONLY && stateCheckpoint
+            ? (sync.resumeCursor && stateCheckpoint()) || ''
+            : undefined;
         nextSocket.send(
-          subscribeFrame(serverConnection.bearerToken, sync.resumeCursor, this.#initialState)
+          subscribeFrame(
+            serverConnection.bearerToken,
+            sync.resumeCursor,
+            this.#initialState,
+            submitted
+          )
         );
       };
 
@@ -568,6 +585,16 @@ export class EventBusManager {
                       frame.frame.value.cursor,
                       privilegeRefreshGeneration,
                       inactivePoll
+                    );
+                  } else if (
+                    submitted !== undefined &&
+                    (frame.frame.value.stateCheckpoint || frame.frame.value.stateCurrent)
+                  ) {
+                    await completeProjectionCatchUp?.(
+                      frame.frame.value.cursor,
+                      undefined,
+                      inactivePoll,
+                      { submitted, result: frame.frame.value }
                     );
                   } else {
                     await completeProjectionCatchUp?.(

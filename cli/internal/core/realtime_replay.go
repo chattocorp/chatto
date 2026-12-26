@@ -64,6 +64,8 @@ func realtimeStreamIdentity(identity string) [16]byte {
 type RealtimeReplayPlan struct {
 	// Reset requires the transport to use the requested current-state fallback.
 	Reset bool
+	// Unchanged means the resume cursor already named the exact EVT boundary.
+	Unchanged bool
 	// BoundaryCursor is safe to persist after all Events have been applied.
 	BoundaryCursor string
 	// BoundarySequence is the EVT cutoff used to suppress buffered duplicates.
@@ -173,6 +175,7 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 		return plan, nil
 	}
 
+	plan.Unchanged = cursorSequence == boundarySeq
 	memberRooms := make(map[string]struct{})
 	if err := c.myEventsModel.populateMemberRoomsCache(ctx, userID, memberRooms); err != nil {
 		return RealtimeReplayPlan{}, fmt.Errorf("load replay room visibility: %w", err)

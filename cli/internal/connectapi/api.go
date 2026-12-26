@@ -2,6 +2,7 @@ package connectapi
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/base64"
 	"math"
 	"net/http"
@@ -52,6 +53,7 @@ type Handler struct {
 // API owns Chatto's ConnectRPC service implementations. It deliberately has no
 // dependency on the Gin HTTP server so API methods stay transport-package local.
 type API struct {
+	checkpointKey  string
 	core           *core.ChattoCore
 	config         config.ChattoConfig
 	version        string
@@ -83,7 +85,7 @@ func WithEmailQueue(queue email.Queue) APIOption {
 }
 
 func New(core *core.ChattoCore, config config.ChattoConfig, version string, options ...APIOption) *API {
-	api := &API{core: core, config: config, version: version, atprotoDirectory: sync.OnceValue(identity.DefaultDirectory)}
+	api := &API{checkpointKey: rand.Text(), core: core, config: config, version: version, atprotoDirectory: sync.OnceValue(identity.DefaultDirectory)}
 	for _, option := range options {
 		if option != nil {
 			option(api)

@@ -36,7 +36,7 @@ func TestCORSMiddleware(t *testing.T) {
 		request.Header.Set("Origin", "https://client.example")
 		response := httptest.NewRecorder()
 		server.router.ServeHTTP(response, request)
-		if got := response.Header().Get("Access-Control-Expose-Headers"); !strings.Contains(got, "Retry-After") {
+		if got := response.Header().Get("Access-Control-Expose-Headers"); !strings.Contains(got, "Retry-After") || !strings.Contains(got, "Chatto-Realtime-Read-Tag") {
 			t.Fatalf("Retry-After is hidden from the browser: %q", got)
 		}
 		if got := response.Header().Get("Access-Control-Allow-Origin"); got != "*" {

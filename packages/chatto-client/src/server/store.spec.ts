@@ -1360,6 +1360,127 @@ describe('On-demand resources', () => {
     expect(store.mentionRoles.status).toBe('idle');
   });
 
+  async function checkpointStore(groupTag = 'tag') {
+    const store = makeStore(new FakeServerConnection([]), registered, undefined, undefined, {
+      loading: 'on-demand',
+      loadUserDirectory: true
+    });
+    const release = store.roomList.retain();
+    store.serverState.retain();
+    store.notifications.retain();
+    apiMocks.readPresences.mockResolvedValue([]);
+    apiMocks.readRealtimeResource.mockImplementation(async (family) => {
+      const readTag = family === 'roomGroups' ? groupTag : 'tag';
+      switch (family) {
+        case 'server':
+          return [
+            new RealtimeResourceUpdate({
+              readTag,
+              resource: { case: family, value: new ServerPublicProfile({ name: 'Test' }) }
+            })
+          ];
+        case 'viewer':
+          return [
+            new RealtimeResourceUpdate({
+              readTag,
+              resource: {
+                case: family,
+                value: new GetViewerResponse({ user: { profile: { id: 'U1' } } })
+              }
+            })
+          ];
+        case 'rooms':
+          return [
+            new RealtimeResourceUpdate({ readTag, resource: roomResource([room('A')]).resource })
+          ];
+        case 'roomGroups':
+          return [
+            new RealtimeResourceUpdate({
+              readTag,
+              resource: { case: family, value: new ListRoomGroupsResponse() }
+            })
+          ];
+        case 'notifications':
+          return [
+            new RealtimeResourceUpdate({
+              readTag,
+              resource: { case: family, value: new ListNotificationOccurrencesResponse() }
+            })
+          ];
+        case 'runtimeConfig':
+          return [
+            new RealtimeResourceUpdate({
+              readTag,
+              resource: { case: family, value: new GetRuntimeConfigResponse({ runtime: {} }) }
+            })
+          ];
+        case 'motd':
+          return [
+            new RealtimeResourceUpdate({ resource: { case: family, value: new GetMotdResponse() } })
+          ];
+        default:
+          return [];
+      }
+    });
+    const first = new RealtimeCaughtUp({
+      recovery: RealtimeRecovery.LIVE_ONLY,
+      stateCheckpoint: { token: 'proof', readTag: 'tag' }
+    });
+    await store.completeRealtimeCatchUp('first', undefined, false, {
+      submitted: '',
+      result: first
+    });
+    store.realtimeSync.markCaughtUp('first');
+    apiMocks.readPresences.mockClear();
+    apiMocks.readRealtimeResource.mockClear();
+    const resume = (recovery = RealtimeRecovery.RESUMED) =>
+      store.completeRealtimeCatchUp('resume', undefined, false, {
+        submitted: 'proof',
+        result: new RealtimeCaughtUp({ recovery, stateCurrent: true })
+      });
+    return { store, resume, release };
+  }
+
+  it('reuses all six tagged reads on repeated validated resumes and still refreshes presence', async () => {
+    const { store, resume } = await checkpointStore();
+    expect(store.stateCheckpoint()).toBe('proof');
+    await resume();
+    await resume();
+    expect(apiMocks.readRealtimeResource).not.toHaveBeenCalled();
+    expect(apiMocks.readPresences).toHaveBeenCalledTimes(2);
+    expect(store.projection.rooms.has('A')).toBe(true);
+    await store.completeRealtimeCatchUp('old-server');
+    expect(store.stateCheckpoint()).toBeUndefined();
+    expect(apiMocks.readRealtimeResource).toHaveBeenCalledTimes(6);
+  });
+  it.each(['', 'another-replica'])(
+    'requires matching tags for all retained reads (%s)',
+    async (tag) => {
+      const { store, resume } = await checkpointStore(tag);
+      expect(store.stateCheckpoint()).toBeUndefined();
+      await resume();
+      expect(apiMocks.readRealtimeResource).toHaveBeenCalledTimes(6);
+    }
+  );
+  it('checks cached reads again after subscribing', async () => {
+    const { store, resume } = await checkpointStore();
+    store.notifications.resetProjectionState();
+    await resume();
+    expect(apiMocks.readRealtimeResource).toHaveBeenCalledTimes(6);
+    expect(store.stateCheckpoint()).toBeUndefined();
+  });
+  it('requires a confirmed resume even when a server asserts state_current', async () => {
+    const { resume } = await checkpointStore();
+    await resume(RealtimeRecovery.LIVE_ONLY);
+    expect(apiMocks.readRealtimeResource).toHaveBeenCalledTimes(6);
+  });
+  it('discards the previous checkpoint if full reconciliation fails', async () => {
+    const { store } = await checkpointStore();
+    apiMocks.readRealtimeResource.mockRejectedValueOnce(new Error('failed'));
+    await expect(store.completeRealtimeCatchUp('retry')).rejects.toThrow('failed');
+    expect(store.stateCheckpoint()).toBeUndefined();
+  });
+
   async function connectedRoom() {
     const store = createStore();
     const state = {

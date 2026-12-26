@@ -207,6 +207,7 @@ function heartbeatFrame(resumeCursor?: string): RealtimeServerFrame {
 
 /** Options for {@link startLiveBus}; each maps to one `ensureBus` parameter. */
 type LiveBusOptions = {
+  stateCheckpoint?: () => string;
   projectionSupported?: boolean;
   sync?: RealtimeProjectionSyncState;
   reducer?: ProjectionHandler;
@@ -229,6 +230,7 @@ function startLiveBus(fake: FakeServerConnection, options: LiveBusOptions = {}):
     projectionSupported,
     sync: options.sync ?? new RealtimeProjectionSyncState(),
     projectionHandler: options.reducer ?? (() => {}),
+    stateCheckpoint: options.stateCheckpoint,
     completeProjectionCatchUp: options.completeProjectionCatchUp,
     waitForProjectionReconciliation: options.waitForProjectionReconciliation
   });
@@ -293,6 +295,7 @@ describe('eventBusManager realtime transport', () => {
     expect(subscribe.protocolVersion).toBe(4);
     expect(subscribe.bearerToken).toBe('token-1');
     expect(subscribe.initialState).toBe(2);
+    expect(subscribe.stateCheckpoint).toBeUndefined();
     expect(fake.status).toBe('connecting');
     await sockets[0].receive(
       serverFrame({ case: 'caughtUp', value: new RealtimeCaughtUp({ cursor: 'ready' }) })
@@ -313,6 +316,36 @@ describe('eventBusManager realtime transport', () => {
         case: 'caughtUp',
         value: new RealtimeCaughtUp({ cursor, recovery })
       });
+
+    it('submits the original checkpoint alongside a renewed replay cursor', async () => {
+      vi.useFakeTimers();
+      const complete = vi.fn().mockResolvedValue(undefined);
+      startLiveBus(new FakeServerConnection(), {
+        stateCheckpoint: () => 'proof',
+        completeProjectionCatchUp: complete
+      });
+      sockets[0].open();
+      expect(RealtimeSubscribe.fromBinary(sockets[0].sent[0]).stateCheckpoint).toBe('');
+      await sockets[0].receive(caughtUp('first'));
+      await sockets[0].receive(heartbeatFrame('renewed'));
+      sockets[0].serverClose();
+      await vi.advanceTimersByTimeAsync(0);
+      sockets[1].open();
+      expect(RealtimeSubscribe.fromBinary(sockets[1].sent[0])).toMatchObject({
+        resumeCursor: 'renewed',
+        stateCheckpoint: 'proof'
+      });
+      const result = new RealtimeCaughtUp({
+        cursor: 'next',
+        recovery: RealtimeRecovery.RESUMED,
+        stateCurrent: true
+      });
+      await sockets[1].receive(serverFrame({ case: 'caughtUp', value: result }));
+      expect(complete).toHaveBeenLastCalledWith('next', undefined, false, {
+        submitted: 'proof',
+        result
+      });
+    });
 
     it('resets once on cold entry and fallback but preserves an empty resume', async () => {
       vi.useFakeTimers();

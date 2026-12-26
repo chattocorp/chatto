@@ -274,7 +274,16 @@ A confirmed resume after a privileged mode change refreshes room access and
 room groups in both clients. It skips unrelated active call and runtime
 reads. The emoji catalogue still checks permissions. See
 [FDR-046](../../../docs/fdr/FDR-046-privileged-mode.md).
-During full catch-up, including ordinary resumes, the bundled frontend replaces the server
+On a quiet resume, the on-demand client can reuse the public server profile,
+runtime settings, viewer, directory and notifications. It sends a separate
+state checkpoint with its resume cursor. It checks the response tag on each
+page against the tag in `caught_up`. Only `RESUMED` with `state_current`
+and an intact cache permits reuse. A change of replica, a partial directory,
+a timed change or activity elsewhere on the server can require fresh reads.
+The client keeps the original checkpoint in memory. It still refreshes
+presence, missing profiles and mounted invitee lists as needed.
+
+During full catch-up without this confirmation, including on 0.6.x servers, the bundled frontend replaces the server
 runtime configuration, viewer, visible rooms, room groups and notifications
 with cursor-bounded ConnectRPC results. It refreshes presence separately.
 Room groups include filtered sidebar entries and group permissions. Access

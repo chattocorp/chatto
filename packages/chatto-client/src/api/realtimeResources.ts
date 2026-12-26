@@ -49,6 +49,8 @@ export type RealtimeResource =
 /** One canonical ConnectRPC resource response applied to local server state. */
 export class RealtimeResourceUpdate {
   readonly resource: RealtimeResource;
+  /** Same server read tag on every page, if the whole response can be reused. */
+  readonly readTag?: string;
   /** Replace the complete resource family instead of merging returned rows. */
   readonly replace: boolean;
   /** Requested room IDs omitted by an authoritative targeted read. */
@@ -56,10 +58,12 @@ export class RealtimeResourceUpdate {
 
   constructor(init: {
     resource: RealtimeResource;
+    readTag?: string;
     replace?: boolean;
     removedRoomIds?: readonly string[];
   }) {
     this.resource = init.resource;
+    this.readTag = init.readTag;
     this.replace = init.replace ?? true;
     this.removedRoomIds = init.removedRoomIds ?? [];
   }
@@ -84,11 +88,24 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
     family: RealtimeResourceFamily,
     minimumCursor?: string
   ): Promise<RealtimeResourceUpdate[]> => {
+    let readTag: string | undefined;
+    const tagged = () => ({
+      ...options(minimumCursor),
+      onHeader(headers: Headers) {
+        const tag = headers.get('Chatto-Realtime-Read-Tag') ?? '';
+        readTag = readTag === undefined || readTag === tag ? tag : '';
+      }
+    });
     switch (family) {
       case 'server': {
-        const response = await server.getServerProfile({}, options(minimumCursor));
+        const response = await server.getServerProfile({}, tagged());
         return response.profile
-          ? [new RealtimeResourceUpdate({ resource: { case: 'server', value: response.profile } })]
+          ? [
+              new RealtimeResourceUpdate({
+                readTag,
+                resource: { case: 'server', value: response.profile }
+              })
+            ]
           : [];
       }
       case 'motd': {
@@ -96,31 +113,40 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
         return [new RealtimeResourceUpdate({ resource: { case: 'motd', value } })];
       }
       case 'runtimeConfig': {
-        const value = await server.getRuntimeConfig({}, options(minimumCursor));
-        return [new RealtimeResourceUpdate({ resource: { case: 'runtimeConfig', value } })];
+        const value = await server.getRuntimeConfig({}, tagged());
+        return [
+          new RealtimeResourceUpdate({ readTag, resource: { case: 'runtimeConfig', value } })
+        ];
       }
       case 'viewer': {
-        const response = await viewer.getViewer({}, options(minimumCursor));
-        return [new RealtimeResourceUpdate({ resource: { case: 'viewer', value: response } })];
+        const response = await viewer.getViewer({}, tagged());
+        return [
+          new RealtimeResourceUpdate({ readTag, resource: { case: 'viewer', value: response } })
+        ];
       }
       case 'rooms': {
-        const entries = await listAllDirectoryRooms((page) =>
-          rooms.listRooms({ page }, options(minimumCursor))
-        );
+        const entries = await listAllDirectoryRooms((page) => rooms.listRooms({ page }, tagged()));
         const response = new ListRoomsResponse({ rooms: entries });
-        return [new RealtimeResourceUpdate({ resource: { case: 'rooms', value: response } })];
+        return [
+          new RealtimeResourceUpdate({ readTag, resource: { case: 'rooms', value: response } })
+        ];
       }
       case 'roomGroups': {
-        const response = await rooms.listRoomGroups({}, options(minimumCursor));
-        return [new RealtimeResourceUpdate({ resource: { case: 'roomGroups', value: response } })];
+        const response = await rooms.listRoomGroups({}, tagged());
+        return [
+          new RealtimeResourceUpdate({ readTag, resource: { case: 'roomGroups', value: response } })
+        ];
       }
       case 'notifications': {
         const response = await notifications.listNotificationOccurrences(
           { page: { limit: 50 } },
-          options(minimumCursor)
+          tagged()
         );
         return [
-          new RealtimeResourceUpdate({ resource: { case: 'notifications', value: response } })
+          new RealtimeResourceUpdate({
+            readTag,
+            resource: { case: 'notifications', value: response }
+          })
         ];
       }
       case 'activeCalls': {

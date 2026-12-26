@@ -182,8 +182,8 @@ through cursor-bounded resource reads. On resume, it refreshes presence
 from the list of users who are not offline. If the list is unavailable, it reads
 presence from user profiles. Replay covers changes to the message of the day
 and voice calls. The app can reuse an empty call list if room access and
-voice configuration still permit it. It checks room groups on every full
-catch-up because permissions and visibility can change without a layout event.
+voice configuration still permit it. Room groups require the same validation as rooms
+because permissions and visibility can change without a layout event.
 It replaces mounted timelines only after a gap. Durable replay already
 repairs their changes.
 **Why:** Typing and presence transitions have no useful historical meaning.
@@ -191,6 +191,32 @@ Durable domain changes need ordering and short-gap recovery.
 **Tradeoff:** A reconnect does not recreate cursorless presentation effects.
 The bundled client does bounded reconciliation work after every catch-up, even
 when durable resume succeeded.
+
+#### Reuse after a quiet resume
+
+The on-demand client can reuse a complete set of tagged responses when
+the server confirms that they are still current. Every retained page must
+have the matching tag. A different session, elevated authority, a server
+restart, an incomplete load or a missed replay requires normal reads.
+If requests go to different replicas, the tags differ. This optimization
+works best when one server handles the requests.
+
+| Read                        | What can change its result                                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GetServerProfile            | Name, description, welcome message and branding changes, version and public address                                                                       |
+| GetRuntimeConfig            | Push and voice configuration, upload and video settings, edit limits and deployment changes                                                               |
+| GetViewer                   | Profile, preferences, private account facts, grants, configured owners, read boundaries, unread rooms and threads, username cooldown and privilege expiry |
+| ListRooms                   | Directory and message activity, membership, visibility, grants, read boundaries, badges, timed bans, invitations and slow mode                            |
+| ListRoomGroups              | Layout, links, group permissions and all nested room state                                                                                                |
+| ListNotificationOccurrences | Recipient signals, reads, dismissals, expiry, actor and message changes, access, counts and pagination                                                    |
+| ListPresences               | Effective presence changes with activity and time. Always refresh it separately on live directory resumes.                                                |
+
+The server checks for changes since the original reads, including changes
+whose live signal was lost. A lit unread badge can expire without a write.
+The server withholds a tag when that deadline is unknown, or when a timed
+change could invalidate a response. A resume with no visible events can
+therefore still need new reads. The checkpoint expires within 12 hours.
+A heartbeat never extends it.
 
 ### 6. ConnectRPC remains the explicit resource API
 

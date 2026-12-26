@@ -209,6 +209,27 @@ Transient events, such as typing and presence transitions, are live-only.
 Current latest-value state appears in the snapshot or a targeted ConnectRPC
 read when clients need convergence.
 
+### Validate cached reads independently of replay
+
+Protocol 4 clients can ask the server to validate a set of completed
+ConnectRPC reads on resume. The replay cursor still describes only durable
+events. The optional state checkpoint covers the additional sources in
+[FDR-045](../fdr/FDR-045-realtime-event-stream.md). A missed live hint can
+precede the disconnect, so the server compares against the last completed
+reads. Heartbeats advance only the replay cursor.
+
+The server seals the checkpoint for one viewer, session and API instance.
+Every covered response must carry the same read tag for the catch-up
+cursor. This binds the reads to the instance that checked its local state.
+A different replica, restart, missing header or old server costs another
+set of reads. No client needs replica affinity for correct recovery.
+
+The check deliberately rejects any change to the event or notification
+stream, even a change invisible to this viewer. This keeps private account
+changes and delayed notification work out of the replay contract. It
+also limits the savings on active servers. The server stores no per-socket
+history and sends no extra frames.
+
 ### Stronger automation delivery is separate
 
 The realtime API does not promise that a client which is offline beyond the

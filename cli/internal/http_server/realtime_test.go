@@ -1818,3 +1818,42 @@ func testRealtimeRoomDeparturePrivacy(t *testing.T, suspend bool) {
 	require.True(t, ok)
 	require.Equal(t, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED, frame.GetCaughtUp().GetRecovery())
 }
+
+func TestRealtimeCheckpointOnlyReusesUnchangedResume(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "state-viewer", "State Viewer", "password123")
+	require.NoError(t, err)
+	token, err := env.core.CreateAuthToken(env.ctx, viewer.GetId())
+	require.NoError(t, err)
+	subscribe := func(cursor string, checkpoint *string) *realtimev1.RealtimeCaughtUp {
+		t.Helper()
+		conn := env.dialRealtime(t)
+		defer conn.Close()
+		sendRealtimeSubscribeMessage(t, conn, &realtimev1.RealtimeSubscribe{
+			ProtocolVersion: 4, BearerToken: &token, InitialState: realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY,
+			ResumeCursor: &cursor, StateCheckpoint: checkpoint,
+		})
+		return readRealtimeCaughtUp(t, conn)
+	}
+	cold := subscribe("", new(""))
+	require.False(t, cold.StateCurrent)
+	require.NotEmpty(t, cold.GetStateCheckpoint().GetReadTag())
+	proof := cold.GetStateCheckpoint().GetToken()
+	require.NotEmpty(t, proof)
+	resumed := subscribe(cold.Cursor, &proof)
+	require.True(t, resumed.StateCurrent)
+	require.Nil(t, resumed.StateCheckpoint)
+	legacy := subscribe(resumed.Cursor, nil)
+	require.False(t, legacy.StateCurrent)
+	require.Nil(t, legacy.StateCheckpoint)
+	require.False(t, subscribe("invalid", &proof).StateCurrent)
+	require.False(t, subscribe(cold.Cursor, new("invalid")).StateCurrent)
+	// Simulate a live cursor advancing beyond the original baseline. Even an
+	// empty replay cannot validate the original cached responses now.
+	_, err = env.core.UpdateUserBio(env.ctx, viewer.GetId(), "updated")
+	require.NoError(t, err)
+	changed := subscribe(resumed.Cursor, &proof)
+	require.False(t, changed.StateCurrent)
+	require.False(t, subscribe(changed.Cursor, &proof).StateCurrent)
+	require.True(t, subscribe(changed.Cursor, &changed.StateCheckpoint.Token).StateCurrent)
+}
