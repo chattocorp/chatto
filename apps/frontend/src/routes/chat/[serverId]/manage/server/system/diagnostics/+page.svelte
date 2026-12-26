@@ -23,12 +23,13 @@
 <div>
   {#each sections as section, i (section.id)}
     {@const status = checks.find((check) => check.id === section.id)?.status}
+    {@const hasProblem = status === 'critical' || status === 'warning'}
     {#if section.id !== 'voice_calls' || system.info.livekit.connectionState !== 'unavailable'}
       <PaneSection
         label={section.title}
         items={[]}
         separated={i > 0}
-        defaultCollapsed={status !== 'critical' && status !== 'warning'}
+        defaultCollapsed={!hasProblem}
       >
         {#snippet headerActions()}
           {#if status}

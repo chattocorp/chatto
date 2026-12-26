@@ -477,6 +477,24 @@ describe('server admin system diagnostics', () => {
     await expect.element(broker).toBeVisible();
   });
 
+  it('keeps an open section expanded when telemetry becomes unavailable', async () => {
+    mocks.getAdminSystemInfo.mockResolvedValueOnce({
+      ...systemInfo,
+      durableWorkers: [{ key: 'jobs', health: 'healthy', pendingCount: '0', redeliveredCount: '0' }]
+    });
+    const screen = renderSection('diagnostics');
+    await settle();
+    const workers = screen.getByRole('button', { name: 'Workers' });
+    await workers.click();
+    await expect.element(workers).toHaveAttribute('aria-expanded', 'true');
+    mocks.getAdminSystemInfo.mockResolvedValue({ ...systemInfo, natsAvailable: false });
+    await screen.getByRole('button', { name: 'Refresh' }).click();
+    await vi.waitFor(() =>
+      expect(screen.container.textContent).toContain('Background workers · Not reported')
+    );
+    await expect.element(workers).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('opens the broker on Diagnostics when a refresh reports a failure', async () => {
     const screen = renderSection('diagnostics');
     await settle();
