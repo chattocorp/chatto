@@ -42,6 +42,28 @@
     const collator = new Intl.Collator(locale);
     return [...products.values()].sort((a, b) => collator.compare(a.product.name, b.product.name));
   });
+  // Small grid rows let the next card start in the shortest column while
+  // preserving alphabetical DOM order. Start alignment keeps each measurement
+  // independent of the span, including when a disclosure opens or text wraps.
+  const rowHeight = 4;
+  const cardGap = 16;
+  let sizes: ResizeObserver | undefined;
+  function sizeCard(card: HTMLLIElement) {
+    sizes ??= new ResizeObserver((entries) => {
+      // Updating spans resizes the enclosing pane. Let its observers finish first.
+      requestAnimationFrame(() => {
+        for (const { target, borderBoxSize } of entries) {
+          if (!(target instanceof HTMLLIElement) || !target.isConnected) continue;
+          const rows = Math.ceil((borderBoxSize[0].blockSize + cardGap) / rowHeight);
+          target.style.gridRowEnd = 'span ' + rows;
+        }
+      });
+    });
+    const observer = sizes;
+    observer.observe(card, { box: 'border-box' });
+    return () => observer.unobserve(card);
+  }
+
   const term = $derived(search.trim().toLocaleLowerCase(locale));
   function matches(entry: PublicServerFeature) {
     return [entry.name, entry.description].some((text) =>
@@ -95,10 +117,15 @@
     {results.length ? '' : m('quick_switcher.no_results')}
   </p>
   {#if results.length}
-    <ul class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
+    <ul
+      class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] items-start"
+      style:grid-auto-rows={`minmax(${rowHeight}px, auto)`}
+      style:column-gap={cardGap + 'px'}
+    >
       {#each results as { product, children } (product.id)}
         {@const artwork = featureArtwork(product.id)}
         <li
+          {@attach sizeCard}
           class="flex min-w-0 flex-col rounded-xl border border-border bg-background p-4 break-words"
         >
           <div class="flex items-center justify-between gap-2">

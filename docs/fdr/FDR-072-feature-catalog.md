@@ -18,7 +18,8 @@ The `client_only` flag identifies app features that need no dedicated server
 support. A catalog entry does not imply that a server enables the feature.
 
 Server information lists products in alphabetical order with the maturity
-that the selected server reports. Each product has a card. The card shows
+that the selected server reports. Each product has a card. The next card goes
+in the shortest column. The card shows
 **Client only** when the server sets `client_only` to true.
 Expand the card to see its capabilities.
 Search opens the details when a capability matches. Products and capabilities each show

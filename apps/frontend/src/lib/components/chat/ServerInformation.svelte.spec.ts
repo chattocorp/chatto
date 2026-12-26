@@ -1,3 +1,4 @@
+import '../../../app.css';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { loadLocaleMessages } from '$lib/i18n/messages';
@@ -6,6 +7,7 @@ import {
   evaluateServerCompatibility,
   limitedServerFeatures
 } from '@chatto/client/server/compatibility';
+import ServerFeatureCatalog from './ServerFeatureCatalog.svelte';
 import ServerInformation from './ServerInformation.svelte';
 import { toast } from '$lib/ui/toast';
 
@@ -286,6 +288,46 @@ describe('ServerInformation', () => {
     await expect.element(clientOnly).toBeVisible();
     await input.fill('nothing matches');
     await expect.element(screen.getByText('No results')).toBeVisible();
+  });
+  it('packs cards below the shorter neighbour when details open and close', async () => {
+    const entries = ['Alpha', 'Bravo', 'Charlie'].map((name) => ({
+      id: name,
+      productId: name,
+      name,
+      description: 'Short description',
+      introducedVersion: ''
+    }));
+    const screen = render(ServerFeatureCatalog, {
+      entries: [
+        ...entries,
+        {
+          id: 'extra',
+          productId: 'Alpha',
+          name: 'Extra',
+          description: 'More details',
+          introducedVersion: ''
+        }
+      ]
+    });
+    const [first, second, third] = Array.from(screen.container.querySelectorAll('li:has(> h3)'));
+    const grid = first.parentElement!;
+    grid.style.width = '38rem';
+    const bounds = (el: Element) => el.getBoundingClientRect();
+    const toggle = screen.getByText('1 capability', { exact: true });
+    await toggle.click();
+    await vi.waitFor(() => {
+      expect(bounds(third).left).toBe(bounds(second).left);
+      expect(bounds(third).top).toBeGreaterThan(bounds(second).bottom);
+      expect(bounds(third).top).toBeLessThan(bounds(first).bottom);
+    });
+    grid.style.width = '18rem';
+    await vi.waitFor(() => expect(bounds(second).top).toBeGreaterThan(bounds(first).bottom));
+    const previous = bounds(second).top;
+    await toggle.click();
+    await vi.waitFor(() => {
+      expect(bounds(second).top).toBeLessThan(previous);
+      expect(bounds(second).top).toBeGreaterThan(bounds(first).bottom);
+    });
   });
   it('keeps legacy upgrade advice without presenting it as a product catalog', () => {
     const catalog = [
