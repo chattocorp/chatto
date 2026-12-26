@@ -197,7 +197,11 @@ with a reason or suspend them, because Chatto does not grant
 `room.remove-member`.
 
 - The creator's `room.manage` also lets them change the room's role
-  permissions and its member list.
+  permissions and its member list. A room or group manager can allow a
+  permission or clear a denial for a role or `everyone` only if they have
+  that permission throughout the affected scope. For a group, check private
+  and archived rooms too. Ask a server role manager with `role.manage` to
+  make changes outside your authority.
 - You can remove each grant in the creator's permissions for that room, or
   grant the same permissions to other people. Removing the creator's grant does
   not remove allows that the creator gets from a role. To stop an action, also

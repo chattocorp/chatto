@@ -18,6 +18,8 @@ A bot is different. It does not inherit `everyone` or a named role. It has only 
 
 For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
 
+A room manager can edit the role permissions of the room. To allow a permission or clear a denial for a role or `everyone`, the manager must hold that permission. For a group edit, the check also covers the rooms in the group. A server role manager with `role.manage` can edit the full matrix (FDR-001, FDR-019).
+
 ## Scopes, and how one check resolves
 
 A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
@@ -120,6 +122,8 @@ A permission decision reads data from more than one place: roles, room groups, a
 Then the command appends its fact with optimistic concurrency control. The append succeeds only if no other fact changed the target, for example the room, after the command read it. If the append fails, the command does its domain checks and its authorization again.
 
 A change that arrives after step 4 is concurrent with the command and does not cancel it. A change that arrives during the decision always causes a new decision. The rule uses no lock in one process, so it also holds with more than one server process.
+
+A new local role assignment has an extra condition. Its user, role and target must still exist when the write succeeds. The server checks the position of the whole log for this write. A room deletion removes all assignments for the room and its threads in the same step. Revocation only needs the position of the role and permission changes (FDR-001).
 
 ## Read the code
 

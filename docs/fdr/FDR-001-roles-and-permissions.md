@@ -154,7 +154,7 @@ the backend permission catalog. Update both catalogs together.
 - `admin` and every other non-owner role confer only their explicit permission decisions; they have no role-name-based authority.
 - Owner permissions are virtual rather than persisted defaults: fresh servers do not seed editable owner permission rows, and the admin UI shows owner permissions as read-only green checks.
 - RBAC editor and inspection APIs are exposed through ConnectRPC admin services. Admin entry is authenticated, and individual operations keep narrower gates such as `role.manage`, `role.assign`, `user.manage-accounts`, `user.manage-permissions`, or `room.manage`.
-- Delegated role assignment is bounded by the assigner's own authority. A non-owner may assign a role only when they effectively possess every permission that role explicitly allows at the same scope, and may revoke it only when they have authority over all of its explicit allow and deny decisions. Only an effective owner may assign or revoke the `owner` role.
+- Server role assignment is bounded by the assigner's own authority. A non-owner may assign a role only when they effectively possess every permission that role explicitly allows at the same scope, and may revoke it only when they have authority over all of its explicit allow and deny decisions. Only an effective owner may assign or revoke the `owner` role.
 - Default permissions are creation-time state: fresh server defaults are seeded only into an empty RBAC stream, and channel-room defaults are committed atomically with room creation. A user who creates a room in a group also receives direct `room.manage` and `room.invite` allows on that room in the same batch ([FDR-019](FDR-019-room-lifecycle.md) Decision 18). Startup does not backfill missing or cleared decisions, except for the one-time upgrade grants in Design Decision 9.
 - Role assignment and revocation events can record a reason: an auth provider's `group_roles` mapping, or `owners.emails`. An event without a reason is an admin change or an event from an older version. Chatto remembers which provider created each current assignment. Chatto revokes a provider-owned assignment automatically only for that provider ([FDR-050](FDR-050-provider-group-roles.md)); admins can revoke every assignment.
 - Roles have a `pingable` setting that controls whether `@role` pings notify assigned room members. Fresh servers seed `moderator` as pingable and leave `owner`, `admin`, and `everyone` unpingable.
@@ -216,7 +216,34 @@ matching accounts.
 
 ### 6. Target-user mutations are permission-gated and role assignment is bounded
 
-**Decision:** Mutations that target another user require concrete permissions, not actor-vs-target rank checks. Role assignment uses `role.assign`, but a non-owner may assign only roles whose explicit allows they themselves effectively hold at each exact scope. Revocation is also bounded by every explicit allow and deny on the role, because removing a deny can restore authority. The `owner` role remains owner-only; `admin` has no implicit authority outside its explicit permissions. Account lifecycle and recovery operations use `user.manage-accounts`; direct user permission overrides use `user.manage-permissions`; moderated room removal uses `room.remove-member`.
+**Decision:** Mutations that target another user require concrete permissions, not actor-vs-target rank checks. Server role assignment uses `role.assign`, but a non-owner may assign only roles whose explicit allows they themselves effectively hold at each exact scope. Revocation is also bounded by every explicit allow and deny on the role, because removing a deny can restore authority. The `owner` role remains owner-only; `admin` has no implicit authority outside its explicit permissions. Account lifecycle and recovery operations use `user.manage-accounts`; direct user permission overrides use `user.manage-permissions`; moderated room removal uses `room.remove-member`.
+
+A manager who uses `room.manage` to edit a role or `everyone` must hold
+the permission to allow it or clear a denial. The check covers the group
+or room and all affected descendants. A personal denial in one private
+or archived room can stop a group edit. A server role manager with
+`role.manage` keeps full control of the matrix.
+
+Local assignment commands remain disabled during rollout. When available,
+they change one human user's assignment at one exact group, grouped room
+or thread. They never change a server assignment.
+
+- Only an active owner covering the target can appoint or remove an owner.
+  To remove your own local `owner` or `admin` assignment, activate ownership
+  at a broader scope. This lets a sole server owner remove a narrower
+  assignment. Server self-protection stays unchanged.
+- Other callers need effective `role.assign` and every permission the role
+  allows or denies at the target and in each current descendant. A group
+  assignment follows rooms that enter the group later.
+- To assign a role with a denial, these callers also need server
+  `role.assign`. An inherited denial that applies only while a protected
+  role is inactive counts. This rule prevents a local delegate from
+  imposing a restriction they cannot remove.
+- Leaving a room or archiving it preserves assignments. A room move keeps
+  the room and thread assignments. Deleting the room removes both. A group
+  must be empty before deletion. Deleting a group, account or role removes
+  its assignments.
+
 **Why:** Concrete permissions are easier to audit and explain than a role-rank hierarchy, while bounding `role.assign` prevents delegated role managers from granting authority they do not possess or removing restrictions they cannot control.
 **Tradeoff:** A delegated assigner may need the target role's underlying permissions even when they only administer membership. Owners remain the recovery path, and old replicas can enforce the earlier unbounded rule during a rolling upgrade until they are replaced.
 
@@ -225,6 +252,13 @@ matching accounts.
 **Decision:** Role definitions, role order, assignments, and explicit permission decisions are durable events, with reads served from an in-memory RBAC projection.
 **Why:** This aligns RBAC with Chatto's current event-sourced architecture and makes authorization reads rebuildable from the deployment event log. See ADR-033 and ADR-035.
 **Tradeoff:** Writes must append events and wait for local projection catch-up before returning, so mutation paths need optimistic concurrency handling instead of direct state writes. Authorization-sensitive commands validate stable request-time RBAC, room-group, and user inputs. Domain events use OCC on the aggregate or filter that owns the command invariant. A cross-aggregate revocation that occurs after the final authorization validation can overlap an already-authorized command.
+
+A new local assignment must never outlive a concurrent deletion of its
+target, role or user. A single assignment fact cannot guard these resources
+separately. The server checks the complete event log position for this
+infrequent write (ADR-068, ADR-087). Any intervening event can cause a
+retry. Revocation checks only the RBAC position because deletion also
+removes the assignment. Chat traffic cannot delay revocation.
 
 User-triggered RBAC events are audit facts as well as state facts, so their event envelope actor is the user who performed the operation. Core APIs still accept `SystemActorID` for trusted non-user paths such as bootstrapping default roles and permissions.
 
