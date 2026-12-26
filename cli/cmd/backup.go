@@ -190,12 +190,12 @@ func runBackup(cmd *cobra.Command, args []string) {
 		log.Info("Archive created", "path", archivePath)
 		if backupIncludeKeys {
 			log.Warn("Encryption keys are included in this backup. " +
-				"Anyone with this archive can decrypt all encrypted content. " +
+				"If root protection is active, retain the matching root key file separately. " +
 				"Treat the archive as sensitive material — keep it on trusted media or use --encrypt.")
 		} else {
 			log.Warn("Encryption keys are excluded from backups by default. " +
 				"Encrypted message bodies and durable user PII in this backup cannot be decrypted without the keys. " +
-				"Back up your encryption keys separately, or pass --include-keys to embed them.")
+				"With root protection, use --include-keys and retain the root key file separately. Otherwise, use --include-keys or a separate key export.")
 		}
 	}
 }

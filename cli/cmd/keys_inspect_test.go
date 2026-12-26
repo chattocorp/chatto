@@ -99,7 +99,7 @@ func TestKeyScanRequiresCompletion(t *testing.T) {
 	updates <- nil
 	counts, err := scanKeyRecords(ctx, updates)
 	require.NoError(t, err)
-	require.Equal(t, keyCounts{keks: 1, valid: 1}, counts)
+	require.Equal(t, keyCounts{keks: 1, valid: 1, unprotected: 1}, counts)
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
 	_, err = scanKeyRecords(canceled, updates)

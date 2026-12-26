@@ -78,18 +78,20 @@ and restrict access to the mount.
    `0400` for the service owner or `0440` for a dedicated service group.
    Chatto rejects group write or execute access and any access for others.
    On Windows, restrict the file ACL to the service account.
-   - In Docker, bind mount the file at `/run/secrets/chatto-root` with
+   - In Docker, bind mount the file at `/etc/chatto/root-key/chatto-root` with
      `:ro`. Check the container user's access.
    - In Kubernetes, create a Secret from the binary file with
      `kubectl create secret generic chatto-root --from-file=chatto-root`.
-     Mount the Secret volume at `/run/secrets` with `defaultMode: 0440`
-     and a dedicated pod group that can read it.
-4. Set `CHATTO_CORE_ROOT_KEY_FILE=/run/secrets/chatto-root` or configure
+     Mount the Secret volume at `/etc/chatto/root-key` with `defaultMode: 0440`.
+     Use `runAsUser: 1000` and `fsGroup: 1000` as in the example deployment.
+     If the container starts as root, set `PGID` to the file's group ID.
+     The entrypoint drops supplementary groups when it changes users.
+4. Set `CHATTO_CORE_ROOT_KEY_FILE=/etc/chatto/root-key/chatto-root` or configure
    the path in the existing core section on every instance.
 
    ```toml
    [core]
-   root_key_file = "/run/secrets/chatto-root"
+   root_key_file = "/etc/chatto/root-key/chatto-root"
    ```
 
 5. Start the upgraded instances. First startup creates one wrapped storage

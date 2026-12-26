@@ -203,7 +203,7 @@ scan:
 			}
 			_, protected, err := ValidateRecord(e.Key(), e.Value())
 			if err != nil || protected {
-				return nil, errors.New("cannot initialize storage key over invalid or protected records")
+				return nil, errors.New("cannot initialize storage key over invalid or protected records. Run chatto keys verify and check for a missing storage key")
 			}
 		}
 	}
