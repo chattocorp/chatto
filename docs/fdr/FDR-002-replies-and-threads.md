@@ -1,7 +1,7 @@
 # FDR-002: Replies & Threads
 
 **Status:** Active
-**Last reviewed:** 2026-11-09
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -177,6 +177,25 @@ thread projection data require explicit client opt-ins.
 **Decision:** When the newest root in the loaded room timeline has a thread and was posted at most 30 minutes ago, the room composer shows a hint while the user writes a root draft. The hint offers to continue in that thread. Choosing it moves the draft into the thread composer and opens the thread, where the user sends it. Without the choice, a send posts the prepared root unchanged.
 **Why:** A room message can accidentally start a new conversation when its author intended to reply to the latest thread. A hint lets the author see and correct this before sending. The thread pane shows the conversation that the reply joins, so the author can check the destination before sending. An earlier version of the hint sent the draft into the thread from the room composer, which hid that conversation. An earlier design asked with a modal dialog at each send. That dialog interrupted every room post during the window, including posts that were correctly meant for the room, so it was replaced. The 30-minute limit keeps the hint off in quiet rooms. The hint appears only while the draft has content, so an empty composer stays calm.
 **Tradeoff:** A passive hint can be ignored, so it catches fewer accidental root posts than a blocking prompt. The safeguard depends on the client's current retained timeline, so it is guidance rather than a server invariant. The server continues to enforce only permissions and Threading Mode.
+
+### 11. Starting a thread does not grant ownership
+
+**Decision:** On fresh and upgraded servers, neither the root author nor
+the person who starts the thread automatically becomes its owner. This
+also applies to bot posts and imported messages. Upgrades and replay
+never infer ownership from authorship. Following a thread and access
+through interactions (FDR-039) remain independent of ownership.
+
+**Why:** In Required mode, every new root starts a thread. In Enabled
+mode, another member can start one with a reply. Neither action should
+let the author moderate other people's replies, delegate authority or
+override a room, group or server denial.
+
+**Tradeoff:** Under proposed [ADR-133](../adr/ADR-133-scoped-role-assignments.md),
+an active owner with authority over the thread would have to assign
+thread ownership explicitly. Only threads in grouped rooms would support
+these assignments. DMs and conversations would have no local owners,
+including in their threads (FDR-019).
 
 ## Permissions
 

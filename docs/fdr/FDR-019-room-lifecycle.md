@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -286,6 +286,21 @@ direct user allows for `room.manage` and `room.invite` at the new room's
 scope. The batch that creates the room, its group assignment and, for a
 private room, the creator's membership also contains both grants. The server
 checks `room.create` again on each commit attempt.
+
+On fresh and upgraded servers, creating a room never assigns `owner`.
+A bot gets the same two grants within its human owner's authority. Bots
+cannot hold roles. Conversations keep equal rights for all participants
+(ADR-134). System-created and imported rooms give nobody creator grants
+or ownership. Upgrades and replay preserve existing grants and never
+infer ownership from them.
+
+Under proposed [ADR-133](../adr/ADR-133-scoped-role-assignments.md),
+room ownership would require an explicit assignment. An active room
+owner could moderate messages, suspend members from the room and appoint
+other room owners, even when a server or group decision denies the action.
+The two creator grants alone give none of these powers. A denial from
+a named role can still block a creator's grant (ADR-052).
+
 **Why:** An operator can let members create and manage their own rooms
 without access to other rooms in the group. Ordinary grants use the
 existing resolver, revocation, audit and bot ceiling. A failed creation
@@ -293,7 +308,7 @@ leaves no room and no grants. Replay gives the same result.
 **Tradeoff:** A room-level `room.manage` also permits room role edits and
 member management. Revoking a creator's grant does not remove allows from
 roles. An older replica writes no creator grants. Stop old replicas before
-you start this version. Creator grants are not an ownership record.
+you start this version.
 
 ### 19. Universal and Default room require server permission
 
