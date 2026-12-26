@@ -79,6 +79,7 @@ import { directMessageParticipant } from './rooms.js';
 import { mapNotificationOccurrencePage } from '../api/notifications.js';
 import { RealtimeProjectionSyncState } from './realtimeSync.js';
 import {
+  type PrivilegedAssignmentSelection,
   PrivilegedModeState,
   PrivilegedPermissionPreview_Basis
 } from '@chatto/api-types/api/v1/viewer_pb';
@@ -652,13 +653,16 @@ export class ServerStateStore {
   }
 
   /** Change privilege activation and reconcile effective viewer permissions in
-   * place. Pass the selected protected role names when activating. Omit them
+   * place. Pass exact assignments or protected server role names when activating. Omit them
    * to use the server's legacy activation behavior. Mutations run in call order; deactivation can proceed while an earlier
    * projection refresh is pending. Each caller waits for recovery for up to
    * 30 seconds. A recovery timeout keeps sync stale but does not undo a committed
    * mutation or report that the mutation failed. */
-  async setPrivilegedMode(active: boolean, roleNames?: string[]): Promise<void> {
-    const selected = roleNames?.slice();
+  async setPrivilegedMode(
+    active: boolean,
+    selection?: string[] | PrivilegedAssignmentSelection
+  ): Promise<void> {
+    const selected = Array.isArray(selection) ? selection.slice() : selection?.clone();
     const change = this.#privilegedModeChanges.then(() =>
       this.changePrivilegedMode(active, selected)
     );
@@ -674,13 +678,13 @@ export class ServerStateStore {
 
   private async changePrivilegedMode(
     active: boolean,
-    roleNames?: string[]
+    selection?: string[] | PrivilegedAssignmentSelection
   ): Promise<{
     projectionRefreshed: Promise<boolean>;
   }> {
     if (this.#disposed) throw new Error('privileged-mode update has no active server store');
     const update = active
-      ? await this.#privilegedModeAPI.activate(roleNames)
+      ? await this.#privilegedModeAPI.activate(selection)
       : await this.#privilegedModeAPI.deactivate();
     if (this.#disposed) throw new Error('privileged-mode update has no active server store');
     const viewer = this.projection.viewer?.clone();

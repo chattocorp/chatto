@@ -4,7 +4,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PresenceStatus as APIPresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { ViewerService } from '@chatto/api-types/api/v1/viewer_connect';
-import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
+import { PrivilegedAssignmentSelection, TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { PasswordChangeAvailability, AccountDeletionAvailability } from '../actionAvailability.js';
 
 import {
@@ -239,6 +239,51 @@ describe('getCurrentUserViaConnect', () => {
     expect(receivedRequest(mocks.activatePrivilegedRoles)?.roleNames).toEqual(['moderator']);
     expect(mocks.deactivatePrivilegedMode).toHaveBeenCalledOnce();
     expect(mocks.getViewer).toHaveBeenCalledOnce();
+  });
+
+  it('lists private local keys and submits the whole selection without fallback', async () => {
+    const selection = new PrivilegedAssignmentSelection({
+      serverRoleNames: ['moderator'],
+      localAssignments: [
+        {
+          roleName: 'owner',
+          target: { target: { case: 'thread', value: { roomId: 'R', threadRootEventId: 'E' } } }
+        },
+        { roleName: 'owner', target: { target: { case: 'roomId', value: 'R' } } }
+      ]
+    });
+    const api = createPrivilegedModeAPI(config());
+    mocks.listPrivilegedAssignments.mockReturnValue({
+      assignments: selection.localAssignments,
+      page: { hasMore: true }
+    });
+    await expect(api.listAssignments(2, 2)).resolves.toMatchObject({
+      assignments: selection.localAssignments,
+      hasMore: true
+    });
+    expect(receivedRequest(mocks.listPrivilegedAssignments)?.page).toMatchObject({
+      offset: 2,
+      limit: 2
+    });
+    mocks.activatePrivilegedAssignments.mockReturnValueOnce({
+      privilegedMode: { active: true, activeSelection: selection },
+      capabilities: {},
+      viewerPermissions: {}
+    });
+    await expect(api.activate(selection)).resolves.toMatchObject({
+      privilegedMode: { activeSelection: selection }
+    });
+    expect(receivedRequest(mocks.activatePrivilegedAssignments)?.selection).toEqual(selection);
+    mocks.activatePrivilegedAssignments.mockImplementationOnce(() => {
+      throw new ConnectError('unavailable', Code.Unimplemented);
+    });
+    await expect(api.activate(selection)).rejects.toMatchObject({ code: Code.Unimplemented });
+    expect(mocks.activatePrivilegedMode).not.toHaveBeenCalled();
+    expect(mocks.activatePrivilegedRoles).not.toHaveBeenCalled();
+    mocks.listPrivilegedAssignments.mockReturnValueOnce({ assignments: [{ roleName: 'owner' }] });
+    await expect(api.listAssignments(0, 10)).rejects.toThrow(
+      'Unsupported privileged assignment target'
+    );
   });
 
   it('rejects explicit selections when an older replica lacks the selective RPC', async () => {
