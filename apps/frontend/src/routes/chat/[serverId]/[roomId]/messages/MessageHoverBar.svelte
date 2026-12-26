@@ -38,29 +38,20 @@ sheet, plus toolbar-only controls for opening those surfaces.
   );
 </script>
 
-{#snippet replyInRoomButton()}
-  {#if action.replyInRoom}
-    <button
-      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
-      onclick={action.replyInRoom}
-      aria-label={action.replyInRoomLabel}
-    >
-      <span aria-hidden="true" class="iconify icon-[uil--corner-up-left] text-base rtl:-scale-x-100"
-      ></span>
-    </button>
-  {/if}
-{/snippet}
-
-{#snippet replyThreadButton()}
-  {#if action.replyThread}
-    <button
-      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
-      onclick={action.replyThread}
-      aria-label={action.replyThreadLabel}
-    >
-      <span aria-hidden="true" class="iconify icon-[uil--comment-alt-lines] text-base"></span>
-    </button>
-  {/if}
+{#snippet iconButton(
+  label: string,
+  icon: string,
+  onclick: (event: MouseEvent) => void,
+  mirrorInRtl = false
+)}
+  <button
+    class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
+    {onclick}
+    aria-label={label}
+  >
+    <span aria-hidden="true" class={['iconify text-base', icon, mirrorInRtl && 'rtl:-scale-x-100']}
+    ></span>
+  </button>
 {/snippet}
 
 <div
@@ -95,40 +86,37 @@ sheet, plus toolbar-only controls for opening those surfaces.
         </button>
       {/each}
       {#if onOpenEmojiPicker}
-        <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
-          onclick={onOpenEmojiPicker}
-          aria-label={m('room.message.actions.more_reactions')}
-        >
-          <span aria-hidden="true" class="iconify icon-[uil--smile] text-base"></span>
-        </button>
+        {@render iconButton(
+          m('room.message.actions.more_reactions'),
+          'icon-[uil--smile]',
+          onOpenEmojiPicker
+        )}
       {/if}
     </div>
   {/if}
 
   {#if hasActions}
     <div class="flex items-center menu-section-sm">
-      {@render replyInRoomButton()}
-      {@render replyThreadButton()}
-
-      {#if action.canEdit}
-        <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
-          onclick={action.edit}
-          aria-label={m('room.message.actions.edit')}
-        >
-          <span aria-hidden="true" class="iconify icon-[uil--pen] text-base"></span>
-        </button>
+      {#if action.replyInRoom}
+        {@render iconButton(
+          action.replyInRoomLabel,
+          'icon-[uil--corner-up-left]',
+          action.replyInRoom,
+          true
+        )}
       {/if}
-
+      {#if action.replyThread}
+        {@render iconButton(
+          action.replyThreadLabel,
+          'icon-[uil--comment-alt-lines]',
+          action.replyThread
+        )}
+      {/if}
+      {#if action.canEdit}
+        {@render iconButton(m('room.message.actions.edit'), 'icon-[uil--pen]', action.edit)}
+      {/if}
       {#if onOpenMenu}
-        <button
-          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted transition-[background-color,color,scale] feedback-quick hover:bg-surface-hover hover:text-text active:scale-[0.96]"
-          onclick={onOpenMenu}
-          aria-label={m('room.message.actions.more')}
-        >
-          <span aria-hidden="true" class="iconify icon-[uil--ellipsis-v] text-base"></span>
-        </button>
+        {@render iconButton(m('room.message.actions.more'), 'icon-[uil--ellipsis-v]', onOpenMenu)}
       {/if}
     </div>
   {/if}

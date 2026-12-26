@@ -2,6 +2,7 @@
   import type { OpenMessageUser } from '../messages/messageUserInteractions.svelte';
   import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
+  import SystemEventRow from './SystemEventRow.svelte';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
@@ -93,45 +94,39 @@
 {/snippet}
 
 {#if actors.length > 0}
-  <div
-    class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4"
-    data-event-id={events[0].id}
-    data-testid="system-event-group"
-  >
-    <!-- Avatar column (w-11 matches MessageEvent avatar width). The stacked
-         avatars overlap, so they stay static: separate targets would be too small
-         for pointer use (WCAG 2.5.8). The names open the user context menu. -->
-    <div class="flex w-11 shrink-0 items-center justify-center">
+  <SystemEventRow eventId={events[0].id} testid="system-event-group">
+    <!-- The stacked avatars overlap, so they stay static: separate targets would
+         be too small for pointer use (WCAG 2.5.8). The names open the user
+         context menu. -->
+    {#snippet leading()}
       <div class="flex -space-x-1.5">
         {#each visibleAvatars as actor (actor.id)}
           <UserAvatar user={actor.user} size="xs" />
         {/each}
       </div>
-    </div>
+    {/snippet}
 
-    <span class="text-sm text-muted">
-      {#if !isTruncatable || expanded}
-        {@render actorNames(actors)}
-        {action}
-        {#if isTruncatable}
-          <button
-            type="button"
-            class="ms-1 cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
-            onclick={() => onExpandedChange(false)}
-          >
-            {m('room.system_events.show_less')}
-          </button>
-        {/if}
-      {:else}
-        {@render actorNames(headActors)}, {m('room.system_events.and')}
+    {#if !isTruncatable || expanded}
+      {@render actorNames(actors)}
+      {action}
+      {#if isTruncatable}
         <button
           type="button"
-          class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
-          onclick={() => onExpandedChange(true)}
-          >{extraCount} {m('room.system_events.other_people_count', { count: extraCount })}</button
+          class="ms-1 cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
+          onclick={() => onExpandedChange(false)}
         >
-        {action}
+          {m('room.system_events.show_less')}
+        </button>
       {/if}
-    </span>
-  </div>
+    {:else}
+      {@render actorNames(headActors)}, {m('room.system_events.and')}
+      <button
+        type="button"
+        class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
+        onclick={() => onExpandedChange(true)}
+        >{extraCount} {m('room.system_events.other_people_count', { count: extraCount })}</button
+      >
+      {action}
+    {/if}
+  </SystemEventRow>
 {/if}

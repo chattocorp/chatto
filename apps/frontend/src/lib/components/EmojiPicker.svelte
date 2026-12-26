@@ -31,6 +31,10 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { getRecentEmojis } from '$lib/state/recentEmojis.svelte';
 
+  type PickerEntry = Omit<EmojiResult, 'tags'>;
+
+  const headingClass =
+    'mb-1 px-1 text-sm font-medium text-muted compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs';
   const scopedSource = usePickerSource();
   let {
     serverId,
@@ -105,7 +109,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
     onSelect(emoji);
   }
 
-  function selectCustom(entry: EmojiResult) {
+  function selectCustom(entry: PickerEntry) {
     if (!entry.custom) return;
     recentStore.recordCustom(entry.custom.id);
     onSelect(mode === 'reaction' ? entry.name : entry.emoji, entry.custom.id);
@@ -127,7 +131,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   }
 </script>
 
-{#snippet grid(entries: EmojiResult[], isRecent = false)}
+{#snippet grid(entries: PickerEntry[], isRecent = false)}
   <div class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-8">
     {#each entries as entry (entry.name)}
       <button
@@ -190,17 +194,13 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
           {/if}
         {:else}
           {#if recent.length > 0}
-            <div
-              class="mt-1 mb-1 px-1 text-sm font-medium text-muted compact-density:mt-0 compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs"
-            >
+            <div class={[headingClass, 'mt-1 compact-density:mt-0']}>
               {m('emoji.recently_used')}
             </div>
             {@render grid(recent, true)}
           {/if}
           {#if custom.length || canUpload}
-            <div
-              class="mt-1 mb-1 px-1 text-sm font-medium text-muted compact-density:mt-0 compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs"
-            >
+            <div class={[headingClass, 'mt-1 compact-density:mt-0']}>
               <div class="flex items-center justify-between">
                 {m('emoji.custom')}
                 {#if canUpload}<button
@@ -218,25 +218,10 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
             {@render grid(custom)}
           {/if}
           {#each categories as cat (cat.name)}
-            <div
-              class="mt-3 mb-1 px-1 text-sm font-medium text-muted compact-density:mt-1 compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs"
-            >
+            <div class={[headingClass, 'mt-3 compact-density:mt-1']}>
               {cat.name}
             </div>
-            <div
-              class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-8"
-            >
-              {#each cat.emojis as entry (entry.name)}
-                <button
-                  type="button"
-                  class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface-hover active:bg-surface-hover compact-density:min-h-8 compact-density:text-base"
-                  onclick={(event) => chooseEmoji(entry, event.currentTarget)}
-                  title={entry.name}
-                >
-                  {entry.emoji}
-                </button>
-              {/each}
-            </div>
+            {@render grid(cat.emojis)}
           {/each}
         {/if}
       </div>
