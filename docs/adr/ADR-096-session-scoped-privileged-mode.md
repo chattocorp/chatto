@@ -4,6 +4,12 @@
 
 **Status:** Accepted
 
+> **Amended 2026-12-26.** When scoped roles are available, store the complete
+> selection in one session revision. Keep server names separate from local
+> role and target keys. A legacy name cannot select a local assignment.
+> This prevents a local selection from also activating a broader assignment.
+> See [FDR-046](../fdr/FDR-046-privileged-mode.md).
+
 > **Amended 2026-11-19.** Role grants now require activation only when the role is protected. Sessions activate the selected roles. The owner override requires selection of `owner`. Direct user grants apply with Shield Mode on or off. See [FDR-046](../fdr/FDR-046-privileged-mode.md).
 
 > **Amended 2026-09-25:** [ADR-105](ADR-105-privileged-mode-gates-owner-override.md)
@@ -29,7 +35,7 @@ cannot safely represent authority on several independent servers.
 
 Role protection determines which grants a human must activate. Direct user grants and unprotected role grants apply during ordinary use. Activation does not change RBAC state.
 
-One activation applies to the protected roles the user selects on that server. It does not grant a new permission.
+One activation applies to the protected assignments the user selects on that server. It does not grant a new permission.
 A later role removal or deny takes effect during an active window.
 
 The first activation flow uses an explicit user confirmation. An activation
