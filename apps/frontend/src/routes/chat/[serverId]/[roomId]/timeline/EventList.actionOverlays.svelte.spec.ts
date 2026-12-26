@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { render } from 'vitest-browser-svelte';
 import EventListTestHarness from './EventListTestHarness.svelte';
@@ -69,6 +70,51 @@ describe('EventList message action overlays', () => {
     // The state closed too, so the next request opens a new sheet.
     row('msg-0')!.click();
     await vi.waitFor(() => expect(actionSheet()).toBeTruthy());
+  });
+
+  async function focusOffscreenButton() {
+    const rendered = render(EventListTestHarness, {
+      props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
+    });
+    rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
+    await vi.waitFor(() => expect(row('first')).not.toBeNull());
+    const button = row('first')!;
+    button.focus();
+
+    await rendered.rerender({
+      eventIds: ['first', 'second', ...Array.from({ length: 60 }, (_, i) => `msg-${i}`)]
+    });
+    await vi.waitFor(() => {
+      expect(row('msg-59')).not.toBeNull();
+      expect(row('second')).toBeNull();
+    });
+    expect(row('first')).toBe(button);
+    expect(button).toHaveFocus();
+    return button;
+  }
+
+  it('retains the focused button across a burst until focus moves to another row', async () => {
+    await focusOffscreenButton();
+
+    row('msg-59')!.focus();
+    await vi.waitFor(() => expect(row('first')).toBeNull());
+  });
+
+  it('keeps the off-screen row mounted while Tab moves between its controls', async () => {
+    const button = await focusOffscreenButton();
+    const reply = document.querySelector('[data-testid="reply-first"]')!;
+    await userEvent.keyboard('{Tab}');
+    expect(reply).toHaveFocus();
+    expect(row('first')).toBe(button);
+  });
+
+  it('keeps the off-screen row when the window loses focus until the button blurs', async () => {
+    const button = await focusOffscreenButton();
+    button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    await nextFrame();
+    expect(button).toHaveFocus();
+    button.blur();
+    await vi.waitFor(() => expect(row('first')).toBeNull());
   });
 
   it('keeps an overlay open after its row unmounts and closes it when the message leaves', async () => {

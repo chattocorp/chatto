@@ -6,8 +6,9 @@ import {
 } from './timelineSelection';
 import type { VirtualItem } from './virtualItems';
 
-/** Keeps selection ranges and rows with playing media mounted for one timeline instance. */
+/** Keeps focus, selection ranges and playing media mounted for one timeline instance. */
 export class TimelineRowRetention {
+  focusedKey = $state<string | null>(null);
   #selectionKeys = $state<TimelineSelectionKeys | null>(null);
   #playingMediaKeys = new SvelteSet<string>();
 
@@ -32,14 +33,17 @@ export class TimelineRowRetention {
   /** Resolve the retained keys against the current window, including after pagination. */
   keepMounted(items: readonly VirtualItem[]): number[] | undefined {
     const selectionKeys = this.#selectionKeys;
-    const hasPlayingMedia = this.#playingMediaKeys.size > 0;
-    if (!selectionKeys && !hasPlayingMedia) return undefined;
+    const focusedKey = this.focusedKey;
+    const hasRetainedRows = focusedKey !== null || this.#playingMediaKeys.size > 0;
+    if (!selectionKeys && !hasRetainedRows) return undefined;
 
     const selectionIndexes = selectionKeys ? keptIndexes(items, selectionKeys) : [];
-    const mediaIndexes = hasPlayingMedia
-      ? items.flatMap((item, index) => (this.#playingMediaKeys.has(item.key) ? [index] : []))
+    const rowIndexes = hasRetainedRows
+      ? items.flatMap((item, index) =>
+          item.key === focusedKey || this.#playingMediaKeys.has(item.key) ? [index] : []
+        )
       : [];
-    const indexes = [...selectionIndexes, ...mediaIndexes].sort((a, b) => a - b);
+    const indexes = [...selectionIndexes, ...rowIndexes].sort((a, b) => a - b);
     return indexes.length > 0 ? indexes.filter((index, i) => index !== indexes[i - 1]) : undefined;
   }
 }

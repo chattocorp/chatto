@@ -2,8 +2,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { seedData, loginSeededUser } from './fixtures/seed';
-import { withServerUser } from './fixtures/serverUser';
-import { postMessagesViaConnect } from './fixtures/connectHelpers';
+import { loginAndEnterRoom, withServerUser } from './fixtures/serverUser';
+import { getRoomIdByNameViaConnect, postMessagesViaConnect } from './fixtures/connectHelpers';
 import { TIMEOUTS, POLLING_INTERVALS } from './constants';
 import { waitForRoomReady } from './fixtures/realtimeSync';
 
@@ -24,6 +24,34 @@ async function scrollContainerToTop(page: Page, container: Locator) {
 }
 
 test.describe('Message pane auto-scroll', () => {
+  test('keeps focus on a message author while incoming messages scroll the row away', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const { roomPage } = await loginAndEnterRoom(page);
+    const roomId = await getRoomIdByNameViaConnect(page, 'general');
+    await withServerUser(browser, serverURL, async ({ user, page: sender }) => {
+      const body = 'Focus this author';
+      await postMessagesViaConnect(sender, roomId, [body]);
+      const message = roomPage.getMessage(body).locator;
+      const author = message.getByRole('button', { name: user.displayName, exact: true });
+      await message.locator('button').first().focus();
+      await page.keyboard.press('Tab');
+      await expect(author).toBeFocused();
+
+      const burst = Array.from({ length: 40 }, (_, i) => `Incoming post ${i}`);
+      await postMessagesViaConnect(sender, roomId, burst);
+      await expect(roomPage.getMessage(burst.at(-1)!).locator).toBeInViewport();
+      await expect(author).not.toBeInViewport();
+      await expect(author).toBeFocused();
+
+      await roomPage.composer.focus();
+      await expect(message).toHaveCount(0);
+    });
+  });
+
   test('auto-scrolls to new messages after scrolling back down to bottom', async ({
     page,
     chatPage,

@@ -1,0 +1,16 @@
+---
+data:
+  kind: lesson
+  tags:
+    - frontend
+    - timeline
+    - accessibility
+id: w7v4p
+title: Test timeline focus with the real virtualizer
+---
+
+An unchanged event key cannot keep a message mounted when Virtua drops its index from the rendered range. To distinguish this from a change to the loaded window, watch the original element's `isConnected` and `document.activeElement`. Scroll back and compare the node and its `data-timeline-key`. A different node for the same key without a history request can indicate virtualization.
+
+Use the real virtualizer as in [the EventList tests](../apps/frontend/src/routes/chat/%5BserverId%5D/%5BroomId%5D/timeline/EventList.actionOverlays.svelte.spec.ts). The shared mock does not exercise `keepMounted`. Check that a nearby row unmounts and that the focused row can unmount after focus moves.
+
+Use a native key press such as `userEvent.keyboard('{Tab}')` to move between controls in the same off-screen row. A call to `.focus()` alone can hide a failure because Svelte can update between `focusout` and `focusin` during a native key press. Also test window blur, which can send `focusout` with no related target while the control remains the document's active element.

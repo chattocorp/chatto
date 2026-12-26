@@ -1,7 +1,7 @@
 # FDR-014: Jump to Present
 
 **Status:** Active
-**Last reviewed:** 2026-12-24
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -15,6 +15,7 @@ When a user is reading older messages in a room — either because they scrolled
 - In either case, clicking the button cancels any pending scroll to an older message and returns the user to the latest messages.
 - The button shows the date of the first visible message ("Yesterday | Jump to Present", "March 12 | Jump to Present").
 - When new messages arrive while the user is scrolled up, the button label switches from "Jump to present" to "New messages".
+- When new messages move a focused control out of view, it keeps keyboard focus while its message stays in the loaded room or thread. Focus does not prevent the room from dropping old messages as described in decision 8.
 - The button auto-dismisses when the user is back near the bottom (within ~50px). In jumped mode, it also dismisses if the user has scrolled all the way to the bottom and all newer messages have loaded.
 - When the user posts a message while the timeline shows a window around a historical message, the timeline loads the latest messages and shows the posted message.
 - When a jump to a message fails, the timeline shows an error and returns to the position from before the jump.
