@@ -88,7 +88,29 @@
     },
     "server_info": {
       "title": "מידע על השרת",
-      "details": "פרטי השרת"
+      "details": "פרטי השרת",
+      "features": "תכונות",
+      "search_features": "חיפוש תכונות",
+      "client_only": "בצד הלקוח בלבד",
+      "maturity": "רמת בשלות",
+      "all_maturities": "כל רמות הבשלות",
+      "hide_client_only": "הסתר תכונות שפועלות בצד הלקוח בלבד",
+      "since_version": "מגרסה \u2066{version}\u2069",
+      "capabilities_count": {
+        "one": "יכולות משנה: {count}",
+        "two": "יכולות משנה: {count}",
+        "other": "יכולות משנה: {count}"
+      },
+      "category": "קטגוריה",
+      "all_categories": "כל הקטגוריות",
+      "categories": {
+        "accounts": "חשבונות",
+        "administration": "ניהול",
+        "apps": "יישומים",
+        "integrations": "שילובים",
+        "messaging": "הודעות",
+        "notifications": "התראות"
+      }
     },
     "compatibility": {
       "older_frontend": "האפליקציה שלך לא תומכת בכל התכונות בשרת הזה",

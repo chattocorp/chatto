@@ -87,7 +87,27 @@
     },
     "server_info": {
       "title": "サーバー情報",
-      "details": "サーバーの詳細"
+      "details": "サーバーの詳細",
+      "features": "機能",
+      "search_features": "機能を検索",
+      "client_only": "クライアントのみ",
+      "maturity": "成熟度",
+      "all_maturities": "すべての成熟度",
+      "hide_client_only": "クライアントのみの機能を非表示",
+      "since_version": "バージョン {version} 以降",
+      "capabilities_count": {
+        "other": "{count} 件のサブ機能"
+      },
+      "category": "カテゴリー",
+      "all_categories": "すべてのカテゴリー",
+      "categories": {
+        "accounts": "アカウント",
+        "administration": "管理",
+        "apps": "アプリ",
+        "integrations": "連携",
+        "messaging": "メッセージ",
+        "notifications": "通知"
+      }
     },
     "compatibility": {
       "older_frontend": "このアプリはサーバーのすべての機能には対応していません",

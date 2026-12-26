@@ -71,6 +71,254 @@
     "directUploads": {
       "name": "Direkte Uploads",
       "description": "Sende große Dateien direkt an den Speicheranbieter, wenn der Server es erlaubt."
+    },
+    "botAccounts": {
+      "name": "Bots",
+      "description": "Erstelle API-Konten und lege genau fest, was sie tun dürfen."
+    },
+    "neighbors": {
+      "name": "Nachbarn",
+      "description": "Bewirb befreundete Chatto-Server in deinem öffentlichen Verzeichnis."
+    },
+    "rolesAndPermissions": {
+      "name": "Rollen und Berechtigungen",
+      "description": "Rollen und ihre Berechtigungsvergaben erstellen, bearbeiten, löschen und neu ordnen."
+    },
+    "repliesAndThreads": {
+      "name": "Antworten",
+      "description": "Antworten in einem Thread posten."
+    },
+    "threadReplyEcho": {
+      "name": "Echo",
+      "description": "Beim Posten in einem Thread die Nachricht auch im Hauptkanal anzeigen."
+    },
+    "editingAndDeletion": {
+      "name": "Bearbeiten und Löschen von Nachrichten",
+      "description": "Nachrichten bearbeiten oder löschen."
+    },
+    "reactions": {
+      "name": "Reaktionen",
+      "description": "Reaktionen auf Nachrichten hinzufügen und entfernen."
+    },
+    "mentions": {
+      "name": "Erwähnungen",
+      "description": "Personen mit @Erwähnungen benachrichtigen."
+    },
+    "directMessages": {
+      "name": "Direktnachrichten",
+      "description": "Privat chatten."
+    },
+    "attachments": {
+      "name": "Dateien",
+      "description": "Dateien an Nachrichten anhängen."
+    },
+    "linkPreviews": {
+      "name": "Linkvorschau",
+      "description": "Geteilte Seiten vorab ansehen."
+    },
+    "typingIndicators": {
+      "name": "Tippanzeige",
+      "description": "Sehen, wer gerade schreibt."
+    },
+    "presence": {
+      "name": "Anwesenheit",
+      "description": "Sehen, wer online ist."
+    },
+    "notifications": {
+      "name": "Benachrichtigungen",
+      "description": "Lege fest, wie du Benachrichtigungen erhältst."
+    },
+    "webPush": {
+      "name": "Push-Benachrichtigungen",
+      "description": "Push-Benachrichtigungen auf diesem Gerät."
+    },
+    "jumpToPresent": {
+      "name": "Zur Gegenwart springen",
+      "description": "Zu den neuesten Nachrichten zurückkehren."
+    },
+    "quickSwitcher": {
+      "name": "Schnellwechsel",
+      "description": "Zu einem Raum, einer Unterhaltung oder einem Server wechseln."
+    },
+    "calls": {
+      "name": "Anrufe",
+      "description": "An Sprach- und Videoanrufen teilnehmen."
+    },
+    "roomGroups": {
+      "name": "Raumgruppen",
+      "description": "Ordne alle Räume und Links in einer Gruppe an, die du verwaltest."
+    },
+    "accountLifecycle": {
+      "name": "Konto",
+      "description": "Verwalte dein Passwort, deine E-Mail-Adressen und Anmeldemethoden."
+    },
+    "rooms": {
+      "name": "Räume",
+      "description": "Räume erstellen, bearbeiten, organisieren und archivieren."
+    },
+    "serverBranding": {
+      "name": "Serverdesign",
+      "description": "Serveridentität, Branding und Nachrichten."
+    },
+    "adminDashboard": {
+      "name": "System",
+      "description": "Prüfe Serverzustand, Speicher und Hintergrundaufgaben."
+    },
+    "profile": {
+      "name": "Benutzerprofil",
+      "description": "Ändere deinen Namen, Avatar und deine Profilangaben."
+    },
+    "authentication": {
+      "name": "Anmeldung und Sitzungen",
+      "description": "Anmelden und Sitzungen verwalten."
+    },
+    "permissionInspection": {
+      "name": "Berechtigungen",
+      "description": "Wirksame Berechtigungen prüfen."
+    },
+    "memberDirectory": {
+      "name": "Mitglieder",
+      "description": "Servermitglieder und ihre Rollen anzeigen und verwalten."
+    },
+    "lastRoom": {
+      "name": "Letzter Raum",
+      "description": "Den letzten Raum jedes Servers wieder öffnen."
+    },
+    "pwa": {
+      "name": "Installierbare Web-App",
+      "description": "Füge Chatto zum Startbildschirm hinzu und aktiviere Benachrichtigungen."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Server lokal verwalten."
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Öffentliche Community-Statistiken."
+    },
+    "inlineTimestamps": {
+      "name": "Zeitstempel in Nachrichten",
+      "description": "Zeiten in der jeweiligen Ortszeit anzeigen."
+    },
+    "compatibility": {
+      "name": "Kompatibilität",
+      "description": "App- und Serverversion vergleichen."
+    },
+    "formatting": {
+      "name": "Nachrichtenformatierung",
+      "description": "Nachrichten formatieren, Code teilen und längere Texte strukturieren."
+    },
+    "messageSearch": {
+      "name": "Nachrichtensuche",
+      "description": "Nach Wörtern oder Ausdrücken suchen und Ergebnisse filtern."
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux."
+    },
+    "slowMode": {
+      "name": "Langsamer Modus",
+      "description": "Häufigkeit von Nachrichten begrenzen."
+    },
+    "invitationCodes": {
+      "name": "Einladungscodes",
+      "description": "Erstelle und verwalte Einladungscodes."
+    },
+    "pins": {
+      "name": "Angeheftete Nachrichten",
+      "description": "Nachrichten anheften und lösen."
+    },
+    "messageAccess": {
+      "name": "Nachrichtenzugriff",
+      "description": "Lesezugriff auf Threads mit Interaktionen beschränken."
+    },
+    "backup": {
+      "name": "Datensicherung",
+      "description": "Serverdaten sichern und wiederherstellen."
+    },
+    "email": {
+      "name": "E-Mail",
+      "description": "Bestätigungs- und Rücksetzcodes versenden."
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "KI-Tools mit Chatto verbinden."
+    },
+    "threads": {
+      "name": "Threads",
+      "description": "Verfolgte und selbst gestartete Threads im Blick behalten."
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Ereignisse in Echtzeit empfangen."
+    },
+    "privilegedMode": {
+      "name": "Privilegierter Modus",
+      "description": "Wähle die Rollen aus, die du für 15 Minuten aktivieren möchtest."
+    },
+    "setup": {
+      "name": "Ersteinrichtung",
+      "description": "Eigentümerkonto erstellen."
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android."
+    },
+    "serverGutter": {
+      "name": "Serverleiste",
+      "description": "Server wechseln und anordnen."
+    },
+    "providerRoles": {
+      "name": "Rollen aus Anbietergruppen",
+      "description": "Rollen anhand der Gruppen beim Identitätsanbieter zuweisen."
+    },
+    "roomInvitations": {
+      "name": "Einladungen in Räume",
+      "description": "Personen in deine Räume einladen oder zu deinen Konversationen hinzufügen."
+    },
+    "sendRetries": {
+      "name": "Erneuter Versand",
+      "description": "Ohne doppelte Nachrichten erneut senden."
+    },
+    "historyTransfer": {
+      "name": "Nachrichtenverlauf",
+      "description": "Unterhaltungen importieren und exportieren."
+    },
+    "roomNotices": {
+      "name": "Raumhinweis",
+      "description": "Raumhinweise veröffentlichen, korrigieren, erneut veröffentlichen und entfernen."
+    },
+    "shortcutHelp": {
+      "name": "Tastenkürzel",
+      "description": "Tastenkürzel anzeigen."
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Mit deinem Atmosphere-Konto anmelden."
+    },
+    "clientExperiments": {
+      "name": "Experimentelle Funktionen",
+      "description": "Neue App-Funktionen ausprobieren."
+    },
+    "releaseHighlights": {
+      "name": "Was ist neu",
+      "description": "Die Highlights jeder Chatto-Version, auf Englisch."
+    },
+    "serverOverview": {
+      "name": "Übersicht",
+      "description": "Neuigkeiten und Räume des Servers ansehen."
+    },
+    "cryptoShredding": {
+      "name": "Löschung von Kontoschlüsseln",
+      "description": "Kontoschlüssel verzögert vernichten."
+    },
+    "messageErasure": {
+      "name": "Nachrichteninhalte löschen",
+      "description": "Alte Inhalte zeitversetzt löschen."
+    },
+    "featureCatalog": {
+      "name": "Funktionskatalog",
+      "description": "Reifegrad der Funktionen prüfen."
     }
   }
 }

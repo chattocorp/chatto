@@ -87,7 +87,29 @@
     },
     "server_info": {
       "title": "Informações do servidor",
-      "details": "Detalhes do servidor"
+      "details": "Detalhes do servidor",
+      "features": "Funcionalidades",
+      "search_features": "Pesquisar funcionalidades",
+      "client_only": "Apenas no cliente",
+      "maturity": "Maturidade",
+      "all_maturities": "Todos os níveis de maturidade",
+      "hide_client_only": "Ocultar funcionalidades exclusivas do cliente",
+      "since_version": "Desde a versão {version}",
+      "capabilities_count": {
+        "one": "{count} subfuncionalidade",
+        "many": "{count} subfuncionalidades",
+        "other": "{count} subfuncionalidades"
+      },
+      "category": "Categoria",
+      "all_categories": "Todas as categorias",
+      "categories": {
+        "accounts": "Contas",
+        "administration": "Administração",
+        "apps": "Aplicativos",
+        "integrations": "Integrações",
+        "messaging": "Mensagens",
+        "notifications": "Notificações"
+      }
     },
     "compatibility": {
       "older_frontend": "Seu aplicativo não oferece suporte a todos os recursos deste servidor",

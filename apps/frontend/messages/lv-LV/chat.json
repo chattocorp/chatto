@@ -88,7 +88,29 @@
     },
     "server_info": {
       "title": "Servera informācija",
-      "details": "Servera dati"
+      "details": "Servera dati",
+      "features": "Funkcijas",
+      "search_features": "Meklēt funkcijas",
+      "client_only": "Tikai klientā",
+      "maturity": "Brieduma pakāpe",
+      "all_maturities": "Visas brieduma pakāpes",
+      "hide_client_only": "Paslēpt tikai klientā pieejamās funkcijas",
+      "since_version": "Sākot ar versiju {version}",
+      "capabilities_count": {
+        "zero": "{count} apakšfunkcijas",
+        "one": "{count} apakšfunkcija",
+        "other": "{count} apakšfunkcijas"
+      },
+      "category": "Kategorija",
+      "all_categories": "Visas kategorijas",
+      "categories": {
+        "accounts": "Konti",
+        "administration": "Pārvaldība",
+        "apps": "Lietotnes",
+        "integrations": "Integrācijas",
+        "messaging": "Ziņapmaiņa",
+        "notifications": "Paziņojumi"
+      }
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",

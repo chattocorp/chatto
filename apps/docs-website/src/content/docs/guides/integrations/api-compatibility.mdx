@@ -20,10 +20,29 @@ which features need a newer server.
 <a id="private-room-history"></a>
 
 For optional features, call `ServerDiscoveryService.ListFeatures` without
-`introduced_after_version` to get the full catalog. Match entries by stable feature
-ID. For example, check `markThreadsRead` before using `include_threads` and
+`introduced_after_version` to get the full [feature catalog](/getting-started/features/).
+The response lists each published product feature and keeps the existing
+discovery IDs for specific capabilities.
+
+- Select entries where `id` equals `product_id` to list each product once.
+  For example, `notifications` is the product for `markServerRead` and
+  `markThreadsRead`. Older servers omit `product_id` and can return a partial list.
+- A true `client_only` flag marks an app feature that needs no dedicated server
+  support. Older servers omit this flag.
+- Skip empty `introduced_version` values when comparing releases. The version
+  filter excludes entries with an unknown release and can return a capability
+  without its product.
+
+For support checks, use the documented capability ID. For example, check `markThreadsRead` before using `include_threads` and
 `markServerRead` before calling `MarkServerAsRead`. Ignore unknown IDs.
 Permissions and server settings still apply.
+
+For display, use the [maturity](/reference/connectrpc-api/types/#chatto-discovery-v1-FeatureMaturity)
+of each entry from the selected server. For example, `customEmoji` can be in
+beta on one server and stable on another. Older servers can omit the field.
+If the value is missing, unspecified or unknown, use a local label or omit it.
+The `botAccounts` and `neighbors` entries describe bots and the public server
+directory. Older catalogs can omit these entries even when the features work.
 
 <a id="incoming-calls-during-a-rolling-upgrade"></a>
 <a id="sign-out-scope"></a>

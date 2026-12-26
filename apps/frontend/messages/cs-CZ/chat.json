@@ -89,7 +89,30 @@
     },
     "server_info": {
       "title": "Informace o serveru",
-      "details": "Podrobnosti serveru"
+      "details": "Podrobnosti serveru",
+      "features": "Funkce",
+      "search_features": "Hledat funkce",
+      "client_only": "Pouze v klientu",
+      "maturity": "Úroveň vyspělosti",
+      "all_maturities": "Všechny úrovně",
+      "hide_client_only": "Skrýt čistě klientské funkce",
+      "since_version": "Od verze {version}",
+      "capabilities_count": {
+        "one": "{count} dílčí funkce",
+        "few": "{count} dílčí funkce",
+        "many": "{count} dílčích funkcí",
+        "other": "{count} dílčích funkcí"
+      },
+      "category": "Kategorie",
+      "all_categories": "Všechny kategorie",
+      "categories": {
+        "accounts": "Účty",
+        "administration": "Správa",
+        "apps": "Aplikace",
+        "integrations": "Integrace",
+        "messaging": "Zprávy",
+        "notifications": "Oznámení"
+      }
     },
     "compatibility": {
       "older_frontend": "Vaše aplikace nepodporuje všechny funkce tohoto serveru",

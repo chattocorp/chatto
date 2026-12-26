@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Servilaj informoj",
-      "details": "Servilaj detaloj"
+      "details": "Servilaj detaloj",
+      "features": "Funkcioj",
+      "search_features": "Serĉi funkciojn",
+      "client_only": "Nur en la kliento",
+      "maturity": "Matureco",
+      "all_maturities": "Ĉiuj maturecniveloj",
+      "hide_client_only": "Kaŝi nurklientajn funkciojn",
+      "since_version": "Ekde versio {version}",
+      "capabilities_count": {
+        "one": "{count} subfunkcio",
+        "other": "{count} subfunkcioj"
+      },
+      "category": "Kategorio",
+      "all_categories": "Ĉiuj kategorioj",
+      "categories": {
+        "accounts": "Kontoj",
+        "administration": "Administrado",
+        "apps": "Aplikaĵoj",
+        "integrations": "Integriĝoj",
+        "messaging": "Mesaĝado",
+        "notifications": "Sciigoj"
+      }
     },
     "compatibility": {
       "older_frontend": "Via aplikaĵo ne subtenas ĉiujn funkciojn de ĉi tiu servilo",

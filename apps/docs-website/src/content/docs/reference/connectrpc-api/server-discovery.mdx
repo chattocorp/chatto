@@ -76,14 +76,16 @@ Optional filters for the public feature catalog.
 | Field | Type | Description |
 | --- | --- | --- |
 | `locale` | `optional string` | BCP 47 language tag for feature names and descriptions. The server tries this locale, its parents, then English. Invalid or unsupported locales, and omitted values, use English. |
-| `introduced_after_version` | `optional string` | Return only features introduced strictly after this Chatto release. Omit for the complete catalog. Must be a full Semantic Version, including any prerelease stage; invalid or empty values are INVALID_ARGUMENT. Third-party clients should omit this filter and use stable feature IDs. |
+| `introduced_after_version` | `optional string` | Return only features introduced strictly after this Chatto release. Entries without a known version are excluded. Omit for the complete catalog. Must be a full Semantic Version, including any prerelease stage; invalid or empty values are INVALID_ARGUMENT. Third-party clients should omit this filter and use stable feature IDs. |
 
 
 <a id="chatto-discovery-v1-ListFeaturesResponse"></a>
 
 #### Result: ListFeaturesResponse
 
-Advisory features supported by this server software, in display order.
+Published products and finer-grained discovery entries for this Chatto
+release, in display order. Products can include features of other apps.
+Only use IDs documented for capability checks to infer server support.
 An empty list means no entries match, not that every feature is supported.
 
 | Field | Type | Description |

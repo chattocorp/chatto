@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "Beta",
+      "experimental": "Eksperimenta",
+      "deprecated": "Evitinda",
+      "stable": "Stabila"
+    },
     "experiments": {
       "nav": "Eksperimentoj",
       "title": "Eksperimentaj funkcioj",

@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Serveri teave",
-      "details": "Serveri üksikasjad"
+      "details": "Serveri üksikasjad",
+      "features": "Funktsioonid",
+      "search_features": "Otsi funktsioone",
+      "client_only": "Ainult kliendis",
+      "maturity": "Küpsusaste",
+      "all_maturities": "Kõik küpsusastmed",
+      "hide_client_only": "Peida ainult kliendis töötavad funktsioonid",
+      "since_version": "Alates versioonist {version}",
+      "capabilities_count": {
+        "one": "{count} alamfunktsioon",
+        "other": "{count} alamfunktsiooni"
+      },
+      "category": "Kategooria",
+      "all_categories": "Kõik kategooriad",
+      "categories": {
+        "accounts": "Kontod",
+        "administration": "Haldus",
+        "apps": "Rakendused",
+        "integrations": "Integratsioonid",
+        "messaging": "Sõnumid",
+        "notifications": "Teavitused"
+      }
     },
     "compatibility": {
       "older_frontend": "Teie rakendus ei toeta kõiki selle serveri funktsioone",
