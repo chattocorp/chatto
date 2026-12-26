@@ -412,7 +412,6 @@ touch screens.
     {#if emojiPickerAnchor}
       <ContextMenu
         anchor={emojiPickerAnchor}
-        focusOrigin={emojiPickerAnchor}
         role="dialog"
         ariaLabel={m('settings.profile.status.emoji.choose')}
         onclose={() => (emojiPickerAnchor = null)}

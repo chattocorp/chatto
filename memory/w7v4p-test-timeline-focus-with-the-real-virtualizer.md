@@ -18,3 +18,5 @@ Use a native key press such as `userEvent.keyboard('{Tab}')` to move between con
 For a menu, check Escape with the row in view before testing a burst of messages. Move focus into the menu first. The timeline has two jobs: keep the original control mounted and return focus when the menu releases it. A manual popover can close with focus on the document body even if the control is still connected. Check that the composer keeps focus after an outside click.
 
 For a floating menu, also count focus events on the opener during navigation. A command can remove the menu before the shell calls `dismissFloatingMenus()`, so a final focus check on the new page misses a brief return to the opener. Capture `navigationVisits` when the menu opens and check it after `tick()` before returning focus. The root layout ends the visit in `beforeNavigate`.
+
+Put lost-focus recovery in the shared menu. An opt-in prop leaves the same bug in callers that were missed, such as a user profile or an entity link. Test a point menu as well as a menu anchored to a button.

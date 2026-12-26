@@ -6,14 +6,14 @@ anchored to an element. On pure touch-primary devices, renders as a BottomSheet 
 click-outside dismissal, Escape key, and scroll dismissal (floating), or swipe-to-close (sheet).
 
 Built on top of `FloatingPopover` — the desktop branch is just menu-specific styling and Escape
-handling around the shared positioning primitive.
+handling around the shared positioning primitive. When focus would be lost on close,
+the floating menu returns it to the control that had focus at open.
 Use `MenuSubmenu` inside a section for a child menu. It handles navigation in this panel
 when the menu uses a sheet or there is no space beside the parent.
 
 **Props:**
 - `position` - Viewport coordinates {x, y} for point-based positioning (context menus)
 - `anchor` - A live trigger element, or a fixed rectangle for static layouts
-- `focusOrigin` - Return lost focus to the control focused within this element at open (floating only)
 - `role` - ARIA role (default: "menu")
 - `ariaLabel` - ARIA label for the container
 - `presentation` - "auto" uses input capability, "floating" or "sheet" forces a mode
@@ -40,7 +40,6 @@ picker uses it to fill the sheet width.
   let {
     position,
     anchor,
-    focusOrigin,
     role = 'menu',
     ariaLabel,
     presentation = 'auto',
@@ -53,7 +52,6 @@ picker uses it to fill the sheet width.
   }: {
     position?: { x: number; y: number; alignRight?: boolean; centerX?: boolean };
     anchor?: HTMLElement | { top: number; bottom: number; left: number } | null;
-    focusOrigin?: HTMLElement;
     role?: string;
     ariaLabel?: string;
     presentation?: ContextMenuPresentation;
@@ -98,7 +96,7 @@ picker uses it to fill the sheet width.
   // focus owner because removal itself can move focus to body before teardown.
   function trackFocus(panel: HTMLElement) {
     const origin = document.activeElement;
-    if (useSheet || !(origin instanceof HTMLElement) || !focusOrigin?.contains(origin)) return;
+    if (useSheet || !(origin instanceof HTMLElement) || origin === document.body) return;
 
     // A command can start navigation before the shell dismisses floating menus.
     const sameVisit = navigationVisits.capture();
@@ -109,10 +107,14 @@ picker uses it to fill the sheet width.
     document.addEventListener('focusin', rememberFocus, true);
     return () => {
       document.removeEventListener('focusin', rememberFocus, true);
-      if (inside)
-        void tick().then(() => {
+      if (!inside) return;
+      // Let the action finish its DOM update and focus its destination.
+      // In particular, TipTap schedules focus on the next animation frame.
+      void tick().then(() => {
+        requestAnimationFrame(() => {
           if (sameVisit()) focusIfLost(origin);
         });
+      });
     };
   }
 

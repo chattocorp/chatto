@@ -59,9 +59,7 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
     onContextMenu: handleContextMenu,
     onDelete: canDelete ? openDeleteConfirmation : undefined
   });
-  let contextMenu = $state<{ position: { x: number; y: number }; focusOrigin: HTMLElement } | null>(
-    null
-  );
+  let contextMenuPos = $state<{ x: number; y: number } | null>(null);
   let settledImageUrl = $state<string | null>(null);
 
   function openDeleteConfirmation() {
@@ -81,25 +79,22 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
     if (!canDelete) return;
     e.preventDefault();
     e.stopPropagation();
-    contextMenu = {
-      position: { x: e.clientX, y: e.clientY },
-      focusOrigin: e.currentTarget as HTMLElement
-    };
+    contextMenuPos = { x: e.clientX, y: e.clientY };
   }
 
   async function handleCopyUrl() {
     await copyToClipboard(preview.url);
-    contextMenu = null;
+    contextMenuPos = null;
   }
 
   function handleOpenLink() {
     openRenderedLink(preview.url);
-    contextMenu = null;
+    contextMenuPos = null;
   }
 
   function handleDeleteFromMenu() {
     openDeleteConfirmation();
-    contextMenu = null;
+    contextMenuPos = null;
   }
 </script>
 
@@ -160,8 +155,8 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
   </LinkPreviewFrame>
 {/if}
 
-{#if contextMenu}
-  <ContextMenu {...contextMenu} onclose={() => (contextMenu = null)}>
+{#if contextMenuPos}
+  <ContextMenu position={contextMenuPos} onclose={() => (contextMenuPos = null)}>
     <MenuSection>
       <MenuItem icon="icon-[uil--external-link-alt]" onclick={handleOpenLink}>
         {isYouTube ? m('preview.youtube_open') : m('preview.open_link')}

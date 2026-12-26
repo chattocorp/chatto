@@ -1334,14 +1334,11 @@ These rules apply to a floating surface that has an `onclose` callback:
 - `ContextMenu` closes on Escape. A caller of `FloatingPopover` must handle
   Escape itself.
 
-For a floating `ContextMenu` without its own focus handling, pass `focusOrigin`.
-Use the trigger element, or the region that received the context-menu event for
-a menu at a point. The menu remembers the control that had focus inside that
-element when it opened. If focus moved into the menu and falls to the document
-body on close, it returns to that control without scrolling. Navigation cancels
-the return. The menu skips the return if the control is gone or if another
-control or dialog took focus. Leave `focusOrigin` unset when the caller already
-handles focus, for example when it must keep a virtualized row mounted.
+If focus entered a floating `ContextMenu` and falls to the document body on
+close, the menu returns focus to the control that had it at open, without
+scrolling. Navigation cancels the return. The menu skips it if the control is
+gone or another control or dialog took focus. Add focus handling in a caller
+only for a different target or to keep a virtualized row mounted.
 
 Sheets keep the dismissal and focus rules of `BottomSheet`.
 
@@ -1378,9 +1375,8 @@ from an inline region to a menu at a container-width cutoff. Set `breakpointRem`
 menu ownership, dismissal, and fallback focus callbacks. Attach `observe` to
 the container, `inline` to the inline action region, and `trigger` to the
 overflow button. Render action snippets from `compact`; keep each action's
-state with the host. Call `restoreFocus` when the menu closes and leave
-`focusOrigin` unset. `UserCard` accepts the trigger attachment through
-`menu.attachment`.
+state with the host. Call `restoreFocus` when the menu closes. `UserCard`
+accepts the trigger attachment through `menu.attachment`.
 
 The supported variants are `action`, `neutral`, `secondary`, `ghost`,
 `warning`, `danger`, and `danger-secondary`. Use the variant whose meaning

@@ -248,7 +248,6 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
 {#if statusMenuAnchor && activeServerUser}
   <ContextMenu
     anchor={statusMenuAnchor}
-    focusOrigin={statusMenuAnchor}
     role="dialog"
     ariaLabel={m('settings.profile.status.edit_button')}
     class="w-80 max-w-[calc(100vw-2rem)]"

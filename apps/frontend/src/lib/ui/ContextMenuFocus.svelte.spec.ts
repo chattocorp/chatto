@@ -7,7 +7,7 @@ import ContextMenu from './ContextMenu.svelte';
 import { navigationVisits } from '$lib/navigation/mutationCompletion';
 
 // Use native popovers and dialogs here. ContextMenu.svelte.spec.ts stubs both.
-function openMenu() {
+function openMenu({ point = false, focusCommand = true } = {}) {
   const trigger = document.createElement('button');
   const outside = document.createElement('button');
   outside.textContent = 'Outside';
@@ -21,17 +21,23 @@ function openMenu() {
   trigger.focus();
   const view = render(ContextMenu, {
     props: {
-      anchor: trigger,
-      focusOrigin: trigger,
+      ...(point ? { position: { x: 20, y: 30 } } : { anchor: trigger }),
       presentation: 'floating' as const,
       onclose: () => view.unmount(),
       children: testSnippet('<button type="button">Command</button>')
     }
   });
   const command = view.container.querySelector('button')!;
-  command.focus();
-  expect(command).toHaveFocus();
+  if (focusCommand) {
+    command.focus();
+    expect(command).toHaveFocus();
+  }
   return { trigger, command, outside, dialog, close: view.unmount };
+}
+
+async function afterFocusReturn() {
+  await tick();
+  await new Promise(requestAnimationFrame);
 }
 
 it('returns lost focus once on Escape without scrolling', async () => {
@@ -42,12 +48,27 @@ it('returns lost focus once on Escape without scrolling', async () => {
   expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
 });
 
+it('returns focus to the previous control after entering a point menu', async () => {
+  const { trigger } = openMenu({ point: true });
+  await userEvent.keyboard('{Escape}');
+  await expect.element(trigger).toHaveFocus();
+});
+
+it('does not refocus a control if focus stayed outside the menu', async () => {
+  const { trigger } = openMenu({ focusCommand: false });
+  const focus = vi.spyOn(trigger, 'focus');
+  await userEvent.keyboard('{Escape}');
+  await afterFocusReturn();
+  expect(trigger).toHaveFocus();
+  expect(focus).not.toHaveBeenCalled();
+});
+
 it('leaves focus with the control pressed outside', async () => {
   const { command, outside } = openMenu();
   await tick();
   await userEvent.click(outside);
   await expect.element(command).not.toBeInTheDocument();
-  await tick();
+  await afterFocusReturn();
   expect(outside).toHaveFocus();
 });
 
@@ -58,8 +79,23 @@ it('leaves focus with the target of an action', async () => {
     outside.focus();
   };
   await userEvent.keyboard('{Enter}');
-  await tick();
+  await afterFocusReturn();
   expect(outside).toHaveFocus();
+});
+
+it('lets an editor take focus on the next frame without first focusing the trigger', async () => {
+  const { trigger, command, outside, close } = openMenu();
+  const focus = vi.spyOn(trigger, 'focus');
+  command.onclick = async () => {
+    // The composer waits for the picker to close, then TipTap focuses on a frame.
+    const closed = tick();
+    close();
+    await closed;
+    requestAnimationFrame(() => outside.focus());
+  };
+  await userEvent.keyboard('{Enter}');
+  await expect.element(outside).toHaveFocus();
+  expect(focus).not.toHaveBeenCalled();
 });
 
 it('leaves focus in a dialog opened by an action', async () => {
@@ -69,7 +105,7 @@ it('leaves focus in a dialog opened by an action', async () => {
     dialog.showModal();
   };
   await userEvent.keyboard('{Enter}');
-  await tick();
+  await afterFocusReturn();
   expect(dialog).toHaveFocus();
 });
 
@@ -78,7 +114,7 @@ it('does not focus a removed trigger', async () => {
   const focus = vi.spyOn(trigger, 'focus');
   trigger.remove();
   close();
-  await tick();
+  await afterFocusReturn();
   expect(focus).not.toHaveBeenCalled();
 });
 
@@ -86,6 +122,6 @@ it('cancels the return on navigation even when the trigger persists', async () =
   const { trigger, close } = openMenu();
   close();
   navigationVisits.leave();
-  await tick();
+  await afterFocusReturn();
   expect(trigger).not.toHaveFocus();
 });

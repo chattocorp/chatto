@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
-  import { expect, userEvent } from 'storybook/test';
+  import { expect, userEvent, waitFor } from 'storybook/test';
   import { motionPreference } from '$lib/dom/motionPreference';
   import { resolve } from '$app/paths';
   import ContextMenu from './ContextMenu.svelte';
@@ -44,7 +44,7 @@
     ).toBe('0s');
     await userEvent.click(canvas.getByRole('menuitem', { name: 'Copy' }));
     await expect(canvas.queryByRole('menu', { name: 'Example actions' })).not.toBeInTheDocument();
-    await expect(canvas.getByRole('button', { name: 'Open menu' })).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Open menu' })).toHaveFocus());
   }}
 >
   <button type="button" class="btn-action" onclick={(event) => (trigger = event.currentTarget)}
@@ -54,7 +54,6 @@
   {#if trigger}
     <ContextMenu
       anchor={trigger}
-      focusOrigin={trigger}
       presentation="floating"
       ariaLabel="Example actions"
       onclose={() => (trigger = undefined)}
