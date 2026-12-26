@@ -92,6 +92,41 @@ between requests can shift offsets.
 | `limit` | `int32` | Maximum number of items to request. Each RPC defines its default and effective maximum. Valid values above that maximum are capped. This shared shape rejects values above 500 or below zero. Zero uses the RPC default. |
 | `offset` | `int32` | Zero-based number of matching items to skip. |
 
+<a id="chatto-api-v1-LocalRoleAssignment"></a>
+
+### LocalRoleAssignment
+
+One assignment for the user identified by the containing resource or request.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `role_name` | `string` | Stable role name from the server role catalog. |
+| `target` | [`RoleAssignmentTarget`](#chatto-api-v1-RoleAssignmentTarget) | Required exact local scope of this assignment. |
+
+<a id="chatto-api-v1-RoleAssignmentTarget"></a>
+
+### RoleAssignmentTarget
+
+A local role assignment always names exactly one target. An absent or
+unknown target is unsupported. It never selects the server.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target.group_id` | `string` | One room group and its current rooms and threads. |
+| `target.room_id` | `string` | One channel room and its threads. |
+| `target.thread` | [`RoleAssignmentThread`](#chatto-api-v1-RoleAssignmentThread) | One thread in a channel room. |
+
+<a id="chatto-api-v1-RoleAssignmentThread"></a>
+
+### RoleAssignmentThread
+
+Both IDs identify the thread. The assignment does not cover the room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `thread_root_event_id` | `string` | No field description provided. |
+
 <a id="chatto-api-v1-Role"></a>
 
 ### Role
@@ -1037,41 +1072,6 @@ Linked provider identity metadata for the authenticated user's settings UI.
 | `subject_hash` | `string` | Stable one-way subject hash, useful only as a UI/list key. |
 | `disconnect_eligibility` | [`DisconnectEligibility`](#chatto-api-v1-DisconnectEligibility) | Disconnect eligibility evaluated by ListExternalIdentities. |
 | `account_label` | `string` | Human-readable name of the linked account at the provider, for example an AT Protocol handle without @. Empty when the server cannot resolve one, including for provider types that do not supply a public account name. |
-
-<a id="chatto-api-v1-LocalRoleAssignment"></a>
-
-### LocalRoleAssignment
-
-One assignment for the user identified by the containing resource or request.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `role_name` | `string` | Stable role name from the server role catalog. |
-| `target` | [`RoleAssignmentTarget`](#chatto-api-v1-RoleAssignmentTarget) | Required exact local scope of this assignment. |
-
-<a id="chatto-api-v1-RoleAssignmentTarget"></a>
-
-### RoleAssignmentTarget
-
-A local role assignment always names exactly one target. An absent or
-unknown target is unsupported. It never selects the server.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `target.group_id` | `string` | One room group and its current rooms and threads. |
-| `target.room_id` | `string` | One channel room and its threads. |
-| `target.thread` | [`RoleAssignmentThread`](#chatto-api-v1-RoleAssignmentThread) | One thread in a channel room. |
-
-<a id="chatto-api-v1-RoleAssignmentThread"></a>
-
-### RoleAssignmentThread
-
-Both IDs identify the thread. The assignment does not cover the room.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `thread_root_event_id` | `string` | No field description provided. |
 
 <a id="chatto-api-v1-AccountActions"></a>
 
@@ -2216,7 +2216,7 @@ admin/member metadata with visibility controlled by the service.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `roles` | `repeated string` | Explicit role assignments. The implicit everyone role is omitted. |
+| `roles` | `repeated string` | Explicit server roles. The implicit everyone role is omitted. |
 | `created_at` | `google.protobuf.Timestamp` | Account creation time, when known. |
 | `has_verified_email` | `bool` | Whether the caller may see that the user has a verified email and one exists. |
 | `verified_emails` | `repeated string` | Verified email addresses visible to the caller. |
@@ -2231,7 +2231,7 @@ admin/member metadata with visibility controlled by the service.
 
 ### UserRoleAssignments
 
-Explicit role assignments and current assignment limits for one human user.
+Server assignments and server-only grant and revoke limits for one human user.
 This resource contains no account details. The implicit everyone role is
 omitted from all lists. List order is not significant. Limits are advisory:
 commands check current authority again. Read this resource again after an

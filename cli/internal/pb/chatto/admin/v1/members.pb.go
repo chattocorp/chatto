@@ -30,7 +30,7 @@ const (
 // admin/member metadata with visibility controlled by the service.
 type AdminMember struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Explicit role assignments. The implicit everyone role is omitted.
+	// Explicit server roles. The implicit everyone role is omitted.
 	Roles []string `protobuf:"bytes,5,rep,name=roles,proto3" json:"roles,omitempty"`
 	// Account creation time, when known.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -578,7 +578,7 @@ func (x *BatchGetMembersResponse) GetRoles() []*v1.Role {
 	return nil
 }
 
-// Explicit role assignments and current assignment limits for one human user.
+// Server assignments and server-only grant and revoke limits for one human user.
 // This resource contains no account details. The implicit everyone role is
 // omitted from all lists. List order is not significant. Limits are advisory:
 // commands check current authority again. Read this resource again after an
@@ -951,6 +951,191 @@ func (x *RevokeRoleResponse) GetMember() *AdminMember {
 	return nil
 }
 
+// Assign one role to a human at an exact local target.
+type AssignLocalRoleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable ID of the target human.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Required role and group, room or thread.
+	Assignment    *v1.LocalRoleAssignment `protobuf:"bytes,2,opt,name=assignment,proto3" json:"assignment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AssignLocalRoleRequest) Reset() {
+	*x = AssignLocalRoleRequest{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssignLocalRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssignLocalRoleRequest) ProtoMessage() {}
+
+func (x *AssignLocalRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AssignLocalRoleRequest.ProtoReflect.Descriptor instead.
+func (*AssignLocalRoleRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *AssignLocalRoleRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *AssignLocalRoleRequest) GetAssignment() *v1.LocalRoleAssignment {
+	if x != nil {
+		return x.Assignment
+	}
+	return nil
+}
+
+// Confirms the assignment. Local authority gives no access to the server
+// member record or its server roles.
+type AssignLocalRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AssignLocalRoleResponse) Reset() {
+	*x = AssignLocalRoleResponse{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssignLocalRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssignLocalRoleResponse) ProtoMessage() {}
+
+func (x *AssignLocalRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AssignLocalRoleResponse.ProtoReflect.Descriptor instead.
+func (*AssignLocalRoleResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{15}
+}
+
+// Remove exactly one local assignment from a human.
+type RevokeLocalRoleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable ID of the target human.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Required role and group, room or thread.
+	Assignment    *v1.LocalRoleAssignment `protobuf:"bytes,2,opt,name=assignment,proto3" json:"assignment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeLocalRoleRequest) Reset() {
+	*x = RevokeLocalRoleRequest{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeLocalRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeLocalRoleRequest) ProtoMessage() {}
+
+func (x *RevokeLocalRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeLocalRoleRequest.ProtoReflect.Descriptor instead.
+func (*RevokeLocalRoleRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RevokeLocalRoleRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RevokeLocalRoleRequest) GetAssignment() *v1.LocalRoleAssignment {
+	if x != nil {
+		return x.Assignment
+	}
+	return nil
+}
+
+// Confirms removal without exposing the server member record.
+type RevokeLocalRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeLocalRoleResponse) Reset() {
+	*x = RevokeLocalRoleResponse{}
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeLocalRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeLocalRoleResponse) ProtoMessage() {}
+
+func (x *RevokeLocalRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeLocalRoleResponse.ProtoReflect.Descriptor instead.
+func (*RevokeLocalRoleResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{17}
+}
+
 // Request to update a user's password as a server-admin action.
 type ChangeUserPasswordRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -965,7 +1150,7 @@ type ChangeUserPasswordRequest struct {
 
 func (x *ChangeUserPasswordRequest) Reset() {
 	*x = ChangeUserPasswordRequest{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[14]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +1162,7 @@ func (x *ChangeUserPasswordRequest) String() string {
 func (*ChangeUserPasswordRequest) ProtoMessage() {}
 
 func (x *ChangeUserPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[14]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -990,7 +1175,7 @@ func (x *ChangeUserPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeUserPasswordRequest.ProtoReflect.Descriptor instead.
 func (*ChangeUserPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{14}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ChangeUserPasswordRequest) GetUserId() string {
@@ -1018,7 +1203,7 @@ type ChangeUserPasswordResponse struct {
 
 func (x *ChangeUserPasswordResponse) Reset() {
 	*x = ChangeUserPasswordResponse{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[15]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1030,7 +1215,7 @@ func (x *ChangeUserPasswordResponse) String() string {
 func (*ChangeUserPasswordResponse) ProtoMessage() {}
 
 func (x *ChangeUserPasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[15]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1043,7 +1228,7 @@ func (x *ChangeUserPasswordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeUserPasswordResponse.ProtoReflect.Descriptor instead.
 func (*ChangeUserPasswordResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{15}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ChangeUserPasswordResponse) GetMember() *AdminMember {
@@ -1064,7 +1249,7 @@ type ClearUsernameCooldownRequest struct {
 
 func (x *ClearUsernameCooldownRequest) Reset() {
 	*x = ClearUsernameCooldownRequest{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[16]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1076,7 +1261,7 @@ func (x *ClearUsernameCooldownRequest) String() string {
 func (*ClearUsernameCooldownRequest) ProtoMessage() {}
 
 func (x *ClearUsernameCooldownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[16]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1089,7 +1274,7 @@ func (x *ClearUsernameCooldownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearUsernameCooldownRequest.ProtoReflect.Descriptor instead.
 func (*ClearUsernameCooldownRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{16}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ClearUsernameCooldownRequest) GetUserId() string {
@@ -1108,7 +1293,7 @@ type ClearUsernameCooldownResponse struct {
 
 func (x *ClearUsernameCooldownResponse) Reset() {
 	*x = ClearUsernameCooldownResponse{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[17]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1120,7 +1305,7 @@ func (x *ClearUsernameCooldownResponse) String() string {
 func (*ClearUsernameCooldownResponse) ProtoMessage() {}
 
 func (x *ClearUsernameCooldownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[17]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1133,7 +1318,7 @@ func (x *ClearUsernameCooldownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearUsernameCooldownResponse.ProtoReflect.Descriptor instead.
 func (*ClearUsernameCooldownResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{17}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{21}
 }
 
 // Request to delete a user account as a server-admin action.
@@ -1147,7 +1332,7 @@ type DeleteUserRequest struct {
 
 func (x *DeleteUserRequest) Reset() {
 	*x = DeleteUserRequest{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[18]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1159,7 +1344,7 @@ func (x *DeleteUserRequest) String() string {
 func (*DeleteUserRequest) ProtoMessage() {}
 
 func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[18]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1172,7 +1357,7 @@ func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{18}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *DeleteUserRequest) GetUserId() string {
@@ -1191,7 +1376,7 @@ type DeleteUserResponse struct {
 
 func (x *DeleteUserResponse) Reset() {
 	*x = DeleteUserResponse{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[19]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1203,7 +1388,7 @@ func (x *DeleteUserResponse) String() string {
 func (*DeleteUserResponse) ProtoMessage() {}
 
 func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[19]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1216,7 +1401,7 @@ func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUserResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{19}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{23}
 }
 
 // Set account access without deleting user data.
@@ -1230,7 +1415,7 @@ type SetUserDeactivatedRequest struct {
 
 func (x *SetUserDeactivatedRequest) Reset() {
 	*x = SetUserDeactivatedRequest{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[20]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1242,7 +1427,7 @@ func (x *SetUserDeactivatedRequest) String() string {
 func (*SetUserDeactivatedRequest) ProtoMessage() {}
 
 func (x *SetUserDeactivatedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[20]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1255,7 +1440,7 @@ func (x *SetUserDeactivatedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserDeactivatedRequest.ProtoReflect.Descriptor instead.
 func (*SetUserDeactivatedRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{20}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SetUserDeactivatedRequest) GetUserId() string {
@@ -1282,7 +1467,7 @@ type SetUserDeactivatedResponse struct {
 
 func (x *SetUserDeactivatedResponse) Reset() {
 	*x = SetUserDeactivatedResponse{}
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[21]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +1479,7 @@ func (x *SetUserDeactivatedResponse) String() string {
 func (*SetUserDeactivatedResponse) ProtoMessage() {}
 
 func (x *SetUserDeactivatedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_members_proto_msgTypes[21]
+	mi := &file_chatto_admin_v1_members_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1492,7 @@ func (x *SetUserDeactivatedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserDeactivatedResponse.ProtoReflect.Descriptor instead.
 func (*SetUserDeactivatedResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{21}
+	return file_chatto_admin_v1_members_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SetUserDeactivatedResponse) GetMember() *AdminMember {
@@ -1321,7 +1506,7 @@ var File_chatto_admin_v1_members_proto protoreflect.FileDescriptor
 
 const file_chatto_admin_v1_members_proto_rawDesc = "" +
 	"\n" +
-	"\x1dchatto/admin/v1/members.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1bchatto/admin/v1/roles.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x80\x05\n" +
+	"\x1dchatto/admin/v1/members.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a$chatto/api/v1/role_assignments.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1bchatto/admin/v1/roles.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x80\x05\n" +
 	"\vAdminMember\x12\x14\n" +
 	"\x05roles\x18\x05 \x03(\tR\x05roles\x129\n" +
 	"\n" +
@@ -1383,7 +1568,19 @@ const file_chatto_admin_v1_members_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12$\n" +
 	"\trole_name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\broleName\"Y\n" +
 	"\x12RevokeRoleResponse\x124\n" +
-	"\x06member\x18\x02 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06memberJ\x04\b\x01\x10\x02R\arevoked\"e\n" +
+	"\x06member\x18\x02 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06memberJ\x04\b\x01\x10\x02R\arevoked\"\x86\x01\n" +
+	"\x16AssignLocalRoleRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12J\n" +
+	"\n" +
+	"assignment\x18\x02 \x01(\v2\".chatto.api.v1.LocalRoleAssignmentB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"assignment\"\x19\n" +
+	"\x17AssignLocalRoleResponse\"\x86\x01\n" +
+	"\x16RevokeLocalRoleRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12J\n" +
+	"\n" +
+	"assignment\x18\x02 \x01(\v2\".chatto.api.v1.LocalRoleAssignmentB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"assignment\"\x19\n" +
+	"\x17RevokeLocalRoleResponse\"e\n" +
 	"\x19ChangeUserPasswordRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12&\n" +
 	"\bpassword\x18\x02 \x01(\tB\n" +
@@ -1400,7 +1597,7 @@ const file_chatto_admin_v1_members_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12 \n" +
 	"\vdeactivated\x18\x02 \x01(\bR\vdeactivated\"R\n" +
 	"\x1aSetUserDeactivatedResponse\x124\n" +
-	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member2\xfc\a\n" +
+	"\x06member\x18\x01 \x01(\v2\x1c.chatto.admin.v1.AdminMemberR\x06member2\xc8\t\n" +
 	"\x10AdminUserService\x12X\n" +
 	"\vListMembers\x12#.chatto.admin.v1.ListMembersRequest\x1a$.chatto.admin.v1.ListMembersResponse\x12R\n" +
 	"\tGetMember\x12!.chatto.admin.v1.GetMemberRequest\x1a\".chatto.admin.v1.GetMemberResponse\x12d\n" +
@@ -1409,7 +1606,9 @@ const file_chatto_admin_v1_members_proto_rawDesc = "" +
 	"\n" +
 	"AssignRole\x12\".chatto.admin.v1.AssignRoleRequest\x1a#.chatto.admin.v1.AssignRoleResponse\x12U\n" +
 	"\n" +
-	"RevokeRole\x12\".chatto.admin.v1.RevokeRoleRequest\x1a#.chatto.admin.v1.RevokeRoleResponse\x12m\n" +
+	"RevokeRole\x12\".chatto.admin.v1.RevokeRoleRequest\x1a#.chatto.admin.v1.RevokeRoleResponse\x12d\n" +
+	"\x0fAssignLocalRole\x12'.chatto.admin.v1.AssignLocalRoleRequest\x1a(.chatto.admin.v1.AssignLocalRoleResponse\x12d\n" +
+	"\x0fRevokeLocalRole\x12'.chatto.admin.v1.RevokeLocalRoleRequest\x1a(.chatto.admin.v1.RevokeLocalRoleResponse\x12m\n" +
 	"\x12ChangeUserPassword\x12*.chatto.admin.v1.ChangeUserPasswordRequest\x1a+.chatto.admin.v1.ChangeUserPasswordResponse\x12v\n" +
 	"\x15ClearUsernameCooldown\x12-.chatto.admin.v1.ClearUsernameCooldownRequest\x1a..chatto.admin.v1.ClearUsernameCooldownResponse\x12U\n" +
 	"\n" +
@@ -1429,7 +1628,7 @@ func file_chatto_admin_v1_members_proto_rawDescGZIP() []byte {
 	return file_chatto_admin_v1_members_proto_rawDescData
 }
 
-var file_chatto_admin_v1_members_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_chatto_admin_v1_members_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_chatto_admin_v1_members_proto_goTypes = []any{
 	(*AdminMember)(nil),                    // 0: chatto.admin.v1.AdminMember
 	(*ListMembersRequest)(nil),             // 1: chatto.admin.v1.ListMembersRequest
@@ -1445,61 +1644,72 @@ var file_chatto_admin_v1_members_proto_goTypes = []any{
 	(*AssignRoleResponse)(nil),             // 11: chatto.admin.v1.AssignRoleResponse
 	(*RevokeRoleRequest)(nil),              // 12: chatto.admin.v1.RevokeRoleRequest
 	(*RevokeRoleResponse)(nil),             // 13: chatto.admin.v1.RevokeRoleResponse
-	(*ChangeUserPasswordRequest)(nil),      // 14: chatto.admin.v1.ChangeUserPasswordRequest
-	(*ChangeUserPasswordResponse)(nil),     // 15: chatto.admin.v1.ChangeUserPasswordResponse
-	(*ClearUsernameCooldownRequest)(nil),   // 16: chatto.admin.v1.ClearUsernameCooldownRequest
-	(*ClearUsernameCooldownResponse)(nil),  // 17: chatto.admin.v1.ClearUsernameCooldownResponse
-	(*DeleteUserRequest)(nil),              // 18: chatto.admin.v1.DeleteUserRequest
-	(*DeleteUserResponse)(nil),             // 19: chatto.admin.v1.DeleteUserResponse
-	(*SetUserDeactivatedRequest)(nil),      // 20: chatto.admin.v1.SetUserDeactivatedRequest
-	(*SetUserDeactivatedResponse)(nil),     // 21: chatto.admin.v1.SetUserDeactivatedResponse
-	(*timestamppb.Timestamp)(nil),          // 22: google.protobuf.Timestamp
-	(*v1.User)(nil),                        // 23: chatto.api.v1.User
-	(*v1.PageRequest)(nil),                 // 24: chatto.api.v1.PageRequest
-	(*v1.PageInfo)(nil),                    // 25: chatto.api.v1.PageInfo
-	(*AdminRole)(nil),                      // 26: chatto.admin.v1.AdminRole
-	(*v1.Role)(nil),                        // 27: chatto.api.v1.Role
+	(*AssignLocalRoleRequest)(nil),         // 14: chatto.admin.v1.AssignLocalRoleRequest
+	(*AssignLocalRoleResponse)(nil),        // 15: chatto.admin.v1.AssignLocalRoleResponse
+	(*RevokeLocalRoleRequest)(nil),         // 16: chatto.admin.v1.RevokeLocalRoleRequest
+	(*RevokeLocalRoleResponse)(nil),        // 17: chatto.admin.v1.RevokeLocalRoleResponse
+	(*ChangeUserPasswordRequest)(nil),      // 18: chatto.admin.v1.ChangeUserPasswordRequest
+	(*ChangeUserPasswordResponse)(nil),     // 19: chatto.admin.v1.ChangeUserPasswordResponse
+	(*ClearUsernameCooldownRequest)(nil),   // 20: chatto.admin.v1.ClearUsernameCooldownRequest
+	(*ClearUsernameCooldownResponse)(nil),  // 21: chatto.admin.v1.ClearUsernameCooldownResponse
+	(*DeleteUserRequest)(nil),              // 22: chatto.admin.v1.DeleteUserRequest
+	(*DeleteUserResponse)(nil),             // 23: chatto.admin.v1.DeleteUserResponse
+	(*SetUserDeactivatedRequest)(nil),      // 24: chatto.admin.v1.SetUserDeactivatedRequest
+	(*SetUserDeactivatedResponse)(nil),     // 25: chatto.admin.v1.SetUserDeactivatedResponse
+	(*timestamppb.Timestamp)(nil),          // 26: google.protobuf.Timestamp
+	(*v1.User)(nil),                        // 27: chatto.api.v1.User
+	(*v1.PageRequest)(nil),                 // 28: chatto.api.v1.PageRequest
+	(*v1.PageInfo)(nil),                    // 29: chatto.api.v1.PageInfo
+	(*AdminRole)(nil),                      // 30: chatto.admin.v1.AdminRole
+	(*v1.Role)(nil),                        // 31: chatto.api.v1.Role
+	(*v1.LocalRoleAssignment)(nil),         // 32: chatto.api.v1.LocalRoleAssignment
 }
 var file_chatto_admin_v1_members_proto_depIdxs = []int32{
-	22, // 0: chatto.admin.v1.AdminMember.created_at:type_name -> google.protobuf.Timestamp
-	22, // 1: chatto.admin.v1.AdminMember.last_login_change:type_name -> google.protobuf.Timestamp
-	23, // 2: chatto.admin.v1.AdminMember.user:type_name -> chatto.api.v1.User
-	24, // 3: chatto.admin.v1.ListMembersRequest.page:type_name -> chatto.api.v1.PageRequest
-	25, // 4: chatto.admin.v1.ListMembersResponse.page:type_name -> chatto.api.v1.PageInfo
+	26, // 0: chatto.admin.v1.AdminMember.created_at:type_name -> google.protobuf.Timestamp
+	26, // 1: chatto.admin.v1.AdminMember.last_login_change:type_name -> google.protobuf.Timestamp
+	27, // 2: chatto.admin.v1.AdminMember.user:type_name -> chatto.api.v1.User
+	28, // 3: chatto.admin.v1.ListMembersRequest.page:type_name -> chatto.api.v1.PageRequest
+	29, // 4: chatto.admin.v1.ListMembersResponse.page:type_name -> chatto.api.v1.PageInfo
 	0,  // 5: chatto.admin.v1.GetMemberResponse.member:type_name -> chatto.admin.v1.AdminMember
-	26, // 6: chatto.admin.v1.GetMemberResponse.roles:type_name -> chatto.admin.v1.AdminRole
+	30, // 6: chatto.admin.v1.GetMemberResponse.roles:type_name -> chatto.admin.v1.AdminRole
 	0,  // 7: chatto.admin.v1.BatchGetMembersResponse.members:type_name -> chatto.admin.v1.AdminMember
-	27, // 8: chatto.admin.v1.BatchGetMembersResponse.roles:type_name -> chatto.api.v1.Role
+	31, // 8: chatto.admin.v1.BatchGetMembersResponse.roles:type_name -> chatto.api.v1.Role
 	7,  // 9: chatto.admin.v1.GetUserRoleAssignmentsResponse.assignments:type_name -> chatto.admin.v1.UserRoleAssignments
 	0,  // 10: chatto.admin.v1.AssignRoleResponse.member:type_name -> chatto.admin.v1.AdminMember
 	0,  // 11: chatto.admin.v1.RevokeRoleResponse.member:type_name -> chatto.admin.v1.AdminMember
-	0,  // 12: chatto.admin.v1.ChangeUserPasswordResponse.member:type_name -> chatto.admin.v1.AdminMember
-	0,  // 13: chatto.admin.v1.SetUserDeactivatedResponse.member:type_name -> chatto.admin.v1.AdminMember
-	1,  // 14: chatto.admin.v1.AdminUserService.ListMembers:input_type -> chatto.admin.v1.ListMembersRequest
-	3,  // 15: chatto.admin.v1.AdminUserService.GetMember:input_type -> chatto.admin.v1.GetMemberRequest
-	5,  // 16: chatto.admin.v1.AdminUserService.BatchGetMembers:input_type -> chatto.admin.v1.BatchGetMembersRequest
-	8,  // 17: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:input_type -> chatto.admin.v1.GetUserRoleAssignmentsRequest
-	10, // 18: chatto.admin.v1.AdminUserService.AssignRole:input_type -> chatto.admin.v1.AssignRoleRequest
-	12, // 19: chatto.admin.v1.AdminUserService.RevokeRole:input_type -> chatto.admin.v1.RevokeRoleRequest
-	14, // 20: chatto.admin.v1.AdminUserService.ChangeUserPassword:input_type -> chatto.admin.v1.ChangeUserPasswordRequest
-	16, // 21: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:input_type -> chatto.admin.v1.ClearUsernameCooldownRequest
-	18, // 22: chatto.admin.v1.AdminUserService.DeleteUser:input_type -> chatto.admin.v1.DeleteUserRequest
-	20, // 23: chatto.admin.v1.AdminUserService.SetUserDeactivated:input_type -> chatto.admin.v1.SetUserDeactivatedRequest
-	2,  // 24: chatto.admin.v1.AdminUserService.ListMembers:output_type -> chatto.admin.v1.ListMembersResponse
-	4,  // 25: chatto.admin.v1.AdminUserService.GetMember:output_type -> chatto.admin.v1.GetMemberResponse
-	6,  // 26: chatto.admin.v1.AdminUserService.BatchGetMembers:output_type -> chatto.admin.v1.BatchGetMembersResponse
-	9,  // 27: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:output_type -> chatto.admin.v1.GetUserRoleAssignmentsResponse
-	11, // 28: chatto.admin.v1.AdminUserService.AssignRole:output_type -> chatto.admin.v1.AssignRoleResponse
-	13, // 29: chatto.admin.v1.AdminUserService.RevokeRole:output_type -> chatto.admin.v1.RevokeRoleResponse
-	15, // 30: chatto.admin.v1.AdminUserService.ChangeUserPassword:output_type -> chatto.admin.v1.ChangeUserPasswordResponse
-	17, // 31: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:output_type -> chatto.admin.v1.ClearUsernameCooldownResponse
-	19, // 32: chatto.admin.v1.AdminUserService.DeleteUser:output_type -> chatto.admin.v1.DeleteUserResponse
-	21, // 33: chatto.admin.v1.AdminUserService.SetUserDeactivated:output_type -> chatto.admin.v1.SetUserDeactivatedResponse
-	24, // [24:34] is the sub-list for method output_type
-	14, // [14:24] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	32, // 12: chatto.admin.v1.AssignLocalRoleRequest.assignment:type_name -> chatto.api.v1.LocalRoleAssignment
+	32, // 13: chatto.admin.v1.RevokeLocalRoleRequest.assignment:type_name -> chatto.api.v1.LocalRoleAssignment
+	0,  // 14: chatto.admin.v1.ChangeUserPasswordResponse.member:type_name -> chatto.admin.v1.AdminMember
+	0,  // 15: chatto.admin.v1.SetUserDeactivatedResponse.member:type_name -> chatto.admin.v1.AdminMember
+	1,  // 16: chatto.admin.v1.AdminUserService.ListMembers:input_type -> chatto.admin.v1.ListMembersRequest
+	3,  // 17: chatto.admin.v1.AdminUserService.GetMember:input_type -> chatto.admin.v1.GetMemberRequest
+	5,  // 18: chatto.admin.v1.AdminUserService.BatchGetMembers:input_type -> chatto.admin.v1.BatchGetMembersRequest
+	8,  // 19: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:input_type -> chatto.admin.v1.GetUserRoleAssignmentsRequest
+	10, // 20: chatto.admin.v1.AdminUserService.AssignRole:input_type -> chatto.admin.v1.AssignRoleRequest
+	12, // 21: chatto.admin.v1.AdminUserService.RevokeRole:input_type -> chatto.admin.v1.RevokeRoleRequest
+	14, // 22: chatto.admin.v1.AdminUserService.AssignLocalRole:input_type -> chatto.admin.v1.AssignLocalRoleRequest
+	16, // 23: chatto.admin.v1.AdminUserService.RevokeLocalRole:input_type -> chatto.admin.v1.RevokeLocalRoleRequest
+	18, // 24: chatto.admin.v1.AdminUserService.ChangeUserPassword:input_type -> chatto.admin.v1.ChangeUserPasswordRequest
+	20, // 25: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:input_type -> chatto.admin.v1.ClearUsernameCooldownRequest
+	22, // 26: chatto.admin.v1.AdminUserService.DeleteUser:input_type -> chatto.admin.v1.DeleteUserRequest
+	24, // 27: chatto.admin.v1.AdminUserService.SetUserDeactivated:input_type -> chatto.admin.v1.SetUserDeactivatedRequest
+	2,  // 28: chatto.admin.v1.AdminUserService.ListMembers:output_type -> chatto.admin.v1.ListMembersResponse
+	4,  // 29: chatto.admin.v1.AdminUserService.GetMember:output_type -> chatto.admin.v1.GetMemberResponse
+	6,  // 30: chatto.admin.v1.AdminUserService.BatchGetMembers:output_type -> chatto.admin.v1.BatchGetMembersResponse
+	9,  // 31: chatto.admin.v1.AdminUserService.GetUserRoleAssignments:output_type -> chatto.admin.v1.GetUserRoleAssignmentsResponse
+	11, // 32: chatto.admin.v1.AdminUserService.AssignRole:output_type -> chatto.admin.v1.AssignRoleResponse
+	13, // 33: chatto.admin.v1.AdminUserService.RevokeRole:output_type -> chatto.admin.v1.RevokeRoleResponse
+	15, // 34: chatto.admin.v1.AdminUserService.AssignLocalRole:output_type -> chatto.admin.v1.AssignLocalRoleResponse
+	17, // 35: chatto.admin.v1.AdminUserService.RevokeLocalRole:output_type -> chatto.admin.v1.RevokeLocalRoleResponse
+	19, // 36: chatto.admin.v1.AdminUserService.ChangeUserPassword:output_type -> chatto.admin.v1.ChangeUserPasswordResponse
+	21, // 37: chatto.admin.v1.AdminUserService.ClearUsernameCooldown:output_type -> chatto.admin.v1.ClearUsernameCooldownResponse
+	23, // 38: chatto.admin.v1.AdminUserService.DeleteUser:output_type -> chatto.admin.v1.DeleteUserResponse
+	25, // 39: chatto.admin.v1.AdminUserService.SetUserDeactivated:output_type -> chatto.admin.v1.SetUserDeactivatedResponse
+	28, // [28:40] is the sub-list for method output_type
+	16, // [16:28] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_chatto_admin_v1_members_proto_init() }
@@ -1519,7 +1729,7 @@ func file_chatto_admin_v1_members_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_admin_v1_members_proto_rawDesc), len(file_chatto_admin_v1_members_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

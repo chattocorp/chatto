@@ -4,6 +4,7 @@ package chatto.admin.v1;
 
 import "buf/validate/validate.proto";
 import "chatto/api/v1/pagination.proto";
+import "chatto/api/v1/role_assignments.proto";
 import "chatto/api/v1/roles.proto";
 import "chatto/api/v1/users.proto";
 import "chatto/admin/v1/roles.proto";
@@ -17,7 +18,7 @@ message AdminMember {
   reserved 1 to 4;
   reserved "id", "login", "display_name", "avatar_url";
 
-  // Explicit role assignments. The implicit everyone role is omitted.
+  // Explicit server roles. The implicit everyone role is omitted.
   repeated string roles = 5;
   // Account creation time, when known.
   google.protobuf.Timestamp created_at = 6;
@@ -125,7 +126,7 @@ message BatchGetMembersResponse {
   repeated chatto.api.v1.Role roles = 2;
 }
 
-// Explicit role assignments and current assignment limits for one human user.
+// Server assignments and server-only grant and revoke limits for one human user.
 // This resource contains no account details. The implicit everyone role is
 // omitted from all lists. List order is not significant. Limits are advisory:
 // commands check current authority again. Read this resource again after an
@@ -188,6 +189,29 @@ message RevokeRoleResponse {
   // Updated admin member row.
   AdminMember member = 2;
 }
+
+// Assign one role to a human at an exact local target.
+message AssignLocalRoleRequest {
+  // Stable ID of the target human.
+  string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required role and group, room or thread.
+  chatto.api.v1.LocalRoleAssignment assignment = 2 [(buf.validate.field).required = true];
+}
+
+// Confirms the assignment. Local authority gives no access to the server
+// member record or its server roles.
+message AssignLocalRoleResponse {}
+
+// Remove exactly one local assignment from a human.
+message RevokeLocalRoleRequest {
+  // Stable ID of the target human.
+  string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required role and group, room or thread.
+  chatto.api.v1.LocalRoleAssignment assignment = 2 [(buf.validate.field).required = true];
+}
+
+// Confirms removal without exposing the server member record.
+message RevokeLocalRoleResponse {}
 
 // Request to update a user's password as a server-admin action.
 message ChangeUserPasswordRequest {
@@ -255,17 +279,44 @@ service AdminUserService {
   rpc GetMember(GetMemberRequest) returns (GetMemberResponse);
   // Gets server member rows for multiple users. Requires admin.view-users.
   rpc BatchGetMembers(BatchGetMembersRequest) returns (BatchGetMembersResponse);
-  // Gets explicit roles and current assignment limits for one human user.
+  // Gets explicit server roles and server assignment limits for one human user.
   // Requires effective role.assign;
   // admin.view-users is not required. Returns NOT_FOUND for an unknown or
   // deleted user, and FAILED_PRECONDITION for a bot account.
   rpc GetUserRoleAssignments(GetUserRoleAssignmentsRequest) returns (GetUserRoleAssignmentsResponse);
-  // Assigns a role to a user. Requires role.assign, and non-owner callers may
+  // Assigns a server role to a user. Requires server role.assign, and non-owner callers may
   // only assign roles whose granted authority they already possess.
   rpc AssignRole(AssignRoleRequest) returns (AssignRoleResponse);
-  // Revokes a role from a user. Requires role.assign, and non-owner callers may
+  // Revokes a server role from a user. Requires server role.assign, and non-owner callers may
   // only revoke roles whose permission decisions are within their authority.
   rpc RevokeRole(RevokeRoleRequest) returns (RevokeRoleResponse);
+  // Assigns a role only at the given target. Server roles and all other
+  // assignments stay unchanged. A human caller needs role.assign there.
+  // Only an active owner covering the target can assign owner. Other callers
+  // must hold role.assign and each permission the role allows or denies
+  // throughout the target. A denial also requires server role.assign.
+  // Repeating the request succeeds while the user, role and target exist
+  // and authority still permits it. Refresh permissions after a self-change.
+  // INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
+  // PERMISSION_DENIED indicates insufficient authority. NOT_FOUND indicates
+  // a missing resource. A bot target returns FAILED_PRECONDITION.
+  // Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
+  // unavailable. Never retry as AssignRole.
+  rpc AssignLocalRole(AssignLocalRoleRequest) returns (AssignLocalRoleResponse);
+  // Removes a role only at the given target. Server roles and all other
+  // assignments stay unchanged. A human caller needs role.assign there.
+  // Only an active owner covering the target can remove owner. Other callers
+  // must hold role.assign and each permission the role allows or denies
+  // throughout the target. Removing your own owner or admin assignment
+  // requires active ownership at a broader scope.
+  // Repeating the request succeeds while the user, role and target exist
+  // and authority still permits it. Refresh permissions after a self-change.
+  // INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
+  // PERMISSION_DENIED indicates insufficient authority. NOT_FOUND indicates
+  // a missing resource. A bot target returns FAILED_PRECONDITION.
+  // Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
+  // unavailable. Never retry as RevokeRole.
+  rpc RevokeLocalRole(RevokeLocalRoleRequest) returns (RevokeLocalRoleResponse);
   // Updates another user's password as an admin action. Requires
   // user.manage-accounts and a fresh credential for the caller; the caller
   // cannot target their own account.
