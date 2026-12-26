@@ -28,7 +28,7 @@ func newKeyInspectionCommand(name, short string) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := config.ReadConfig(path)
 			if err != nil {
-				return errors.New("cannot read Chatto configuration")
+				return errors.New("cannot read Chatto configuration. Run 'chatto config check' with the same configuration")
 			}
 			nc, err := connectForKeys(cfg)
 			if err != nil {
@@ -50,17 +50,20 @@ func inspectKeys(ctx context.Context, js jetstream.JetStream, out io.Writer, nam
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	kv, err := js.KeyValue(ctx, natsresources.EncryptionKeys)
+	if errors.Is(err, jetstream.ErrBucketNotFound) {
+		return errors.New("ENCRYPTION_KEYS bucket does not exist")
+	}
 	if err != nil {
-		return errors.New("cannot open the existing ENCRYPTION_KEYS bucket")
+		return errors.New("cannot open ENCRYPTION_KEYS. Check NATS connectivity and permissions")
 	}
 	watcher, err := kv.WatchAll(ctx)
 	if err != nil {
-		return errors.New("cannot start encryption key scan")
+		return errors.New("cannot start encryption key scan. Check NATS connectivity and permissions")
 	}
 	defer watcher.Stop()
 	counts, err := scanKeyRecords(ctx, watcher.Updates())
 	if err != nil {
-		return err
+		return fmt.Errorf("encryption key scan incomplete: %w", err)
 	}
 
 	if name == "status" {
@@ -103,7 +106,7 @@ scan:
 			return keyCounts{}, ctx.Err()
 		case entry, ok := <-updates:
 			if !ok {
-				return keyCounts{}, errors.New("encryption key scan interrupted")
+				return keyCounts{}, errors.New("watch interrupted")
 			}
 			if entry == nil {
 				break scan

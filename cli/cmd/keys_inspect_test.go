@@ -34,7 +34,7 @@ func TestKeyInspection(t *testing.T) {
 	}
 
 	for _, name := range []string{"status", "verify"} {
-		run(name, "", "cannot open the existing ENCRYPTION_KEYS bucket")
+		run(name, "", "ENCRYPTION_KEYS bucket does not exist")
 	}
 	_, err := js.KeyValue(ctx, natsresources.EncryptionKeys)
 	require.ErrorIs(t, err, jetstream.ErrBucketNotFound)
@@ -53,7 +53,9 @@ func TestKeyInspection(t *testing.T) {
 	run("verify", "Valid: 3\nMalformed or unsupported: 0\nUnknown: 0\n", "")
 	put("kek.malformed", callRecord(t, "private-algorithm", 32))
 	run("verify", "Valid: 3\nMalformed or unsupported: 1\nUnknown: 0\n", "encryption key record verification failed")
-	put("other.private", []byte("private-data"))
+	// A raw subject can contain characters that the KV Get API rejects.
+	_, err = js.Publish(ctx, "$KV."+natsresources.EncryptionKeys+".other!", []byte("private-data"))
+	require.NoError(t, err)
 	stream, err := js.Stream(ctx, "KV_"+natsresources.EncryptionKeys)
 	require.NoError(t, err)
 	before, err := stream.Info(ctx)
