@@ -13,7 +13,6 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-	"github.com/chattocorp/chatto/pkg/events"
 )
 
 // SystemActorID is used for internal/bootstrap operations that bypass permission checks.
@@ -664,23 +663,20 @@ func (c *ChattoCore) waitForCurrentRoleState(ctx context.Context) error {
 // Used during account deletion.
 // Authorization: Internal use only (no permission check needed).
 func (c *ChattoCore) RevokeAllUserRoles(ctx context.Context, actorID, userID string) error {
-	rbacSeq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
+	// Rebuild the revocations after a conflict. Another replica may have
+	// already removed some or all of these roles.
+	_, err := c.appendComputedRBACBatch(ctx, func() ([]evtstream.BatchEntry, error) {
+		roles := c.rbacModel.userRoles(userID)
+		entries := make([]evtstream.BatchEntry, 0, len(roles))
+		for _, roleName := range roles {
+			event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
+				RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
+			}})
+			entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
+		}
+		return entries, nil
+	})
 	if err != nil {
-		return fmt.Errorf("read RBAC seq: %w", err)
-	}
-	if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(evtstream.RBACSubjectFilter(), rbacSeq)); err != nil {
-		return fmt.Errorf("wait for RBAC projection: %w", err)
-	}
-
-	roles := c.rbacModel.userRoles(userID)
-	entries := make([]evtstream.BatchEntry, 0, len(roles))
-	for _, roleName := range roles {
-		event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
-			RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
-		}})
-		entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
-	}
-	if _, err := c.appendRBACBatch(ctx, entries, nil); err != nil {
 		return fmt.Errorf("failed to revoke user roles: %w", err)
 	}
 
