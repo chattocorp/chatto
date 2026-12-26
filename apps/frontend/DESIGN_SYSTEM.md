@@ -959,7 +959,8 @@ and the hover shimmer on server and accent artwork.
 
 | Utility              | Use                                                                                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `control-frame`      | Border and corners of inputs, segmented tracks, and progress rails.                                                                                            |
+| `control-frame`      | Border and corners of inputs, option rows, segmented tracks and progress rails.                                                                                |
+| `field-frame`        | Shared frame, minimum height and default padding for inputs, selects and option rows.                                                                          |
 | `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle. `option-description` supplies the help or error text below the label.                  |
 | `shell-surface`      | User card and call participant cards.                                                                                                                          |
 | `shell-action`       | Standalone native buttons in the bottom row, such as Start call. Uses the shell surface and the 48 px minimum height of the composer and user card.            |
@@ -1014,8 +1015,13 @@ track scrolls sideways and keeps the selected option in view. Use short labels,
 so that people rarely need to scroll. The accessible name of the group gives the
 context, for example "All" in the notification type filter.
 
-Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
-their rounded corners, and one-pixel border. `segmented-track` softens the track
+Form inputs, option rows and `SegmentedControl` share the rounded corners and
+one-pixel border of `control-frame`. Inputs, selects, checkboxes and radio rows
+use `field-frame` for a 40 px minimum height. Unselected option rows use a
+quieter border. Rows with help or error text have 12 px of vertical padding
+on each side. The indicator stays beside the first line when text wraps.
+
+`segmented-track` softens the track
 fill and border, with space around every option. `segmented-selection` gives
 the selected pill a fill that contrasts with its track. Buttons do
 not use `control-frame`.
