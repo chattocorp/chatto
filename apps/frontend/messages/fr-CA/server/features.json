@@ -80,6 +80,10 @@
       "name": "Voisins",
       "description": "Publiez des serveurs Chatto amis dans votre répertoire public."
     },
+    "scopedRoleAssignments": {
+      "name": "Attribution locale de rôles",
+      "description": "Attribuez un rôle pour un seul groupe de salles, une salle ou un fil de discussion."
+    },
     "rolesAndPermissions": {
       "name": "Rôles et autorisations",
       "description": "Créer, modifier, supprimer et réorganiser les rôles et leurs autorisations accordées."

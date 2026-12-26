@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
@@ -79,6 +80,9 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		if !seen[feature.ProductId] {
 			t.Errorf("missing product %s", feature.ProductId)
 		}
+	}
+	if seen["scopedRoleAssignments"] != core.ScopedRoleAssignmentsEnabled() {
+		t.Fatal("local role discovery must follow the assignment gate")
 	}
 	if !seen["messageSearch"] || !seen["desktop"] || seen["searchDuringRebuild"] {
 		t.Fatal("incorrect published products")

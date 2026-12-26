@@ -80,6 +80,10 @@
       "name": "Vicini",
       "description": "Pubblica server Chatto amici nella directory pubblica."
     },
+    "scopedRoleAssignments": {
+      "name": "Assegnazione locale dei ruoli",
+      "description": "Assegna un ruolo per un singolo gruppo di stanze, una stanza o una discussione."
+    },
     "rolesAndPermissions": {
       "name": "Ruoli e permessi",
       "description": "Crea, modifica, elimina e riordina i ruoli e le relative autorizzazioni."

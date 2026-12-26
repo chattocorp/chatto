@@ -80,6 +80,10 @@
       "name": "Buren",
       "description": "Promoot bevriende Chatto-servers in je openbare gids."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokale roltoewijzingen",
+      "description": "Wijs een rol toe voor één kamergroep, kamer of thread."
+    },
     "rolesAndPermissions": {
       "name": "Rollen en rechten",
       "description": "Rollen en hun machtigingen maken, bewerken, verwijderen en opnieuw rangschikken."

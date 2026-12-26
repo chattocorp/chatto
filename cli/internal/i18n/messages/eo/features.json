@@ -80,6 +80,10 @@
       "name": "Najbaroj",
       "description": "Reklamu amikajn Chatto-servilojn en via publika katalogo."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokaj atribuoj de roloj",
+      "description": "Atribuu rolon por unu ĉambrogrupo, ĉambro aŭ fadeno."
+    },
     "rolesAndPermissions": {
       "name": "Roloj kaj permesoj",
       "description": "Krei, redakti, forigi kaj reordigi rolojn kaj iliajn permesojn."

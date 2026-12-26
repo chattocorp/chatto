@@ -19,6 +19,7 @@
   "directUploads": "stable",
   "botAccounts": "experimental",
   "neighbors": "experimental",
+  "scopedRoleAssignments": "stable",
   "rolesAndPermissions": "stable",
   "repliesAndThreads": "stable",
   "threadReplyEcho": "stable",

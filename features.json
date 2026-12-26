@@ -607,6 +607,11 @@
       "id": "neighbors",
       "introducedVersion": "0.5.0-alpha.3",
       "feature": "neighbors"
+    },
+    {
+      "id": "scopedRoleAssignments",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "rolesAndPermissions"
     }
   ]
 }

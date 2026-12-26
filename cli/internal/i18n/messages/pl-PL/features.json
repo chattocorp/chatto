@@ -80,6 +80,10 @@
       "name": "Sąsiedzi",
       "description": "Promuj zaprzyjaźnione serwery Chatto w swoim publicznym katalogu."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokalne przypisania ról",
+      "description": "Przypisz rolę do jednej grupy pokoi, jednego pokoju lub jednego wątku."
+    },
     "rolesAndPermissions": {
       "name": "Role i uprawnienia",
       "description": "Twórz, edytuj, usuwaj i zmieniaj kolejność ról oraz przydzielonych im uprawnień."
