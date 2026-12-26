@@ -271,6 +271,8 @@
     },
     "system": {
       "tabs": {
+        "resources": "Resursi",
+        "diagnostics": "Diagnostika",
         "label": "Sistēmas sadaļas",
         "overview": "Pārskats",
         "streams": "Straumes",

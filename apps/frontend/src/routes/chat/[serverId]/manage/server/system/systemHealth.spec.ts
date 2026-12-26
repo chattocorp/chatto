@@ -133,6 +133,18 @@ describe('systemHealthChecks', () => {
     });
   });
 
+  it.each(['stalled', 'inactive'] as const)(
+    'reports %s cleanup even when durable workers are healthy',
+    (health) => {
+      const snapshot = info({ assetCleanup: { ...info().assetCleanup, health } });
+      expect(systemHealthChecks(snapshot)[0]).toEqual({
+        id: 'workers',
+        status: 'critical',
+        detail: { kind: 'cleanup_' + health }
+      });
+    }
+  );
+
   it('treats a lost broker connection, failed projections, and stalled workers as critical', () => {
     const snapshot = info({
       connection: { ...info().connection, connected: false },

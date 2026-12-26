@@ -26,6 +26,8 @@ check whose details are in a different System section links to that section.
   const serverSegment = serverIdToSegment(serverScope.serverId);
   const system = useSystem();
   const checks = $derived(systemHealthChecks(system.info));
+  const issues = $derived(checks.filter((check) => check.status !== 'ok'));
+  const healthy = $derived(checks.filter((check) => check.status === 'ok'));
   const overall = $derived(overallHealth(checks));
 
   const detailTone: Record<HealthStatus, string> = {
@@ -77,6 +79,10 @@ check whose details are in a different System section links to that section.
         return m('admin.system.health.projections_catching_up_count', { count: detail.count });
       case 'projections_running':
         return m('admin.system.health.projections_running_count', { count: detail.count });
+      case 'cleanup_stalled':
+        return m('admin.system.asset_cleanup_stalled_summary');
+      case 'cleanup_inactive':
+        return m('admin.system.asset_cleanup_inactive_summary');
       case 'workers_failing':
         return m('admin.system.health.workers_failing_count', { count: detail.count });
       case 'workers_unconfirmed':
@@ -127,19 +133,23 @@ check whose details are in a different System section links to that section.
       <div class="text-xl font-semibold" data-testid="system-health-overall">{overallTitle}</div>
       <div class="text-sm text-muted">{overallSummary}</div>
     </div>
-    {#if overall !== 'ok' && healthCheckSection[checks[0].id] !== 'overview'}
-      <a
-        class="w-full text-sm font-medium link sm:w-auto sm:max-w-[45%]"
-        href={resolve(systemSectionRoutes[healthCheckSection[checks[0].id]], {
-          serverId: serverSegment
-        })}
-        >{checkDetail(checks[0])}
-        <span aria-hidden="true" class="iconify icon-[uil--arrow-right] rtl:-scale-x-100"></span></a
-      >
-    {/if}
   </div>
+  {#if issues.length}
+    {@render checkList(issues)}
+  {/if}
+  {#if healthy.length}
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm font-medium"
+        >{m('admin.system.details')} · {statusLabel.ok} ({healthy.length})</summary
+      >
+      {@render checkList(healthy)}
+    </details>
+  {/if}
+</Panel>
+
+{#snippet checkList(items: HealthCheck[])}
   <ul class="mt-3 flex flex-wrap gap-2">
-    {#each checks as check (check.id)}
+    {#each items as check (check.id)}
       <li
         class="relative flex grow basis-full items-start gap-2.5 surface-box p-3 sm:basis-[45%] xl:basis-[30%]"
         data-health={check.status}
@@ -150,25 +160,23 @@ check whose details are in a different System section links to that section.
           class={['iconify mt-0.5 shrink-0 text-xl', statusIcon[check.status]]}
         ></span>
         <div class="min-w-0 flex-1">
-          {#if healthCheckSection[check.id] === 'overview'}
-            <span class="font-medium">{checkLabel[check.id]}</span>
-          {:else}
-            <a
-              class="flex items-center justify-between gap-1 font-medium link after:absolute after:inset-0"
-              href={resolve(systemSectionRoutes[healthCheckSection[check.id]], {
-                serverId: serverSegment
-              })}
-            >
-              {checkLabel[check.id]}
-              <span
-                aria-hidden="true"
-                class="iconify icon-[uil--angle-right] shrink-0 rtl:-scale-x-100"
-              ></span>
-            </a>
-          {/if}
+          <a
+            class="flex items-center justify-between gap-1 font-medium link after:absolute after:inset-0"
+            href={resolve(systemSectionRoutes[healthCheckSection[check.id]], {
+              serverId: serverSegment
+            })}
+          >
+            {check.detail.kind === 'cleanup_stalled' || check.detail.kind === 'cleanup_inactive'
+              ? m('admin.system.asset_cleanup')
+              : checkLabel[check.id]}
+            <span
+              aria-hidden="true"
+              class="iconify icon-[uil--angle-right] shrink-0 rtl:-scale-x-100"
+            ></span>
+          </a>
           <div class={['text-sm', detailTone[check.status]]}>{checkDetail(check)}</div>
         </div>
       </li>
     {/each}
   </ul>
-</Panel>
+{/snippet}

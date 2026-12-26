@@ -128,6 +128,8 @@ async function settle() {
 
 const routeIds: Record<SystemSection, string> = {
   overview: '/chat/[serverId]/manage/server/system',
+  resources: '/chat/[serverId]/manage/server/system/resources',
+  diagnostics: '/chat/[serverId]/manage/server/system/diagnostics',
   streams: '/chat/[serverId]/manage/server/system/streams',
   projections: '/chat/[serverId]/manage/server/system/projections',
   workers: '/chat/[serverId]/manage/server/system/workers',
@@ -158,7 +160,7 @@ describe('server admin system diagnostics', () => {
   afterEach(() => queryClient.clear());
 
   it('passes query cancellation through and reuses a fresh cached snapshot', async () => {
-    const first = renderSection();
+    const first = renderSection('diagnostics');
     await settle();
 
     expect(mocks.getAdminSystemInfo).toHaveBeenCalledWith(
@@ -168,7 +170,7 @@ describe('server admin system diagnostics', () => {
     expect(first.container.textContent).toContain('test-server');
 
     first.unmount();
-    const second = renderSection();
+    const second = renderSection('diagnostics');
     await settle();
 
     expect(second.container.textContent).toContain('test-server');
@@ -180,7 +182,7 @@ describe('server admin system diagnostics', () => {
     mocks.getAdminSystemInfo
       .mockResolvedValueOnce(systemInfo)
       .mockReturnValueOnce(refreshed.promise);
-    const { container } = renderSection();
+    const { container } = renderSection('diagnostics');
     await settle();
     expect(container.textContent).toContain('test-server');
 
@@ -207,7 +209,8 @@ describe('server admin system diagnostics', () => {
     expect(container.textContent).toContain('80% of the nearest limit used');
     expect(container.textContent).toMatch(/Users\s*4/);
     expect(container.textContent).toContain('1 direct message');
-    expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
+    expect(container.querySelector('[role="meter"]')).toBeNull();
+    expect(container.querySelector('[data-health="warning"]')?.closest('details')).toBeNull();
   });
 
   it('ranks nonempty streams by size and combines the remainder', async () => {
@@ -220,7 +223,9 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       nats: { ...systemInfo.nats, streams }
     });
-    const { container } = renderSection();
+    const { container } = renderSection('resources');
+    await settle();
+    expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
     await settle();
     expect(container.textContent).toContain('Updated ');
     expect(container.textContent).toMatch(
@@ -447,7 +452,7 @@ describe('server admin system diagnostics', () => {
     const overview = renderSection();
     await settle();
 
-    expect(overview.container.textContent).toContain('test-server');
+    expect(overview.container.textContent).toContain('Users');
     expect(overview.container.textContent).toContain(
       'No problems found. Some checks have no data.'
     );
@@ -472,29 +477,42 @@ describe('server admin system diagnostics', () => {
     await settle();
 
     const nav = screen.getByRole('navigation', { name: 'System sections' });
-    for (const name of ['Overview', 'Streams', 'Projections', 'Workers', 'LiveKit']) {
+    for (const name of ['Overview', 'Resources', 'Diagnostics']) {
       await expect.element(nav.getByRole('link', { name, exact: true })).toBeVisible();
     }
     await expect
-      .element(nav.getByRole('link', { name: 'Projections', exact: true }))
-      .toHaveAttribute('href', '/chat/-/manage/server/system/projections');
+      .element(nav.getByRole('link', { name: 'Resources', exact: true }))
+      .toHaveAttribute('href', '/chat/-/manage/server/system/resources');
     await expect
-      .element(nav.getByRole('link', { name: 'Workers', exact: true }))
+      .element(nav.getByRole('link', { name: 'Diagnostics', exact: true }))
       .toHaveAttribute('aria-current', 'page');
     expect(screen.container.textContent).toContain('Background workers');
   });
 
-  it('hides the LiveKit tab when the server does not report LiveKit status', async () => {
+  it('hides unreported LiveKit and folds the healthy broker until requested', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
       livekit: { ...systemInfo.livekit, connectionState: 'unavailable' }
     });
-    const screen = renderSection();
+    const screen = renderSection('diagnostics');
     await settle();
+    expect(screen.container.textContent).not.toContain('LiveKit');
+    const broker = screen.getByText('test-server');
+    await expect.element(broker).not.toBeVisible();
+    await screen.getByText('Broker connection').click();
+    await expect.element(broker).toBeVisible();
+  });
 
-    const nav = screen.getByRole('navigation', { name: 'System sections' });
-    await expect.element(nav.getByRole('link', { name: 'Workers', exact: true })).toBeVisible();
-    expect(nav.getByRole('link', { name: 'LiveKit' }).query()).toBeNull();
+  it('opens the broker on Diagnostics when a refresh reports a failure', async () => {
+    const screen = renderSection('diagnostics');
+    await settle();
+    await expect.element(screen.getByText('test-server')).not.toBeVisible();
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      connection: { ...systemInfo.connection, connected: false }
+    });
+    await screen.getByRole('button', { name: 'Refresh' }).click();
+    await expect.element(screen.getByText('test-server')).toBeVisible();
   });
 
   it('marks the tab of a failing section and links the check to it', async () => {
@@ -525,12 +543,9 @@ describe('server admin system diagnostics', () => {
     await settle();
 
     const nav = screen.getByRole('navigation', { name: 'System sections' });
-    await expect.element(nav.getByRole('link', { name: 'Projections Problem' })).toBeVisible();
+    await expect.element(nav.getByRole('link', { name: 'Diagnostics Problem' })).toBeVisible();
     expect(screen.container.querySelectorAll('[data-tab-status]')).toHaveLength(1);
 
-    await expect
-      .element(screen.getByRole('link', { name: '1 projection failed' }))
-      .toHaveAttribute('href', '/chat/-/manage/server/system/projections');
     const health = screen.container.querySelector('[data-health]');
     expect(health?.getAttribute('data-health')).toBe('critical');
     expect(health?.querySelector('a')?.getAttribute('href')).toBe(
@@ -538,15 +553,20 @@ describe('server admin system diagnostics', () => {
     );
   });
 
-  it('links checks on other tabs and keeps Overview checks as plain text', async () => {
+  it('keeps healthy infrastructure collapsed and missing checks visible', async () => {
     const screen = renderSection();
     await settle();
-
+    expect(
+      screen.container.querySelector('[data-health="unknown"]')?.closest('details')
+    ).toBeNull();
+    expect(screen.container.querySelector('details:not([open]) [data-health="ok"]')).not.toBeNull();
+    await screen.getByText(/Details · OK/).click();
     await expect
-      .element(screen.getByRole('link', { name: 'Backlog' }))
-      .toHaveAttribute('href', '/chat/-/manage/server/system/streams');
-    expect(screen.getByRole('link', { name: 'Broker connection' }).query()).toBeNull();
-    expect(screen.getByRole('link', { name: 'Account limits' }).query()).toBeNull();
+      .element(screen.getByRole('link', { name: 'Broker connection' }))
+      .toHaveAttribute('href', '/chat/-/manage/server/system/diagnostics');
+    await expect
+      .element(screen.getByRole('link', { name: 'Account limits' }))
+      .toHaveAttribute('href', '/chat/-/manage/server/system/resources');
     await expect
       .element(
         screen
@@ -565,11 +585,11 @@ describe('server admin system diagnostics', () => {
     await settle();
 
     const nav = screen.getByRole('navigation', { name: 'System sections' });
-    await expect.element(nav.getByRole('link', { name: 'Overview Warning' })).toBeVisible();
+    await expect.element(nav.getByRole('link', { name: 'Resources Warning' })).toBeVisible();
     expect(screen.container.querySelectorAll('[data-tab-status="warning"]')).toHaveLength(1);
   });
 
-  it('keeps the LiveKit tab and shows a hint on a direct visit without LiveKit status', async () => {
+  it('marks Diagnostics and shows a hint on a direct visit without LiveKit status', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
       livekit: { ...systemInfo.livekit, connectionState: 'unavailable' }
@@ -583,7 +603,7 @@ describe('server admin system diagnostics', () => {
       .element(
         screen
           .getByRole('navigation', { name: 'System sections' })
-          .getByRole('link', { name: 'LiveKit', exact: true })
+          .getByRole('link', { name: 'Diagnostics', exact: true })
       )
       .toHaveAttribute('aria-current', 'page');
   });

@@ -3,7 +3,7 @@
 
 Shared frame of the System page sections. It loads the diagnostics snapshot,
 renders the header with the refresh action and the section tabs, and provides
-the snapshot to the Overview, Streams, Projections, Workers, and LiveKit pages
+the snapshot to the System pages
 through `systemContext`. A tab shows a status dot when a health check that
 its section explains reports a warning or a problem.
 -->
@@ -37,7 +37,9 @@ its section explains reports a warning or a problem.
   import {
     systemSectionRoutes,
     systemSectionStatus,
-    visibleSystemSections,
+    systemTabs,
+    systemTab,
+    type SystemTab,
     type SystemSection
   } from './systemSections';
 
@@ -83,20 +85,16 @@ its section explains reports a warning or a problem.
     }
   });
 
-  const sectionLabel = $derived<Record<SystemSection, string>>({
+  const sectionLabel = $derived<Record<SystemTab, string>>({
     overview: m('admin.system.tabs.overview'),
-    streams: m('admin.system.tabs.streams'),
-    projections: m('admin.system.tabs.projections'),
-    workers: m('admin.system.tabs.workers'),
-    livekit: m('admin.system.tabs.livekit')
+    resources: m('admin.system.tabs.resources'),
+    diagnostics: m('admin.system.tabs.diagnostics')
   });
 
-  const sectionIcon: Record<SystemSection, string> = {
+  const sectionIcon: Record<SystemTab, string> = {
     overview: 'icon-[uil--heart-rate]',
-    streams: 'icon-[uil--exchange]',
-    projections: 'icon-[uil--layers]',
-    workers: 'icon-[uil--cog]',
-    livekit: 'icon-[uil--video]'
+    resources: 'icon-[uil--database]',
+    diagnostics: 'icon-[uil--cog]'
   };
 
   const currentSection = $derived(
@@ -107,13 +105,13 @@ its section explains reports a warning or a problem.
 
   const sectionTabs = $derived.by<TabNavItem[]>(() => {
     const checks = systemInfo ? systemHealthChecks(systemInfo) : [];
-    return visibleSystemSections(systemInfo, currentSection).map((section) => {
+    return systemTabs.map((section) => {
       const status = systemSectionStatus(checks, section);
       return {
         href: resolve(systemSectionRoutes[section], { serverId: serverSegment }),
         label: sectionLabel[section],
         icon: sectionIcon[section],
-        current: section === currentSection,
+        current: currentSection !== null && section === systemTab(currentSection),
         status: status
           ? status === 'critical'
             ? { tone: 'danger', label: m('admin.system.health.status_critical') }

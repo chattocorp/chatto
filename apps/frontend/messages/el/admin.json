@@ -271,6 +271,8 @@
     },
     "system": {
       "tabs": {
+        "resources": "Πόροι",
+        "diagnostics": "Διαγνωστικά",
         "label": "Ενότητες συστήματος",
         "overview": "Επισκόπηση",
         "streams": "Ροές",

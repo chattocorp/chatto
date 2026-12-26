@@ -28,6 +28,7 @@ export type HealthDetail =
   | { kind: 'projections_stalled'; count: number }
   | { kind: 'projections_catching_up'; count: number }
   | { kind: 'projections_running'; count: number }
+  | { kind: 'cleanup_stalled' | 'cleanup_inactive' }
   | { kind: 'workers_failing'; count: number }
   | { kind: 'workers_unconfirmed'; count: number }
   | { kind: 'workers_running'; count: number }
@@ -54,7 +55,8 @@ const severity: Record<HealthStatus, number> = { unknown: 0, ok: 1, warning: 2, 
  *
  * Only lasting conditions raise a check above `ok`: a lost broker
  * connection, failed projections, stalled projections (a warning), stalled or
- * missing durable workers, and account usage close to a limit. Projection lag, consumer backlog, and
+ * missing durable workers, stalled or inactive asset cleanup, and account usage close
+ * to a limit. Projection lag, consumer backlog, and
  * unconfirmed workers are normal while work flows, so they appear only as
  * details.
  *
@@ -160,9 +162,6 @@ function workersCheck(info: AdminSystemInfo): HealthCheck {
   const active = info.natsAvailable
     ? info.durableWorkers.filter((worker) => worker.health !== 'inactive')
     : [];
-  if (active.length === 0) {
-    return { id: 'workers', status: 'unknown', detail: { kind: 'unavailable' } };
-  }
   const failing = active.filter(
     (worker) => worker.health === 'stalled' || worker.health === 'unavailable'
   ).length;
@@ -172,6 +171,18 @@ function workersCheck(info: AdminSystemInfo): HealthCheck {
       status: 'critical',
       detail: { kind: 'workers_failing', count: failing }
     };
+  }
+  // Older servers can report a cleanup failure separately from worker counters.
+  const cleanup = info.assetCleanup;
+  if (cleanup.available && (cleanup.health === 'stalled' || cleanup.health === 'inactive')) {
+    return {
+      id: 'workers',
+      status: 'critical',
+      detail: { kind: cleanup.health === 'stalled' ? 'cleanup_stalled' : 'cleanup_inactive' }
+    };
+  }
+  if (active.length === 0) {
+    return { id: 'workers', status: 'unknown', detail: { kind: 'unavailable' } };
   }
   // Broker state cannot tell a busy handler from a crashed one that waits for
   // redelivery, so unconfirmed workers stay ok but are not counted as running.

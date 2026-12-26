@@ -271,6 +271,8 @@
     },
     "system": {
       "tabs": {
+        "resources": "资源",
+        "diagnostics": "诊断",
         "label": "系统分区",
         "overview": "概览",
         "streams": "Stream",

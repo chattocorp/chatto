@@ -271,6 +271,8 @@
     },
     "system": {
       "tabs": {
+        "resources": "リソース",
+        "diagnostics": "診断",
         "label": "システムのセクション",
         "overview": "概要",
         "streams": "ストリーム",

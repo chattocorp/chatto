@@ -463,45 +463,27 @@ export class AdminPage {
     await expect(this.page.locator('tbody tr').first()).toBeVisible();
   }
 
-  /**
-   * Assert that system connection status is connected.
-   */
-  async expectSystemConnected(): Promise<void> {
-    await expect(this.page.getByText('NATS broker')).toBeVisible();
-    await expect(this.page.getByText('Connected', { exact: true })).toBeVisible({
-      timeout: TIMEOUTS.REALTIME_EVENT
-    });
-  }
-
-  /**
-   * Assert that the health summary, stat cards, and usage panel of the System
-   * Overview tab are visible.
-   */
   async expectSystemStatsVisible(): Promise<void> {
     await expect(this.mainContent.getByTestId('system-health-overall')).toBeVisible();
     await expect(this.mainContent.getByText('Stored data', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('JetStream usage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('File storage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('Memory storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('Broker connection')).toBeHidden();
   }
 
-  /**
-   * Open the Streams, Projections, and Workers tabs of the System page and
-   * assert that each tab shows its details.
-   */
   async expectSystemSectionTabsWork(): Promise<void> {
     const tabs = this.page.getByRole('navigation', { name: 'System sections' });
-
-    await tabs.getByRole('link', { name: /^Streams/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/streams$/);
+    await expect(tabs.getByRole('link')).toHaveCount(3);
+    await tabs.getByRole('link', { name: /^Resources/ }).click();
+    await expect(this.mainContent.getByText('File storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('Memory storage', { exact: true })).toBeVisible();
+    await tabs.getByRole('link', { name: /^Diagnostics/ }).click();
+    const summaries = this.mainContent.locator('summary');
+    await summaries.filter({ hasText: /Broker connection/ }).click();
+    await expect(this.mainContent.getByText('Connected', { exact: true })).toBeVisible();
+    await summaries.filter({ hasText: /^\s*Streams/ }).click();
     await expect(this.page.getByRole('article', { name: 'EVT', exact: true })).toBeVisible();
-
-    await tabs.getByRole('link', { name: /^Projections/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/projections$/);
+    await summaries.filter({ hasText: /^\s*Projections/ }).click();
     await expect(this.page.getByText('Projection summary', { exact: true })).toBeVisible();
-
-    await tabs.getByRole('link', { name: /^Workers/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/workers$/);
+    await summaries.filter({ hasText: /^\s*Workers/ }).click();
     await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
   }
 

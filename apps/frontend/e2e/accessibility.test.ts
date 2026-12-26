@@ -381,6 +381,8 @@ test.describe('Route accessibility', () => {
       ['neighbours', routes.serverAdmin('neighbors')],
       ['security', routes.serverAdminSecurity],
       ['system', routes.serverAdminSystem],
+      ['system resources', `${routes.serverAdminSystem}/resources`],
+      ['system diagnostics', `${routes.serverAdminSystem}/diagnostics`],
       ['system streams', `${routes.serverAdminSystem}/streams`],
       ['system projections', `${routes.serverAdminSystem}/projections`],
       ['system workers', `${routes.serverAdminSystem}/workers`],
