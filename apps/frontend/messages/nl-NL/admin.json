@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "De opschoonstatus wordt niet gerapporteerd door deze serverversie.",
       "asset_cleanup_pending": "Nieuwe pogingen in behandeling",
       "asset_cleanup_in_progress": "Bezig",
-      "recent_readings": "Recente metingen",
       "details": "Gegevens",
       "refresh": "Vernieuwen",
       "account_unavailable": "Het JetStream-accountgebruik is niet beschikbaar.",

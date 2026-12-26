@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Puriga sano ne estas raportita de ĉi tiu servila versio.",
       "asset_cleanup_pending": "Reprovoj atendas",
       "asset_cleanup_in_progress": "En progreso",
-      "recent_readings": "Lastaj mezuroj",
       "details": "Detaloj",
       "refresh": "Aktualigi",
       "account_unavailable": "Uzado de la JetStream-konto ne disponeblas.",

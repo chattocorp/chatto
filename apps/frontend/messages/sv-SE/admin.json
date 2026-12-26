@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Rensningsstatus rapporteras inte av den här serverversionen.",
       "asset_cleanup_pending": "Väntar på nytt försök",
       "asset_cleanup_in_progress": "Pågår",
-      "recent_readings": "Senaste mätningar",
       "details": "Detaljer",
       "refresh": "Uppdatera",
       "account_unavailable": "JetStream-kontoanvändning är inte tillgänglig.",

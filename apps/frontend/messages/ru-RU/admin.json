@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Эта версия сервера не сообщает о работоспособности очистки.",
       "asset_cleanup_pending": "Ожидаются повторные попытки",
       "asset_cleanup_in_progress": "В процессе",
-      "recent_readings": "Последние показатели",
       "details": "Подробности",
       "refresh": "Обновить",
       "account_unavailable": "Данные об использовании аккаунта JetStream недоступны.",

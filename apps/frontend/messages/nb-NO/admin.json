@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Oppryddingshelse rapporteres ikke av denne serverversjonen.",
       "asset_cleanup_pending": "Venter på nytt forsøk",
       "asset_cleanup_in_progress": "Pågår",
-      "recent_readings": "Siste målinger",
       "details": "Detaljer",
       "refresh": "Oppdater",
       "account_unavailable": "JetStream-kontobruk er ikke tilgjengelig.",

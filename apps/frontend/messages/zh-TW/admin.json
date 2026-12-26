@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "此伺服器版本未回報清理健康狀態。",
       "asset_cleanup_pending": "待重試",
       "asset_cleanup_in_progress": "進行中",
-      "recent_readings": "最近讀數",
       "details": "詳細資料",
       "refresh": "重新整理",
       "account_unavailable": "無法取得 JetStream 帳號用量。",

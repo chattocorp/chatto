@@ -16,8 +16,6 @@ handled the request.
   import { liveKitWebhooksRejected } from './systemHealth';
 
   import { statusIcon, healthLabels } from './healthPresentation';
-  import { useSystem } from './systemContext';
-  const system = useSystem();
   let { status }: { status: AdminLiveKitStatus } = $props();
 
   /** TURN setup lives in LiveKit, so Chatto can only point to the guide. */
@@ -125,30 +123,6 @@ handled the request.
       <Pill tone={described.tone}>{described.label}</Pill>
       <span class="min-w-40 flex-1 text-sm">{described.summary}</span>
     </div>
-    {#if status.configured && system.readings.some((reading) => reading.livekit !== status.connectionState)}
-      <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
-        {m('admin.system.recent_readings')}
-        <div class="flex flex-wrap gap-1" dir="ltr">
-          {#each system.readings as reading, i (i)}
-            {@const state = describeState(reading.livekit)}
-            <span
-              role="img"
-              aria-label={state.label}
-              title={state.label}
-              class={[
-                'iconify text-lg',
-                reading.livekit === 'ok'
-                  ? 'icon-[uil--check-circle] text-success'
-                  : reading.livekit === 'not_configured' || reading.livekit === 'unavailable'
-                    ? 'icon-[uil--minus-circle] text-muted'
-                    : 'icon-[uil--times-circle] text-danger'
-              ]}
-            ></span>
-          {/each}
-        </div>
-      </div>
-    {/if}
-
     {#if status.connectionError}
       <div class="font-mono text-xs break-words text-danger">{status.connectionError}</div>
     {/if}

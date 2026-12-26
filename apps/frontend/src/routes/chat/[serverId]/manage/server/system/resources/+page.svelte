@@ -1,10 +1,9 @@
-<!-- @component Resource usage, limits and trends. -->
+<!-- @component Resource usage and limits. -->
 <script lang="ts">
-  import { formatBytes } from '$lib/components/admin';
+  import { formatBytes, formatNumber } from '$lib/components/admin';
   import { getLocale } from '$lib/i18n/runtime';
   import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import SystemMetrics from '../SystemMetrics.svelte';
   import JetStreamUsagePanel from '../JetStreamUsagePanel.svelte';
 
   import { useSystem } from '../systemContext';
@@ -12,6 +11,36 @@
   const system = useSystem();
   const systemInfo = $derived(system.info);
 
+  const metrics = $derived.by(() => {
+    const { nats, natsAvailable, projections, projectionsAvailable, durableWorkers } = systemInfo;
+    const workers = durableWorkers.filter(
+      (worker) => worker.health !== 'inactive' && worker.health !== 'unavailable'
+    );
+    return [
+      {
+        label: m('admin.system.overview.stored_data'),
+        icon: 'icon-[uil--database]',
+        value: natsAvailable ? formatBytes(nats.totalBytes) : '—'
+      },
+      {
+        label: m('admin.system.projection_memory'),
+        icon: 'icon-[uil--layers]',
+        value: projectionsAvailable
+          ? formatBytes(projections.reduce((sum, p) => sum + p.estimatedBytes, 0))
+          : '—'
+      },
+      {
+        label: m('admin.system.health.workers') + ' · ' + m('admin.system.pending'),
+        icon: 'icon-[uil--clock]',
+        value:
+          natsAvailable && workers.length
+            ? formatNumber(
+                workers.reduce((sum, worker) => sum + BigInt(worker.pendingCount || 0), 0n)
+              )
+            : '—'
+      }
+    ];
+  });
   const streams = $derived(systemInfo.nats.streams);
   const colors = ['bg-action', 'bg-action/70', 'bg-action/45', 'bg-action/25'];
   const storage = $derived.by(() => {
@@ -33,17 +62,21 @@
   });
 </script>
 
-<SystemMetrics
-  metrics={[
-    { key: 'bytes', label: m('admin.system.overview.stored_data'), icon: 'icon-[uil--database]' },
-    { key: 'memory', label: m('admin.system.projection_memory'), icon: 'icon-[uil--layers]' },
-    {
-      key: 'workerPending',
-      label: m('admin.system.health.workers') + ' · ' + m('admin.system.pending'),
-      icon: 'icon-[uil--clock]'
-    }
-  ]}
-/>
+<div class="grid gap-2 sm:grid-cols-3 sm:gap-3">
+  {#each metrics as card (card.icon)}
+    <div
+      class="min-w-0 panel-shell p-4 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2 max-sm:px-3 max-sm:py-2"
+    >
+      <div class="flex items-center gap-2 text-sm text-muted">
+        <span aria-hidden="true" class={['iconify shrink-0 text-lg text-action', card.icon]}
+        ></span>{card.label}
+      </div>
+      <bdi dir="ltr" class="block text-xl font-bold wrap-anywhere tabular-nums sm:mt-2"
+        >{card.value}</bdi
+      >
+    </div>
+  {/each}
+</div>
 {#if storage.length}
   <Panel title={m('admin.system.overview.storage_by_stream')} icon="iconify icon-[uil--database]">
     <div aria-hidden="true" class="flex h-4 gap-px overflow-hidden rounded-full">

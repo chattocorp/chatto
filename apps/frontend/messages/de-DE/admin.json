@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Diese Serverversion meldet keinen Bereinigungszustand.",
       "asset_cleanup_pending": "Ausstehende Wiederholungen",
       "asset_cleanup_in_progress": "Läuft",
-      "recent_readings": "Letzte Messwerte",
       "details": "Details",
       "refresh": "Aktualisieren",
       "account_unavailable": "Die JetStream-Kontonutzung ist nicht verfügbar.",

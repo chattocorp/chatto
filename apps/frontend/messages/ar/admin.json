@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "لا يبلّغ إصدار الخادم هذا عن سلامة التنظيف.",
       "asset_cleanup_pending": "إعادة المحاولة معلقة",
       "asset_cleanup_in_progress": "قيد التقدم",
-      "recent_readings": "آخر القراءات",
       "details": "التفاصيل",
       "refresh": "تحديث",
       "account_unavailable": "استخدام حساب JetStream غير متاح.",

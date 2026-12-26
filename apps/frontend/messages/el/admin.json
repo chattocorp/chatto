@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Η κατάσταση εκκαθάρισης δεν αναφέρεται από αυτή την έκδοση διακομιστή.",
       "asset_cleanup_pending": "Εκκρεμείς επαναλήψεις",
       "asset_cleanup_in_progress": "Σε εξέλιξη",
-      "recent_readings": "Πρόσφατες μετρήσεις",
       "details": "Λεπτομέρειες",
       "refresh": "Ανανέωση",
       "account_unavailable": "Η χρήση λογαριασμού JetStream δεν είναι διαθέσιμη.",

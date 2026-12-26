@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "L'integrità della pulizia non viene segnalata da questa versione del server.",
       "asset_cleanup_pending": "Nuovi tentativi in sospeso",
       "asset_cleanup_in_progress": "In corso",
-      "recent_readings": "Ultime letture",
       "details": "Dettagli",
       "refresh": "Aggiorna",
       "account_unavailable": "L'utilizzo dell'account JetStream non è disponibile.",

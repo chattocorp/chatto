@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Temizleme durumu bu sunucu sürümü tarafından raporlanmıyor.",
       "asset_cleanup_pending": "Yeniden denemeler beklemede",
       "asset_cleanup_in_progress": "Devam ediyor",
-      "recent_readings": "Son ölçümler",
       "details": "Ayrıntılar",
       "refresh": "Yenile",
       "account_unavailable": "JetStream hesap kullanımı bilgisi kullanılamıyor.",

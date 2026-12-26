@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "See serveriversioon ei teata puhastamise seisundist.",
       "asset_cleanup_pending": "Uued katsed on ootel",
       "asset_cleanup_in_progress": "Pooleli",
-      "recent_readings": "Viimased näidud",
       "details": "Üksikasjad",
       "refresh": "Värskenda",
       "account_unavailable": "JetStreami konto kasutus pole saadaval.",

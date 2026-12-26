@@ -1,4 +1,3 @@
-import type { SystemReading } from './systemReadings';
 import { createContext } from 'svelte';
 import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 
@@ -10,7 +9,6 @@ import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
  * section pages only while a snapshot is loaded, so `info` is always set.
  */
 export interface SystemContext {
-  readonly readings: SystemReading[];
   readonly info: AdminSystemInfo;
 }
 

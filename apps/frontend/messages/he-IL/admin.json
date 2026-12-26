@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "תקינות הניקוי אינה מדווחת על ידי גרסת שרת זו.",
       "asset_cleanup_pending": "ניסיונות חוזרים בהמתנה",
       "asset_cleanup_in_progress": "בתהליך",
-      "recent_readings": "מדידות אחרונות",
       "details": "פרטים",
       "refresh": "רענון",
       "account_unavailable": "נתוני השימוש בחשבון JetStream אינם זמינים.",

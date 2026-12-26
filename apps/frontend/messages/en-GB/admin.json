@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Cleanup health is not reported by this server version.",
       "asset_cleanup_pending": "Retries pending",
       "asset_cleanup_in_progress": "In progress",
-      "recent_readings": "Recent readings",
       "details": "Details",
       "refresh": "Refresh",
       "account_unavailable": "JetStream account usage is not available.",

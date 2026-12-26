@@ -15,7 +15,6 @@ its section explains reports a warning or a problem.
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
   import { adminQueryKeys } from '$lib/query/admin';
-  import { nextSnapshot, type SystemSnapshot } from './systemReadings';
   import { createQuery } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import {
@@ -49,21 +48,15 @@ its section explains reports a warning or a problem.
     const activeConnection = serverScope.connection;
     return {
       queryKey: adminQueryKeys.systemInfo(serverScope),
-      queryFn: async ({ signal, client, queryKey }) => {
-        const info = await getAdminSystemInfo(activeConnection.apiConfig, { signal });
-        return nextSnapshot(info, client.getQueryData<SystemSnapshot>(queryKey));
-      }
+      queryFn: ({ signal }) => getAdminSystemInfo(activeConnection.apiConfig, { signal })
     };
   });
 
-  const systemInfo = $derived(systemInfoQuery.data?.info ?? null);
+  const systemInfo = $derived(systemInfoQuery.data ?? null);
   const loading = $derived(systemInfoQuery.isPending);
   const error = $derived(systemInfoQuery.error ? errorMessage(systemInfoQuery.error) : null);
 
   provideSystem({
-    get readings() {
-      return systemInfoQuery.data?.readings ?? [];
-    },
     get info() {
       return systemInfo!;
     }

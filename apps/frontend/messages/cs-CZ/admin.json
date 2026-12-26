@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Tato verze serveru nehlásí stav vyčištění.",
       "asset_cleanup_pending": "Čeká se na opětovné pokusy",
       "asset_cleanup_in_progress": "Probíhá",
-      "recent_readings": "Poslední hodnoty",
       "details": "Podrobnosti",
       "refresh": "Obnovit",
       "account_unavailable": "Využití účtu JetStream není k dispozici.",

@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Šajā servera versijā netiek ziņots par tīrīšanas stāvokli.",
       "asset_cleanup_pending": "Gaida atkārtotus mēģinājumus",
       "asset_cleanup_in_progress": "Notiek",
-      "recent_readings": "Jaunākie rādījumi",
       "details": "Detalizēta informācija",
       "refresh": "Atsvaidzināt",
       "account_unavailable": "JetStream konta lietojuma dati nav pieejami.",

@@ -300,22 +300,16 @@ describe('server admin system diagnostics', () => {
     }
   });
 
-  it('shows trends after refresh and resets them when admin data is purged', async () => {
+  it('shows only the current resource values after a refresh', async () => {
     const screen = renderSection('resources');
     await settle();
-    const history = () => screen.container.querySelectorAll('svg[aria-label^="Recent readings"]');
-    expect(history()).toHaveLength(0);
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
       nats: { ...systemInfo.nats, totalBytes: 42 }
     });
     await screen.getByRole('button', { name: 'Refresh' }).click();
-    await vi.waitFor(() => expect(history()).toHaveLength(2));
-    expect(history()[0].getAttribute('aria-label')).toContain('→ 42 B');
-    removeRegisteredAdminQueries('origin');
-    await vi.waitFor(() => expect(mocks.getAdminSystemInfo).toHaveBeenCalledTimes(3));
-    await vi.waitFor(() => expect(screen.container.textContent).toContain('42'));
-    expect(history()).toHaveLength(0);
+    await expect.element(screen.getByText('42 B', { exact: true })).toBeVisible();
+    expect(screen.container.querySelector('svg[aria-label^="Recent readings"]')).toBeNull();
   });
 
   it('shows a failed projection reason without expanding details', async () => {

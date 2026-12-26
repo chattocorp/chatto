@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "このサーバー バージョンではクリーンアップの健全性が報告されません。",
       "asset_cleanup_pending": "再試行が保留中です",
       "asset_cleanup_in_progress": "進行中です",
-      "recent_readings": "最近の測定値",
       "details": "詳細",
       "refresh": "更新",
       "account_unavailable": "JetStream アカウントの使用状況は利用できません。",

@@ -322,7 +322,6 @@
       "asset_cleanup_unavailable_summary": "Esta versión del servidor no informa el estado de la limpieza.",
       "asset_cleanup_pending": "Reintentos pendientes",
       "asset_cleanup_in_progress": "En progreso",
-      "recent_readings": "Lecturas recientes",
       "details": "Detalles",
       "refresh": "Actualizar",
       "account_unavailable": "El uso de la cuenta de JetStream no está disponible.",
