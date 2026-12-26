@@ -206,7 +206,7 @@ func TestScopedRolesProtectedAssignmentsAndNotifications(t *testing.T) {
 		}))
 	}
 	legacy := authctx.WithCredential(t.Context(), authctx.RuntimeCredential{
-		Kind: authctx.RuntimeCredentialKindBearerToken, UserID: "U1",
+		Kind: authctx.RuntimeCredentialKindBearerToken, UserID: "U1", Handle: "fixture",
 		PrivilegedRoles: []string{RoleOwner, "staff"}, PrivilegedModeExpiresAt: time.Now().Add(time.Minute),
 	})
 	f.check(legacy, "U1", "general", PermMessageRead, DecisionDeny)
