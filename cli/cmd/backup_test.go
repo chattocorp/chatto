@@ -484,6 +484,15 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		}
 	}
 
+	// Backups must preserve the frame that stops unsupported readers.
+	if _, err := srcJS.CreateStream(ctx, jetstream.StreamConfig{Name: "EVT", Subjects: []string{"evt.>"}, Storage: jetstream.FileStorage}); err != nil {
+		t.Fatal(err)
+	}
+	scoped, err := srcJS.Publish(ctx, "evt.rbac.R1.scoped_role_assigned", []byte(testutil.ScopedDenialRecord))
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	// Notification history and its durable Alert-consumer position cross the
 	// backup boundary together.
 	notifications, err := srcJS.CreateStream(ctx, jetstream.StreamConfig{
@@ -703,6 +712,18 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	}
 	if got := info.Config.Metadata[evtstream.IdentityMetadataKey]; got != "evt-incarnation-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" {
 		t.Errorf("Restored EVT stream identity = %q", got)
+	}
+
+	evt, err := dstJS.Stream(ctx, "EVT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := evt.GetMsg(ctx, scoped.Sequence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored.Data) != testutil.ScopedDenialRecord || restored.Subject != "evt.rbac.R1.scoped_role_assigned" {
+		t.Fatal("restore changed the scoped assignment record")
 	}
 
 	restoredNotifications, err := dstJS.Stream(ctx, "NOTIFICATIONS")

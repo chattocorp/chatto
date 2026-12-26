@@ -320,8 +320,11 @@ func (p *RBACProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 			roleBytes += int64(len(role.Name) + len(role.DisplayName) + len(role.Description))
 		}
 	}
-	assignments := int64(p.assignments.Len())
-	assignmentBytes := p.assignments.EstimatedBytes()
+	assignments := int64(p.assignments.Len() + p.scopedAssignments.Len())
+	assignmentBytes := p.assignments.EstimatedBytes() + p.scopedAssignments.EstimatedBytes()
+	for a := range p.scopedAssignments.All() {
+		assignmentBytes += int64(len(a.userID) + len(a.roleName) + len(a.target.GroupID) + len(a.target.RoomID) + len(a.target.ThreadRootEventID))
+	}
 	for assignment := range p.assignments.All() {
 		assignmentBytes += int64(len(assignment.userID) + len(assignment.roleName) + len(assignment.ownerIssuer))
 	}

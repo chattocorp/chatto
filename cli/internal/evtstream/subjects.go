@@ -220,6 +220,8 @@ const (
 	EventRBACRoleDeleted            = "role_deleted"
 	EventRBACRolesReordered         = "roles_reordered"
 	EventRBACRoleAssigned           = "role_assigned"
+	EventRBACScopedRoleAssigned     = "scoped_role_assigned"
+	EventRBACScopedRoleRevoked      = "scoped_role_revoked"
 	EventRBACRoleRevoked            = "role_revoked"
 	EventRBACPermissionGranted      = "permission_granted"
 	EventRBACPermissionDenied       = "permission_denied"
@@ -532,6 +534,10 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventRBACRoleDeleted
 	case *evtv1.Event_RbacRolesReordered:
 		return EventRBACRolesReordered
+	case *evtv1.Event_RbacScopedRoleAssigned:
+		return EventRBACScopedRoleAssigned
+	case *evtv1.Event_RbacScopedRoleRevoked:
+		return EventRBACScopedRoleRevoked
 	case *evtv1.Event_RbacRoleAssigned:
 		return EventRBACRoleAssigned
 	case *evtv1.Event_RbacRoleRevoked:
