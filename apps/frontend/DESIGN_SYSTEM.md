@@ -1264,8 +1264,11 @@ context-specific primitive.
 Context-menu commands use `MenuItem` inside sibling `MenuSection` components.
 `ContextMenu` supplies the compact or touch-safe density. `MenuItem` supplies
 button and link semantics, optional leading and trailing content, disabled and
-selected states, and danger tone. It also aligns an icon with the first line of
-a wrapped label. Leading icons are muted, so the label carries the emphasis; a
+selected states, and danger tone. Use `ariaDisabled` for a command that can
+become unavailable while the menu is open (focus stays on it) and `disabled`
+otherwise.
+`MenuItem` also aligns an icon with the first line of a wrapped label.
+Leading icons are muted, so the label carries the emphasis; a
 danger command keeps its icon in the danger colour. Use `sidebar-item` only for
 sidebar navigation.
 
