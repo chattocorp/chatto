@@ -50,7 +50,9 @@
       bind:value={search}
     />
   </div>
-  <p role="status" class="text-muted">{results.length ? '' : m('quick_switcher.no_results')}</p>
+  <p role="status" class="mt-4 text-muted empty:mt-0">
+    {results.length ? '' : m('quick_switcher.no_results')}
+  </p>
   {#if results.length}
     <ul class="mt-4 divide-y divide-border">
       {#each results as { product, children } (product.id)}
