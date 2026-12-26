@@ -160,7 +160,7 @@ Any service with the S3 API works. Examples of endpoints:
 By default, members upload files through Chatto, which then copies them to S3.
 With direct uploads, clients send files larger than 10 MiB directly to S3 with
 signed URLs. This removes the copy and the upload traffic from your server.
-Images and smaller files always go through Chatto.
+Images, PDF files, plain text files and files of 10 MiB or less always go through Chatto.
 
 <Aside type="caution" title="Your storage provider sees uploaders">
   The storage provider receives the IP address of each member who uploads a
@@ -335,6 +335,16 @@ Chatto stores the original, the thumbnail, and the HLS segments. Put
 the same time.
 
 ## Active Document Safety
+
+Chatto checks new image uploads and corrects the type if the decoder recognizes
+a different image format. It keeps the original filename and bytes. For PDF
+and plain text files, Chatto checks up to the first 512 bytes. It looks for a
+PDF header or checks plain text for binary control bytes. If the check fails,
+Chatto stores the file as `application/octet-stream`. Existing attachments
+keep their stored types.
+
+Chatto does not scan uploads for malware. As the server operator, you are
+responsible for malware scanning.
 
 Chatto streams original attachments with `nosniff`. It also adds a sandbox
 policy and `Referrer-Policy: no-referrer` for all types except passive types:

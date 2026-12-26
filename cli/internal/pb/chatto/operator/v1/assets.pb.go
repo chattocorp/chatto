@@ -32,7 +32,8 @@ type CreateUploadRequest struct {
 	AuthorId string `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	// Filename to store with the attachment.
 	Filename string `protobuf:"bytes,3,opt,name=filename,proto3" json:"filename,omitempty"`
-	// MIME content type. Empty uses application/octet-stream.
+	// Declared MIME type. The completed asset can have a corrected image type
+	// or application/octet-stream for an empty, malformed or mismatched type.
 	ContentType string `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	// Total file size in bytes.
 	Size int64 `protobuf:"varint,5,opt,name=size,proto3" json:"size,omitempty"`

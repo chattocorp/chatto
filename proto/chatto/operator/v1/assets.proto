@@ -13,7 +13,8 @@ message CreateUploadRequest {
   string author_id = 2 [(buf.validate.field).string.min_len = 1];
   // Filename to store with the attachment.
   string filename = 3 [(buf.validate.field).string.min_len = 1];
-  // MIME content type. Empty uses application/octet-stream.
+  // Declared MIME type. The completed asset can have a corrected image type
+  // or application/octet-stream for an empty, malformed or mismatched type.
   string content_type = 4;
   // Total file size in bytes.
   int64 size = 5 [(buf.validate.field).int64.gte = 0];

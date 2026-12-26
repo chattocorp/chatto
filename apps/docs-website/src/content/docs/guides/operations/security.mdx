@@ -224,6 +224,10 @@ served with a sandbox policy, except passive types: PNG, JPEG, GIF, WebP, AVIF,
 video, audio, plain text, and PDF. HTML previews open only after the
 member agrees, in a frame without permissions.
 
+Chatto checks the [file type of some uploads](/guides/infrastructure/media-attachments/#active-document-safety).
+It does not scan uploads for malware. As the server operator, you are responsible
+for malware scanning.
+
 Requests from other origins cannot use session cookies. They must send a bearer
 token.
 

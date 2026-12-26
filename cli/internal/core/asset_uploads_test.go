@@ -506,6 +506,51 @@ func TestAssetUploadAnimatedGIFDoesNotRequestVideoProcessingWhenDisabled(t *test
 	}
 }
 
+func TestAssetUploadRenamedAnimatedGIF(t *testing.T) {
+	core, _ := newTestCore(t)
+	core.VideoUploadsEnabled = true
+	data := testAnimatedGIF(t)
+	session := &AssetUploadSession{
+		RoomID: "room", Filename: "renamed.png", ContentType: "image/png", Size: int64(len(data)),
+	}
+	attachment, animated, err := core.AssetUploads().storeCompletedUpload(testContext(t), session, bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if attachment.GetContentType() != "image/gif" || !animated {
+		t.Fatal("renamed GIF must keep its detected type and animation")
+	}
+}
+
+func TestCheckedDocumentType(t *testing.T) {
+	const plain = "text/plain; charset=utf-8"
+	for _, tc := range []struct{ name, declared, data, want string }{
+		{"empty text", plain, "", plain},
+		{"Latin-1", "text/plain", "caf\xe9", "text/plain"},
+		{"UTF-16", "text/plain", "\xff\xfeA\x00", "text/plain"},
+		{"PDF with leading space", "application/pdf", " \n%PDF-1.6", "application/pdf"},
+		{"text starting with BM", plain, "BMW service notes", plain},
+		{"text starting with ID3", plain, "ID3 tags explained", plain},
+		{"markup as text", plain, "<!-- todo -->", plain},
+		{"UTF-8 BOM", plain, "\xef\xbb\xbfnotes", plain},
+		{"embedded PDF marker", "application/pdf", "notes about %PDF-1.6", FallbackContentType},
+		{"empty PDF", "application/pdf", "", FallbackContentType},
+		{"binary", plain, "a\x00b", FallbackContentType},
+		{"bounded prefix", plain, strings.Repeat("a", 512) + "\x00", plain},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader := strings.NewReader(tc.data)
+			got, err := checkedDocumentType(reader, tc.declared)
+			if err != nil || got != tc.want {
+				t.Fatalf("checkedDocumentType = %q, %v; want %q", got, err, tc.want)
+			}
+			if reader.Size()-int64(reader.Len()) > 512 {
+				t.Fatal("read beyond the inspection limit")
+			}
+		})
+	}
+}
+
 func testAnimatedGIF(t *testing.T) []byte {
 	t.Helper()
 	palette := color.Palette{color.Black, color.White}
