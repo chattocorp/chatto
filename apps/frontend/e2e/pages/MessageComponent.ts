@@ -329,11 +329,12 @@ export class MessageComponent {
   }
 
   /**
-   * Assert that the context menu does NOT contain reaction buttons.
+   * Users who cannot add a reaction can still see the reaction details action.
    */
   async expectContextMenuNoReaction(): Promise<void> {
     await this.openContextMenu();
     await expect(this.contextMenu.getByLabel(/React with/)).not.toBeVisible();
+    await expect(this.contextMenu.getByRole('menuitem', { name: 'View reactions' })).toBeVisible();
     await this.closeContextMenu();
   }
 
