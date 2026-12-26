@@ -490,8 +490,8 @@ A release can prevent a downgrade to an earlier version. Its release notes
 tell you when. To return to an earlier version, restore the backup that you
 made before the upgrade.
 
-Before you use a version that can assign roles to a room group, room or
-thread, upgrade all replicas and event readers. The first local assignment
+Before you assign a role to a room group, room or thread, upgrade all
+replicas and event readers. The first local assignment
 prevents a downgrade to a reader that does not support it. An older reader
 stops when it reaches the assignment, even if you later revoke the role.
 Keep a backup from before the first local assignment.
