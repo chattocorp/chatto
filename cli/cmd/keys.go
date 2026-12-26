@@ -52,7 +52,7 @@ var (
 var keysCmd = &cobra.Command{
 	Use:   "keys",
 	Short: "Manage encryption keys",
-	Long:  "Commands for exporting and importing encryption keys, separate from data backups.",
+	Long:  "Inspect, verify, export and import encryption keys separately from data backups.",
 }
 
 var keysExportCmd = &cobra.Command{
@@ -90,6 +90,8 @@ Use together with 'chatto restore' for complete disaster recovery:
 
 func init() {
 	rootCmd.AddCommand(keysCmd)
+	keysCmd.AddCommand(newKeyInspectionCommand("status", "Show the key backend and record counts"))
+	keysCmd.AddCommand(newKeyInspectionCommand("verify", "Check the structure of stored encryption keys"))
 	keysCmd.AddCommand(keysExportCmd)
 	keysCmd.AddCommand(keysImportCmd)
 
