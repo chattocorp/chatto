@@ -49,11 +49,11 @@ func initializeCoreInfrastructure(
 		return nil, fmt.Errorf("failed to initialize storage: %w", err)
 	}
 
-	builtinKMS := kms.NewBuiltin(storage.encryptionKV, logger.WithPrefix("core.kms"))
+	keys := kms.NewProviders(storage.encryptionKV, logger.WithPrefix("core.kms"))
 	encryption := &encryptionManager{
-		keyWrapper:  builtinKMS,
-		legacyKeys:  builtinKMS,
-		callKeys:    builtinKMS,
+		keyWrapper:  keys.Wrapper,
+		legacyKeys:  keys.Legacy,
+		callKeys:    keys.Calls,
 		contentKeys: dekstore.New(storage.runtimeStateKV, logger.WithPrefix("core.dekstore")),
 	}
 

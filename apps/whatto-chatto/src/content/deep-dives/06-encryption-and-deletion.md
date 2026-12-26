@@ -29,7 +29,9 @@ message text, login, display name, verified email
 
 Both stores are key-value buckets: a JetStream store that keeps the latest value for each key. The log records only that a DEK exists and which KEK wraps it. It never contains key material.
 
-Only the key management service (KMS) of Chatto touches a KEK. It is a small interface with four operations: create a key, wrap a DEK, unwrap a DEK, and shred a key. It names each key by an opaque reference, not by a user ID. The default KMS runs in the server process and keeps the KEKs in `ENCRYPTION_KEYS`.
+Core and standalone search use the same function to select their key providers (ADR-141). Each process runs the built-in key management service (KMS). It keeps KEKs in `ENCRYPTION_KEYS`.
+
+The key wrapper can create a KEK, check that it exists, wrap a DEK, unwrap a DEK, and shred a KEK. It uses an opaque reference for each new KEK. To read messages from before Chatto used DEKs, both processes use a separate interface that returns the original user key.
 
 A shared key for all users would not work. The deletion of one account would then affect the data of all other users (FDR-018).
 

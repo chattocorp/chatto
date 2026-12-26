@@ -144,7 +144,7 @@ verification.
 ## Related
 
 - **ADRs:** ADR-071 (CIMD-identified OAuth clients), ADR-124 (verified AT
-  Protocol handles need an independent issuer)
+  Protocol handles need an independent issuer), ADR-141
 - **FDRs:** FDR-023 (Authentication & Sessions)
 
 ## Open Questions

@@ -61,6 +61,6 @@ The Moderation Service accepts reports, lists cases, serves private evidence and
 
 ## Related
 
-- **ADRs:** ADR-007, ADR-113, ADR-120
+- **ADRs:** ADR-007, ADR-113, ADR-120, ADR-141
 - **FDRs:** FDR-004, FDR-007, FDR-018, FDR-019, FDR-021, FDR-046, FDR-065, FDR-066, FDR-069
 - [Message reports](https://github.com/chattocorp/chatto/issues/1003), [Moderation and safety](https://github.com/chattocorp/chatto/issues/2275)
