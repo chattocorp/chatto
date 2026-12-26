@@ -1657,6 +1657,8 @@ export class ServerStateStore {
     this.#rooms.loaded(roomId)?.pendingInvitees?.reset(true);
     this.#rooms.loaded(roomId)?.notice?.reset(true);
     this.#rooms.loaded(roomId)?.members?.resetProjectionState();
+    // A call can start while this room is hidden and survive a timed ban.
+    this.#emptyCalls?.memberRooms.delete(roomId);
     this.projection.removeRoomCalls(roomId);
     if (this.notifications.clearRoom(roomId, invitationId)) {
       // Its creation hint may have arrived before the invitation directory row.

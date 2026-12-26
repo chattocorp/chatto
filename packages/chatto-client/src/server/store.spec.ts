@@ -1412,12 +1412,13 @@ describe('On-demand resources', () => {
   it.each([false, true])(
     'reuses the MOTD and empty call list only on resume (poll %s)',
     async (poll) => {
-      const { store, reads } = await connectedRoom();
+      const { store, state, reads } = await connectedRoom();
       const other = room('not-joined');
       other.viewerState!.isMember = false;
-      store.realtimeProjectionHandler(
-        new RealtimeProjectionUpdate({ resource: roomResource([room('A'), other]) })
-      );
+      state.rooms.push(other);
+      await refreshLayout(store);
+      expect(store.projection.rooms.has('not-joined')).toBe(true);
+      apiMocks.readRealtimeResource.mockClear();
       await store.completeRealtimeCatchUp('resume', undefined, poll);
       expect(reads().sort()).toEqual(['roomGroups', 'rooms', 'runtimeConfig', 'server', 'viewer']);
       expect(store.projection.serverState?.motd).toBe('Welcome');
@@ -1429,6 +1430,29 @@ describe('On-demand resources', () => {
       expect(reads()).toContain('activeCalls');
     }
   );
+
+  async function refreshLayout(store: ServerStateStore) {
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'layout',
+        event: new RealtimeEvent({ event: { case: 'roomLayoutChanged', value: {} } })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+  }
+
+  it('checks for calls started while access was lost between catch-ups', async () => {
+    const { store, state, reads } = await connectedRoom();
+    state.rooms = [];
+    await refreshLayout(store);
+    expect(store.projection.rooms.has('A')).toBe(false);
+    state.rooms = [room('A')];
+    state.call = 'started-while-hidden';
+    apiMocks.readRealtimeResource.mockClear();
+    await store.completeRealtimeCatchUp('resume');
+    expect(reads()).toContain('activeCalls');
+    expect(store.projection.activeCalls[0]?.callId).toBe(state.call);
+  });
 
   it('reads a replayed announcement once and keeps runtime settings independent', async () => {
     const { store, state, reads } = await connectedRoom();
