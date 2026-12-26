@@ -168,9 +168,38 @@ func DecodeUserKeyEncryptionKeyRecord(keyRef string, data []byte) ([]byte, error
 	return nil, fmt.Errorf("invalid key-encryption-key record")
 }
 
-func ValidateUserKeyEncryptionKeyRecord(keyRef string, data []byte) error {
-	_, err := DecodeUserKeyEncryptionKeyRecord(keyRef, data)
-	return err
+// RecordKind identifies the role of a record in ENCRYPTION_KEYS.
+type RecordKind string
+
+const (
+	RecordKEK        RecordKind = "key encryption"
+	RecordLegacyUser RecordKind = "legacy user"
+	RecordCall       RecordKind = "call"
+)
+
+// ValidateRecord checks the stored format independently of export policy.
+// It returns the known kind even for malformed data. Errors omit references
+// and stored values so callers can report them to operators.
+func ValidateRecord(ref string, data []byte) (RecordKind, error) {
+	var kind RecordKind
+	var err error
+	switch {
+	case IsCallKeyRef(ref):
+		kind = RecordCall
+		_, err = decodeCallKeyRecord(ref, data)
+	case IsKeyRef(ref):
+		kind = RecordKEK
+		if strings.HasPrefix(ref, "user.") {
+			kind = RecordLegacyUser
+		}
+		_, err = DecodeUserKeyEncryptionKeyRecord(ref, data)
+	default:
+		return "", ErrInvalidKeyRef
+	}
+	if err != nil {
+		return kind, fmt.Errorf("invalid %s key record", kind)
+	}
+	return kind, nil
 }
 
 func decodeCallKeyRecord(keyRef string, data []byte) ([]byte, error) {
