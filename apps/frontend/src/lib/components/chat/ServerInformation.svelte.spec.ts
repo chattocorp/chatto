@@ -318,6 +318,30 @@ describe('ServerInformation', () => {
     await input.fill('nothing matches');
     await expect.element(screen.getByText('No results')).toBeVisible();
   });
+  it('keeps the focused category visible when taller cards return', async () => {
+    const entries = ['authentication', 'rooms', 'calls', 'customEmoji', 'quickSwitcher'].map(
+      (id, index) => ({
+        id,
+        productId: id,
+        name: String(index),
+        description: 'Some details about the feature. '.repeat(index + 1),
+        introducedVersion: ''
+      })
+    );
+    const screen = render(ServerFeatureCatalog, { entries });
+    const pane = screen.container;
+    pane.style.cssText = 'height: 20rem; width: 20rem; overflow: auto; overflow-anchor: none';
+    await screen.getByRole('combobox', { name: 'Category' }).selectOptions('Apps');
+    const button = screen.getByRole('listitem').getByRole('button', { name: 'Apps' });
+    await button.click();
+    await vi.waitFor(() => {
+      const cards = pane.querySelectorAll('li:has(> h3)[style*="span"]');
+      expect(cards).toHaveLength(entries.length);
+      const bounds = button.element().getBoundingClientRect();
+      expect(bounds.top).toBeGreaterThanOrEqual(pane.getBoundingClientRect().top);
+      expect(bounds.bottom).toBeLessThanOrEqual(pane.getBoundingClientRect().bottom);
+    });
+  });
   it('packs cards below the shorter neighbour when details open and close', async () => {
     const entries = ['Alpha', 'Bravo', 'Charlie'].map((name) => ({
       id: name,

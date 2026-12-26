@@ -83,14 +83,14 @@
     return () => observer.unobserve(card);
   }
 
-  function toggleCategory(value: string, button: HTMLButtonElement) {
+  async function toggleCategory(value: string, button: HTMLButtonElement) {
     category = category === value ? 'all' : value;
-    // Restored cards get their measured spans on the next frame.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (button.matches(':focus')) button.scrollIntoView({ block: 'nearest' });
-      });
-    });
+    // The observer measures restored cards in frame one and writes spans in
+    // frame two. Scroll in frame three, once the new grid positions are final.
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    if (button.matches(':focus')) button.scrollIntoView({ block: 'nearest' });
   }
 
   const term = $derived(search.trim().toLocaleLowerCase(locale));
@@ -176,7 +176,7 @@
           {#if productCategory}
             <button
               type="button"
-              class="min-h-6 cursor-pointer self-start rounded text-start text-xs font-medium link aria-pressed:font-bold"
+              class="min-h-6 cursor-pointer scroll-my-16 self-start rounded text-start text-xs font-medium link aria-pressed:font-bold"
               aria-pressed={category === productCategory.value}
               onclick={(event) => toggleCategory(productCategory.value, event.currentTarget)}
             >
