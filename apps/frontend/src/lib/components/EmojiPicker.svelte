@@ -96,7 +96,7 @@ The category strip follows the scroll position. Search and keyboard navigation s
   let active = $state(0);
   // Focus can scroll another heading into view. Keep the preview on the choice.
   let preview = $state.raw<PickerEntry>();
-  const shown = $derived(
+  const shown = $derived<PickerEntry | undefined>(
     preview?.custom
       ? custom.find((entry) => entry.custom?.id === preview?.custom?.id)
       : (preview ?? (isSearching ? searchResults[0] : sections[active]?.emojis[0]))
