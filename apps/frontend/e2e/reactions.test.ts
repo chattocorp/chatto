@@ -186,8 +186,13 @@ test.describe('Emoji reactions', () => {
     const testMessage = `Canonical event sync test ${Date.now()}`;
     const message1 = await roomPage.sendMessage(testMessage);
 
-    // Verify no reactions yet (use expectNoReaction to check for reaction count buttons, not toolbar buttons)
     await message1.expectNoReaction('😂');
+    await message1.locator.locator('.message-content-stack').click({ button: 'right' });
+    const details = message1.contextMenu.getByRole('menuitem', { name: 'View reactions' });
+    const edit = message1.contextMenu.getByRole('menuitem', { name: 'Edit', exact: true });
+    await expect(details).toBeDisabled();
+    await edit.hover();
+    const position = await edit.boundingBox();
 
     // User 2: Create user and open the server
     await withServerUser(
@@ -209,6 +214,14 @@ test.describe('Emoji reactions', () => {
 
         // User 1 should see the reaction through public realtime delivery.
         await message1.expectReaction('😂', 1);
+        await expect(details).toBeEnabled();
+        expect(await edit.boundingBox()).toEqual(position);
+
+        await details.focus();
+        await message2.toggleReaction('😂');
+        await expect(details).toBeDisabled();
+        expect(await edit.boundingBox()).toEqual(position);
+        await expect(details).toBeFocused();
       },
       { viewport: { width: 1280, height: 720 } }
     );

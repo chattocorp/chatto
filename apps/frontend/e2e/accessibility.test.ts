@@ -425,6 +425,7 @@ test.describe('Route accessibility', () => {
     await expect(actionMenu).toBeVisible();
     // Scan the lazy-loaded menu content, not its loading indicator.
     await expect(actionMenu.getByRole('menuitem', { name: 'Copy message link' })).toBeVisible();
+    await expect(actionMenu.getByRole('menuitem', { name: 'View reactions' })).toBeDisabled();
     await expectNoAccessibilityViolations(page, 'message action menu', '[popover]');
 
     await actionMenu.getByLabel('More reactions').first().click();

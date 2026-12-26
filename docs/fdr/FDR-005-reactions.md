@@ -15,7 +15,7 @@ Users can react to a message with emoji. Reactions are aggregated into pills sho
 
 - Each pill shows: the emoji, how many users reacted with it, and a highlight when the current user has reacted.
 - Hovering a pill shows a tooltip with up to 5 reactor names plus an overflow count.
-- A message with reactions has a Reactions action in its desktop menu and touch action sheet, even when the reader cannot add a reaction. It opens a details view with the count for each emoji. Readers select an emoji to see all accounts that used it. Long lists load in pages.
+- The desktop message menu and touch action sheet show **View reactions** even when the reader cannot add a reaction. The action is disabled while the message has no reactions. It opens a details view with the count for each emoji. Readers select an emoji to see all accounts that used it. Long lists load in pages.
 - Clicking a pill toggles the current user's reaction.
 - Adding or removing a reaction requires room membership and `message.react`.
   In a channel room, it also requires broad `message.read`, or

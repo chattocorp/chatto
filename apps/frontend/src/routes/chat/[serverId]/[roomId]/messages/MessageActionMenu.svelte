@@ -199,7 +199,7 @@ surface-specific sizing and menu semantics.
     {/if}
   {/if}
 
-  {#if hasReactions && onOpenReactionDetails}
+  {#if onOpenReactionDetails}
     {@render actionGroup(reactionDetailsAction)}
   {/if}
 
@@ -222,11 +222,13 @@ surface-specific sizing and menu semantics.
 {/snippet}
 
 {#snippet reactionDetailsAction()}
-  {@render actionButton(
-    m('room.message.actions.view_reactions'),
-    'icon-[uil--smile]',
-    handleOpenReactionDetails
-  )}
+  <MenuItem
+    icon="icon-[uil--smile]"
+    ariaDisabled={!hasReactions}
+    onclick={handleOpenReactionDetails}
+  >
+    {m('room.message.actions.view_reactions')}
+  </MenuItem>
 {/snippet}
 
 {#snippet pinAction()}
