@@ -1,0 +1,593 @@
+{
+  "features": [
+    {
+      "id": "rolesAndPermissions",
+      "fdr": "FDR-001",
+      "name": "Roles & Permissions (RBAC)",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "repliesAndThreads",
+      "fdr": "FDR-002",
+      "name": "Replies & Threads",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "threadReplyEcho",
+      "fdr": "FDR-003",
+      "name": "Thread Reply Echo",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "editingAndDeletion",
+      "fdr": "FDR-004",
+      "name": "Message Editing & Deletion",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "reactions",
+      "fdr": "FDR-005",
+      "name": "Reactions",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "mentions",
+      "fdr": "FDR-006",
+      "name": "@Mentions",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "directMessages",
+      "fdr": "FDR-007",
+      "name": "Direct Messages",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "attachments",
+      "fdr": "FDR-008",
+      "name": "File Attachments & Video Processing",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "linkPreviews",
+      "fdr": "FDR-009",
+      "name": "Link Previews",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "typingIndicators",
+      "fdr": "FDR-010",
+      "name": "Typing Indicators",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "presence",
+      "fdr": "FDR-011",
+      "name": "User Presence",
+      "category": "Accounts",
+      "maturity": "stable"
+    },
+    {
+      "id": "notifications",
+      "fdr": "FDR-012",
+      "name": "Notifications",
+      "category": "Notifications",
+      "maturity": "experimental"
+    },
+    {
+      "id": "webPush",
+      "fdr": "FDR-013",
+      "name": "Web Push Notifications",
+      "category": "Notifications",
+      "maturity": "stable"
+    },
+    {
+      "id": "jumpToPresent",
+      "fdr": "FDR-014",
+      "name": "Jump to Present",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "quickSwitcher",
+      "fdr": "FDR-015",
+      "name": "Quick Switcher (Cmd-K)",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "calls",
+      "fdr": "FDR-016",
+      "name": "Voice and video calls",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "roomGroups",
+      "fdr": "FDR-017",
+      "name": "Room Groups & Sidebar Layout",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "accountLifecycle",
+      "fdr": "FDR-018",
+      "name": "Account Lifecycle",
+      "category": "Accounts",
+      "maturity": "stable"
+    },
+    {
+      "id": "rooms",
+      "fdr": "FDR-019",
+      "name": "Room Lifecycle",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "serverBranding",
+      "fdr": "FDR-020",
+      "name": "Server Branding & Configuration",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "adminDashboard",
+      "fdr": "FDR-021",
+      "name": "Admin Dashboard & System Monitoring",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "profile",
+      "fdr": "FDR-022",
+      "name": "User Profile",
+      "category": "Accounts",
+      "maturity": "stable"
+    },
+    {
+      "id": "authentication",
+      "fdr": "FDR-023",
+      "name": "Authentication & Sessions",
+      "category": "Accounts",
+      "maturity": "stable"
+    },
+    {
+      "id": "permissionInspection",
+      "fdr": "FDR-024",
+      "name": "Permission Inspection Tool",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "memberDirectory",
+      "fdr": "FDR-025",
+      "name": "User Search & Member Directory",
+      "category": "Accounts",
+      "maturity": "stable"
+    },
+    {
+      "id": "lastRoom",
+      "fdr": "FDR-026",
+      "name": "Last-Room Memory",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "pwa",
+      "fdr": "FDR-027",
+      "name": "PWA & Service Worker",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "operatorApi",
+      "fdr": "FDR-028",
+      "name": "Operator API & CLI",
+      "category": "Integrations",
+      "maturity": "stable"
+    },
+    {
+      "id": "shields",
+      "fdr": "FDR-029",
+      "name": "Chatto Shields",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "inlineTimestamps",
+      "fdr": "FDR-030",
+      "name": "Inline Message Timestamps",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "compatibility",
+      "fdr": "FDR-031",
+      "name": "Client–Server Compatibility Discovery",
+      "category": "Integrations",
+      "maturity": "experimental"
+    },
+    {
+      "id": "formatting",
+      "fdr": "FDR-032",
+      "name": "Message Formatting",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "messageSearch",
+      "fdr": "FDR-033",
+      "name": "Message Search",
+      "category": "Messaging",
+      "maturity": "experimental"
+    },
+    {
+      "id": "desktop",
+      "fdr": "FDR-034",
+      "name": "Chatto Desktop",
+      "category": "Apps",
+      "maturity": "experimental"
+    },
+    {
+      "id": "slowMode",
+      "fdr": "FDR-035",
+      "name": "Slow Mode",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "invitationCodes",
+      "fdr": "FDR-036",
+      "name": "Invitation Codes",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "pins",
+      "fdr": "FDR-037",
+      "name": "Pinned Messages",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "botAccounts",
+      "fdr": "FDR-038",
+      "name": "Bot Accounts",
+      "category": "Integrations",
+      "maturity": "experimental"
+    },
+    {
+      "id": "messageAccess",
+      "fdr": "FDR-039",
+      "name": "Message Access & Interactions",
+      "category": "Messaging",
+      "maturity": "experimental"
+    },
+    {
+      "id": "backup",
+      "fdr": "FDR-040",
+      "name": "Backup and Restore",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "email",
+      "fdr": "FDR-041",
+      "name": "Transactional Email Delivery",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "neighbors",
+      "fdr": "FDR-042",
+      "name": "Chatto Neighbors",
+      "category": "Integrations",
+      "maturity": "experimental"
+    },
+    {
+      "id": "mcp",
+      "fdr": "FDR-043",
+      "name": "Model Context Protocol Integration",
+      "category": "Integrations",
+      "maturity": "experimental"
+    },
+    {
+      "id": "threads",
+      "fdr": "FDR-044",
+      "name": "Threads",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
+      "id": "realtime",
+      "fdr": "FDR-045",
+      "name": "Realtime Event Stream",
+      "category": "Integrations",
+      "maturity": "experimental"
+    },
+    {
+      "id": "privilegedMode",
+      "fdr": "FDR-046",
+      "name": "Privileged Mode",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "setup",
+      "fdr": "FDR-047",
+      "name": "First-Run Setup",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "mobile",
+      "fdr": "FDR-048",
+      "name": "Chatto Mobile",
+      "category": "Apps",
+      "maturity": "experimental"
+    },
+    {
+      "id": "serverGutter",
+      "fdr": "FDR-049",
+      "name": "Server Gutter",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "providerRoles",
+      "fdr": "FDR-050",
+      "name": "Provider Group Roles",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "roomInvitations",
+      "fdr": "FDR-051",
+      "name": "Room Invitations",
+      "category": "Administration",
+      "maturity": "experimental"
+    },
+    {
+      "id": "sendRetries",
+      "fdr": "FDR-052",
+      "name": "Message Send Retries",
+      "category": "Messaging",
+      "maturity": "experimental"
+    },
+    {
+      "id": "historyTransfer",
+      "fdr": "FDR-053",
+      "name": "History Import and Export",
+      "category": "Administration",
+      "maturity": "experimental"
+    },
+    {
+      "id": "roomNotices",
+      "fdr": "FDR-054",
+      "name": "Room Notices",
+      "category": "Administration",
+      "maturity": "experimental"
+    },
+    {
+      "id": "shortcutHelp",
+      "fdr": "FDR-055",
+      "name": "Keyboard Shortcut Help",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "backgroundJobs",
+      "fdr": "FDR-056",
+      "name": "Background Jobs",
+      "category": "Administration",
+      "maturity": "experimental"
+    },
+    {
+      "id": "searchDuringRebuild",
+      "fdr": "FDR-057",
+      "name": "Search During Index Rebuild",
+      "category": "Messaging",
+      "maturity": "planned"
+    },
+    {
+      "id": "atprotoSignIn",
+      "fdr": "FDR-058",
+      "name": "AT Protocol Sign-In",
+      "category": "Accounts",
+      "maturity": "experimental"
+    },
+    {
+      "id": "clientExperiments",
+      "fdr": "FDR-059",
+      "name": "Client Experimental Features",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "releaseHighlights",
+      "fdr": "FDR-060",
+      "name": "Release Highlights and Changelog",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "serverOverview",
+      "fdr": "FDR-061",
+      "name": "Server Overview",
+      "category": "Apps",
+      "maturity": "stable"
+    },
+    {
+      "id": "hiddenMessages",
+      "fdr": "FDR-062",
+      "name": "Hidden Messages and Threads",
+      "category": "Messaging",
+      "maturity": "proposed"
+    },
+    {
+      "id": "muting",
+      "fdr": "FDR-063",
+      "name": "User Muting",
+      "category": "Accounts",
+      "maturity": "proposed"
+    },
+    {
+      "id": "blocking",
+      "fdr": "FDR-064",
+      "name": "User Blocking",
+      "category": "Accounts",
+      "maturity": "proposed"
+    },
+    {
+      "id": "suspension",
+      "fdr": "FDR-065",
+      "name": "Account Suspension",
+      "category": "Administration",
+      "maturity": "proposed"
+    },
+    {
+      "id": "cryptoShredding",
+      "fdr": "FDR-066",
+      "name": "Delayed Crypto-Shredding",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "lockdown",
+      "fdr": "FDR-067",
+      "name": "Emergency Lockdown",
+      "category": "Administration",
+      "maturity": "proposed"
+    },
+    {
+      "id": "messageReports",
+      "fdr": "FDR-068",
+      "name": "Message Reports",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "messageErasure",
+      "fdr": "FDR-069",
+      "name": "Delayed Message Erasure",
+      "category": "Administration",
+      "maturity": "stable"
+    },
+    {
+      "id": "customEmoji",
+      "fdr": "FDR-071",
+      "name": "Custom Emoji",
+      "category": "Messaging",
+      "maturity": "experimental"
+    },
+    {
+      "id": "featureCatalog",
+      "fdr": "FDR-072",
+      "name": "Feature catalog",
+      "category": "Apps",
+      "maturity": "stable"
+    }
+  ],
+  "discovery": [
+    {
+      "id": "threadViews",
+      "introducedVersion": "0.5.0-beta.16",
+      "feature": "threads"
+    },
+    {
+      "id": "independentSlowMode",
+      "introducedVersion": "0.5.0-beta.18",
+      "feature": "slowMode"
+    },
+    {
+      "id": "backgroundJobs",
+      "introducedVersion": "0.6.0-beta.0",
+      "feature": "backgroundJobs"
+    },
+    {
+      "id": "shieldRoleSelection",
+      "introducedVersion": "0.6.0-beta.0",
+      "feature": "privilegedMode"
+    },
+    {
+      "id": "shieldPermissionPreview",
+      "introducedVersion": "0.6.1",
+      "feature": "privilegedMode"
+    },
+    {
+      "id": "incomingCallAlerts",
+      "introducedVersion": "0.6.1",
+      "feature": "calls"
+    },
+    {
+      "id": "allSessionsSignOut",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "authentication"
+    },
+    {
+      "id": "defaultRooms",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "rooms"
+    },
+    {
+      "id": "roomFormats",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "rooms"
+    },
+    {
+      "id": "privateRooms",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "rooms"
+    },
+    {
+      "id": "privateRoomHistory",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "rooms"
+    },
+    {
+      "id": "markServerRead",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "notifications"
+    },
+    {
+      "id": "markThreadsRead",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "notifications"
+    },
+    {
+      "id": "messageReports",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "messageReports"
+    },
+    {
+      "id": "pendingInvitees",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "roomInvitations"
+    },
+    {
+      "id": "customEmoji",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "customEmoji"
+    },
+    {
+      "id": "roomGroupLayout",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "roomGroups"
+    },
+    {
+      "id": "directUploads",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "attachments"
+    }
+  ]
+}

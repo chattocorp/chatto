@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Eksperimenta",
+      "deprecated": "Evitinda"
+    },
     "experiments": {
       "nav": "Eksperimentoj",
       "title": "Eksperimentaj funkcioj",

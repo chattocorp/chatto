@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "ניסיוני",
+      "deprecated": "מיושן"
+    },
     "experiments": {
       "nav": "ניסויים",
       "title": "תכונות ניסיוניות",

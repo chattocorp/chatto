@@ -3,6 +3,11 @@ import { render } from 'vitest-browser-svelte';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
+// Keep this test independent of product promotions in the real catalog.
+vi.mock('$lib/featureMaturity.json', () => ({
+  default: { botAccounts: 'experimental', backgroundJobs: 'deprecated', customEmoji: 'stable' }
+}));
+
 vi.mock('$lib/state/server/shieldMode', () => ({ useShieldMode: () => ({ open: vi.fn() }) }));
 
 vi.mock('$lib/navigation', () => ({
@@ -51,7 +56,12 @@ describe('settings Overview', () => {
     await expect
       .element(view.getByRole('link', { name: 'Account', exact: true }))
       .toHaveAttribute('href', '/chat/remote.example.com/settings/account');
-    await expect.element(view.getByRole('link', { name: 'Bots', exact: true })).toBeVisible();
+    await expect
+      .element(view.getByRole('link', { name: 'Bots', exact: true }))
+      .toHaveAccessibleDescription(/Experimental/);
+    await expect
+      .element(view.getByRole('link', { name: 'Account', exact: true }))
+      .not.toHaveAccessibleDescription(/Experimental/);
     await expect
       .element(view.getByRole('link', { name: 'General', exact: true }))
       .not.toBeInTheDocument();
@@ -66,7 +76,9 @@ describe('settings Overview', () => {
   it('omits the Jobs card on a server version without a job queue', async () => {
     scope.permissions = { ...scope.permissions, canManageServer: true };
     const supported = render(Overview);
-    await expect.element(supported.getByRole('link', { name: 'Jobs', exact: true })).toBeVisible();
+    await expect
+      .element(supported.getByRole('link', { name: 'Jobs', exact: true }))
+      .toHaveAccessibleDescription(/Deprecated/);
     supported.unmount();
 
     createTestServerScope({

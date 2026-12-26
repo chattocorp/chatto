@@ -6,6 +6,14 @@ FDRs are siblings of the [Architecture Decision Records](../adr/INDEX.md). ADRs 
 
 See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the FDR template, writing style, and maintenance workflow.
 
+## Feature maturity
+
+Edit [features.json](../../features.json) and run `mise codegen-features`.
+The generator sets the status in each record and this index. Stable features
+use the FDR status **Active**. Keep the review date in the record and index.
+Give each record one permanent product ID. Add server capabilities to
+`discovery` in display order only when the server advertises them.
+
 ## Features
 
 | #                                                           | Feature                               | Status       | Last reviewed |
@@ -79,4 +87,5 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-067](FDR-067-emergency-lockdown.md)                    | Emergency Lockdown                    | Proposed     | 2026-12-02    |
 | [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Active       | 2026-12-22    |
 | [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Active       | 2026-12-22    |
-| [FDR-071](FDR-071-custom-emoji.md)                          | Custom Emoji                          | Proposed     | 2026-12-23    |
+| [FDR-071](FDR-071-custom-emoji.md)                          | Custom Emoji                          | Experimental | 2026-12-23    |
+| [FDR-072](FDR-072-feature-catalog.md)                       | Feature Catalog                       | Active       | 2026-12-26    |

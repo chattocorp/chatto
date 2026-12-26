@@ -4,6 +4,9 @@ description: Turn on message search with the bundled provider, tune it, and rebu
 ---
 
 import { Aside, Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import FeatureStatus from "../../../../components/FeatureStatus.astro";
+
+<FeatureStatus feature="messageSearch" />
 
 Search is off by default. When you enable it, members can search every room
 that they can read, and each room separately. The bundled provider keeps a

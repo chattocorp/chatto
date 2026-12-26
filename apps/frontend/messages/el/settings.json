@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Πειραματικό",
+      "deprecated": "Υπό κατάργηση"
+    },
     "experiments": {
       "nav": "Πειράματα",
       "title": "Πειραματικές λειτουργίες",

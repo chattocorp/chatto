@@ -1,0 +1,71 @@
+---
+import { Badge } from '@astrojs/starlight/components';
+import { features } from '../../../../features.json';
+
+const labels = { stable: 'Stable', experimental: 'Experimental', deprecated: 'Deprecated' };
+const rows = features
+  .filter(({ maturity }) => Object.hasOwn(labels, maturity))
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const categories = [...new Set(rows.map(({ category }) => category))].sort();
+---
+
+<form id="feature-filters" hidden>
+  <label>Category
+    <select name="category">
+      <option value="">All categories</option>
+      {categories.map(category => <option>{category}</option>)}
+    </select>
+  </label>
+  <label>Maturity
+    <select name="maturity">
+      <option value="">All stages</option>
+      {Object.entries(labels).map(([value,label]) => <option value={value}>{label}</option>)}
+    </select>
+  </label>
+  <output aria-live="polite"></output>
+</form>
+<table>
+  <thead><tr><th>Feature</th><th>Category</th><th>Maturity</th></tr></thead>
+  <tbody>
+    {rows.map(({ id, name, category, maturity }) => (
+      <tr id={id} data-category={category} data-maturity={maturity}>
+        <th scope="row">{name}<small>{category}</small></th>
+        <td>{category}</td>
+        <td><Badge text={labels[maturity as keyof typeof labels]} variant={maturity === 'stable' ? 'success' : maturity === 'experimental' ? 'caution' : 'danger'} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+<style>
+  form:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+  form :is(label, select, output) { margin: 0; }
+  select { display: block; color: var(--sl-color-white); background: var(--sl-color-bg); padding: .4rem; border: 1px solid var(--sl-color-gray-3); border-radius: .35rem; font: inherit; }
+  tbody th { font-weight: normal; }
+  td:last-child { white-space: nowrap; }
+  small { display: none; }
+  @media (max-width: 35rem) {
+    tr > :nth-child(2) { display: none; }
+    small { display: block; color: var(--sl-color-gray-2); }
+  }
+  tr[hidden] { display: none; }
+</style>
+
+<script>
+  const form = document.getElementById('feature-filters');
+  if (form instanceof HTMLFormElement) {
+    const rows = document.querySelectorAll<HTMLTableRowElement>('tr[data-maturity]');
+    function filter(form: HTMLFormElement) {
+      const fields = new FormData(form);
+      let count = 0;
+      for (const row of rows) {
+        row.hidden = ['category', 'maturity'].some(key => fields.get(key) && fields.get(key) !== row.dataset[key]);
+        if (!row.hidden) count++;
+      }
+      form.querySelector('output')!.value = count === 1 ? '1 feature' : count + ' features';
+    }
+    form.hidden = false;
+    form.addEventListener('change', () => filter(form));
+    filter(form);
+  }
+</script>

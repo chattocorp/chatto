@@ -1,9 +1,12 @@
 ---
 title: Model Context Protocol
-description: Enable Chatto's experimental network MCP server and connect an agent host with OAuth or a bot API key.
+description: Enable Chatto's network MCP server and connect an agent host with OAuth or a bot API key.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
+import FeatureStatus from "../../../../components/FeatureStatus.astro";
+
+<FeatureStatus feature="mcp" />
 
 Chatto can expose a small tool catalog through the Model Context
 Protocol (MCP). The optional MCP integration uses the same public HTTP server,

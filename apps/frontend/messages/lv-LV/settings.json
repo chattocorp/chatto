@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Eksperimentāls",
+      "deprecated": "Novecojis"
+    },
     "experiments": {
       "nav": "Eksperimenti",
       "title": "Eksperimentālās funkcijas",

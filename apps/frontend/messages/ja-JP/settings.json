@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "試験運用中",
+      "deprecated": "非推奨"
+    },
     "experiments": {
       "nav": "実験",
       "title": "試験的な機能",

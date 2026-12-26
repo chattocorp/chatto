@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Експериментальна функція",
+      "deprecated": "Застаріла функція"
+    },
     "experiments": {
       "nav": "Експерименти",
       "title": "Експериментальні функції",

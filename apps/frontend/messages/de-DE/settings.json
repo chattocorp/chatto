@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Experimentell",
+      "deprecated": "Veraltet"
+    },
     "experiments": {
       "nav": "Experimente",
       "title": "Experimentelle Funktionen",

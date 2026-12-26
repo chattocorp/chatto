@@ -2,6 +2,8 @@
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
   import { resolve } from '$app/paths';
+  import FeatureBadge from './FeatureBadge.svelte';
+  import type maturity from '$lib/featureMaturity.json';
   import SettingsCardArtwork from './SettingsCardArtwork.svelte';
   import type { Snippet } from 'svelte';
   import { privilegedModeIcon } from '$lib/components/privilegedModeIcon';
@@ -11,6 +13,7 @@
     label,
     icon,
     description,
+    feature,
     artwork,
     requestAccess,
     shieldActive,
@@ -20,6 +23,8 @@
     label: string;
     icon: string;
     description?: string;
+    /** Show the app release's maturity alongside the destination description. */
+    feature?: keyof typeof maturity;
     /** Optional destination-specific illustration; kept decorative by the card. */
     artwork?: Snippet;
     /** Open privileged mode to request access to this page. */
@@ -92,6 +97,8 @@
           ></span>{/if}</span
       >
       {#if description}<p id={`${titleId}-description`} class="text-sm text-muted sm:min-h-[3lh]">
+          {#if feature}<FeatureBadge {feature} />
+          {/if}
           {description}
         </p>{/if}
     </div>

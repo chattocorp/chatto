@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "تجريبي",
+      "deprecated": "مهمل"
+    },
     "experiments": {
       "nav": "تجارب",
       "title": "ميزات تجريبية",

@@ -1,0 +1,22 @@
+---
+import { Aside } from '@astrojs/starlight/components';
+import { features } from '../../../../features.json';
+
+interface Props {
+  feature: string;
+}
+
+const entry = features.find(({ id }) => id === Astro.props.feature);
+if (!entry) throw new Error('Unknown feature: ' + Astro.props.feature);
+---
+
+{entry.maturity === 'experimental' && (
+  <Aside type="caution" title="Experimental feature">
+    {entry.name} can change substantially between releases.
+  </Aside>
+)}
+{entry.maturity === 'deprecated' && (
+  <Aside type="caution" title="Deprecated feature">
+    We may remove {entry.name} in a future release.
+  </Aside>
+)}

@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Deneysel",
+      "deprecated": "Kullanımdan kaldırılacak"
+    },
     "experiments": {
       "nav": "Deneyler",
       "title": "Deneysel özellikler",

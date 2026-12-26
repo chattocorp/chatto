@@ -21,8 +21,34 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	features := response.Msg.GetFeatures()
-	if len(features) == 0 {
-		t.Fatal("public discovery omitted the product catalog")
+	// Keep the published prefix in display order. New releases can append entries.
+	want := []string{
+		"threadViews@0.5.0-beta.16",
+		"independentSlowMode@0.5.0-beta.18",
+		"backgroundJobs@0.6.0-beta.0",
+		"shieldRoleSelection@0.6.0-beta.0",
+		"shieldPermissionPreview@0.6.1",
+		"incomingCallAlerts@0.6.1",
+		"allSessionsSignOut@0.7.0-beta.0",
+		"defaultRooms@0.7.0-beta.0",
+		"roomFormats@0.7.0-beta.0",
+		"privateRooms@0.7.0-beta.0",
+		"privateRoomHistory@0.7.0-beta.0",
+		"markServerRead@0.7.0-beta.0",
+		"markThreadsRead@0.7.0-beta.0",
+		"messageReports@0.7.0-beta.0",
+		"pendingInvitees@0.7.0-beta.0",
+		"customEmoji@0.7.0-beta.0",
+		"roomGroupLayout@0.7.0-beta.0",
+		"directUploads@0.7.0-beta.0",
+	}
+	if len(features) < len(want) {
+		t.Fatalf("got only %d features", len(features))
+	}
+	for i, entry := range want {
+		if got := features[i].Id + "@" + features[i].IntroducedVersion; got != entry {
+			t.Errorf("feature %d = %s, want %s", i, got, entry)
+		}
 	}
 	seen := map[string]bool{}
 	for _, feature := range features {

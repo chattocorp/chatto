@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "實驗性",
+      "deprecated": "已棄用"
+    },
     "experiments": {
       "nav": "實驗",
       "title": "實驗性功能",

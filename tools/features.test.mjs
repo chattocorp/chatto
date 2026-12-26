@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { projections, validate } from './features.mjs';
+
+test('feature metadata matches features.json', () => {
+  for (const [path, expected] of projections()) {
+    assert.equal(
+      readFileSync(path, 'utf8'),
+      expected,
+      path + ' is stale. Run mise codegen-features.'
+    );
+  }
+});
+
+test('reject ambiguous feature IDs, unknown maturity and unpublished discovery targets', () => {
+  const feature = {
+    id: 'search',
+    fdr: 'FDR-033',
+    name: 'Search',
+    category: 'Messaging',
+    maturity: 'experimental'
+  };
+  const discovery = [{ id: 'search', feature: 'search', introducedVersion: '1.0.0' }];
+  assert.throws(() => validate({ features: [feature, feature], discovery }), /Duplicate ID/);
+  for (const maturity of ['unknown', 'planned', 'proposed', 'retired']) {
+    assert.throws(() => validate({ features: [{ ...feature, maturity }], discovery }));
+  }
+});
+
+test('a promotion changes both FDR views and the app without changing server discovery', () => {
+  const catalog = JSON.parse(readFileSync('features.json', 'utf8'));
+  const jobs = catalog.features.find(({ id }) => id === 'backgroundJobs');
+  for (const [maturity, status] of [
+    ['experimental', 'Experimental'],
+    ['stable', 'Active']
+  ]) {
+    jobs.maturity = maturity;
+    const output = projections(catalog);
+    assert.equal(
+      output.get('docs/fdr/FDR-056-background-jobs.md').split('\n')[2],
+      '**Status:** ' + status
+    );
+    assert.equal(
+      output
+        .get('docs/fdr/INDEX.md')
+        .split('\n')
+        .find((row) => row.startsWith('| [FDR-056]'))
+        .split('|')[3]
+        .trim(),
+      status
+    );
+    assert.equal(
+      JSON.parse(output.get('apps/frontend/src/lib/featureMaturity.json')).backgroundJobs,
+      maturity
+    );
+    const server = 'cli/internal/connectapi/feature_catalog_gen.go';
+    assert.equal(output.get(server), readFileSync(server, 'utf8'));
+  }
+});

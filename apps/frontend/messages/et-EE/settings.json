@@ -1,5 +1,9 @@
 {
   "settings": {
+    "maturity": {
+      "experimental": "Katseline",
+      "deprecated": "Aegunud"
+    },
     "experiments": {
       "nav": "Katsed",
       "title": "Katsefunktsioonid",
