@@ -25,7 +25,12 @@ type LocalRoleAssignment struct {
 
 // CompareLocalAssignments defines the order for storage and pagination.
 func CompareLocalAssignments(a, b LocalRoleAssignment) int {
-	return cmp.Or(cmp.Compare(a.RoleName, b.RoleName), cmp.Compare(a.Target.GroupID, b.Target.GroupID), cmp.Compare(a.Target.RoomID, b.Target.RoomID), cmp.Compare(a.Target.ThreadRootEventID, b.Target.ThreadRootEventID))
+	return cmp.Or(
+		cmp.Compare(a.RoleName, b.RoleName),
+		cmp.Compare(a.Target.GroupID, b.Target.GroupID),
+		cmp.Compare(a.Target.RoomID, b.Target.RoomID),
+		cmp.Compare(a.Target.ThreadRootEventID, b.Target.ThreadRootEventID),
+	)
 }
 
 // PrivilegedSelection is immutable after activation. Its JSON fields are part

@@ -245,7 +245,6 @@ func privilegedAssignmentAllows(ctx context.Context, userID, role string, target
 	if !privilegedModeAllows(ctx, userID, time.Now()) {
 		return false
 	}
-
 	if evaluation, ok := ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation); ok {
 		return evaluation.allRoles || evaluation.selection.Allows(role, target)
 	}

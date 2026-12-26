@@ -2,4 +2,4 @@
 type: feature
 ---
 
-On servers with scoped role assignments, you can activate privileged mode for one group, room or thread. For example, choose **Room owner** to manage a room without activating **Server owner**. Every owner assignment requires activation. Older clients can activate only server roles.
+The viewer API now reports which roles you selected for privileged mode. This change also prepares the picker for scoped assignments. When the server supports them, you can choose **Room owner** without activating **Server owner**. Every owner assignment requires activation. Older clients can activate only server roles.
