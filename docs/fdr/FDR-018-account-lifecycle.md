@@ -230,7 +230,8 @@ refresh before email management continues.
 ## Permissions
 
 - Self: an authenticated human user can update their own profile (FDR-022),
-  add verified emails, select a primary email, and delete their own account.
+  add verified emails, select a primary email, remove a secondary email
+  after fresh authentication, and delete their own account.
 - `user.delete-any` — admin permission to delete other users' accounts.
 - `user.manage-accounts` — deactivate or reactivate another human account.
 - `user.delete-self` — gates a human user's own-account deletion. Granted to `everyone` by default; operators can revoke it to lock down self-deletion. Bots cannot exercise it even if an allow appears in their direct permission matrix.
