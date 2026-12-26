@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -286,14 +286,33 @@ direct user allows for `room.manage` and `room.invite` at the new room's
 scope. The batch that creates the room, its group assignment and, for a
 private room, the creator's membership also contains both grants. The server
 checks `room.create` again on each commit attempt.
+
+On fresh and upgraded servers, creating a room never assigns `owner`.
+This also applies to bots, system-created rooms and imports. Conversation
+members keep equal rights (ADR-134). Upgrades and replay preserve
+existing grants and never infer ownership from them.
+
+The grants do not directly include moderation or role assignment.
+Today, `room.manage` lets a creator edit role permissions in the room.
+A human creator can allow moderation for a role they hold, even if they
+lack that permission. A room decision replaces a wider decision for the
+same role. A denial from another named role still applies (ADR-052).
+
+Under proposed [ADR-133](../adr/ADR-133-scoped-role-assignments.md),
+permission edits that grant access would be limited to the editor's own
+authority. Room ownership would require an explicit assignment. An active
+room owner could moderate messages, suspend members from the room and
+appoint other room owners, even when a server or group decision denies
+the action.
+
 **Why:** An operator can let members create and manage their own rooms
 without access to other rooms in the group. Ordinary grants use the
 existing resolver, revocation, audit and bot ceiling. A failed creation
 leaves no room and no grants. Replay gives the same result.
-**Tradeoff:** A room-level `room.manage` also permits room role edits and
-member management. Revoking a creator's grant does not remove allows from
-roles. An older replica writes no creator grants. Stop old replicas before
-you start this version. Creator grants are not an ownership record.
+**Tradeoff:** A room-level `room.manage` also permits member management.
+Revoking a creator's grant does not remove allows from roles. An older
+replica writes no creator grants. Stop old replicas before you start
+this version.
 
 ### 19. Universal and Default room require server permission
 
