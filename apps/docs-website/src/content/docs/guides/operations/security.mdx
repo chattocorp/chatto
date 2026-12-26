@@ -10,7 +10,7 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
 
 ## Operator checklist
 
-- Serve Chatto over HTTPS and add HSTS at your reverse proxy.
+- Serve Chatto over HTTPS and add [HSTS](#http-strict-transport-security) at your reverse proxy.
 - Set `webserver.url` to the public HTTPS address.
 - Set `webserver.trusted_proxies` to the address of your reverse proxy only.
 - Add general rate limits at your reverse proxy or firewall. Chatto limits
@@ -147,6 +147,9 @@ relationships, and other metadata stay in the event history.
   account-deletion warnings.
 </Aside>
 
+Chatto never starts LiveKit recordings. If you record calls directly in
+LiveKit, deleting a Chatto account does not delete those recordings.
+
 ### Allow time to review reported messages
 
 Set `deletion_grace_days` in the `[core]` section of your server configuration or set
@@ -206,6 +209,21 @@ overwrite `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Host`. Without
 `trusted_proxies`, features that rate-limit requests by client network treat
 all users behind the proxy as one network. For example, password attempts for
 the same login name or email address share one per-network allowance.
+
+### HTTP Strict Transport Security
+
+Configure HTTP Strict Transport Security (HSTS) at the reverse proxy that
+terminates TLS. Chatto does not send the `Strict-Transport-Security` header,
+even when you use its built-in TLS or set an HTTPS address in `webserver.url`.
+
+Set `max-age` to the number of seconds that browsers must use HTTPS for
+the entire host. Start with a short interval and verify that all services
+on the host work over HTTPS before you increase it. Use `includeSubDomains`
+only if all subdomains also support HTTPS.
+
+Check the response headers in your browser's Network tab. Each HTTPS response,
+including an error response from the proxy, should have exactly one
+`Strict-Transport-Security` header.
 
 ## Browser protections
 
