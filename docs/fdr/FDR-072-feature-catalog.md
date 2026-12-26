@@ -26,8 +26,9 @@ Search opens the details when a capability matches. Products and capabilities ea
 their own introduction version if the selected server reports it.
 By default, the list includes all products.
 Readers can select a category and a maturity level and hide client-only products.
-The app looks up each product ID in its bundled catalog. Products with no
-known category appear only under **All categories**.
+The app looks up each product ID in its bundled catalog and shows the category
+above the product name. Products with no known category have no category label
+and appear only under **All categories**.
 All filters apply to whole products and work with search. Products without
 a reported maturity appear only under **All maturity levels**.
 Search matches names and descriptions and keeps the entire matching group.

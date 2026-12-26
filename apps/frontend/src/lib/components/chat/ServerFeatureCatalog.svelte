@@ -47,7 +47,11 @@
         .filter(
           (entry) => !entry.productId || entry.productId === entry.id || !byId.has(entry.productId)
         )
-        .map((product) => [product.id, { product, children: [] as PublicServerFeature[] }])
+        .map((product) => {
+          const key = categoryByProduct.get(product.productId ?? product.id);
+          const productCategory = categoryOptions.find((option) => option.value === key);
+          return [product.id, { product, productCategory, children: [] as PublicServerFeature[] }];
+        })
     );
     for (const entry of rows) {
       if (entry.productId && entry.productId !== entry.id) {
@@ -86,9 +90,8 @@
     );
   }
   const results = $derived(
-    groups.filter(({ product, children }) => {
-      if (category !== 'all' && categoryByProduct.get(product.productId ?? product.id) !== category)
-        return false;
+    groups.filter(({ product, productCategory, children }) => {
+      if (category !== 'all' && productCategory?.value !== category) return false;
       if (hideClientOnly && product.clientOnly) return false;
       if (maturity !== 'all' && product.maturity !== maturity) return false;
       return !term || matches(product) || children.some(matches);
@@ -148,19 +151,22 @@
       style:grid-auto-rows={`minmax(${rowHeight}px, auto)`}
       style:column-gap={cardGap + 'px'}
     >
-      {#each results as { product, children } (product.id)}
+      {#each results as { product, productCategory, children } (product.id)}
         {@const artwork = featureArtwork(product.id)}
         <li
           {@attach sizeCard}
           class="flex min-w-0 flex-col rounded-xl border border-border bg-background p-4 break-words"
         >
-          <div class="flex items-center justify-between gap-2">
+          <div class="mb-3 flex items-center justify-between gap-2">
             <span class={['grid size-10 shrink-0 place-items-center rounded-lg', artwork.tint]}>
               <span aria-hidden="true" class={['iconify size-6', artwork.icon]}></span>
             </span>
             <FeatureBadge serverMaturity={product.maturity} showStable />
           </div>
-          <h3 class="mt-3 text-base font-semibold text-text" dir="auto">{product.name}</h3>
+          {#if productCategory}
+            <span class="text-xs font-medium text-muted">{productCategory.label}</span>
+          {/if}
+          <h3 class="text-base font-semibold text-text" dir="auto">{product.name}</h3>
           <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
           {#if children.length || product.clientOnly || product.introducedVersion.trim()}
             <div class="flex flex-wrap items-center gap-2 pt-4">

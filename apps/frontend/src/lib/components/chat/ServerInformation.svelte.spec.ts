@@ -246,6 +246,7 @@ describe('ServerInformation', () => {
     await expect.element(clientOnly).toBeVisible();
     const marked = clientOnly.element().closest('li');
     expect(marked?.textContent).toContain('Quick switcher');
+    expect(marked?.textContent).toContain('Apps');
     expect(marked?.textContent).toContain('Stable');
     const disclosure = screen.getByText('1 capability', { exact: true });
     await expect.element(screen.getByText('Private rooms')).not.toBeVisible();
@@ -260,6 +261,7 @@ describe('ServerInformation', () => {
     );
     await disclosure.click();
     await expect.element(screen.getByText('Private rooms')).not.toBeVisible();
+    expect(room?.textContent).toContain('Administration');
     expect(room?.textContent?.match(/Stable/g)).toHaveLength(1);
     expect(screen.getByText('Upload icons').element().closest('li')?.textContent).toContain('Beta');
     expect(screen.getByText('Legacy entry').element().closest('li')?.textContent?.trim()).toMatch(
