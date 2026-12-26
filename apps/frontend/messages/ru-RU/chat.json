@@ -89,7 +89,30 @@
     },
     "server_info": {
       "title": "Информация о сервере",
-      "details": "Сведения о сервере"
+      "details": "Сведения о сервере",
+      "features": "Функции",
+      "search_features": "Поиск функций",
+      "client_only": "Только на клиенте",
+      "maturity": "Зрелость",
+      "all_maturities": "Все уровни зрелости",
+      "hide_client_only": "Скрыть функции, работающие только на клиенте",
+      "since_version": "С версии {version}",
+      "capabilities_count": {
+        "one": "{count} подфункция",
+        "few": "{count} подфункции",
+        "many": "{count} подфункций",
+        "other": "{count} подфункций"
+      },
+      "category": "Категория",
+      "all_categories": "Все категории",
+      "categories": {
+        "accounts": "Учётные записи",
+        "administration": "Администрирование",
+        "apps": "Приложения",
+        "integrations": "Интеграции",
+        "messaging": "Сообщения",
+        "notifications": "Уведомления"
+      }
     },
     "compatibility": {
       "older_frontend": "Ваше приложение поддерживает не все функции этого сервера",

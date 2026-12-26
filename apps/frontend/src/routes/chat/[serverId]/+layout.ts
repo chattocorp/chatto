@@ -16,7 +16,7 @@ function redirectToLogin(url: URL, keepLinkOnAuthPages = false): never {
   );
 }
 
-export const load: LayoutLoad = async ({ params, parent, url }) => {
+export const load: LayoutLoad = async ({ params, parent, url, route }) => {
   const { user, serverInfo } = await parent();
   const serverId = segmentToServerId(params.serverId);
   const serverStore = serverId ? serverRegistry.tryGetStore(serverId) : undefined;
@@ -31,7 +31,9 @@ export const load: LayoutLoad = async ({ params, parent, url }) => {
     // `/login` is the origin's own sign-in page. Reauthentication recovery
     // keeps the shell mounted and shows its reconnect notice instead.
     const reauthRequired = serverRegistry.getServer(serverId)?.reauthRequiredAt != null;
-    if (!reauthRequired && user === null) {
+    // Only guests depend on the route ID. Leaving the public report must
+    // run this guard again, even when the server segment stays the same.
+    if (!reauthRequired && user === null && route.id !== '/chat/[serverId]/info') {
       redirectToLogin(url, Boolean(params.roomId || params.userId));
     }
   } else if (serverStore.currentUser.loading) {

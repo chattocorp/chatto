@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Serverinformatie",
-      "details": "Servergegevens"
+      "details": "Servergegevens",
+      "features": "Functies",
+      "search_features": "Functies zoeken",
+      "client_only": "Alleen in de client",
+      "maturity": "Volwassenheid",
+      "all_maturities": "Alle volwassenheidsniveaus",
+      "hide_client_only": "Functies die alleen in de client werken verbergen",
+      "since_version": "Sinds versie {version}",
+      "capabilities_count": {
+        "one": "{count} deelfunctie",
+        "other": "{count} deelfuncties"
+      },
+      "category": "Categorie",
+      "all_categories": "Alle categorieën",
+      "categories": {
+        "accounts": "Accounts",
+        "administration": "Beheer",
+        "apps": "Apps",
+        "integrations": "Integraties",
+        "messaging": "Berichten",
+        "notifications": "Meldingen"
+      }
     },
     "compatibility": {
       "older_frontend": "Je app ondersteunt niet alle functies op deze server",

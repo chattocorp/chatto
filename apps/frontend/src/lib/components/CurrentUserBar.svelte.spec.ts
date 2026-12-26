@@ -480,6 +480,19 @@ describe('CurrentUserBar', () => {
     expect(window.getComputedStyle(login).direction).toBe('ltr');
   });
 
+  it('returns focus to the avatar on Escape from the status menu', async () => {
+    const screen = render(CurrentUserBarTestHarness);
+    const trigger = screen.getByTestId('current-user-presence-menu');
+    (trigger.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    const away = screen.getByRole('menuitemradio', { name: 'Away', exact: true });
+    await expect.element(away).toBeVisible();
+    (away.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(away).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
+  });
+
   it('opens the combined presence menu with a custom status action from the avatar', async () => {
     const { container } = render(CurrentUserBarTestHarness);
 
@@ -824,14 +837,30 @@ describe('CurrentUserBar', () => {
     }
   });
 
+  it('returns focus to the emoji button on Escape inside the status dialog', async () => {
+    const { container } = render(CurrentUserBarTestHarness);
+    const dialog = await openStatusDialog(container);
+    const trigger = dialog.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-custom-status-emoji-picker"]'
+    )!;
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(dialog.querySelector('[popover] input')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(dialog.querySelector('[popover] input')).toBeNull());
+    expect(dialog.open).toBe(true);
+    await expect.element(trigger).toHaveFocus();
+  });
+
   it('picks an emoji inside the status dialog without submitting it', async () => {
     vi.mocked(setCustomStatus).mockClear();
     const { container } = render(CurrentUserBarTestHarness);
     const dialog = await openStatusDialog(container);
 
-    dialog
-      .querySelector<HTMLButtonElement>('[data-testid="settings-custom-status-emoji-picker"]')!
-      .click();
+    const trigger = dialog.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-custom-status-emoji-picker"]'
+    )!;
+    await userEvent.click(trigger);
     const emoji = await vi.waitFor(() => {
       const button = dialog.querySelector<HTMLButtonElement>('.grid button[title]');
       expect(button).toBeTruthy();
@@ -845,6 +874,8 @@ describe('CurrentUserBar', () => {
         dialog.querySelector('[data-testid="settings-custom-status-emoji-picker"]')?.textContent
       ).toContain(picked);
     });
+    await expect.element(trigger).toHaveFocus();
+    expect(trigger.matches(':focus-visible')).toBe(false);
     expect(dialog.open).toBe(true);
     expect(setCustomStatus).not.toHaveBeenCalled();
   });

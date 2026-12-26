@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "Beta",
+      "experimental": "Πειραματικό",
+      "deprecated": "Υπό κατάργηση",
+      "stable": "Σταθερή"
+    },
     "experiments": {
       "nav": "Πειράματα",
       "title": "Πειραματικές λειτουργίες",

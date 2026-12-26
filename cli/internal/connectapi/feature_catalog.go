@@ -30,6 +30,9 @@ func (s *serverDiscoveryService) ListFeatures(ctx context.Context, req *connect.
 	response := &discoveryv1.ListFeaturesResponse{}
 	for _, feature := range serverFeatureCatalog(req.Msg.GetLocale()) {
 		if after != nil {
+			if feature.IntroducedVersion == "" {
+				continue
+			}
 			introduced, err := semver.NewVersion(feature.IntroducedVersion)
 			if err != nil {
 				return nil, connectInternalError(fmt.Errorf("invalid feature release: %w", err))
@@ -75,26 +78,7 @@ func parseFeatureRelease(value string) (*semver.Version, error) {
 // serverFeatureCatalog returns fresh messages for the advisory features in
 // display order. Each ID selects a name and description in the shared catalog.
 func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
-	features := []*discoveryv1.ServerFeature{
-		{Id: "threadViews", IntroducedVersion: "0.5.0-beta.16"},
-		{Id: "independentSlowMode", IntroducedVersion: "0.5.0-beta.18"},
-		{Id: "backgroundJobs", IntroducedVersion: "0.6.0-beta.0"},
-		{Id: "shieldRoleSelection", IntroducedVersion: "0.6.0-beta.0"},
-		{Id: "shieldPermissionPreview", IntroducedVersion: "0.6.1"},
-		{Id: "incomingCallAlerts", IntroducedVersion: "0.6.1"},
-		{Id: "allSessionsSignOut", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "defaultRooms", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "roomFormats", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "privateRooms", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "privateRoomHistory", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "markServerRead", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "markThreadsRead", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "messageReports", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "pendingInvitees", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "customEmoji", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "roomGroupLayout", IntroducedVersion: "0.7.0-beta.0"},
-		{Id: "directUploads", IntroducedVersion: "0.7.0-beta.0"},
-	}
+	features := discoveryFeatures()
 	catalog := i18n.Default()
 	locales := featureCatalogLocales(locale)
 	for _, feature := range features {

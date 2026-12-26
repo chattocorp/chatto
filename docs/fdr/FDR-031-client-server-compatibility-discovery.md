@@ -1,7 +1,7 @@
 # FDR-031: Client–Server Compatibility Discovery
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -13,6 +13,9 @@ Chatto's pre-1.0 API remains experimental.
 
 ## Behavior
 
+- Server information is public for registered servers, including the origin.
+  The origin sign-in page links to the report outside compact sign-in windows.
+  The report links back to sign-in when the user is signed out of the origin.
 - A registered server's Server information page starts with its public profile:
   logo, name, banner, description, and welcome message. It uses the same branding
   component and Markdown rendering as the login page and omits empty optional
@@ -64,19 +67,25 @@ Chatto's pre-1.0 API remains experimental.
   A newer server version alone does not produce this notice.
 - The server supplies an advisory feature catalog through the public
   `ServerDiscoveryService.ListFeatures` endpoint.
+  The unfiltered response includes each published product feature in this
+  release (FDR-072), including app-only features. It also keeps the
+  more specific discovery IDs. Each entry reports its product ID and the
+  maturity of that product. For example, `markServerRead` belongs to
+  `notifications`. Only documented capability IDs establish support.
+  Maturity has no effect on access, version filtering or compatibility.
   Older frontends can display new feature IDs without an update. Names and
   descriptions are plain text, rendered without HTML or Markdown. The endpoint
   accepts an optional locale. The server tries that locale and its parents,
   then English for missing translations. Invalid or unsupported locales also
   use English. The optional `introduced_after_version` filter returns
-  only features introduced after that Chatto release. It requires
+  only entries with a known introduction version after that Chatto release. It requires
   a full Semantic Version; invalid values return `INVALID_ARGUMENT`. Omit the
   filter for the complete catalog. Third-party clients should omit it.
-  The bundled frontend enables `discoverFeatures` in the client. It reads the unfiltered catalog after successful profile discovery, for both origin and remote servers. It also reads the catalog when a new store receives a retained discovery profile after authentication changes. Other hosts, such as bots, do not make these requests unless they enable this option. A recovery attempt can repeat profile discovery. Full realtime catch-up and inactive-server polling do not read the catalog. The `allSessionsSignOut` entry enables the **All devices and apps** choice in the sign-out dialog. A missing catalog or failed read hides that choice without blocking sign-in. The app loads the advisory catalog on Server information for remote servers.
-  It sends its selected language and normalized frontend release. Responses
-  are cached in memory by server, server version, language, and version filter.
-  A language or server version change selects a new cache entry. The app does
-  not request the advisory catalog for its origin server. `GetServer` and
+  The bundled frontend enables `discoverFeatures` in the client. It reads the unfiltered catalog after successful profile discovery, for both origin and remote servers. It also reads the catalog when a new store receives a retained discovery profile after authentication changes. Other hosts, such as bots, do not make these requests unless they enable this option. A recovery attempt can repeat profile discovery. Full realtime catch-up and inactive-server polling do not read the catalog. The `allSessionsSignOut` entry enables the **All devices and apps** choice in the sign-out dialog. A missing catalog or failed read hides that choice without blocking sign-in.
+  Server information requests the full catalog in the selected language
+  for both origin and remote servers (FDR-072). The app caches the response
+  in memory by server, server version and language. For remote servers only,
+  it also uses this response to find features that need a newer app. `GetServer` and
   `/.well-known/chatto` do not include the catalog.
   Older servers that return `UNIMPLEMENTED` produce no frontend upgrade advice.
   Other catalog errors show a retry action without blocking chat. Unknown
@@ -172,8 +181,8 @@ with the discovered version before connecting.
 **Why:** Future clients know which older server contracts they still implement;
 the server cannot predict the requirements of clients that do not exist yet.
 The advisory feature catalog is separate from connection policy. It records
-the first Chatto release for each listed product feature, not a
-minimum client version required to connect. Third-party clients use stable
+the first Chatto release for each entry when known. A missing version
+never causes an upgrade notice. Third-party clients use stable
 feature IDs with their own support policy.
 **Tradeoff:** A client update must keep its version thresholds accurate and
 cannot rely on a server to reject it on the client's behalf.

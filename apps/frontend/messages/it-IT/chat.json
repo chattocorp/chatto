@@ -87,7 +87,29 @@
     },
     "server_info": {
       "title": "Informazioni sul server",
-      "details": "Dettagli del server"
+      "details": "Dettagli del server",
+      "features": "Funzionalità",
+      "search_features": "Cerca funzionalità",
+      "client_only": "Solo lato client",
+      "maturity": "Maturità",
+      "all_maturities": "Tutti i livelli di maturità",
+      "hide_client_only": "Nascondi le funzionalità solo lato client",
+      "since_version": "Dalla versione {version}",
+      "capabilities_count": {
+        "one": "{count} sottofunzione",
+        "many": "{count} sottofunzioni",
+        "other": "{count} sottofunzioni"
+      },
+      "category": "Categoria",
+      "all_categories": "Tutte le categorie",
+      "categories": {
+        "accounts": "Account",
+        "administration": "Amministrazione",
+        "apps": "Applicazioni",
+        "integrations": "Integrazioni",
+        "messaging": "Messaggi",
+        "notifications": "Notifiche"
+      }
     },
     "compatibility": {
       "older_frontend": "La tua app non supporta tutte le funzioni di questo server",

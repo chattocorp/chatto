@@ -282,6 +282,11 @@ run = [
     "node ../packages/chatto-client/scripts/generate-types.mjs",
 ]
 
+[tasks.codegen-features]
+description = "Update FDR statuses, server discovery and app feature labels"
+depends = ["setup-frontend"]
+run = "node tools/features.mjs"
+
 [tasks.codegen-emoji]
 description = "Generate server, client, and converter emoji maps from gemoji and Unicode data"
 depends = ["setup-frontend"]

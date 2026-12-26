@@ -21,15 +21,67 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	features := response.Msg.GetFeatures()
-	if len(features) == 0 {
-		t.Fatal("public discovery omitted the product catalog")
+	// Keep the published prefix in display order. New releases can append entries.
+	want := []string{
+		"threadViews@0.5.0-beta.16",
+		"independentSlowMode@0.5.0-beta.18",
+		"backgroundJobs@0.6.0-beta.0",
+		"shieldRoleSelection@0.6.0-beta.0",
+		"shieldPermissionPreview@0.6.1",
+		"incomingCallAlerts@0.6.1",
+		"allSessionsSignOut@0.7.0-beta.0",
+		"defaultRooms@0.7.0-beta.0",
+		"roomFormats@0.7.0-beta.0",
+		"privateRooms@0.7.0-beta.0",
+		"privateRoomHistory@0.7.0-beta.0",
+		"markServerRead@0.7.0-beta.0",
+		"markThreadsRead@0.7.0-beta.0",
+		"messageReports@0.7.0-beta.0",
+		"pendingInvitees@0.7.0-beta.0",
+		"customEmoji@0.7.0-beta.0",
+		"roomGroupLayout@0.7.0-beta.0",
+		"directUploads@0.7.0-beta.0",
+		"botAccounts@0.5.0-alpha.1",
+		"neighbors@0.5.0-alpha.3",
+	}
+	if len(features) < len(want) {
+		t.Fatalf("got only %d features", len(features))
+	}
+	for i, entry := range want {
+		if got := features[i].Id + "@" + features[i].IntroducedVersion; got != entry {
+			t.Errorf("feature %d = %s, want %s", i, got, entry)
+		}
 	}
 	seen := map[string]bool{}
 	for _, feature := range features {
-		if feature.Id == "" || feature.Name == "" || feature.Description == "" || feature.IntroducedVersion == "" || seen[feature.Id] {
+		if feature.Id == "" || feature.Name == "" || feature.Description == "" || feature.ProductId == "" || feature.ClientOnly == nil || seen[feature.Id] {
 			t.Fatalf("incomplete or duplicate feature: %v", feature)
 		}
+		if feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
+			t.Errorf("no maturity for %s", feature.Id)
+		}
 		seen[feature.Id] = true
+	}
+	for _, feature := range features {
+		switch feature.Id {
+		case "serverOverview", "formatting":
+			if !feature.GetClientOnly() {
+				t.Errorf("%s must be labelled as client-only", feature.Id)
+			}
+		case "desktop", "mobile", "pwa", "inlineTimestamps":
+			if feature.GetClientOnly() {
+				t.Errorf("%s needs dedicated server support", feature.Id)
+			}
+		}
+		if feature.Id == "markServerRead" && feature.ProductId != "notifications" {
+			t.Error("wrong product for markServerRead")
+		}
+		if !seen[feature.ProductId] {
+			t.Errorf("missing product %s", feature.ProductId)
+		}
+	}
+	if !seen["messageSearch"] || !seen["desktop"] || seen["searchDuringRebuild"] {
+		t.Fatal("incorrect published products")
 	}
 	if !seen["messageReports"] {
 		t.Fatal("discovery omitted message reports")
@@ -104,8 +156,8 @@ func TestDiscoveryFeatureLocale(t *testing.T) {
 			}
 			for i, feature := range response.Msg.Features {
 				base := english.Msg.Features[i]
-				if feature.Id != base.Id || feature.IntroducedVersion != base.IntroducedVersion {
-					t.Fatal("locale changed feature identity or version")
+				if feature.Maturity != base.Maturity || feature.Id != base.Id || feature.IntroducedVersion != base.IntroducedVersion {
+					t.Fatal("locale changed feature maturity, identity or version")
 				}
 			}
 			etag, err := discoveryResponseETag(response.Msg)
@@ -150,6 +202,9 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
+		{"0.5.0-alpha.0", 20},
+		{"0.5.0-alpha.1", 19},
+		{"0.5.0-alpha.3", 18},
 		{"0.5.0-beta.15", 18},
 		{"0.5.0-beta.16", 17},
 		{"0.5.0-beta.17", 17},
@@ -168,6 +223,11 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 			}))
 			if err != nil {
 				t.Fatal(err)
+			}
+			for _, feature := range response.Msg.Features {
+				if feature.IntroducedVersion == "" || feature.Maturity == discoveryv1.FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED {
+					t.Errorf("filtered feature %s lacks a version or maturity", feature.Id)
+				}
 			}
 			if len(response.Msg.Features) != test.count {
 				t.Fatalf("got %d features, want %d", len(response.Msg.Features), test.count)

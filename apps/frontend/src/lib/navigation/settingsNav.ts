@@ -1,3 +1,5 @@
+import type { ServerFeatureMaturity } from '@chatto/client/api/server';
+import type maturity from '$lib/featureMaturity.json';
 import { resolve } from '$app/paths';
 import { m } from '$lib/i18n/messages';
 import { serverStorageKey } from '@chatto/client/storage/serverStorage';
@@ -6,7 +8,12 @@ import { isSigningOut, confirmServerSignOut } from '$lib/auth/serverSignOut.svel
 import { desktopUpdates } from '$lib/desktop/updates.svelte';
 
 /** Navigation details shared by the sidebar and the descriptive Overview cards. */
-type SettingsNavItem = NavItem & { description?: string };
+export type SettingsNavItem = NavItem & {
+  description?: string;
+  /** Discovery ID for the local fallback and the selected server's label. */
+  feature?: keyof typeof maturity;
+  serverMaturity?: ServerFeatureMaturity;
+};
 /** One collapsible settings section and its Overview cards. */
 export type SettingsNavGroup = Omit<NavGroup, 'items'> & {
   /** Stable section identity, independent of its translated label and storage key. */

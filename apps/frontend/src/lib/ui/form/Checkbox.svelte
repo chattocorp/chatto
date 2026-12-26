@@ -119,7 +119,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     <span aria-hidden="true" class="iconify icon-[uil--check] text-base"></span>
   </span>
 
-  <span class="min-w-0 flex-1">
+  <span class="min-w-0">
     <span class={['block text-text', checked && 'font-medium']}>
       {#if children}
         {@render children()}

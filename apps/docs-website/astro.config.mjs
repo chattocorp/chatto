@@ -82,6 +82,7 @@ export default defineConfig({
           label: 'Getting Started',
           items: [
             'getting-started/introduction',
+            'getting-started/features',
             'getting-started/quick-start',
             'getting-started/install-pwa',
             'getting-started/faq'

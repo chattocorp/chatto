@@ -39,6 +39,7 @@ describe('bundled frontend feature guidance', () => {
         [
           { ...future, id: '' },
           { ...future, id: 'empty-name', name: ' ' },
+          { ...future, id: 'no-version', introducedVersion: '' },
           { ...future, id: 'unknown-version', introducedVersion: 'dev' },
           future,
           future

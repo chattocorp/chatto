@@ -69,6 +69,20 @@ type LegacyKeyProvider interface {
 	LegacyUserKey(ctx context.Context, userID string) ([]byte, error)
 }
 
+// Providers separates key wrapping from legacy reads and short-lived call keys.
+type Providers struct {
+	Wrapper KeyWrapper
+	Legacy  LegacyKeyProvider
+	Calls   CallKeyStore
+}
+
+// NewProviders selects the key providers for both core and standalone search.
+// Each runtime supplies its own handle to ENCRYPTION_KEYS.
+func NewProviders(kv *jetstreamutil.KeyValue, logger *log.Logger) Providers {
+	builtin := NewBuiltin(kv, logger)
+	return Providers{Wrapper: builtin, Legacy: builtin, Calls: builtin}
+}
+
 // Builtin is Chatto's default in-process KMS.
 type Builtin struct {
 	kv     *jetstreamutil.KeyValue

@@ -4,6 +4,9 @@ description: Create a bot, grant only the permissions it needs, post through inc
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
+import FeatureStatus from "../../../../components/FeatureStatus.astro";
+
+<FeatureStatus feature="botAccounts" />
 
 A bot is a visible user account for an unattended integration. It uses the
 normal public ConnectRPC API and realtime protocol. A bot starts with no

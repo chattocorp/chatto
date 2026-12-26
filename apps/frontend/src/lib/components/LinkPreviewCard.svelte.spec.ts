@@ -128,6 +128,20 @@ describe('LinkPreviewCard', () => {
     anchor.click();
     expect(navigation.goto).toHaveBeenCalledWith('/chat/bar.com/search?q=hello');
   });
+  it('returns focus to the preview link on Escape from the menu', async () => {
+    const { container } = render(LinkPreviewCard, {
+      props: { preview: preview({ title: 'Preview' }), canDelete: true }
+    });
+    const card = container.querySelector<HTMLAnchorElement>('[data-testid="link-preview-card"]')!;
+    card.focus();
+    await userEvent.keyboard('{ContextMenu}');
+    const command = await menuButton('Open link');
+    command.focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(command).not.toBeInTheDocument();
+    await expect.element(card).toHaveFocus();
+  });
+
   it('uses local routing for both preview clicks and Open link', async () => {
     const { container } = render(LinkPreviewCard, {
       props: {

@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "Beeta",
+      "experimental": "Katseline",
+      "deprecated": "Aegunud",
+      "stable": "Stabiilne"
+    },
     "experiments": {
       "nav": "Katsed",
       "title": "Katsefunktsioonid",

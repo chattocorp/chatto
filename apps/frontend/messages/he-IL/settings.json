@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "בטא",
+      "experimental": "ניסיוני",
+      "deprecated": "מיושן",
+      "stable": "יציבה"
+    },
     "experiments": {
       "nav": "ניסויים",
       "title": "תכונות ניסיוניות",

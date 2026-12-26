@@ -71,6 +71,254 @@
     "directUploads": {
       "name": "Envios diretos",
       "description": "Envie arquivos grandes diretamente ao provedor de armazenamento, se o servidor permitir."
+    },
+    "botAccounts": {
+      "name": "Bots",
+      "description": "Crie contas de API e controle exatamente o que elas podem fazer."
+    },
+    "neighbors": {
+      "name": "Vizinhos",
+      "description": "Divulgue servidores Chatto amigos no seu diretório público."
+    },
+    "rolesAndPermissions": {
+      "name": "Funções e permissões",
+      "description": "Criar, editar, excluir e reordenar funções e suas concessões de permissão."
+    },
+    "repliesAndThreads": {
+      "name": "Respostas",
+      "description": "Postar respostas dentro de um tópico."
+    },
+    "threadReplyEcho": {
+      "name": "Eco",
+      "description": "Ao postar em um tópico, exiba também a mensagem no canal principal."
+    },
+    "editingAndDeletion": {
+      "name": "Edição e exclusão de mensagens",
+      "description": "Editar ou eliminar mensagens."
+    },
+    "reactions": {
+      "name": "Reações",
+      "description": "Adicionar e remover reações nas mensagens."
+    },
+    "mentions": {
+      "name": "Menções",
+      "description": "Avisar com @menções."
+    },
+    "directMessages": {
+      "name": "Mensagens Diretas",
+      "description": "Conversar em privado."
+    },
+    "attachments": {
+      "name": "Arquivos",
+      "description": "Anexar arquivos às mensagens."
+    },
+    "linkPreviews": {
+      "name": "Pré-visualizações de links",
+      "description": "Visualizar páginas compartilhadas."
+    },
+    "typingIndicators": {
+      "name": "Indicadores de escrita",
+      "description": "Ver quem está digitando."
+    },
+    "presence": {
+      "name": "Presença",
+      "description": "Ver quem está online."
+    },
+    "notifications": {
+      "name": "Notificações",
+      "description": "Configure como você recebe notificações."
+    },
+    "webPush": {
+      "name": "Notificações push",
+      "description": "Notificações push neste dispositivo."
+    },
+    "jumpToPresent": {
+      "name": "Vá para o presente",
+      "description": "Voltar às mensagens mais recentes."
+    },
+    "quickSwitcher": {
+      "name": "Navegação rápida",
+      "description": "Ir para uma sala, conversa ou servidor."
+    },
+    "calls": {
+      "name": "Chamadas",
+      "description": "Participar de chamadas de voz e vídeo."
+    },
+    "roomGroups": {
+      "name": "Grupos de salas",
+      "description": "Organize todas as salas e links de um grupo que você gerencia."
+    },
+    "accountLifecycle": {
+      "name": "Conta",
+      "description": "Gerencie sua senha, endereços de e-mail e métodos de login."
+    },
+    "rooms": {
+      "name": "Salas",
+      "description": "Criar, editar, organizar e arquivar salas."
+    },
+    "serverBranding": {
+      "name": "Identidade do servidor",
+      "description": "Identidade, marca e mensagens do servidor."
+    },
+    "adminDashboard": {
+      "name": "Sistema",
+      "description": "Verifique a integridade do servidor, o armazenamento e as tarefas em segundo plano."
+    },
+    "profile": {
+      "name": "Perfil do usuário",
+      "description": "Atualize seu nome, avatar e informações do perfil."
+    },
+    "authentication": {
+      "name": "Acesso e sessões",
+      "description": "Entrar e gerenciar sessões."
+    },
+    "permissionInspection": {
+      "name": "Permissões",
+      "description": "Verificar permissões efetivas."
+    },
+    "memberDirectory": {
+      "name": "Membros",
+      "description": "Visualize e gerencie membros do servidor e suas funções."
+    },
+    "lastRoom": {
+      "name": "Última sala",
+      "description": "Reabrir a última sala de cada servidor."
+    },
+    "pwa": {
+      "name": "Aplicativo web instalável",
+      "description": "Adicione o Chatto à tela inicial e ative as notificações."
+    },
+    "operatorApi": {
+      "name": "Operator API & CLI",
+      "description": "Gerenciar o servidor localmente."
+    },
+    "shields": {
+      "name": "Chatto Shields",
+      "description": "Estatísticas públicas da comunidade."
+    },
+    "inlineTimestamps": {
+      "name": "Horas nas mensagens",
+      "description": "Mostrar horas no fuso de cada leitor."
+    },
+    "compatibility": {
+      "name": "Compatibilidade",
+      "description": "Comparar versões do aplicativo e do servidor."
+    },
+    "formatting": {
+      "name": "Formatação de mensagens",
+      "description": "Adicione destaque e código em linha."
+    },
+    "messageSearch": {
+      "name": "Pesquisa de mensagens",
+      "description": "Pesquisar por palavra, frase ou filtro."
+    },
+    "desktop": {
+      "name": "Chatto Desktop",
+      "description": "macOS · Windows · Linux."
+    },
+    "slowMode": {
+      "name": "Modo lento",
+      "description": "Limitar a frequência das mensagens."
+    },
+    "invitationCodes": {
+      "name": "Códigos de convite",
+      "description": "Crie e gerencie códigos de convite."
+    },
+    "pins": {
+      "name": "Mensagens fixadas",
+      "description": "Fixar e desafixar mensagens."
+    },
+    "messageAccess": {
+      "name": "Acesso a mensagens",
+      "description": "Limitar a leitura a tópicos com interações."
+    },
+    "backup": {
+      "name": "Backups",
+      "description": "Salvar e restaurar dados do servidor."
+    },
+    "email": {
+      "name": "E-mail",
+      "description": "Enviar códigos de verificação e recuperação."
+    },
+    "mcp": {
+      "name": "Model Context Protocol",
+      "description": "Conectar ferramentas de IA ao Chatto."
+    },
+    "threads": {
+      "name": "Tópicos",
+      "description": "Acompanhar tópicos seguidos e iniciados."
+    },
+    "realtime": {
+      "name": "Realtime API",
+      "description": "Receber eventos em tempo real."
+    },
+    "privilegedMode": {
+      "name": "Modo privilegiado",
+      "description": "Escolha as funções que deseja ativar por 15 minutos."
+    },
+    "setup": {
+      "name": "Configuração inicial",
+      "description": "Criar a conta de proprietário."
+    },
+    "mobile": {
+      "name": "Chatto Mobile",
+      "description": "iOS · Android."
+    },
+    "serverGutter": {
+      "name": "Barra de servidores",
+      "description": "Alternar e ordenar servidores."
+    },
+    "providerRoles": {
+      "name": "Funções por grupos do provedor",
+      "description": "Atribuir funções por grupos do provedor de identidade."
+    },
+    "roomInvitations": {
+      "name": "Convites para salas",
+      "description": "Convide pessoas para as salas de que participa ou adicione-as às suas conversas."
+    },
+    "sendRetries": {
+      "name": "Reenvio",
+      "description": "Tentar novamente sem duplicar mensagens."
+    },
+    "historyTransfer": {
+      "name": "Histórico de mensagens",
+      "description": "Importar e exportar conversas."
+    },
+    "roomNotices": {
+      "name": "Aviso da sala",
+      "description": "Publicar, corrigir, anunciar novamente e limpar avisos da sala."
+    },
+    "shortcutHelp": {
+      "name": "Atalhos de teclado",
+      "description": "Mostrar atalhos de teclado."
+    },
+    "atprotoSignIn": {
+      "name": "AT Protocol",
+      "description": "Entre com sua conta do Atmosphere."
+    },
+    "clientExperiments": {
+      "name": "Funcionalidades experimentais",
+      "description": "Testar novas funcionalidades."
+    },
+    "releaseHighlights": {
+      "name": "Novidades",
+      "description": "Os destaques de cada versão do Chatto, em inglês."
+    },
+    "serverOverview": {
+      "name": "Visão geral",
+      "description": "Ver novidades e salas do servidor."
+    },
+    "cryptoShredding": {
+      "name": "Exclusão de chaves da conta",
+      "description": "Adiar a destruição de chaves da conta."
+    },
+    "messageErasure": {
+      "name": "Eliminação do conteúdo das mensagens",
+      "description": "Apagar conteúdos antigos após um prazo."
+    },
+    "featureCatalog": {
+      "name": "Catálogo de funcionalidades",
+      "description": "Consultar a maturidade das funcionalidades."
     }
   }
 }
