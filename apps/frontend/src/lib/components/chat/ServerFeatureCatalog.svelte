@@ -3,7 +3,7 @@
   import type { PublicServerFeature } from '@chatto/client/api/server';
   import { m } from '$lib/i18n/messages';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
-  import { Panel } from '$lib/ui';
+  import { Panel, Pill } from '$lib/ui';
   import { TextInput } from '$lib/ui/form';
   import FeatureBadge from '../settings/FeatureBadge.svelte';
 
@@ -60,6 +60,9 @@
           <div class="flex flex-wrap items-center gap-2">
             <h3 class="min-w-0 font-medium text-text" dir="auto">{product.name}</h3>
             <FeatureBadge serverMaturity={product.maturity} showStable />
+            {#if product.clientOnly}
+              <Pill compact tone="neutral">{m('chat.server_info.client_only')}</Pill>
+            {/if}
           </div>
           <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
           {#if children.length}

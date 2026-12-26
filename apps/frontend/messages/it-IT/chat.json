@@ -89,7 +89,8 @@
       "title": "Informazioni sul server",
       "details": "Dettagli del server",
       "features": "Funzionalità",
-      "search_features": "Cerca funzionalità"
+      "search_features": "Cerca funzionalità",
+      "client_only": "Solo lato client"
     },
     "compatibility": {
       "older_frontend": "La tua app non supporta tutte le funzioni di questo server",

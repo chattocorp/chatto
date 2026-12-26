@@ -89,7 +89,8 @@
       "title": "Serverinformatie",
       "details": "Servergegevens",
       "features": "Functies",
-      "search_features": "Functies zoeken"
+      "search_features": "Functies zoeken",
+      "client_only": "Alleen in de client"
     },
     "compatibility": {
       "older_frontend": "Je app ondersteunt niet alle functies op deze server",

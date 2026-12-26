@@ -88,7 +88,8 @@
       "title": "伺服器資訊",
       "details": "伺服器詳細資料",
       "features": "功能",
-      "search_features": "搜尋功能"
+      "search_features": "搜尋功能",
+      "client_only": "僅限用戶端"
     },
     "compatibility": {
       "older_frontend": "你的應用程式不支援此伺服器的所有功能",

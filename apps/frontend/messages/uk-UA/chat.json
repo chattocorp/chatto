@@ -91,7 +91,8 @@
       "title": "Інформація про сервер",
       "details": "Відомості про сервер",
       "features": "Функції",
-      "search_features": "Пошук функцій"
+      "search_features": "Пошук функцій",
+      "client_only": "Лише на клієнті"
     },
     "compatibility": {
       "older_frontend": "Ваш застосунок підтримує не всі функції цього сервера",

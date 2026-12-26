@@ -88,7 +88,8 @@
       "title": "服务器信息",
       "details": "服务器详细信息",
       "features": "功能",
-      "search_features": "搜索功能"
+      "search_features": "搜索功能",
+      "client_only": "仅客户端"
     },
     "compatibility": {
       "older_frontend": "你的应用不支持此服务器的所有功能",

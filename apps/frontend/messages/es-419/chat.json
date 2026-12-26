@@ -89,7 +89,8 @@
       "title": "Información del servidor",
       "details": "Detalles del servidor",
       "features": "Funciones",
-      "search_features": "Buscar funciones"
+      "search_features": "Buscar funciones",
+      "client_only": "Solo en el cliente"
     },
     "compatibility": {
       "older_frontend": "Tu aplicación no admite todas las funciones de este servidor",

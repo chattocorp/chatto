@@ -89,7 +89,8 @@
       "title": "Serveri teave",
       "details": "Serveri üksikasjad",
       "features": "Funktsioonid",
-      "search_features": "Otsi funktsioone"
+      "search_features": "Otsi funktsioone",
+      "client_only": "Ainult kliendis"
     },
     "compatibility": {
       "older_frontend": "Teie rakendus ei toeta kõiki selle serveri funktsioone",

@@ -91,7 +91,8 @@
       "title": "Informacje o serwerze",
       "details": "Szczegóły serwera",
       "features": "Funkcje",
-      "search_features": "Szukaj funkcji"
+      "search_features": "Szukaj funkcji",
+      "client_only": "Tylko po stronie klienta"
     },
     "compatibility": {
       "older_frontend": "Twoja aplikacja nie obsługuje wszystkich funkcji tego serwera",

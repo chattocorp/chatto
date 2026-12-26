@@ -89,7 +89,8 @@
       "title": "Server information",
       "details": "Server details",
       "features": "Features",
-      "search_features": "Search features"
+      "search_features": "Search features",
+      "client_only": "Client only"
     },
     "compatibility": {
       "older_frontend": "Your app does not support all features on this server",

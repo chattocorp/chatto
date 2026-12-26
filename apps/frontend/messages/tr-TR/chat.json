@@ -89,7 +89,8 @@
       "title": "Sunucu bilgileri",
       "details": "Sunucu ayrıntıları",
       "features": "Özellikler",
-      "search_features": "Özelliklerde ara"
+      "search_features": "Özelliklerde ara",
+      "client_only": "Yalnızca istemcide"
     },
     "compatibility": {
       "older_frontend": "Uygulamanız bu sunucudaki tüm özellikleri desteklemiyor",

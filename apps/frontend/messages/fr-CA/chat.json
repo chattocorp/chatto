@@ -89,7 +89,8 @@
       "title": "Informations du serveur",
       "details": "Détails du serveur",
       "features": "Fonctionnalités",
-      "search_features": "Rechercher une fonctionnalité"
+      "search_features": "Rechercher une fonctionnalité",
+      "client_only": "Côté client uniquement"
     },
     "compatibility": {
       "older_frontend": "Votre application ne prend pas en charge toutes les fonctionnalités de ce serveur",

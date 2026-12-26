@@ -209,10 +209,20 @@ describe('ServerInformation', () => {
         { id: 'legacy', name: 'Legacy entry', description: 'No maturity', introducedVersion: '' },
         {
           id: 'rooms',
+          clientOnly: false,
           productId: 'rooms',
           name: 'Rooms',
           description: 'Create rooms',
           introducedVersion: '',
+          maturity: 'stable'
+        },
+        {
+          id: 'quickSwitcher',
+          productId: 'quickSwitcher',
+          name: 'Quick switcher',
+          description: 'Jump to a room, conversation or server.',
+          introducedVersion: '',
+          clientOnly: true,
           maturity: 'stable'
         },
         {
@@ -229,6 +239,11 @@ describe('ServerInformation', () => {
       .getByRole('heading', { name: 'Rooms', exact: true })
       .element()
       .closest('li');
+    const clientOnly = screen.getByText('Client only', { exact: true });
+    await expect.element(clientOnly).toBeVisible();
+    const marked = clientOnly.element().closest('li');
+    expect(marked?.textContent).toContain('Quick switcher');
+    expect(marked?.textContent).toContain('Stable');
     expect(room?.textContent).toContain('Private rooms');
     expect(room?.textContent?.match(/Stable/g)).toHaveLength(1);
     await expect.element(screen.getByText('Beta')).toBeVisible();

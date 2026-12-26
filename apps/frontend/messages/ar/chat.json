@@ -93,7 +93,8 @@
       "title": "معلومات الخادم",
       "details": "تفاصيل الخادم",
       "features": "الميزات",
-      "search_features": "البحث في الميزات"
+      "search_features": "البحث في الميزات",
+      "client_only": "في التطبيق فقط"
     },
     "compatibility": {
       "older_frontend": "تطبيقك لا يدعم جميع ميزات هذا الخادم",

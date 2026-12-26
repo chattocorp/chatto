@@ -40,10 +40,20 @@
       },
       {
         id: 'rooms',
+        clientOnly: false,
         productId: 'rooms',
         name: 'Rooms',
         description: 'Create rooms.',
         introducedVersion: '',
+        maturity: 'stable'
+      },
+      {
+        id: 'quickSwitcher',
+        productId: 'quickSwitcher',
+        name: 'Quick switcher',
+        description: 'Jump to a room, conversation or server.',
+        introducedVersion: '',
+        clientOnly: true,
         maturity: 'stable'
       },
       {

@@ -90,7 +90,8 @@
       "title": "מידע על השרת",
       "details": "פרטי השרת",
       "features": "תכונות",
-      "search_features": "חיפוש תכונות"
+      "search_features": "חיפוש תכונות",
+      "client_only": "בצד הלקוח בלבד"
     },
     "compatibility": {
       "older_frontend": "האפליקציה שלך לא תומכת בכל התכונות בשרת הזה",

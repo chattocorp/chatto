@@ -90,7 +90,8 @@
       "title": "Servera informācija",
       "details": "Servera dati",
       "features": "Funkcijas",
-      "search_features": "Meklēt funkcijas"
+      "search_features": "Meklēt funkcijas",
+      "client_only": "Tikai klientā"
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",

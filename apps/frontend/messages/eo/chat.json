@@ -89,7 +89,8 @@
       "title": "Servilaj informoj",
       "details": "Servilaj detaloj",
       "features": "Funkcioj",
-      "search_features": "Serĉi funkciojn"
+      "search_features": "Serĉi funkciojn",
+      "client_only": "Nur en la kliento"
     },
     "compatibility": {
       "older_frontend": "Via aplikaĵo ne subtenas ĉiujn funkciojn de ĉi tiu servilo",
