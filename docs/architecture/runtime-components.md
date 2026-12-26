@@ -9,6 +9,10 @@ background components that
 [`backgroundComponents`](../../cli/internal/core/background_components.go)
 lists.
 
+Core and the Bleve search unit each use
+[`kms.NewProviders`](../../cli/internal/kms/builtin.go) to select their key
+providers (ADR-141).
+
 ## Process and runtime units
 
 - `chatto run` ([`run.go`](../../cli/cmd/run.go)): starts core, the HTTP
