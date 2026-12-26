@@ -269,6 +269,15 @@ describe('ServerInformation', () => {
     );
     const input = screen.getByRole('textbox', { name: 'Search features' });
     const maturity = screen.getByRole('combobox', { name: 'Maturity' });
+    const beta = screen.getByRole('listitem').getByRole('button', { name: 'Beta' });
+    await beta.click();
+    await expect.element(maturity).toHaveValue('beta');
+    await expect.element(beta).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(clientOnly).not.toBeInTheDocument();
+    await expect.element(screen.getByText('Legacy entry')).not.toBeInTheDocument();
+    await beta.click();
+    await expect.element(maturity).toHaveValue('all');
+    await expect.element(beta).toHaveAttribute('aria-pressed', 'false');
     await maturity.selectOptions('stable');
     await expect.element(clientOnly).toBeVisible();
     await expect.element(screen.getByText('Legacy entry')).not.toBeInTheDocument();
@@ -308,7 +317,9 @@ describe('ServerInformation', () => {
     await expect.element(screen.getByText('No results')).toBeVisible();
     await category.selectOptions('Messaging');
     await expect.element(screen.getByText('Upload icons')).toBeVisible();
-    await maturity.selectOptions('all');
+    await expect.element(beta).toHaveAttribute('aria-pressed', 'true');
+    await beta.click();
+    await expect.element(category).toHaveValue('Messaging');
     await expect.element(screen.getByText('Legacy entry')).not.toBeInTheDocument();
     await category.selectOptions('all');
     await expect.element(screen.getByText('Legacy entry')).toBeVisible();

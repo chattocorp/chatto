@@ -83,8 +83,14 @@
     return () => observer.unobserve(card);
   }
 
-  async function toggleCategory(value: string, button: HTMLButtonElement) {
-    category = category === value ? 'all' : value;
+  async function toggleFilter(
+    filter: 'category' | 'maturity',
+    value: string,
+    button: HTMLButtonElement
+  ) {
+    if (filter === 'category') category = category === value ? 'all' : value;
+    else maturity = maturity === value ? 'all' : value;
+
     // The observer measures restored cards in frame one and writes spans in
     // frame two. Scroll in frame three, once the new grid positions are final.
     for (let frame = 0; frame < 3; frame++) {
@@ -163,6 +169,7 @@
     >
       {#each results as { product, productCategory, children } (product.id)}
         {@const artwork = featureArtwork(product.id)}
+        {@const level = product.maturity}
         <li
           {@attach sizeCard}
           class="flex min-w-0 flex-col rounded-xl border border-border bg-background p-4 break-words"
@@ -171,14 +178,24 @@
             <span class={['grid size-10 shrink-0 place-items-center rounded-lg', artwork.tint]}>
               <span aria-hidden="true" class={['iconify size-6', artwork.icon]}></span>
             </span>
-            <FeatureBadge serverMaturity={product.maturity} showStable />
+            {#if level}
+              <button
+                type="button"
+                class="min-h-6 cursor-pointer scroll-my-16 rounded hover:ring-1 hover:ring-action aria-pressed:ring-2 aria-pressed:ring-action"
+                aria-pressed={maturity === level}
+                onclick={(event) => toggleFilter('maturity', level, event.currentTarget)}
+              >
+                <FeatureBadge serverMaturity={level} showStable />
+              </button>
+            {/if}
           </div>
           {#if productCategory}
             <button
               type="button"
               class="min-h-6 cursor-pointer scroll-my-16 self-start rounded text-start text-xs font-medium link aria-pressed:font-bold"
               aria-pressed={category === productCategory.value}
-              onclick={(event) => toggleCategory(productCategory.value, event.currentTarget)}
+              onclick={(event) =>
+                toggleFilter('category', productCategory.value, event.currentTarget)}
             >
               {productCategory.label}
             </button>
