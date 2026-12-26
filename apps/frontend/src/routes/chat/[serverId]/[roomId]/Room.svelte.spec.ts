@@ -178,6 +178,7 @@ vi.mock('$lib/hooks', () => ({
       return mocks.unreadMarkerEventId;
     },
     markAsRead: mocks.markRoomAsRead,
+    markArrivalAsRead: mocks.markRoomAsRead,
     clearUnreadMarker: mocks.clearUnreadMarker,
     markArrivalWhileAway: mocks.markArrivalWhileAway
   }),
