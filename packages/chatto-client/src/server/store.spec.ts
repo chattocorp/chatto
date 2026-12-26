@@ -3953,6 +3953,88 @@ describe('ServerStateStore unified realtime resources', () => {
     if (change === 'read narrowed') expect(revokeCall).not.toHaveBeenCalled();
   });
 
+  it.each(['localRoleAssigned', 'localRoleRevoked'] as const)(
+    'fences older room reads on %s without changing server badges',
+    async (change) => {
+      const store = makeStore(new FakeServerConnection([]));
+      const room = new RoomWithViewerState({
+        room: { id: 'R1', groupId: 'G1' },
+        viewerState: {
+          isMember: true,
+          permissions: [{ permission: 'message.read', granted: true }]
+        }
+      });
+      store.projection.rooms.set('R1', room);
+      store.projection.users.set(
+        'U1',
+        new DirectoryMember({ user: { id: 'U1' }, roles: ['server'] })
+      );
+      const thread = store.rooms.thread('R1', 'root');
+      await flushPromises();
+      const hydrate = vi.spyOn(thread, 'hydrateRealtimeProjection').mockResolvedValue(true);
+      let release!: () => void;
+      const earlier = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      apiMocks.readRealtimeResource.mockImplementation(async (family, cursor) => {
+        if (family !== 'rooms') return [];
+        if (cursor === 'old') await earlier;
+        return [roomResource([room])];
+      });
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: 'old',
+          event: new RealtimeEvent({ event: { case: 'roomLayoutChanged', value: {} } })
+        })
+      );
+      await vi.waitFor(() =>
+        expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith('rooms', 'old')
+      );
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: 'current',
+          event: new RealtimeEvent({
+            event: {
+              case: 'viewerPermissionsChanged',
+              value: { change: { case: change, value: {} } }
+            }
+          })
+        })
+      );
+      expect(thread.needsAccessRestore).toBe(true);
+      release();
+      await store.waitForRealtimeReconciliation();
+      expect(hydrate).toHaveBeenCalledOnce();
+      expect(hydrate).toHaveBeenCalledWith('current', expect.any(Function));
+      expect(store.projection.users.get('U1')?.roles).toEqual(['server']);
+      expect(apiMocks.readRealtimeResource).toHaveBeenCalledWith('notifications', 'current');
+    }
+  );
+
+  it('clears local thread access when privileged mode expires', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    store.projection.viewer = new GetViewerResponse({
+      user: { profile: { id: 'U1' } },
+      privilegedMode: {
+        active: true,
+        activeSelection: {
+          localAssignments: [
+            {
+              roleName: 'owner',
+              target: {
+                target: { case: 'thread', value: { roomId: 'R1', threadRootEventId: 'root' } }
+              }
+            }
+          ]
+        }
+      }
+    });
+    const thread = store.rooms.thread('R1', 'root');
+    const expire = store.expirePrivilegedMode();
+    expect(thread.needsAccessRestore).toBe(true);
+    await expire;
+  });
+
   it('drains queued resource reads before replacing their authority', async () => {
     const store = makeStore(new FakeServerConnection([]));
     const releases: Array<() => void> = [];

@@ -151,9 +151,16 @@ func (read notificationRead) messageDecisions(source *evtv1.Event, sourceSeq uin
 				continue
 			}
 			access := s.notificationReadAccess(id, roomID, thread)
+			if !access.broad && !access.interactions {
+				continue
+			}
 			decide := func(signal *notificationv1.NotificationSignal) {
-				if !access.broad && !(access.interactions && signal.GetDirectMentionReceived() != nil) {
-					return
+				// A direct mention creates its own interaction. A bot
+				// can also follow that interaction for later replies (FDR-038).
+				if !access.broad && signal.GetDirectMentionReceived() == nil {
+					if _, bot := s.botOwner(id); !bot || signal.GetFollowedThreadActivity() == nil || !s.threads.HasInteraction(id, roomID, thread) {
+						return
+					}
 				}
 				mode := s.effectiveNotificationMode(id, roomID, kind, signal)
 				if notificationModeProducesAttention(mode) {

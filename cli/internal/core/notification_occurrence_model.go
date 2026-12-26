@@ -1055,8 +1055,12 @@ func (m *NotificationOccurrenceModel) targetVisibleFromCurrentProjections(ctx co
 	timeline := m.core.roomModel.timeline.Projection()
 	// Never infer a thread from reply attribution or a notification hint.
 	// Older occurrences can lack the thread ID.
-	entry, ok := timeline.Get(message.GetEventId())
-	if !ok || !entry.IsMessagePost() || entry.RoomID != message.GetRoomId() {
+	handle, ok := timeline.eventIDs.Lookup(message.GetEventId())
+	if !ok {
+		return false, nil
+	}
+	post, ok := timeline.notificationPost(handle)
+	if !ok || post.roomID != message.GetRoomId() {
 		return false, nil
 	}
 	target := m.roomVisibility(ctx, recipientID, message.GetRoomId(), rooms)
@@ -1068,7 +1072,8 @@ func (m *NotificationOccurrenceModel) targetVisibleFromCurrentProjections(ctx co
 	}
 	room := target.room
 	access := target.access
-	if root := entry.InThreadEventID; root != "" && room.GroupId != "" {
+	if post.thread != 0 && room.GroupId != "" {
+		root := timeline.eventIDs.Resolve(post.thread)
 		t := permissionTarget{kind: KindOfRoom(room), roomID: room.Id, groupID: room.GroupId, threadRootEventID: root}
 		check := func(permission Permission) bool {
 			state, _ := m.core.PermResolver().resolveTargetDetail(ctx, recipientID, t, permission)

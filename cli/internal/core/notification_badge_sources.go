@@ -455,11 +455,9 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	// Most users have no assignment on the thread. Reuse room access in
 	// that case, but never skip a thread solely because the room is denied.
 	roomAccess := s.notificationReadAccess(q.userID, q.roomID, "")
-	holder := q.userID
-	if s.resolver != nil {
-		if bot, owner, _ := s.resolver.users.isBotAndOwner(holder); bot {
-			holder = owner
-		}
+	holder, bot := s.botOwner(q.userID)
+	if !bot {
+		holder = q.userID
 	}
 	accessFor := func(thread eventHandle) roomMessageReadAccess {
 		if thread != 0 && kind == KindChannel {
@@ -583,7 +581,10 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 			if newest := replies[len(replies)-1]; newest.seq <= max(lower, since) || newest.createdAt <= expired {
 				return false
 			}
-			return accessFor(thread).broad && newestMessage(replies, floor(thread, since))
+			access := accessFor(thread)
+			// anyRoomFollow holds the thread read lock.
+			visible := access.broad || bot && access.interactions && s.threads.hasInteractionLocked(q.userID, q.roomID, b.eventIDs.Resolve(thread))
+			return visible && newestMessage(replies, floor(thread, since))
 		})
 	}
 	return false

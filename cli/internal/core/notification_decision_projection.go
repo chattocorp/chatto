@@ -281,18 +281,24 @@ func (s *notificationDecisionSnapshot) roomPermissionAllowed(userID, roomID, gro
 	return s.permissionAllowed(userID, permissionTarget{kind: kind, roomID: roomID, groupID: groupID}, permission)
 }
 
+// A bot's owner sets its permission ceiling. Isolated notification
+// projections that have no account model contain human recipients only.
+func (s *notificationDecisionSnapshot) botOwner(userID string) (string, bool) {
+	if s.resolver == nil {
+		return "", false
+	}
+	bot, owner, _ := s.resolver.users.isBotAndOwner(userID)
+	return owner, bot
+}
+
 // Notification delivery is independent of the recipient's active sessions.
 // Keep protected denials and ignore grants that need activation.
 func (s *notificationDecisionSnapshot) permissionAllowed(userID string, target permissionTarget, permission Permission) bool {
-	// Bots use explicit delegation bounded by their owner's entitlement.
-	// Isolated projection fixtures contain human accounts only.
-	if s.resolver != nil {
-		if bot, owner, _ := s.resolver.users.isBotAndOwner(userID); bot {
-			return s.resolver.resolveBot(context.Background(), userID, owner, target, permission, nil) == DecisionAllow
-		}
-		if s.resolver.users.deactivated(userID) {
-			return false
-		}
+	if owner, bot := s.botOwner(userID); bot {
+		return s.resolver.resolveBot(context.Background(), userID, owner, target, permission, nil) == DecisionAllow
+	}
+	if s.resolver != nil && s.resolver.users.deactivated(userID) {
+		return false
 	}
 	subjects := s.rbac.coveringSubjects(userID, target, permission, nil)
 	return s.rbac.resolveSubjects(subjects, target, permission).state == DecisionAllow
