@@ -11,7 +11,6 @@
   import { Panel, Pill } from '$lib/ui';
   import { Checkbox, Select, TextInput } from '$lib/ui/form';
   import { featureArtwork } from './featureArtwork';
-  import FeatureBadge from '../settings/FeatureBadge.svelte';
 
   let { entries }: { entries: readonly PublicServerFeature[] } = $props();
   const id = $props.id();
@@ -28,12 +27,30 @@
   ]);
   let maturity = $state('all');
   let hideClientOnly = $state(false);
+  const actionTone = {
+    idle: 'pill-tint pill-action hover:bg-action/20',
+    selected: 'bg-action text-on-action hover:bg-action/90'
+  };
   const maturityOptions = $derived([
     { value: 'all', label: m('chat.server_info.all_maturities') },
-    { value: 'stable', label: m('settings.maturity.stable') },
-    { value: 'beta', label: m('settings.maturity.beta') },
-    { value: 'experimental', label: m('settings.maturity.experimental') },
-    { value: 'deprecated', label: m('settings.maturity.deprecated') }
+    {
+      value: 'stable',
+      label: m('settings.maturity.stable'),
+      tone: {
+        idle: 'pill-tint text-success hover:bg-success/20',
+        selected: 'bg-success text-on-success hover:bg-success/90'
+      }
+    },
+    { value: 'beta', label: m('settings.maturity.beta'), tone: actionTone },
+    { value: 'experimental', label: m('settings.maturity.experimental'), tone: actionTone },
+    {
+      value: 'deprecated',
+      label: m('settings.maturity.deprecated'),
+      tone: {
+        idle: 'pill-neutral hover:bg-surface-strong',
+        selected: 'bg-neutral-action text-on-neutral-action hover:bg-neutral-action-hover'
+      }
+    }
   ]);
   const locale = $derived(getReactiveLocale());
   const groups = $derived.by(() => {
@@ -169,7 +186,7 @@
     >
       {#each results as { product, productCategory, children } (product.id)}
         {@const artwork = featureArtwork(product.id)}
-        {@const level = product.maturity}
+        {@const level = maturityOptions.find((option) => option.value === product.maturity)}
         <li
           {@attach sizeCard}
           class="flex min-w-0 flex-col rounded-xl border border-border bg-background p-4 break-words"
@@ -178,14 +195,21 @@
             <span class={['grid size-10 shrink-0 place-items-center rounded-lg', artwork.tint]}>
               <span aria-hidden="true" class={['iconify size-6', artwork.icon]}></span>
             </span>
-            {#if level}
+            {#if level?.tone}
+              {@const selected = maturity === level.value}
               <button
                 type="button"
-                class="min-h-6 cursor-pointer scroll-my-16 rounded hover:ring-1 hover:ring-action aria-pressed:ring-2 aria-pressed:ring-action"
-                aria-pressed={maturity === level}
-                onclick={(event) => toggleFilter('maturity', level, event.currentTarget)}
+                class={[
+                  'btn btn-compact scroll-my-16 gap-1',
+                  selected ? level.tone.selected : level.tone.idle
+                ]}
+                aria-pressed={selected}
+                onclick={(event) => toggleFilter('maturity', level.value, event.currentTarget)}
               >
-                <FeatureBadge serverMaturity={level} showStable />
+                {#if selected}
+                  <span class="iconify icon-[uil--check] size-4" aria-hidden="true"></span>
+                {/if}
+                {level.label}
               </button>
             {/if}
           </div>
