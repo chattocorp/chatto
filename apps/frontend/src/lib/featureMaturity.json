@@ -68,6 +68,6 @@
   "lockdown": "proposed",
   "messageReports": "stable",
   "messageErasure": "stable",
-  "customEmoji": "experimental",
+  "customEmoji": "beta",
   "featureCatalog": "stable"
 }

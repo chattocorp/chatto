@@ -1,6 +1,7 @@
 {
   "settings": {
     "maturity": {
+      "beta": "Bèta",
       "experimental": "Experimenteel",
       "deprecated": "Verouderd"
     },

@@ -2,7 +2,7 @@
 import { Badge } from '@astrojs/starlight/components';
 import { features } from '../../../../features.json';
 
-const labels = { stable: 'Stable', experimental: 'Experimental', deprecated: 'Deprecated' };
+const labels = { stable: 'Stable', beta: 'Beta', experimental: 'Experimental', deprecated: 'Deprecated' };
 const rows = features
   .filter(({ maturity }) => Object.hasOwn(labels, maturity))
   .sort((a, b) => a.name.localeCompare(b.name, 'en'));
@@ -31,7 +31,7 @@ const categories = [...new Set(rows.map(({ category }) => category))].sort();
       <tr id={id} data-category={category} data-maturity={maturity}>
         <th scope="row">{name}<small>{category}</small></th>
         <td>{category}</td>
-        <td><Badge text={labels[maturity as keyof typeof labels]} variant={maturity === 'stable' ? 'success' : maturity === 'experimental' ? 'caution' : 'danger'} /></td>
+        <td><Badge text={labels[maturity as keyof typeof labels]} variant={maturity === 'stable' ? 'success' : maturity === 'beta' ? 'note' : maturity === 'experimental' ? 'caution' : 'danger'} /></td>
       </tr>
     ))}
   </tbody>

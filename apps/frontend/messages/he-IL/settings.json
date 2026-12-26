@@ -1,6 +1,7 @@
 {
   "settings": {
     "maturity": {
+      "beta": "בטא",
       "experimental": "ניסיוני",
       "deprecated": "מיושן"
     },

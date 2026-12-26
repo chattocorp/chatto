@@ -488,7 +488,7 @@
       "fdr": "FDR-071",
       "name": "Custom Emoji",
       "category": "Messaging",
-      "maturity": "experimental"
+      "maturity": "beta"
     },
     {
       "id": "featureCatalog",

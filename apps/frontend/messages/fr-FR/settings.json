@@ -1,6 +1,7 @@
 {
   "settings": {
     "maturity": {
+      "beta": "Bêta",
       "experimental": "Expérimental",
       "deprecated": "Obsolète"
     },

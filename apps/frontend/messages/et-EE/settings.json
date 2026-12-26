@@ -1,6 +1,7 @@
 {
   "settings": {
     "maturity": {
+      "beta": "Beeta",
       "experimental": "Katseline",
       "deprecated": "Aegunud"
     },

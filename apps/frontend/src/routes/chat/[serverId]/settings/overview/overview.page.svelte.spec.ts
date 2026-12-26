@@ -5,7 +5,12 @@ import { SvelteMap } from 'svelte/reactivity';
 
 // Keep this test independent of product promotions in the real catalog.
 vi.mock('$lib/featureMaturity.json', () => ({
-  default: { botAccounts: 'experimental', backgroundJobs: 'deprecated', customEmoji: 'stable' }
+  default: {
+    botAccounts: 'experimental',
+    backgroundJobs: 'deprecated',
+    customEmoji: 'beta',
+    neighbors: 'stable'
+  }
 }));
 
 vi.mock('$lib/state/server/shieldMode', () => ({ useShieldMode: () => ({ open: vi.fn() }) }));
@@ -71,6 +76,15 @@ describe('settings Overview', () => {
     await expect
       .element(view.getByRole('link', { name: 'General', exact: true }))
       .not.toBeInTheDocument();
+  });
+
+  it('shows beta maturity only when the custom emoji card is available', async () => {
+    const view = render(Overview);
+    await expect.element(view.getByText('Beta', { exact: true })).not.toBeInTheDocument();
+    scope.permissions = { ...scope.permissions, canManageEmojis: true };
+    await expect
+      .element(view.getByRole('link', { name: 'Custom emoji', exact: true }))
+      .toHaveAccessibleDescription(/Beta/);
   });
 
   it('omits the Jobs card on a server version without a job queue', async () => {

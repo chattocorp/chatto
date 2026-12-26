@@ -10,6 +10,11 @@ const entry = features.find(({ id }) => id === Astro.props.feature);
 if (!entry) throw new Error('Unknown feature: ' + Astro.props.feature);
 ---
 
+{entry.maturity === 'beta' && (
+  <Aside type="note" title="Beta feature">
+    Try {entry.name} and give feedback before the feature becomes stable.
+  </Aside>
+)}
 {entry.maturity === 'experimental' && (
   <Aside type="caution" title="Experimental feature">
     {entry.name} can change substantially between releases.

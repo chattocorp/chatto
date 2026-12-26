@@ -20,6 +20,7 @@ describe('toneOf', () => {
   it('separates current records from history', () => {
     expect(toneOf('Accepted')).toBe('current');
     expect(toneOf('Active')).toBe('current');
+    expect(toneOf('Beta')).toBe('trial');
     expect(toneOf('Experimental')).toBe('trial');
     expect(toneOf('Partially superseded')).toBe('partial');
     expect(toneOf('Superseded')).toBe('retired');

@@ -1,6 +1,6 @@
 # FDR-071: Custom Emoji
 
-**Status:** Experimental
+**Status:** Beta
 **Last reviewed:** 2026-12-23
 
 ## Overview

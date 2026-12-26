@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 const statuses = new Map(
   Object.entries({
     stable: 'Active',
+    beta: 'Beta',
     experimental: 'Experimental',
     deprecated: 'Deprecated',
     planned: 'Planned',
@@ -42,7 +43,7 @@ export function validate({ features, discovery }) {
     assert(typeof name === 'string' && name.trim(), id);
     assert(categories.includes(category), id);
     assert(statuses.has(maturity), id);
-    if (['stable', 'experimental', 'deprecated'].includes(maturity)) published.add(id);
+    if (['stable', 'beta', 'experimental', 'deprecated'].includes(maturity)) published.add(id);
   }
   const capabilities = new Set();
   for (const { id, feature, introducedVersion } of discovery) {

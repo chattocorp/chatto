@@ -1,6 +1,7 @@
 {
   "settings": {
     "maturity": {
+      "beta": "بيتا",
       "experimental": "تجريبي",
       "deprecated": "مهمل"
     },

@@ -17,7 +17,7 @@ export type RecordKind = 'adr' | 'fdr';
  * What a status means for a reader.
  *
  * - `current`: the record describes Chatto as it is.
- * - `trial`: the record describes something experimental, proposed, or planned.
+ * - `trial`: the record describes something experimental, in beta, proposed, or planned.
  * - `partial`: a later record replaced a part of this record.
  * - `retired`: a later record replaced this record. It is history.
  * - `unknown`: the index gives no status that the site knows.
@@ -84,7 +84,7 @@ export function parseIndex(text: string): Map<string, IndexRow> {
 /** Gives the meaning of a status for a reader. */
 export function toneOf(status: string): Tone {
   if (/^(accepted|active|completed)/i.test(status)) return 'current';
-  if (/^(experimental|proposed|planned)/i.test(status)) return 'trial';
+  if (/^(experimental|beta|proposed|planned)/i.test(status)) return 'trial';
   if (/^partially superseded/i.test(status)) return 'partial';
   if (/^(superseded|rejected|retired|deprecated)/i.test(status)) return 'retired';
   return 'unknown';

@@ -1,6 +1,7 @@
 {
   "settings": {
     "maturity": {
+      "beta": "測試版",
       "experimental": "實驗性",
       "deprecated": "已棄用"
     },

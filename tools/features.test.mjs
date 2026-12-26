@@ -33,6 +33,7 @@ test('a promotion changes both FDR views and the app without changing server dis
   const jobs = catalog.features.find(({ id }) => id === 'backgroundJobs');
   for (const [maturity, status] of [
     ['experimental', 'Experimental'],
+    ['beta', 'Beta'],
     ['stable', 'Active']
   ]) {
     jobs.maturity = maturity;
