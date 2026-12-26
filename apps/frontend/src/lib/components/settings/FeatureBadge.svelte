@@ -7,12 +7,17 @@
 
   let {
     feature,
-    serverMaturity
-  }: { feature?: keyof typeof localMaturity; serverMaturity?: ServerFeatureMaturity } = $props();
+    serverMaturity,
+    showStable = false
+  }: {
+    feature?: keyof typeof localMaturity;
+    serverMaturity?: ServerFeatureMaturity;
+    showStable?: boolean;
+  } = $props();
   const maturity = $derived(serverMaturity ?? (feature ? localMaturity[feature] : undefined));
 </script>
 
-{#if maturity === 'stable' && !feature}
+{#if maturity === 'stable' && showStable}
   <Pill compact tone="success">{m('settings.maturity.stable')}</Pill>
 {:else if maturity === 'experimental'}
   <Pill compact tone="action">{m('settings.maturity.experimental')}</Pill>

@@ -21,7 +21,8 @@ Server information lists products in alphabetical order with the maturity
 that the selected server reports. Each product lists its capabilities.
 Search matches names and descriptions and keeps the entire matching group.
 Entries without a matching product appear separately. If the server omits
-maturity, the entry has no label. An empty catalog hides the section.
+maturity, the entry has no label. The section stays hidden if no entry reports a
+product ID. Older servers can supply upgrade advice alone.
 
 In the settings overview, selected cards show a label for beta, experimental or
 deprecated features. The app uses the maturity for that discovery ID from

@@ -47,6 +47,7 @@ describe('public feature catalog on Server information', () => {
           features: [
             {
               id: 'future-feature',
+              productId: 'future-feature',
               name: filters.locale === 'de-DE' ? 'Neue Funktion' : 'Future feature',
               description: 'An unfamiliar feature.',
               introducedVersion: '9.0.0'
@@ -101,5 +102,29 @@ describe('public feature catalog on Server information', () => {
       .toBeVisible();
     expect(screen.container.querySelector('#frontend-future-feature')).toBeNull();
     expect(requests).toHaveLength(1);
+  });
+  it('keeps origin compatibility when the catalog is pending or unavailable and retries', async () => {
+    const origin = new ServerInfoState('origin', undefined, () => null, true);
+    origin.loading = false;
+    origin.lastDiscoveredAt = Date.now();
+    createTestServerScope({ store: { serverInfo: origin } });
+    const pending = Promise.withResolvers<Response>();
+    vi.mocked(globalThis.fetch).mockReturnValueOnce(pending.promise);
+    const screen = render(ServerInfoPage);
+    const supported = screen.getByText('No known compatibility issues');
+    await expect.element(supported).toBeVisible();
+    await expect.element(screen.getByRole('heading', { name: 'Features' })).toBeVisible();
+    pending.resolve(
+      new Response(JSON.stringify({ code: 'failed_precondition', message: 'Unavailable' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    await expect.element(retry).toBeVisible();
+    expect(retry.element().closest('#compatibility')).toBeNull();
+    await expect.element(supported).toBeVisible();
+    await retry.click();
+    await expect.element(screen.getByRole('heading', { name: 'Future feature' })).toBeVisible();
   });
 });

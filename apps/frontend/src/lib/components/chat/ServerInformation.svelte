@@ -29,6 +29,7 @@
     compatibility,
     features,
     catalog = [],
+    isOriginServer = false,
     frontendFeatures = [],
     frontendVersion = '',
     frontendFeaturesLoading = false,
@@ -50,6 +51,8 @@
     features: readonly ServerFeature[];
     /** All entries reported by the selected server, in the app language. */
     catalog?: readonly PublicServerFeature[];
+    /** The origin app does not use this catalog for version checks. */
+    isOriginServer?: boolean;
     /** Server catalog entries that this bundled frontend release cannot use. */
     frontendFeatures?: readonly PublicServerFeature[];
     frontendVersion?: string;
@@ -120,6 +123,21 @@
   );
 </script>
 
+{#snippet catalogStatus()}
+  {#if frontendFeaturesLoading}
+    <LoadingDots label={m('common.loading')} />
+  {:else if frontendFeaturesError}
+    <Hint tone="warning">
+      <p>{frontendFeaturesError}</p>
+      {#if onRetryFrontendFeatures}
+        <div class="mt-2">
+          <Button variant="secondary" onclick={onRetryFrontendFeatures}>{m('common.retry')}</Button>
+        </div>
+      {/if}
+    </Hint>
+  {/if}
+{/snippet}
+
 <div class="pane-page">
   <PaneHeader title={m('chat.server_info.title')} />
   <PaneContent>
@@ -159,26 +177,15 @@
             <Panel title={m('chat.compatibility.title')}>
               {#if loading}
                 <LoadingDots label={m('common.loading')} />
-              {:else if compatibility.status === 'supported' && !frontendLimited && !frontendFeaturesLoading && !frontendFeaturesError}
+              {:else if compatibility.status === 'supported' && !frontendLimited && (isOriginServer || (!frontendFeaturesLoading && !frontendFeaturesError))}
                 <Hint tone="success">{m('chat.compatibility.supported')}</Hint>
               {:else if compatibility.status === 'unknown'}
                 <Hint tone="warning">{m('chat.server_gutter.compatibility_unknown')}</Hint>
               {:else if compatibility.status === 'unreachable'}
                 <Hint tone="warning">{m('chat.server_unavailable.unreachable_body')}</Hint>
               {/if}
-              {#if !loading && frontendFeaturesLoading}
-                <LoadingDots label={m('common.loading')} />
-              {:else if !loading && frontendFeaturesError}
-                <Hint tone="warning">
-                  <p>{frontendFeaturesError}</p>
-                  {#if onRetryFrontendFeatures}
-                    <div class="mt-2">
-                      <Button variant="secondary" onclick={onRetryFrontendFeatures}
-                        >{m('common.retry')}</Button
-                      >
-                    </div>
-                  {/if}
-                </Hint>
+              {#if !loading && !isOriginServer}
+                {@render catalogStatus()}
               {/if}
               {#if !loading && (serverLimited || frontendLimited)}
                 <Hint tone="warning">
@@ -233,7 +240,11 @@
           </section>
         </div>
       </div>
-      {#if !loading && catalog.length}
+      {#if !loading && isOriginServer && (frontendFeaturesLoading || frontendFeaturesError)}
+        <div class="mt-6">
+          <Panel title={m('chat.server_info.features')}>{@render catalogStatus()}</Panel>
+        </div>
+      {:else if !loading && catalog.some((entry) => entry.productId)}
         <div class="mt-6">
           <ServerFeatureCatalog entries={catalog} />
         </div>

@@ -50,27 +50,28 @@
       bind:value={search}
     />
   </div>
-  <ul class="mt-4 divide-y divide-border">
-    {#each results as { product, children } (product.id)}
-      <li class="py-4 break-words first:pt-0 last:pb-0">
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="min-w-0 font-medium text-text" dir="auto">{product.name}</h3>
-          <FeatureBadge serverMaturity={product.maturity} />
-        </div>
-        <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
-        {#if children.length}
-          <ul class="mt-3 space-y-3 border-s-2 border-border ps-4 text-sm">
-            {#each children as child (child.id)}
-              <li>
-                <h4 class="font-medium text-text" dir="auto">{child.name}</h4>
-                <p class="text-muted" dir="auto">{child.description}</p>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </li>
-    {:else}
-      <li role="status" class="text-muted">{m('quick_switcher.no_results')}</li>
-    {/each}
-  </ul>
+  <p role="status" class="text-muted">{results.length ? '' : m('quick_switcher.no_results')}</p>
+  {#if results.length}
+    <ul class="mt-4 divide-y divide-border">
+      {#each results as { product, children } (product.id)}
+        <li class="py-4 break-words first:pt-0 last:pb-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="min-w-0 font-medium text-text" dir="auto">{product.name}</h3>
+            <FeatureBadge serverMaturity={product.maturity} showStable />
+          </div>
+          <p class="mt-1 text-sm text-muted" dir="auto">{product.description}</p>
+          {#if children.length}
+            <ul class="mt-3 space-y-3 border-s-2 border-border ps-4 text-sm">
+              {#each children as child (child.id)}
+                <li>
+                  <h4 class="font-medium text-text" dir="auto">{child.name}</h4>
+                  <p class="text-muted" dir="auto">{child.description}</p>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </Panel>

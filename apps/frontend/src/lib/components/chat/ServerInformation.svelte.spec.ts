@@ -242,4 +242,26 @@ describe('ServerInformation', () => {
     await input.fill('nothing matches');
     await expect.element(screen.getByText('No results')).toBeVisible();
   });
+  it('keeps legacy upgrade advice without presenting it as a product catalog', () => {
+    const catalog = [
+      {
+        id: 'legacy',
+        name: 'Older discovery',
+        description: 'Upgrade required',
+        introducedVersion: '1.0.0'
+      }
+    ];
+    const screen = render(ServerInformation, {
+      name: 'Example',
+      host: 'chat.example.test',
+      version: '1.0.0',
+      compatibility: { status: 'supported', reason: 'version-confirmed' },
+      features: [],
+      catalog,
+      frontendFeatures: catalog,
+      frontendVersion: '0.7.0'
+    });
+    expect(screen.container.querySelector('#frontend-legacy')).not.toBeNull();
+    expect(screen.container.querySelector('input')).toBeNull();
+  });
 });
