@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "الموارد",
         "diagnostics": "التشخيص",
-        "label": "أقسام النظام",
-        "overview": "نظرة عامة",
         "projections": "الإسقاطات",
         "workers": "العمال",
         "livekit": "LiveKit"

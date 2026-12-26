@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Resurser",
         "diagnostics": "Diagnostik",
-        "label": "Systemavsnitt",
-        "overview": "Översikt",
         "projections": "Projektioner",
         "workers": "Arbetare",
         "livekit": "LiveKit"

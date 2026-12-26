@@ -7,9 +7,9 @@ Show projection failures and stalls first, followed by memory use.
   import { formatBytes, formatNumber } from '$lib/components/admin';
   import { EmptyState, Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import { useSystem } from '../systemContext';
+  import { useSystem } from './systemContext';
 
-  import DiagnosticCard from '../DiagnosticCard.svelte';
+  import DiagnosticCard from './DiagnosticCard.svelte';
   const system = useSystem();
 
   const projections = $derived(

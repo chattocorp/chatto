@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Ressursid",
         "diagnostics": "Diagnostika",
-        "label": "Süsteemi jaotised",
-        "overview": "Ülevaade",
         "projections": "Projektsioonid",
         "workers": "Taustatöötajad",
         "livekit": "LiveKit"

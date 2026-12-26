@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Ressources",
         "diagnostics": "Diagnostic",
-        "label": "Sections du système",
-        "overview": "Vue d’ensemble",
         "projections": "Projections",
         "workers": "Tâches",
         "livekit": "LiveKit"

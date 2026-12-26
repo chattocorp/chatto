@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Bronnen",
         "diagnostics": "Diagnostiek",
-        "label": "Systeemonderdelen",
-        "overview": "Overzicht",
         "projections": "Projecties",
         "workers": "Workers",
         "livekit": "LiveKit"

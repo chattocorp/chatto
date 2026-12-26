@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "資源",
         "diagnostics": "診斷",
-        "label": "系統區段",
-        "overview": "概覽",
         "projections": "Projection",
         "workers": "Worker",
         "livekit": "LiveKit"

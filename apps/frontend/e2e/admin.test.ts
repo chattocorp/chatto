@@ -241,7 +241,7 @@ test.describe('Admin System Page', () => {
     await adminPage.expectSystemPageVisible();
 
     await adminPage.expectSystemStatsVisible();
-    await adminPage.expectSystemSectionTabsWork();
+    await adminPage.expectSystemSectionsWork();
   });
 });
 

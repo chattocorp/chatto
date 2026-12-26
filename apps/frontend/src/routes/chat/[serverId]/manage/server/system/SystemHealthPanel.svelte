@@ -7,9 +7,6 @@ health checks. See `systemHealth.ts` for the rules behind each status. Each chec
 <script lang="ts">
   import { statusIcon, healthLabels } from './healthPresentation';
   import { useSystem } from './systemContext';
-  import { resolve } from '$app/paths';
-  import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import {
@@ -19,10 +16,7 @@ health checks. See `systemHealth.ts` for the rules behind each status. Each chec
     type HealthCheckId,
     type HealthStatus
   } from './systemHealth';
-  import { healthCheckSection, systemSectionRoutes } from './systemSections';
-
-  const serverScope = useServerScope();
-  const serverSegment = serverIdToSegment(serverScope.serverId);
+  let { reveal }: { reveal: (id: HealthCheckId) => void } = $props();
   const system = useSystem();
   const checks = $derived(systemHealthChecks(system.info));
   const issues = $derived(checks.filter((check) => check.status !== 'ok'));
@@ -150,9 +144,8 @@ health checks. See `systemHealth.ts` for the rules behind each status. Each chec
         <div class="min-w-0 flex-1">
           <a
             class="flex items-center justify-between gap-1 font-medium link after:absolute after:inset-0"
-            href={resolve(systemSectionRoutes[healthCheckSection[check.id]], {
-              serverId: serverSegment
-            })}
+            href={'#system-' + check.id}
+            onclick={() => reveal(check.id)}
           >
             {checkLabel[check.id]}
             <span

@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Kaynaklar",
         "diagnostics": "Tanılama",
-        "label": "Sistem bölümleri",
-        "overview": "Genel bakış",
         "projections": "Projeksiyonlar",
         "workers": "Çalışanlar",
         "livekit": "LiveKit"

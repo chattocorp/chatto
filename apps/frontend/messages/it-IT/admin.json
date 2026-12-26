@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Risorse",
         "diagnostics": "Diagnostica",
-        "label": "Sezioni di sistema",
-        "overview": "Panoramica",
         "projections": "Proiezioni",
         "workers": "Processi",
         "livekit": "LiveKit"

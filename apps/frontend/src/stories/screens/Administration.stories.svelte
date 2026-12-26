@@ -35,20 +35,6 @@
 <Story name="System" parameters={routeParameters('/chat/[serverId]/manage/server/system')} asChild>
   <SystemScreen />
 </Story>
-<Story
-  name="System resources"
-  parameters={routeParameters('/chat/[serverId]/manage/server/system/resources')}
-  asChild
->
-  <SystemScreen section="resources" />
-</Story>
-<Story
-  name="System diagnostics"
-  parameters={routeParameters('/chat/[serverId]/manage/server/system/diagnostics')}
-  asChild
->
-  <SystemScreen section="diagnostics" />
-</Story>
 <Story name="Rooms" parameters={routeParameters('/chat/[serverId]/manage/rooms')} asChild>
   <SettingsScreen name="rooms"><RoomsPage /></SettingsScreen>
 </Story>

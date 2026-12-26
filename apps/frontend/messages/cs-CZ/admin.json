@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Prostředky",
         "diagnostics": "Diagnostika",
-        "label": "Sekce systému",
-        "overview": "Přehled",
         "projections": "Projekce",
         "workers": "Úlohy",
         "livekit": "LiveKit"

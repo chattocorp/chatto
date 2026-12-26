@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Πόροι",
         "diagnostics": "Διαγνωστικά",
-        "label": "Ενότητες συστήματος",
-        "overview": "Επισκόπηση",
         "projections": "Προβολές",
         "workers": "Εργασίες",
         "livekit": "LiveKit"

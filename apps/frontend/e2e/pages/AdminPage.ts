@@ -466,18 +466,21 @@ export class AdminPage {
   async expectSystemStatsVisible(): Promise<void> {
     await expect(this.mainContent.getByTestId('system-health-overall')).toBeVisible();
     await expect(this.mainContent.getByText('Stored data', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('Broker connection')).toBeHidden();
+    await expect(this.mainContent.getByRole('navigation', { name: 'System sections' })).toHaveCount(
+      0
+    );
   }
 
-  async expectSystemSectionTabsWork(): Promise<void> {
-    const tabs = this.page.getByRole('navigation', { name: 'System sections' });
-    await expect(tabs.getByRole('link')).toHaveCount(3);
-    await tabs.getByRole('link', { name: /^Resources/ }).click();
+  async expectSystemSectionsWork(): Promise<void> {
     await expect(this.mainContent.getByText('Storage by stream', { exact: true })).toBeVisible();
     await expect(this.mainContent.getByRole('link', { name: 'Streams' })).toHaveCount(0);
-    await tabs.getByRole('link', { name: /^Diagnostics/ }).click();
     const section = (name: string) => this.mainContent.getByRole('button', { name, exact: true });
-    await section('Broker connection').click();
+    await this.mainContent
+      .locator('summary')
+      .filter({ hasText: /Details · OK/ })
+      .click();
+    await this.mainContent.getByRole('link', { name: 'Broker connection' }).click();
+    await expect(section('Broker connection')).toHaveAttribute('aria-expanded', 'true');
     await expect(this.mainContent.getByText('Connected', { exact: true })).toBeVisible();
     await expect(section('Streams')).toHaveCount(0);
     await section('Projections').click();
@@ -486,8 +489,10 @@ export class AdminPage {
     ).toBeVisible();
     await section('Workers').click();
     await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
+    await this.page.goto(routes.serverAdminSystem + '/workers');
+    await expect(section('Workers')).toHaveAttribute('aria-expanded', 'true');
     await this.page.goto(routes.serverAdminSystem + '/streams');
-    await expect(this.page).toHaveURL(routes.serverAdminSystem + '/resources');
+    await expect(this.page).toHaveURL(routes.serverAdminSystem + '#system-storage');
     await expect(this.mainContent.getByText('Storage by stream', { exact: true })).toBeVisible();
   }
 

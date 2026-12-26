@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Resources",
         "diagnostics": "Diagnostics",
-        "label": "System sections",
-        "overview": "Overview",
         "projections": "Projections",
         "workers": "Workers",
         "livekit": "LiveKit"

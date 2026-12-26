@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "משאבים",
         "diagnostics": "אבחון",
-        "label": "חלקי המערכת",
-        "overview": "סקירה כללית",
         "projections": "הטלות",
         "workers": "תהליכי רקע",
         "livekit": "LiveKit"

@@ -5,9 +5,9 @@ Workers section of the System page: the durable workers that perform
 reliable effects, and the asset cleanup worker.
 -->
 <script lang="ts">
-  import AssetCleanupPanel from '../AssetCleanupPanel.svelte';
-  import DurableWorkersPanel from '../DurableWorkersPanel.svelte';
-  import { useSystem } from '../systemContext';
+  import AssetCleanupPanel from './AssetCleanupPanel.svelte';
+  import DurableWorkersPanel from './DurableWorkersPanel.svelte';
+  import { useSystem } from './systemContext';
 
   import { m } from '$lib/i18n/messages';
   import { Hint } from '$lib/ui';

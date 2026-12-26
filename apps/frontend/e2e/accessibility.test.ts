@@ -381,11 +381,6 @@ test.describe('Route accessibility', () => {
       ['neighbours', routes.serverAdmin('neighbors')],
       ['security', routes.serverAdminSecurity],
       ['system', routes.serverAdminSystem],
-      ['system resources', `${routes.serverAdminSystem}/resources`],
-      ['system diagnostics', `${routes.serverAdminSystem}/diagnostics`],
-      ['system projections', `${routes.serverAdminSystem}/projections`],
-      ['system workers', `${routes.serverAdminSystem}/workers`],
-      ['system livekit', `${routes.serverAdminSystem}/livekit`],
       ['room groups', routes.serverAdminRooms],
       [
         'room layout editor',

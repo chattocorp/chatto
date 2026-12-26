@@ -2,11 +2,10 @@ import { createContext } from 'svelte';
 import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 
 /**
- * The diagnostics snapshot that the System layout loads, shared with its
- * section pages.
+ * The diagnostics snapshot that the System layout loads, shared by the page sections.
  *
  * The layout owns the snapshot query and the refresh action. It renders the
- * section pages only while a snapshot is loaded, so `info` is always set.
+ * sections only while a snapshot is loaded, so `info` is always set.
  */
 export interface SystemContext {
   readonly info: AdminSystemInfo;

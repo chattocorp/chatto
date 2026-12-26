@@ -5,7 +5,6 @@
 
   const { Story } = defineMeta({
     title: 'UI/Layout/PaneSection',
-    component: PaneSection,
     tags: ['autodocs'],
     parameters: {
       docs: {

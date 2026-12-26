@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Resursi",
         "diagnostics": "Diagnostika",
-        "label": "Sistēmas sadaļas",
-        "overview": "Pārskats",
         "projections": "Projekcijas",
         "workers": "Fona procesi",
         "livekit": "LiveKit"

@@ -273,8 +273,6 @@
       "tabs": {
         "resources": "Ресурси",
         "diagnostics": "Діагностика",
-        "label": "Розділи системи",
-        "overview": "Огляд",
         "projections": "Проекції",
         "workers": "Обробники",
         "livekit": "LiveKit"
