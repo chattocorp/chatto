@@ -32,7 +32,7 @@
   });
 </script>
 
-<div class="min-w-0 grow wrap-anywhere" data-form-id={form.id}>
+<div class="min-w-0 grow wrap-anywhere" data-form-id={form.id} data-field-name={field.name}>
   {#if field.type === 'input'}
     <TextInput {...attributes} bind:value={read, write} autocomplete="off" />
   {:else}

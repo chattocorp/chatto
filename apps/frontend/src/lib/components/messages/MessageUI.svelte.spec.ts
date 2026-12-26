@@ -223,3 +223,36 @@ it('keeps multiline Enter local and submits only the selected form', async () =>
     values: { notes: 'First\n' }
   });
 });
+
+it('focuses the added field when an existing row remounts', async () => {
+  const row = ui.row(ui.input('first', 'First'));
+  const add = ui.button('Add', { id: 'add' });
+  const { rendered, update } = setup(available('one', ui.document(ui.form('poll', row, add))));
+  await rendered.getByRole('button', { name: 'Add' }).click();
+  update(
+    available(
+      'two',
+      ui.document(ui.form('poll', ui.text('Options'), row, ui.input('second', 'Second'), add))
+    )
+  );
+  await expect.element(rendered.getByRole('textbox', { name: 'Second' })).toHaveFocus();
+});
+
+it('clears delivery feedback when editing before local validation', async () => {
+  const form = ui.form(
+    'poll',
+    ui.input('name', 'Name', { required: true, value: 'A' }),
+    ui.button('Send', { id: 'send', submit: true })
+  );
+  const { rendered, submit } = setup(available('one', ui.document(form)));
+  submit.mockRejectedValueOnce(new ConnectError('lost', Code.Unavailable));
+  const send = rendered.getByRole('button', { name: 'Send' });
+  await send.click();
+  await expect.element(rendered.getByRole('status')).toHaveTextContent('No confirmation');
+  const field = rendered.getByRole('textbox');
+  await field.fill('');
+  await send.click();
+  await expect.element(field).toHaveAttribute('aria-invalid', 'true');
+  expect(rendered.container.textContent).not.toContain('No confirmation');
+  expect(submit).toHaveBeenCalledOnce();
+});

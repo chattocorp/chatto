@@ -47,7 +47,9 @@
     const owner = region.querySelector<HTMLElement>(`[data-action-id="${CSS.escape(id)}"]`)?.dataset
       .ownerForm;
     const selector = `[data-form-id="${CSS.escape(owner ?? '')}"] :is(input,textarea)`;
-    const previous = new Set(Array.from(region.querySelectorAll(selector), (node) => node.id));
+    const name = (node: Element) =>
+      node.closest<HTMLElement>('[data-field-name]')?.dataset.fieldName;
+    const previous = new Set(Array.from(region.querySelectorAll(selector), name));
     await tick();
     if (
       !region?.isConnected ||
@@ -58,7 +60,7 @@
       const fields = Array.from(region.querySelectorAll<HTMLElement>(selector + ':enabled'));
       const target =
         fields.find((field) => field.getAttribute('aria-invalid') === 'true') ??
-        fields.find((field) => !previous.has(field.id));
+        fields.find((field) => !previous.has(name(field)));
       if (target) {
         target.focus();
         return;
@@ -163,7 +165,10 @@
       state={display}
       disabled={archived || !!pending || !!display.pendingAction}
       pending={pending?.id ?? display.pendingAction}
-      edit={(form, field, value) => handle.edit(form, field, value)}
+      edit={(form, field, value) => {
+        feedback = '';
+        handle.edit(form, field, value);
+      }}
       {activate}
     />
     {#if pending}

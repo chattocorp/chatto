@@ -173,6 +173,8 @@ Use `ui.input` for one line. Ordinary buttons send no values.
 
 For a mounted view, call `handle.edit(form, field, value)` on input.
 Subscriptions share a live `state.edits` map across the original and its echoes.
+Edits notify listeners with the same state object. If your UI compares
+references, pass a fresh object such as `{ ...state }` to it on each notification.
 Read individual keys for reactive field bindings. Copy the map if you need
 a snapshot. A replacement view gets its own map of surviving edits.
 Read `genUIValues(form, state.edits)` and pass the result as `values` in

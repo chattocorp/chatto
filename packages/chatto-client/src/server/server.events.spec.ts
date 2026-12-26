@@ -632,7 +632,8 @@ describe('GenUI', () => {
     await vi.waitFor(() => expect(loaded).toBe(true));
     handle.edit(form, field, 'A');
     handle.edit(form, field, 'AB');
-    expect(seen).toEqual(['A', 'AB']);
+    expect(seen).toEqual(['', 'A', 'AB']);
+    expect(drafts[1]).toBe(drafts[2]);
     expect(drafts[0]).toBe(drafts[1]);
     handle.refresh();
     await vi.waitFor(() => expect(calls).toHaveLength(2));

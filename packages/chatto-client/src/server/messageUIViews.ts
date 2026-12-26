@@ -20,8 +20,9 @@ import { StaleResponseError } from '../api/connect.js';
 
 // Carry only surviving fields into a replacement. A saved or superseded view
 // must never be able to observe edits made to a newer document.
-function reconcile(document: GenUIDocument, old: ReadonlyMap<string, string>) {
+function reconcile(document: GenUIDocument, old?: ReadonlyMap<string, string>) {
   const edits = new ReactiveMap<string, string>();
+  if (!old?.size) return edits;
   visitGenUI(document.root, (field, form) => {
     if (!form || (field.type !== 'input' && field.type !== 'textarea')) return;
     const name = genUIFieldKey(form, field);
@@ -31,10 +32,14 @@ function reconcile(document: GenUIDocument, old: ReadonlyMap<string, string>) {
   return edits;
 }
 
+type MountedState =
+  | Exclude<MessageUIState, { status: 'available' }>
+  | (Extract<MessageUIState, { status: 'available' }> & { edits: ReactiveMap<string, string> });
+
 function entry(target: MessageUITarget) {
   return {
     ...target,
-    state: signal<MessageUIState>({ status: 'loading' }),
+    state: signal<MountedState>({ status: 'loading' }),
     users: 0,
     version: 0,
     suspended: false
@@ -129,14 +134,10 @@ export class MessageUIViews {
         )
           return;
         const name = genUIFieldKey(form, field);
-        if (state.edits instanceof ReactiveMap) {
-          if (state.edits.get(name) === value) return;
-          state.edits.set(name, value);
-          // Field readers track their key. Plain subscribers still receive edits.
-          item.state.notify();
-        } else {
-          item.state.set({ ...state, edits: new ReactiveMap([[name, value]]) });
-        }
+        if (state.edits.get(name) === value) return;
+        state.edits.set(name, value);
+        // Field readers track their key. Plain subscribers still receive edits.
+        item.state.notify();
       },
       setPending: (pendingAction?: string) => {
         const item = this.#mounted.get(id);
@@ -179,7 +180,7 @@ export class MessageUIViews {
   }
   #save(item: Entry) {
     const state = item.state.peek();
-    if (state.status !== 'available' || !state.edits?.size) return;
+    if (state.status !== 'available' || !state.edits.size) return;
     this.#drafts.delete(key(item));
     this.#drafts.set(key(item), { roomId: item.roomId, edits: state.edits });
     if (this.#drafts.size > 32) this.#drafts.delete(this.#drafts.keys().next().value!);
@@ -187,23 +188,21 @@ export class MessageUIViews {
   #receive(item: Entry, next: MessageUIState) {
     const id = key(item);
     const previous = item.state.peek();
-    if (next.status === 'removed') this.#drafts.delete(id);
-    else if (next.status !== 'available') this.#save(item);
-    else {
-      const old = previous.status === 'available' ? previous.edits : this.#drafts.get(id)?.edits;
-      this.#drafts.delete(id);
-      if (old) {
-        const edits = reconcile(next.view.document, old);
-        if (edits.size) next.edits = edits;
-      }
-      if (
-        previous.status === 'available' &&
-        previous.view.id === next.view.id &&
-        previous.pendingAction
-      )
-        next.pendingAction = previous.pendingAction;
+    if (next.status !== 'available') {
+      if (next.status === 'removed') this.#drafts.delete(id);
+      else this.#save(item);
+      item.state.set(next);
+      return;
     }
-    item.state.set(next);
+    const old = previous.status === 'available' ? previous.edits : this.#drafts.get(id)?.edits;
+    this.#drafts.delete(id);
+    if (
+      previous.status === 'available' &&
+      previous.view.id === next.view.id &&
+      previous.pendingAction
+    )
+      next.pendingAction = previous.pendingAction;
+    item.state.set({ ...next, edits: reconcile(next.view.document, old) });
   }
   clear(roomId?: string) {
     for (const [id, draft] of this.#drafts)
