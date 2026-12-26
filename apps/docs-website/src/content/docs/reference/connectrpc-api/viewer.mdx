@@ -53,15 +53,94 @@ Authenticated viewer snapshot needed by application shells.
 | `privileged_mode` | [`PrivilegedModeState`](/reference/connectrpc-api/types/#chatto-api-v1-PrivilegedModeState) | Explicit privilege activation state for this authenticated session. |
 
 
+<a id="chatto-api-v1-ViewerService-ListPrivilegedAssignments"></a>
+
+### ListPrivilegedAssignments
+
+Lists the authenticated human's protected local assignments. Use
+GetViewer for server assignments. Bots receive FAILED_PRECONDITION.
+Servers without scoped assignment support return UNIMPLEMENTED.
+
+```http
+POST /api/connect/chatto.api.v1.ViewerService/ListPrivilegedAssignments
+```
+
+<a id="chatto-api-v1-ListPrivilegedAssignmentsRequest"></a>
+
+#### Input: ListPrivilegedAssignmentsRequest
+
+Read the authenticated user's protected local assignments.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `page` | [`PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | Defaults to 50 entries. The maximum is 100. |
+
+
+<a id="chatto-api-v1-ListPrivilegedAssignmentsResponse"></a>
+
+#### Result: ListPrivilegedAssignmentsResponse
+
+A page of keys in ascending role name, group ID, room ID and thread root
+event ID order. Absent IDs sort like empty strings.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `assignments` | repeated [`LocalRoleAssignment`](/reference/connectrpc-api/types/#chatto-api-v1-LocalRoleAssignment) | An ID can identify a target the user cannot currently read. |
+| `page` | [`PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | No field description provided. |
+
+
+<a id="chatto-api-v1-ViewerService-ActivatePrivilegedAssignments"></a>
+
+### ActivatePrivilegedAssignments
+
+Activates the authenticated human's complete selection atomically for up
+to 15 minutes. A retry must select the same eligible assignments and keeps
+the deadline. Deactivate before changing the selection. Clients must clear
+active state at expiry and refresh permissions. Invalid, empty, oversized
+or changed selections return INVALID_ARGUMENT. Bots and callers without
+eligible assignments receive FAILED_PRECONDITION. An unavailable assignment
+returns PERMISSION_DENIED. Servers without scoped assignment support return
+UNIMPLEMENTED. Never retry a local selection as a server role name.
+
+```http
+POST /api/connect/chatto.api.v1.ViewerService/ActivatePrivilegedAssignments
+```
+
+<a id="chatto-api-v1-ActivatePrivilegedAssignmentsRequest"></a>
+
+#### Input: ActivatePrivilegedAssignmentsRequest
+
+Select 1 to 64 entries in total. Duplicate entries count towards the
+request limit and activate the assignment only once.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `selection` | [`PrivilegedAssignmentSelection`](/reference/connectrpc-api/types/#chatto-api-v1-PrivilegedAssignmentSelection) | Required complete selection, including any server assignments. |
+
+
+<a id="chatto-api-v1-ActivatePrivilegedAssignmentsResponse"></a>
+
+#### Result: ActivatePrivilegedAssignmentsResponse
+
+Effective session state after activating the selected assignments.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `privileged_mode` | [`PrivilegedModeState`](/reference/connectrpc-api/types/#chatto-api-v1-PrivilegedModeState) | No field description provided. |
+| `capabilities` | [`ViewerCapabilities`](/reference/connectrpc-api/types/#chatto-api-v1-ViewerCapabilities) | Effective capabilities of this viewer. |
+| `viewer_permissions` | [`ServerViewerPermissions`](/reference/connectrpc-api/types/#chatto-api-v1-ServerViewerPermissions) | Effective permissions at server scope. |
+
+
 <a id="chatto-api-v1-ViewerService-ActivatePrivilegedMode"></a>
 
 ### ActivatePrivilegedMode
 
-Starts a window of up to 15 minutes with all currently assigned protected roles.
-During an active window, a retry keeps the stored selection and deadline,
+Starts a window of up to 15 minutes with all protected server assignments.
+If a local assignment is active, returns INVALID_ARGUMENT.
+During a server-only window, a retry keeps the stored selection and deadline,
 even if all selected roles have been revoked. Deactivate to change the selection.
 Returns FAILED_PRECONDITION for a bot or when starting a new activation
-without any assigned protected roles.
+without any protected server assignments.
 
 ```http
 POST /api/connect/chatto.api.v1.ViewerService/ActivatePrivilegedMode
@@ -71,7 +150,7 @@ POST /api/connect/chatto.api.v1.ViewerService/ActivatePrivilegedMode
 
 #### Input: ActivatePrivilegedModeRequest
 
-Request to activate all assigned protected roles.
+Request to activate all protected server assignments.
 
 
 <a id="chatto-api-v1-ActivatePrivilegedModeResponse"></a>
@@ -91,9 +170,10 @@ Result of activating privileged mode for the current session.
 
 ### ActivatePrivilegedRoles
 
-Activates the selected protected roles for up to 15 minutes.
+Activates the selected protected server roles for up to 15 minutes.
+If a local assignment is active, returns INVALID_ARGUMENT.
 Each request, including a retry, returns FAILED_PRECONDITION for a bot or
-a caller with no assigned protected roles. Otherwise an empty selection
+a caller with no protected server assignments. Otherwise an empty selection
 returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
 During an active window, a retry with the same eligible selection keeps the
 deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
@@ -111,7 +191,7 @@ Request to activate grants from specific protected roles.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `role_names` | `repeated string` | One or more assigned protected roles. An empty selection returns INVALID_ARGUMENT for an eligible user. |
+| `role_names` | `repeated string` | One or more protected server role names. An empty selection returns INVALID_ARGUMENT for an eligible user. |
 
 
 <a id="chatto-api-v1-ActivatePrivilegedRolesResponse"></a>
