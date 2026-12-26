@@ -20,7 +20,7 @@ a click anchors the user menu and a right-click opens it at the pointer. Without
     user: UserAvatarUserView;
     onOpenUser?: OpenMessageUser;
     onfocus?: () => void;
-    onblur?: () => void;
+    onblur?: (event: FocusEvent) => void;
     class?: ClassValue;
     children: Snippet;
   } = $props();

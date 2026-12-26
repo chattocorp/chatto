@@ -67,11 +67,21 @@
 
   // A fifth member or a prepend can move a focused name behind “others”.
   let focusedActor = $state<string | null>(null);
-  const collapsed = $derived(
+  const revealedForFocus = $derived(
     isTruncatable &&
       !expanded &&
-      !actors.slice(NAMES_BEFORE_TRUNCATION).some((actor) => actor.id === focusedActor)
+      actors.slice(NAMES_BEFORE_TRUNCATION).some((actor) => actor.id === focusedActor)
   );
+  const collapsed = $derived(isTruncatable && !expanded && !revealedForFocus);
+
+  function leaveName(event: FocusEvent) {
+    // Switching windows can blur a name that still has document focus.
+    if (event.target === document.activeElement) return;
+    // Keep the revealed group open before Tab or a click reaches the next target.
+    if (revealedForFocus) onExpandedChange(true);
+    focusedActor = null;
+  }
+
   const headActors = $derived(actors.slice(0, NAMES_BEFORE_TRUNCATION));
   const extraCount = $derived(Math.max(actors.length - NAMES_BEFORE_TRUNCATION, 0));
   const action = $derived(wording.membership(kind, actors.length));
@@ -81,7 +91,7 @@
   <SystemEventUserTrigger
     user={actor.user}
     onfocus={() => (focusedActor = actor.id)}
-    onblur={() => (focusedActor = null)}
+    onblur={leaveName}
     {onOpenUser}
     class="max-w-full hover:text-text hover:underline"
   >

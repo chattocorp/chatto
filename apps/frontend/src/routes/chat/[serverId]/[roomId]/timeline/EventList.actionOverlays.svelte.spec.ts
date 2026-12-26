@@ -99,7 +99,7 @@ describe('EventList message action overlays', () => {
     }
   );
 
-  it('keeps the fourth name focused when the next member would hide it', async () => {
+  async function revealFifthName() {
     const rendered = render(EventListTestHarness, {
       props: { eventIds: ['a', 'b', 'c', 'd'], eventKind: 'join', scrollToEventId: null }
     });
@@ -113,6 +113,38 @@ describe('EventList message action overlays', () => {
     fourth.focus();
     await rendered.rerender({ eventIds: ['a', 'b', 'c', 'd', 'e'] });
     expect(fourth).toHaveFocus();
+    return names;
+  }
+
+  it('keeps the group open when Tab moves to the fifth name, until Show less', async () => {
+    const names = await revealFifthName();
+    const fifth = names()[4];
+    await userEvent.keyboard('{Tab}');
+    expect(fifth).toHaveFocus();
+    await userEvent.keyboard('{Tab}{Enter}');
+    await vi.waitFor(() => expect(names()).toHaveLength(4));
+    expect(fifth.isConnected).toBe(false);
+  });
+
+  it('keeps the revealed group open on window blur and after focus leaves', async () => {
+    const names = await revealFifthName();
+    const fourth = names()[3];
+    fourth.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+    await nextFrame();
+    expect(fourth).toHaveFocus();
+    fourth.blur();
+    await nextFrame();
+    expect(names()).toHaveLength(6); // Five names and Show less.
+  });
+
+  it('accepts a click on the revealed fifth name', async () => {
+    const names = await revealFifthName();
+    const fifth = names()[4];
+    const click = vi.fn();
+    fifth.addEventListener('click', click);
+    await userEvent.click(fifth);
+    expect(click).toHaveBeenCalledOnce();
+    await userEvent.keyboard('{Escape}');
   });
 
   async function focusOffscreenButton() {
