@@ -688,7 +688,13 @@ export class EventBusManager {
           ...debugState()
         });
         if (mode === 'live') {
-          scheduleReconnect('socket closed');
+          // A shared read from the previous socket can fail this catch-up.
+          // Replay from the safe cursor once without resetting the backoff.
+          if (reconciliationFailed && !catchUpComplete && reconnectAttempts === 1) {
+            scheduleReconnect('resource reconciliation retry', 0);
+          } else {
+            scheduleReconnect('socket closed');
+          }
         } else {
           mode = 'dormant';
           resolvePoll(false);
@@ -717,7 +723,7 @@ export class EventBusManager {
               RECONNECT_MAX_WAIT_MS / (1 + RECONNECT_JITTER_RATIO),
               RECONNECT_WAIT_MS * 2 ** Math.min(reconnectAttempts - 2, 10)
             );
-      // An explicit server delay of zero keeps server-directed retries immediate.
+      // An explicit zero skips the wait but still counts the attempt.
       const firstUnexpectedRetry =
         delayMs === undefined && minimumDelayMs === undefined && reconnectAttempts === 1;
       const baseDelay = Math.max(minimumDelayMs ?? 0, backoff);
