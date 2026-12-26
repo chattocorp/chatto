@@ -6,7 +6,18 @@
       "unavailable": "This share is unavailable. Share it again from the other app.",
       "no_rooms": "No available rooms. Sign in to a server with a room you can post in."
     },
+    "role_scope": {
+      "server": "Server",
+      "group": "Group",
+      "room": "Room",
+      "thread": "Thread",
+      "server_owner": "Server owner",
+      "group_owner": "Group owner",
+      "room_owner": "Room owner",
+      "thread_owner": "Thread owner"
+    },
     "privileged_mode": {
+      "empty_local": "No local roles are available.",
       "enable": "Enable privileged mode",
       "disable": "Disable privileged mode",
       "select_roles": "Choose the roles to activate for 15 minutes.",

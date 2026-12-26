@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/authctx"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/stretchr/testify/require"
 )
 
@@ -27,7 +28,7 @@ func TestPermissionResolver_PrivilegedModeGatesElevatedHumanPermissions(t *testi
 			Kind:                    authctx.RuntimeCredentialKindBearerToken,
 			UserID:                  user.Id,
 			Handle:                  "test-session",
-			PrivilegedRoles:         []string{RoleOwner},
+			PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{RoleOwner}},
 			PrivilegedModeExpiresAt: deadline,
 		})
 	}
@@ -137,7 +138,7 @@ func TestChattoCore_BearerPrivilegedModeUsesRenewableSession(t *testing.T) {
 		t.Fatalf("CreateBearerSessionWithSource: %v", err)
 	}
 
-	deadline, err := chatto.SetBearerPrivilegedMode(ctx, credentials.AccessToken, ActivateAllPrivilegedRoles)
+	deadline, err := chatto.SetBearerPrivilegedMode(ctx, credentials.AccessToken, ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{})
 	if err != nil {
 		t.Fatalf("SetBearerPrivilegedMode(active): %v", err)
 	}
@@ -162,11 +163,11 @@ func TestChattoCore_BearerPrivilegedModeUsesRenewableSession(t *testing.T) {
 	if !validated.PrivilegedModeExpiresAt.Equal(deadline.ExpiresAt) {
 		t.Fatalf("rotated deadline = %v, want %v", validated.PrivilegedModeExpiresAt, deadline)
 	}
-	retried, err := chatto.SetBearerPrivilegedMode(ctx, credentials.AccessToken, ActivateAllPrivilegedRoles)
+	retried, err := chatto.SetBearerPrivilegedMode(ctx, credentials.AccessToken, ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{})
 	if err != nil || !retried.ExpiresAt.Equal(deadline.ExpiresAt) {
 		t.Fatalf("idempotent activation = %v, %v; want %v, nil", retried, err, deadline)
 	}
-	if deactivated, err := chatto.SetBearerPrivilegedMode(ctx, credentials.AccessToken, DeactivatePrivilegedMode); err != nil || !deactivated.ExpiresAt.IsZero() {
+	if deactivated, err := chatto.SetBearerPrivilegedMode(ctx, credentials.AccessToken, DeactivatePrivilegedMode, readmodel.PrivilegedSelection{}); err != nil || !deactivated.ExpiresAt.IsZero() {
 		t.Fatalf("deactivation = %v, %v; want zero, nil", deactivated, err)
 	}
 	validated, err = chatto.ValidatePublicBearerCredential(ctx, credentials.AccessToken)
@@ -189,7 +190,7 @@ func TestChattoCore_CookiePrivilegedModeRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateCookieSession: %v", err)
 	}
-	deadline, err := chatto.SetCookiePrivilegedMode(ctx, sessionID, ActivateAllPrivilegedRoles)
+	deadline, err := chatto.SetCookiePrivilegedMode(ctx, sessionID, ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{})
 	if err != nil {
 		t.Fatalf("SetCookiePrivilegedMode(active): %v", err)
 	}
@@ -200,7 +201,7 @@ func TestChattoCore_CookiePrivilegedModeRoundTrip(t *testing.T) {
 	if got := validated.GetPrivilegedModeExpiresAt().AsTime(); !got.Equal(deadline.ExpiresAt) {
 		t.Fatalf("validated deadline = %v, want %v", got, deadline)
 	}
-	if _, err := chatto.SetCookiePrivilegedMode(ctx, sessionID, DeactivatePrivilegedMode); err != nil {
+	if _, err := chatto.SetCookiePrivilegedMode(ctx, sessionID, DeactivatePrivilegedMode, readmodel.PrivilegedSelection{}); err != nil {
 		t.Fatalf("SetCookiePrivilegedMode(inactive): %v", err)
 	}
 	validated, err = chatto.ValidateCookieCredential(ctx, sessionID)
@@ -223,7 +224,7 @@ func TestChattoCore_CookiePrivilegedModeRejectsRevokedSession(t *testing.T) {
 	if err := chatto.SetPasswordHash(ctx, user.Id, "newpassword456"); err != nil {
 		t.Fatalf("SetPasswordHash: %v", err)
 	}
-	if _, err := chatto.SetCookiePrivilegedMode(ctx, sessionID, ActivateAllPrivilegedRoles); !errors.Is(err, ErrCookieSessionNotFound) {
+	if _, err := chatto.SetCookiePrivilegedMode(ctx, sessionID, ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{}); !errors.Is(err, ErrCookieSessionNotFound) {
 		t.Fatalf("SetCookiePrivilegedMode error = %v, want ErrCookieSessionNotFound", err)
 	}
 }
@@ -491,7 +492,7 @@ func TestPermissionResolver_PrivilegedModeGatesOwnerOverride(t *testing.T) {
 			Kind:                    authctx.RuntimeCredentialKindCookieSession,
 			UserID:                  userID,
 			Handle:                  "gated-session-" + userID,
-			PrivilegedRoles:         []string{RoleOwner},
+			PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{RoleOwner}},
 			PrivilegedModeExpiresAt: deadline,
 		})
 	}
@@ -595,7 +596,7 @@ func TestShieldModeRoleProtection(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := func(id string, roles ...string) context.Context {
-		return authctx.WithCredential(ctx, authctx.RuntimeCredential{Handle: "test-session", Kind: authctx.RuntimeCredentialKindBearerToken, UserID: id, PrivilegedRoles: roles, PrivilegedModeExpiresAt: time.Now().Add(time.Minute)})
+		return authctx.WithCredential(ctx, authctx.RuntimeCredential{Handle: "test-session", Kind: authctx.RuntimeCredentialKindBearerToken, UserID: id, PrivilegedSelection: readmodel.PrivilegedSelection{Roles: roles}, PrivilegedModeExpiresAt: time.Now().Add(time.Minute)})
 	}
 	if err := c.GrantUserPermission(ctx, SystemActorID, manager.Id, PermRoleManage); err != nil {
 		t.Fatal(err)
@@ -701,8 +702,8 @@ func TestShieldModeRoleProtection(t *testing.T) {
 func TestShieldModeSelectiveWindowIsInvisibleToLegacyReaders(t *testing.T) {
 	deadline := time.Now().Add(time.Minute)
 	for _, record := range []any{
-		AuthTokenData{PrivilegedModeExpiresAt: deadline, PrivilegedRoles: []string{RoleModerator}},
-		RenewableSession{PrivilegedModeExpiresAt: deadline, PrivilegedRoles: []string{RoleModerator}},
+		AuthTokenData{PrivilegedModeExpiresAt: deadline, PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleModerator}}},
+		RenewableSession{PrivilegedModeExpiresAt: deadline, PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleModerator}}},
 	} {
 		encoded, err := json.Marshal(record)
 		if err != nil {

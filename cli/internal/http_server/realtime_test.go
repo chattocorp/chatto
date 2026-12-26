@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -870,7 +871,7 @@ func TestRealtimeRapidPrivilegedModeChangesKeepResuming(t *testing.T) {
 		if change%2 == 0 {
 			action = core.ActivateAllPrivilegedRoles
 		}
-		if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, action); err != nil {
+		if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, action, readmodel.PrivilegedSelection{}); err != nil {
 			t.Fatalf("privilege change %d: %v", change, err)
 		}
 		conn = env.dialRealtime(t)
@@ -957,7 +958,7 @@ func TestRealtimeWebSocketReconnectsAfterSessionPrivilegedModeDeactivation(t *te
 	if sessionID == "" {
 		t.Fatal("login did not set browser session cookie")
 	}
-	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.ActivateAllPrivilegedRoles); err != nil {
+	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{}); err != nil {
 		t.Fatalf("activate privileged mode: %v", err)
 	}
 	conn := env.dialRealtime(t)
@@ -975,7 +976,7 @@ func TestRealtimeWebSocketReconnectsAfterSessionPrivilegedModeDeactivation(t *te
 	if frame, ok := readRealtimeServerFrame(t, conn, 2*time.Second); !ok || frame.GetClose() != nil {
 		t.Fatalf("frame before deactivation = %+v, want a live event on the open socket", frame)
 	}
-	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.DeactivatePrivilegedMode); err != nil {
+	if _, err := env.core.SetCookiePrivilegedMode(env.ctx, sessionID, core.DeactivatePrivilegedMode, readmodel.PrivilegedSelection{}); err != nil {
 		t.Fatalf("deactivate privileged mode: %v", err)
 	}
 	deadline := time.Now().Add(2 * time.Second)
@@ -1002,17 +1003,47 @@ func TestRealtimeRevalidationDetectsRoleChangeAtSameSessionDeadline(t *testing.T
 	require.NoError(t, env.core.AssignServerRole(env.ctx, core.SystemActorID, user.Id, core.RoleModerator))
 	handle, _, err := env.core.CreateCookieSession(env.ctx, user.Id, "password_login")
 	require.NoError(t, err)
-	deadline, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, core.RoleOwner)
+	deadline, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, readmodel.PrivilegedSelection{Roles: []string{core.RoleOwner}})
 	require.NoError(t, err)
 	env.cookieJar.SetCookies(mustParseURL(env.server.URL), []*http.Cookie{{Name: browserSessionCookieName, Value: handle}})
 	conn := env.dialRealtime(t)
 	// The handshake captured the owner role. Change the selection before the socket
 	// subscribes so its next credential check observes only the final session state.
-	_, err = env.core.SetCookiePrivilegedMode(env.ctx, handle, core.DeactivatePrivilegedMode)
+	_, err = env.core.SetCookiePrivilegedMode(env.ctx, handle, core.DeactivatePrivilegedMode, readmodel.PrivilegedSelection{})
 	require.NoError(t, err)
-	next, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, core.RoleModerator)
+	next, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, readmodel.PrivilegedSelection{Roles: []string{core.RoleModerator}})
 	require.NoError(t, err)
 	require.True(t, deadline.ExpiresAt.Equal(next.ExpiresAt))
+	subscribeRealtime(t, conn, "", realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
+	frame, ok := readRealtimeServerFrame(t, conn, 2*time.Second)
+	require.True(t, ok)
+	require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_PRIVILEGED_MODE_EXPIRED, frame.GetClose().GetCode())
+	require.True(t, frame.GetClose().GetReconnect())
+}
+
+func TestRealtimeRevalidationDetectsLocalSelectionChange(t *testing.T) {
+	env := setupWebSocketTestServerWithTTLs(t, 0, 5*time.Minute)
+	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "rt-local", "Local selection", "password123")
+	require.NoError(t, err)
+	handle, _, err := env.core.CreateCookieSession(env.ctx, user.Id, "password_login")
+	require.NoError(t, err)
+	deadline := time.Now().Add(time.Minute)
+	setRoom := func(room string) {
+		t.Helper()
+		entry, err := env.core.LoadCookieSessionValue(env.ctx, handle, time.Now())
+		require.NoError(t, err)
+		var session core.AuthTokenData
+		require.NoError(t, json.Unmarshal(entry.Value, &session))
+		session.PrivilegedModeExpiresAt = deadline
+		session.LocalAssignments = []readmodel.LocalRoleAssignment{{RoleName: core.RoleOwner, Target: core.RoleAssignmentTarget{RoomID: room}}}
+		data, err := json.Marshal(session)
+		require.NoError(t, err)
+		require.NoError(t, env.core.UpdateCookieSessionValue(env.ctx, handle, data, entry.Revision, time.Now()))
+	}
+	setRoom("first")
+	env.cookieJar.SetCookies(mustParseURL(env.server.URL), []*http.Cookie{{Name: browserSessionCookieName, Value: handle}})
+	conn := env.dialRealtime(t)
+	setRoom("second")
 	subscribeRealtime(t, conn, "", realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
 	frame, ok := readRealtimeServerFrame(t, conn, 2*time.Second)
 	require.True(t, ok)

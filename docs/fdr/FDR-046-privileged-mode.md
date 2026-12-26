@@ -1,7 +1,7 @@
 # FDR-046: Privileged Mode
 
 **Status:** Active
-**Last reviewed:** 2026-12-23
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -19,9 +19,9 @@ server session when they need them.
 - Activating the mode requires a confirmation. One exception: after first-run
   setup, the client activates the mode for the new owner without a
   confirmation and explains it in a welcome dialog (FDR-047).
-- The dialog lists the user's assigned protected roles. When the dialog opens, it selects the only available role. If several roles are available, it selects none. The user can change the selection before confirmation. Direct account grants apply at their configured scopes during ordinary use and during privileged mode.
+- The dialog lists the user's protected assignments. With only server assignments, it preselects the sole available role. With several roles or local assignments, it starts with no selection. Selecting an assignment never starts the mode without confirmation. The user can change the selection before confirmation. Direct account grants apply at their configured scopes during ordinary use and during privileged mode.
 - A protected role contributes its grants only while selected. Its denies always apply during normal permission resolution. Grants from unprotected roles, including `everyone`, apply at their configured scopes.
-- Selecting `owner` activates the owner override. Without
+- Selecting an `owner` assignment activates the owner override in its scope. Without
   the mode, an owner has only the permissions of their other roles, direct
   grants, and `everyone`. Thus an owner sees, joins, and reads a restricted
   room only while the mode is active, unless ordinary grants allow it.
@@ -62,7 +62,7 @@ server session when they need them.
 - Asset URLs that Chatto issued during the mode stay usable until their access
   tickets expire.
 - The event log records successful activation and explicit deactivation
-  transitions. The activation entry includes the selected role names and the fixed deadline. Automatic
+  transitions. The activation entry includes the selected server roles, local assignments and fixed deadline. Automatic
   expiry does not add a second event because the deadline is already durable.
 - Each connected server has independent state.
 - Bot API keys keep their current direct permission behavior. Bots do not use
@@ -76,7 +76,7 @@ server session when they need them.
 - A user can edit or delete their own message without privileged mode. Editing
   or deleting another user's message requires active `message.manage`.
 
-System diagnostics require the selected `owner` role.
+System diagnostics require the selected server `owner` assignment.
 
 ## Design Decisions
 
@@ -86,6 +86,23 @@ A user with effective `role.manage` can change **Require privileged mode** on a 
 
 Role selection lets a user moderate a room while leaving broader administration or owner access inactive. Each permission check still uses the user's current assignments and the role's current settings.
 
+Protection applies to a role at every scope. Every owner assignment requires
+activation because each one overrides ordinary denials. Where the server
+supports local assignments, the picker identifies each group, room and thread
+separately. For example, selecting **Room owner** for #announcements leaves
+**Server owner** and ownership of other rooms inactive. A thread selection
+identifies both its room and its root message. The picker uses IDs for
+unavailable names and never reads a message to label an assignment.
+
+The user can select up to 64 entries in one scoped request. The server
+accepts the complete selection or leaves the session unchanged. A role can
+grant access if any assignment that covers the target is active or needs no
+activation. Denials apply while the user holds the role in that scope.
+The viewer shows the stored selection until the deadline, even when an
+assignment is revoked. Each permission check uses current assignments.
+Realtime delivery separates sessions by the complete selection. A call
+keeps the selection of its issuing session until its original deadline.
+
 ### 2. Enforce the mode on the server
 
 **Decision:** Effective request authorization checks the authenticated session
@@ -94,7 +111,7 @@ state. The client uses the returned effective grants only as UI hints.
 **Why:** A hidden client action is not an authorization boundary. Other API
 clients must follow the same rule.
 
-**Tradeoff:** The legacy activation command selects all assigned protected roles when it starts a window. A retry during that window keeps the stored selection and deadline, even if the user’s assigned roles have changed.
+**Tradeoff:** The legacy activation command selects all protected server assignments when it starts a window. A retry during a server-only window keeps the stored selection and deadline, even if the user’s assigned roles have changed.
 
 A role-picker retry checks the current assignments again. If a picked role has been revoked, the retry returns `PERMISSION_DENIED` when another protected role is available or `FAILED_PRECONDITION` when none are available. The session keeps its original selection and deadline. The revoked role grants no permissions while it is unassigned, and the user can still deactivate privileged mode.
 
@@ -149,6 +166,14 @@ reload message history whose permissions did not change.
 gap can remain stale until a later event or full recovery.
 
 ## Compatibility
+
+- Local assignments are unavailable until the server enables scoped roles.
+  Older clients see only server roles in the picker. A name selects only the
+  server assignment. During a window with local selections, both legacy
+  activation commands fail. End the window before changing the selection.
+- Scoped clients list protected local assignments separately and submit
+  server names and local keys together. They never retry a rejected scoped
+  selection as a server role name.
 
 - The viewer reports a role selection even when the list is empty. Older servers omit the selection. The client uses all-role activation only when the viewer omits the selection or the caller explicitly requests legacy activation.
 - Clients that support selection send the chosen role names to `ActivatePrivilegedRoles`. Servers without this RPC reject the selection. Older replicas cannot use a selective activation to enable the owner override.

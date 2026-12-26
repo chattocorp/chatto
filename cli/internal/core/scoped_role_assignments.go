@@ -6,20 +6,15 @@ package core
 import (
 	"cmp"
 	"slices"
-	"strings"
+
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
-// RoleAssignmentTarget identifies a group, a room or a thread. Set GroupID
-// alone, RoomID alone, or RoomID and ThreadRootEventID together. The zero
-// value never selects a server assignment.
-type RoleAssignmentTarget struct {
-	GroupID           string
-	RoomID            string
-	ThreadRootEventID string
-}
+// RoleAssignmentTarget is shared with the authenticated session selection.
+type RoleAssignmentTarget = readmodel.RoleAssignmentTarget
 
 type scopedRoleAssignment struct {
 	userID   string
@@ -66,33 +61,38 @@ func (p *RBACProjection) ScopedRoles(userID string, target RoleAssignmentTarget)
 
 // The caller must validate the key before converting it.
 func scopedRoleFromProto(a *evtv1.RbacScopedRoleAssignment) scopedRoleAssignment {
-	t := a.GetTarget()
-	return scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), RoleAssignmentTarget{
+	return scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())}
+}
+
+func roleTargetFromProto(t *evtv1.RbacRoleAssignmentTarget) RoleAssignmentTarget {
+	return RoleAssignmentTarget{
 		GroupID:           t.GetGroupId(),
 		RoomID:            cmp.Or(t.GetRoomId(), t.GetThread().GetRoomId()),
 		ThreadRootEventID: t.GetThread().GetRootEventId(),
-	}}
+	}
 }
 
 func (a scopedRoleAssignment) toProto() *evtv1.RbacScopedRoleAssignment {
+	return &evtv1.RbacScopedRoleAssignment{UserId: a.userID, RoleName: a.roleName, Target: roleTargetProto(a.target)}
+}
+
+func roleTargetProto(target RoleAssignmentTarget) *evtv1.RbacRoleAssignmentTarget {
 	t := &evtv1.RbacRoleAssignmentTarget{}
 	switch {
-	case a.target.GroupID != "":
-		t.Target = &evtv1.RbacRoleAssignmentTarget_GroupId{GroupId: a.target.GroupID}
-	case a.target.ThreadRootEventID != "":
-		t.Target = &evtv1.RbacRoleAssignmentTarget_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: a.target.RoomID, RootEventId: a.target.ThreadRootEventID}}
+	case target.GroupID != "":
+		t.Target = &evtv1.RbacRoleAssignmentTarget_GroupId{GroupId: target.GroupID}
+	case target.ThreadRootEventID != "":
+		t.Target = &evtv1.RbacRoleAssignmentTarget_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: target.RoomID, RootEventId: target.ThreadRootEventID}}
 	default:
-		t.Target = &evtv1.RbacRoleAssignmentTarget_RoomId{RoomId: a.target.RoomID}
+		t.Target = &evtv1.RbacRoleAssignmentTarget_RoomId{RoomId: target.RoomID}
 	}
-	return &evtv1.RbacScopedRoleAssignment{UserId: a.userID, RoleName: a.roleName, Target: t}
+	return t
+}
+
+func (a scopedRoleAssignment) local() readmodel.LocalRoleAssignment {
+	return readmodel.LocalRoleAssignment{RoleName: a.roleName, Target: a.target}
 }
 
 func compareScopedRoles(a, b scopedRoleAssignment) int {
-	return cmp.Or(
-		strings.Compare(a.userID, b.userID),
-		strings.Compare(a.roleName, b.roleName),
-		strings.Compare(a.target.GroupID, b.target.GroupID),
-		strings.Compare(a.target.RoomID, b.target.RoomID),
-		strings.Compare(a.target.ThreadRootEventID, b.target.ThreadRootEventID),
-	)
+	return cmp.Or(cmp.Compare(a.userID, b.userID), readmodel.CompareLocalAssignments(a.local(), b.local()))
 }

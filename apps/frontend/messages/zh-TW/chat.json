@@ -6,7 +6,18 @@
       "unavailable": "這個分享內容無法使用。請從其他應用程式重新分享。",
       "no_rooms": "沒有可用的房間。請登入有你可以發言的房間的伺服器。"
     },
+    "role_scope": {
+      "server": "伺服器",
+      "group": "群組",
+      "room": "聊天室",
+      "thread": "討論串",
+      "server_owner": "伺服器擁有者",
+      "group_owner": "群組擁有者",
+      "room_owner": "聊天室擁有者",
+      "thread_owner": "討論串擁有者"
+    },
     "privileged_mode": {
+      "empty_local": "沒有可用的本機角色。",
       "enable": "啟用特權模式",
       "disable": "停用特權模式",
       "select_roles": "選擇要啟用 15 分鐘的角色。",

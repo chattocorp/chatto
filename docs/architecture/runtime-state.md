@@ -59,9 +59,9 @@ Credentials and sessions (auth-generation validation in
 in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-023-authentication-and-sessions.md)):
 
 - `session.{hmac}`: JSON, explicit expiry. First-party cookie session or
-  bearer access credential (ADR-079, ADR-081).
+  bearer access credential. Cookies store privileged selections (ADR-079, ADR-081, ADR-096).
 - `renewable_session.{hmac}`: JSON, explicit expiry. Renewable bearer session
-  authority (ADR-079).
+  authority and privileged selection (ADR-079, ADR-096).
 - `oauth_authorize.{hmac}`: JSON, 15 minutes. Pending OAuth authorization
   request.
 - `grant.{hmac}`: JSON, 5 minutes. OAuth authorization code.
@@ -109,8 +109,8 @@ Keys and other records:
   TTL. Wrapped AT Protocol client signing key.
 - `projection_snapshot_pointer.{opaqueLocator}`: encrypted pointer, no TTL.
   Current and previous snapshot generations of one projection contract.
-- `call_role_selection.{ref}`: protobuf `CallRoleSelection`, remaining Shield
-  Mode activation time. Roles selected for one call token.
+- `call_role_selection.{ref}`: protobuf `CallRoleSelection`, remaining privileged
+  mode activation time. Exact assignments selected for one call token.
 
 ## MEMORY_CACHE keys
 

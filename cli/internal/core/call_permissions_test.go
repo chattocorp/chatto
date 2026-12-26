@@ -15,6 +15,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/golang-jwt/jwt/v5"
@@ -452,7 +453,9 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 	owner, err := c.CreateUser(ctx, SystemActorID, "call-gated-owner", "Owner", "password")
 	require.NoError(t, err)
 	require.NoError(t, c.AssignOwnerRole(ctx, owner.Id))
-	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", "call-gated-owner-room", "")
+	group, err := c.roomLayout.CreateRoomGroup(ctx, SystemActorID, "Call group", "")
+	require.NoError(t, err)
+	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "call-gated-owner-room", "")
 	require.NoError(t, err)
 	_, err = c.JoinRoom(ctx, owner.Id, KindChannel, owner.Id, room.Id)
 	require.NoError(t, err)
@@ -465,7 +468,7 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 	deadline := time.Now().Add(time.Minute)
 	issueCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{
 		UserID: owner.Id, Kind: authctx.RuntimeCredentialKindBearerToken, Handle: "test-session",
-		PrivilegedRoles: []string{RoleOwner, "private-review-role"}, PrivilegedModeExpiresAt: deadline,
+		PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleOwner, "private-review-role"}}, PrivilegedModeExpiresAt: deadline,
 	})
 	ref, err := c.StoreCallRoleSelection(issueCtx, name, owner.Id, owner.Id, time.Now())
 	require.NoError(t, err)
@@ -487,7 +490,7 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 	companionRef = ParseParticipantMetadata(md).SelectionRef
 	roles, err := c.callRoles(ctx, companionRef, name, publisher, owner.Id)
 	require.NoError(t, err)
-	require.Equal(t, []string{RoleOwner, "private-review-role"}, roles)
+	require.Equal(t, []string{RoleOwner, "private-review-role"}, roles.Roles)
 	roles, err = c.callRoles(ctx, companionRef, name, owner.Id, owner.Id)
 	require.NoError(t, err)
 	require.Empty(t, roles)
@@ -505,6 +508,21 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 		return service
 	}
 	require.Empty(t, scan(metadata).removals, "active privileged mode keeps the owner override")
+	target := RoleAssignmentTarget{RoomID: room.Id}
+	revoke := seedPrivilegedAssignment(c, owner.Id, RoleOwner, target)
+	localCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, Handle: "local", UserID: owner.Id, PrivilegedSelection: localOwnerSelection(target), PrivilegedModeExpiresAt: deadline})
+	ref, err = c.StoreCallRoleSelection(localCtx, name, owner.Id, owner.Id, time.Now())
+	require.NoError(t, err)
+	require.NotEmpty(t, ref)
+	token, err = GenerateVoiceCallToken("key", "secret", name, owner.Id, "Display", "login", "", false, "", CallPermissions{}, ref, snapshot.Call.CallID)
+	require.NoError(t, err)
+	metadata = tokenMetadata(t, token)
+	require.NotContains(t, metadata, room.Id)
+	require.Empty(t, scan(metadata).removals, "only the room assignment is active")
+	revoke()
+	require.Len(t, scan(metadata).removals, 1, "server owner is still inactive")
+	seedPrivilegedAssignment(c, owner.Id, RoleOwner, target)
+	require.Empty(t, scan(metadata).removals)
 	// Keep the record present to exercise logical expiry independently of KV cleanup.
 	key := callSelectionKey(ref)
 	entry, err := c.storage.runtimeStateKV.Get(ctx, key)

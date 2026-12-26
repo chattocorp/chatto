@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/oauth2"
 
@@ -848,7 +849,7 @@ func TestMCPHandlerAppliesOwnerPrivilegedModeGate(t *testing.T) {
 		t.Fatal("owner MCP session listed a room that only the owner override allows")
 	}
 	// Resource-bound MCP tokens cannot activate privileged mode.
-	if _, err := chattoCore.SetBearerPrivilegedMode(ctx, credentials.AccessToken, core.ActivateAllPrivilegedRoles); !errors.Is(err, core.ErrAuthTokenNotFound) {
+	if _, err := chattoCore.SetBearerPrivilegedMode(ctx, credentials.AccessToken, core.ActivateAllPrivilegedRoles, readmodel.PrivilegedSelection{}); !errors.Is(err, core.ErrAuthTokenNotFound) {
 		t.Fatalf("SetBearerPrivilegedMode error = %v, want ErrAuthTokenNotFound", err)
 	}
 }

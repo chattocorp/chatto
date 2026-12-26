@@ -1038,6 +1038,41 @@ Linked provider identity metadata for the authenticated user's settings UI.
 | `disconnect_eligibility` | [`DisconnectEligibility`](#chatto-api-v1-DisconnectEligibility) | Disconnect eligibility evaluated by ListExternalIdentities. |
 | `account_label` | `string` | Human-readable name of the linked account at the provider, for example an AT Protocol handle without @. Empty when the server cannot resolve one, including for provider types that do not supply a public account name. |
 
+<a id="chatto-api-v1-LocalRoleAssignment"></a>
+
+### LocalRoleAssignment
+
+One assignment for the user identified by the containing resource or request.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `role_name` | `string` | Stable role name from the server role catalog. |
+| `target` | [`RoleAssignmentTarget`](#chatto-api-v1-RoleAssignmentTarget) | Required exact local scope of this assignment. |
+
+<a id="chatto-api-v1-RoleAssignmentTarget"></a>
+
+### RoleAssignmentTarget
+
+A local role assignment always names exactly one target. An absent or
+unknown target is unsupported. It never selects the server.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target.group_id` | `string` | One room group and its current rooms and threads. |
+| `target.room_id` | `string` | One channel room and its threads. |
+| `target.thread` | [`RoleAssignmentThread`](#chatto-api-v1-RoleAssignmentThread) | One thread in a channel room. |
+
+<a id="chatto-api-v1-RoleAssignmentThread"></a>
+
+### RoleAssignmentThread
+
+Both IDs identify the thread. The assignment does not cover the room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `thread_root_event_id` | `string` | No field description provided. |
+
 <a id="chatto-api-v1-AccountActions"></a>
 
 ### AccountActions
@@ -1064,6 +1099,18 @@ only when available_at is absent or has passed.
 | `state` | [`UsernameChangeAvailability.State`](#chatto-api-v1-UsernameChangeAvailability-State) | Unknown states remain disabled. Commands recheck authority and policy. |
 | `available_at` | `google.protobuf.Timestamp` | Independent earliest attempt time. Absent means no time restriction. Clients enable ALLOWED when this time passes; they should update a visible control once per second while waiting and stop its timer when it is removed or no longer waiting. This time never overrides a blocking or unknown state. |
 
+<a id="chatto-api-v1-PrivilegedAssignmentSelection"></a>
+
+### PrivilegedAssignmentSelection
+
+A complete selection for one session. A role held at multiple targets
+requires one entry per selected assignment.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `server_role_names` | `repeated string` | Protected roles selected at server scope only. |
+| `local_assignments` | repeated [`LocalRoleAssignment`](#chatto-api-v1-LocalRoleAssignment) | Protected assignments selected at exact local targets. |
+
 <a id="chatto-api-v1-PrivilegedModeState"></a>
 
 ### PrivilegedModeState
@@ -1072,10 +1119,11 @@ State of explicit privileged-mode activation for this authenticated session.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `available` | `bool` | Whether the user has an assigned protected role. |
+| `available` | `bool` | Whether the user has a protected server assignment. For local availability also check role_selection.has_protected_local_assignments. |
 | `active` | `bool` | Whether protected roles have been activated for this session now. |
 | `expires_at` | `google.protobuf.Timestamp` | Absolute activation deadline. Present only while privileged mode is active. |
 | `role_selection` | [`PrivilegedRoleSelection`](#chatto-api-v1-PrivilegedRoleSelection) | Present when this server supports selective activation, even when no roles are available. |
+| `active_selection` | [`PrivilegedAssignmentSelection`](#chatto-api-v1-PrivilegedAssignmentSelection) | Stored selection for the active window. Absent when inactive and on older servers. Revoked entries stay selected but no longer grant permissions. |
 
 <a id="chatto-api-v1-PrivilegedPermissionPreview"></a>
 
@@ -1098,8 +1146,9 @@ Protected roles that the caller can select for this session.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `available_roles` | `repeated string` | Assigned protected roles. An empty list means there are no roles to activate. |
+| `available_roles` | `repeated string` | Protected server assignments only. Local assignments are listed separately. |
 | `permission_preview` | [`PrivilegedPermissionPreview`](#chatto-api-v1-PrivilegedPermissionPreview) | Alternative grants for Settings discovery. Absent for users without protected roles and on older servers. |
+| `has_protected_local_assignments` | `bool` | Whether ListPrivilegedAssignments has protected local assignments to offer. |
 
 <a id="chatto-api-v1-ServerViewerPermissions"></a>
 

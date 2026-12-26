@@ -3,6 +3,7 @@ syntax = "proto3";
 package chatto.core.runtime_state.v1;
 
 import "chatto/core/evt/v1/event_values.proto";
+import "chatto/core/evt/v1/auth_events.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1;runtimestatev1";
@@ -22,7 +23,9 @@ message CookieSession {
   string fresh_auth_source = 9;
   // Absolute end of the current explicit privileged-mode activation.
   google.protobuf.Timestamp privileged_mode_expires_at = 10;
+  // Only server assignments use role names alone.
   repeated string privileged_roles = 11;
+  repeated chatto.core.evt.v1.PrivilegedLocalRole privileged_local_assignments = 12;
 }
 
 // CallRoleSelection binds one call token's Shield Mode selection to its connection.
@@ -32,4 +35,6 @@ message CallRoleSelection {
   string user_id = 3;
   repeated string roles = 4;
   google.protobuf.Timestamp expires_at = 5;
+  // Selected local keys for the same deadline. May be set without server roles.
+  repeated chatto.core.evt.v1.PrivilegedLocalRole local_assignments = 6;
 }

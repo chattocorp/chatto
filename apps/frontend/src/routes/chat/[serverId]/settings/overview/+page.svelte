@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canActivatePrivilegedMode } from '@chatto/client/api/viewer';
   import SettingsOverview from '$lib/components/settings/SettingsOverview.svelte';
   import { useSettingsManagementNav } from '$lib/navigation/settingsManagementNav';
   import { serverIdToSegment } from '$lib/navigation';
@@ -22,4 +23,7 @@
   const privilegedMode = $derived(scope.store.projection.viewer?.privilegedMode);
 </script>
 
-<SettingsOverview {groups} showShieldNotice={privilegedMode?.available && !privilegedMode.active} />
+<SettingsOverview
+  {groups}
+  showShieldNotice={canActivatePrivilegedMode(privilegedMode) && !privilegedMode?.active}
+/>

@@ -71,6 +71,13 @@ keep their settings when defaults change.
 
 If you have `role.manage`, use **Require privileged mode** in the role settings to protect its grants. The `admin` and `moderator` roles start protected. Custom roles start unprotected. Chatto always protects `owner` and always applies the `everyone` baseline. For example, members can use `room.create` granted to `everyone` during normal use.
 
+The following applies only to servers that support scoped role assignments.
+Protection applies at every scope.
+Select **Room owner** for one room to leave **Server owner** inactive.
+Check the target before you confirm. The picker shows an ID when the name
+is unavailable. Removing an assignment stops its grants even during an
+active session.
+
 To use a protected role, select the padlock in your user area, choose the roles you need, and confirm. The selection applies to this server session for 15 minutes. Select the padlock again to end the session's activation early. The event log records activation and deactivation.
 
 A protected role's denies still apply when its grants are inactive. Direct user grants apply even with privileged mode off. To require activation for a management permission, grant it through a protected role and remove the direct grant. Select `owner` to use the owner override. A user who selects only `moderator` keeps their ordinary room access unless that role grants additional access. Notifications use ordinary room access.
