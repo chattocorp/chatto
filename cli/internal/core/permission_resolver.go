@@ -12,11 +12,11 @@ import (
 // PermissionResolver handles permission resolution using a deliberately small
 // model:
 //
-//  1. Effective owners are entitled to every known RBAC permission. The
+//  1. Owners are entitled to every permission in their assignment scope. The
 //     override is effective only where privileged mode allows it; otherwise
 //     owners resolve through the same rules as everyone else.
 //  2. For everyone else, permissions outside the DM scope are denied in DMs.
-//  3. Each direct-user or explicitly assigned role contributes its nearest
+//  3. The direct user and each covering role contribute their nearest
 //     decision (room, then group, then server). Across those decisions, any
 //     deny wins; otherwise any allow grants the permission.
 //  4. The implicit everyone role supplies the nearest scope baseline. A named
@@ -139,8 +139,10 @@ func (r *PermissionResolver) resolveWithGroup(ctx context.Context, userID string
 // thread uses its containing room's decision chain (ADR-133). Room checks
 // never set threadRootEventID, even for thread-related permissions.
 type permissionTarget struct {
-	kind                               RoomKind
-	groupID, roomID, threadRootEventID string
+	kind              RoomKind
+	groupID           string
+	roomID            string
+	threadRootEventID string
 }
 
 // target runs inside the caller's content view. A failed room read must
@@ -272,7 +274,11 @@ func (r *PermissionResolver) resolveHuman(ctx context.Context, userID string, ta
 	if target.kind == KindDM && !PermissionAppliesAtScope(perm, ScopeDM) {
 		return permissionResult{state: DecisionDeny, winner: TraceEntry{Level: LevelDM, RoleName: "@dm-policy", Decision: DecisionDeny}}
 	}
-	p := r.rbac.rbac.Projection()
+	return r.rbac.resolveAssigned(ctx, userID, target, perm)
+}
+
+func (m *RBACModel) resolveAssigned(ctx context.Context, userID string, target permissionTarget, perm Permission) permissionResult {
+	p := m.rbac.Projection()
 	subjects := p.coveringSubjects(userID, target, perm, func(role string, assignment RoleAssignmentTarget) bool {
 		return privilegedAssignmentAllows(ctx, userID, role, assignment)
 	})
@@ -323,7 +329,7 @@ func (r *PermissionResolver) resolveBot(ctx context.Context, botID, ownerID stri
 		}
 		return DecisionDeny
 	}
-	source, entry := r.botDelegation(botID, target, perm)
+	source, entry := r.rbac.botDelegation(botID, target, perm)
 	if entry.Decision != DecisionAllow {
 		if exp != nil {
 			if entry.Decision == DecisionDeny {
@@ -357,9 +363,9 @@ func (r *PermissionResolver) resolveBot(ctx context.Context, botID, ownerID stri
 	return DecisionAllow
 }
 
-func (r *PermissionResolver) botDelegation(botID string, target permissionTarget, perm Permission) (Permission, TraceEntry) {
+func (m *RBACModel) botDelegation(botID string, target permissionTarget, perm Permission) (Permission, TraceEntry) {
 	for _, candidate := range append(includingPermissions(perm), perm) {
-		entry, _ := r.rbac.rbac.Projection().nearestDecision(permissionSubject{botID, true}, candidate, target.scopes(candidate))
+		entry, _ := m.rbac.Projection().nearestDecision(permissionSubject{botID, true}, candidate, target.scopes(candidate))
 		if entry.Decision == DecisionAllow || candidate == perm {
 			return candidate, entry
 		}
