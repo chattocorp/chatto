@@ -44,6 +44,9 @@ lists every durable consumer for the owner-only diagnostics.
   `chatto-effect-handoff-v2`; `user_key_shredding` job.
   This job, report key deletion, message body erasure and asset cleanup use the optional source
   deadline as the earliest job start (FDR-066, FDR-068 and FDR-069).
+- [Account deletion cleanup](../../cli/internal/core/user_deletion.go):
+  `UserKeyShreddingRequestedEvent` through `chatto-effect-handoff-v2` starts
+  `account_deletion_cleanup` without a delay (ADR-123).
 - Runtime credential cleanup: `UserAccountDeletedEvent`;
   `chatto-effect-handoff-v2`; `runtime_credential_cleanup` job.
 - Push credential cleanup: `UserAccountDeletedEvent`;

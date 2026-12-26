@@ -117,20 +117,20 @@ func (r *credentialUsageRecorder) Forget(ctx context.Context, botID, credentialK
 	}
 }
 
-// ForgetAll removes the operational record for a deleted bot. Account
-// deletion remains complete if this optional cleanup fails.
-func (r *credentialUsageRecorder) ForgetAll(ctx context.Context, botID string) {
+// ForgetAll removes the operational record for a deleted bot.
+func (r *credentialUsageRecorder) ForgetAll(ctx context.Context, botID string) error {
 	if r == nil || botID == "" {
-		return
+		return nil
 	}
 	r.mu.Lock()
 	delete(r.pending, botID)
 	delete(r.observed, botID)
 	delete(r.lastFlush, botID)
 	r.mu.Unlock()
-	if err := r.kv.Delete(ctx, credentialUsageRuntimeStateKey(botID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) && r.logger != nil {
-		r.logger.Warn("Failed to remove deleted bot credential usage telemetry", "error", err)
+	if err := r.kv.Delete(ctx, credentialUsageRuntimeStateKey(botID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
+		return err
 	}
+	return nil
 }
 
 // LastUsed snapshots process-local observations before it reads the per-bot

@@ -582,6 +582,7 @@
       "runtime_credential_cleanup": "Sesiju un piekļuves pilnvaru tīrīšana",
       "push_subscription_cleanup": "Push abonementu tīrīšana",
       "report_key_erasure": "Ziņojuma atslēgas dzēšana",
+      "account_deletion_cleanup": "Tīrīšana pēc konta dzēšanas",
       "user_key_shredding": "Konta atslēgu dzēšana",
       "notification_alert": "Paziņojuma brīdinājums",
       "notification_update": "Paziņojumu atjaunināšana",

@@ -594,6 +594,7 @@
       "runtime_credential_cleanup": "Очистка сеансов и токенов",
       "push_subscription_cleanup": "Очистка push-подписок",
       "report_key_erasure": "Удаление ключа жалобы",
+      "account_deletion_cleanup": "Очистка после удаления аккаунта",
       "user_key_shredding": "Удаление ключей аккаунта",
       "notification_alert": "Оповещение",
       "notification_update": "Обновление уведомлений",

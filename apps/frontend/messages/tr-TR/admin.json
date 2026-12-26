@@ -570,6 +570,7 @@
       "runtime_credential_cleanup": "Oturum ve belirteç temizliği",
       "push_subscription_cleanup": "Anlık bildirim aboneliği temizliği",
       "report_key_erasure": "Şikâyet anahtarını silme",
+      "account_deletion_cleanup": "Hesap silme sonrası temizlik",
       "user_key_shredding": "Hesap anahtarı silme",
       "notification_alert": "Bildirim uyarısı",
       "notification_update": "Bildirim güncellemesi",

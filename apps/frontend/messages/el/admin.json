@@ -570,6 +570,7 @@
       "runtime_credential_cleanup": "Εκκαθάριση συνεδριών και διακριτικών",
       "push_subscription_cleanup": "Εκκαθάριση συνδρομών push",
       "report_key_erasure": "Διαγραφή κλειδιού αναφοράς",
+      "account_deletion_cleanup": "Εκκαθάριση μετά τη διαγραφή λογαριασμού",
       "user_key_shredding": "Διαγραφή κλειδιών λογαριασμού",
       "notification_alert": "Ειδοποίηση",
       "notification_update": "Ενημέρωση ειδοποιήσεων",

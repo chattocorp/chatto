@@ -62,6 +62,8 @@ The request is durable. A background worker reads the request facts from the log
 
 One limit applies when more than one server process runs. Each process keeps the keys that it unwrapped in memory, for 5 minutes at most, so that it does not read the key store for each request. After a process applies the request, its normal key lookup returns no key, even from memory. A process that has not yet applied the request can still use a key from its memory until the 5 minutes end (ADR-007).
 
+The request also starts an account cleanup job immediately. If the process stops before it records the account deletion, the job records it. The job retries unfinished steps, such as removal of channel memberships and avatar files (FDR-018).
+
 Other users see the result live. Their apps get a `UserAccountDeletedEvent` and discard the profile and the loaded message text of that user (FDR-018). The messages become placeholders.
 
 ## Time to review reports

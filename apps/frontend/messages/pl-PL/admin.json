@@ -594,6 +594,7 @@
       "runtime_credential_cleanup": "Czyszczenie sesji i tokenów",
       "push_subscription_cleanup": "Czyszczenie subskrypcji push",
       "report_key_erasure": "Usunięcie klucza zgłoszenia",
+      "account_deletion_cleanup": "Porządkowanie po usunięciu konta",
       "user_key_shredding": "Usuwanie kluczy konta",
       "notification_alert": "Alert powiadomienia",
       "notification_update": "Aktualizacja powiadomień",

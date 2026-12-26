@@ -142,9 +142,12 @@ attachments, avatar, settings, and memberships. The user ID, timestamps, room
 relationships, and other metadata stay in the event history.
 
 <Aside type="caution">
-  Key and file cleanup can fail and try again later. A successful deletion
-  does not prove that all cleanup is complete. Monitor the server log for
-  account-deletion warnings.
+  A successful deletion can still have pending work. In **Jobs**, select
+  **Queued** and look for **Account deletion cleanup**. A retry shows the first
+  step that failed. Search the server log for the job ID to find the deletion
+  request sequence. Check key deletion and file cleanup jobs separately. They
+  can wait for the configured delay. An upgrade does not add jobs for deletion
+  requests that the server already processed.
 </Aside>
 
 Chatto excludes the deleted account from reaction counts, reactor lists, and

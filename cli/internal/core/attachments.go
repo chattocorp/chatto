@@ -680,6 +680,8 @@ func (c *MediaModel) deleteStoredAsset(ctx context.Context, storage *evtv1.Depre
 	return errors.Join(deleteErr, cacheErr)
 }
 
+var errS3ClientNotConfigured = errors.New("S3 client not configured")
+
 func (c *MediaModel) deleteStoredObject(ctx context.Context, storage *evtv1.DeprecatedAsset) error {
 	switch {
 	case storage.GetNats() != nil:
@@ -688,7 +690,7 @@ func (c *MediaModel) deleteStoredObject(ctx context.Context, storage *evtv1.Depr
 		}
 	case storage.GetS3() != nil:
 		if c.s3Client == nil {
-			return fmt.Errorf("S3 client not configured")
+			return errS3ClientNotConfigured
 		}
 		if err := c.s3Client.DeleteObjectFromBucket(ctx, storage.GetS3().GetBucket(), storage.GetS3().GetKey()); err != nil {
 			return fmt.Errorf("delete S3 object: %w", err)

@@ -570,6 +570,7 @@
       "runtime_credential_cleanup": "Runtime credential cleanup",
       "push_subscription_cleanup": "Push subscription cleanup",
       "report_key_erasure": "Report key deletion",
+      "account_deletion_cleanup": "Account deletion cleanup",
       "user_key_shredding": "Account key deletion",
       "notification_alert": "Notification alert",
       "notification_update": "Notification update",
