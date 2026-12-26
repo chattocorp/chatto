@@ -226,6 +226,22 @@ Most small self-hosted servers should use `chatto backup --encrypt --include-key
 
 To fully restore accounts, profile indexes, and messages from a backup that does not include keys, export the KEK records separately. The wrapped app DEK records live in `RUNTIME_STATE` and are included in the normal data backup.
 
+### Inspecting keys
+
+Run these commands while the configured NATS server is available. Both read the existing key bucket without changing its records. They print counts only. You do not need an export passphrase.
+
+```bash
+chatto keys status -c chatto.toml
+chatto keys verify -c chatto.toml
+```
+
+- `status` shows the built-in backend, root key protection, and counts for key encryption keys, legacy user keys, call keys, and unknown records. It counts malformed records under their known type. It exits with code 0 after a complete scan.
+- `verify` reports valid, malformed or unsupported, and unknown records. It exits with code 1 if any record is malformed, unsupported, or unknown. Otherwise it exits with code 0, including for an empty bucket.
+
+Both commands exit with code 1 if they cannot open the bucket or complete the scan. They discard partial counts. The scan has a five-minute timeout.
+
+Verification checks the format of records present in the bucket. It cannot confirm that every required key exists, that encrypted content can be read, or that a backup can be restored. Test your restore separately.
+
 ### Exporting keys
 
 `chatto keys export` includes key encryption keys and legacy user keys. It skips short-lived call keys. If there are no eligible keys, the command writes no file. A malformed record or unknown key type stops the export.
