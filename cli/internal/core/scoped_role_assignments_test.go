@@ -152,3 +152,30 @@ func TestScopedRoleRecordsStopUnsupportedContentView(t *testing.T) {
 		require.ErrorIs(t, c.contentView.Read(func(uint64) error { t.Fatal("served stale RBAC state"); return nil }), events.ErrProjectionFailed)
 	}
 }
+
+func TestScopedRoleDeletionAfterRestore(t *testing.T) {
+	group := RoleAssignmentTarget{GroupID: "G"}
+	room := RoleAssignmentTarget{RoomID: "R"}
+	thread := RoleAssignmentTarget{RoomID: "R", ThreadRootEventID: "root"}
+	other := RoleAssignmentTarget{RoomID: "other", ThreadRootEventID: "root2"}
+	live := NewRBACProjection()
+	live.acceptScoped = true
+	for i, target := range []RoleAssignmentTarget{group, room, thread, other} {
+		a := scopedRoleAssignment{"U", RoleOwner, target}
+		require.NoError(t, live.Apply(scopedRoleEvent(NewEventID(), a, false), uint64(i+1)))
+	}
+	data, err := live.Snapshot()
+	require.NoError(t, err)
+	restored := NewRBACProjection()
+	restored.acceptScoped = true
+	require.NoError(t, restored.Restore(data))
+	for _, p := range []*RBACProjection{live, restored} {
+		require.NoError(t, p.Apply(&evtv1.Event{Id: "delete-room", Event: &evtv1.Event_RoomDeleted{RoomDeleted: &evtv1.RoomDeletedEvent{RoomId: "R"}}}, 5))
+		require.Empty(t, p.ScopedRoles("U", room))
+		require.Empty(t, p.ScopedRoles("U", thread))
+		require.Equal(t, []string{RoleOwner}, p.ScopedRoles("U", group))
+		require.NoError(t, p.Apply(&evtv1.Event{Id: "delete-group", Event: &evtv1.Event_RoomGroupDeleted{RoomGroupDeleted: &evtv1.RoomGroupDeletedEvent{GroupId: "G"}}}, 6))
+		require.Empty(t, p.ScopedRoles("U", group))
+		require.Equal(t, []string{RoleOwner}, p.ScopedRoles("U", other))
+	}
+}
