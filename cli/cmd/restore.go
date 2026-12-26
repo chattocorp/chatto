@@ -270,11 +270,11 @@ func runRestore(cmd *cobra.Command, args []string) error {
 
 	if manifestIncludesEncryptionKeys(manifest) {
 		log.Info("Encryption keys were included in the backup and have been restored. " +
-			"Encrypted message bodies should be readable by the application.")
+			"If root protection was active, supply the matching root key file before startup.")
 	} else {
 		log.Warn("Encryption keys were NOT included in this backup. " +
-			"Encrypted message bodies cannot be decrypted without them — restore your " +
-			"encryption keys separately, or recreate the backup with --include-keys.")
+			"For root protection, restore a backup made with --include-keys and supply the matching root file. " +
+			"Otherwise, restore the matching key export or a backup made with --include-keys.")
 	}
 	return nil
 }

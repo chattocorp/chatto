@@ -112,6 +112,9 @@ for authorized clients. The table below gives the protection boundary.
 
 Each account has its own data keys. Chatto encrypts these keys with
 key-encryption keys, which it keeps in the NATS `ENCRYPTION_KEYS` bucket.
+An optional [root key file](/guides/operations/backup-restore/#root-key-file)
+protects new key-encryption keys and call keys in this bucket. Keep the
+file outside NATS and separate from backups. Existing keys do not change.
 
 Encryption protects the encrypted fields when a person gets:
 

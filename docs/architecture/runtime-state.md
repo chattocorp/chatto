@@ -131,6 +131,8 @@ Keys and other records:
 
 ## ENCRYPTION_KEYS keys
 
+- `root.storage`: immutable Protobuf `StorageKey` for file protection (ADR-142).
+  New KEK and call records then use the protected form of `UserKeyEncryptionKey`.
 - `kek.{keyId}`: protobuf `UserKeyEncryptionKey`. Per-user or per-case KEK; the key is
   the KMS key ref.
 - `user.{userId}`: raw 32-byte legacy per-user key for message bodies written

@@ -90,11 +90,9 @@ Excluded from backups by default:
 - Search indexes (regeneratable from retained EVT history)
 - S3-backed assets and projection snapshots (back them up through S3)
 
-Pass --include-keys to include KV_ENCRYPTION_KEYS in the archive. This
-makes the backup self-contained (encrypted message bodies become
-restorable) but means anyone with the archive can decrypt the contents,
-so the archive itself must be treated as sensitive (e.g. only stored on
-trusted media or used in combination with --encrypt).
+Pass --include-keys to include KV_ENCRYPTION_KEYS in the archive.
+Use --encrypt and store the archive securely. If root protection is
+active, recovery also requires the separately stored root key file.
 
 The backup is saved as a .tar.gz archive. Use --encrypt to protect
 the archive with a passphrase (uses age encryption).`,
@@ -192,12 +190,12 @@ func runBackup(cmd *cobra.Command, args []string) {
 		log.Info("Archive created", "path", archivePath)
 		if backupIncludeKeys {
 			log.Warn("Encryption keys are included in this backup. " +
-				"Anyone with this archive can decrypt all encrypted content. " +
+				"If root protection is active, retain the matching root key file separately. " +
 				"Treat the archive as sensitive material — keep it on trusted media or use --encrypt.")
 		} else {
 			log.Warn("Encryption keys are excluded from backups by default. " +
 				"Encrypted message bodies and durable user PII in this backup cannot be decrypted without the keys. " +
-				"Back up your encryption keys separately, or pass --include-keys to embed them.")
+				"With root protection, use --include-keys and retain the root key file separately. Otherwise, use --include-keys or a separate key export.")
 		}
 	}
 }

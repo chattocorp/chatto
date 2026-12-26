@@ -67,7 +67,7 @@ func setupBuiltinKMSWithJetStream(t *testing.T) (*Builtin, jetstream.JetStream, 
 	require.NoError(t, err)
 	kv, err := jetstreamutil.NewKeyValue(js, bucket)
 	require.NoError(t, err)
-	return NewBuiltin(kv, nil), js, ctx
+	return newBuiltin(kv, nil), js, ctx
 }
 
 func TestBuiltinKeyRecordAndEnvelope(t *testing.T) {
@@ -103,7 +103,7 @@ func TestBuiltinKeyWrapperContract(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	checkKeyWrapper(t, ctx, NewProviders(k.kv, nil).Wrapper, NewProviders(unavailable, nil).Wrapper)
+	checkKeyWrapper(t, ctx, k, newBuiltin(unavailable, nil))
 }
 
 // checkKeyWrapper exercises the same store through a healthy client and a

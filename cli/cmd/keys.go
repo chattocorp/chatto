@@ -59,7 +59,8 @@ var keysExportCmd = &cobra.Command{
 	Use:   "export",
 	Short: "Export encryption keys",
 	Long: `Exports key encryption keys and legacy user keys to a passphrase-encrypted file.
-The export excludes short-lived call keys.
+The export excludes short-lived call keys. With root protection, use
+chatto backup --encrypt --include-keys and retain the root file separately.
 
 The export file is encrypted using age (age-encryption.org) and contains
 the key-encryption keys needed to unwrap encrypted message bodies and durable
@@ -77,6 +78,7 @@ var keysImportCmd = &cobra.Command{
 	Use:   "import <file>",
 	Short: "Import encryption keys",
 	Long: `Imports Chatto encryption key records from a file created by 'chatto keys export'.
+Root-protected stores require a full restore with the matching root key file.
 
 By default, existing records are NOT overwritten. Records are only imported
 when the destination bucket does not already contain that key ref.
@@ -112,6 +114,9 @@ func runKeysExport(cmd *cobra.Command, args []string) {
 		log.Fatal("Failed to read configuration", "error", err)
 	}
 
+	if cfg.Core.RootKeyFile != "" {
+		log.Fatal(protectedTransfer.Error())
+	}
 	passphrase, err := getPassphrase(passphraseInput{
 		file:  keysPassphraseFile,
 		stdin: keysPassphraseStdin,
@@ -169,6 +174,9 @@ func runKeysImport(cmd *cobra.Command, args []string) {
 		log.Fatal("Failed to read configuration", "error", err)
 	}
 
+	if cfg.Core.RootKeyFile != "" {
+		log.Fatal(protectedTransfer.Error())
+	}
 	passphrase, err := getPassphrase(passphraseInput{
 		file:  keysPassphraseFile,
 		stdin: keysPassphraseStdin,
@@ -234,7 +242,23 @@ func keyRefForImport(key ExportedKey) string {
 	return "user." + key.UserID
 }
 
+var protectedTransfer = errors.New("standalone key transfer does not support root protection. Use a full backup with --include-keys and retain the root file separately")
+
+func checkKeyTransfer(ctx context.Context, kv jetstream.KeyValue) error {
+	_, err := kv.Get(ctx, kms.StorageKeyRef)
+	if errors.Is(err, jetstream.ErrKeyNotFound) {
+		return nil
+	}
+	if err != nil {
+		return errors.New("cannot check root protection state")
+	}
+	return protectedTransfer
+}
+
 func importKeys(ctx context.Context, kv jetstream.KeyValue, keys []ExportedKey) (imported int, skippedExisting int, skippedWrappedDEKs int, err error) {
+	if err := checkKeyTransfer(ctx, kv); err != nil {
+		return 0, 0, 0, err
+	}
 	type importableKey struct {
 		ref string
 		key []byte
@@ -246,9 +270,12 @@ func importKeys(ctx context.Context, kv jetstream.KeyValue, keys []ExportedKey) 
 			skippedWrappedDEKs++
 			continue
 		}
-		kind, err := kms.ValidateRecord(keyRef, key.Key)
+		kind, protected, err := kms.ValidateRecord(keyRef, key.Key)
 		if err != nil {
 			return 0, 0, 0, fmt.Errorf("invalid export entry %d: %w", i+1, err)
+		}
+		if protected || kind == kms.RecordStorage {
+			return 0, 0, 0, protectedTransfer
 		}
 		if kind == kms.RecordCall {
 			return 0, 0, 0, fmt.Errorf("cannot import call key at entry %d", i+1)
@@ -278,6 +305,9 @@ func importKeys(ctx context.Context, kv jetstream.KeyValue, keys []ExportedKey) 
 
 // exportAllKeys reads KEK entries from the ENCRYPTION_KEYS KV bucket.
 func exportAllKeys(ctx context.Context, kv jetstream.KeyValue) ([]ExportedKey, error) {
+	if err := checkKeyTransfer(ctx, kv); err != nil {
+		return nil, err
+	}
 	keys, err := kv.Keys(ctx)
 	if err != nil {
 		if errors.Is(err, jetstream.ErrNoKeysFound) {
@@ -296,9 +326,12 @@ func exportAllKeys(ctx context.Context, kv jetstream.KeyValue) ([]ExportedKey, e
 		if err != nil {
 			return nil, fmt.Errorf("failed to read encryption key: %w", err)
 		}
-		kind, err := kms.ValidateRecord(key, entry.Value())
+		kind, protected, err := kms.ValidateRecord(key, entry.Value())
 		if err != nil {
 			return nil, fmt.Errorf("invalid ENCRYPTION_KEYS record: %w", err)
+		}
+		if protected || kind == kms.RecordStorage {
+			return nil, protectedTransfer
 		}
 		if kind == kms.RecordCall {
 			continue

@@ -31,6 +31,8 @@ Both stores are key-value buckets: a JetStream store that keeps the latest value
 
 Core and standalone search use the same function to select their key providers (ADR-141). Each process runs the built-in key management service (KMS). It keeps KEKs in `ENCRYPTION_KEYS`.
 
+Operators can mount a separate root key file (ADR-142). The file key protects one storage key in the bucket. That storage key protects each new KEK and call key. Existing keys stay as they were. Core and search keep the storage key in memory until they stop.
+
 The key wrapper can create a KEK, check that it exists, wrap a DEK, unwrap a DEK, and shred a KEK. It uses an opaque reference for each new KEK. To read messages from before Chatto used DEKs, both processes use a separate interface that returns the original user key.
 
 A shared key for all users would not work. The deletion of one account would then affect the data of all other users (FDR-018).
@@ -39,7 +41,7 @@ The `chatto backup` command does not copy `ENCRYPTION_KEYS` (ADR-007). A backup 
 
 Once Chatto destroys the keys, a standard backup cannot bring back the messages of that user. The key is not in the archive.
 
-This rule has a cost. If the server loses a KEK by accident, the data of that user is lost. The operator must protect this bucket as critical data. The backup command has an `--include-keys` flag for an archive that must contain the keys. Such an archive is sensitive.
+This rule has a cost. If the server loses a KEK by accident, the data of that user is lost. The operator must protect this bucket as critical data. The backup command has an `--include-keys` flag for an archive that must contain the keys. Such an archive is sensitive. With file protection, recovery also requires the original root key file.
 
 ## What the ciphertext is bound to
 
@@ -62,7 +64,7 @@ Account deletion cannot be undone, so the user must type a confirmation first (F
 
 The request is durable. A background worker reads the request facts from the log and tries again after a crash, on any server process. The order in step 3 makes a repeat safe: while a DEK record exists, the worker can find the KEK that still wraps it.
 
-One limit applies when more than one server process runs. Each process keeps the keys that it unwrapped in memory, for 5 minutes at most, so that it does not read the key store for each request. After a process applies the request, its normal key lookup returns no key, even from memory. A process that has not yet applied the request can still use a key from its memory until the 5 minutes end (ADR-007).
+One limit applies when more than one server process runs. Each process keeps the DEKs that it unwrapped in memory, for 5 minutes at most, so that it does not read the key store for each request. After a process applies the request, its normal key lookup returns no key, even from memory. A process that has not yet applied the request can still use a key from its memory until the 5 minutes end (ADR-007).
 
 The request also starts an account cleanup job immediately. If the process stops before it records the account deletion, the job records it. The job retries unfinished steps, such as removal of channel memberships and avatar files (FDR-018).
 
