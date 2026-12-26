@@ -1,0 +1,41 @@
+<!-- @component Plain text controls bound to the enclosing form's client draft. -->
+<script lang="ts">
+  import { genUIFieldError, type GenUIField } from '@chatto/client';
+  import { TextArea, TextInput } from '$lib/ui/form';
+  import { m } from '$lib/i18n/messages';
+  import { useForm, useView } from './context';
+
+  let { field }: { field: GenUIField } = $props();
+  const form = useForm();
+  const getView = useView();
+  const id = $props.id();
+  const read = () => form.get(field);
+  const write = (value: string) => form.set(field, value);
+  const error = $derived.by(() => {
+    const problem = field.disabled ? undefined : genUIFieldError(field, read());
+    if (!problem || (!form.attempted && problem !== 'long')) return field.error;
+    return problem === 'required'
+      ? m('ui.form.required')
+      : m('room.genui.length', {
+          min: field.minLength ?? 0,
+          max: field.maxLength ?? (field.type === 'input' ? 1024 : 8000)
+        });
+  });
+  const attributes = $derived({
+    id,
+    label: field.label,
+    description: field.description,
+    placeholder: field.placeholder,
+    required: field.required,
+    disabled: getView().disabled || !!field.disabled,
+    error
+  });
+</script>
+
+<div class="min-w-0 grow wrap-anywhere" data-form-id={form.id}>
+  {#if field.type === 'input'}
+    <TextInput {...attributes} bind:value={read, write} autocomplete="off" />
+  {:else}
+    <TextArea {...attributes} bind:value={read, write} rows={field.rows ?? 4} />
+  {/if}
+</div>

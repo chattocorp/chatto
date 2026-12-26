@@ -1,6 +1,5 @@
 <!-- The parent keys this instance by room and original message, including for echoes. -->
 <script lang="ts">
-  import { genUISubmitForm, genUIValues, validGenUISubmission } from '@chatto/client';
   import { onMount, tick } from 'svelte';
   import { isNetworkError } from '@chatto/client/api/connect';
   import { Code, ConnectError } from '@connectrpc/connect';
@@ -14,7 +13,7 @@
   import { errorMessage, loadErrorMessage } from '$lib/utils/errorMessage';
   import { Button } from '$lib/ui/form';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
-  import GenUIRenderer from './GenUIRenderer.svelte';
+  import GenUIRenderer from './genui/GenUIRenderer.svelte';
 
   let {
     server,
@@ -35,7 +34,6 @@
   } = $props();
 
   let handle: ReturnType<typeof server.messageUI>;
-  let attempted = $state<string>();
   let region: HTMLElement;
   let display = $state.raw<MessageUIState>({ status: 'loading' });
   let pending = $state.raw<{ id: string; until: number; focus: boolean }>();
@@ -77,7 +75,6 @@
       display.status === 'available' &&
       (next.status !== 'available' || next.view.id !== display.view.id);
     if (changed) {
-      attempted = undefined;
       const focused = region.contains(document.activeElement)
         ? document.activeElement?.closest<HTMLElement>('[data-action-id]')?.dataset.actionId
         : undefined;
@@ -127,22 +124,9 @@
     feedback = message;
   }
 
-  async function activate(id: string) {
+  async function activate(id: string, values?: Record<string, string>) {
     if (archived || pending || display.status !== 'available' || display.pendingAction) return;
-    const { view, edits } = display;
-    const form = genUISubmitForm(view.document, id);
-    const values = form ? genUIValues(form, edits) : undefined;
-    if (form && values && !validGenUISubmission(form, values)) {
-      feedback = '';
-      attempted = form.id;
-      await tick();
-      const field = region.querySelector<HTMLElement>(
-        `[data-form-id="${CSS.escape(form.id)}"] [aria-invalid="true"]:enabled`
-      );
-      if (field) field.focus();
-      else feedback = m('room.genui.size');
-      return;
-    }
+    const { view } = display;
     const click = { id, until: Date.now() + 5000, focus: region.contains(document.activeElement) };
     pending = click;
     handle.setPending(id);
@@ -176,11 +160,9 @@
 >
   {#if display.status === 'available'}
     <GenUIRenderer
-      document={display.view.document}
-      disabled={archived}
+      state={display}
+      disabled={archived || !!pending || !!display.pendingAction}
       pending={pending?.id ?? display.pendingAction}
-      edits={display.edits}
-      {attempted}
       edit={(form, field, value) => handle.edit(form, field, value)}
       {activate}
     />

@@ -172,7 +172,9 @@ Check for `messageUIForms` in `ListFeatures`. Compose a form with
 Use `ui.input` for one line. Ordinary buttons send no values.
 
 For a mounted view, call `handle.edit(form, field, value)` on input.
-Subscriptions share `state.edits` across the original and its echoes.
+Subscriptions share a live `state.edits` map across the original and its echoes.
+Read individual keys for reactive field bindings. Copy the map if you need
+a snapshot. A replacement view gets its own map of surviving edits.
 Read `genUIValues(form, state.edits)` and pass the result as `values` in
 `handle.submit(view, actionId, { values })` only for submit buttons.
 The client retains edits in memory across replacements with the same

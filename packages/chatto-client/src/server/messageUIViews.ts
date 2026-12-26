@@ -1,6 +1,12 @@
 /** Only mounted views live here. Each invalidation fences all earlier reads of that message. */
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
-import { genUIFieldKey, visitGenUI, type GenUIField, type GenUIForm } from '../genui.js';
+import {
+  genUIFieldKey,
+  visitGenUI,
+  type GenUIField,
+  type GenUIForm,
+  type GenUIDocument
+} from '../genui.js';
 import type { Server } from './server.js';
 import {
   MessageUIHandle,
@@ -9,8 +15,21 @@ import {
   type MessageUIState,
   type MessageUITarget
 } from '../messaging/messageUI.js';
-import { signal, subscribe } from '../reactivity/index.js';
+import { ReactiveMap, signal, subscribe } from '../reactivity/index.js';
 import { StaleResponseError } from '../api/connect.js';
+
+// Carry only surviving fields into a replacement. A saved or superseded view
+// must never be able to observe edits made to a newer document.
+function reconcile(document: GenUIDocument, old: ReadonlyMap<string, string>) {
+  const edits = new ReactiveMap<string, string>();
+  visitGenUI(document.root, (field, form) => {
+    if (!form || (field.type !== 'input' && field.type !== 'textarea')) return;
+    const name = genUIFieldKey(form, field);
+    const value = old.get(name);
+    if (value !== undefined) edits.set(name, value);
+  });
+  return edits;
+}
 
 function entry(target: MessageUITarget) {
   return {
@@ -109,9 +128,15 @@ export class MessageUIViews {
           field.disabled
         )
           return;
-        const edits = new Map(state.edits);
-        edits.set(genUIFieldKey(form, field), value);
-        item.state.set({ ...state, edits });
+        const name = genUIFieldKey(form, field);
+        if (state.edits instanceof ReactiveMap) {
+          if (state.edits.get(name) === value) return;
+          state.edits.set(name, value);
+          // Field readers track their key. Plain subscribers still receive edits.
+          item.state.notify();
+        } else {
+          item.state.set({ ...state, edits: new ReactiveMap([[name, value]]) });
+        }
       },
       setPending: (pendingAction?: string) => {
         const item = this.#mounted.get(id);
@@ -168,13 +193,7 @@ export class MessageUIViews {
       const old = previous.status === 'available' ? previous.edits : this.#drafts.get(id)?.edits;
       this.#drafts.delete(id);
       if (old) {
-        const edits = new Map<string, string>();
-        visitGenUI(next.view.document.root, (field, form) => {
-          if (!form || (field.type !== 'input' && field.type !== 'textarea')) return;
-          const name = genUIFieldKey(form, field);
-          const value = old.get(name);
-          if (value !== undefined) edits.set(name, value);
-        });
+        const edits = reconcile(next.view.document, old);
         if (edits.size) next.edits = edits;
       }
       if (

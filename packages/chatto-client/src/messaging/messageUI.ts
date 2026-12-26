@@ -46,6 +46,7 @@ export type MessageUIState =
       status: 'available';
       view: GenUIView;
       refreshing?: boolean;
+      /** Live edits for this view. Copy the map to keep a point-in-time snapshot. */
       edits?: ReadonlyMap<string, string>;
       pendingAction?: string;
     }

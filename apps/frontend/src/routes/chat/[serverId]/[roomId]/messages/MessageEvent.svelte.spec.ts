@@ -1362,7 +1362,17 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
     views: eventIds.map((eventId) => ({
       eventId,
       viewId: revision,
-      document: { json: JSON.stringify(ui.document(ui.button(revision, { id: 'vote' }))) }
+      document: {
+        json: JSON.stringify(
+          ui.document(
+            ui.form(
+              'poll',
+              ui.row(ui.input('question', 'Question', { value: revision })),
+              ui.button(revision, { id: 'vote' })
+            )
+          )
+        )
+      }
     }))
   }));
   const config = fakeServer((router) => router.service(MessageService, messages));
@@ -1379,16 +1389,35 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
     });
     await expect.element(rendered.getByRole('button', { name: 'first' })).toBeEnabled();
     expect(messages.batchGetMessageUIs.mock.calls[0]?.[0].eventIds).toEqual(['original']);
+    const original = render(MessageEventTestHarness, {
+      props: {
+        liveServer: server,
+        serverId: 'genui',
+        event: messageEvent({ id: 'original', body: '', hasUI: true })
+      }
+    });
+    const fields = rendered.getByRole('textbox', { name: 'Question' });
+    const field = fields.first();
+    const mirror = fields.last();
+    await expect.poll(() => fields.elements().length).toBe(2);
+    await expect.element(mirror).toHaveValue('first');
+    await field.fill('Question one');
+    await expect.element(mirror).toHaveValue('Question one');
+    await mirror.fill('Question two');
+    await expect.element(field).toHaveValue('Question two');
+    await original.unmount();
     revision = 'second';
     server.connection.setRealtimeConnectionStatus('connecting');
     server.connection.setRealtimeConnectionStatus('connected');
     await expect.element(rendered.getByRole('button', { name: 'second' })).toBeEnabled();
+    await expect.element(field).toHaveValue('Question two');
     client.registry.handleAuthenticationRequired('genui');
     await tick();
     expect(rendered.container.textContent).not.toContain('second');
     revision = 'renewed';
     client.registry.clearAuthenticationRequired('genui');
     await expect.element(rendered.getByRole('button', { name: 'renewed' })).toBeEnabled();
+    await expect.element(field).toHaveValue('renewed');
     await rendered.unmount();
   } finally {
     client.close();

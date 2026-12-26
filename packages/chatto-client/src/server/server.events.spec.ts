@@ -611,6 +611,39 @@ describe('GenUI', () => {
     stop();
   });
 
+  it('updates the live draft in place and isolates superseded views', async () => {
+    const { connection: server } = await connection();
+    const field = ui.input('name', 'Name');
+    const form = ui.form('first', field);
+    const calls = batchServer(() => JSON.stringify(ui.document(form)));
+    const handle = server.messageUI(target);
+    let loaded = false;
+    const seen: string[] = [];
+    const drafts: ReadonlyMap<string, string>[] = [];
+    const stop = handle.subscribe((state) => {
+      if (state.status !== 'available') return;
+      loaded = true;
+      if (!state.edits) return;
+      seen.push(genUIValues(form, state.edits).name!);
+      drafts.push(state.edits);
+    });
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('one');
+    await vi.waitFor(() => expect(loaded).toBe(true));
+    handle.edit(form, field, 'A');
+    handle.edit(form, field, 'AB');
+    expect(seen).toEqual(['A', 'AB']);
+    expect(drafts[0]).toBe(drafts[1]);
+    handle.refresh();
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.answer('two');
+    await vi.waitFor(() => expect(drafts.at(-1)).not.toBe(drafts[0]));
+    handle.edit(form, field, 'ABC');
+    expect(seen.at(-1)).toBe('ABC');
+    expect(genUIValues(form, drafts[0]).name).toBe('AB');
+    stop();
+  });
+
   function batchServer(document = () => json) {
     const calls: { ids: string[]; answer: (viewId?: string) => void }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
