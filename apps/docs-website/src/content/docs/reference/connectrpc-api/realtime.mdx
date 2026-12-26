@@ -367,6 +367,20 @@ DirectUserMention identifies a direct user mention.
 
 HereMessageMention identifies a presence-scoped mention.
 
+<a id="chatto-realtime-v1-LocalRoleAssignedEvent"></a>
+
+### LocalRoleAssignedEvent
+
+The viewer received a group, room or thread assignment. Keep server
+badges unchanged. Read current assignments through authorized APIs.
+
+<a id="chatto-realtime-v1-LocalRoleRevokedEvent"></a>
+
+### LocalRoleRevokedEvent
+
+The viewer lost a group, room or thread assignment. The target can
+already be hidden. Keep server badges unchanged.
+
 <a id="chatto-realtime-v1-MessageEditedEvent"></a>
 
 ### MessageEditedEvent
@@ -535,7 +549,7 @@ Values describe the source fact. Read the message resource for current state.
 
 ### RoleAssignedEvent
 
-A user was assigned a role. The named user's clients must discard private
+A user was assigned a server role. The named user's clients must discard private
 cached data and load current authorized state. Other viewers update member
 role lists without a full reload.
 Values describe the source fact. Read UserService for current assignments.
@@ -560,8 +574,8 @@ A public role was created. Read its current metadata with RoleService.
 ### RoleDeletedEvent
 
 A role was deleted. Remove it from role catalogues and member role lists.
-Clients retaining this role for their viewer must discard private cached
-data and load current authorized state before displaying it again.
+The role can have local assignments absent from member lists. Refresh
+private data even if the viewer has no server assignment for this role.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -594,7 +608,7 @@ decisions are not included. Read current decisions through authorized APIs.
 
 ### RoleRevokedEvent
 
-A user's role assignment was removed. The named user's clients must discard
+A user's server role assignment was removed. The named user's clients must discard
 private cached data and load current authorized state.
 Values describe the source fact. Read UserService for current assignments.
 
@@ -991,6 +1005,11 @@ The authenticated viewer's permission decisions may have changed. This also
 covers changes to a bot's owner permission ceiling. Delivered only to the
 affected viewer. Discard private cached data and load current authorized
 state before displaying it again. The connection itself remains open.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `change.local_role_assigned` | [`LocalRoleAssignedEvent`](#chatto-realtime-v1-LocalRoleAssignedEvent) | No field description provided. |
+| `change.local_role_revoked` | [`LocalRoleRevokedEvent`](#chatto-realtime-v1-LocalRoleRevokedEvent) | No field description provided. |
 
 <a id="chatto-realtime-v1-ViewerPreferencesChangedEvent"></a>
 

@@ -97,10 +97,10 @@ func (s *notificationDecisionSnapshot) predatesMembership(userID, roomID string,
 
 // canNotifyReaction checks the message author's eligibility at delivery time
 // before applying their reaction notification preferences.
-func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, roomID string, seq uint64) bool {
+func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, roomID, thread string, seq uint64) bool {
 	active := s.activeUser(authorID)
 	return authorID != "" && active && authorID != reactorID &&
-		s.notificationVisibilityExists(authorID, roomID) &&
+		s.notificationReadAccess(authorID, roomID, thread).broad &&
 		!s.predatesMembership(authorID, roomID, seq)
 }
 
@@ -150,8 +150,9 @@ func (read notificationRead) messageDecisions(source *evtv1.Event, sourceSeq uin
 				s.predatesMembership(id, roomID, sourceSeq) || !s.withinHistory(id, roomID, source.GetId()) {
 				continue
 			}
+			access := s.notificationReadAccess(id, roomID, thread)
 			decide := func(signal *notificationv1.NotificationSignal) {
-				if !s.notificationVisibilityExistsForSignal(id, roomID, signal) {
+				if !access.broad && !(access.interactions && signal.GetDirectMentionReceived() != nil) {
 					return
 				}
 				mode := s.effectiveNotificationMode(id, roomID, kind, signal)

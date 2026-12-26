@@ -131,7 +131,7 @@ func TestScopedRoleNotificationCohortRestore(t *testing.T) {
 	for _, view := range []*decisionTestView{p, restored} {
 		require.NoError(t, view.withCurrent(time.Now(), func(s *notificationDecisionSnapshot) error {
 			require.True(t, s.membershipExists("U1", "R1"))
-			require.False(t, s.notificationVisibilityExists("U1", "R1"))
+			require.False(t, s.notificationReadAccess("U1", "R1", "").broad)
 			require.Equal(t, []string{"muted"}, s.rbac.ScopedRoles("U2", room))
 			require.Equal(t, DecisionDeny, s.rbac.GetDecision(ScopeServer, "", "muted", PermMessageRead))
 			return nil

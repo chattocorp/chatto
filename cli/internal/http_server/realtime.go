@@ -1050,20 +1050,23 @@ func (s *HTTPServer) projectViewerRealtimeEvent(ctx context.Context, viewerID st
 	if event == nil || event.GetEvent() == nil {
 		return nil, nil
 	}
-	// Bots have an additional authority boundary: their human owner's current
-	// permissions. That dependency is private and cannot be inferred by a
-	// public client from the bot's own role list.
+	// Public role lists omit local assignments. Clients cannot infer these
+	// changes, or a change to a bot's owner ceiling, from server badges.
 	if core.IsRBACEvent(event) {
 		viewer, err := s.core.GetUser(ctx, viewerID)
 		if err != nil && !errors.Is(err, core.ErrNotFound) {
 			return nil, err
 		}
 		if viewer.GetIsBot() && rbacMayChangeBotAuthority(event, viewer.GetBotOwnerUserId(), viewerID) {
-			return &realtimev1.RealtimeEvent{
-				Id: event.GetId(), CreatedAt: event.GetCreatedAt(),
-				Event: &realtimev1.RealtimeEvent_ViewerPermissionsChanged{ViewerPermissionsChanged: &realtimev1.ViewerPermissionsChangedEvent{}},
-			}, nil
+			return privatePermissionChange(event, &realtimev1.ViewerPermissionsChangedEvent{}), nil
 		}
+	}
+	if event.GetRoomAddedToGroup() != nil || event.GetRoomRemovedFromGroup() != nil || core.IsRBACEvent(event) {
+		projected := projectRealtimeEvent(viewerID, event)
+		if s.core.LocalRoleAccessChanged(viewerID, event, projected.GetRolePermissionsChanged().GetRoleName()) {
+			return privatePermissionChange(event, &realtimev1.ViewerPermissionsChangedEvent{}), nil
+		}
+		return projected, nil
 	}
 	base := func() *realtimev1.RealtimeEvent {
 		result := &realtimev1.RealtimeEvent{Id: event.GetId(), CreatedAt: event.GetCreatedAt()}
