@@ -106,8 +106,9 @@ cannot activate Server owner, even when the same person holds both.
 For overlapping assignments, a role grants permissions if at least one
 covering assignment is active or needs no activation. Its denials always
 apply while assigned in scope (FDR-046).
-Preserve existing server protection. Decide the local activation defaults
-before enabling local ownership.
+Keep protection on the role. Every owner assignment requires activation.
+Legacy selections by name activate server assignments only. Compare the
+complete selection when sharing realtime views or updating call access.
 
 ### Delegate within the target scope
 
@@ -152,7 +153,9 @@ An old server could ignore an optional scope on an existing request or
 event and grant server ownership instead. Advertise support through
 `ListFeatures`. Never retry a rejected scoped request as a server assignment.
 
-Update both RBAC and notification decision snapshot contracts. Test replay
+Update the RBAC snapshot contract. This also invalidates the shared
+server content snapshot that supplies RBAC state to notification decisions.
+Restore both from the same generation. Test replay
 of existing logs, provider revocation, overlapping assignments and snapshot
 restoration. Verify mixed versions and rollback with an older binary before
 enabling writes. Ignoring a scoped denial can expose data. Block unsupported
@@ -170,13 +173,18 @@ Creation and ownership remain separate decisions. Keep the direct
 thread authorship. Automatic ownership would also confer moderation and
 delegation rights. Decide that policy separately.
 
-Before implementation, define which actions on the root affect the room
-timeline, how thread deletion ends assignments, and how to bound storage
-and replay costs for large numbers of threads. Avoid one revocation per
-thread assignment in a single room deletion batch. Decide who may assign
-deny-only roles locally, since recipients can lose the authority to revoke
-them. Test that local owners
-cannot act on parents or siblings, including after a room move.
+Editing or retracting the root changes the room timeline and requires
+room-level authorization. Retracting its body can leave replies in the
+thread (FDR-004). Preserve assignments while the thread exists. Delete
+them with the thread or its room. Store only explicit assignments. Use
+one cleanup fact per deleted target instead of one revocation per thread
+assignment when a room is deleted.
+
+Require an active covering owner or a server role assigner with the
+required authority to assign roles that carry denials locally. Otherwise a
+local assigner could prevent a manager from revoking a restrictive role.
+Test that local owners cannot act on parents or siblings, including after
+a room move.
 
 Tracking issues: [#4043](https://github.com/chattocorp/chatto/issues/4043)
 and [#2124](https://github.com/chattocorp/chatto/issues/2124).
