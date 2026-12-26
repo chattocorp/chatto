@@ -434,6 +434,9 @@
           "other": "{count} mensajes directos"
         },
         "events": "Eventos",
+        "storage_by_stream": "Espacio por flujo",
+        "other_streams": "Otros flujos",
+        "updated_at": "Actualizado a las {time}",
         "stored_data": "Datos almacenados",
         "stored_data_subtitle_count": {
           "one": "En {count} transmisión",

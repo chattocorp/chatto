@@ -9,6 +9,8 @@ import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
  * section pages only while a snapshot is loaded, so `info` is always set.
  */
 export interface SystemContext {
+  /** Time of the last successful query in milliseconds since the Unix epoch. */
+  readonly updatedAt: number;
   readonly info: AdminSystemInfo;
 }
 

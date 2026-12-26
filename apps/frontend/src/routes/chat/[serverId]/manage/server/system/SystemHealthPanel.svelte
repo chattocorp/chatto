@@ -6,8 +6,10 @@ health checks. See `systemHealth.ts` for the rules behind each status. A
 check whose details are in a different System section links to that section.
 -->
 <script lang="ts">
+  import { getLocale } from '$lib/i18n/runtime';
+  import { timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { useSystem } from './systemContext';
   import { resolve } from '$app/paths';
-  import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Panel } from '$lib/ui';
@@ -21,11 +23,20 @@ check whose details are in a different System section links to that section.
   } from './systemHealth';
   import { healthCheckSection, systemSectionRoutes } from './systemSections';
 
-  let { info }: { info: AdminSystemInfo } = $props();
+  const serverScope = useServerScope();
+  const serverSegment = serverIdToSegment(serverScope.serverId);
+  const system = useSystem();
+  const updatedAt = $derived.by(() => {
+    if (!system.updatedAt) return null;
+    const settings = timeFormatSettingsFor(serverScope.store.currentUser.user?.settings);
+    return new Intl.DateTimeFormat(getLocale(), {
+      timeStyle: 'medium',
+      hour12: settings.effectiveHour12,
+      timeZone: settings.effectiveTimezone
+    }).format(system.updatedAt);
+  });
 
-  const serverSegment = serverIdToSegment(useServerScope().serverId);
-
-  const checks = $derived(systemHealthChecks(info));
+  const checks = $derived(systemHealthChecks(system.info));
   const overall = $derived(overallHealth(checks));
 
   const statusIcon: Record<HealthStatus, string> = {
@@ -121,45 +132,74 @@ check whose details are in a different System section links to that section.
 </script>
 
 <Panel title={m('admin.system.health.title')} icon="iconify icon-[uil--heart-rate]">
-  <div class="grid items-center gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-    <div class="flex items-center gap-4 md:flex-col md:items-start md:gap-3">
-      <span
-        aria-hidden="true"
-        class={['iconify shrink-0 text-5xl', statusIcon[overall]]}
-        data-testid="system-health-overall-icon"
-      ></span>
-      <div class="min-w-0">
-        <div class="text-xl font-semibold" data-testid="system-health-overall">{overallTitle}</div>
-        <div class="mt-1 text-sm text-muted">{overallSummary}</div>
-      </div>
+  {#snippet actions()}
+    {#if updatedAt}
+      <span class="text-sm text-muted tabular-nums"
+        >{m('admin.system.overview.updated_at', { time: updatedAt })}</span
+      >
+    {/if}
+  {/snippet}
+  <div
+    class={[
+      'flex flex-wrap items-center gap-3 rounded-xl p-4',
+      overall === 'critical'
+        ? 'bg-danger/10'
+        : overall === 'warning'
+          ? 'bg-warning/10'
+          : 'bg-success/10'
+    ]}
+  >
+    <span
+      aria-hidden="true"
+      class={['iconify shrink-0 text-3xl', statusIcon[overall]]}
+      data-testid="system-health-overall-icon"
+    ></span>
+    <div class="min-w-0 flex-1">
+      <div class="text-xl font-semibold" data-testid="system-health-overall">{overallTitle}</div>
+      <div class="text-sm text-muted">{overallSummary}</div>
     </div>
-
-    <ul class="divide-y divide-border surface-box">
-      {#each checks as check (check.id)}
-        <li
-          class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2.5"
-          data-health={check.status}
-        >
-          <span
-            role="img"
-            aria-label={statusLabel[check.status]}
-            class={['iconify shrink-0 text-lg', statusIcon[check.status]]}
-          ></span>
+    {#if overall !== 'ok' && healthCheckSection[checks[0].id] !== 'overview'}
+      <a
+        class="w-full text-sm font-medium link sm:w-auto sm:max-w-[45%]"
+        href={resolve(systemSectionRoutes[healthCheckSection[checks[0].id]], {
+          serverId: serverSegment
+        })}
+        >{checkDetail(checks[0])}
+        <span aria-hidden="true" class="iconify icon-[uil--arrow-right] rtl:-scale-x-100"></span></a
+      >
+    {/if}
+  </div>
+  <ul class="mt-3 flex flex-wrap gap-2">
+    {#each checks as check (check.id)}
+      <li
+        class="relative flex grow basis-full items-start gap-2.5 surface-box p-3 sm:basis-[45%] xl:basis-[30%]"
+        data-health={check.status}
+      >
+        <span
+          role="img"
+          aria-label={statusLabel[check.status]}
+          class={['iconify mt-0.5 shrink-0 text-xl', statusIcon[check.status]]}
+        ></span>
+        <div class="min-w-0 flex-1">
           {#if healthCheckSection[check.id] === 'overview'}
             <span class="font-medium">{checkLabel[check.id]}</span>
           {:else}
             <a
-              class="font-medium link"
+              class="flex items-center justify-between gap-1 font-medium link after:absolute after:inset-0"
               href={resolve(systemSectionRoutes[healthCheckSection[check.id]], {
                 serverId: serverSegment
               })}
             >
               {checkLabel[check.id]}
+              <span
+                aria-hidden="true"
+                class="iconify icon-[uil--angle-right] shrink-0 rtl:-scale-x-100"
+              ></span>
             </a>
           {/if}
-          <span class={['ms-auto text-sm', detailTone[check.status]]}>{checkDetail(check)}</span>
-        </li>
-      {/each}
-    </ul>
-  </div>
+          <div class={['text-sm', detailTone[check.status]]}>{checkDetail(check)}</div>
+        </div>
+      </li>
+    {/each}
+  </ul>
 </Panel>

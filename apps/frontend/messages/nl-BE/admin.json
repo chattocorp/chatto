@@ -434,6 +434,9 @@
           "other": "{count} directe berichten"
         },
         "events": "Evenementen",
+        "storage_by_stream": "Opslag per stream",
+        "other_streams": "Andere streams",
+        "updated_at": "Bijgewerkt om {time}",
         "stored_data": "Opgeslagen gegevens",
         "stored_data_subtitle_count": {
           "one": "Verdeeld over {count} stream",

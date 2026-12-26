@@ -470,6 +470,9 @@
           "other": "{count} رسالة مباشرة"
         },
         "events": "الأحداث",
+        "storage_by_stream": "التخزين حسب التدفق",
+        "other_streams": "تدفقات أخرى",
+        "updated_at": "آخر تحديث {time}",
         "stored_data": "البيانات المخزّنة",
         "stored_data_subtitle_count": {
           "zero": "في {count} تدفقات",

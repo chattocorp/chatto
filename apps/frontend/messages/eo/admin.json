@@ -434,6 +434,9 @@
           "other": "{count} rektaj mesaĝoj"
         },
         "events": "Eventoj",
+        "storage_by_stream": "Spaco laŭ fluo",
+        "other_streams": "Aliaj fluoj",
+        "updated_at": "Ĝisdatigita je {time}",
         "stored_data": "Stokitaj Datumoj",
         "stored_data_subtitle_count": {
           "one": "En {count} fluo",

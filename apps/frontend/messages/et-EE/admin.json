@@ -434,6 +434,9 @@
           "other": "{count} otsesõnumit"
         },
         "events": "Sündmused",
+        "storage_by_stream": "Salvestusruum voogude kaupa",
+        "other_streams": "Muud vood",
+        "updated_at": "Uuendatud {time}",
         "stored_data": "Salvestatud andmed",
         "stored_data_subtitle_count": {
           "one": "{count} voos",

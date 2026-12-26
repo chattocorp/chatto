@@ -434,6 +434,9 @@
           "other": "{count} doğrudan mesaj"
         },
         "events": "Etkinlikler",
+        "storage_by_stream": "Akışa göre depolama",
+        "other_streams": "Diğer akışlar",
+        "updated_at": "Güncelleme {time}",
         "stored_data": "Depolanan Veriler",
         "stored_data_subtitle_count": {
           "one": "{count} akışta",

@@ -7,7 +7,12 @@ to the section that shows its details.
 -->
 <script lang="ts">
   import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { StatCard } from '$lib/ui';
+  import { resolve } from '$app/paths';
+  import { getLocale } from '$lib/i18n/runtime';
+  import { serverIdToSegment } from '$lib/navigation';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { systemSectionRoutes } from './systemSections';
+  import { Panel, StatCard } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import BrokerPanel from './BrokerPanel.svelte';
   import JetStreamUsagePanel from './JetStreamUsagePanel.svelte';
@@ -23,9 +28,28 @@ to the section that shows its details.
   const averageEventBytes = $derived(
     eventStream && eventStream.messages > 0 ? eventStream.bytes / eventStream.messages : 0
   );
+  const serverSegment = serverIdToSegment(useServerScope().serverId);
+  const colors = ['bg-action', 'bg-success', 'bg-warning', 'bg-muted'];
+  const storage = $derived.by(() => {
+    if (!systemInfo.natsAvailable) return [];
+    const ranked = streams.filter((stream) => stream.bytes > 0).sort((a, b) => b.bytes - a.bytes);
+    const total = ranked.reduce((sum, stream) => sum + stream.bytes, 0);
+    const groups = ranked.slice(0, 3).map(({ name, bytes }) => ({ name, bytes }));
+    if (ranked.length > 3) {
+      groups.push({
+        name: m('admin.system.overview.other_streams'),
+        bytes: ranked.slice(3).reduce((sum, stream) => sum + stream.bytes, 0)
+      });
+    }
+    const percent = new Intl.NumberFormat(getLocale(), {
+      style: 'percent',
+      maximumFractionDigits: 1
+    });
+    return groups.map((group) => ({ ...group, share: percent.format(group.bytes / total) }));
+  });
 </script>
 
-<SystemHealthPanel info={systemInfo} />
+<SystemHealthPanel />
 
 {#if systemInfo.statsAvailable || systemInfo.natsAvailable}
   <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -63,6 +87,39 @@ to the section that shows its details.
       />
     {/if}
   </div>
+{/if}
+
+{#if storage.length}
+  <Panel title={m('admin.system.overview.storage_by_stream')} icon="iconify icon-[uil--database]">
+    {#snippet actions()}
+      <a
+        class="inline-flex items-center gap-1 link"
+        href={resolve(systemSectionRoutes.streams, { serverId: serverSegment })}
+        >{m('admin.system.tabs.streams')}
+        <span aria-hidden="true" class="iconify icon-[uil--arrow-right] rtl:-scale-x-100"></span></a
+      >
+    {/snippet}
+    <div aria-hidden="true" class="flex h-4 overflow-hidden rounded-full">
+      {#each storage as group, i (i)}
+        <span class={colors[i]} style:flex-grow={group.bytes}></span>
+      {/each}
+    </div>
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {#each storage as group, i (i)}
+        <li class="flex items-start gap-2 text-sm">
+          <span aria-hidden="true" class={['mt-1 size-2.5 shrink-0 rounded-full', colors[i]]}
+          ></span>
+          <div class="min-w-0">
+            <bdi class="font-medium wrap-anywhere">{group.name}</bdi>
+            <div class="tabular-nums">
+              <bdi dir="ltr">{formatBytes(group.bytes)}</bdi>
+              <span class="text-muted">· <bdi>{group.share}</bdi></span>
+            </div>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  </Panel>
 {/if}
 
 <div class="grid items-start gap-6 lg:grid-cols-2">

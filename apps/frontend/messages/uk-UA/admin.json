@@ -452,6 +452,9 @@
           "other": "{count} особистого повідомлення"
         },
         "events": "Події",
+        "storage_by_stream": "Пам’ять за потоками",
+        "other_streams": "Інші потоки",
+        "updated_at": "Оновлено о {time}",
         "stored_data": "Збережені дані",
         "stored_data_subtitle_count": {
           "one": "У {count} потоці",

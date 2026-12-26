@@ -443,6 +443,9 @@
           "other": "{count} tiešie ziņojumi"
         },
         "events": "Notikumi",
+        "storage_by_stream": "Krātuve pēc straumes",
+        "other_streams": "Citas straumes",
+        "updated_at": "Atjaunināts {time}",
         "stored_data": "Saglabātie dati",
         "stored_data_subtitle_count": {
           "zero": "Ietverts {count} straumēs",

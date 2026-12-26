@@ -76,7 +76,7 @@ export function systemHealthChecks(info: AdminSystemInfo): HealthCheck[] {
   ];
   const voiceCalls = voiceCallsCheck(info);
   if (voiceCalls) checks.push(voiceCalls);
-  return checks;
+  return checks.sort((a, b) => severity[b.status] - severity[a.status]);
 }
 
 /** Returns the most severe status of the checks, or `ok` when all are unknown. */

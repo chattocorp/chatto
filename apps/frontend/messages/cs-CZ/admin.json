@@ -452,6 +452,9 @@
           "other": "{count} přímých zpráv"
         },
         "events": "Události",
+        "storage_by_stream": "Úložiště podle streamu",
+        "other_streams": "Ostatní streamy",
+        "updated_at": "Aktualizováno {time}",
         "stored_data": "Uložená data",
         "stored_data_subtitle_count": {
           "one": "V {count} proudu",

@@ -209,6 +209,25 @@ describe('server admin system diagnostics', () => {
     expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
   });
 
+  it('ranks nonempty streams by size and combines the remainder', async () => {
+    const streams = [50, 200, 0, 100, 50, 600].map((bytes, i) => ({
+      name: 'stream-' + i,
+      bytes,
+      messages: 1
+    }));
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      nats: { ...systemInfo.nats, streams }
+    });
+    const { container } = renderSection();
+    await settle();
+    expect(container.textContent).toContain('Updated ');
+    expect(container.textContent).toMatch(
+      /Storage by stream.*stream-5.*60%.*stream-1.*20%.*stream-3.*10%.*Other streams.*100 B.*10%/s
+    );
+    expect(container.textContent).not.toContain('stream-2');
+  });
+
   it('marks critical checks with an accessible status', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
@@ -243,6 +262,7 @@ describe('server admin system diagnostics', () => {
       'No problems found. Some checks have no data.'
     );
     expect(overview.container.textContent).not.toContain('Stored data');
+    expect(overview.container.textContent).not.toContain('Storage by stream');
     overview.unmount();
 
     const streams = renderSection('streams');
@@ -318,7 +338,11 @@ describe('server admin system diagnostics', () => {
     await expect.element(nav.getByRole('link', { name: 'Projections Problem' })).toBeVisible();
     expect(screen.container.querySelectorAll('[data-tab-status]')).toHaveLength(1);
 
-    const health = screen.container.querySelector('[data-health="critical"]');
+    await expect
+      .element(screen.getByRole('link', { name: '1 projection failed' }))
+      .toHaveAttribute('href', '/chat/-/manage/server/system/projections');
+    const health = screen.container.querySelector('[data-health]');
+    expect(health?.getAttribute('data-health')).toBe('critical');
     expect(health?.querySelector('a')?.getAttribute('href')).toBe(
       '/chat/-/manage/server/system/projections'
     );

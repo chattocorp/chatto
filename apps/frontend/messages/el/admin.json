@@ -434,6 +434,9 @@
           "other": "{count} άμεσα μηνύματα"
         },
         "events": "Συμβάντα",
+        "storage_by_stream": "Χώρος ανά ροή",
+        "other_streams": "Άλλες ροές",
+        "updated_at": "Ενημέρωση {time}",
         "stored_data": "Αποθηκευμένα δεδομένα",
         "stored_data_subtitle_count": {
           "one": "Σε {count} ροή",

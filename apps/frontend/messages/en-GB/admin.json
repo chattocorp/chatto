@@ -434,6 +434,9 @@
           "other": "{count} direct messages"
         },
         "events": "Events",
+        "storage_by_stream": "Storage by stream",
+        "other_streams": "Other streams",
+        "updated_at": "Updated {time}",
         "stored_data": "Stored data",
         "stored_data_subtitle_count": {
           "one": "In {count} stream",

@@ -452,6 +452,9 @@
           "other": "{count} wiadomości bezpośredniej"
         },
         "events": "Wydarzenia",
+        "storage_by_stream": "Miejsce według strumienia",
+        "other_streams": "Pozostałe strumienie",
+        "updated_at": "Aktualizacja {time}",
         "stored_data": "Przechowywane dane",
         "stored_data_subtitle_count": {
           "one": "W {count} strumieniu",

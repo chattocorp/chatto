@@ -434,6 +434,9 @@
           "other": "{count} Direktnachrichten"
         },
         "events": "Events",
+        "storage_by_stream": "Speicherplatz nach Stream",
+        "other_streams": "Weitere Streams",
+        "updated_at": "Aktualisiert um {time}",
         "stored_data": "Gespeicherte Daten",
         "stored_data_subtitle_count": {
           "one": "In {count} Stream",

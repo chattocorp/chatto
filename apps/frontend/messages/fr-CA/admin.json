@@ -434,6 +434,9 @@
           "other": "{count} messages directs"
         },
         "events": "Événements",
+        "storage_by_stream": "Stockage par flux",
+        "other_streams": "Autres flux",
+        "updated_at": "Mise à jour à {time}",
         "stored_data": "Données stockées",
         "stored_data_subtitle_count": {
           "one": "Dans {count} flux",

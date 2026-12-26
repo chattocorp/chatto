@@ -425,6 +425,9 @@
           "other": "{count} 条私信"
         },
         "events": "事件",
+        "storage_by_stream": "各流的存储用量",
+        "other_streams": "其他流",
+        "updated_at": "更新时间 {time}",
         "stored_data": "已存储数据",
         "stored_data_subtitle_count": {
           "other": "位于 {count} 个 stream 中"

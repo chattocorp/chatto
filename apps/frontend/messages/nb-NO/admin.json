@@ -434,6 +434,9 @@
           "other": "{count} direktemeldinger"
         },
         "events": "Hendelser",
+        "storage_by_stream": "Lagring per strøm",
+        "other_streams": "Andre strømmer",
+        "updated_at": "Oppdatert {time}",
         "stored_data": "Lagrede data",
         "stored_data_subtitle_count": {
           "one": "I {count} strøm",

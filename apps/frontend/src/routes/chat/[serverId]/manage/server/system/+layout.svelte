@@ -55,6 +55,9 @@ its section explains reports a warning or a problem.
   const error = $derived(systemInfoQuery.error ? errorMessage(systemInfoQuery.error) : null);
 
   provideSystem({
+    get updatedAt() {
+      return systemInfoQuery.dataUpdatedAt;
+    },
     get info() {
       return systemInfo!;
     }

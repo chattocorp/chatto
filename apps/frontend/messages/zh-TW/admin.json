@@ -425,6 +425,9 @@
           "other": "{count} 則私訊"
         },
         "events": "事件",
+        "storage_by_stream": "各串流的儲存用量",
+        "other_streams": "其他串流",
+        "updated_at": "更新時間 {time}",
         "stored_data": "已儲存資料",
         "stored_data_subtitle_count": {
           "other": "位於 {count} 個 stream 中"

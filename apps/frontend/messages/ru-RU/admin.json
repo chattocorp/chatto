@@ -452,6 +452,9 @@
           "other": "{count} личного сообщения"
         },
         "events": "События",
+        "storage_by_stream": "Место по потокам",
+        "other_streams": "Другие потоки",
+        "updated_at": "Обновлено в {time}",
         "stored_data": "Сохраненные данные",
         "stored_data_subtitle_count": {
           "one": "В {count} потоке",
