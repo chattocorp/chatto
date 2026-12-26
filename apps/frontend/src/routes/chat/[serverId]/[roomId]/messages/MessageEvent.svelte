@@ -559,6 +559,7 @@
         {#key JSON.stringify([roomId, originalId])}
           <MessageUI
             server={stores}
+            author={target.displayName}
             {roomId}
             messageId={originalId}
             archived={stores.projection.rooms.get(roomId)?.room?.archived ?? true}

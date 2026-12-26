@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Stuurt antwoorden naar de auteur van het bericht.",
+      "sends": "‘{action}’ stuurt je antwoorden naar {author}.",
       "length": "Gebruik {min} tot {max} tekens.",
       "size": "Kort je antwoorden in.",
       "no_text": "Geen berichttekst",

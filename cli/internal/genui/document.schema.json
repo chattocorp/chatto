@@ -40,11 +40,10 @@
       "type": "object",
       "properties": {
         "type": {
-          "enum": ["stack", "row", "form"]
+          "enum": ["stack", "row", "form", "section", "actions", "fieldGroup"]
         },
         "gap": {
-          "enum": ["none", "small", "medium", "large"],
-          "default": "medium"
+          "enum": ["none", "small", "medium", "large"]
         },
         "children": {
           "type": "array",
@@ -56,25 +55,124 @@
         },
         "id": {
           "$ref": "#/$defs/name"
+        },
+        "title": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "label": {
+          "$ref": "#/$defs/label"
         }
       },
       "required": ["type", "children"],
       "additionalProperties": false,
-      "if": {
-        "properties": {
-          "type": {
-            "const": "form"
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "form"
+              }
+            }
+          },
+          "then": {
+            "required": ["id"]
+          },
+          "else": {
+            "properties": {
+              "id": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "section"
+              }
+            }
+          },
+          "then": {
+            "required": ["title"]
+          },
+          "else": {
+            "properties": {
+              "title": false,
+              "description": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "fieldGroup"
+              }
+            }
+          },
+          "then": {
+            "required": ["label"]
+          },
+          "else": {
+            "properties": {
+              "label": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "actions"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "gap": false,
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": ["button"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "fieldGroup"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "gap": false,
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": ["input", "textarea", "button"]
+                    }
+                  }
+                }
+              }
+            }
           }
         }
-      },
-      "then": {
-        "required": ["id"]
-      },
-      "else": {
-        "properties": {
-          "id": false
-        }
-      }
+      ]
     },
     "text": {
       "type": "object",
@@ -98,7 +196,7 @@
     "label": {
       "type": "string",
       "maxLength": 128,
-      "pattern": "[^\\x00-\\x20\\x7f-\\xa0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u3000\ufeff]"
+      "pattern": "[^\\x00-\\x20\\x7f-\\xa0  -‍    　﻿]"
     },
     "button": {
       "type": "object",
@@ -113,12 +211,15 @@
           "$ref": "#/$defs/action"
         },
         "variant": {
-          "enum": ["default", "primary", "danger"],
+          "enum": ["default", "primary", "danger", "quiet"],
           "default": "default"
         },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "icon": {
+          "const": "plus"
         }
       },
       "required": ["type", "label", "action"],

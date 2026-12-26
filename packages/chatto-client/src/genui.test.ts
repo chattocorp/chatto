@@ -77,6 +77,19 @@ function conforms(raw: string) {
       forms.add(node.id);
       fields = new Set<string>();
     }
+    if (node.type === 'fieldGroup' && Array.isArray(node.children)) {
+      for (const [i, child] of node.children.entries()) {
+        if (
+          object(child) &&
+          child.type === 'button' &&
+          (i === 0 ||
+            i !== node.children.length - 1 ||
+            !object(child.action) ||
+            child.action.submit)
+        )
+          return false;
+      }
+    }
     if (node.type === 'input' || node.type === 'textarea') {
       if (!fields || fields.size >= 32 || typeof node.name !== 'string' || fields.has(node.name))
         return false;

@@ -171,6 +171,12 @@ Check for `messageUIForms` in `ListFeatures`. Compose a form with
 `ui.form('feedback', ui.textarea('notes', 'Notes'), ui.button('Send', { id: 'send', submit: true }))`.
 Use `ui.input` for one line. Ordinary buttons send no values.
 
+Use `ui.section(title, ...children)` to group related controls. Put repeated
+alternatives in `ui.fieldGroup(label, ...fields)` inside a form. You can append
+one ordinary button such as `ui.button('Add option', { id: 'add' }, { variant: 'quiet', icon: 'plus' })`.
+Use `ui.actions(...buttons)` for the final action bar. These layouts preserve
+form identity. `ui.heading(text)` builds a standalone heading.
+
 For a mounted view, call `handle.edit(form, field, value)` on input.
 Subscriptions share a live `state.edits` map across the original and its echoes.
 Edits notify listeners with the same state object. If your UI compares

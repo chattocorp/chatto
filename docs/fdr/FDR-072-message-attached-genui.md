@@ -80,7 +80,13 @@ decides who can vote and what results each person can see.
 commands are separate work.
 
 - Show fields vertically in a form unless a row groups them. Use visible
-  labels. Associate plain-text hints and errors with the field. Keep focus
+  labels. A section groups content under a title. In groups of repeated
+  alternatives, show a common label and a number for each entry. Keep
+  each field's accessible name. Show individual labels for mixed required
+  and optional entries. Align action bars at the end and wrap on narrow
+  screens. Identify each submit button and its recipient in the form
+  footer. Keep this notice separate from ordinary actions.
+  Associate plain-text hints and errors with the field. Keep focus
   and selection on a surviving field across updates and reconnects. If a
   field disappears, move focus within the form when possible. Enter must
   never choose a button by its position. Enter in a textarea adds a line.

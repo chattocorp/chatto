@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Sender svarene til meldingsforfatteren.",
+      "sends": "«{action}» sender svarene dine til {author}.",
       "length": "Bruk {min} til {max} tegn.",
       "size": "Forkort svarene dine.",
       "no_text": "Ingen meldingstekst",

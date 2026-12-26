@@ -81,7 +81,7 @@ type documentRules struct {
 }
 
 // The schema has checked all shapes. Each form introduces a field namespace
-// inherited by its rows and stacks. Never descend into opaque action data.
+// inherited by its descendants. Never descend into opaque action data.
 func (r documentRules) check(node map[string]any, fields map[string]bool) error {
 	switch node["type"] {
 	case "form":
@@ -94,6 +94,14 @@ func (r documentRules) check(node map[string]any, fields map[string]bool) error 
 		}
 		r.forms[id] = true
 		fields = make(map[string]bool)
+	case "fieldGroup":
+		children := node["children"].([]any)
+		for i, raw := range children {
+			child := raw.(map[string]any)
+			if child["type"] == "button" && (i == 0 || i != len(children)-1 || child["action"].(map[string]any)["submit"] != nil) {
+				return errInvalid
+			}
+		}
 	case "input", "textarea":
 		name := node["name"].(string)
 		if fields == nil || fields[name] {

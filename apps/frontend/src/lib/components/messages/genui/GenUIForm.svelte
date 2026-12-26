@@ -1,18 +1,37 @@
 <!-- @component A form scopes validation and field bindings without a native implicit submit. -->
 <script lang="ts">
-  import { genUIFieldKey, genUIValues, validGenUISubmission, type GenUIForm } from '@chatto/client';
+  import {
+    visitGenUI,
+    genUIFieldKey,
+    genUIValues,
+    validGenUISubmission,
+    type GenUIForm
+  } from '@chatto/client';
   import { tick, type Snippet } from 'svelte';
+  import { Hint } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { provideForm, useView } from './context';
 
-  let { form, gap, children }: { form: GenUIForm; gap: string; children: Snippet } = $props();
+  let { form, gap, children }: { form: GenUIForm; gap: string; children: Snippet<[Snippet]> } =
+    $props();
   const getView = useView();
   const current = $derived(getView().state);
+  const prefix = $props.id();
+  const noticeId = (id: string) => prefix + '-' + id;
+  const submissions = $derived.by(() => {
+    const buttons: { id: string; label: string }[] = [];
+    visitGenUI(form, (node) => {
+      if (node.type === 'button' && node.action.submit)
+        buttons.push({ id: node.action.id, label: node.label });
+    });
+    return buttons;
+  });
   let region: HTMLDivElement;
   let attempted = $state<string>();
   let oversized = $state<string>();
 
   provideForm({
+    noticeId,
     get id() {
       return form.id;
     },
@@ -44,7 +63,19 @@
 </script>
 
 <div bind:this={region} class={['flex max-w-full min-w-0 flex-col', gap]}>
-  {@render children()}
+  {#snippet notice()}
+    {#each submissions as button (button.id)}
+      <div id={noticeId(button.id)} dir="auto" class="wrap-anywhere">
+        <Hint plain icon={null}
+          >{m('room.genui.sends', {
+            action: button.label,
+            author: getView().author || m('common.unknown_user')
+          })}</Hint
+        >
+      </div>
+    {/each}
+  {/snippet}
+  {@render children(notice)}
   {#if oversized === current.view.id}
     <p role="alert" class="text-sm text-error">{m('room.genui.size')}</p>
   {/if}

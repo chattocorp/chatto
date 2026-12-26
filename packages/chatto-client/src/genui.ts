@@ -19,6 +19,22 @@ export interface GenUIStack extends Layout {
 export interface GenUIRow extends Layout {
   type: 'row';
 }
+/** A named group that preserves the enclosing form scope. */
+export interface GenUISection extends Layout {
+  type: 'section';
+  title: string;
+  description?: string;
+}
+export interface GenUIActions {
+  type: 'actions';
+  children: GenUIButton[];
+}
+/** Ordered alternatives with an optional final non-submit button. */
+export interface GenUIFieldGroup {
+  type: 'fieldGroup';
+  label: string;
+  children: (GenUIField | GenUIButton)[];
+}
 export interface GenUIForm extends Layout {
   type: 'form';
   id: string;
@@ -52,7 +68,8 @@ export interface GenUIButton {
   type: 'button';
   label: string;
   action: GenUIAction;
-  variant?: 'default' | 'primary' | 'danger';
+  variant?: 'default' | 'primary' | 'danger' | 'quiet';
+  icon?: 'plus';
   disabled?: boolean;
 }
 export interface GenUIMeter {
@@ -67,6 +84,9 @@ export interface GenUIDivider {
 export type GenUIComponent =
   | GenUIStack
   | GenUIRow
+  | GenUISection
+  | GenUIFieldGroup
+  | GenUIActions
   | GenUIForm
   | GenUIField
   | GenUIText
@@ -88,6 +108,18 @@ export const ui = {
     label: string,
     options: Omit<GenUITextarea, 'type' | 'name' | 'label'> = {}
   ): GenUITextarea => ({ ...options, type: 'textarea', name, label }),
+  section: (title: string, ...children: GenUIComponent[]): GenUISection => ({
+    type: 'section',
+    title,
+    children
+  }),
+  actions: (...children: GenUIButton[]): GenUIActions => ({ type: 'actions', children }),
+  fieldGroup: (label: string, ...children: GenUIFieldGroup['children']): GenUIFieldGroup => ({
+    type: 'fieldGroup',
+    label,
+    children
+  }),
+  heading: (text: string): GenUIText => ({ type: 'text', variant: 'heading', text }),
   stack: (...children: GenUIComponent[]): GenUIStack => ({ type: 'stack', children }),
   row: (...children: GenUIComponent[]): GenUIRow => ({ type: 'row', children }),
   text: (text: string, variant?: GenUIText['variant']): GenUIText => ({
@@ -98,7 +130,7 @@ export const ui = {
   button: (
     label: string,
     action: GenUIAction,
-    options: Pick<GenUIButton, 'variant' | 'disabled'> = {}
+    options: Pick<GenUIButton, 'variant' | 'disabled' | 'icon'> = {}
   ): GenUIButton => ({ ...options, type: 'button', label, action }),
   meter: (label: string, options: Omit<GenUIMeter, 'label' | 'type'>): GenUIMeter => ({
     ...options,
@@ -262,16 +294,54 @@ function valid(doc: unknown): doc is GenUIDocument {
         if (!fields || fields.size >= 32 || !identifier(n.name) || fields.has(n.name)) return false;
         fields.add(n.name);
         return validField(n);
+      case 'actions':
+        return (
+          only(n, 'type', 'children') &&
+          Array.isArray(n.children) &&
+          n.children.length > 0 &&
+          n.children.every(
+            (child) =>
+              object(child) && child.type === 'button' && component(child, depth + 1, fields)
+          )
+        );
+      case 'fieldGroup':
+        return (
+          only(n, 'type', 'children', 'label') &&
+          label(n.label) &&
+          Array.isArray(n.children) &&
+          n.children.length > 0 &&
+          n.children.every(
+            (child, i, list) =>
+              object(child) &&
+              (child.type === 'input' ||
+                child.type === 'textarea' ||
+                (child.type === 'button' &&
+                  i > 0 &&
+                  i === list.length - 1 &&
+                  object(child.action) &&
+                  child.action.submit === undefined)) &&
+              component(child, depth + 1, fields)
+          )
+        );
+      case 'section':
       case 'form':
       case 'stack':
       case 'row':
+        if (n.type === 'section' && (!label(n.title) || !boundedText(n.description, 512)))
+          return false;
         if (n.type === 'form') {
           if (fields || !identifier(n.id) || forms.has(n.id) || forms.size >= 4) return false;
           forms.add(n.id);
           fields = new Set();
         }
         return (
-          only(n, 'type', 'children', 'gap', ...(n.type === 'form' ? ['id'] : [])) &&
+          only(
+            n,
+            'type',
+            'children',
+            'gap',
+            ...(n.type === 'form' ? ['id'] : n.type === 'section' ? ['title', 'description'] : [])
+          ) &&
           oneOf(n.gap, 'none', 'small', 'medium', 'large') &&
           Array.isArray(n.children) &&
           n.children.length > 0 &&
@@ -310,9 +380,10 @@ function valid(doc: unknown): doc is GenUIDocument {
           return false;
         ids.add(a.id);
         return (
-          only(n, 'type', 'label', 'action', 'variant', 'disabled') &&
+          only(n, 'type', 'label', 'action', 'variant', 'disabled', 'icon') &&
           label(n.label) &&
-          oneOf(n.variant, 'default', 'primary', 'danger') &&
+          oneOf(n.variant, 'default', 'primary', 'danger', 'quiet') &&
+          oneOf(n.icon, 'plus') &&
           (n.disabled === undefined || typeof n.disabled === 'boolean') &&
           (a.data === undefined || (object(a.data) && dataBytes(a.data) <= 2048))
         );

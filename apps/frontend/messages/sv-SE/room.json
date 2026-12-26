@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Skickar svaren till meddelandets författare.",
+      "sends": "”{action}” skickar dina svar till {author}.",
       "length": "Använd {min} till {max} tecken.",
       "size": "Korta ned svaren.",
       "no_text": "Ingen meddelandetext",

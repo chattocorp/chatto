@@ -226,7 +226,9 @@ func TestMessageUIActionLimits(t *testing.T) {
 
 func TestMessageUISubmission(t *testing.T) {
 	form := uiControl{Type: "form", ID: "f", Children: []uiControl{
-		{Type: "input", Name: "q", Required: true, MinLength: 2, MaxLength: 2},
+		{Type: "section", Children: []uiControl{
+			{Type: "fieldGroup", Children: []uiControl{{Type: "input", Name: "q", Required: true, MinLength: 2, MaxLength: 2}}},
+		}},
 		{Type: "row", Children: []uiControl{{Type: "textarea", Name: "n", MinLength: 3}, {Type: "input", Name: "off", Disabled: true}}},
 	}}
 	q := &api.MessageUIFieldValue{Name: "q", Value: "🍕雪"}

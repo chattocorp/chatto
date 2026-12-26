@@ -127,24 +127,31 @@ export function setupForm(count: number, error?: { index: number; message: strin
   return ui.document(
     ui.form(
       'poll',
-      ui.text('Create a poll', 'heading'),
-      ui.input('question', 'Question', {
-        required: true,
-        maxLength: 200,
-        error: error?.index === -1 ? error.message : undefined,
-        placeholder: 'What would you like to ask?'
-      }),
-      ...Array.from({ length: count }, (_, i) =>
-        ui.input('option' + i, 'Option ' + (i + 1), {
+      ui.section(
+        'Create a poll',
+        ui.input('question', 'Question', {
           required: true,
-          maxLength: 80,
-          error: i === error?.index ? error.message : undefined
-        })
+          maxLength: 200,
+          error: error?.index === -1 ? error.message : undefined,
+          placeholder: 'What would you like to ask?'
+        }),
+        ui.fieldGroup(
+          'Options',
+          ...Array.from({ length: count }, (_, i) =>
+            ui.input('option' + i, 'Option ' + (i + 1), {
+              required: true,
+              maxLength: 80,
+              error: i === error?.index ? error.message : undefined
+            })
+          ),
+          ...(count < 10
+            ? [ui.button('Add option', { id: 'add-' + count }, { variant: 'quiet', icon: 'plus' })]
+            : [])
+        )
       ),
-      ...(count < 10 ? [ui.button('Add option', { id: 'add-' + count })] : []),
-      ui.divider(),
-      ui.row(
-        ui.button('Cancel', { id: 'cancel-setup' }),
+      ui.text('The room will see the question and options.', 'muted'),
+      ui.actions(
+        ui.button('Cancel', { id: 'cancel-setup' }, { variant: 'quiet' }),
         ui.button('Create poll', { id: 'create', submit: true }, { variant: 'primary' })
       )
     )

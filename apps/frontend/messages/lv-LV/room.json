@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Nosūta atbildes ziņojuma autoram.",
+      "sends": "“{action}” nosūta atbildes lietotājam {author}.",
       "length": "Izmantojiet no {min} līdz {max} rakstzīmēm.",
       "size": "Saīsiniet atbildes.",
       "no_text": "Ziņojumam nav teksta",

@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Saadab vastused sõnumi autorile.",
+      "sends": "„{action}“ saadab vastused kasutajale {author}.",
       "length": "Kasuta {min} kuni {max} märki.",
       "size": "Lühenda vastuseid.",
       "no_text": "Sõnumil pole teksti",

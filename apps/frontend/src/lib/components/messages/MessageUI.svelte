@@ -20,7 +20,8 @@
     roomId,
     messageId,
     archived,
-    onlyContent
+    onlyContent,
+    author
   }: {
     server: Pick<Server, 'onReset' | 'sessionEnded' | 'closed'> & {
       messageUI(
@@ -31,6 +32,7 @@
     messageId: string;
     archived: boolean;
     onlyContent: boolean;
+    author?: string;
   } = $props();
 
   let handle: ReturnType<typeof server.messageUI>;
@@ -154,7 +156,12 @@
 
 <div
   bind:this={region}
-  class="my-1 max-w-prose min-w-0 panel-shell border-message-border p-3"
+  class={[
+    'my-1 min-w-0 panel-shell border-message-border',
+    display.status === 'available' && display.view.document.root.type === 'form'
+      ? 'max-w-lg p-4'
+      : 'max-w-prose p-3'
+  ]}
   hidden={display.status === 'removed' || (display.status === 'loading' && !onlyContent)}
   role="group"
   aria-label={m('room.genui.label')}
@@ -162,6 +169,7 @@
 >
   {#if display.status === 'available'}
     <GenUIRenderer
+      {author}
       state={display}
       disabled={archived || !!pending || !!display.pendingAction}
       pending={pending?.id ?? display.pendingAction}

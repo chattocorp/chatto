@@ -52,7 +52,14 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
     }))
   };
   const rendered = render(MessageUI, {
-    props: { server, roomId: 'room', messageId: 'original', archived, onlyContent }
+    props: {
+      server,
+      author: 'Poll Bot',
+      roomId: 'room',
+      messageId: 'original',
+      archived,
+      onlyContent
+    }
   });
   return {
     rendered,
@@ -255,4 +262,37 @@ it('clears delivery feedback when editing before local validation', async () => 
   await expect.element(field).toHaveAttribute('aria-invalid', 'true');
   expect(rendered.container.textContent).not.toContain('No confirmation');
   expect(submit).toHaveBeenCalledOnce();
+});
+
+it('numbers alternatives, aligns the actions and describes only the submit button', async () => {
+  const form = ui.form(
+    'poll',
+    ui.section(
+      'Create a poll',
+      ui.fieldGroup(
+        'Options',
+        ui.input('first', 'Option 1', { required: true }),
+        ui.input('second', 'Option 2', { required: true }),
+        ui.button('Add option', { id: 'add' }, { variant: 'quiet', icon: 'plus' })
+      )
+    ),
+    ui.actions(
+      ui.button('Cancel', { id: 'cancel' }, { variant: 'quiet' }),
+      ui.button('Create poll', { id: 'create', submit: true }, { variant: 'primary' })
+    )
+  );
+  const { rendered } = setup(available('grouped', ui.document(form)));
+  const group = rendered.getByRole('group', { name: 'Options' });
+  await expect.element(group).toBeVisible();
+  await expect.element(group.getByRole('textbox', { name: 'Option 2' })).toBeVisible();
+  const cancel = rendered.getByRole('button', { name: 'Cancel' });
+  const send = rendered.getByRole('button', { name: 'Create poll' });
+  expect(cancel.element().getBoundingClientRect().top).toEqual(
+    send.element().getBoundingClientRect().top
+  );
+  expect(cancel.element().hasAttribute('aria-describedby')).toBe(false);
+  const notice = document.getElementById(send.element().getAttribute('aria-describedby')!);
+  expect(notice?.textContent).toContain('“Create poll” sends your answers to Poll Bot');
+  await send.click();
+  await expect.element(group.getByRole('textbox', { name: 'Option 1' })).toHaveFocus();
 });

@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Envia as respostas ao autor da mensagem.",
+      "sends": "«{action}» envia as respostas a {author}.",
       "length": "Use de {min} a {max} caracteres.",
       "size": "Encurte as respostas.",
       "no_text": "Mensagem sem texto",

@@ -2,12 +2,16 @@
 <script lang="ts">
   import type { GenUIButton } from '@chatto/client';
   import { Button } from '$lib/ui/form';
-  import { m } from '$lib/i18n/messages';
   import { hasForm, useForm, useView } from './context';
   let { button }: { button: GenUIButton } = $props();
   const getView = useView();
   const form = hasForm() ? useForm() : undefined;
-  const variants = { primary: 'action', danger: 'danger', default: 'secondary' } as const;
+  const variants = {
+    primary: 'action',
+    danger: 'danger',
+    default: 'secondary',
+    quiet: 'ghost'
+  } as const;
   function activate() {
     if (button.action.submit) form?.submit(button.action.id);
     else getView().activate(button.action.id);
@@ -21,14 +25,14 @@
 >
   <Button
     size="sm"
+    describedBy={button.action.submit ? form?.noticeId(button.action.id) : undefined}
     variant={variants[button.variant ?? 'default']}
     disabled={getView().disabled || button.disabled}
     loading={getView().pending === button.action.id}
     onclick={activate}
   >
+    {#if button.icon === 'plus'}<span aria-hidden="true" class="iconify icon-[uil--plus] text-base"
+      ></span>{/if}
     <bdi class="min-w-0 wrap-anywhere whitespace-normal">{button.label}</bdi>
   </Button>
-  {#if button.action.submit}
-    <p class="mt-1 text-xs text-muted">{m('room.genui.sends')}</p>
-  {/if}
 </div>

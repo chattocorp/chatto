@@ -1,7 +1,7 @@
 {
   "room": {
     "genui": {
-      "sends": "Yanıtları mesajın yazarına gönderir.",
+      "sends": "“{action}” yanıtlarınızı {author} adlı kullanıcıya gönderir.",
       "length": "{min} ile {max} arasında karakter kullanın.",
       "size": "Yanıtlarınızı kısaltın.",
       "no_text": "Mesaj metni yok",
