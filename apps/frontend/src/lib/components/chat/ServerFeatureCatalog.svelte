@@ -8,7 +8,7 @@
   import type { PublicServerFeature } from '@chatto/client/api/server';
   import { m } from '$lib/i18n/messages';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
-  import { Panel, Pill } from '$lib/ui';
+  import { FilterPill, Panel, Pill } from '$lib/ui';
   import { Checkbox, Select, TextInput } from '$lib/ui/form';
   import { featureArtwork } from './featureArtwork';
 
@@ -27,30 +27,12 @@
   ]);
   let maturity = $state('all');
   let hideClientOnly = $state(false);
-  const actionTone = {
-    idle: 'pill-tint pill-action hover:bg-action/20',
-    selected: 'bg-action text-on-action hover:bg-action/90'
-  };
   const maturityOptions = $derived([
     { value: 'all', label: m('chat.server_info.all_maturities') },
-    {
-      value: 'stable',
-      label: m('settings.maturity.stable'),
-      tone: {
-        idle: 'pill-tint text-success hover:bg-success/20',
-        selected: 'bg-success text-on-success hover:bg-success/90'
-      }
-    },
-    { value: 'beta', label: m('settings.maturity.beta'), tone: actionTone },
-    { value: 'experimental', label: m('settings.maturity.experimental'), tone: actionTone },
-    {
-      value: 'deprecated',
-      label: m('settings.maturity.deprecated'),
-      tone: {
-        idle: 'pill-neutral hover:bg-surface-strong',
-        selected: 'bg-neutral-action text-on-neutral-action hover:bg-neutral-action-hover'
-      }
-    }
+    { value: 'stable', label: m('settings.maturity.stable'), tone: 'success' as const },
+    { value: 'beta', label: m('settings.maturity.beta'), tone: 'action' as const },
+    { value: 'experimental', label: m('settings.maturity.experimental'), tone: 'action' as const },
+    { value: 'deprecated', label: m('settings.maturity.deprecated'), tone: 'neutral' as const }
   ]);
   const locale = $derived(getReactiveLocale());
   const groups = $derived.by(() => {
@@ -196,21 +178,13 @@
               <span aria-hidden="true" class={['iconify size-6', artwork.icon]}></span>
             </span>
             {#if level?.tone}
-              {@const selected = maturity === level.value}
-              <button
-                type="button"
-                class={[
-                  'btn btn-compact scroll-my-16 gap-1',
-                  selected ? level.tone.selected : level.tone.idle
-                ]}
-                aria-pressed={selected}
+              <FilterPill
+                class="scroll-my-16"
+                label={level.label}
+                tone={level.tone}
+                selected={maturity === level.value}
                 onclick={(event) => toggleFilter('maturity', level.value, event.currentTarget)}
-              >
-                {#if selected}
-                  <span class="iconify icon-[uil--check] size-4" aria-hidden="true"></span>
-                {/if}
-                {level.label}
-              </button>
+              />
             {/if}
           </div>
           {#if productCategory}
