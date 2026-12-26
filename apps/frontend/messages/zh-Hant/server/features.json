@@ -11,14 +11,6 @@
     "pendingInvitees": {
       "name": "房間邀請",
       "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"
-    },
-    "botAccounts": {
-      "name": "機器人",
-      "description": "建立 API 帳戶並準確控制他們可以執行的操作。"
-    },
-    "neighbors": {
-      "name": "鄰居",
-      "description": "在你的公開目錄中推廣友好的 Chatto 伺服器。"
     }
   }
 }
