@@ -40,11 +40,12 @@ func (a *API) realtimeConsistencyInterceptor() connect.Interceptor {
 					return nil, connect.NewError(connect.CodeUnavailable, errors.New("realtime consistency boundary unavailable"))
 				}
 			}
+			// A privilege can expire while the handler is assembling rows.
+			// Never stamp an elevated read with the later ordinary scope.
+			scope := a.checkpointScope(ctx, caller.UserID)
 			resp, err := next(ctx, req)
-			if err == nil && resp != nil && reusableResponse(resp.Any(), time.Now()) {
-				if scope := a.checkpointScope(ctx, caller.UserID); scope != "" {
-					resp.Header().Set(RealtimeReadTagHeader, readTag(scope, cursor))
-				}
+			if err == nil && scope != "" && resp != nil && reusableResponse(resp.Any(), time.Now()) {
+				resp.Header().Set(RealtimeReadTagHeader, readTag(scope, cursor))
 			}
 			return resp, err
 		}

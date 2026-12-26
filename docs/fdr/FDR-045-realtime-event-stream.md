@@ -216,7 +216,9 @@ whose live signal was lost. A lit unread badge can expire without a write.
 The server withholds a tag when that deadline is unknown, or when a timed
 change could invalidate a response. A resume with no visible events can
 therefore still need new reads. The checkpoint expires within 12 hours.
-A heartbeat never extends it.
+A heartbeat never extends it. This lifetime stays below the 24 hours that
+the store retains deletion markers. The server allows up to 250 ms for
+validation during catch-up. If a source is unavailable it declines reuse.
 
 ### 6. ConnectRPC remains the explicit resource API
 

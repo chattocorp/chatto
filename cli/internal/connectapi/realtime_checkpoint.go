@@ -64,7 +64,10 @@ func reusableResponse(response any, now time.Time) bool {
 	case *apiv1.GetServerProfileResponse, *apiv1.GetRuntimeConfigResponse:
 		return true
 	case *apiv1.GetViewerResponse:
-		return !r.GetPrivilegedMode().GetActive() && !r.GetViewerState().GetHasUnreadRooms() && !r.GetCapabilities().GetHasUnreadFollowedThreads() && r.GetUser().GetActions().GetChangeUsername().GetAvailableAt() == nil
+		return !r.GetPrivilegedMode().GetActive() &&
+			!r.GetViewerState().GetHasUnreadRooms() &&
+			!r.GetCapabilities().GetHasUnreadFollowedThreads() &&
+			r.GetUser().GetActions().GetChangeUsername().GetAvailableAt() == nil
 	case *apiv1.ListRoomsResponse:
 		for _, row := range r.GetRooms() {
 			if !roomSafe(row) {

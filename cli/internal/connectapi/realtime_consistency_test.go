@@ -2,6 +2,10 @@ package connectapi
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +16,7 @@ import (
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -95,6 +100,7 @@ func TestRealtimeReadTagRequiresStableResponse(t *testing.T) {
 		}
 	}
 	check(&apiv1.GetViewerResponse{}, true)
+	check(&apiv1.GetViewerResponse{User: &apiv1.ViewerUser{Actions: &apiv1.AccountActions{ChangeUsername: &apiv1.UsernameChangeAvailability{AvailableAt: timestamppb.New(deadline)}}}}, false)
 	check(&apiv1.GetViewerResponse{ViewerState: &apiv1.ServerViewerState{HasUnreadRooms: true}}, false)
 	check(&apiv1.GetViewerResponse{PrivilegedMode: &apiv1.PrivilegedModeState{Active: true}}, false)
 	check(&apiv1.ListNotificationOccurrencesResponse{NextExpiryAt: timestamppb.New(deadline)}, false)
@@ -161,6 +167,47 @@ func TestRealtimeCheckpointMatchesFreshCatchUp(t *testing.T) {
 	for i, fresh := range read() {
 		if !proto.Equal(baseline[i], fresh) {
 			t.Errorf("validated %T changed on fresh read", fresh)
+		}
+	}
+}
+
+// Keep FDR-045's change-source inventory in sync with all six tagged reads.
+// A new nested field can introduce a deadline or another data source without
+// changing the top-level response. Review that dependency before accepting it.
+func TestRealtimeReadCoverage(t *testing.T) {
+	for _, r := range []struct {
+		response proto.Message
+		reviewed string
+	}{
+		{&apiv1.GetServerProfileResponse{}, "b3fcc57601ad44f4cf332be3"},
+		{&apiv1.GetRuntimeConfigResponse{}, "c6be33f3cb210931baf0a885"},
+		{&apiv1.GetViewerResponse{}, "3924ca9e88e397b8b1cde7f2"},
+		{&apiv1.ListRoomsResponse{}, "7b24829cd786f16b5dfab72e"},
+		{&apiv1.ListRoomGroupsResponse{}, "26f276e64a5bb681a54c6ec4"},
+		{&apiv1.ListNotificationOccurrencesResponse{}, "5d6bafa2aa4779c4bc9421ad"},
+	} {
+		root := r.response.ProtoReflect().Descriptor()
+		seen := map[protoreflect.FullName]bool{}
+		fields := []string{}
+		var visit func(protoreflect.MessageDescriptor)
+		visit = func(m protoreflect.MessageDescriptor) {
+			if seen[m.FullName()] {
+				return
+			}
+			seen[m.FullName()] = true
+			for i := 0; i < m.Fields().Len(); i++ {
+				f := m.Fields().Get(i)
+				fields = append(fields, fmt.Sprintf("%s %d %s %s", f.FullName(), f.Number(), f.Kind(), f.Cardinality()))
+				if child := f.Message(); child != nil {
+					visit(child)
+				}
+			}
+		}
+		visit(root)
+		slices.Sort(fields)
+		digest := sha256.Sum256([]byte(strings.Join(fields, "\n")))
+		if got := fmt.Sprintf("%x", digest[:12]); got != r.reviewed {
+			t.Errorf("%s: check changed fields against FDR-045 before accepting %s", root.Name(), got)
 		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 	"github.com/chattocorp/chatto/cli/internal/publiccursor"
 	"github.com/nats-io/nats.go/jetstream"
@@ -24,8 +25,11 @@ const RealtimeCheckpointLifetime = 12 * time.Hour
 // Scope binds the reads to one API instance and authorization. Failure to
 // establish any input just leaves normal RPC reconciliation enabled.
 func (c *ChattoCore) RealtimeCheckpoint(ctx context.Context, userID, scope string, boundary uint64, previous string) (string, bool) {
+	return c.realtimeCheckpointAt(ctx, userID, scope, boundary, previous, time.Now())
+}
+
+func (c *ChattoCore) realtimeCheckpointAt(ctx context.Context, userID, scope string, boundary uint64, previous string, now time.Time) (string, bool) {
 	const purpose = "chatto-realtime-state-v1"
-	now := time.Now()
 	if !validPresenceUserID(userID) || scope == "" || c.hasTimedRoomBan(userID, now) {
 		return "", false
 	}
@@ -33,7 +37,7 @@ func (c *ChattoCore) RealtimeCheckpoint(ctx context.Context, userID, scope strin
 	if err != nil {
 		return "", false
 	}
-	notifications, err := c.storage.notificationStream.Info(ctx)
+	notifications, err := currentStreamInfo(ctx, c.js, natsresources.Notifications)
 	if err != nil {
 		return "", false
 	}
@@ -42,14 +46,14 @@ func (c *ChattoCore) RealtimeCheckpoint(ctx context.Context, userID, scope strin
 		return "", false
 	}
 	// Include the bucket incarnation even when the viewer has no keys.
-	bucket, err := c.js.Stream(ctx, "KV_"+c.storage.runtimeStateKV.Bucket())
+	bucket, err := currentStreamInfo(ctx, c.js, "KV_"+c.storage.runtimeStateKV.Bucket())
 	if err != nil {
 		return "", false
 	}
 	// Bind the sealed time to the authoritative source positions. A change
 	// followed by a reversal still invalidates the baseline, even if a live
 	// hint was lost before the disconnect. Never advance this on a heartbeat.
-	scope = fmt.Sprintf("%s/%s/%s/%d/%s/%d/%d", scope, userID, evt, boundary, identity, notifications.State.LastSeq, bucket.CachedInfo().Created.UnixNano())
+	scope = fmt.Sprintf("%s/%s/%s/%d/%s/%d/%d", scope, userID, evt, boundary, identity, notifications.State.LastSeq, bucket.Created.UnixNano())
 	for _, filter := range []string{"read.room." + userID + ".>", "read.thread." + userID + ".>", notificationReadBoundaryFilter(userID), presenceKey(userID)} {
 		entry, err := c.storage.runtimeStateKV.Latest(ctx, filter)
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
