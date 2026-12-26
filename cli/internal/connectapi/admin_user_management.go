@@ -368,3 +368,35 @@ func corePermissionsToStrings(perms []core.Permission) []string {
 	}
 	return out
 }
+
+func (s *adminUserManagementService) AssignLocalRole(ctx context.Context, req *connect.Request[adminv1.AssignLocalRoleRequest]) (*connect.Response[adminv1.AssignLocalRoleResponse], error) {
+	if err := s.changeLocalRole(ctx, req.Msg.GetUserId(), req.Msg.GetAssignment(), s.api.core.AssignScopedRole); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.AssignLocalRoleResponse{}), nil
+}
+
+func (s *adminUserManagementService) RevokeLocalRole(ctx context.Context, req *connect.Request[adminv1.RevokeLocalRoleRequest]) (*connect.Response[adminv1.RevokeLocalRoleResponse], error) {
+	if err := s.changeLocalRole(ctx, req.Msg.GetUserId(), req.Msg.GetAssignment(), s.api.core.RevokeScopedRole); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.RevokeLocalRoleResponse{}), nil
+}
+
+func (s *adminUserManagementService) changeLocalRole(ctx context.Context, userID string, assignment *apiv1.LocalRoleAssignment, change func(context.Context, string, string, string, core.RoleAssignmentTarget) error) error {
+	if err := requireScopedRoleAssignments(); err != nil {
+		return err
+	}
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return err
+	}
+	if userID == "" || assignment.GetRoleName() == "" || len(assignment.ProtoReflect().GetUnknown()) > 0 {
+		return core.ErrInvalidArgument
+	}
+	target, err := roleAssignmentTarget(assignment.GetTarget())
+	if err != nil {
+		return err
+	}
+	return change(ctx, caller.UserID, userID, assignment.RoleName, target)
+}

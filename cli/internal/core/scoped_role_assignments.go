@@ -31,6 +31,8 @@ type userRoleTarget struct {
 // as a server owner, including during provider reconciliation and boot.
 type scopedRoleAssignments struct {
 	*table.Table[scopedRoleAssignment, scopedRoleAssignment]
+	// A room deletion also removes every assignment on its threads.
+	byResource   *table.Index[RoleAssignmentTarget, scopedRoleAssignment]
 	byUserTarget *table.Index[userRoleTarget, scopedRoleAssignment]
 	byRole       *table.Index[string, scopedRoleAssignment]
 	byUser       *table.Index[string, scopedRoleAssignment]
@@ -39,7 +41,10 @@ type scopedRoleAssignments struct {
 func newScopedRoleAssignments() scopedRoleAssignments {
 	rows := table.New(func(a scopedRoleAssignment) scopedRoleAssignment { return a })
 	return scopedRoleAssignments{
-		Table:        rows,
+		Table: rows,
+		byResource: table.NewIndex(rows, func(a scopedRoleAssignment) (RoleAssignmentTarget, bool) {
+			return RoleAssignmentTarget{GroupID: a.target.GroupID, RoomID: a.target.RoomID}, true
+		}),
 		byUserTarget: table.NewIndex(rows, func(a scopedRoleAssignment) (userRoleTarget, bool) { return userRoleTarget{a.userID, a.target}, true }),
 		byRole:       table.NewIndex(rows, func(a scopedRoleAssignment) (string, bool) { return a.roleName, true }),
 		byUser:       table.NewIndex(rows, func(a scopedRoleAssignment) (string, bool) { return a.userID, true }),

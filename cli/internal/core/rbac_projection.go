@@ -87,17 +87,23 @@ func NewRBACProjection() *RBACProjection {
 }
 
 func (p *RBACProjection) Subjects() []string {
-	return []string{evtstream.RBACSubjectFilter(), evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)}
+	return []string{
+		evtstream.RBACSubjectFilter(),
+		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
+		evtstream.RoomEventTypeFilter(evtstream.EventRoomDeleted),
+		evtstream.AggregateEventTypeFilter(evtstream.AggregateGroup, evtstream.EventRoomGroupDeleted),
+	}
 }
 
-var errScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
+// ErrScopedRolesUnsupported means the local assignment rollout is incomplete.
+var ErrScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
 
 func (p *RBACProjection) validateScopedAssignment(a *evtv1.RbacScopedRoleAssignment) error {
 	if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
 		return err
 	}
 	if !p.acceptScoped {
-		return errScopedRolesUnsupported
+		return ErrScopedRolesUnsupported
 	}
 	return nil
 }
@@ -136,6 +142,11 @@ func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 		p.scopedAssignments.Insert(scopedRoleFromProto(e.RbacScopedRoleAssigned.GetAssignment()))
 	case *evtv1.Event_RbacScopedRoleRevoked:
 		p.scopedAssignments.Delete(scopedRoleFromProto(e.RbacScopedRoleRevoked.GetAssignment()))
+	case *evtv1.Event_RoomDeleted:
+		p.scopedAssignments.byResource.DeleteAll(RoleAssignmentTarget{RoomID: e.RoomDeleted.GetRoomId()})
+	case *evtv1.Event_RoomGroupDeleted:
+		// Deletion requires an empty group. Moved rooms keep their assignments.
+		p.scopedAssignments.byResource.DeleteAll(RoleAssignmentTarget{GroupID: e.RoomGroupDeleted.GetGroupId()})
 	case *evtv1.Event_UserAccountDeleted:
 		p.scopedAssignments.byUser.DeleteAll(e.UserAccountDeleted.GetUserId())
 	case *evtv1.Event_RbacRoleCreated:

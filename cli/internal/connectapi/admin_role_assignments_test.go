@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
+	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -102,4 +103,23 @@ func TestAdminUserRoleAssignmentsMatchMemberLimits(t *testing.T) {
 	require.Equal(t, details.Msg.GetRevocableRoleNames(), state.Msg.GetAssignments().GetRevocableRoleNames())
 	require.NotContains(t, state.Msg.GetAssignments().GetRevocableRoleNames(), core.RoleOwner)
 	require.NotContains(t, state.Msg.GetAssignments().GetRevocableRoleNames(), core.RoleAdmin)
+}
+
+func TestLocalRoleCommandsUnavailableWithoutFallback(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	require.NoError(t, env.core.AssignOwnerRole(ctx, env.viewer.Id))
+	groups, err := env.core.ListRoomGroupsOrdered(ctx, core.KindChannel)
+	require.NoError(t, err)
+	require.NotEmpty(t, groups)
+	target := &apiv1.LocalRoleAssignment{RoleName: core.RoleModerator, Target: apiRoleAssignmentTarget(core.RoleAssignmentTarget{GroupID: groups[0].Id})}
+	before, err := env.core.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	_, err = env.adminUsers.AssignLocalRole(ctx, connect.NewRequest(&adminv1.AssignLocalRoleRequest{UserId: env.viewer.Id, Assignment: target}))
+	require.Equal(t, connect.CodeUnimplemented, errorCode(err))
+	_, err = env.adminUsers.RevokeLocalRole(ctx, connect.NewRequest(&adminv1.RevokeLocalRoleRequest{UserId: env.viewer.Id, Assignment: target}))
+	require.Equal(t, connect.CodeUnimplemented, errorCode(err))
+	after, err := env.core.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
 }

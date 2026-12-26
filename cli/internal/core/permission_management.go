@@ -278,9 +278,58 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 		if !c.rbacModel.roleExists(roleName) {
 			return ErrRoleNotFound
 		}
+		if target == ScopeGroup || target == ScopeRoom {
+			current := c.rbacModel.decision(target, scopeID, roleName, perm)
+			if state == PermissionStateAllow && current != DecisionAllow ||
+				state == PermissionStateNone && current == DecisionDeny {
+				return c.requirePermissionEditAuthority(ctx, actorID, scope, perm)
+			}
+		}
 		return nil
 	}
 	return c.applyPermissionState(ctx, actorID, target, scopeID, rbacRoleSubject, roleName, perm, state, check)
+}
+
+// A room manager cannot use a role or everyone to delegate a permission
+// they lack. Clearing a denial can expose a broader allow. Server role
+// managers retain their existing matrix authority (FDR-001, decision 6).
+func (c *ChattoCore) requirePermissionEditAuthority(ctx context.Context, actor string, scope PermissionTargetScope, perm Permission) error {
+	return c.ReadServerContentView(ctx, func(ctx context.Context, _ uint64) error {
+		if manage, err := c.CanManageRoles(ctx, actor); err != nil || manage {
+			return err
+		}
+		var roomID, groupID string
+		if scope.Kind == MatrixScopeRoom {
+			roomID = scope.ID
+		} else {
+			groupID = scope.ID
+		}
+		r := c.PermResolver()
+		target, err := r.target(ctx, KindChannel, roomID, groupID)
+		if err != nil {
+			return err
+		}
+		bot, owner, _ := c.userModel.isBotAndOwner(actor)
+		subject := actor
+		if bot {
+			subject = owner
+		}
+		return c.checkDelegation(ctx, subject, target, func(at permissionTarget) error {
+			if at.roomID != "" && !PermissionAppliesAtScope(perm, ScopeRoom) {
+				return nil
+			}
+			var state DecisionKind
+			if bot {
+				state = r.resolveBot(ctx, actor, owner, at, perm, nil)
+			} else {
+				state = r.resolveHuman(ctx, actor, at, perm).state
+			}
+			if state != DecisionAllow {
+				return ErrPermissionDenied
+			}
+			return nil
+		})
+	})
 }
 
 func (c *ChattoCore) requireCanManageRolePermissionsForGroup(ctx context.Context, actorID, groupID string) error {
@@ -414,6 +463,9 @@ func normalizePermissionScope(scope PermissionTargetScope) PermissionTargetScope
 }
 
 func (c *ChattoCore) applyPermissionState(ctx context.Context, actorID string, scope PermissionScope, scopeID string, subjectKind evtv1.RbacPermissionSubjectKind, subjectID string, perm Permission, state PermissionState, authorize func() error) error {
+	if perm == PermRoleAssign && (scope == ScopeRoom || scope == ScopeGroup) && !ScopedRoleAssignmentsEnabled() {
+		return ErrScopedRolesUnsupported
+	}
 	if err := ValidatePermission(perm); err != nil {
 		return err
 	}
@@ -467,14 +519,8 @@ func (c *ChattoCore) applyPermissionState(ctx context.Context, actorID string, s
 
 func (c *ChattoCore) buildTierRoles(ctx context.Context, scope PermissionScope, roomID, groupID string) (*TierRoles, error) {
 	out := &TierRoles{}
-	if groupID != "" {
-		for _, meta := range PermissionsForScope(ScopeGroup) {
-			out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
-		}
-	} else {
-		for _, meta := range PermissionsForScope(scope) {
-			out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
-		}
+	for _, meta := range PermissionsForScope(scope) {
+		out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
 	}
 
 	roles, err := c.ListServerRoles(ctx)
@@ -902,7 +948,7 @@ func buildExactRolePermissionCell(
 			Effective:  effective,
 		}, true
 	case MatrixScopeGroup:
-		if !PermissionAppliesAtScope(perm, ScopeGroup) {
+		if !matrixPermissionAvailable(perm, ScopeGroup) {
 			return PermissionMatrixCell{}, false
 		}
 		groupID := scopeRefID(scope.ID, "group:")
@@ -918,7 +964,7 @@ func buildExactRolePermissionCell(
 			Effective:  effective,
 		}, true
 	case MatrixScopeRoom:
-		if !PermissionAppliesAtScope(perm, ScopeRoom) {
+		if !matrixPermissionAvailable(perm, ScopeRoom) {
 			return PermissionMatrixCell{}, false
 		}
 		roomID := scopeRefID(scope.ID, "room:")
@@ -976,7 +1022,7 @@ func (c *ChattoCore) buildUserPermissionMatrixCell(ctx context.Context, userID s
 			return PermissionMatrixCell{}, false, err
 		}
 	case MatrixScopeGroup:
-		if !PermissionAppliesAtScope(perm, ScopeGroup) {
+		if !matrixPermissionAvailable(perm, ScopeGroup) {
 			return PermissionMatrixCell{}, false, nil
 		}
 		groupID := scopeRefID(scope.ID, "group:")
@@ -989,7 +1035,7 @@ func (c *ChattoCore) buildUserPermissionMatrixCell(ctx context.Context, userID s
 			return PermissionMatrixCell{}, false, err
 		}
 	case MatrixScopeRoom:
-		if !PermissionAppliesAtScope(perm, ScopeRoom) {
+		if !matrixPermissionAvailable(perm, ScopeRoom) {
 			return PermissionMatrixCell{}, false, nil
 		}
 		roomID := scopeRefID(scope.ID, "room:")
@@ -1037,7 +1083,7 @@ func newCoreTierPermissions(grants, denials []Permission) TierPermissions {
 func filterCorePermsByScope(perms []Permission, scope PermissionScope) []string {
 	out := make([]string, 0, len(perms))
 	for _, perm := range perms {
-		if PermissionAppliesAtScope(perm, scope) {
+		if matrixPermissionAvailable(perm, scope) {
 			out = append(out, string(perm))
 		}
 	}
@@ -1047,7 +1093,7 @@ func filterCorePermsByScope(perms []Permission, scope PermissionScope) []string 
 func scopedCorePerms(perms []Permission, scope PermissionScope) []Permission {
 	out := make([]Permission, 0, len(perms))
 	for _, perm := range perms {
-		if PermissionAppliesAtScope(perm, scope) {
+		if matrixPermissionAvailable(perm, scope) {
 			out = append(out, perm)
 		}
 	}

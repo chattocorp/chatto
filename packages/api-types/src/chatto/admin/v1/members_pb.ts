@@ -9,6 +9,7 @@ import { User } from "../../api/v1/users_pb.js";
 import { PageInfo, PageRequest } from "../../api/v1/pagination_pb.js";
 import { AdminRole } from "./roles_pb.js";
 import { Role } from "../../api/v1/roles_pb.js";
+import { LocalRoleAssignment } from "../../api/v1/role_assignments_pb.js";
 
 /**
  * User row returned by server-admin member management reads.
@@ -20,7 +21,7 @@ import { Role } from "../../api/v1/roles_pb.js";
  */
 export class AdminMember extends Message<AdminMember> {
   /**
-   * Explicit role assignments. The implicit everyone role is omitted.
+   * Explicit server roles. The implicit everyone role is omitted.
    *
    * @generated from field: repeated string roles = 5;
    */
@@ -486,7 +487,7 @@ export class BatchGetMembersResponse extends Message<BatchGetMembersResponse> {
 }
 
 /**
- * Explicit role assignments and current assignment limits for one human user.
+ * Server assignments and server-only grant and revoke limits for one human user.
  * This resource contains no account details. The implicit everyone role is
  * omitted from all lists. List order is not significant. Limits are advisory:
  * commands check current authority again. Read this resource again after an
@@ -815,6 +816,171 @@ export class RevokeRoleResponse extends Message<RevokeRoleResponse> {
 
   static equals(a: RevokeRoleResponse | PlainMessage<RevokeRoleResponse> | undefined, b: RevokeRoleResponse | PlainMessage<RevokeRoleResponse> | undefined): boolean {
     return proto3.util.equals(RevokeRoleResponse, a, b);
+  }
+}
+
+/**
+ * Assign one role to a human at an exact local target.
+ *
+ * @generated from message chatto.admin.v1.AssignLocalRoleRequest
+ */
+export class AssignLocalRoleRequest extends Message<AssignLocalRoleRequest> {
+  /**
+   * Stable ID of the target human.
+   *
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * Required role and group, room or thread.
+   *
+   * @generated from field: chatto.api.v1.LocalRoleAssignment assignment = 2;
+   */
+  assignment?: LocalRoleAssignment;
+
+  constructor(data?: PartialMessage<AssignLocalRoleRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.AssignLocalRoleRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "assignment", kind: "message", T: LocalRoleAssignment },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AssignLocalRoleRequest {
+    return new AssignLocalRoleRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AssignLocalRoleRequest {
+    return new AssignLocalRoleRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AssignLocalRoleRequest {
+    return new AssignLocalRoleRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AssignLocalRoleRequest | PlainMessage<AssignLocalRoleRequest> | undefined, b: AssignLocalRoleRequest | PlainMessage<AssignLocalRoleRequest> | undefined): boolean {
+    return proto3.util.equals(AssignLocalRoleRequest, a, b);
+  }
+}
+
+/**
+ * Confirms the assignment. Local authority gives no access to the server
+ * member record or its server roles.
+ *
+ * @generated from message chatto.admin.v1.AssignLocalRoleResponse
+ */
+export class AssignLocalRoleResponse extends Message<AssignLocalRoleResponse> {
+  constructor(data?: PartialMessage<AssignLocalRoleResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.AssignLocalRoleResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AssignLocalRoleResponse {
+    return new AssignLocalRoleResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AssignLocalRoleResponse {
+    return new AssignLocalRoleResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AssignLocalRoleResponse {
+    return new AssignLocalRoleResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AssignLocalRoleResponse | PlainMessage<AssignLocalRoleResponse> | undefined, b: AssignLocalRoleResponse | PlainMessage<AssignLocalRoleResponse> | undefined): boolean {
+    return proto3.util.equals(AssignLocalRoleResponse, a, b);
+  }
+}
+
+/**
+ * Remove exactly one local assignment from a human.
+ *
+ * @generated from message chatto.admin.v1.RevokeLocalRoleRequest
+ */
+export class RevokeLocalRoleRequest extends Message<RevokeLocalRoleRequest> {
+  /**
+   * Stable ID of the target human.
+   *
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * Required role and group, room or thread.
+   *
+   * @generated from field: chatto.api.v1.LocalRoleAssignment assignment = 2;
+   */
+  assignment?: LocalRoleAssignment;
+
+  constructor(data?: PartialMessage<RevokeLocalRoleRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.RevokeLocalRoleRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "assignment", kind: "message", T: LocalRoleAssignment },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevokeLocalRoleRequest {
+    return new RevokeLocalRoleRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevokeLocalRoleRequest {
+    return new RevokeLocalRoleRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevokeLocalRoleRequest {
+    return new RevokeLocalRoleRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RevokeLocalRoleRequest | PlainMessage<RevokeLocalRoleRequest> | undefined, b: RevokeLocalRoleRequest | PlainMessage<RevokeLocalRoleRequest> | undefined): boolean {
+    return proto3.util.equals(RevokeLocalRoleRequest, a, b);
+  }
+}
+
+/**
+ * Confirms removal without exposing the server member record.
+ *
+ * @generated from message chatto.admin.v1.RevokeLocalRoleResponse
+ */
+export class RevokeLocalRoleResponse extends Message<RevokeLocalRoleResponse> {
+  constructor(data?: PartialMessage<RevokeLocalRoleResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.RevokeLocalRoleResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevokeLocalRoleResponse {
+    return new RevokeLocalRoleResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevokeLocalRoleResponse {
+    return new RevokeLocalRoleResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevokeLocalRoleResponse {
+    return new RevokeLocalRoleResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RevokeLocalRoleResponse | PlainMessage<RevokeLocalRoleResponse> | undefined, b: RevokeLocalRoleResponse | PlainMessage<RevokeLocalRoleResponse> | undefined): boolean {
+    return proto3.util.equals(RevokeLocalRoleResponse, a, b);
   }
 }
 
