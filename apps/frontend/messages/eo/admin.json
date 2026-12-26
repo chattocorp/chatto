@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "Kaptita",
       "asset_cleanup_events_waiting": "Novaj eventoj atendas",
       "asset_cleanup_in_progress": "En progreso",
+      "ascending": "Kreske",
+      "descending": "Malkreske",
       "auto_refresh": "Aŭtomata ĝisdatigo",
       "refresh_off": "Malŝaltita",
       "recent_readings": "Lastaj mezuroj",

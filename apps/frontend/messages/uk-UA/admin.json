@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "Наздогнали",
       "asset_cleanup_events_waiting": "Чекають нові події",
       "asset_cleanup_in_progress": "Виконується",
+      "ascending": "За зростанням",
+      "descending": "За спаданням",
       "auto_refresh": "Автооновлення",
       "refresh_off": "Вимкнено",
       "recent_readings": "Останні показники",

@@ -494,9 +494,7 @@ export class AdminPage {
 
     await tabs.getByRole('link', { name: /^Streams/ }).click();
     await expect(this.page).toHaveURL(/\/manage\/server\/system\/streams$/);
-    await expect(
-      this.page.getByRole('columnheader', { name: 'Stream', exact: true })
-    ).toBeVisible();
+    await expect(this.page.getByRole('article', { name: 'EVT', exact: true })).toBeVisible();
 
     await tabs.getByRole('link', { name: /^Projections/ }).click();
     await expect(this.page).toHaveURL(/\/manage\/server\/system\/projections$/);

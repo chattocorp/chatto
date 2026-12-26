@@ -7,11 +7,12 @@ each projection. Failed projections come first.
 -->
 <script lang="ts">
   import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { DataTable, Hint, Panel, Pill } from '$lib/ui';
+  import { Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { useSystem } from '../systemContext';
 
   import SystemMetrics from '../SystemMetrics.svelte';
+  import DiagnosticCard from '../DiagnosticCard.svelte';
   import MetricBar from '../MetricBar.svelte';
   const system = useSystem();
 
@@ -70,102 +71,70 @@ each projection. Failed projections come first.
     </div>
   </Panel>
 
-  <Panel title={m('admin.system.projections')} icon="iconify icon-[uil--chart-line]" noPadding>
-    <DataTable
-      label={m('admin.system.projections')}
-      items={projections}
-      getKey={(p) => p.key}
-      columns={7}
-      emptyMessage={m('admin.system.no_projections')}
-    >
-      {#snippet header()}
-        <th class="table-header-cell">{m('admin.system.projection')}</th>
-        <th class="table-header-cell">{m('admin.system.state')}</th>
-        <th class="table-header-cell">{m('admin.system.startup')}</th>
-        <th class="table-header-cell">{m('admin.system.applied')}</th>
-        <th class="table-header-cell">{m('admin.system.lag')}</th>
-        <th class="table-header-cell">{m('admin.system.entries')}</th>
-        <th class="table-header-cell">{m('admin.system.memory')}</th>
-      {/snippet}
-      {#snippet row(projection)}
-        <td class="px-4 py-3 align-top">
-          {#if projection.metrics.length || projection.currentOperation}
-            <details>
-              <summary class="cursor-pointer font-medium text-action">{projection.name}</summary>
-              {#if projection.currentOperation}
-                <div class="mt-2 text-sm">
-                  {projection.currentOperation} · {formatDurationSeconds(
-                    projection.currentOperationSeconds
-                  )}
-                </div>
-              {/if}
-              <!-- The content view combines components that can repeat metric names. -->
-              {#each projection.metrics as metric, index (index)}
-                <div class="mt-1 text-xs wrap-anywhere text-muted">
-                  {metric.name} · {formatNumber(metric.value)} · {formatBytes(metric.bytes)}
-                </div>
-              {/each}
-            </details>
-          {:else}<span class="font-medium">{projection.name}</span>{/if}
-        </td>
-        <td class="px-4 py-3 align-top">
-          <div class="flex flex-wrap gap-1">
-            {#if projection.failed}<Pill tone="danger">{m('admin.system.failed')}</Pill>
-            {:else if projection.stalled}<Pill tone="neutral" class="text-warning"
-                >{m('admin.system.asset_cleanup_stalled')}</Pill
-              >
-            {:else if projection.lag > 0 && projection.started}<Pill tone="action"
-                >{m('admin.system.asset_cleanup_in_progress')}</Pill
-              >
-            {:else if projection.started}<Pill tone="success">{m('admin.system.started')}</Pill>
-            {:else}<Pill tone="muted">{m('admin.system.stopped')}</Pill>{/if}
-          </div>
-          {#if projection.failed}
-            <div class="mt-1 max-w-[28rem] font-mono text-xs break-words text-danger">
-              {projection.failure}
+  <Panel title={m('admin.system.projections')} icon="iconify icon-[uil--chart-line]">
+    <div class="@container">
+      <div class="grid items-start gap-4 @2xl:grid-cols-2">
+        {#each projections as projection (projection.key)}
+          <DiagnosticCard
+            name={projection.name}
+            metrics={[
+              { label: m('admin.system.memory'), value: formatBytes(projection.estimatedBytes) },
+              { label: m('admin.system.entries'), value: formatNumber(projection.entryCount) },
+              {
+                label: m('admin.system.startup'),
+                value: formatDurationSeconds(projection.startupDurationSeconds)
+              }
+            ]}
+            bar={{ value: projection.estimatedBytes, total: totalEstimatedBytes }}
+            >{#snippet badge()}{#if projection.failed}<Pill tone="danger"
+                  >{m('admin.system.failed')}</Pill
+                >
+              {:else if projection.stalled}<Pill tone="neutral" class="text-warning"
+                  >{m('admin.system.asset_cleanup_stalled')}</Pill
+                >
+              {:else if projection.lag > 0 && projection.started}<Pill tone="action"
+                  >{m('admin.system.asset_cleanup_in_progress')}</Pill
+                >
+              {:else if projection.started}<Pill tone="success">{m('admin.system.started')}</Pill>
+              {:else}<Pill tone="muted">{m('admin.system.stopped')}</Pill>{/if}
+            {/snippet}
+            {#snippet summary()}{m('admin.system.lag')} · {formatNumber(
+                projection.lag
+              )}{#if projection.pendingSeconds != null}
+                · {formatDurationSeconds(projection.pendingSeconds)}{/if}{/snippet}
+            <div>
+              {m('admin.system.applied')} ·
+              <bdi dir="ltr"
+                >{projection.lastAppliedSequence} / {projection.matchingStreamSequence}</bdi
+              ><MetricBar
+                value={Number(projection.lastAppliedSequence)}
+                total={Number(projection.matchingStreamSequence)}
+              />
             </div>
-          {/if}
-        </td>
-        <td class="px-4 py-3 align-top font-mono text-sm whitespace-nowrap">
-          <span class={[projection.startupDurationSeconds == null ? 'text-muted' : '']}>
-            {formatDurationSeconds(projection.startupDurationSeconds)}
-          </span>
-        </td>
-        <td class="px-4 py-3 align-top font-mono text-sm whitespace-nowrap">
-          {projection.lastAppliedSequence}
-          <span class="text-muted">/ {projection.matchingStreamSequence}</span>
-          <MetricBar
-            value={Number(projection.lastAppliedSequence)}
-            total={Number(projection.matchingStreamSequence)}
-          />
-          {#if projection.failed}
-            <div class="text-xs text-danger">
-              {m('admin.system.failed_at', { sequence: projection.failedSequence })}
+            {#if projection.failed}<div class="text-danger">
+                {m('admin.system.failed_at', { sequence: projection.failedSequence })} · {projection.failure}
+              </div>{/if}
+            <div>
+              {m('admin.system.average_entry_size')} · {formatBytes(projection.averageEntryBytes)}
             </div>
-          {/if}
-        </td>
-        <td class="px-4 py-3 align-top">
-          <span class={[projection.stalled ? 'font-semibold text-warning' : '']}>
-            {formatNumber(projection.lag)}
-          </span>
-          {#if projection.pendingSeconds != null}<div class="text-xs text-muted">
-              {formatDurationSeconds(projection.pendingSeconds)}
-            </div>{/if}
-        </td>
-        <td class="px-4 py-3 align-top font-mono text-sm">{formatNumber(projection.entryCount)}</td>
-        <td class="px-4 py-3 align-top">
-          <div class="font-mono text-sm whitespace-nowrap">
-            {formatBytes(projection.estimatedBytes)}
-          </div>
-          <MetricBar value={projection.estimatedBytes} total={totalEstimatedBytes} />
-          <div class="text-xs whitespace-nowrap text-muted">
-            {m('admin.system.average_entry_value', {
-              size: formatBytes(projection.averageEntryBytes)
-            })}
-          </div>
-        </td>
-      {/snippet}
-    </DataTable>
+            {#if projection.currentOperation}
+              <div class="mt-2 text-sm">
+                {projection.currentOperation} · {formatDurationSeconds(
+                  projection.currentOperationSeconds
+                )}
+              </div>
+            {/if}
+            <!-- The content view combines components that can repeat metric names. -->
+            {#each projection.metrics as metric, index (index)}
+              <div class="mt-1 text-xs wrap-anywhere text-muted">
+                {metric.name} · {formatNumber(metric.value)} · {formatBytes(metric.bytes)}
+              </div>
+            {/each}
+          </DiagnosticCard>
+        {:else}
+          <Hint>{m('admin.system.no_projections')}</Hint>{/each}
+      </div>
+    </div>
   </Panel>
 {:else}
   <Hint>{m('admin.system.projections_unavailable')}</Hint>

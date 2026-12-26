@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "Rattrapé",
       "asset_cleanup_events_waiting": "Nouveaux événements en attente",
       "asset_cleanup_in_progress": "En cours",
+      "ascending": "Ordre croissant",
+      "descending": "Ordre décroissant",
       "auto_refresh": "Actualisation automatique",
       "refresh_off": "Désactivée",
       "recent_readings": "Dernières mesures",

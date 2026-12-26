@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "yakalandı",
       "asset_cleanup_events_waiting": "Yeni etkinlikler bekleniyor",
       "asset_cleanup_in_progress": "Devam ediyor",
+      "ascending": "Artan",
+      "descending": "Azalan",
       "auto_refresh": "Otomatik yenileme",
       "refresh_off": "Kapalı",
       "recent_readings": "Son ölçümler",

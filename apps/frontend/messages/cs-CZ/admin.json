@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "Chytil se",
       "asset_cleanup_events_waiting": "Nové události čekají",
       "asset_cleanup_in_progress": "Probíhá",
+      "ascending": "Vzestupně",
+      "descending": "Sestupně",
       "auto_refresh": "Automatická aktualizace",
       "refresh_off": "Vypnuto",
       "recent_readings": "Poslední hodnoty",

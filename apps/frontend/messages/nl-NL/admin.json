@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "Ingehaald",
       "asset_cleanup_events_waiting": "Er wachten nieuwe evenementen",
       "asset_cleanup_in_progress": "Bezig",
+      "ascending": "Oplopend",
+      "descending": "Aflopend",
       "auto_refresh": "Automatisch vernieuwen",
       "refresh_off": "Uit",
       "recent_readings": "Recente metingen",

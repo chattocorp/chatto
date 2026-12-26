@@ -1,11 +1,11 @@
 <script lang="ts">
   import { formatNumber } from '$lib/utils/formatNumber';
   import type { AdminDurableWorkerStatus } from '$lib/api/adminDiagnostics';
-  import { DataTable, Panel, Pill } from '$lib/ui';
+  import { Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { knownJobTypeLabel } from '../jobs/jobPresentation';
 
-  import MetricBar from './MetricBar.svelte';
+  import DiagnosticCard from './DiagnosticCard.svelte';
   let { workers }: { workers: AdminDurableWorkerStatus[] } = $props();
 
   const priority: Record<AdminDurableWorkerStatus['health'], number> = {
@@ -69,7 +69,7 @@
   }
 </script>
 
-<Panel title={m('admin.system.durable_workers')} icon="iconify icon-[uil--cog]" noPadding>
+<Panel title={m('admin.system.durable_workers')} icon="iconify icon-[uil--cog]">
   {#snippet actions()}
     {#if workers.length}
       <Pill tone={failures ? 'danger' : 'neutral'}
@@ -79,45 +79,30 @@
       >
     {/if}
   {/snippet}
-  <DataTable
-    label={m('admin.system.durable_workers')}
-    items={ranked}
-    getKey={(worker) => worker.key}
-    columns={6}
-    emptyMessage={m('admin.system.no_durable_workers')}
-  >
-    {#snippet header()}
-      <th class="table-header-cell">{m('admin.system.consumer')}</th>
-      <th class="table-header-cell">{m('admin.system.state')}</th>
-      <th class="table-header-cell">{m('admin.system.pending')}</th>
-      <th class="table-header-cell">{m('admin.system.ack_pending')}</th>
-      <th class="table-header-cell">{m('admin.system.redelivered')}</th>
-      <th class="table-header-cell">{m('admin.system.acked_through')}</th>
-    {/snippet}
-    {#snippet row(worker)}
-      {@const label = workerLabel(worker.key)}
-      <td class="px-4 py-3">
-        {#if label}<div class="font-medium">{label}</div>{/if}
-        <div class="font-mono text-sm">{worker.key}</div>
-      </td>
-      <td class="px-4 py-3">
-        <Pill tone={healthTone(worker.health)}>{healthLabel(worker.health)}</Pill>
-      </td>
-      <td class="px-4 py-3 font-mono text-sm">
-        <span class={[worker.pendingCount !== '0' ? 'font-semibold text-warning' : '']}>
-          {formatNumber(worker.pendingCount)}
-        </span><MetricBar value={Number(worker.pendingCount)} total={peak} />
-      </td>
-      <td class="px-4 py-3 font-mono text-sm">
-        {formatNumber(worker.ackPendingCount)}
-      </td>
-      <td class="px-4 py-3 font-mono text-sm">
-        {formatNumber(worker.redeliveredCount)}
-      </td>
-      <td class="px-4 py-3 whitespace-nowrap">
-        <div class="font-mono text-sm">{worker.ackFloorSequence}</div>
-        <div class="font-mono text-xs text-muted">/ {worker.lastDeliveredSequence}</div>
-      </td>
-    {/snippet}
-  </DataTable>
+  <div class="@container">
+    <div class="grid items-start gap-4 @2xl:grid-cols-2">
+      {#each ranked as worker (worker.key)}{@const label = workerLabel(worker.key)}
+        <DiagnosticCard
+          name={label ?? worker.key}
+          metrics={[
+            {
+              label: m('admin.system.pending'),
+              value: formatNumber(worker.pendingCount),
+              warning: worker.pendingCount !== '0'
+            },
+            { label: m('admin.system.ack_pending'), value: formatNumber(worker.ackPendingCount) },
+            { label: m('admin.system.redelivered'), value: formatNumber(worker.redeliveredCount) }
+          ]}
+          bar={{ value: Number(worker.pendingCount), total: peak }}
+          >{#snippet badge()}<Pill tone={healthTone(worker.health)}
+              >{healthLabel(worker.health)}</Pill
+            >
+          {/snippet}{#if label}<bdi class="font-mono text-xs">{worker.key}</bdi>{/if}
+          <div>
+            {m('admin.system.acked_through')} ·
+            <bdi dir="ltr">{worker.ackFloorSequence} / {worker.lastDeliveredSequence}</bdi>
+          </div></DiagnosticCard
+        >{:else}<Hint>{m('admin.system.no_durable_workers')}</Hint>{/each}
+    </div>
+  </div>
 </Panel>

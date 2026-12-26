@@ -276,13 +276,15 @@ describe('server admin system diagnostics', () => {
     });
     const screen = renderSection('streams');
     await settle();
-    const first = () => screen.container.querySelector('summary')?.textContent;
+    const first = () => screen.container.querySelector('article h3')?.textContent;
     expect(first()).toBe('Large');
     screen.container.querySelector('summary')!.click();
     expect(screen.container.querySelector('details[open]')?.textContent).toContain('Delivery');
     await screen.getByRole('button', { name: 'Messages' }).click();
     expect(first()).toBe('Small');
-    expect(screen.container.querySelector('details[open] summary')?.textContent).toBe('Large');
+    expect(screen.container.querySelector('article:has(details[open]) h3')?.textContent).toBe(
+      'Large'
+    );
     await screen.getByRole('button', { name: 'Messages' }).click();
     expect(first()).toBe('Large');
     await screen.getByRole('button', { name: 'Stream', exact: true }).click();
@@ -292,7 +294,7 @@ describe('server admin system diagnostics', () => {
     expect(streams[0].name).toBe('Large');
   });
 
-  it('preserves expanded rows during an outage but clears them on access loss', async () => {
+  it('preserves expanded cards during an outage but clears them on access loss', async () => {
     const streams = [{ name: 'Events', bytes: 800, messages: 1, consumerCount: 0, replicas: 1 }];
     mocks.getAdminSystemInfo.mockResolvedValueOnce({
       ...systemInfo,
@@ -305,7 +307,9 @@ describe('server admin system diagnostics', () => {
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Offline', Code.Unavailable));
     await refresh.click();
     await expect.element(screen.getByText('Network error. Please try again.')).toBeVisible();
-    expect(screen.container.querySelector('details[open] summary')?.textContent).toBe('Events');
+    expect(screen.container.querySelector('article:has(details[open]) h3')?.textContent).toBe(
+      'Events'
+    );
     expect(screen.container.textContent).toContain('Updated ');
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
     await refresh.click();
@@ -387,7 +391,7 @@ describe('server admin system diagnostics', () => {
     });
     const { container } = renderSection('projections');
     await settle();
-    const rows = container.querySelectorAll('tbody tr');
+    const rows = container.querySelectorAll('article');
     expect(rows[0].textContent).toMatch(/Slow.*Stalled.*1m 30s/s);
     expect(rows[1].textContent).toContain('In progress');
     expect(rows[0].textContent?.match(/applied_event_ids/g)).toHaveLength(2);
@@ -409,7 +413,7 @@ describe('server admin system diagnostics', () => {
     });
     const { container } = renderSection('workers');
     await settle();
-    expect(container.querySelector('tbody tr')?.textContent).toContain('stuck');
+    expect(container.querySelector('article')?.textContent).toContain('stuck');
     expect(container.textContent).toContain('9,007,199,254,740,993');
     expect(container.textContent).toContain('1 worker stalled or missing');
   });

@@ -1,5 +1,5 @@
-/** Per-table ordering. Sort a copy so refreshes never mutate the shared snapshot. */
-export class TableSort<Key extends string> {
+/** Per-grid ordering. Sort a copy so refreshes never mutate the shared snapshot. */
+export class CardSort<Key extends string> {
   field = $state<Key>()!;
   descending = $state(true);
   constructor(initial: Key) {
@@ -9,7 +9,7 @@ export class TableSort<Key extends string> {
     this.descending = this.field === field ? !this.descending : field !== 'name';
     this.field = field;
   }
-  rows<T extends Record<Key, number | string>>(items: T[]) {
+  items<T extends Record<Key, number | string>>(items: T[]) {
     const key = this.field;
     return [...items].sort((a, b) => {
       const left = a[key],

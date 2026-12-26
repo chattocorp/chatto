@@ -6,22 +6,22 @@ consumers, with consumer backlog and acknowledgement state.
 -->
 <script lang="ts">
   import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { DataTable, Hint, Panel, Pill } from '$lib/ui';
+  import { Hint, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { useSystem } from '../systemContext';
 
   import SystemMetrics from '../SystemMetrics.svelte';
-  import MetricBar from '../MetricBar.svelte';
-  import SortHeading from '../SortHeading.svelte';
-  import { TableSort } from '../tableSort.svelte';
+  import DiagnosticCard from '../DiagnosticCard.svelte';
+  import SortButton from '../SortButton.svelte';
+  import { CardSort } from '../cardSort.svelte';
 
   const system = useSystem();
-  const streamSort = new TableSort<'name' | 'bytes' | 'messages' | 'consumerCount' | 'replicas'>(
+  const streamSort = new CardSort<'name' | 'bytes' | 'messages' | 'consumerCount' | 'replicas'>(
     'bytes'
   );
-  const consumerSort = new TableSort<'name' | 'pending' | 'ackPending' | 'redelivered'>('pending');
-  const streams = $derived(streamSort.rows(system.info.nats.streams));
-  const consumers = $derived(consumerSort.rows(system.info.nats.consumers));
+  const consumerSort = new CardSort<'name' | 'pending' | 'ackPending' | 'redelivered'>('pending');
+  const streams = $derived(streamSort.items(system.info.nats.streams));
+  const consumers = $derived(consumerSort.items(system.info.nats.consumers));
 
   function consumerFilters(consumer: {
     filterSubject: string;
@@ -41,31 +41,34 @@ consumers, with consumer backlog and acknowledgement state.
       { key: 'pending', label: m('admin.system.pending'), icon: 'icon-[uil--clock]' }
     ]}
   />
-  <Panel title={m('admin.system.streams')} icon="iconify icon-[uil--exchange]" noPadding>
-    <DataTable
-      label={m('admin.system.streams')}
-      items={streams}
-      getKey={(stream) => stream.name}
-      columns={6}
-      emptyMessage={m('admin.system.no_streams')}
-    >
-      {#snippet header()}
-        <SortHeading label={m('admin.system.stream')} field="name" sort={streamSort} />
-        <th class="table-header-cell">{m('admin.system.storage')}</th>
-        <SortHeading label={m('admin.system.messages')} field="messages" sort={streamSort} />
-        <SortHeading label={m('admin.system.bytes')} field="bytes" sort={streamSort} />
-        <SortHeading label={m('admin.system.consumers')} field="consumerCount" sort={streamSort} />
-        <SortHeading label={m('admin.system.replicas')} field="replicas" sort={streamSort} />
-      {/snippet}
-      {#snippet row(stream)}
-        <td class="px-4 py-3 align-top">
-          <details>
-            <summary class="cursor-pointer font-medium wrap-anywhere text-action"
-              ><bdi>{stream.name}</bdi></summary
-            >
-            {#if stream.description}<p class="mt-2 text-sm text-muted">{stream.description}</p>{/if}
+  <Panel title={m('admin.system.streams')} icon="iconify icon-[uil--exchange]">
+    <div class="@container">
+      <div class="mb-3 flex flex-wrap gap-1">
+        <SortButton label={m('admin.system.stream')} field="name" sort={streamSort} />
+        <SortButton label={m('admin.system.messages')} field="messages" sort={streamSort} />
+        <SortButton label={m('admin.system.bytes')} field="bytes" sort={streamSort} />
+        <SortButton label={m('admin.system.consumers')} field="consumerCount" sort={streamSort} />
+        <SortButton label={m('admin.system.replicas')} field="replicas" sort={streamSort} />
+      </div>
+      <div class="grid items-start gap-4 @2xl:grid-cols-2">
+        {#each streams as stream (stream.name)}
+          <DiagnosticCard
+            name={stream.name}
+            metrics={[
+              { label: m('admin.system.bytes'), value: formatBytes(stream.bytes) },
+              { label: m('admin.system.messages'), value: formatNumber(stream.messages) },
+              { label: m('admin.system.consumers'), value: formatNumber(stream.consumerCount) }
+            ]}
+            bar={{ value: stream.bytes, total: system.info.nats.totalBytes }}
+            >{#snippet badge()}<Pill tone="neutral">{stream.storage}</Pill>{/snippet}
+            {#snippet summary()}{m('admin.system.replicas')} · {formatNumber(
+                stream.replicas
+              )}{/snippet}{#if stream.clusterLeader}<bdi>{stream.clusterLeader}</bdi
+              >{/if}{#if stream.description}<p class="mt-2 text-sm text-muted">
+                {stream.description}
+              </p>{/if}
             <div class="mt-2 text-xs text-muted">{m('admin.system.consumers')}</div>
-            <ul class="mt-1 grid min-w-48 gap-2">
+            <ul class="mt-1 grid min-w-0 gap-2">
               {#each consumers.filter((consumer) => consumer.stream === stream.name) as consumer (consumer.name)}
                 <li class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 text-sm">
                   <bdi class="wrap-anywhere">{consumer.name}</bdi><span class="text-muted"
@@ -76,110 +79,59 @@ consumers, with consumer backlog and acknowledgement state.
                 <li class="text-sm text-muted">{m('admin.system.no_consumers')}</li>
               {/each}
             </ul>
-          </details>
-        </td>
-        <td class="px-4 py-3 align-top">{stream.storage}</td>
-        <td class="px-4 py-3 align-top font-mono text-sm">{formatNumber(stream.messages)}</td>
-        <td class="px-4 py-3 align-top font-mono text-sm whitespace-nowrap"
-          >{formatBytes(stream.bytes)}<MetricBar
-            value={stream.bytes}
-            total={system.info.nats.totalBytes}
-          /></td
-        >
-        <td class="px-4 py-3 align-top font-mono text-sm">{formatNumber(stream.consumerCount)}</td>
-        <td class="px-4 py-3 align-top">
-          <div class="font-mono text-sm">{formatNumber(stream.replicas)}</div>
-          {#if stream.clusterLeader}
-            <div class="text-xs text-muted">{stream.clusterLeader}</div>
-          {/if}
-        </td>
-      {/snippet}
-    </DataTable>
+          </DiagnosticCard>
+        {:else}
+          <Hint>{m('admin.system.no_streams')}</Hint>{/each}
+      </div>
+    </div>
   </Panel>
 
-  <Panel title={m('admin.system.consumers')} icon="iconify icon-[uil--users-alt]" noPadding>
-    <DataTable
-      label={m('admin.system.consumers')}
-      items={consumers}
-      getKey={(consumer) => JSON.stringify([consumer.stream, consumer.name])}
-      columns={7}
-      emptyMessage={m('admin.system.no_consumers')}
-    >
-      {#snippet header()}
-        <SortHeading label={m('admin.system.consumer')} field="name" sort={consumerSort} />
-        <th class="table-header-cell">{m('admin.system.mode')}</th>
-        <th class="table-header-cell">{m('admin.system.filters')}</th>
-        <SortHeading label={m('admin.system.pending')} field="pending" sort={consumerSort} />
-        <SortHeading label={m('admin.system.ack_pending')} field="ackPending" sort={consumerSort} />
-        <SortHeading
-          label={m('admin.system.redelivered')}
-          field="redelivered"
-          sort={consumerSort}
-        />
-        <th class="table-header-cell">{m('admin.system.acked_through')}</th>
-      {/snippet}
-      {#snippet row(consumer)}
-        <td class="px-4 py-3">
-          <div class="font-medium">{consumer.name}</div>
-          <div class="font-mono text-xs text-muted">{consumer.stream}</div>
-          {#if consumer.durable}
-            <div class="text-xs text-muted">
-              {m('admin.system.durable', { name: consumer.durable })}
+  <Panel title={m('admin.system.consumers')} icon="iconify icon-[uil--users-alt]">
+    <div class="@container">
+      <div class="mb-3 flex flex-wrap gap-1">
+        <SortButton label={m('admin.system.consumer')} field="name" sort={consumerSort} />
+        <SortButton label={m('admin.system.pending')} field="pending" sort={consumerSort} />
+        <SortButton label={m('admin.system.ack_pending')} field="ackPending" sort={consumerSort} />
+        <SortButton label={m('admin.system.redelivered')} field="redelivered" sort={consumerSort} />
+      </div>
+      <div class="grid items-start gap-4 @2xl:grid-cols-2">
+        {#each consumers as consumer (JSON.stringify([consumer.stream, consumer.name]))}
+          <DiagnosticCard
+            name={consumer.name}
+            metrics={[
+              { label: m('admin.system.pending'), value: formatNumber(consumer.pending) },
+              { label: m('admin.system.ack_pending'), value: formatNumber(consumer.ackPending) },
+              { label: m('admin.system.redelivered'), value: formatNumber(consumer.redelivered) }
+            ]}
+            bar={{ value: consumer.pending, total: system.info.nats.totalConsumerPending }}
+            >{#snippet badge()}<div class="flex flex-wrap gap-1">
+                <Pill tone={consumer.pullBased ? 'neutral' : 'muted'}>
+                  {consumer.pullBased ? m('admin.system.pull') : m('admin.system.push')}
+                </Pill>
+                {#if !consumer.pullBased}
+                  <Pill tone={consumer.pushBound ? 'success' : 'danger'}>
+                    {consumer.pushBound ? m('admin.system.bound') : m('admin.system.unbound')}
+                  </Pill>
+                {/if}
+              </div>
+            {/snippet}
+            {#snippet summary()}<bdi>{consumer.stream}</bdi>{/snippet}{#if consumer.durable}<div>
+                {m('admin.system.durable', { name: consumer.durable })}
+              </div>{/if}
+            <div>{m('admin.system.mode')} · {consumer.ackPolicy}</div>
+            <div>
+              {m('admin.system.filters')} · <bdi>{consumerFilters(consumer).join(', ')}</bdi>
             </div>
-          {/if}
-        </td>
-        <td class="px-4 py-3">
-          <div class="flex flex-wrap gap-1">
-            <Pill tone={consumer.pullBased ? 'neutral' : 'muted'}>
-              {consumer.pullBased ? m('admin.system.pull') : m('admin.system.push')}
-            </Pill>
-            {#if !consumer.pullBased}
-              <Pill tone={consumer.pushBound ? 'success' : 'danger'}>
-                {consumer.pushBound ? m('admin.system.bound') : m('admin.system.unbound')}
-              </Pill>
-            {/if}
-          </div>
-          <div class="mt-1 text-xs text-muted">{consumer.ackPolicy}</div>
-        </td>
-        <td class="px-4 py-3">
-          <div class="flex min-w-32 flex-wrap gap-1">
-            {#each consumerFilters(consumer) as filter (filter)}
-              <span
-                class="rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted"
-              >
-                {filter}
-              </span>
-            {/each}
-          </div>
-        </td>
-        <td class="px-4 py-3">
-          <span class={[consumer.pending > 0 ? 'font-semibold text-action' : '']}>
-            {formatNumber(consumer.pending)}
-          </span><MetricBar
-            value={consumer.pending}
-            total={system.info.nats.totalConsumerPending}
-          />
-        </td>
-        <td class="px-4 py-3">
-          <span class={[consumer.ackPending > 0 ? 'font-semibold text-action' : '']}>
-            {formatNumber(consumer.ackPending)}
-          </span>
-        </td>
-        <td class="px-4 py-3 font-mono text-sm">{formatNumber(consumer.redelivered)}</td>
-        <td class="px-4 py-3 whitespace-nowrap">
-          <div class="font-mono text-sm">
-            {m('admin.system.ack_floor_stream', {
-              sequence: consumer.ackFloorStreamSequence
-            })}
-          </div>
-          <div class="font-mono text-xs text-muted">
-            {m('admin.system.ack_floor_consumer', {
-              sequence: consumer.ackFloorConsumerSequence
-            })}
-          </div>
-        </td>
-      {/snippet}
-    </DataTable>
+            <div>
+              {m('admin.system.acked_through')} · {m('admin.system.ack_floor_stream', {
+                sequence: consumer.ackFloorStreamSequence
+              })} · {m('admin.system.ack_floor_consumer', {
+                sequence: consumer.ackFloorConsumerSequence
+              })}
+            </div></DiagnosticCard
+          >{:else}<Hint>{m('admin.system.no_consumers')}</Hint>{/each}
+      </div>
+    </div>
   </Panel>
 {:else}
   <Hint>{m('admin.system.jetstream_unavailable')}</Hint>

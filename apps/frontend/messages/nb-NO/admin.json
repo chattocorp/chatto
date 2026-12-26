@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "Hentet opp",
       "asset_cleanup_events_waiting": "Nye hendelser venter",
       "asset_cleanup_in_progress": "Pågår",
+      "ascending": "Stigende",
+      "descending": "Synkende",
       "auto_refresh": "Automatisk oppdatering",
       "refresh_off": "Av",
       "recent_readings": "Siste målinger",

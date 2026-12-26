@@ -355,6 +355,8 @@
       "asset_cleanup_caught_up": "נתפס",
       "asset_cleanup_events_waiting": "אירועים חדשים ממתינים",
       "asset_cleanup_in_progress": "בתהליך",
+      "ascending": "סדר עולה",
+      "descending": "סדר יורד",
       "auto_refresh": "רענון אוטומטי",
       "refresh_off": "כבוי",
       "recent_readings": "מדידות אחרונות",
