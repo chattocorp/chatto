@@ -836,11 +836,16 @@
     onpointerdown={markUserScrollIntent}
     {@attach anchorTimelineBottom}
   >
+    <!-- Tab can flush updates before focusin. On window blur the active element can stay in the row. -->
     <div
       class="mt-auto mobile-presentation:px-1"
       onfocusin={(event) =>
         (rowRetention.focusedKey = timelineItemKey(event.target, event.currentTarget))}
-      onfocusout={() => (rowRetention.focusedKey = null)}
+      onfocusout={(event) =>
+        (rowRetention.focusedKey = timelineItemKey(
+          event.relatedTarget ?? document.activeElement,
+          event.currentTarget
+        ))}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}

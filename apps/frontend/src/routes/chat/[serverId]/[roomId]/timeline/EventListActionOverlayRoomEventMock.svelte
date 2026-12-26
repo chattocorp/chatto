@@ -16,3 +16,4 @@
 >
   {event.id}
 </button>
+<button type="button" data-testid={`reply-${event.id}`}>Reply</button>
