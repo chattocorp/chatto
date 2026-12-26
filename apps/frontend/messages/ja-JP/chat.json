@@ -90,7 +90,10 @@
       "details": "サーバーの詳細",
       "features": "機能",
       "search_features": "機能を検索",
-      "client_only": "クライアントのみ"
+      "client_only": "クライアントのみ",
+      "maturity": "成熟度",
+      "all_maturities": "すべての成熟度",
+      "hide_client_only": "クライアントのみの機能を非表示"
     },
     "compatibility": {
       "older_frontend": "このアプリはサーバーのすべての機能には対応していません",

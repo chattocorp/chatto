@@ -90,7 +90,10 @@
       "details": "Dettagli del server",
       "features": "Funzionalità",
       "search_features": "Cerca funzionalità",
-      "client_only": "Solo lato client"
+      "client_only": "Solo lato client",
+      "maturity": "Maturità",
+      "all_maturities": "Tutti i livelli di maturità",
+      "hide_client_only": "Nascondi le funzionalità solo lato client"
     },
     "compatibility": {
       "older_frontend": "La tua app non supporta tutte le funzioni di questo server",

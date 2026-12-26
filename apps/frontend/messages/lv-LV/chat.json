@@ -91,7 +91,10 @@
       "details": "Servera dati",
       "features": "Funkcijas",
       "search_features": "Meklēt funkcijas",
-      "client_only": "Tikai klientā"
+      "client_only": "Tikai klientā",
+      "maturity": "Brieduma pakāpe",
+      "all_maturities": "Visas brieduma pakāpes",
+      "hide_client_only": "Paslēpt tikai klientā pieejamās funkcijas"
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",

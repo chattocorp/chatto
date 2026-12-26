@@ -89,7 +89,10 @@
       "details": "服务器详细信息",
       "features": "功能",
       "search_features": "搜索功能",
-      "client_only": "仅客户端"
+      "client_only": "仅客户端",
+      "maturity": "成熟度",
+      "all_maturities": "所有成熟度",
+      "hide_client_only": "隐藏仅限客户端的功能"
     },
     "compatibility": {
       "older_frontend": "你的应用不支持此服务器的所有功能",

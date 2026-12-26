@@ -90,7 +90,10 @@
       "details": "Détails du serveur",
       "features": "Fonctionnalités",
       "search_features": "Rechercher une fonctionnalité",
-      "client_only": "Côté client uniquement"
+      "client_only": "Côté client uniquement",
+      "maturity": "Maturité",
+      "all_maturities": "Tous les niveaux de maturité",
+      "hide_client_only": "Masquer les fonctionnalités propres au client"
     },
     "compatibility": {
       "older_frontend": "Votre application ne prend pas en charge toutes les fonctionnalités de ce serveur",

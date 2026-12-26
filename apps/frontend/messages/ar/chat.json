@@ -94,7 +94,10 @@
       "details": "تفاصيل الخادم",
       "features": "الميزات",
       "search_features": "البحث في الميزات",
-      "client_only": "في التطبيق فقط"
+      "client_only": "في التطبيق فقط",
+      "maturity": "مستوى النضج",
+      "all_maturities": "كل مستويات النضج",
+      "hide_client_only": "إخفاء الميزات الخاصة بالتطبيق فقط"
     },
     "compatibility": {
       "older_frontend": "تطبيقك لا يدعم جميع ميزات هذا الخادم",

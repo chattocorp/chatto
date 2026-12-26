@@ -90,7 +90,10 @@
       "details": "Servergegevens",
       "features": "Functies",
       "search_features": "Functies zoeken",
-      "client_only": "Alleen in de client"
+      "client_only": "Alleen in de client",
+      "maturity": "Volwassenheid",
+      "all_maturities": "Alle volwassenheidsniveaus",
+      "hide_client_only": "Functies die alleen in de client werken verbergen"
     },
     "compatibility": {
       "older_frontend": "Je app ondersteunt niet alle functies op deze server",

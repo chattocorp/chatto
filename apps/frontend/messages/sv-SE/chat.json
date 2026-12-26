@@ -90,7 +90,10 @@
       "details": "Serveruppgifter",
       "features": "Funktioner",
       "search_features": "Sök efter funktioner",
-      "client_only": "Endast i klienten"
+      "client_only": "Endast i klienten",
+      "maturity": "Mognadsgrad",
+      "all_maturities": "Alla mognadsgrader",
+      "hide_client_only": "Dölj funktioner som bara finns i klienten"
     },
     "compatibility": {
       "older_frontend": "Din app stöder inte alla funktioner på den här servern",

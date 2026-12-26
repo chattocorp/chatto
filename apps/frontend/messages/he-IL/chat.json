@@ -91,7 +91,10 @@
       "details": "פרטי השרת",
       "features": "תכונות",
       "search_features": "חיפוש תכונות",
-      "client_only": "בצד הלקוח בלבד"
+      "client_only": "בצד הלקוח בלבד",
+      "maturity": "רמת בשלות",
+      "all_maturities": "כל רמות הבשלות",
+      "hide_client_only": "הסתר תכונות שפועלות בצד הלקוח בלבד"
     },
     "compatibility": {
       "older_frontend": "האפליקציה שלך לא תומכת בכל התכונות בשרת הזה",

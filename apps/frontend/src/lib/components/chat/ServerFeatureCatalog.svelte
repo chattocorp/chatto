@@ -4,11 +4,21 @@
   import { m } from '$lib/i18n/messages';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
   import { Panel, Pill } from '$lib/ui';
-  import { TextInput } from '$lib/ui/form';
+  import { Checkbox, Select, TextInput } from '$lib/ui/form';
   import FeatureBadge from '../settings/FeatureBadge.svelte';
 
   let { entries }: { entries: readonly PublicServerFeature[] } = $props();
+  const id = $props.id();
   let search = $state('');
+  let maturity = $state('all');
+  let hideClientOnly = $state(false);
+  const maturityOptions = $derived([
+    { value: 'all', label: m('chat.server_info.all_maturities') },
+    { value: 'stable', label: m('settings.maturity.stable') },
+    { value: 'beta', label: m('settings.maturity.beta') },
+    { value: 'experimental', label: m('settings.maturity.experimental') },
+    { value: 'deprecated', label: m('settings.maturity.deprecated') }
+  ]);
   const locale = $derived(getReactiveLocale());
   const groups = $derived.by(() => {
     // A capability can precede its product. Keep older entries without a parent visible.
@@ -33,10 +43,13 @@
   });
   const results = $derived.by(() => {
     const term = search.trim().toLocaleLowerCase(locale);
-    if (!term) return groups;
     const matches = (entry: PublicServerFeature) =>
       [entry.name, entry.description].some((text) => text.toLocaleLowerCase(locale).includes(term));
-    return groups.filter(({ product, children }) => matches(product) || children.some(matches));
+    return groups.filter(({ product, children }) => {
+      if (hideClientOnly && product.clientOnly) return false;
+      if (maturity !== 'all' && product.maturity !== maturity) return false;
+      return !term || matches(product) || children.some(matches);
+    });
   });
 </script>
 
@@ -49,6 +62,22 @@
       leadingIcon="iconify icon-[uil--search]"
       bind:value={search}
     />
+    <div class="max-w-full min-w-0">
+      <Select
+        id={id + '-maturity'}
+        label={m('chat.server_info.maturity')}
+        labelHidden
+        options={maturityOptions}
+        bind:value={maturity}
+      />
+    </div>
+    <div class="max-w-full min-w-0">
+      <Checkbox
+        id={id + '-client-only'}
+        label={m('chat.server_info.hide_client_only')}
+        bind:checked={hideClientOnly}
+      />
+    </div>
   </div>
   <p role="status" class="mt-4 text-muted empty:mt-0">
     {results.length ? '' : m('quick_switcher.no_results')}

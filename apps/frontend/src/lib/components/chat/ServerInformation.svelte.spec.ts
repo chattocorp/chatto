@@ -246,14 +246,31 @@ describe('ServerInformation', () => {
     expect(marked?.textContent).toContain('Stable');
     expect(room?.textContent).toContain('Private rooms');
     expect(room?.textContent?.match(/Stable/g)).toHaveLength(1);
-    await expect.element(screen.getByText('Beta')).toBeVisible();
+    expect(screen.getByText('Upload icons').element().closest('li')?.textContent).toContain('Beta');
     expect(screen.getByText('Legacy entry').element().closest('li')?.textContent?.trim()).toMatch(
       /^Legacy entry\s+No maturity$/
     );
     const input = screen.getByRole('textbox', { name: 'Search features' });
+    const maturity = screen.getByRole('combobox', { name: 'Maturity' });
+    await maturity.selectOptions('stable');
+    await expect.element(clientOnly).toBeVisible();
+    await expect.element(screen.getByText('Legacy entry')).not.toBeInTheDocument();
+    await expect.element(screen.getByText('Upload icons')).not.toBeInTheDocument();
+    const hide = screen.getByText('Hide client-only features');
+    await hide.click();
+    await expect.element(screen.getByText('Quick switcher')).not.toBeInTheDocument();
     await input.fill('INVITE');
     await expect.element(screen.getByText('Create rooms')).toBeVisible();
-    await expect.element(screen.getByText('Beta')).not.toBeInTheDocument();
+    await expect.element(screen.getByText('Quick switcher')).not.toBeInTheDocument();
+    await maturity.selectOptions('beta');
+    await expect.element(screen.getByText('No results')).toBeVisible();
+    await input.fill('');
+    await expect.element(screen.getByText('Upload icons')).toBeVisible();
+    await maturity.selectOptions('all');
+    await expect.element(screen.getByText('Legacy entry')).toBeVisible();
+    await expect.element(clientOnly).not.toBeInTheDocument();
+    await hide.click();
+    await expect.element(clientOnly).toBeVisible();
     await input.fill('nothing matches');
     await expect.element(screen.getByText('No results')).toBeVisible();
   });

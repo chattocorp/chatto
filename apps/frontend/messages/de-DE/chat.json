@@ -90,7 +90,10 @@
       "details": "Serverdetails",
       "features": "Funktionen",
       "search_features": "Funktionen durchsuchen",
-      "client_only": "Nur im Client"
+      "client_only": "Nur im Client",
+      "maturity": "Reifegrad",
+      "all_maturities": "Alle Reifegrade",
+      "hide_client_only": "Rein clientseitige Funktionen ausblenden"
     },
     "compatibility": {
       "older_frontend": "Deine App unterstützt nicht alle Funktionen dieses Servers",

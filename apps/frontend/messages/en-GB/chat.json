@@ -90,7 +90,10 @@
       "details": "Server details",
       "features": "Features",
       "search_features": "Search features",
-      "client_only": "Client only"
+      "client_only": "Client only",
+      "maturity": "Maturity",
+      "all_maturities": "All maturity levels",
+      "hide_client_only": "Hide client-only features"
     },
     "compatibility": {
       "older_frontend": "Your app does not support all features on this server",

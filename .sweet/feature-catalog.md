@@ -2,6 +2,6 @@
 type: feature
 ---
 
-Check the feature catalog in the documentation to see which features are stable, in beta or experimental. In Server information, search the selected server’s catalog and see each product’s maturity and capabilities. **Client only** marks features that need no dedicated server support. The settings overview uses the selected server’s maturity labels when available. It falls back to the app’s catalog for older servers.
+Check the feature catalog in the documentation to see which features are stable, in beta or experimental. In Server information, search the selected server’s catalog and see each product’s maturity and capabilities. Filter by maturity or hide client-only features that need no dedicated server support. The settings overview uses the selected server’s maturity labels when available. It falls back to the app’s catalog for older servers.
 
 `ListFeatures` now returns all published features and keeps existing discovery IDs. API clients can use `product_id` to group entries, `maturity` to show status and `client_only` to identify app features. Skip empty `introduced_version` values when comparing versions. The release filter omits entries with unknown versions.
