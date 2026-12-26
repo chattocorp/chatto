@@ -94,11 +94,16 @@ The category strip follows the scroll position. Search and keyboard navigation s
   let results: HTMLDivElement;
   let strip: HTMLDivElement;
   let active = $state(0);
-  let shown = $derived<PickerEntry | undefined>(
-    isSearching ? searchResults[0] : sections[active]?.emojis[0]
+  // Focus can scroll another heading into view. Keep the preview on the choice.
+  let preview = $state.raw<PickerEntry>();
+  const shown = $derived(
+    preview?.custom
+      ? custom.find((entry) => entry.custom?.id === preview?.custom?.id)
+      : (preview ?? (isSearching ? searchResults[0] : sections[active]?.emojis[0]))
   );
 
   function resetResults() {
+    preview = undefined;
     active = 0;
     results.scrollTop = 0;
     strip.scrollLeft = 0;
@@ -130,11 +135,16 @@ The category strip follows the scroll position. Search and keyboard navigation s
 
   async function jump(index: number, keyboard: boolean) {
     query = '';
+    preview = undefined;
     await tick();
     const section = results?.children[index] as HTMLElement | undefined;
     if (!section) return;
     results.scrollTop = section.offsetTop;
-    if (keyboard) section.querySelector('button')?.focus({ preventScroll: true });
+    if (keyboard) {
+      const first =
+        section.querySelector<HTMLButtonElement>('.grid button') ?? section.querySelector('button');
+      first?.focus({ preventScroll: true });
+    }
   }
 
   // A short final row must not shift the column in the next category.
@@ -243,8 +253,8 @@ The category strip follows the scroll position. Search and keyboard navigation s
         type="button"
         class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-2xl hover:bg-action/10 focus-visible:bg-action/10 active:bg-surface-hover compact-density:min-h-9 compact-density:text-xl"
         tabindex={index === 0 ? 0 : -1}
-        onpointerenter={() => (shown = entry)}
-        onfocus={() => (shown = entry)}
+        onpointermove={() => (preview = entry)}
+        onfocus={() => (preview = entry)}
         onclick={(event) => {
           if (entry.custom) selectCustom(entry);
           else if (isRecent) selectEmoji(entry.emoji);

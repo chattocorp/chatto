@@ -23,6 +23,7 @@ function renderPicker(
 }
 
 beforeEach(() => {
+  uploadAllowed.value = false;
   emojiPreferences.tone = 0;
   localStorage.clear();
   __resetRecentEmojisForTests();
@@ -87,6 +88,20 @@ describe('EmojiPicker', () => {
     expect(document.activeElement).toBe(grids[1].children[1]);
     await userEvent.keyboard('{ArrowUp}');
     expect(document.activeElement).toBe(grids[0].children[1]);
+  });
+
+  it('keeps the preview on the focused choice across a category boundary', async () => {
+    const { container } = renderPicker();
+    const food = container.querySelector<HTMLButtonElement>('button[aria-label="Food & Drink"]')!;
+    await tick();
+    food.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => food.getAttribute('aria-current')).toBe('true');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.poll(() => food.getAttribute('aria-current')).toBeNull();
+    const focused = document.activeElement as HTMLButtonElement;
+    expect(focused.matches('.grid button')).toBe(true);
+    expect(container.querySelector('bdi')?.textContent).toBe(`:${focused.title}:`);
   });
 
   it('chooses the first search match with Enter', async () => {
@@ -367,6 +382,7 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
   const serverId = TEST_SERVER_ID;
   const recent = getRecentEmojis(serverId);
   recent.record('🚀');
+  uploadAllowed.value = true;
   const view = render(EmojiPicker, {
     serverId,
     source: catalogue('a', '1'),
@@ -377,6 +393,11 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
   expect(recentIndex).toBeGreaterThanOrEqual(0);
   expect(view.container.textContent!.indexOf('Custom emoji')).toBeGreaterThan(recentIndex);
   const button = () => view.container.querySelector<HTMLButtonElement>('button[title="MyKitty"]')!;
+  expect(view.container.querySelector('button[title="Add emoji"]')).toBeTruthy();
+  await tick();
+  view.container.querySelector<HTMLButtonElement>('button[aria-label="Custom emoji"]')!.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(document.activeElement).toBe(button());
   button().click();
   expect(onSelect).toHaveBeenCalledWith(':MyKitty:', 'a');
   expect(recent.recent).toEqual(['custom:a', '🚀']);
@@ -403,4 +424,15 @@ vi.mock('@chatto/client/util/assetUrls', async (original) => ({
   emojiAssetUrls: ({ imageUrl }: { imageUrl: string }) => ({
     imageUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + imageUrl
   })
+}));
+
+const uploadAllowed = vi.hoisted(() => ({ value: false }));
+vi.mock('./emojiUpload', () => ({
+  hasEmojiUpload: () => uploadAllowed.value,
+  useEmojiUpload: () => () => {}
+}));
+vi.mock('$lib/emojiChoices', async (original) => ({
+  ...(await original<typeof import('$lib/emojiChoices')>()),
+  usePickerSource: () => () =>
+    uploadAllowed.value ? { permissions: { canCreateEmojis: true } } : undefined
 }));
