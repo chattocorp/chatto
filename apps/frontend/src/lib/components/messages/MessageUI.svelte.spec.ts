@@ -1,6 +1,14 @@
 import '../../../app.css';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { ui, validateGenUI, type MessageUIState, type Server } from '@chatto/client';
+import {
+  genUIFieldKey,
+  type GenUIForm,
+  type GenUIField,
+  ui,
+  validateGenUI,
+  type MessageUIState,
+  type Server
+} from '@chatto/client';
 import { it, expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { tick } from 'svelte';
@@ -35,11 +43,23 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
         return stop;
       },
       submit,
+      edit: (form: GenUIForm, field: GenUIField, value: string) => {
+        if (initial.status === 'available')
+          receive({ ...initial, edits: new Map([[genUIFieldKey(form, field), value]]) });
+      },
+      setPending: vi.fn(),
       refresh
     }))
   };
   const rendered = render(MessageUI, {
-    props: { server, roomId: 'room', messageId: 'original', archived, onlyContent }
+    props: {
+      server,
+      author: 'Poll Bot',
+      roomId: 'room',
+      messageId: 'original',
+      archived,
+      onlyContent
+    }
   });
   return {
     rendered,
@@ -186,3 +206,95 @@ it('does not confirm a vote when no reply arrives', async () => {
   await expect.element(choice).toBeEnabled();
   expect(submit).toHaveBeenCalledOnce();
 }, 10000);
+
+it('keeps multiline Enter local and submits only the selected form', async () => {
+  const doc = ui.document(
+    ui.stack(
+      ui.form(
+        'a',
+        ui.textarea('notes', 'Notes', { value: 'First', rows: 3 }),
+        ui.button('Send', { id: 'send', submit: true })
+      ),
+      ui.form('b', ui.input('notes', 'Private', { value: 'Other' }))
+    )
+  );
+  const { rendered, submit } = setup(available('form', doc));
+  const field = rendered.getByRole('textbox', { name: 'Notes' });
+  await expect.element(field).toBeVisible();
+  await field.click();
+  await userEvent.keyboard('{End}{Enter}');
+  expect(submit).not.toHaveBeenCalled();
+  await expect.element(field).toHaveValue('First\n');
+  await rendered.getByRole('button', { name: 'Send' }).click();
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ id: 'form', document: doc }, 'send', {
+    values: { notes: 'First\n' }
+  });
+});
+
+it('focuses the added field when an existing row remounts', async () => {
+  const row = ui.row(ui.input('first', 'First'));
+  const add = ui.button('Add', { id: 'add' });
+  const { rendered, update } = setup(available('one', ui.document(ui.form('poll', row, add))));
+  await rendered.getByRole('button', { name: 'Add' }).click();
+  update(
+    available(
+      'two',
+      ui.document(ui.form('poll', ui.text('Options'), row, ui.input('second', 'Second'), add))
+    )
+  );
+  await expect.element(rendered.getByRole('textbox', { name: 'Second' })).toHaveFocus();
+});
+
+it('clears delivery feedback when editing before local validation', async () => {
+  const form = ui.form(
+    'poll',
+    ui.input('name', 'Name', { required: true, value: 'A' }),
+    ui.button('Send', { id: 'send', submit: true })
+  );
+  const { rendered, submit } = setup(available('one', ui.document(form)));
+  submit.mockRejectedValueOnce(new ConnectError('lost', Code.Unavailable));
+  const send = rendered.getByRole('button', { name: 'Send' });
+  await send.click();
+  await expect.element(rendered.getByRole('status')).toHaveTextContent('No confirmation');
+  const field = rendered.getByRole('textbox');
+  await field.fill('');
+  await send.click();
+  await expect.element(field).toHaveAttribute('aria-invalid', 'true');
+  expect(rendered.container.textContent).not.toContain('No confirmation');
+  expect(submit).toHaveBeenCalledOnce();
+});
+
+it('numbers alternatives, aligns the actions and describes only the submit button', async () => {
+  const form = ui.form(
+    'poll',
+    ui.section(
+      'Create a poll',
+      ui.fieldGroup(
+        'Options',
+        ui.input('first', 'Option 1', { required: true }),
+        ui.input('second', 'Option 2', { required: true }),
+        ui.button('Add option', { id: 'add' }, { variant: 'quiet', icon: 'plus' })
+      )
+    ),
+    ui.actions(
+      ui.button('Cancel', { id: 'cancel' }, { variant: 'quiet' }),
+      ui.button('Create poll', { id: 'create', submit: true }, { variant: 'primary' })
+    )
+  );
+  const { rendered } = setup(available('grouped', ui.document(form)));
+  const group = rendered.getByRole('group', { name: 'Options' });
+  await expect.element(group).toBeVisible();
+  const second = group.getByRole('textbox', { name: 'Option 2' });
+  await second.click({ position: { x: 16, y: 18 } });
+  await expect.element(second).toHaveFocus();
+  const cancel = rendered.getByRole('button', { name: 'Cancel' });
+  const send = rendered.getByRole('button', { name: 'Create poll' });
+  expect(cancel.element().getBoundingClientRect().top).toEqual(
+    send.element().getBoundingClientRect().top
+  );
+  expect(cancel.element().hasAttribute('aria-describedby')).toBe(false);
+  const notice = document.getElementById(send.element().getAttribute('aria-describedby')!);
+  expect(notice?.textContent).toContain('“Create poll” sends your answers to Poll Bot');
+  await send.click();
+  await expect.element(group.getByRole('textbox', { name: 'Option 1' })).toHaveFocus();
+});

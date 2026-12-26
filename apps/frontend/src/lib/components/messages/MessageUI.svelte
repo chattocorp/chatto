@@ -13,43 +13,61 @@
   import { errorMessage, loadErrorMessage } from '$lib/utils/errorMessage';
   import { Button } from '$lib/ui/form';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
-  import GenUIRenderer from './GenUIRenderer.svelte';
+  import GenUIRenderer from './genui/GenUIRenderer.svelte';
 
   let {
     server,
     roomId,
     messageId,
     archived,
-    onlyContent
+    onlyContent,
+    author
   }: {
     server: Pick<Server, 'onReset' | 'sessionEnded' | 'closed'> & {
       messageUI(
         target: MessageUITarget
-      ): Pick<LiveMessageUIHandle, 'submit' | 'subscribe' | 'refresh'>;
+      ): Pick<LiveMessageUIHandle, 'submit' | 'subscribe' | 'refresh' | 'edit' | 'setPending'>;
     };
     roomId: string;
     messageId: string;
     archived: boolean;
     onlyContent: boolean;
+    author?: string;
   } = $props();
 
-  let handle: Pick<LiveMessageUIHandle, 'submit' | 'subscribe' | 'refresh'>;
+  let handle: ReturnType<typeof server.messageUI>;
   let region: HTMLElement;
   let display = $state.raw<MessageUIState>({ status: 'loading' });
   let pending = $state.raw<{ id: string; until: number; focus: boolean }>();
   let feedback = $state('');
   let announcement = $state('');
-  let stale = $state(false);
+  let stale = false;
   let generation = 0;
 
   // Return focus only if the user has not moved to another control.
   async function restoreFocus(id: string) {
+    const owner = region.querySelector<HTMLElement>(`[data-action-id="${CSS.escape(id)}"]`)?.dataset
+      .ownerForm;
+    const selector = `[data-form-id="${CSS.escape(owner ?? '')}"] :is(input,textarea)`;
+    const name = (node: Element) =>
+      node.closest<HTMLElement>('[data-field-name]')?.dataset.fieldName;
+    const previous = new Set(Array.from(region.querySelectorAll(selector), name));
     await tick();
     if (
       !region?.isConnected ||
       (document.activeElement !== document.body && !region.contains(document.activeElement))
     )
       return;
+    if (owner) {
+      const fields = Array.from(region.querySelectorAll<HTMLElement>(selector + ':enabled'));
+      const target =
+        fields.find((field) => field.getAttribute('aria-invalid') === 'true') ??
+        fields.find((field) => !previous.has(name(field)));
+      if (target) {
+        target.focus();
+        return;
+      }
+    }
     const button = region.querySelector<HTMLButtonElement>(
       `[data-action-id="${CSS.escape(id)}"] button:enabled`
     );
@@ -96,6 +114,7 @@
     });
     return () => {
       generation++;
+      if (pending) handle.setPending();
       pending = undefined;
       off();
       stop?.();
@@ -105,19 +124,23 @@
   function finish(message: string) {
     if (pending?.focus) void restoreFocus(pending.id);
     pending = undefined;
+    handle.setPending();
     feedback = message;
   }
 
-  async function activate(id: string) {
-    if (archived || pending || display.status !== 'available') return;
+  async function activate(id: string, values?: Record<string, string>) {
+    if (archived || pending || display.status !== 'available' || display.pendingAction) return;
+    const { view } = display;
     const click = { id, until: Date.now() + 5000, focus: region.contains(document.activeElement) };
     pending = click;
+    handle.setPending(id);
     stale = false;
     feedback = '';
     announcement = '';
     try {
       // Publication is not acknowledgement. Wait for a replacement or timeout.
-      await handle.submit(display.view, id);
+      if (values) await handle.submit(view, id, { values });
+      else await handle.submit(view, id);
     } catch (error) {
       if (pending !== click) return;
       stale = error instanceof ConnectError && error.code === Code.FailedPrecondition;
@@ -133,7 +156,12 @@
 
 <div
   bind:this={region}
-  class="my-1 max-w-prose min-w-0 panel-shell border-message-border p-3"
+  class={[
+    'my-1 min-w-0 panel-shell border-message-border',
+    display.status === 'available' && display.view.document.root.type === 'form'
+      ? 'max-w-lg p-4'
+      : 'max-w-prose p-3'
+  ]}
   hidden={display.status === 'removed' || (display.status === 'loading' && !onlyContent)}
   role="group"
   aria-label={m('room.genui.label')}
@@ -141,9 +169,14 @@
 >
   {#if display.status === 'available'}
     <GenUIRenderer
-      document={display.view.document}
-      disabled={archived}
-      pending={pending?.id}
+      {author}
+      state={display}
+      disabled={archived || !!pending || !!display.pendingAction}
+      pending={pending?.id ?? display.pendingAction}
+      edit={(form, field, value) => {
+        feedback = '';
+        handle.edit(form, field, value);
+      }}
       {activate}
     />
     {#if pending}

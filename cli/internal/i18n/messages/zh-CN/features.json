@@ -60,6 +60,10 @@
       "name": "自定义表情",
       "description": "上传自定义表情"
     },
+    "messageUIForms": {
+      "name": "GenUI 表单",
+      "description": "向消息作者发送表单回复。"
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "在自己的消息中添加和更新 GenUI 视图."

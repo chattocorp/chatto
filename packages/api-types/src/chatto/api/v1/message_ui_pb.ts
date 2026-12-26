@@ -735,6 +735,96 @@ export class DeleteMessageUIResponse extends Message<DeleteMessageUIResponse> {
 }
 
 /**
+ * One untrusted plain-text entry. Empty strings are valid for optional fields.
+ *
+ * @generated from message chatto.api.v1.MessageUIFieldValue
+ */
+export class MessageUIFieldValue extends Message<MessageUIFieldValue> {
+  /**
+   * Case-sensitive name in the enclosing form.
+   *
+   * @generated from field: string name = 1;
+   */
+  name = "";
+
+  /**
+   * Exact text entered by the reader. Field-specific limits also apply.
+   *
+   * @generated from field: string value = 2;
+   */
+  value = "";
+
+  constructor(data?: PartialMessage<MessageUIFieldValue>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MessageUIFieldValue";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "value", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIFieldValue {
+    return new MessageUIFieldValue().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIFieldValue {
+    return new MessageUIFieldValue().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIFieldValue {
+    return new MessageUIFieldValue().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUIFieldValue | PlainMessage<MessageUIFieldValue> | undefined, b: MessageUIFieldValue | PlainMessage<MessageUIFieldValue> | undefined): boolean {
+    return proto3.util.equals(MessageUIFieldValue, a, b);
+  }
+}
+
+/**
+ * Complete input for the selected form. The server resolves the form from the button.
+ *
+ * @generated from message chatto.api.v1.MessageUISubmission
+ */
+export class MessageUISubmission extends Message<MessageUISubmission> {
+  /**
+   * Include each enabled field once. Names and values together allow 32768 UTF-8 bytes.
+   *
+   * @generated from field: repeated chatto.api.v1.MessageUIFieldValue fields = 1;
+   */
+  fields: MessageUIFieldValue[] = [];
+
+  constructor(data?: PartialMessage<MessageUISubmission>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MessageUISubmission";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "fields", kind: "message", T: MessageUIFieldValue, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUISubmission {
+    return new MessageUISubmission().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUISubmission {
+    return new MessageUISubmission().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUISubmission {
+    return new MessageUISubmission().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUISubmission | PlainMessage<MessageUISubmission> | undefined, b: MessageUISubmission | PlainMessage<MessageUISubmission> | undefined): boolean {
+    return proto3.util.equals(MessageUISubmission, a, b);
+  }
+}
+
+/**
  * Activate one enabled button in the caller's current view.
  *
  * @generated from message chatto.api.v1.SubmitMessageUIActionRequest
@@ -775,6 +865,13 @@ export class SubmitMessageUIActionRequest extends Message<SubmitMessageUIActionR
    */
   idempotencyKey = "";
 
+  /**
+   * Required for submit buttons, even with no enabled fields. Omit for ordinary clicks.
+   *
+   * @generated from field: chatto.api.v1.MessageUISubmission submission = 6;
+   */
+  submission?: MessageUISubmission;
+
   constructor(data?: PartialMessage<SubmitMessageUIActionRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -788,6 +885,7 @@ export class SubmitMessageUIActionRequest extends Message<SubmitMessageUIActionR
     { no: 3, name: "view_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 5, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "submission", kind: "message", T: MessageUISubmission },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubmitMessageUIActionRequest {

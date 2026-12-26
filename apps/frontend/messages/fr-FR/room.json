@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "« {action} » envoie vos réponses à {author}.",
+      "length": "Utilisez entre {min} et {max} caractères.",
+      "size": "Raccourcissez vos réponses.",
       "no_text": "Message sans texte",
       "label": "Message interactif",
       "changed": "Les choix ont changé. Vérifiez-les avant de réessayer.",

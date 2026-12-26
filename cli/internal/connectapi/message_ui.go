@@ -109,7 +109,7 @@ func (s *messageService) SubmitMessageUIAction(ctx context.Context, req *connect
 	m := req.Msg
 	id, err := s.api.core.SubmitMessageUIAction(ctx, caller.UserID, core.UIActionInput{
 		RoomID: m.RoomId, EventID: m.EventId, ViewID: m.ViewId,
-		ActionID: m.ActionId, IdempotencyKey: m.IdempotencyKey,
+		ActionID: m.ActionId, IdempotencyKey: m.IdempotencyKey, Submission: m.Submission,
 	})
 	if err != nil {
 		return nil, err

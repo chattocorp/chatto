@@ -132,6 +132,20 @@ message DeleteMessageUIRequest {
 // Result of DeleteMessageUI.
 message DeleteMessageUIResponse {}
 
+// One untrusted plain-text entry. Empty strings are valid for optional fields.
+message MessageUIFieldValue {
+  // Case-sensitive name in the enclosing form.
+  string name = 1 [(buf.validate.field).string.pattern = "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"];
+  // Exact text entered by the reader. Field-specific limits also apply.
+  string value = 2 [(buf.validate.field).string.max_bytes = 32000];
+}
+
+// Complete input for the selected form. The server resolves the form from the button.
+message MessageUISubmission {
+  // Include each enabled field once. Names and values together allow 32768 UTF-8 bytes.
+  repeated MessageUIFieldValue fields = 1 [(buf.validate.field).repeated.max_items = 32];
+}
+
 // Activate one enabled button in the caller's current view.
 message SubmitMessageUIActionRequest {
   // Room containing the message.
@@ -144,6 +158,8 @@ message SubmitMessageUIActionRequest {
   string action_id = 4 [(buf.validate.field).string.pattern = "^[a-zA-Z0-9_-]{1,64}$"];
   // Fresh UUID per activation. Exact retries may deliver again with the same interaction ID.
   string idempotency_key = 5 [(buf.validate.field).string = {len: 36 uuid: true}];
+  // Required for submit buttons, even with no enabled fields. Omit for ordinary clicks.
+  MessageUISubmission submission = 6;
 }
 
 // Best-effort publication. The author may be offline.

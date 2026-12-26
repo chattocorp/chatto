@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "«{action}» sender svarene dine til {author}.",
+      "length": "Bruk {min} til {max} tegn.",
+      "size": "Forkort svarene dine.",
       "no_text": "Ingen meldingstekst",
       "label": "Interaktiv melding",
       "changed": "Valgene er endret. Sjekk dem før du prøver igjen.",

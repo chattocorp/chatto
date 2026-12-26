@@ -1,5 +1,12 @@
 /** Only mounted views live here. Each invalidation fences all earlier reads of that message. */
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
+import {
+  genUIFieldKey,
+  visitGenUI,
+  type GenUIField,
+  type GenUIForm,
+  type GenUIDocument
+} from '../genui.js';
 import type { Server } from './server.js';
 import {
   MessageUIHandle,
@@ -8,13 +15,31 @@ import {
   type MessageUIState,
   type MessageUITarget
 } from '../messaging/messageUI.js';
-import { signal, subscribe } from '../reactivity/index.js';
+import { ReactiveMap, signal, subscribe } from '../reactivity/index.js';
 import { StaleResponseError } from '../api/connect.js';
+
+// Carry only surviving fields into a replacement. A saved or superseded view
+// must never be able to observe edits made to a newer document.
+function reconcile(document: GenUIDocument, old?: ReadonlyMap<string, string>) {
+  const edits = new ReactiveMap<string, string>();
+  if (!old?.size) return edits;
+  visitGenUI(document.root, (field, form) => {
+    if (!form || (field.type !== 'input' && field.type !== 'textarea')) return;
+    const name = genUIFieldKey(form, field);
+    const value = old.get(name);
+    if (value !== undefined) edits.set(name, value);
+  });
+  return edits;
+}
+
+type MountedState =
+  | Exclude<MessageUIState, { status: 'available' }>
+  | (Extract<MessageUIState, { status: 'available' }> & { edits: ReactiveMap<string, string> });
 
 function entry(target: MessageUITarget) {
   return {
     ...target,
-    state: signal<MessageUIState>({ status: 'loading' }),
+    state: signal<MountedState>({ status: 'loading' }),
     users: 0,
     version: 0,
     suspended: false
@@ -26,6 +51,10 @@ function key({ roomId, messageId }: MessageUITarget) {
 }
 
 export interface LiveMessageUIHandle extends MessageUIHandle {
+  /** Change a mounted field in memory across the original and its echoes. */
+  edit(form: GenUIForm, field: GenUIField, value: string): void;
+  /** Lock other copies until replacement, failure or timeout. */
+  setPending(actionId?: string): void;
   /** Request a fresh read for current subscribers, including after a failure. */
   refresh(): void;
   /** Emits current state immediately. The last unsubscribe releases the private view. */
@@ -33,6 +62,8 @@ export interface LiveMessageUIHandle extends MessageUIHandle {
 }
 
 export class MessageUIViews {
+  // Session-local edits survive virtual list unmounts. Retain at most 32 inactive messages.
+  readonly #drafts = new Map<string, { roomId: string; edits: ReadonlyMap<string, string> }>();
   readonly #mounted = new Map<string, Entry>();
   readonly #queue = new Set<Entry>();
   readonly #server: Server;
@@ -65,14 +96,17 @@ export class MessageUIViews {
       const item = this.#mounted.get(
         key({ roomId: event.value.roomId, messageId: event.value.messageEventId })
       );
-      if (!item) return;
       if (
         event.case === 'messageRetracted' ||
         (event.case === 'messageUiAttachmentChanged' && event.value.removed)
       ) {
+        this.#drafts.delete(
+          key({ roomId: event.value.roomId, messageId: event.value.messageEventId })
+        );
+        if (!item) return;
         this.#mounted.delete(key(item));
         this.#discard(item);
-      } else this.#load(item);
+      } else if (item) this.#load(item);
     });
   }
   handle({ roomId, messageId }: MessageUITarget): LiveMessageUIHandle {
@@ -88,6 +122,29 @@ export class MessageUIViews {
     const handle = new MessageUIHandle(server.service(MessageService), target, current, refresh);
     return Object.assign(handle, {
       refresh,
+      edit: (form: GenUIForm, field: GenUIField, value: string) => {
+        const item = this.#mounted.get(id);
+        const state = item?.state.peek();
+        if (
+          epoch !== current() ||
+          !item ||
+          state?.status !== 'available' ||
+          state.pendingAction ||
+          field.disabled
+        )
+          return;
+        const name = genUIFieldKey(form, field);
+        if (state.edits.get(name) === value) return;
+        state.edits.set(name, value);
+        // Field readers track their key. Plain subscribers still receive edits.
+        item.state.notify();
+      },
+      setPending: (pendingAction?: string) => {
+        const item = this.#mounted.get(id);
+        const state = item?.state.peek();
+        if (epoch === current() && item && state?.status === 'available')
+          item.state.set({ ...state, pendingAction });
+      },
       subscribe: (listener: (state: MessageUIState) => void) => {
         if (epoch !== current() || server.closed || server.sessionEnded)
           throw new StaleResponseError(false);
@@ -106,6 +163,7 @@ export class MessageUIViews {
           stopped = true;
           stop();
           if (--active.users === 0) {
+            this.#save(active);
             this.#discard(active);
             if (this.#mounted.get(id) === active) this.#mounted.delete(id);
           }
@@ -120,7 +178,35 @@ export class MessageUIViews {
       }
     });
   }
+  #save(item: Entry) {
+    const state = item.state.peek();
+    if (state.status !== 'available' || !state.edits.size) return;
+    this.#drafts.delete(key(item));
+    this.#drafts.set(key(item), { roomId: item.roomId, edits: state.edits });
+    if (this.#drafts.size > 32) this.#drafts.delete(this.#drafts.keys().next().value!);
+  }
+  #receive(item: Entry, next: MessageUIState) {
+    const id = key(item);
+    const previous = item.state.peek();
+    if (next.status !== 'available') {
+      if (next.status === 'removed') this.#drafts.delete(id);
+      else this.#save(item);
+      item.state.set(next);
+      return;
+    }
+    const old = previous.status === 'available' ? previous.edits : this.#drafts.get(id)?.edits;
+    this.#drafts.delete(id);
+    if (
+      previous.status === 'available' &&
+      previous.view.id === next.view.id &&
+      previous.pendingAction
+    )
+      next.pendingAction = previous.pendingAction;
+    item.state.set({ ...next, edits: reconcile(next.view.document, old) });
+  }
   clear(roomId?: string) {
+    for (const [id, draft] of this.#drafts)
+      if (roomId === undefined || roomId === draft.roomId) this.#drafts.delete(id);
     if (roomId === undefined) this.#epoch++;
     for (const item of this.#mounted.values()) {
       if (roomId === undefined || item.roomId === roomId) this.#discard(item);
@@ -146,7 +232,10 @@ export class MessageUIViews {
     const previous = item.state.peek();
     if (!discard && previous.status === 'available') {
       if (!previous.refreshing) item.state.set({ ...previous, refreshing: true });
-    } else item.state.set({ status: 'loading' });
+    } else {
+      this.#save(item);
+      item.state.set({ status: 'loading' });
+    }
   }
   #flush() {
     const rooms = new Map<string, Entry[]>();
@@ -171,11 +260,12 @@ export class MessageUIViews {
         );
       const byId = new Map(views.map((v) => [v.eventId, v]));
       items.forEach((item, i) => {
-        if (item.version === versions[i]) item.state.set(effectiveView(byId.get(item.messageId)));
+        if (item.version === versions[i])
+          this.#receive(item, effectiveView(byId.get(item.messageId)));
       });
     } catch (error) {
       items.forEach((item, i) => {
-        if (item.version === versions[i]) item.state.set(readFailure(error));
+        if (item.version === versions[i]) this.#receive(item, readFailure(error));
       });
     }
   }

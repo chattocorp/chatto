@@ -1,0 +1,290 @@
+[
+  {
+    "name": "fieldOutside",
+    "template": "{\"version\":1,\"root\":{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\"}}",
+    "valid": false
+  },
+  {
+    "name": "nestedForm",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"other\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}]}]}}",
+    "valid": false
+  },
+  {
+    "name": "missingFormId",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "duplicateForms",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}]}}",
+    "valid": false
+  },
+  {
+    "name": "duplicateFields",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"stack\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"disabled\":true}]}]}}",
+    "valid": false
+  },
+  {
+    "name": "duplicateActions",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":true}}]},{\"type\":\"form\",\"id\":\"other\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":true}}]}]}}",
+    "valid": false
+  },
+  {
+    "name": "foreignSubmit",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":true}}]}}",
+    "valid": false
+  },
+  {
+    "name": "unknownMode",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"send\"}}]}}",
+    "valid": false
+  },
+  {
+    "name": "wrongTarget",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Go\",\"action\":{\"id\":\"test\",\"formId\":\"other\",\"submit\":true}}]}}",
+    "valid": false
+  },
+  {
+    "name": "layoutId",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"divider\"}],\"id\":\"not-a-form\"}}",
+    "valid": false
+  },
+  {
+    "name": "inputRows",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"rows\":3}]}}",
+    "valid": false
+  },
+  {
+    "name": "tooFewRows",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"rows\":1}]}}",
+    "valid": false
+  },
+  {
+    "name": "tooManyRows",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"rows\":17}]}}",
+    "valid": false
+  },
+  {
+    "name": "fractionalRows",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"rows\":2.5}]}}",
+    "valid": false
+  },
+  {
+    "name": "minAboveMax",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"minLength\":6,\"maxLength\":5}]}}",
+    "valid": false
+  },
+  {
+    "name": "maxAboveCap",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"maxLength\":1025}]}}",
+    "valid": false
+  },
+  {
+    "name": "negativeMin",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"minLength\":-1}]}}",
+    "valid": false
+  },
+  {
+    "name": "zeroMax",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"maxLength\":0}]}}",
+    "valid": false
+  },
+  {
+    "name": "initialTooLong",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"🍕🍕\",\"maxLength\":1}]}}",
+    "valid": false
+  },
+  {
+    "name": "inputLineFeed",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"a\\nb\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "inputCR",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"\\r\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "textareaCR",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"\\r\\n\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "badName",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"a.b\",\"label\":\"Question\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "blankLabel",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\" \"}]}}",
+    "valid": false
+  },
+  {
+    "name": "unknownFieldProperty",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"pattern\":\".*\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "nonStringValue",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":123}]}}",
+    "valid": false
+  },
+  {
+    "name": "wrongType",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"password\",\"name\":\"question\",\"label\":\"Question\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "tooManyForms",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"f0\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f1\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f2\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f3\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f4\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}]}}",
+    "valid": false
+  },
+  {
+    "name": "tooManyFields",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"n0\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n1\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n2\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n3\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n4\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n5\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n6\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n7\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n8\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n9\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n10\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n11\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n12\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n13\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n14\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n15\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n16\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n17\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n18\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n19\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n20\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n21\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n22\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n23\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n24\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n25\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n26\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n27\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n28\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n29\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n30\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n31\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n32\",\"label\":\"Question\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "four forms",
+    "template": "{\"version\":1,\"root\":{\"type\":\"stack\",\"children\":[{\"type\":\"form\",\"id\":\"f0\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f1\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f2\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]},{\"type\":\"form\",\"id\":\"f3\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}]}}",
+    "valid": true
+  },
+  {
+    "name": "32 fields",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"n0\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n1\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n2\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n3\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n4\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n5\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n6\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n7\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n8\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n9\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n10\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n11\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n12\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n13\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n14\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n15\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n16\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n17\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n18\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n19\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n20\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n21\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n22\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n23\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n24\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n25\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n26\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n27\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n28\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n29\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n30\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"n31\",\"label\":\"Question\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "required initial value may be empty",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"\",\"required\":true,\"minLength\":2}]}}",
+    "valid": true
+  },
+  {
+    "name": "safe field names",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"constructor\",\"label\":\"Question\"},{\"type\":\"input\",\"name\":\"toString\",\"label\":\"Question\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "emoji fits configured maximum",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"🍕\",\"maxLength\":1}]}}",
+    "valid": true
+  },
+  {
+    "name": "field name 64",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"@\",\"label\":\"Question\"}]}}",
+    "valid": true,
+    "repeat": "a",
+    "count": 64
+  },
+  {
+    "name": "field name 65",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"@\",\"label\":\"Question\"}]}}",
+    "valid": false,
+    "repeat": "a",
+    "count": 65
+  },
+  {
+    "name": "form id 64",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"@\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}}",
+    "valid": true,
+    "repeat": "a",
+    "count": 64
+  },
+  {
+    "name": "form id 65",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"@\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"}]}}",
+    "valid": false,
+    "repeat": "a",
+    "count": 65
+  },
+  {
+    "name": "description 512",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"description\":\"@\"}]}}",
+    "valid": true,
+    "repeat": "🍕",
+    "count": 512
+  },
+  {
+    "name": "description 513",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"description\":\"@\"}]}}",
+    "valid": false,
+    "repeat": "🍕",
+    "count": 513
+  },
+  {
+    "name": "placeholder 256",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"placeholder\":\"@\"}]}}",
+    "valid": true,
+    "repeat": "x",
+    "count": 256
+  },
+  {
+    "name": "placeholder 257",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"placeholder\":\"@\"}]}}",
+    "valid": false,
+    "repeat": "x",
+    "count": 257
+  },
+  {
+    "name": "error 512",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"error\":\"@\"}]}}",
+    "valid": true,
+    "repeat": "x",
+    "count": 512
+  },
+  {
+    "name": "error 513",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"error\":\"@\"}]}}",
+    "valid": false,
+    "repeat": "x",
+    "count": 513
+  },
+  {
+    "name": "input 1024",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"@\"}]}}",
+    "valid": true,
+    "repeat": "🍕",
+    "count": 1024
+  },
+  {
+    "name": "input 1025",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"@\"}]}}",
+    "valid": false,
+    "repeat": "🍕",
+    "count": 1025
+  },
+  {
+    "name": "textarea 8000",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"@\",\"rows\":16}]}}",
+    "valid": true,
+    "repeat": "🍕",
+    "count": 8000
+  },
+  {
+    "name": "textarea 8001",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"textarea\",\"name\":\"question\",\"label\":\"Question\",\"value\":\"@\",\"rows\":16}]}}",
+    "valid": false,
+    "repeat": "🍕",
+    "count": 8001
+  },
+  {
+    "name": "reject submit false",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":false}}]}}",
+    "valid": false
+  },
+  {
+    "name": "reject submit \"draft\"",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"draft\"}}]}}",
+    "valid": false
+  },
+  {
+    "name": "reject submit \"validate\"",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":\"validate\"}}]}}",
+    "valid": false
+  },
+  {
+    "name": "reject submit null",
+    "template": "{\"version\":1,\"root\":{\"type\":\"form\",\"id\":\"create-poll\",\"children\":[{\"type\":\"input\",\"name\":\"question\",\"label\":\"Question\",\"required\":true,\"maxLength\":200,\"placeholder\":\"What would you like to ask?\"},{\"type\":\"button\",\"label\":\"Create poll\",\"action\":{\"id\":\"create\",\"submit\":null}}]}}",
+    "valid": false
+  }
+]

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "root": {
+    "type": "form",
+    "id": "create-poll",
+    "children": [
+      {
+        "type": "section",
+        "title": "Create a poll",
+        "children": [
+          {
+            "type": "input",
+            "name": "question",
+            "label": "Question",
+            "required": true,
+            "maxLength": 200,
+            "placeholder": "What would you like to ask?"
+          },
+          {
+            "type": "fieldGroup",
+            "label": "Options",
+            "children": [
+              {
+                "type": "input",
+                "name": "option-1",
+                "label": "Option 1",
+                "required": true,
+                "maxLength": 80
+              },
+              {
+                "type": "input",
+                "name": "option-2",
+                "label": "Option 2",
+                "required": true,
+                "maxLength": 80
+              },
+              {
+                "type": "button",
+                "label": "Add option",
+                "action": {
+                  "id": "add-option"
+                },
+                "variant": "quiet",
+                "icon": "plus"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "variant": "muted",
+        "text": "The room will see the question and options."
+      },
+      {
+        "type": "actions",
+        "children": [
+          {
+            "type": "button",
+            "label": "Cancel",
+            "action": {
+              "id": "cancel"
+            },
+            "variant": "quiet"
+          },
+          {
+            "type": "button",
+            "label": "Create poll",
+            "action": {
+              "id": "create",
+              "submit": true
+            },
+            "variant": "primary"
+          }
+        ]
+      }
+    ]
+  }
+}

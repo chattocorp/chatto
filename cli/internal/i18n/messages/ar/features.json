@@ -60,6 +60,10 @@
       "name": "رموز تعبيرية مخصصة",
       "description": "رفع رموز تعبيرية مخصصة"
     },
+    "messageUIForms": {
+      "name": "نماذج GenUI",
+      "description": "أرسل إجابات النماذج إلى مؤلف الرسالة."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "إرفاق عروض GenUI برسائلك وتحديثها."

@@ -18,6 +18,10 @@ export class Store {
         message TEXT PRIMARY KEY, room TEXT NOT NULL, request TEXT UNIQUE NOT NULL,
         state TEXT NOT NULL, dirty INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS setups (
+        message TEXT PRIMARY KEY, room TEXT NOT NULL, request TEXT UNIQUE NOT NULL,
+        creator TEXT NOT NULL, options INTEGER NOT NULL DEFAULT 2, cancelled INTEGER NOT NULL DEFAULT 0
+      );
       CREATE TABLE IF NOT EXISTS handled (
         id TEXT PRIMARY KEY, message TEXT REFERENCES polls(message) ON DELETE CASCADE
       );
@@ -33,20 +37,51 @@ export class Store {
     this.db.close();
   }
   hasRequest(request: string) {
-    return !!this.db.prepare('SELECT 1 FROM polls WHERE request = ?').get(request);
+    return !!this.db
+      .prepare('SELECT 1 FROM polls WHERE request = ? UNION SELECT 1 FROM setups WHERE request = ?')
+      .get(request, request);
   }
   add(room: string, message: string, request: string, poll: Poll, dirty: boolean) {
     this.db
       .prepare('INSERT INTO polls VALUES (?,?,?,?,?)')
       .run(message, room, request, JSON.stringify(poll), Number(dirty));
   }
+  start(room: string, message: string, request: string, creator: string) {
+    this.db
+      .prepare('INSERT INTO setups (room,message,request,creator) VALUES (?,?,?,?)')
+      .run(room, message, request, creator);
+  }
+  setup(message: string, room: string) {
+    const row = this.db
+      .prepare('SELECT * FROM setups WHERE message=? AND room=?')
+      .get(message, room);
+    if (row)
+      return {
+        request: String(row.request),
+        creator: String(row.creator),
+        count: Number(row.options),
+        cancelled: !!row.cancelled
+      };
+  }
+  addOption(message: string) {
+    this.db
+      .prepare('UPDATE setups SET options=options+1 WHERE message=? AND options<10')
+      .run(message);
+  }
+  cancel(message: string) {
+    this.db.prepare('UPDATE setups SET cancelled=1 WHERE message=?').run(message);
+  }
+  finish(message: string) {
+    this.db.prepare('DELETE FROM setups WHERE message=?').run(message);
+  }
   targets() {
     return this.db
-      .prepare('SELECT room,message FROM polls')
+      .prepare('SELECT room,message FROM polls UNION SELECT room,message FROM setups')
       .all()
       .map((row) => ({ roomId: String(row.room), messageId: String(row.message) }));
   }
   remove(message: string) {
+    this.finish(message);
     this.db.prepare('DELETE FROM polls WHERE message=?').run(message);
   }
   read(message: string, room: string) {

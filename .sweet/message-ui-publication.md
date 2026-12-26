@@ -7,3 +7,7 @@ API clients with the new `genui.publish` permission can attach shared and person
 `@chatto/client` includes typed GenUI builders and message handles. Integrations can handle clicks with `server.run`, and viewers can subscribe to their current view and submit actions.
 
 The Poll Bot example in `examples/poll-bot` shows how to publish a poll, keep results private until each person votes and let people change their vote.
+
+GenUI forms support single-line and multiline text. Mention Poll Bot by itself to configure a poll privately. Only **Create poll** sends your answers to the bot and publishes the poll.
+
+Poll Bot groups numbered options under one label. The form names the recipient before you submit. Integrations can use sections, field groups and action bars in their own views.

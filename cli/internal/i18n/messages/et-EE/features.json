@@ -60,6 +60,10 @@
       "name": "Kohandatud emojid",
       "description": "Laadi üles kohandatud emojisid"
     },
+    "messageUIForms": {
+      "name": "GenUI vormid",
+      "description": "Saada vormi vastused sõnumi autorile."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "GenUI vaadete lisamine oma sõnumitele ja nende värskendamine."

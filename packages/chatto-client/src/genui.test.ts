@@ -58,26 +58,60 @@ function conforms(raw: string) {
     return false;
   }
   if (!bounded(doc) || !object(doc) || doc.version !== 1) return false;
-  const nodes: Record<string, unknown>[] = [];
+  let count = 0;
   function collect(node: unknown, depth: number): boolean {
-    if (depth > 8 || nodes.length >= 100 || !object(node)) return false;
-    nodes.push(node);
+    if (depth > 8 || count >= 100 || !object(node)) return false;
+    count++;
     return (
       !Array.isArray(node.children) || node.children.every((child) => collect(child, depth + 1))
     );
   }
   if (!collect(doc.root, 1) || !schema(doc)) return false;
   const ids = new Set<string>();
-  for (const node of nodes) {
+  const forms = new Set<string>();
+  function check(node: unknown, fields?: Set<string>): boolean {
+    if (!object(node)) return false;
+    if (node.type === 'form') {
+      if (fields || forms.size >= 4 || typeof node.id !== 'string' || forms.has(node.id))
+        return false;
+      forms.add(node.id);
+      fields = new Set<string>();
+    }
+    if (node.type === 'fieldGroup' && Array.isArray(node.children)) {
+      for (const [i, child] of node.children.entries()) {
+        if (
+          object(child) &&
+          child.type === 'button' &&
+          (i === 0 ||
+            i !== node.children.length - 1 ||
+            !object(child.action) ||
+            child.action.submit)
+        )
+          return false;
+      }
+    }
+    if (node.type === 'input' || node.type === 'textarea') {
+      if (!fields || fields.size >= 32 || typeof node.name !== 'string' || fields.has(node.name))
+        return false;
+      fields.add(node.name);
+      if (
+        typeof node.maxLength === 'number' &&
+        (Number(node.minLength ?? 0) > node.maxLength ||
+          Array.from(String(node.value ?? '')).length > node.maxLength)
+      )
+        return false;
+    }
     if (node.type === 'meter' && Number(node.value) > Number(node.max)) return false;
     if (node.type === 'button') {
       const action = node.action;
       if (!object(action) || typeof action.id !== 'string' || ids.has(action.id)) return false;
+      if (action.submit !== undefined && !fields) return false;
       ids.add(action.id);
       if (action.data !== undefined && dataBytes(action.data) > 2048) return false;
     }
+    return !Array.isArray(node.children) || node.children.every((child) => check(child, fields));
   }
-  return true;
+  return check(doc.root);
 }
 
 for (const name of ['poll-voting', 'poll-results']) {
@@ -88,8 +122,21 @@ for (const [name, doc] of Object.entries(JSON.parse(read('invalid')))) {
   test(name, () => expect(accepts(JSON.stringify(doc))).toBe(false));
 }
 
-const cases: { name: string; template: string; repeat: string; count: number; valid: boolean }[] =
-  JSON.parse(read('cases'));
-for (const { name, template, repeat, count, valid } of cases) {
-  test(name, () => expect(accepts(template.replaceAll('@', repeat.repeat(count)))).toBe(valid));
+type Case = { name: string; template: string; repeat?: string; count?: number; valid: boolean };
+for (const name of ['poll-create', 'poll-add-option', 'poll-errors', 'feedback']) {
+  test(name, () => {
+    const raw = read('examples/' + name);
+    expect(conforms(raw)).toBe(true);
+    expect(validateGenUI(raw).ok).toBe(true);
+  });
+}
+for (const suite of ['cases', 'forms']) {
+  const cases: Case[] = JSON.parse(read(suite));
+  for (const { name, template, repeat = '', count = 0, valid } of cases) {
+    test(name, () => {
+      const raw = template.replaceAll('@', repeat.repeat(count));
+      expect(conforms(raw)).toBe(valid);
+      expect(validateGenUI(raw).ok).toBe(valid);
+    });
+  }
 }

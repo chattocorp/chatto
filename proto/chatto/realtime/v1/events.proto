@@ -276,6 +276,16 @@ message MessageUIInteractionRequestedEvent {
   optional string data_json = 6;
   // Complete document visible to the reader when the server accepted the action.
   chatto.api.v1.GenUIDocument document = 7;
+  // Present only for an explicit submission. Treat values as private user input.
+  MessageUIFormSubmission submission = 8;
+}
+
+// Validated fields from the authenticated actor, separate from application data.
+message MessageUIFormSubmission {
+  // Identity of the form enclosing the button in the accepted view.
+  string form_id = 1;
+  // Enabled fields sorted by name. Applications must still check their own rules.
+  repeated chatto.api.v1.MessageUIFieldValue fields = 2;
 }
 
 // Cursorless notice to refetch the authorized view. Refresh after every reconnect.

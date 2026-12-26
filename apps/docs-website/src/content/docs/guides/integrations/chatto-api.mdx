@@ -105,7 +105,7 @@ keep all controls disabled.
 
 A member who can read the message can call `SubmitMessageUIAction` with
 `roomId`, `eventId`, `viewId`, `actionId` and a fresh UUID as
-`idempotencyKey`. Send only these identifiers. Chatto obtains the actor
+`idempotencyKey`. For ordinary clicks, send only these identifiers. Chatto obtains the actor
 from authentication and the action data from the reader's current document.
 No additional permission is required. Only enable a button when the room
 is active and the button is enabled.
@@ -126,6 +126,21 @@ finishes or times out.
   UUID and can deliver again. A new click requires a new UUID.
 - Older servers can return `UNIMPLEMENTED`. Keep the fallback text and
   disable submission.
+
+### Submit a form
+
+Check for `messageUIForms` in `ListFeatures` before sending forms.
+For a button with `action.submit: true`, include `submission.fields` in
+`SubmitMessageUIAction`. Send one `{ name, value }` string pair per enabled
+field of the enclosing form. Include empty optional entries. The combined
+UTF-8 size of names and values cannot exceed 32,768 bytes. Invalid submissions
+return `INVALID_ARGUMENT`. Ordinary actions must omit `submission`.
+
+Only the original author's authorized realtime sessions receive
+`MessageUIInteractionRequestedEvent.submission`. It contains `formId` and
+`fields`. Treat these values as private user input. Do not log them.
+Chatto derives the destination and form from the stored view. Field order
+does not affect the interaction ID. Changing an answer changes the ID.
 
 ## Authentication Choices
 

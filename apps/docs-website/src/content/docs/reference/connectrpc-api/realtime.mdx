@@ -467,6 +467,17 @@ Cursorless notice to refetch the authorized view. Refresh after every reconnect.
 | `room_id` | `string` | Room containing the original message. |
 | `message_event_id` | `string` | Original message ID, including for echoes. |
 
+<a id="chatto-realtime-v1-MessageUIFormSubmission"></a>
+
+### MessageUIFormSubmission
+
+Validated fields from the authenticated actor, separate from application data.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `form_id` | `string` | Identity of the form enclosing the button in the accepted view. |
+| `fields` | `repeated chatto.api.v1.MessageUIFieldValue` | Enabled fields sorted by name. Applications must still check their own rules. |
+
 <a id="chatto-realtime-v1-MessageUIInteractionRequestedEvent"></a>
 
 ### MessageUIInteractionRequestedEvent
@@ -483,6 +494,7 @@ This event cannot be replayed. Deduplicate across sessions by interaction_id.
 | `action_id` | `string` | Enabled action in the accepted document. |
 | `data_json` | `optional string` | Original JSON value. Absent when the button has no data. |
 | `document` | `chatto.api.v1.GenUIDocument` | Complete document visible to the reader when the server accepted the action. |
+| `submission` | [`MessageUIFormSubmission`](#chatto-realtime-v1-MessageUIFormSubmission) | Present only for an explicit submission. Treat values as private user input. |
 
 <a id="chatto-realtime-v1-MessageUnpinnedEvent"></a>
 

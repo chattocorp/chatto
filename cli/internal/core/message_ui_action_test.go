@@ -2,6 +2,8 @@ package core
 
 import (
 	"context"
+	api "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,6 +19,14 @@ import (
 const buttonUI = `{"version":1,"root":{"type":"stack","children":[{"type":"button","label":"Pizza","action":{"id":"vote","data":{"option": "pizza", "n":1.0}}},{"type":"button","label":"Closed","disabled":true,"action":{"id":"closed"}}]}}`
 
 func TestMessageUIInteractionFanout(t *testing.T) {
+	t.Run("click", func(t *testing.T) { checkUIFanout(t, buttonUI, nil) })
+	t.Run("submission", func(t *testing.T) {
+		doc := strings.Replace(buttonUI, `"type":"stack","children":[`, `"type":"form","id":"poll","children":[{"type":"input","name":"q","label":"Question","required":true},{"type":"textarea","name":"notes","label":"Notes"},{"type":"button","label":"Add","action":{"id":"add"}},`, 1)
+		doc = strings.Replace(doc, `"id":"vote"`, `"id":"vote","submit":true`, 1)
+		checkUIFanout(t, doc, &api.MessageUISubmission{Fields: []*api.MessageUIFieldValue{{Name: "q", Value: "Lunch?"}, {Name: "notes", Value: ""}}})
+	})
+}
+func checkUIFanout(t *testing.T, document string, submission *api.MessageUISubmission) {
 	f := newTypingFanoutFixture(t, 2, 0)
 	ctx := testContext(t)
 	c, author, actor := f.core, f.author, f.viewers[0]
@@ -26,7 +36,7 @@ func TestMessageUIInteractionFanout(t *testing.T) {
 	id := post.Event.Id
 	p, err := c.MessageUIPublication(ctx, author, f.room, id)
 	require.NoError(t, err)
-	p, err = c.SetMessageUI(ctx, author, f.room, id, p.Revision, []UIChange{{Viewer: actor, Document: buttonUI}})
+	p, err = c.SetMessageUI(ctx, author, f.room, id, p.Revision, []UIChange{{Viewer: actor, Document: document}})
 	require.NoError(t, err)
 	view, err := c.GetMessageUI(ctx, actor, f.room, id)
 	require.NoError(t, err)
@@ -37,7 +47,7 @@ func TestMessageUIInteractionFanout(t *testing.T) {
 	replica, err := NewChattoCore(ctx, f.nc, c.config)
 	require.NoError(t, err)
 	startCoreServices(t, replica)
-	input := UIActionInput{RoomID: f.room, EventID: id, ViewID: view.ID, ActionID: "vote", IdempotencyKey: uuid.NewString()}
+	input := UIActionInput{RoomID: f.room, EventID: id, ViewID: view.ID, Submission: submission, ActionID: "vote", IdempotencyKey: uuid.NewString()}
 	tail := func() uint64 {
 		seq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RoomAggregate(f.room).AllEventsFilter())
 		require.NoError(t, err)
@@ -52,6 +62,16 @@ func TestMessageUIInteractionFanout(t *testing.T) {
 		_, err = c.SubmitMessageUIAction(ctx, actor, changed)
 		require.ErrorIs(t, err, ErrUIActionUnavailable)
 	}
+	if submission != nil {
+		bad := input
+		bad.Submission = nil
+		_, err = c.SubmitMessageUIAction(ctx, actor, bad)
+		require.ErrorAs(t, err, new(*InvalidArgumentError))
+		bad = input
+		bad.ActionID = "add"
+		_, err = c.SubmitMessageUIAction(ctx, actor, bad)
+		require.ErrorAs(t, err, new(*InvalidArgumentError))
+	}
 	interaction, err := replica.SubmitMessageUIAction(ctx, actor, input)
 	require.NoError(t, err)
 	require.NotEmpty(t, interaction)
@@ -64,15 +84,32 @@ func TestMessageUIInteractionFanout(t *testing.T) {
 		click := event.GetMessageUiInteractionRequested()
 		require.Equal(t, actor, event.ActorId)
 		require.Equal(t, interaction, click.InteractionId)
-		require.Equal(t, buttonUI, click.Document.Json)
+		require.Equal(t, document, click.Document.Json)
+		if submission != nil {
+			require.Equal(t, "poll", click.Submission.FormId)
+			require.Equal(t, "notes", click.Submission.Fields[0].Name)
+			require.Equal(t, "Lunch?", click.Submission.Fields[1].Value)
+		} else {
+			require.Nil(t, click.Submission)
+		}
 		require.Equal(t, `{"option": "pizza", "n":1.0}`, click.GetDataJson())
 		require.Equal(t, id, click.MessageEventId)
 		require.Equal(t, view.ID, click.ViewId)
 		require.Equal(t, input.ActionID, click.ActionId)
 	}
+	if submission != nil {
+		submission.Fields[0], submission.Fields[1] = submission.Fields[1], submission.Fields[0]
+	}
 	retry, err := c.SubmitMessageUIAction(ctx, actor, input)
 	require.NoError(t, err)
 	require.Equal(t, interaction, retry)
+	if submission != nil {
+		submission.Fields[1].Value = "Dinner?"
+		changed, err := c.SubmitMessageUIAction(ctx, actor, input)
+		require.NoError(t, err)
+		require.NotEqual(t, interaction, changed)
+		submission.Fields[1].Value = "Lunch?"
+	}
 	input.IdempotencyKey = uuid.NewString()
 	another, err := c.SubmitMessageUIAction(ctx, actor, input)
 	require.NoError(t, err)
@@ -180,9 +217,41 @@ func TestMessageUIActionLimits(t *testing.T) {
 	}
 	var limited *RateLimitedError
 	require.ErrorAs(t, click(f.viewers[0]), &limited)
-	for i := range 28 {
+	for i := range 8 {
 		require.NoError(t, click(f.viewers[1+i%3]))
 	}
 	// This actor has a fresh allowance. Only the recipient limit is exhausted.
 	require.ErrorAs(t, click(f.viewers[4]), &limited)
+}
+
+func TestMessageUISubmission(t *testing.T) {
+	form := uiControl{Type: "form", ID: "f", Children: []uiControl{
+		{Type: "section", Children: []uiControl{
+			{Type: "fieldGroup", Children: []uiControl{{Type: "input", Name: "q", Required: true, MinLength: 2, MaxLength: 2}}},
+		}},
+		{Type: "row", Children: []uiControl{{Type: "textarea", Name: "n", MinLength: 3}, {Type: "input", Name: "off", Disabled: true}}},
+	}}
+	q := &api.MessageUIFieldValue{Name: "q", Value: "🍕雪"}
+	n := &api.MessageUIFieldValue{Name: "n"}
+	check := func(fields ...*api.MessageUIFieldValue) error {
+		_, err := form.submission(&api.MessageUISubmission{Fields: fields})
+		return err
+	}
+	require.NoError(t, check(q, n))
+	require.NoError(t, check(q, &api.MessageUIFieldValue{Name: "n", Value: "ok\n"}))
+	for _, fields := range [][]*api.MessageUIFieldValue{
+		{q}, {q, n, n}, {q, n, {Name: "off"}}, {q, {Name: "other"}}, {nil, n},
+		{q, {Name: "n", Value: "no"}}, {q, {Name: "n", Value: "ok\r"}},
+	} {
+		require.ErrorAs(t, check(fields...), new(*InvalidArgumentError))
+	}
+	for _, bad := range []string{"", "é", "a\n", "a\r", "\u00a0 ", "abc"} {
+		require.ErrorAs(t, check(&api.MessageUIFieldValue{Name: "q", Value: bad}, n), new(*InvalidArgumentError))
+	}
+	form.Children = []uiControl{{Type: "textarea", Name: "q"}, {Type: "textarea", Name: "n"}}
+	q.Value = strings.Repeat("🍕", 8000)
+	n.Value = strings.Repeat("x", 766)
+	require.NoError(t, check(q, n))
+	n.Value += "x"
+	require.Error(t, check(q, n))
 }

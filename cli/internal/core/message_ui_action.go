@@ -4,6 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode/utf8"
 
 	api "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	pub "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
@@ -18,32 +22,95 @@ var (
 // UIActionInput identifies a button. The caller cannot select its data or destination.
 type UIActionInput struct {
 	RoomID, EventID, ViewID, ActionID, IdempotencyKey string
+	Submission                                        *api.MessageUISubmission
 }
 
 // Only decode the component tree of a validated document. Never search inside
 // opaque action data, and preserve its original number and string encodings.
 type uiControl struct {
-	Children []uiControl
-	Disabled bool
-	Action   *struct {
-		ID   string
-		Data json.RawMessage
+	Type, ID, Name       string
+	Children             []uiControl
+	Disabled, Required   bool
+	MinLength, MaxLength float64
+	Action               *struct {
+		ID     string
+		Data   json.RawMessage
+		Submit bool
 	}
 }
 
-func (n *uiControl) enabled(id string) (*string, bool) {
+func (n *uiControl) enabled(id string, form *uiControl) (*uiControl, *uiControl) {
+	if n.Type == "form" {
+		form = n
+	}
 	if n.Action != nil && n.Action.ID == id && !n.Disabled {
-		if n.Action.Data == nil {
-			return nil, true
-		}
-		return new(string(n.Action.Data)), true
+		return n, form
 	}
 	for i := range n.Children {
-		if data, ok := n.Children[i].enabled(id); ok {
-			return data, true
+		if button, owner := n.Children[i].enabled(id, form); button != nil {
+			return button, owner
 		}
 	}
-	return nil, false
+	return nil, nil
+}
+
+// Match the visible character rule for labels in schema/genui/v1.
+var visibleFormText = regexp.MustCompile(`[^\x00-\x20\x7f-\x{a0}\x{1680}\x{2000}-\x{200d}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]`)
+
+func (n *uiControl) accepts(values map[string]string) bool {
+	if (n.Type == "input" || n.Type == "textarea") && !n.Disabled {
+		value, ok := values[n.Name]
+		if !ok || strings.ContainsRune(value, '\r') || (n.Type == "input" && strings.ContainsRune(value, '\n')) {
+			return false
+		}
+		delete(values, n.Name)
+		limit := n.MaxLength
+		if limit == 0 {
+			limit = 8000
+			if n.Type == "input" {
+				limit = 1024
+			}
+		}
+		size := float64(utf8.RuneCountInString(value))
+		if size > limit || (value != "" && size < n.MinLength) || (n.Required && !visibleFormText.MatchString(value)) {
+			return false
+		}
+	}
+	for i := range n.Children {
+		if !n.Children[i].accepts(values) {
+			return false
+		}
+	}
+	return true
+}
+
+// Copy only the declared fields. Never forward unknown protobuf fields.
+func (n *uiControl) submission(input *api.MessageUISubmission) (*rt.MessageUIFormSubmission, error) {
+	invalid := invalidArgument("invalid form submission")
+	if n == nil || input == nil || len(input.Fields) > 32 {
+		return nil, invalid
+	}
+	values := make(map[string]string, len(input.Fields))
+	remaining := 32768
+	for _, f := range input.Fields {
+		if f == nil {
+			return nil, invalid
+		}
+		remaining -= len(f.Name) + len(f.Value)
+		if _, duplicate := values[f.Name]; remaining < 0 || duplicate || !utf8.ValidString(f.Value) {
+			return nil, invalid
+		}
+		values[f.Name] = f.Value
+	}
+	if !n.accepts(values) || len(values) != 0 {
+		return nil, invalid
+	}
+	result := &rt.MessageUIFormSubmission{FormId: n.ID}
+	for _, f := range input.Fields {
+		result.Fields = append(result.Fields, &api.MessageUIFieldValue{Name: f.Name, Value: f.Value})
+	}
+	slices.SortFunc(result.Fields, func(a, b *api.MessageUIFieldValue) int { return strings.Compare(a.Name, b.Name) })
+	return result, nil
 }
 
 // interactionParties checks both sides at dispatch and again before live fan-out.
@@ -101,9 +168,22 @@ func (c *ChattoCore) submitMessageUIAction(ctx context.Context, actor string, in
 	if json.Unmarshal([]byte(view.Document), &doc) != nil {
 		return "", ErrUIActionUnavailable
 	}
-	data, ok := doc.Root.enabled(in.ActionID)
-	if !ok {
+	button, form := doc.Root.enabled(in.ActionID, nil)
+	if button == nil {
 		return "", ErrUIActionUnavailable
+	}
+	var submission *rt.MessageUIFormSubmission
+	if button.Action.Submit {
+		submission, err = form.submission(in.Submission)
+		if err != nil {
+			return "", err
+		}
+	} else if in.Submission != nil {
+		return "", invalidArgument("unexpected form submission")
+	}
+	var data *string
+	if button.Action.Data != nil {
+		data = new(string(button.Action.Data))
 	}
 	author, _, err := c.interactionParties(ctx, actor, in.RoomID, view.EventID)
 	if err != nil {
@@ -112,14 +192,23 @@ func (c *ChattoCore) submitMessageUIAction(ctx context.Context, actor string, in
 	if err = c.allowRateLimit(ctx, "genui.recipient", c.rateLimitHash("genui.recipient", author)); err != nil {
 		return "", err
 	}
-	identity, err := json.Marshal([]string{activation, in.RoomID, view.EventID, view.ID, in.ActionID})
+	scope := "genui.interaction.v1"
+	parts := []string{activation, in.RoomID, view.EventID, view.ID, in.ActionID}
+	if submission != nil {
+		scope = "genui.submission.v1"
+		parts = append(parts, submission.FormId)
+		for _, field := range submission.Fields {
+			parts = append(parts, field.Name, field.Value)
+		}
+	}
+	identity, err := json.Marshal(parts)
 	if err != nil {
 		return "", err
 	}
-	id := c.runtimeTokenHash("genui.interaction.v1", string(identity))
+	id := c.runtimeTokenHash(scope, string(identity))
 	action := &rt.MessageUIInteractionRequestedEvent{
 		InteractionId: id, RoomId: in.RoomID, MessageEventId: view.EventID,
-		ViewId: view.ID, ActionId: in.ActionID, DataJson: data,
+		ViewId: view.ID, ActionId: in.ActionID, DataJson: data, Submission: submission,
 		Document: &api.GenUIDocument{Json: view.Document},
 	}
 	event := newPubSubEvent(actor, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiInteractionRequested{MessageUiInteractionRequested: action}})

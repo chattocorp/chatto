@@ -30,6 +30,9 @@
         },
         {
           "$ref": "#/$defs/divider"
+        },
+        {
+          "$ref": "#/$defs/field"
         }
       ]
     },
@@ -37,11 +40,10 @@
       "type": "object",
       "properties": {
         "type": {
-          "enum": ["stack", "row"]
+          "enum": ["stack", "row", "form", "section", "actions", "fieldGroup"]
         },
         "gap": {
-          "enum": ["none", "small", "medium", "large"],
-          "default": "medium"
+          "enum": ["none", "small", "medium", "large"]
         },
         "children": {
           "type": "array",
@@ -50,10 +52,116 @@
           "items": {
             "$ref": "#/$defs/component"
           }
+        },
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "title": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "label": {
+          "$ref": "#/$defs/label"
         }
       },
       "required": ["type", "children"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "form"
+              }
+            }
+          },
+          "then": {
+            "required": ["id"]
+          },
+          "else": {
+            "properties": {
+              "id": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "section"
+              }
+            }
+          },
+          "then": {
+            "required": ["title"]
+          },
+          "else": {
+            "properties": {
+              "title": false,
+              "description": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "fieldGroup"
+              }
+            }
+          },
+          "then": {
+            "required": ["label"],
+            "properties": {
+              "gap": false,
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": ["input", "textarea", "button"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "label": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "actions"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "gap": false,
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": ["button"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "text": {
       "type": "object",
@@ -92,12 +200,15 @@
           "$ref": "#/$defs/action"
         },
         "variant": {
-          "enum": ["default", "primary", "danger"],
+          "enum": ["default", "primary", "danger", "quiet"],
           "default": "default"
         },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "icon": {
+          "const": "plus"
         }
       },
       "required": ["type", "label", "action"],
@@ -114,6 +225,10 @@
         "data": {
           "type": "object",
           "description": "Opaque application data. Visible to recipients."
+        },
+        "submit": {
+          "const": true,
+          "description": "Send enabled fields from the enclosing form. Omit for an ordinary action."
         }
       },
       "required": ["id"],
@@ -150,6 +265,93 @@
       },
       "required": ["type"],
       "additionalProperties": false
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": ["input", "textarea"]
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 8000,
+          "pattern": "^[^\\r]*$"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8000
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8000
+        },
+        "error": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        }
+      },
+      "required": ["type", "name", "label"],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[^\\r\\n]*$"
+          },
+          "minLength": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1024
+          },
+          "maxLength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "rows": false
+        }
+      }
     }
   }
 }

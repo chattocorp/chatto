@@ -148,7 +148,8 @@ loss. Exclude views from search, previews, notifications and shared caches.
 ID, action ID and fresh UUID per activation. Authenticate the actor. Resolve
 the original, its author and the reader's current document. Reject stale,
 missing or disabled controls. Rate-limit the actor before loading the view
-and limit valid submissions per author. Do not accept client-supplied data.
+and limit valid submissions per author. Read `action.data` only from
+the stored view.
 
 Derive an opaque interaction ID with a server HMAC over the actor, UUID,
 room, original message, view and action. An exact retry on another replica
@@ -162,7 +163,8 @@ authorized realtime sessions, including human accounts. The envelope carries
 the actor and time. Include the action data and exact accepted view so an
 application can reconstruct the context even after a replacement. This sends
 up to 32 KiB of document plus action data in plaintext inside the trusted
-NATS Core transport. Never log the payload. Keep it out of EVT, notifications,
+NATS Core transport. Submissions can add 32 KiB of field names and values. Limit the recipient
+burst to 20 events to fit the 2 MiB session queue. Never log the payload. Keep it out of EVT, notifications,
 search and webhooks. Recheck both accounts' access, the original attachment,
 the active room and publication authority at delivery. Dispatch determines
 which view was valid. A subsequent replacement cannot change the event.
@@ -172,6 +174,54 @@ acknowledgement, offline queue or replay. A successful RPC can reach zero
 listeners. Timeouts leave the outcome unknown. Never retry automatically
 or transfer a click to another view. Retained controls can still be clicked
 after restart. Applications must reject actions they cannot safely handle.
+
+### Form state and submission
+
+This decision covers [the draft v1 contract](../../schema/genui/v1/README.md#forms)
+and [form state](https://github.com/chattocorp/chatto/issues/4320).
+Require `messageUIForms` for publication. This capability covers [server delivery](https://github.com/chattocorp/chatto/issues/4321),
+[client support](https://github.com/chattocorp/chatto/issues/4322) and
+[rendering](https://github.com/chattocorp/chatto/issues/4323) together.
+Reject the complete document on an unsupported runtime. An older client
+must never turn a submission into a click without values.
+
+Keep three kinds of data separate.
+
+- **Published document.** Defaults, labels and field errors follow the
+  existing encrypted view and audience rules. They can survive a restart.
+  Never copy submitted text into a setup view or quote it in an error.
+- **Local edits.** Keep a bounded, in-memory draft store in `@chatto/client`
+  outside the lifetime of a mounted view. Key each field by server, account,
+  original message, form ID and field name. Echoes share this state.
+  Never persist edits, synchronize them between devices or transmit keystrokes.
+  Retain at most 32 inactive messages per session. Evict the oldest first. Clear all drafts at
+  session end, account change or privacy reset.
+- **Submitted values.** Only an explicit submission sends values. Send the
+  complete set of enabled fields from one form, separate from `action.data`.
+  A submission discloses entries to **all authorized
+  sessions of the author**. Use the same best-effort realtime path and
+  access checks as a click. Values travel in plaintext inside trusted NATS
+  Core. Keep them out of EVT, `RUNTIME_STATE`, logs, notices, webhooks,
+  notifications and search. The receiving application controls subsequent use.
+
+Reconcile fields only against a complete, authorized replacement. Use the
+latest default for untouched fields. Once edited, keep a field's text even
+if the user clears it, restores its default or submits it. A smaller maximum
+shows an error without truncation. Discard a removed field or a field whose
+type changes. Discard the whole form when its ID changes or it disappears.
+Clear message drafts on removal, retraction or confirmed loss of access.
+Hide drafts while authority is uncertain. Loading, transient errors and
+ordinary reconnects do not establish removal.
+
+At dispatch, derive the form and submit flag from the enabled button
+in the current effective document. Reject a missing submission on a submit
+button and any submission on an ordinary action. Treat values as untrusted.
+Apply all field constraints on the server. An ordinary Add option action sends no values.
+Bind the form ID and exact values to the interaction ID in a separate
+domain. Sort fields by ASCII name. Append the form ID and alternating names and
+values to the existing JSON array of strings before hashing. Retain the existing identity calculation for ordinary clicks.
+Never merge a submission with a previous one. After a stale or uncertain
+result, require a fresh user action.
 
 ### Recovery
 

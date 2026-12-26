@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -7,6 +8,7 @@ import {
   connectPost,
   getRoomIdByNameViaConnect,
   postMessageViaConnect,
+  postThreadReplyViaConnect,
   waitForUserDeletedViaConnect
 } from './fixtures/connectHelpers';
 import { withServerUser } from './fixtures/serverUser';
@@ -60,11 +62,7 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
   try {
     await withServerUser(browser!, serverURL, async ({ page: bob, chatPage }) => {
       await chatPage.enterRoom('general');
-      const root = await postMessageViaConnect(
-        page,
-        roomId,
-        '@test_bot Lunch? | Pizza | Sushi | Burgers'
-      );
+      const root = await postMessageViaConnect(page, roomId, '@test_bot');
       const events = async () =>
         (
           await connectPost<{ page: { events?: { id: string }[] } }>(
@@ -86,11 +84,53 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
           socket.connectToServer();
         });
         await viewer.goto(thread(roomId, root));
-        await expect(button(viewer, 'Pizza')).toBeVisible();
       }
+      const question = page.getByLabel('Question', { exact: true });
+      await expect(question).toBeVisible();
+      await expect(bob.getByText('A poll is being prepared.')).toBeVisible();
+      await expect(bob.getByLabel('Question', { exact: true })).toHaveCount(0);
+      await button(page, 'Create poll').click();
+      await expect(question).toBeFocused();
+      await question.fill('Lunch?');
+      const [eventId] = await events();
+      expect(eventId).toBeTruthy();
+      await postThreadReplyViaConnect(page, roomId, '@test_bot', root);
+      await expect(question).toHaveCount(2);
+      await question.last().fill('Private second poll');
+      const previousSocket = sockets.get(page)!;
+      const reload = page.waitForResponse(
+        (r) =>
+          r.url().endsWith('/BatchGetMessageUIs') && r.ok() && sockets.get(page) !== previousSocket
+      );
+      await previousSocket.close();
+      await reload;
+      await expect(question.first()).toHaveValue('Lunch?');
+      await expect(question.last()).toHaveValue('Private second poll');
+      const otherView = await connectPost<{ view: { document: { json: string } } }>(
+        bob,
+        'chatto.api.v1.MessageService/GetMessageUI',
+        { roomId, eventId }
+      );
+      expect(JSON.parse(otherView.view.document.json).root.type).toBe('text');
+      await button(page, 'Cancel').last().click();
+      await expect(question).toHaveCount(1);
+      await expect(question).toHaveValue('Lunch?');
+
+      await page.getByLabel('Option 1', { exact: true }).fill('Pizza');
+      await page.getByLabel('Option 2', { exact: true }).fill('Sushi');
+      await button(page, 'Add option').click();
+      const third = page.getByLabel('Option 3', { exact: true });
+      await expect(third).toBeFocused();
+      await third.fill('Pizza');
+      await expect(question).toHaveValue('Lunch?');
+      await button(page, 'Create poll').click();
+      await expect(page.getByText(/Use distinct options/)).toBeVisible();
+      await third.fill('Burgers');
+      await button(page, 'Create poll').click();
+      for (const viewer of viewers) await expect(button(viewer, 'Pizza')).toBeVisible();
+
       const replies = await events();
-      expect(replies).toHaveLength(1);
-      const eventId = replies[0]!;
+      expect(replies).toContain(eventId);
       const { message } = await connectPost<{ message: { body?: string; hasUi?: boolean } }>(
         page,
         'chatto.api.v1.MessageService/GetMessage',
@@ -108,6 +148,17 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
         ).view.document.json;
       const shared = await document();
       expect(shared).not.toContain('meter');
+      // Reproduce a lost Create response: the accepted poll is stored and
+      // visible, but SQLite still marks setup as unfinished and dirty.
+      const db = new DatabaseSync(info.outputPath('polls.sqlite'));
+      try {
+        db.prepare(
+          'INSERT INTO setups (message,room,request,creator) SELECT message,room,request,? FROM polls WHERE message=?'
+        ).run('another-account', eventId!);
+        db.prepare('UPDATE polls SET dirty=1 WHERE message=?').run(eventId!);
+      } finally {
+        db.close();
+      }
       await button(page, 'Pizza').click();
       await expect(page.getByText('You voted for Pizza')).toBeVisible();
       await total(page, 'Sushi', 0);

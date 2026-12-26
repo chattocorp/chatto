@@ -60,6 +60,10 @@
       "name": "Aangepaste emoji",
       "description": "Aangepaste emoji uploaden"
     },
+    "messageUIForms": {
+      "name": "GenUI-formulieren",
+      "description": "Stuur formulierantwoorden naar de auteur van het bericht."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "GenUI-weergaven aan eigen berichten toevoegen en bijwerken."

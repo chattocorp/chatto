@@ -1,6 +1,9 @@
 {
   "room": {
     "genui": {
+      "sends": "“{action}” yanıtlarınızı {author} adlı kullanıcıya gönderir.",
+      "length": "{min} ile {max} arasında karakter kullanın.",
+      "size": "Yanıtlarınızı kısaltın.",
       "no_text": "Mesaj metni yok",
       "label": "Etkileşimli mesaj",
       "changed": "Seçenekler değişti. Tekrar denemeden önce kontrol edin.",

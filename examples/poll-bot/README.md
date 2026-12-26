@@ -6,7 +6,7 @@ SQLite. Chatto keeps the latest shared and personal views.
 
 ## Run
 
-1. Use a Chatto server and client with message GenUI support. Older clients
+1. Use a Chatto server and client with `messageUIForms` support. Older clients
    can show this example's UI-only reply as a deleted message.
 2. Create a dedicated bot account (for example `pollbot`) and an API key.
    Add the bot to the room. Grant it `message.read`, `message.post-in-thread`
@@ -35,14 +35,13 @@ server and bot. The default database is `polls.sqlite` in the example directory.
 
 ## Try it with two people
 
-1. Alice mentions the bot at the start of a message. Use its actual login.
+1. Alice sends `@pollbot` by itself. Use the actual bot login.
 
-   ```text
-   @pollbot Where should we have lunch? | Pizza | Sushi | Burgers
-   ```
-
-2. Open the thread as Alice and Bob. The bot posts one message with the
-   question and buttons. A mention in a thread stays in that thread.
+2. Open the thread as Alice and Bob. Only Alice sees the setup form.
+   Enter a question, Pizza and Sushi. Select **Add option** and enter
+   Burgers. Only **Create poll** sends the entries to the bot and publishes
+   the question and choices in the same reply. **Cancel** retracts it.
+   The original one-line syntax also works (`@pollbot Lunch? | Pizza | Sushi`).
 3. Alice chooses Pizza. She sees the counts and her choice. Bob still sees
    only the voting buttons. Bob chooses Sushi. Both see one vote for each
    and their own choice.
@@ -67,7 +66,9 @@ can then see updates at slightly different times.
 
 ## Storage and recovery
 
-The bot knows how each person voted. SQLite stores the question,
+The client keeps unsent text in memory. A page reload drops it. SQLite keeps
+the setup message, requester and option count so a restart can restore the
+form. The bot knows how each person voted. SQLite stores the question,
 choices, user IDs, selections, editing state and opaque IDs for duplicate
 detection in plain text. The bot deletes its poll when it receives a retraction
 or permanent UI removal. If it misses that event, local data can remain.

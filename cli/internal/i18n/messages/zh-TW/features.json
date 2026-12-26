@@ -60,6 +60,10 @@
       "name": "自訂表情符號",
       "description": "上傳自訂表情符號"
     },
+    "messageUIForms": {
+      "name": "GenUI 表單",
+      "description": "將表單回覆傳送給訊息作者。"
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "在自己的訊息中新增及更新 GenUI 檢視."

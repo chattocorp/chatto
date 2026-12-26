@@ -60,6 +60,10 @@
       "name": "Emojis personalizados",
       "description": "Carregar emojis personalizados"
     },
+    "messageUIForms": {
+      "name": "Formulários GenUI",
+      "description": "Envie as respostas do formulário ao autor da mensagem."
+    },
     "messageUI": {
       "name": "GenUI",
       "description": "Anexar e atualizar vistas GenUI nas próprias mensagens."
