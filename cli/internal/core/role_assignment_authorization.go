@@ -89,6 +89,12 @@ func (c *ChattoCore) requireRoleAssignmentWithinAuthority(ctx context.Context, a
 			continue
 		}
 		has, err := c.actorHasScopedPermission(ctx, actorID, decision)
+		// Deletion can leave historical permission rows. A decision on a
+		// deleted target confers no authority. All other errors fail closed.
+		if (decision.Scope == ScopeRoom && errors.Is(err, ErrNotFound)) ||
+			(decision.Scope == ScopeGroup && errors.Is(err, ErrRoomGroupNotFound)) {
+			continue
+		}
 		if err != nil {
 			return err
 		}

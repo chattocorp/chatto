@@ -302,35 +302,11 @@ func (s *notificationDecisionSnapshot) notificationInteractionVisibilityExists(u
 // effective-owner override. Notification delivery is not bound to one session,
 // so it uses the unprivileged view that owners have outside privileged mode.
 func (s *notificationDecisionSnapshot) roomPermissionAllowed(userID, roomID, groupID string, permission Permission) bool {
-	scopes := make([]permissionScopeTarget, 0, 3)
-	kind, _ := s.roomKind(roomID)
-	if kind == KindDM && PermissionAppliesAtScope(permission, ScopeDM) {
-		scopes = append(scopes, permissionScopeTarget{scope: ScopeDM, level: LevelDM})
-	} else if PermissionAppliesAtScope(permission, ScopeRoom) {
-		scopes = append(scopes, permissionScopeTarget{scope: ScopeRoom, level: LevelRoom, id: roomID})
+	kind, exists := s.roomKind(roomID)
+	if !exists {
+		return false
 	}
-	if kind == KindChannel && groupID != "" && PermissionAppliesAtScope(permission, ScopeGroup) {
-		scopes = append(scopes, permissionScopeTarget{scope: ScopeGroup, level: LevelGroup, id: groupID})
-	}
-	if PermissionAppliesAtScope(permission, ScopeServer) {
-		scopes = append(scopes, permissionScopeTarget{scope: ScopeServer, level: LevelServer})
-	}
-
-	nearest := func(subject string, allows bool) TraceEntry {
-		entry, _ := nearestSubjectDecision(scopes, subject, allows, func(target permissionScopeTarget) DecisionKind {
-			return s.rbac.GetDecision(target.scope, target.id, subject, permission)
-		})
-		return entry
-	}
-	var decisions applicablePermissionDecisions
-	for _, subject := range append([]string{userID}, s.rbac.GetUserRoles(userID)...) {
-		if entry := nearest(subject, subject == userID || !s.rbac.RoleRequiresShieldMode(subject)); entry.Decision != "" {
-			decisions.named = append(decisions.named, entry)
-		}
-	}
-	if entry := nearest(RoleEveryone, true); entry.Decision != "" {
-		decisions.everyone = &entry
-	}
-	decision, _, _ := resolveApplicablePermissionDecisions(decisions)
-	return decision == DecisionAllow
+	target := permissionTarget{kind: kind, roomID: roomID, groupID: groupID}
+	subjects := s.rbac.coveringSubjects(userID, target, permission, nil)
+	return s.rbac.resolveSubjects(subjects, target, permission).state == DecisionAllow
 }

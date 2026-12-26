@@ -5,6 +5,7 @@ package core
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -48,6 +49,19 @@ func newScopedRoleAssignments() scopedRoleAssignments {
 		byRole:       table.NewIndex(rows, func(a scopedRoleAssignment) (string, bool) { return a.roleName, true }),
 		byUser:       table.NewIndex(rows, func(a scopedRoleAssignment) (string, bool) { return a.userID, true }),
 	}
+}
+
+// ScopedRoles lists the user's roles at exactly one local target, in name
+// order. Callers must resolve ancestry and activation for the requested action.
+func (p *RBACProjection) ScopedRoles(userID string, target RoleAssignmentTarget) []string {
+	p.RLock()
+	defer p.RUnlock()
+	var names []string
+	for a := range p.scopedAssignments.byUserTarget.Find(userRoleTarget{userID, target}) {
+		names = append(names, a.roleName)
+	}
+	slices.Sort(names)
+	return names
 }
 
 // The caller must validate the key before converting it.

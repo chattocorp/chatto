@@ -151,7 +151,10 @@ To prevent self-join, deny `room.join`.
 
 A universal room adds members according to `room.join`. Members cannot leave it;
 to remove access, change the relevant permissions or suspend the member in that
-room. Archiving hides a room from active lists but does not erase its data.
+room. You cannot lift your own suspension, even as an owner. Ask another
+person with `room.remove-member` in that room to lift it.
+
+Archiving hides a room from active lists but does not erase its data.
 
 To turn universal on or off, a person needs `room.manage` for the room and
 `server.manage`. `room.manage` alone, for the room or its room group, does not

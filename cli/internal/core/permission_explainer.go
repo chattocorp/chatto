@@ -73,176 +73,37 @@ func (r *PermissionResolver) explainRoomPermission(ctx context.Context, userID s
 	return exp, err
 }
 
-// collectFullTrace mirrors Resolve while preserving the nearest decision for
-// each direct-user/named-role subject plus the everyone baseline. The baseline
-// remains visible in the trace and can win when its deny is nearer than every
-// named allow. The effective-owner override appears only when privileged mode
-// allows it for userID in ctx; otherwise an owner's ordinary decisions explain
-// the result.
+// collectFullTrace uses the same ancestry and winning decision as Resolve.
 func (r *PermissionResolver) collectFullTrace(ctx context.Context, userID string, kind RoomKind, roomID string, perm Permission, exp *PermissionExplanation) error {
-	_, known := GetPermissionMetadata(perm)
-	if !known {
-		return nil
-	}
-	if isBot, ownerUserID, exists := r.users.isBotAndOwner(userID); exists && isBot {
-		return r.collectBotFullTrace(ctx, userID, ownerUserID, kind, roomID, perm, exp)
-	}
-	return r.collectHumanFullTrace(ctx, userID, kind, roomID, perm, exp, privilegedRoleAllows(ctx, userID, RoleOwner))
-}
-
-// collectHumanFullTrace explains a human decision. ownerOverride has the same
-// meaning as in resolveHumanWithGroup.
-func (r *PermissionResolver) collectHumanFullTrace(ctx context.Context, userID string, kind RoomKind, roomID string, perm Permission, exp *PermissionExplanation, ownerOverride bool) error {
-	if _, known := GetPermissionMetadata(perm); known {
-		if kind == KindDM && !PermissionAppliesAtScope(perm, ScopeDM) {
-			exp.applyDMApplicabilityDeny(LevelDM)
-			return nil
-		}
-		if ownerOverride && r.rbac.hasRole(userID, RoleOwner) {
-			exp.State = DecisionAllow
-			exp.DecidedAt = LevelServer
-			exp.DecidedByRole = RoleOwner
-			exp.Trace = []TraceEntry{{
-				Level:    LevelServer,
-				RoleName: RoleOwner,
-				Decision: DecisionAllow,
-				ObjectID: ObjectIdAny,
-			}}
-			return nil
-		}
-	}
-
-	groupID := ""
-	if kind == KindChannel && roomID != "" && PermissionAppliesAtScope(perm, ScopeRoom) {
-		if room, err := r.rooms.GetRoom(ctx, KindChannel, roomID); err == nil && room != nil {
-			groupID = room.GroupId
-		}
-	}
-	var gated *PermissionExplanation
-	for _, including := range includingPermissions(perm) {
-		included := PermissionExplanation{Permission: including, State: DecisionNone}
-		if err := r.collectFullTraceExact(ctx, userID, kind, roomID, groupID, including, &included); err != nil {
-			return err
-		}
-		if included.DecidedByRole == "@privileged-mode" {
-			gated = &included
-		}
-		if included.State == DecisionAllow {
-			exp.IncludedBy = including
-			exp.State = included.State
-			exp.DecidedAt = included.DecidedAt
-			exp.DecidedByRole = included.DecidedByRole
-			exp.Trace = included.Trace
-			return nil
-		}
-	}
-	err := r.collectFullTraceExact(ctx, userID, kind, roomID, groupID, perm, exp)
-	if err == nil && exp.State == DecisionNone && gated != nil {
-		exp.State = gated.State
-		exp.DecidedAt = gated.DecidedAt
-		exp.DecidedByRole = gated.DecidedByRole
-		exp.Trace = gated.Trace
-	}
-	return err
-}
-
-func (r *PermissionResolver) collectBotFullTrace(ctx context.Context, botUserID, ownerUserID string, kind RoomKind, roomID string, perm Permission, exp *PermissionExplanation) error {
 	if _, known := GetPermissionMetadata(perm); !known {
-		exp.applyBotPolicyDeny(roomID, "@bot-policy")
 		return nil
 	}
-	if kind == KindDM && !PermissionAppliesAtScope(perm, ScopeDM) {
-		exp.applyDMApplicabilityDeny(LevelDM)
-		return nil
-	}
-	ownerIsBot, _, ownerExists := r.users.isBotAndOwner(ownerUserID)
-	if !ownerExists || ownerIsBot {
-		exp.applyBotPolicyDeny(roomID, "@bot-owner-ceiling")
-		return nil
-	}
-
-	groupID := ""
-	if kind == KindChannel && roomID != "" && PermissionAppliesAtScope(perm, ScopeRoom) {
-		if room, err := r.rooms.GetRoom(ctx, KindChannel, roomID); err == nil && room != nil {
-			groupID = room.GroupId
-		}
-	}
-	delegated, sourcePermission, sourceEntry := r.botDelegatedExplanation(botUserID, kind, roomID, groupID, perm)
-	if delegated != DecisionAllow {
-		if sourceEntry != nil {
-			exp.State = DecisionDeny
-			exp.DecidedAt = sourceEntry.Level
-			exp.DecidedByRole = sourceEntry.RoleName
-			exp.Trace = []TraceEntry{*sourceEntry}
-		} else {
-			exp.applyBotPolicyDeny(roomID, "@bot-allowlist")
-		}
-		return nil
-	}
-
-	// The owner ceiling uses entitlement, independent of any human session.
-	ownerExplanation := PermissionExplanation{Permission: perm, State: DecisionNone}
-	if err := r.collectHumanFullTrace(withRoleEntitlement(ctx, ownerUserID), ownerUserID, kind, roomID, perm, &ownerExplanation, true); err != nil {
+	target, err := r.target(ctx, kind, roomID, "")
+	if err != nil {
 		return err
 	}
-	if ownerExplanation.State != DecisionAllow {
-		exp.applyBotPolicyDeny(roomID, "@bot-owner-ceiling")
-		exp.Trace = append(exp.Trace, ownerExplanation.Trace...)
-		return nil
-	}
-
-	if sourcePermission != perm {
-		exp.IncludedBy = sourcePermission
+	if isBot, owner, exists := r.users.isBotAndOwner(userID); exists && isBot {
+		r.resolveBot(ctx, userID, owner, target, perm, exp)
 	} else {
-		exp.IncludedBy = ownerExplanation.IncludedBy
+		exp.applyResult(r.resolveHuman(ctx, userID, target, perm))
 	}
-	exp.State = DecisionAllow
-	exp.DecidedAt = sourceEntry.Level
-	exp.DecidedByRole = sourceEntry.RoleName
-	exp.Trace = append([]TraceEntry{*sourceEntry}, ownerExplanation.Trace...)
 	return nil
 }
 
-func (r *PermissionResolver) botDelegatedExplanation(botUserID string, kind RoomKind, roomID, groupID string, perm Permission) (DecisionKind, Permission, *TraceEntry) {
-	for _, candidate := range append(includingPermissions(perm), perm) {
-		if _, known := GetPermissionMetadata(candidate); !known {
-			continue
-		}
-		scopes := r.applicableScopeTargets(kind, roomID, groupID, candidate)
-		entry, ok := r.nearestDecision(botUserID, candidate, scopes)
-		if !ok {
-			continue
-		}
-		if entry.Decision == DecisionAllow {
-			return DecisionAllow, candidate, &entry
-		}
-		if candidate == perm {
-			return DecisionDeny, candidate, &entry
-		}
-	}
-	return DecisionNone, perm, nil
-}
-
-func (r *PermissionResolver) collectFullTraceExact(ctx context.Context, userID string, kind RoomKind, roomID, groupID string, perm Permission, exp *PermissionExplanation) error {
-	decisions, err := r.applicableDecisions(ctx, userID, kind, roomID, groupID, perm)
-	if err != nil {
-		return err
+func (exp *PermissionExplanation) applyResult(result permissionResult) {
+	exp.State = result.state
+	exp.IncludedBy = result.includedBy
+	exp.DecidedAt = result.winner.Level
+	exp.DecidedByRole = result.winner.RoleName
+	decisions := result.decisions
+	if result.winner.RoleName == "@privileged-mode" || result.winner.RoleName == "@dm-policy" || result.winner.RoleName == RoleOwner && result.state == DecisionAllow {
+		exp.Trace = append(exp.Trace, result.winner)
 	}
 	exp.Trace = append(exp.Trace, decisions.named...)
 	exp.Trace = append(exp.Trace, decisions.gated...)
 	if decisions.everyone != nil {
 		exp.Trace = append(exp.Trace, *decisions.everyone)
 	}
-	state, winner, decided := resolveApplicablePermissionDecisions(decisions)
-	if decided {
-		exp.State = state
-		if winner.RoleName == "@privileged-mode" {
-			exp.Trace = append([]TraceEntry{winner}, exp.Trace...)
-		}
-		exp.DecidedAt = winner.Level
-		exp.DecidedByRole = winner.RoleName
-	}
-	return nil
 }
 
 // ExplainAllPermissions returns explanations for every permission applicable at
