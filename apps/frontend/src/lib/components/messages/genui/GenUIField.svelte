@@ -34,23 +34,15 @@
 </script>
 
 <div class="min-w-0 grow wrap-anywhere" data-form-id={form.id} data-field-name={field.name}>
-  {#snippet ordinal()}
-    <span
-      aria-hidden="true"
-      class="pointer-events-none inline-block w-8 text-center text-sm text-muted tabular-nums"
-      >{number}</span
-    >
-  {/snippet}
   {#if field.type === 'input'}
-    <TextInput
-      {...attributes}
-      bind:value={read, write}
-      autocomplete="off"
-      leading={number ? ordinal : undefined}
-    />
+    <TextInput {...attributes} bind:value={read, write} autocomplete="off" leadingText={number} />
   {:else}
     <div class="flex items-start">
-      {#if number}<div class="pt-2">{@render ordinal()}</div>{/if}
+      {#if number}<label
+          for={id}
+          class="w-8 shrink-0 pt-2 text-center text-sm text-muted tabular-nums"
+          aria-hidden="true">{number}</label
+        >{/if}
       <div class="min-w-0 grow">
         <TextArea {...attributes} bind:value={read, write} rows={field.rows ?? 4} />
       </div>

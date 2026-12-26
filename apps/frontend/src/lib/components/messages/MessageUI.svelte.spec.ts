@@ -284,7 +284,9 @@ it('numbers alternatives, aligns the actions and describes only the submit butto
   const { rendered } = setup(available('grouped', ui.document(form)));
   const group = rendered.getByRole('group', { name: 'Options' });
   await expect.element(group).toBeVisible();
-  await expect.element(group.getByRole('textbox', { name: 'Option 2' })).toBeVisible();
+  const second = group.getByRole('textbox', { name: 'Option 2' });
+  await second.click({ position: { x: 16, y: 18 } });
+  await expect.element(second).toHaveFocus();
   const cancel = rendered.getByRole('button', { name: 'Cancel' });
   const send = rendered.getByRole('button', { name: 'Create poll' });
   expect(cancel.element().getBoundingClientRect().top).toEqual(

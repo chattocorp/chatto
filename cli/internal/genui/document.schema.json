@@ -114,7 +114,21 @@
             }
           },
           "then": {
-            "required": ["label"]
+            "required": ["label"],
+            "properties": {
+              "gap": false,
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": ["input", "textarea", "button"]
+                    }
+                  }
+                }
+              }
+            }
           },
           "else": {
             "properties": {
@@ -146,31 +160,6 @@
               }
             }
           }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "fieldGroup"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "gap": false,
-              "children": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "enum": ["input", "textarea", "button"]
-                    }
-                  }
-                }
-              }
-            }
-          }
         }
       ]
     },
@@ -196,7 +185,7 @@
     "label": {
       "type": "string",
       "maxLength": 128,
-      "pattern": "[^\\x00-\\x20\\x7f-\\xa0  -‍    　﻿]"
+      "pattern": "[^\\x00-\\x20\\x7f-\\xa0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u3000\ufeff]"
     },
     "button": {
       "type": "object",

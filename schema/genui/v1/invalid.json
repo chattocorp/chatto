@@ -1,19 +1,9 @@
 {
   "meterValueText": {
     "version": 1,
-    "root": {
-      "type": "meter",
-      "label": "Pizza",
-      "value": 1,
-      "max": 2,
-      "valueText": "1 vote"
-    }
+    "root": { "type": "meter", "label": "Pizza", "value": 1, "max": 2, "valueText": "1 vote" }
   },
-  "missingVersion": {
-    "root": {
-      "type": "divider"
-    }
-  },
+  "missingVersion": { "root": { "type": "divider" } },
   "version": {
     "version": 2,
     "root": {
@@ -417,7 +407,7 @@
       ]
     }
   },
-  "label on form": {
+  "label on stack": {
     "version": 1,
     "root": {
       "type": "form",
