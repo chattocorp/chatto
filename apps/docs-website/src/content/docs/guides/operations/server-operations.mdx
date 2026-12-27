@@ -490,11 +490,21 @@ A release can prevent a downgrade to an earlier version. Its release notes
 tell you when. To return to an earlier version, restore the backup that you
 made before the upgrade.
 
-Before you assign a role to a room group, room or thread, upgrade all
-replicas and event readers. The first local assignment
-prevents a downgrade to a reader that does not support it. An older reader
-stops when it reaches the assignment, even if you later revoke the role.
-Keep a backup from before the first local assignment.
+### Local role assignments
+
+Before you install a release that can assign roles in room groups, rooms
+and threads, check the release notes for the required reader release.
+
+1. Stop all older replicas. Upgrade every replica and event reader to the
+   release that can read and enforce all three types of local assignment.
+2. Check projection readiness. Make a backup and test the restore.
+3. Stop the replicas again. Install the release that allows local assignments.
+
+An incompatible reader stops at the first local assignment. This can
+interrupt a running server or prevent a restart. Revoking the assignment
+does not remove it from the event log. To return to an incompatible
+version, restore the backup from before the first assignment. You lose
+all changes after that backup.
 
 To operate more than one replica, see
 [Horizontal Scaling](/guides/infrastructure/horizontal-scaling/).

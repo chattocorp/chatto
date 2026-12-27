@@ -14,6 +14,8 @@ A fact is one `Event` value. It has a small wrapper and a payload. The wrapper h
 
 Chatto encodes each event with Protocol Buffers, a compact binary format with a typed schema (ADR-008). Each field has a number. A new server version can add a field, and it can still read the events that an old version wrote. This is important, because stored events stay in the log.
 
+A local role assignment or revocation also has a prefix before the event. It starts with a zero byte and gives the required reader version. An older reader stops at the zero byte. Otherwise it could miss a denial and allow access to private messages. Chatto must release compatible readers before it writes the new records (ADR-114).
+
 These stored shapes are not the public API. The API handlers convert a stored event to a separate public message (ADR-008). The stored shapes have their own protobuf package, `chatto.core.evt.v1`, apart from all other internal records (ADR-084).
 
 ## One stream, many subjects

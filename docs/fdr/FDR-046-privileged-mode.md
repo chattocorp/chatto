@@ -1,7 +1,7 @@
 # FDR-046: Privileged Mode
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -167,7 +167,7 @@ gap can remain stale until a later event or full recovery.
 
 ## Compatibility
 
-- Local assignments are unavailable until the server enables scoped roles.
+- Servers that support local assignments advertise `scopedRoleAssignments`.
   Older clients see only server roles in the picker. A name selects only the
   server assignment. During a window with local selections, both legacy
   activation commands fail. End the window before changing the selection.
