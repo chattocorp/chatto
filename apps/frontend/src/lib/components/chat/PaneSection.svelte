@@ -65,7 +65,9 @@ can slide out before its rows are removed.
     testid
   }: Props = $props();
 
-  let localCollapsed = $derived(autoExpand ? false : defaultCollapsed);
+  // An inline condition can rerun on refresh. Only a change in its result resets the fold.
+  const needsAttention = $derived(autoExpand);
+  let localCollapsed = $derived(needsAttention ? false : defaultCollapsed);
   const collapsed = $derived(
     !!label && (persistKey ? loadCollapsed(persistKey, defaultCollapsed) : localCollapsed)
   );

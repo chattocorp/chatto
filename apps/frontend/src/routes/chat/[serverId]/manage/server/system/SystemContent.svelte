@@ -123,7 +123,6 @@
 >
 {#snippet row(id: HealthCheckId, title: string)}
   {@const check = checks.find((item) => item.id === id)}
-  {@const hasProblem = check?.status === 'critical' || check?.status === 'warning'}
   <div id={'system-' + id} class="@container">
     <PaneSection
       bind:this={panes[id]}
@@ -131,7 +130,7 @@
       items={[]}
       separated
       defaultCollapsed={id !== 'storage'}
-      autoExpand={hasProblem}
+      autoExpand={check?.status === 'critical' || check?.status === 'warning'}
     >
       {#snippet headerActions()}
         {#if check}
