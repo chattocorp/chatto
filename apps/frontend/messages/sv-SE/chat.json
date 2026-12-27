@@ -7,6 +7,16 @@
       "no_rooms": "Inga tillgängliga rum. Logga in på en server med ett rum där du kan skriva."
     },
     "role_scope": {
+      "assignments": "Lokala tilldelningar",
+      "inherited": "Ärvda roller",
+      "incomplete": "Du kan inte se alla ärvda roller.",
+      "implicit": "Tilldelas automatiskt",
+      "protected": "Kräver privilegierat läge",
+      "remove_self": "Ta bort din roll och riskera att förlora åtkomsten?",
+      "explain": "Förklara behörigheter",
+      "winner": "Avgör åtkomsten",
+      "deny_warning": "Du kan förlora den här behörigheten. Du kan behöva hjälp av en aktiv ägare eller serverns rolladministratör för att återställa den.",
+      "hint": "Tilldela roller här. Ställ in behörigheter separat.",
       "server": "Server",
       "group": "Grupp",
       "room": "Rum",

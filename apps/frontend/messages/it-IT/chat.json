@@ -7,6 +7,16 @@
       "no_rooms": "Nessuna stanza disponibile. Accedi a un server con una stanza in cui puoi pubblicare."
     },
     "role_scope": {
+      "assignments": "Assegnazioni locali",
+      "inherited": "Ruoli ereditati",
+      "incomplete": "Alcuni ruoli ereditati non sono visibili per te.",
+      "implicit": "Assegnazione automatica",
+      "protected": "Richiede la modalità privilegiata",
+      "remove_self": "Rimuovere il tuo ruolo rischiando di perdere l’accesso?",
+      "explain": "Spiega autorizzazioni",
+      "winner": "Determina l’accesso",
+      "deny_warning": "Potresti perdere questa autorizzazione. Per ripristinarla potrebbe servirti un proprietario attivo o un gestore dei ruoli del server.",
+      "hint": "Assegna i ruoli qui. Le autorizzazioni si configurano separatamente.",
       "server": "Server",
       "group": "Gruppo",
       "room": "Stanza",

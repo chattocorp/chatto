@@ -7,6 +7,16 @@
       "no_rooms": "Brak dostępnych pokoi. Zaloguj się na serwer z pokojem, w którym możesz pisać."
     },
     "role_scope": {
+      "assignments": "Przypisania lokalne",
+      "inherited": "Odziedziczone role",
+      "incomplete": "Nie widzisz wszystkich odziedziczonych ról.",
+      "implicit": "Przypisano automatycznie",
+      "protected": "Wymaga trybu uprzywilejowanego",
+      "remove_self": "Usunąć swoją rolę i ryzykować utratę dostępu?",
+      "explain": "Wyjaśnij uprawnienia",
+      "winner": "Decyduje o dostępie",
+      "deny_warning": "Możesz utracić to uprawnienie. Aby je odzyskać, możesz potrzebować pomocy aktywnego właściciela lub administratora ról serwera.",
+      "hint": "Tutaj przypisz role. Uprawnienia ustaw osobno.",
       "server": "Serwer",
       "group": "Grupa",
       "room": "Pokój",

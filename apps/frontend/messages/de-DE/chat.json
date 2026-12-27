@@ -7,6 +7,16 @@
       "no_rooms": "Keine Räume verfügbar. Melde dich bei einem Server mit einem Raum an, in dem du schreiben kannst."
     },
     "role_scope": {
+      "assignments": "Lokale Zuweisungen",
+      "inherited": "Geerbte Rollen",
+      "incomplete": "Einige geerbte Rollen sind für dich nicht sichtbar.",
+      "implicit": "Automatisch zugewiesen",
+      "protected": "Erfordert den privilegierten Modus",
+      "remove_self": "Deine Rolle entfernen und den Zugriff riskieren?",
+      "explain": "Berechtigungen erklären",
+      "winner": "Entscheidet über den Zugriff",
+      "deny_warning": "Du könntest diese Berechtigung verlieren. Dann brauchst du eventuell einen aktiven Inhaber oder einen Rollenverwalter des Servers, um sie wiederherzustellen.",
+      "hint": "Weise hier Rollen zu. Die Berechtigungseinstellungen bleiben getrennt.",
       "server": "Server",
       "group": "Gruppe",
       "room": "Raum",

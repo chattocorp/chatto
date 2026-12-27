@@ -113,7 +113,8 @@ const { mocks } = vi.hoisted(() => ({
       },
       serverInfo: {
         livekitUrl: null as string | null,
-        supportsPrivateRooms: false
+        supportsPrivateRooms: false,
+        supportsScopedRoleAssignments: false
       },
       navigation: {
         rooms: [],
@@ -415,6 +416,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.store.serverInfo.livekitUrl = null;
   mocks.store.serverInfo.supportsPrivateRooms = false;
+  mocks.store.serverInfo.supportsScopedRoleAssignments = false;
   mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: false });
   Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: mocks.writeClipboardText },
@@ -1113,6 +1115,38 @@ describe('RoomList', () => {
     expect(separatedSection?.classList.contains('border-t')).toBe(true);
     expect(separatedSection?.previousElementSibling?.contains(groupHeaders[0])).toBe(true);
     expect(separatedSection?.contains(groupHeaders[1])).toBe(true);
+  });
+
+  it.each(['room', 'group'])('opens %s assignments without room management', async (kind) => {
+    mocks.store.serverInfo.supportsScopedRoleAssignments = true;
+    const channel = (mocks.store.navigation.rooms as RoomsListItem[])[0];
+    channel.viewerCanManageRoom = false;
+    channel.viewerCanAssignRoles = true;
+    mocks.store.navigation.roomGroups = [
+      {
+        id: 'group-1',
+        name: 'Engineering',
+        viewerCanManageGroup: false,
+        viewerCanAssignRoles: true,
+        roomIds: ['channel-1']
+      }
+    ];
+    const { container } = render(RoomList);
+    const trigger =
+      kind === 'room'
+        ? q(container, '[href="/chat/-/channel-1"]')
+        : Array.from(container.querySelectorAll('button')).find((button) =>
+            button.textContent?.includes('Engineering')
+          );
+    trigger!.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 60 })
+    );
+    await browserPage.getByRole('menuitem', { name: 'Roles' }).click();
+    expect(mocks.goto).toHaveBeenCalledWith(
+      kind === 'room'
+        ? '/chat/-/manage/rooms/channel-1/roles'
+        : '/chat/-/manage/room-groups/group-1/roles'
+    );
   });
 
   it('opens room actions on right-click and marks an unread room as read', async () => {

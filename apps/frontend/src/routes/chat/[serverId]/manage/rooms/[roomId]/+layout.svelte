@@ -36,7 +36,8 @@ through `roomManagementContext`.
   import { invalidateRoomMemberQueries } from '$lib/query/roomMembers';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { roomListName } from '$lib/render/roomName';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat, RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
+  import { localRoleAccess } from '$lib/query/localRoles.svelte';
   import { m } from '$lib/i18n/messages';
   import { provideRoomManagement, type RoomMutationScope } from './roomManagementContext';
 
@@ -162,6 +163,22 @@ through `roomManagementContext`.
     }
   });
 
+  const rolesSection = $derived(page.route.id === '/chat/[serverId]/manage/rooms/[roomId]/roles');
+  const listed = $derived(serverScope.store.roomList?.rooms.find((entry) => entry.id === roomId));
+  const supported = $derived(
+    serverScope.store.serverInfo?.supportsScopedRoleAssignments &&
+      !room?.isConversation &&
+      !listed?.isConversation &&
+      listed?.type !== RoomKind.DM
+  );
+  const inspect = $derived(supported && serverScope.store.permissions.canAdminManageRoles);
+  // A direct link can be outside the visible directory. Probe only that case.
+  const access = localRoleAccess(serverScope, () =>
+    supported && !rolesSection && !listed && !loading && !inspect ? { tier: 'room', roomId } : null
+  );
+  const canOpenRoles = $derived(
+    supported && (rolesSection || inspect || listed?.viewerCanAssignRoles || access.isSuccess)
+  );
   const sectionTabs = $derived.by<TabNavItem[]>(() => {
     if (!room) return [];
     const params = { serverId: serverSegment, roomId };
@@ -190,13 +207,19 @@ through `roomManagementContext`.
         current: isPermissionsSection
       }
     );
+    if (canOpenRoles)
+      items.push({
+        href: resolve('/chat/[serverId]/manage/rooms/[roomId]/roles', params),
+        label: m('chat.management_nav.roles'),
+        icon: 'icon-[uil--users-alt]',
+        current: rolesSection
+      });
     return items;
   });
 
   const roomName = $derived.by(() => {
     if (room?.name) return room.name;
     if (room?.isConversation) {
-      const listed = serverScope.store.roomList?.rooms.find((entry) => entry.id === roomId);
       if (listed) return roomListName(listed, serverScope.store.projectionViewerId);
     }
     return m('common.group_conversation');
@@ -211,7 +234,18 @@ through `roomManagementContext`.
 
 <PageTitle title={m('admin.common.server_admin_page_title', { title: pageTitle })} />
 
-{#if !loading && loadFailure}
+{#if !loading && !rolesSection && !room && canOpenRoles && page.route.id === '/chat/[serverId]/manage/rooms/[roomId]'}
+  <div class="pane-page">
+    <PaneHeader title={listed?.name || roomId} {backHref} /><PaneContent>
+      <Button
+        href={resolve('/chat/[serverId]/manage/rooms/[roomId]/roles', {
+          serverId: serverSegment,
+          roomId
+        })}>{m('chat.management_nav.roles')}</Button
+      >
+    </PaneContent>
+  </div>
+{:else if !rolesSection && !loading && loadFailure}
   <EmptyState icon="icon-[uil--exclamation-triangle]" title={m('common.error.generic')}>
     <div class="flex flex-col items-center gap-4">
       <p>{loadFailure}</p>
@@ -220,7 +254,7 @@ through `roomManagementContext`.
       </Button>
     </div>
   </EmptyState>
-{:else if !loading && (accessDenied || !room || !canManagePermissions)}
+{:else if (rolesSection && !supported) || (!rolesSection && !loading && (accessDenied || !room || !canManagePermissions))}
   <AccessDenied
     message={m('ui.access_denied.message')}
     backHref={resolve('/chat/[serverId]', { serverId: serverSegment })}
@@ -232,7 +266,7 @@ through `roomManagementContext`.
       {#if room}<RoomName {...room} name={roomName} truncate />{/if}
     {/snippet}
     <PaneHeader
-      title={roomTitle ?? settingsTitle}
+      title={roomTitle ?? (rolesSection ? listed?.name || roomId : settingsTitle)}
       titleContent={isCallRoom ? roomTitleContent : undefined}
       subtitle={settingsTitle}
       {backHref}
@@ -247,7 +281,7 @@ through `roomManagementContext`.
 
     <PaneContent bind:scrollContainer fillHeight={isPermissionsSection}>
       <div class={['flex flex-col gap-6', isPermissionsSection && 'min-h-0 flex-1']}>
-        {#if room}
+        {#if rolesSection || room}
           {@render children()}
         {:else}
           <LoadingDots class="h-40 w-full" />

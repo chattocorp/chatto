@@ -17,7 +17,7 @@ filter, the permission rows and the help dialog.
 <script lang="ts">
   import { errorMessage } from '$lib/utils/errorMessage';
   import { onDestroy, type Snippet } from 'svelte';
-  import { Hint } from '$lib/ui';
+  import { ConfirmDialog, Hint } from '$lib/ui';
   import { MatrixColumnHeading } from '$lib/ui/matrix';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createPermissionAPI } from '@chatto/client/api/permissions';
@@ -113,6 +113,7 @@ filter, the permission rows and the help dialog.
   const unregisterPrivacyFence = registerQueryCacheRemovalListener((serverId) => {
     if (serverId !== serverScope.serverId) return;
     privacyGeneration += 1;
+    pendingDenial = null;
     updating = [];
     mutationError = null;
   });
@@ -194,6 +195,36 @@ filter, the permission rows and the help dialog.
     return { tier: 'server', roleName: role.roleName };
   }
 
+  let pendingDenial = $state<{ permission: string; context: string } | null>(null);
+
+  function requestDecision(role: TierRole, permission: string, next: State) {
+    if (
+      (groupId || roomId) &&
+      role.roleName === 'everyone' &&
+      next === 'deny' &&
+      !serverScope.store.permissions?.canAdminManageRoles
+    ) {
+      pendingDenial = { permission, context: activeMutationContext };
+      return;
+    }
+    void cycle(role, permission, next);
+  }
+
+  function confirmDenial() {
+    const pending = pendingDenial;
+    pendingDenial = null;
+    const everyone = data?.roles.find((role) => role.roleName === 'everyone');
+    if (
+      !pending ||
+      pending.context !== activeMutationContext ||
+      !serverScope.isCurrent() ||
+      !everyone ||
+      overrideState(everyone, pending.permission) !== 'allow'
+    )
+      return;
+    void cycle(everyone, pending.permission, 'deny');
+  }
+
   async function cycle(role: TierRole, permission: string, next: State) {
     const generation = privacyGeneration;
     if (!data) return;
@@ -259,6 +290,7 @@ filter, the permission rows and the help dialog.
     title={panelTitle}
     {subtitle}
     {permissions}
+    scopedRoles={serverScope.store.serverInfo?.supportsScopedRoleAssignments}
     columns={roles}
     getColumnKey={(role) => role.roleName}
     columnAttribute="data-role"
@@ -363,7 +395,7 @@ filter, the permission rows and the help dialog.
         disabled={virtualOwner}
         {ariaLabel}
         title={titleParts.join(' · ')}
-        onCycle={(next) => void cycle(role, permission, next)}
+        onCycle={(next) => requestDecision(role, permission, next)}
       />
     {/snippet}
     {#snippet trailingCell()}
@@ -372,4 +404,17 @@ filter, the permission rows and the help dialog.
       {/if}
     {/snippet}
   </PermissionMatrixPanel>
+{/if}
+
+{#if pendingDenial && pendingDenial.context === activeMutationContext}
+  <ConfirmDialog
+    title={m('rbac.permissions.cell.deny') + ' · @everyone'}
+    tone="warning"
+    actionLabel={m('rbac.permissions.cell.deny')}
+    onconfirm={confirmDenial}
+    onclose={() => (pendingDenial = null)}
+  >
+    <bdi dir="ltr">{pendingDenial.permission}</bdi>
+    <p>{m('chat.role_scope.deny_warning')}</p>
+  </ConfirmDialog>
 {/if}

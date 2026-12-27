@@ -7,6 +7,16 @@
       "no_rooms": "Aucun salon disponible. Connectez-vous à un serveur avec un salon où vous pouvez publier."
     },
     "role_scope": {
+      "assignments": "Attributions locales",
+      "inherited": "Rôles hérités",
+      "incomplete": "Certains rôles hérités ne sont pas visibles pour vous.",
+      "implicit": "Attribution automatique",
+      "protected": "Mode privilégié requis",
+      "remove_self": "Retirer votre rôle au risque de perdre l’accès ?",
+      "explain": "Expliquer les permissions",
+      "winner": "Détermine l’accès",
+      "deny_warning": "Vous risquez de perdre cette permission. Vous aurez peut-être besoin d’un propriétaire actif ou d’un gestionnaire des rôles du serveur pour la rétablir.",
+      "hint": "Attribuez les rôles ici. Les permissions se règlent séparément.",
       "server": "Serveur",
       "group": "Groupe",
       "room": "Salon",

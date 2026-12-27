@@ -7,6 +7,16 @@
       "no_rooms": "Kullanılabilir oda yok. Gönderi paylaşabileceğiniz bir odası olan bir sunucuda oturum açın."
     },
     "role_scope": {
+      "assignments": "Yerel atamalar",
+      "inherited": "Devralınan roller",
+      "incomplete": "Bazı devralınan rolleri göremiyorsunuz.",
+      "implicit": "Otomatik atanır",
+      "protected": "Ayrıcalıklı mod gerekir",
+      "remove_self": "Erişimi kaybetme riskine rağmen rolünüz kaldırılsın mı?",
+      "explain": "İzinleri açıkla",
+      "winner": "Erişimi belirler",
+      "deny_warning": "Bu izni kaybedebilirsiniz. Geri almak için etkin bir sahibe veya sunucu rol yöneticisine ihtiyacınız olabilir.",
+      "hint": "Rolleri burada atayın. İzinleri ayrı olarak ayarlayın.",
       "server": "Sunucu",
       "group": "Grup",
       "room": "Oda",

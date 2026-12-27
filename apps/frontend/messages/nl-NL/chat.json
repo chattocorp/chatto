@@ -7,6 +7,16 @@
       "no_rooms": "Geen kamers beschikbaar. Meld je aan bij een server met een kamer waarin je berichten kunt plaatsen."
     },
     "role_scope": {
+      "assignments": "Lokale toewijzingen",
+      "inherited": "Overgenomen rollen",
+      "incomplete": "Je kunt sommige overgenomen rollen niet zien.",
+      "implicit": "Automatisch toegewezen",
+      "protected": "Vereist de bevoorrechte modus",
+      "remove_self": "Je rol verwijderen met het risico dat je toegang verliest?",
+      "explain": "Rechten uitleggen",
+      "winner": "Bepaalt toegang",
+      "deny_warning": "Je kunt dit recht verliezen. Je hebt dan mogelijk een actieve eigenaar of een rollenbeheerder van de server nodig om het te herstellen.",
+      "hint": "Wijs hier rollen toe. Rechten stel je apart in.",
       "server": "Server",
       "group": "Groep",
       "room": "Ruimte",
