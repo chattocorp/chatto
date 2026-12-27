@@ -6,7 +6,18 @@
       "unavailable": "Innehållet är inte tillgängligt. Dela det igen från den andra appen.",
       "no_rooms": "Inga tillgängliga rum. Logga in på en server med ett rum där du kan skriva."
     },
+    "role_scope": {
+      "server": "Server",
+      "group": "Grupp",
+      "room": "Rum",
+      "thread": "Tråd",
+      "server_owner": "Serverägare",
+      "group_owner": "Gruppägare",
+      "room_owner": "Rumsägare",
+      "thread_owner": "Trådägare"
+    },
     "privileged_mode": {
+      "empty_local": "Det finns inga lokala roller.",
       "enable": "Aktivera privilegierat läge",
       "disable": "Inaktivera privilegierat läge",
       "select_roles": "Välj vilka roller du vill aktivera i 15 minuter.",

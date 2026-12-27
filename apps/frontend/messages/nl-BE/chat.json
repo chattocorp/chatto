@@ -6,7 +6,18 @@
       "unavailable": "Deze inhoud is niet beschikbaar. Deel ze opnieuw vanuit de andere app.",
       "no_rooms": "Geen kamers beschikbaar. Meld je aan bij een server met een kamer waarin je berichten kunt plaatsen."
     },
+    "role_scope": {
+      "server": "Server",
+      "group": "Groep",
+      "room": "Ruimte",
+      "thread": "Discussie",
+      "server_owner": "Servereigenaar",
+      "group_owner": "Groepseigenaar",
+      "room_owner": "Eigenaar van de ruimte",
+      "thread_owner": "Eigenaar van de discussie"
+    },
     "privileged_mode": {
+      "empty_local": "Er zijn geen lokale rollen beschikbaar.",
       "enable": "Bevoorrechte modus inschakelen",
       "disable": "Bevoorrechte modus uitschakelen",
       "select_roles": "Kies de rollen die je 15 minuten wilt activeren.",

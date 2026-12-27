@@ -9,6 +9,7 @@ import (
 	"time"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -79,7 +80,7 @@ type AuthTokenData struct {
 	// A separate storage field keeps older replicas from treating a partial
 	// selection as permission to activate every role.
 	PrivilegedModeExpiresAt time.Time `json:"selected_roles_expire_at,omitzero"`
-	PrivilegedRoles         []string  `json:"privileged_roles,omitempty"`
+	readmodel.PrivilegedSelection
 }
 
 // revokedByAuthGeneration reports whether a newer auth generation already
@@ -118,7 +119,7 @@ type ValidatedRuntimeCredential struct {
 	// A separate storage field keeps older replicas from treating a partial
 	// selection as permission to activate every role.
 	PrivilegedModeExpiresAt time.Time
-	PrivilegedRoles         []string
+	PrivilegedSelection     readmodel.PrivilegedSelection
 }
 
 func authTokenKindForSource(source string) AuthTokenKind {
@@ -162,7 +163,7 @@ func validatedRuntimeCredentialFromAuthToken(handle string, data AuthTokenData) 
 		FreshAuthMethod:         data.FreshAuthMethod,
 		FreshAuthSource:         data.FreshAuthSource,
 		PrivilegedModeExpiresAt: data.PrivilegedModeExpiresAt,
-		PrivilegedRoles:         data.PrivilegedRoles,
+		PrivilegedSelection:     data.PrivilegedSelection,
 	}
 }
 
@@ -255,7 +256,7 @@ func (c *ChattoCore) validateRuntimeCredential(ctx context.Context, handle strin
 	if tokenData.presentationOrDefault() != presentation {
 		return ValidatedRuntimeCredential{}, ErrAuthTokenNotFound
 	}
-	if tokenData.UserID == "" {
+	if tokenData.UserID == "" || !validLocalSelection(tokenData.PrivilegedSelection) {
 		return reject()
 	}
 	if presentation == AuthTokenPresentationCookie && tokenData.kindOrDefault() != AuthTokenKindFirstPartySession {
@@ -294,7 +295,7 @@ func (c *ChattoCore) validateRuntimeCredential(ctx context.Context, handle strin
 		tokenData.FreshAuthMethod = session.FreshAuthMethod
 		tokenData.FreshAuthSource = session.FreshAuthSource
 		tokenData.PrivilegedModeExpiresAt = session.PrivilegedModeExpiresAt
-		tokenData.PrivilegedRoles = session.PrivilegedRoles
+		tokenData.PrivilegedSelection = session.PrivilegedSelection
 		return validatedRuntimeCredentialFromAuthToken(handle, tokenData), nil
 	}
 	if tokenData.kindOrDefault() == AuthTokenKindOAuthAccessToken {

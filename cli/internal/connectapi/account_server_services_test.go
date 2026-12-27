@@ -11,6 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/bluesky-social/indigo/atproto/identity"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -51,7 +52,7 @@ func BenchmarkGetViewer(b *testing.B) {
 			b.Run("inactive", func(b *testing.B) { measure(b, ctx) })
 			if role != "member" {
 				b.Run("active", func(b *testing.B) {
-					measure(b, privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), role))
+					measure(b, privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), readmodel.PrivilegedSelection{Roles: []string{role}}))
 				})
 			}
 		})
@@ -83,7 +84,7 @@ func TestViewerServicePrivilegedModeLifecycle(t *testing.T) {
 			Handle:                  credentials.AccessToken,
 			ExpiresAt:               validated.ExpiresAt,
 			PrivilegedModeExpiresAt: validated.PrivilegedModeExpiresAt,
-			PrivilegedRoles:         validated.PrivilegedRoles,
+			PrivilegedSelection:     validated.PrivilegedSelection,
 		})
 	}
 
@@ -302,7 +303,7 @@ func TestViewerLegacyActivationRetryKeepsStoredSelection(t *testing.T) {
 			} else {
 				session, err := env.core.ValidatePublicBearerCredential(ctx, handle)
 				require.NoError(t, err)
-				require.Equal(t, []string{core.RoleModerator}, session.PrivilegedRoles)
+				require.Equal(t, []string{core.RoleModerator}, session.PrivilegedSelection.Roles)
 			}
 		})
 	}
@@ -318,7 +319,7 @@ func TestViewerCanEndShieldModeAfterLastProtectedRoleIsRevoked(t *testing.T) {
 	request := func() context.Context {
 		validated, err := env.core.ValidatePublicBearerCredential(env.ctx, tokens.AccessToken)
 		require.NoError(t, err)
-		return authctx.WithCredential(withCaller(env.ctx, user), authctx.RuntimeCredential{UserID: user.Id, Handle: tokens.AccessToken, Kind: authctx.RuntimeCredentialKindBearerToken, PrivilegedModeExpiresAt: validated.PrivilegedModeExpiresAt, PrivilegedRoles: validated.PrivilegedRoles})
+		return authctx.WithCredential(withCaller(env.ctx, user), authctx.RuntimeCredential{UserID: user.Id, Handle: tokens.AccessToken, Kind: authctx.RuntimeCredentialKindBearerToken, PrivilegedModeExpiresAt: validated.PrivilegedModeExpiresAt, PrivilegedSelection: validated.PrivilegedSelection})
 	}
 	active, err := env.viewerService.ActivatePrivilegedRoles(request(), connect.NewRequest(&apiv1.ActivatePrivilegedRolesRequest{RoleNames: []string{core.RoleModerator}}))
 	require.NoError(t, err)
@@ -329,7 +330,7 @@ func TestViewerCanEndShieldModeAfterLastProtectedRoleIsRevoked(t *testing.T) {
 		require.Equal(t, want, errorCode(err))
 		credential, ok := authctx.CredentialForContext(request())
 		require.True(t, ok)
-		require.Equal(t, []string{core.RoleModerator}, credential.PrivilegedRoles)
+		require.Equal(t, []string{core.RoleModerator}, credential.PrivilegedSelection.Roles)
 		require.True(t, credential.PrivilegedModeExpiresAt.Equal(active.Msg.PrivilegedMode.ExpiresAt.AsTime()))
 		allowed, err := env.core.HasServerPermission(request(), user.Id, core.PermRoomMemberRemove)
 		require.NoError(t, err)

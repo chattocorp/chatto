@@ -16,6 +16,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -101,7 +102,7 @@ type RenewableSession struct {
 	// A separate storage field keeps older replicas from treating a partial
 	// selection as permission to activate every role.
 	PrivilegedModeExpiresAt time.Time `json:"selected_roles_expire_at,omitzero"`
-	PrivilegedRoles         []string  `json:"privileged_roles,omitempty"`
+	readmodel.PrivilegedSelection
 }
 
 func (c *ChattoCore) bearerAccessTokenTTL() time.Duration {
@@ -408,7 +409,7 @@ func (c *ChattoCore) loadRenewableSessionWith(ctx context.Context, sessionID str
 		return RenewableSession{}, nil, fmt.Errorf("get renewable session: %w", err)
 	}
 	var session RenewableSession
-	if err := json.Unmarshal(entry.Value(), &session); err != nil || session.UserID == "" || session.ExpiresAt.IsZero() {
+	if err := json.Unmarshal(entry.Value(), &session); err != nil || session.UserID == "" || session.ExpiresAt.IsZero() || !validLocalSelection(session.PrivilegedSelection) {
 		read.discard(ctx, c.storage.runtimeStateKV, entry)
 		return RenewableSession{}, nil, ErrRefreshTokenNotFound
 	}

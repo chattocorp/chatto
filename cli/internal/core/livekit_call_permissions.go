@@ -35,7 +35,7 @@ func (c *liveKitRoomClient) reconcileParticipantPermissions(ctx context.Context,
 	if err != nil {
 		return false, err
 	}
-	authCtx := withPrivilegedModeEvaluation(ctx, actorID, len(roles) > 0, roles...)
+	authCtx := withPrivilegedSelection(ctx, actorID, !roles.Empty(), roles)
 	permissions, err := c.core.AuthorizeCall(authCtx, actorID, roomID, false)
 	if err != nil && !errors.Is(err, ErrPermissionDenied) && !errors.Is(err, ErrNotRoomMember) && !errors.Is(err, ErrNotFound) {
 		return false, err

@@ -39,9 +39,11 @@ type CookieSession struct {
 	FreshAuthSource string                   `protobuf:"bytes,9,opt,name=fresh_auth_source,json=freshAuthSource,proto3" json:"fresh_auth_source,omitempty"`
 	// Absolute end of the current explicit privileged-mode activation.
 	PrivilegedModeExpiresAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=privileged_mode_expires_at,json=privilegedModeExpiresAt,proto3" json:"privileged_mode_expires_at,omitempty"`
-	PrivilegedRoles         []string               `protobuf:"bytes,11,rep,name=privileged_roles,json=privilegedRoles,proto3" json:"privileged_roles,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// Only server assignments use role names alone.
+	PrivilegedRoles            []string                  `protobuf:"bytes,11,rep,name=privileged_roles,json=privilegedRoles,proto3" json:"privileged_roles,omitempty"`
+	PrivilegedLocalAssignments []*v1.PrivilegedLocalRole `protobuf:"bytes,12,rep,name=privileged_local_assignments,json=privilegedLocalAssignments,proto3" json:"privileged_local_assignments,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *CookieSession) Reset() {
@@ -151,6 +153,13 @@ func (x *CookieSession) GetPrivilegedRoles() []string {
 	return nil
 }
 
+func (x *CookieSession) GetPrivilegedLocalAssignments() []*v1.PrivilegedLocalRole {
+	if x != nil {
+		return x.PrivilegedLocalAssignments
+	}
+	return nil
+}
+
 // CallRoleSelection binds one call token's Shield Mode selection to its connection.
 type CallRoleSelection struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
@@ -159,8 +168,10 @@ type CallRoleSelection struct {
 	UserId              string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Roles               []string               `protobuf:"bytes,4,rep,name=roles,proto3" json:"roles,omitempty"`
 	ExpiresAt           *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Selected local keys for the same deadline. May be set without server roles.
+	LocalAssignments []*v1.PrivilegedLocalRole `protobuf:"bytes,6,rep,name=local_assignments,json=localAssignments,proto3" json:"local_assignments,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CallRoleSelection) Reset() {
@@ -228,11 +239,18 @@ func (x *CallRoleSelection) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *CallRoleSelection) GetLocalAssignments() []*v1.PrivilegedLocalRole {
+	if x != nil {
+		return x.LocalAssignments
+	}
+	return nil
+}
+
 var File_chatto_core_runtime_state_v1_session_proto protoreflect.FileDescriptor
 
 const file_chatto_core_runtime_state_v1_session_proto_rawDesc = "" +
 	"\n" +
-	"*chatto/core/runtime_state/v1/session.proto\x12\x1cchatto.core.runtime_state.v1\x1a%chatto/core/evt/v1/event_values.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbf\x04\n" +
+	"*chatto/core/runtime_state/v1/session.proto\x12\x1cchatto.core.runtime_state.v1\x1a%chatto/core/evt/v1/event_values.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaa\x05\n" +
 	"\rCookieSession\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x129\n" +
 	"\n" +
@@ -247,14 +265,16 @@ const file_chatto_core_runtime_state_v1_session_proto_rawDesc = "" +
 	"\x11fresh_auth_source\x18\t \x01(\tR\x0ffreshAuthSource\x12W\n" +
 	"\x1aprivileged_mode_expires_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\x17privilegedModeExpiresAt\x12)\n" +
-	"\x10privileged_roles\x18\v \x03(\tR\x0fprivilegedRoles\"\xcd\x01\n" +
+	"\x10privileged_roles\x18\v \x03(\tR\x0fprivilegedRoles\x12i\n" +
+	"\x1cprivileged_local_assignments\x18\f \x03(\v2'.chatto.core.evt.v1.PrivilegedLocalRoleR\x1aprivilegedLocalAssignments\"\xa3\x02\n" +
 	"\x11CallRoleSelection\x12\x1b\n" +
 	"\troom_name\x18\x01 \x01(\tR\broomName\x121\n" +
 	"\x14participant_identity\x18\x02 \x01(\tR\x13participantIdentity\x12\x17\n" +
 	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05roles\x18\x04 \x03(\tR\x05roles\x129\n" +
 	"\n" +
-	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAtB\x99\x02\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12T\n" +
+	"\x11local_assignments\x18\x06 \x03(\v2'.chatto.core.evt.v1.PrivilegedLocalRoleR\x10localAssignmentsB\x99\x02\n" +
 	" com.chatto.core.runtime_state.v1B\fSessionProtoP\x01ZXgithub.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1;runtimestatev1\xa2\x02\x03CCR\xaa\x02\x1bChatto.Core.RuntimeState.V1\xca\x02\x1bChatto\\Core\\RuntimeState\\V1\xe2\x02'Chatto\\Core\\RuntimeState\\V1\\GPBMetadata\xea\x02\x1eChatto::Core::RuntimeState::V1b\x06proto3"
 
 var (
@@ -275,6 +295,7 @@ var file_chatto_core_runtime_state_v1_session_proto_goTypes = []any{
 	(*CallRoleSelection)(nil),       // 1: chatto.core.runtime_state.v1.CallRoleSelection
 	(*timestamppb.Timestamp)(nil),   // 2: google.protobuf.Timestamp
 	(*v1.AuditRequestMetadata)(nil), // 3: chatto.core.evt.v1.AuditRequestMetadata
+	(*v1.PrivilegedLocalRole)(nil),  // 4: chatto.core.evt.v1.PrivilegedLocalRole
 }
 var file_chatto_core_runtime_state_v1_session_proto_depIdxs = []int32{
 	2, // 0: chatto.core.runtime_state.v1.CookieSession.created_at:type_name -> google.protobuf.Timestamp
@@ -282,12 +303,14 @@ var file_chatto_core_runtime_state_v1_session_proto_depIdxs = []int32{
 	3, // 2: chatto.core.runtime_state.v1.CookieSession.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
 	2, // 3: chatto.core.runtime_state.v1.CookieSession.fresh_auth_at:type_name -> google.protobuf.Timestamp
 	2, // 4: chatto.core.runtime_state.v1.CookieSession.privileged_mode_expires_at:type_name -> google.protobuf.Timestamp
-	2, // 5: chatto.core.runtime_state.v1.CallRoleSelection.expires_at:type_name -> google.protobuf.Timestamp
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4, // 5: chatto.core.runtime_state.v1.CookieSession.privileged_local_assignments:type_name -> chatto.core.evt.v1.PrivilegedLocalRole
+	2, // 6: chatto.core.runtime_state.v1.CallRoleSelection.expires_at:type_name -> google.protobuf.Timestamp
+	4, // 7: chatto.core.runtime_state.v1.CallRoleSelection.local_assignments:type_name -> chatto.core.evt.v1.PrivilegedLocalRole
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_runtime_state_v1_session_proto_init() }

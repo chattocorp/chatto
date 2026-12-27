@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ActivatePrivilegedModeRequest, ActivatePrivilegedModeResponse, ActivatePrivilegedRolesRequest, ActivatePrivilegedRolesResponse, DeactivatePrivilegedModeRequest, DeactivatePrivilegedModeResponse, GetViewerRequest, GetViewerResponse } from "./viewer_pb.js";
+import { ActivatePrivilegedAssignmentsRequest, ActivatePrivilegedAssignmentsResponse, ActivatePrivilegedModeRequest, ActivatePrivilegedModeResponse, ActivatePrivilegedRolesRequest, ActivatePrivilegedRolesResponse, DeactivatePrivilegedModeRequest, DeactivatePrivilegedModeResponse, GetViewerRequest, GetViewerResponse, ListPrivilegedAssignmentsRequest, ListPrivilegedAssignmentsResponse } from "./viewer_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -27,11 +27,43 @@ export const ViewerService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Starts a window of up to 15 minutes with all currently assigned protected roles.
-     * During an active window, a retry keeps the stored selection and deadline,
+     * Lists the authenticated human's protected local assignments. Use
+     * GetViewer for server assignments. Bots receive FAILED_PRECONDITION.
+     * Servers without scoped assignment support return UNIMPLEMENTED.
+     *
+     * @generated from rpc chatto.api.v1.ViewerService.ListPrivilegedAssignments
+     */
+    listPrivilegedAssignments: {
+      name: "ListPrivilegedAssignments",
+      I: ListPrivilegedAssignmentsRequest,
+      O: ListPrivilegedAssignmentsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Activates the authenticated human's complete selection atomically for up
+     * to 15 minutes. A retry must select the same eligible assignments and keeps
+     * the deadline. Deactivate before changing the selection. Clients must clear
+     * active state at expiry and refresh permissions. Invalid, empty, oversized
+     * or changed selections return INVALID_ARGUMENT. Bots and callers without
+     * eligible assignments receive FAILED_PRECONDITION. An unavailable assignment
+     * returns PERMISSION_DENIED. Servers without scoped assignment support return
+     * UNIMPLEMENTED. Never retry a local selection as a server role name.
+     *
+     * @generated from rpc chatto.api.v1.ViewerService.ActivatePrivilegedAssignments
+     */
+    activatePrivilegedAssignments: {
+      name: "ActivatePrivilegedAssignments",
+      I: ActivatePrivilegedAssignmentsRequest,
+      O: ActivatePrivilegedAssignmentsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Starts a window of up to 15 minutes with all protected server assignments.
+     * If a local assignment is active, returns INVALID_ARGUMENT.
+     * During a server-only window, a retry keeps the stored selection and deadline,
      * even if all selected roles have been revoked. Deactivate to change the selection.
      * Returns FAILED_PRECONDITION for a bot or when starting a new activation
-     * without any assigned protected roles.
+     * without any protected server assignments.
      *
      * @generated from rpc chatto.api.v1.ViewerService.ActivatePrivilegedMode
      */
@@ -42,9 +74,10 @@ export const ViewerService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Activates the selected protected roles for up to 15 minutes.
+     * Activates the selected protected server roles for up to 15 minutes.
+     * If a local assignment is active, returns INVALID_ARGUMENT.
      * Each request, including a retry, returns FAILED_PRECONDITION for a bot or
-     * a caller with no assigned protected roles. Otherwise an empty selection
+     * a caller with no protected server assignments. Otherwise an empty selection
      * returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
      * During an active window, a retry with the same eligible selection keeps the
      * deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate

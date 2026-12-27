@@ -191,7 +191,7 @@ func (c *ChattoCore) DeleteCookieSessionValue(ctx context.Context, sessionID str
 func decodeCookieSessionValue(value []byte, now time.Time) (AuthTokenData, error) {
 	var tokenData AuthTokenData
 	if err := json.Unmarshal(value, &tokenData); err != nil ||
-		tokenData.UserID == "" ||
+		tokenData.UserID == "" || !validLocalSelection(tokenData.PrivilegedSelection) ||
 		tokenData.kindOrDefault() != AuthTokenKindFirstPartySession ||
 		tokenData.presentationOrDefault() != AuthTokenPresentationCookie ||
 		tokenData.CreatedAt.IsZero() ||
@@ -249,7 +249,7 @@ func (c *ChattoCore) RenewCookieSession(ctx context.Context, sessionID string, n
 
 		var tokenData AuthTokenData
 		if err := json.Unmarshal(entry.Value(), &tokenData); err != nil ||
-			tokenData.UserID == "" ||
+			tokenData.UserID == "" || !validLocalSelection(tokenData.PrivilegedSelection) ||
 			tokenData.kindOrDefault() != AuthTokenKindFirstPartySession ||
 			tokenData.presentationOrDefault() != AuthTokenPresentationCookie ||
 			tokenData.CreatedAt.IsZero() ||
@@ -309,7 +309,8 @@ func (c *ChattoCore) cookieSessionRecordFromValidatedCredential(credential Valid
 		record.FreshAuthSource = credential.FreshAuthSource
 	}
 	if !credential.PrivilegedModeExpiresAt.IsZero() {
-		record.PrivilegedRoles = credential.PrivilegedRoles
+		record.PrivilegedRoles = credential.PrivilegedSelection.Roles
+		record.PrivilegedLocalAssignments = privilegedLocalRoles(credential.PrivilegedSelection)
 		record.PrivilegedModeExpiresAt = timestamppb.New(credential.PrivilegedModeExpiresAt)
 	}
 	return record

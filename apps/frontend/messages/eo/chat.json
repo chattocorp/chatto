@@ -6,7 +6,18 @@
       "unavailable": "La enhavo ne disponeblas. Kunhavigu ĝin denove el la alia aplikaĵo.",
       "no_rooms": "Neniu disponebla ĉambro. Ensalutu en servilon kun ĉambro en kiu vi povas afiŝi."
     },
+    "role_scope": {
+      "server": "Servilo",
+      "group": "Grupo",
+      "room": "Ĉambro",
+      "thread": "Fadeno",
+      "server_owner": "Posedanto de servilo",
+      "group_owner": "Posedanto de grupo",
+      "room_owner": "Posedanto de ĉambro",
+      "thread_owner": "Posedanto de fadeno"
+    },
     "privileged_mode": {
+      "empty_local": "Neniuj lokaj roloj disponeblas.",
       "enable": "Ŝalti privilegian reĝimon",
       "disable": "Malŝalti privilegian reĝimon",
       "select_roles": "Elektu la rolojn por aktivigi dum 15 minutoj.",

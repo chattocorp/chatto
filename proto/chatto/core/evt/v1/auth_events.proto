@@ -4,6 +4,7 @@ package chatto.core.evt.v1;
 
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/event_values.proto";
+import "chatto/core/evt/v1/rbac_events.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
 
@@ -87,14 +88,23 @@ message BearerTokenRevokedEvent {
   AuditRequestMetadata request = 3;
 }
 
+// Exact local key selected by the user of the enclosing event or session.
+// The role name and one supported nonempty target are required.
+message PrivilegedLocalRole {
+  string role_name = 1;
+  RbacRoleAssignmentTarget target = 2;
+}
+
 // PrivilegedModeActivatedEvent records one successful transition into
 // privileged mode. The deadline identifies when the runtime activation ends.
 message PrivilegedModeActivatedEvent {
   string user_id = 1;
   google.protobuf.Timestamp expires_at = 2;
   AuditRequestMetadata request = 3;
-  // Protected role names selected for this activation. Older events omit the selection.
+  // Server role names. Empty for older events and local-only activations.
   repeated string role_names = 4;
+  // Selected local assignments. Absent on older events.
+  repeated PrivilegedLocalRole local_assignments = 5;
 }
 
 // PrivilegedModeDeactivatedEvent records one explicit transition out of

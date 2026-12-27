@@ -10,6 +10,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -115,7 +116,7 @@ func TestCallTokenRPCsDuringFinalSecondOfShieldMode(t *testing.T) {
 	deadline := time.Now().Add(time.Hour)
 	ctx := authctx.WithCredential(withCaller(env.ctx, user), authctx.RuntimeCredential{
 		Handle: "session", UserID: user.Id, Kind: authctx.RuntimeCredentialKindCookieSession,
-		PrivilegedRoles: []string{core.RoleModerator}, PrivilegedModeExpiresAt: deadline,
+		PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{core.RoleModerator}}, PrivilegedModeExpiresAt: deadline,
 	})
 	_, err = env.voice.JoinCall(ctx, connect.NewRequest(&apiv1.JoinCallRequest{RoomId: room.Id}))
 	require.NoError(t, err)

@@ -38,6 +38,7 @@ export * from '@chatto/api-types/api/v1/push_notifications_connect';
 export * from '@chatto/api-types/api/v1/push_notifications_pb';
 export * from '@chatto/api-types/api/v1/reactions_pb';
 export * from '@chatto/api-types/api/v1/read_state_pb';
+export * from '@chatto/api-types/api/v1/role_assignments_pb';
 export * from '@chatto/api-types/api/v1/roles_connect';
 export * from '@chatto/api-types/api/v1/roles_pb';
 export * from '@chatto/api-types/api/v1/room_directory_connect';

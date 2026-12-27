@@ -6,7 +6,18 @@
       "unavailable": "Ce contenu est indisponible. Partagez-le à nouveau depuis l’autre application.",
       "no_rooms": "Aucun salon disponible. Connectez-vous à un serveur avec un salon où vous pouvez publier."
     },
+    "role_scope": {
+      "server": "Serveur",
+      "group": "Groupe",
+      "room": "Salon",
+      "thread": "Fil",
+      "server_owner": "Propriétaire du serveur",
+      "group_owner": "Propriétaire du groupe",
+      "room_owner": "Propriétaire du salon",
+      "thread_owner": "Propriétaire du fil"
+    },
     "privileged_mode": {
+      "empty_local": "Aucun rôle local disponible.",
       "enable": "Activer le mode privilégié",
       "disable": "Désactiver le mode privilégié",
       "select_roles": "Choisissez les rôles à activer pendant 15 minutes.",

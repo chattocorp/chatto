@@ -15,6 +15,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
@@ -966,12 +967,16 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 			}
 		}
 	}
-	joined, err := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "hub-joined-restricted", "")
+	group, err := core.roomLayout.CreateRoomGroup(ctx, SystemActorID, "Hub", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined, err := core.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "hub-joined-restricted", "")
 	if err != nil {
 		t.Fatalf("CreateRoom joined: %v", err)
 	}
 	restrict(joined.Id)
-	universal, err := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "hub-universal-restricted", "", WithUniversalRoom(true))
+	universal, err := core.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "hub-universal-restricted", "", WithUniversalRoom(true))
 	if err != nil {
 		t.Fatalf("CreateRoom universal: %v", err)
 	}
@@ -993,7 +998,7 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 			Kind:                    authctx.RuntimeCredentialKindCookieSession,
 			UserID:                  owner.Id,
 			Handle:                  "hub-owner-session",
-			PrivilegedRoles:         []string{role},
+			PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{role}},
 			PrivilegedModeExpiresAt: deadline,
 		})
 	}
@@ -1019,9 +1024,22 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	deadline := time.Now().Add(time.Minute)
+	localStream := func(roomID string) <-chan EventEnvelope {
+		t.Helper()
+		target := RoleAssignmentTarget{RoomID: roomID}
+		seedPrivilegedAssignment(core, owner.Id, RoleOwner, target)
+		sessionCtx := authctx.WithCredential(streamCtx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: owner.Id, Handle: "local-" + roomID, PrivilegedSelection: localOwnerSelection(target), PrivilegedModeExpiresAt: deadline})
+		stream, err := core.StreamMyEventsWithOptions(sessionCtx, owner.Id, StreamMyEventsOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stream
+	}
+	joinedOnly, universalOnly := localStream(joined.Id), localStream(universal.Id)
 	hub := core.myEventsModel.hub
 	hub.mu.Lock()
-	privilegedState := hub.users[myEventsPrincipal{userID: owner.Id, privileged: true, roles: RoleOwner}]
+	privilegedState := hub.users[myEventsPrincipal{userID: owner.Id, privileged: true, selectionKey: readmodel.PrivilegedSelection{Roles: []string{RoleOwner}}.Key()}]
 	unprivilegedState := hub.users[myEventsPrincipal{userID: owner.Id, privileged: false}]
 	if privilegedState == nil || unprivilegedState == nil || privilegedState == unprivilegedState {
 		hub.mu.Unlock()
@@ -1051,7 +1069,8 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 	for _, id := range restrictedIDs {
 		receiveEVTEventByID(t, privileged, id)
 	}
-	assertRestrictedEventsHidden := func(stream <-chan EventEnvelope) {
+	assertRestrictedEventsHidden := func(stream <-chan EventEnvelope, allowedID string) {
+		seen := false
 		t.Helper()
 		timer := time.NewTimer(2 * time.Second)
 		defer timer.Stop()
@@ -1061,10 +1080,15 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 				if !ok {
 					t.Fatal("unprivileged stream closed")
 				}
-				if slices.Contains(restrictedIDs, envelope.ID()) {
+				if envelope.ID() == allowedID {
+					seen = true
+				} else if slices.Contains(restrictedIDs, envelope.ID()) {
 					t.Fatalf("unprivileged owner session received restricted event %s", envelope.ID())
 				}
 				if envelope.ID() == sentinel.Id {
+					if allowedID != "" && !seen {
+						t.Fatal("missing selected room event")
+					}
 					return
 				}
 			case <-timer.C:
@@ -1072,8 +1096,10 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 			}
 		}
 	}
-	assertRestrictedEventsHidden(unprivileged)
-	assertRestrictedEventsHidden(limited)
+	assertRestrictedEventsHidden(unprivileged, "")
+	assertRestrictedEventsHidden(limited, "")
+	assertRestrictedEventsHidden(joinedOnly, restrictedIDs[0])
+	assertRestrictedEventsHidden(universalOnly, restrictedIDs[1])
 }
 
 func receiveEVTEventByID(t *testing.T, stream <-chan EventEnvelope, eventID string) *evtv1.Event {

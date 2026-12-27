@@ -37,6 +37,7 @@ import (
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/cli/internal/testutil/fakes3"
 	"github.com/gin-contrib/sessions"
@@ -1460,7 +1461,7 @@ func TestAsset_StableURLBearerAppliesOwnerPrivilegedModeGate(t *testing.T) {
 	if status := fetch(); status != http.StatusForbidden {
 		t.Fatalf("owner without privileged mode status = %d, want %d", status, http.StatusForbidden)
 	}
-	if _, err := env.core.SetBearerPrivilegedMode(env.ctx, token, core.ActivateSelectedPrivilegedRoles, core.RoleOwner); err != nil {
+	if _, err := env.core.SetBearerPrivilegedMode(env.ctx, token, core.ActivateSelectedPrivilegedRoles, readmodel.PrivilegedSelection{Roles: []string{core.RoleOwner}}); err != nil {
 		t.Fatalf("Failed to activate privileged mode: %v", err)
 	}
 	if status := fetch(); status != http.StatusOK {

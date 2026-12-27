@@ -282,10 +282,11 @@ func (c *ChattoCore) recordBearerTokenRevoked(ctx context.Context, userID, reaso
 func (c *ChattoCore) recordPrivilegedModeActivated(ctx context.Context, userID string, activation PrivilegedModeActivation) error {
 	event := newEvent(userID, &evtv1.Event{Event: &evtv1.Event_PrivilegedModeActivated{
 		PrivilegedModeActivated: &evtv1.PrivilegedModeActivatedEvent{
-			UserId:    userID,
-			ExpiresAt: timestamppb.New(activation.ExpiresAt),
-			RoleNames: activation.Roles,
-			Request:   auditRequestMetadata(ctx),
+			UserId:           userID,
+			ExpiresAt:        timestamppb.New(activation.ExpiresAt),
+			RoleNames:        activation.Roles,
+			LocalAssignments: privilegedLocalRoles(activation.PrivilegedSelection),
+			Request:          auditRequestMetadata(ctx),
 		},
 	}})
 	if err := c.appendAuthAuditEvent(ctx, evtstream.UserAggregate(userID), event); err != nil {

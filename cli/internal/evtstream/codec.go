@@ -75,7 +75,11 @@ func ValidateScopedRoleAssignment(a *evtv1.RbacScopedRoleAssignment) error {
 	if a.GetUserId() == "" || a.GetRoleName() == "" || a.GetRoleName() == "everyone" {
 		return fmt.Errorf("%w: invalid scoped role assignment", ErrInvalidEvent)
 	}
-	t := a.GetTarget()
+	return ValidateScopedRoleTarget(a.GetTarget())
+}
+
+// ValidateScopedRoleTarget rejects empty, unknown and reserved local targets.
+func ValidateScopedRoleTarget(t *evtv1.RbacRoleAssignmentTarget) error {
 	var id string
 	switch target := t.GetTarget().(type) {
 	case *evtv1.RbacRoleAssignmentTarget_GroupId:
@@ -83,7 +87,7 @@ func ValidateScopedRoleAssignment(a *evtv1.RbacScopedRoleAssignment) error {
 	case *evtv1.RbacRoleAssignmentTarget_RoomId:
 		id = target.RoomId
 	case *evtv1.RbacRoleAssignmentTarget_Thread:
-		if target.Thread.GetRootEventId() != "" {
+		if target.Thread.GetRootEventId() != "" && len(target.Thread.ProtoReflect().GetUnknown()) == 0 {
 			id = target.Thread.GetRoomId()
 		}
 	}

@@ -6,7 +6,18 @@
       "unavailable": "Innholdet er utilgjengelig. Del det på nytt fra den andre appen.",
       "no_rooms": "Ingen tilgjengelige rom. Logg inn på en server med et rom du kan skrive i."
     },
+    "role_scope": {
+      "server": "Server",
+      "group": "Gruppe",
+      "room": "Rom",
+      "thread": "Tråd",
+      "server_owner": "Servereier",
+      "group_owner": "Gruppeeier",
+      "room_owner": "Romeier",
+      "thread_owner": "Trådeier"
+    },
     "privileged_mode": {
+      "empty_local": "Ingen lokale roller er tilgjengelige.",
       "enable": "Aktiver privilegert modus",
       "disable": "Deaktiver privilegert modus",
       "select_roles": "Velg rollene du vil aktivere i 15 minutter.",

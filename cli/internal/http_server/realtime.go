@@ -6,18 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"google.golang.org/protobuf/proto"
@@ -818,9 +816,9 @@ func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, er
 	// An inactive socket has no elevated authority to withdraw. Selections are
 	// sorted at activation; the deadline alone can be shared by two activations
 	// that both end at session expiry.
-	changed := func(deadline time.Time, roles []string) bool {
+	changed := func(deadline time.Time, selection readmodel.PrivilegedSelection) bool {
 		return time.Now().Before(credential.PrivilegedModeExpiresAt) &&
-			(!credential.PrivilegedModeExpiresAt.Equal(deadline) || !slices.Equal(credential.PrivilegedRoles, roles))
+			(!credential.PrivilegedModeExpiresAt.Equal(deadline) || !credential.PrivilegedSelection.Equal(selection))
 	}
 	switch credential.Kind {
 	case authctx.RuntimeCredentialKindCookieSession:
@@ -835,9 +833,9 @@ func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, er
 			return false, core.ErrNotAuthenticated
 		}
 		if record.GetPrivilegedModeExpiresAt() == nil {
-			return changed(time.Time{}, nil), nil
+			return changed(time.Time{}, readmodel.PrivilegedSelection{}), nil
 		}
-		return changed(record.GetPrivilegedModeExpiresAt().AsTime(), record.PrivilegedRoles), nil
+		return changed(record.GetPrivilegedModeExpiresAt().AsTime(), core.CookiePrivilegedSelection(record)), nil
 	case authctx.RuntimeCredentialKindBearerToken:
 		validated, err := s.core.ValidatePublicBearerCredential(ctx, credential.Handle)
 		if err != nil {
@@ -849,7 +847,7 @@ func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, er
 		if validated.UserID != credential.UserID {
 			return false, core.ErrNotAuthenticated
 		}
-		return changed(validated.PrivilegedModeExpiresAt, validated.PrivilegedRoles), nil
+		return changed(validated.PrivilegedModeExpiresAt, validated.PrivilegedSelection), nil
 	}
 	return false, nil
 }

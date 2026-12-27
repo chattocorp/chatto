@@ -45,7 +45,7 @@ An owner is a user with the `owner` role. Owners are entitled to every applicabl
 
 The entitlement is not always in effect. The owner override applies only while the session of the owner has privileged mode active with an `owner` assignment selected that covers the target (ADR-105, FDR-001). Without it, an owner resolves through the rules above like each other user.
 
-Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
+Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. The session can use grants from each selected protected assignment. A room owner who also owns the server can select the room alone. Name-only activation selects only server assignments. Each check still requires a current assignment (FDR-046). Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
 
 ## Private rooms, direct messages, and the permission to read
 

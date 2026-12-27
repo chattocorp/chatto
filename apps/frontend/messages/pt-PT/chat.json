@@ -6,7 +6,18 @@
       "unavailable": "Este conteúdo não está disponível. Volte a partilhá-lo a partir da outra aplicação.",
       "no_rooms": "Não há salas disponíveis. Inicie sessão num servidor com uma sala onde possa publicar."
     },
+    "role_scope": {
+      "server": "Servidor",
+      "group": "Grupo",
+      "room": "Sala",
+      "thread": "Conversa",
+      "server_owner": "Proprietário do servidor",
+      "group_owner": "Proprietário do grupo",
+      "room_owner": "Proprietário da sala",
+      "thread_owner": "Proprietário da conversa"
+    },
     "privileged_mode": {
+      "empty_local": "Não há funções locais disponíveis.",
       "enable": "Ativar modo privilegiado",
       "disable": "Desativar modo privilegiado",
       "select_roles": "Selecione as funções que pretende ativar durante 15 minutos.",
