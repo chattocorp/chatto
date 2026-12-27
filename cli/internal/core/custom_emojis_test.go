@@ -79,10 +79,7 @@ func TestCustomEmojiRegistrationAndReactions(t *testing.T) {
 	require.Equal(t, row.Name, c.roomModel.reactionsForMessage(msg)[0].Emoji)
 	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, other, PermEmojiManage))
 	require.NoError(t, c.DeleteCustomEmoji(ctx, other, row.Id))
-	require.Eventually(t, func() bool {
-		_, err := c.storage.serverAssets.GetBytes(ctx, row.Images.Image.GetNats().Key)
-		return err != nil
-	}, 5*time.Second, 25*time.Millisecond)
+	waitForAssetObjectDeleted(t, ctx, c.storage.serverAssets, row.Images.Image.GetNats().Key)
 }
 
 func TestCustomEmojiSnapshotAndErasure(t *testing.T) {

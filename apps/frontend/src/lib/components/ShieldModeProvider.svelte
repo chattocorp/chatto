@@ -13,6 +13,8 @@
   import type { LocalRoleAssignment } from '@chatto/api-types/api/v1/role_assignments_pb';
   import { privilegedModeIcon } from './privilegedModeIcon';
 
+  const loadLocalAssignments = () => import('./LocalPrivilegedAssignments.svelte');
+
   let { children }: { children: Snippet } = $props();
   const scope = useServerScope();
   const activeStore = scope.store;
@@ -147,7 +149,7 @@
         </Checkbox>
       {/each}
       {#if (hasLocal || selectedLocal.length) && privilegedModeDialogVisible}
-        {#await import('./LocalPrivilegedAssignments.svelte')}
+        {#await loadLocalAssignments()}
           <LoadingDots class="h-8 w-full" />
         {:then picker}
           <picker.default
