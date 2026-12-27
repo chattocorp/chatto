@@ -2,6 +2,7 @@
 <script lang="ts">
   import { createPrivilegedModeAPI } from '@chatto/client/api/viewer';
   import { LocalRoleAssignment } from '@chatto/api-types/api/v1/role_assignments_pb';
+  import { assignmentLabel } from './rbac/roleScope';
   import { m } from '$lib/i18n/messages';
   import { createInfiniteQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
@@ -24,7 +25,7 @@
     full: boolean;
   } = $props();
   const scope = useServerScope();
-  const projection = scope.store.projection;
+
   const query = createInfiniteQuery(() => ({
     queryKey: [...serverSessionQueryRoot(scope), 'privileged-assignments'],
     initialPageParam: 0,
@@ -66,31 +67,25 @@
   function label(assignment: LocalRoleAssignment) {
     const target = assignment.target?.target;
     if (!assignment.roleName || !target?.value) return;
-    const owner = assignment.roleName === 'owner';
-    switch (target?.case) {
+    switch (target.case) {
       case 'groupId':
-        return {
-          scope: owner ? m('chat.role_scope.group_owner') : m('chat.role_scope.group'),
-          name:
-            projection.roomGroups.find((group) => group.id === target.value)?.name || target.value
-        };
+        return assignmentLabel(
+          scope,
+          { tier: 'group', groupId: target.value },
+          assignment.roleName
+        );
       case 'roomId':
-        return {
-          scope: owner ? m('chat.role_scope.room_owner') : m('chat.role_scope.room'),
-          name: roomName(target.value)
-        };
-      case 'thread':
-        if (!target.value.roomId || !target.value.threadRootEventId) return;
-        return {
-          scope: owner ? m('chat.role_scope.thread_owner') : m('chat.role_scope.thread'),
-          name: roomName(target.value.roomId),
-          root: target.value.threadRootEventId
-        };
+        return assignmentLabel(scope, { tier: 'room', roomId: target.value }, assignment.roleName);
+      case 'thread': {
+        const { roomId, threadRootEventId } = target.value;
+        if (!roomId || !threadRootEventId) return;
+        return assignmentLabel(
+          scope,
+          { tier: 'thread', roomId, threadRootEventId },
+          assignment.roleName
+        );
+      }
     }
-  }
-  function roomName(id: string) {
-    const name = projection.rooms.get(id)?.room?.name;
-    return name ? '#' + name : id;
   }
 </script>
 

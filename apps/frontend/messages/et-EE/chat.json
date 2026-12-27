@@ -7,6 +7,16 @@
       "no_rooms": "Ühtegi ruumi pole saadaval. Logige sisse serverisse, kus saate mõnda ruumi postitada."
     },
     "role_scope": {
+      "assignments": "Kohalikud määrangud",
+      "inherited": "Päritud rollid",
+      "incomplete": "Mõni päritud roll pole teile nähtav.",
+      "implicit": "Automaatselt määratud",
+      "protected": "Vajab eriõigustega režiimi",
+      "remove_self": "Kas eemaldada oma roll ja riskida juurdepääsu kaotamisega?",
+      "explain": "Selgita õigusi",
+      "winner": "Määrab juurdepääsu",
+      "deny_warning": "Võite selle õiguse kaotada. Selle taastamiseks võite vajada aktiivse omaniku või serveri rollihalduri abi.",
+      "hint": "Määrake rollid rühma või ruumi seadete vahekaardil „Rollid“.",
       "server": "Server",
       "group": "Rühm",
       "room": "Tuba",

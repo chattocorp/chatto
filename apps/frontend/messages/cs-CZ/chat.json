@@ -7,6 +7,16 @@
       "no_rooms": "Žádné dostupné místnosti. Přihlaste se k serveru s místností, do které můžete přispívat."
     },
     "role_scope": {
+      "assignments": "Místní přiřazení",
+      "inherited": "Zděděné role",
+      "incomplete": "Některé zděděné role nevidíte.",
+      "implicit": "Přiřazeno automaticky",
+      "protected": "Vyžaduje privilegovaný režim",
+      "remove_self": "Odebrat vaši roli a riskovat ztrátu přístupu?",
+      "explain": "Vysvětlit oprávnění",
+      "winner": "Rozhoduje o přístupu",
+      "deny_warning": "O toto oprávnění můžete přijít. K jeho obnovení možná budete potřebovat aktivního vlastníka nebo správce rolí serveru.",
+      "hint": "Role přiřaďte na kartě Role v nastavení skupiny nebo místnosti.",
       "server": "Server",
       "group": "Skupina",
       "room": "Místnost",

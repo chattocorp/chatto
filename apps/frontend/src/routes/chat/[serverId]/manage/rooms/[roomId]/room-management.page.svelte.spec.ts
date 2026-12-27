@@ -1,4 +1,8 @@
+import { Code, ConnectError } from '@connectrpc/connect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminUserService } from '@chatto/api-types/admin/v1/members_connect';
+import { RoleService } from '@chatto/api-types/api/v1/roles_connect';
+import { mockService } from '@chatto/client/testing/fakeServer';
 import { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
@@ -81,7 +85,7 @@ vi.mock(
 let server: TestServerScope;
 let routeId = '/chat/[serverId]/manage/rooms/[roomId]';
 
-type Section = 'general' | 'members' | 'permissions';
+type Section = 'general' | 'members' | 'permissions' | 'roles';
 
 /** Renders the sections on the route of the first one. */
 function renderSections(...sections: Section[]) {
@@ -360,6 +364,41 @@ describe('room management page identity and realtime authority', () => {
     setReactiveLocale('en-GB');
   });
 
+  function enableLocalRoles(inspect = false) {
+    const users = mockService(AdminUserService);
+    const roles = mockService(RoleService);
+    users.listLocalRoleAssignments.mockReturnValue({ assignments: [] });
+    roles.listRoles.mockReturnValue({ roles: [] });
+    server = createTestServerScope({
+      serverId: 'server-a',
+      serverInfo: { supportsScopedRoleAssignments: true },
+      permissions: { canAdminManageRoles: inspect },
+      routes: (router) => router.service(AdminUserService, users).service(RoleService, roles),
+      store: {
+        navigation: { rooms: [], roomGroups: [] },
+        roomList: { rooms: [], roomGroups: [] },
+        projection: { rooms: new Map(), roomGroups: [], users: {} },
+        adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
+      }
+    });
+  }
+
+  it('opens Roles for an assigner without room management access', async () => {
+    enableLocalRoles();
+
+    mocks.getRoom.mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
+    const view = renderSections('roles');
+    await expect.element(view.getByRole('combobox')).toBeVisible();
+    expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('keeps the retry action for a failed room read when Roles is available', async () => {
+    enableLocalRoles(true);
+    mocks.getRoom.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
+    const view = renderSections('general');
+    await expect.element(view.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
   it('reconciles room rules and permissions after a realtime room update', async () => {
     mocks.getRoom.mockResolvedValueOnce(managedRoom('general')).mockResolvedValueOnce(
       managedRoom('remote-name', {
@@ -437,6 +476,7 @@ describe('room management page identity and realtime authority', () => {
   });
 
   it('only offers the description field for a conversation', async () => {
+    enableLocalRoles(true);
     mocks.getRoom.mockResolvedValue({
       ...managedRoom('', { isPrivate: true, showMembershipEvents: true }),
       format: RoomFormat.CHAT,
@@ -448,6 +488,7 @@ describe('room management page identity and realtime authority', () => {
     expect(container.textContent).toContain('Members can add people directly.');
     expect(container.textContent).toContain('Show joins and departures');
     expect(container.textContent).toContain('Conversation format');
+    expect(container.querySelector('a[href$="/roles"]')).toBeNull();
     expect(container.textContent).toContain('conversation history');
     expect(container.textContent).not.toContain('invitation');
     expect(container.querySelector('#room-settings-description')).toBeTruthy();

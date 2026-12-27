@@ -23,6 +23,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
     title,
     subtitle,
     permissions,
+    scopedRoles = false,
     columns,
     getColumnKey,
     columnAttribute,
@@ -55,6 +56,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
     subtitle?: string | Snippet;
     /** Sorted permission IDs that apply here. */
     permissions: string[];
+    scopedRoles?: boolean;
     /** Data attribute that carries the column key on headings and cells. */
     columnAttribute: 'data-role' | 'data-scope';
     /** Cell content for a permission ID, or for the key of `pinnedRow`. */
@@ -139,4 +141,9 @@ puts scopes there. The caller owns the data, the column headings and the cells.
     {/snippet}
   </MatrixTable>
 </Panel>
-<PermissionHelpDialog bind:visible={helpVisible} bind:permission={helpPermission} {permissions} />
+<PermissionHelpDialog
+  bind:visible={helpVisible}
+  bind:permission={helpPermission}
+  {permissions}
+  {scopedRoles}
+/>

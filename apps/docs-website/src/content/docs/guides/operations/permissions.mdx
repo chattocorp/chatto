@@ -67,6 +67,32 @@ Moderators and admins also have the baseline member permissions of `everyone`.
 Inspect the server's saved grants before you delegate access. Existing servers
 keep their settings when defaults change.
 
+## Assign a role to one group or room
+
+Local assignments stay off during rollout. On a server that advertises
+**Local role assignments** (`scopedRoleAssignments`), open the group or room
+settings and select **Roles**. If you have only `role.assign` there, open
+**Roles** from the group or room menu.
+
+1. Select the person. Check the target next to the role.
+2. Select or clear the role. The change takes effect immediately at this
+   target. It leaves the person's other assignments in place. If you cannot
+   see a parent assignment, ask a manager of that parent to check it.
+3. To check a different person's access with `role.manage`, select
+   **Explain permissions**. Expand a permission to see the winning decision.
+   A protected role needs activation in the person's own session.
+
+For example, give Engineering permission to post in the group. In the
+announcements room, deny `message.post` to `everyone` and allow it for
+Publisher. Assign Publisher to one engineer in that room. Only that engineer
+can post there through these roles. Moving the Publisher allow to the server
+would let the room denial win again.
+
+The **Members** page for a role and the **Roles** page for a member list
+local assignments separately. A target outside your directory shows its ID.
+If another manager changes an assignment, reopen the page to check it.
+Public profiles show only server assignments.
+
 ## Privileged mode
 
 If you have `role.manage`, use **Require privileged mode** in the role settings to protect its grants. The `admin` and `moderator` roles start protected. Custom roles start unprotected. Chatto always protects `owner` and always applies the `everyone` baseline. For example, members can use `room.create` granted to `everyone` during normal use.

@@ -1,5 +1,6 @@
 <!-- @component Role management frame with routed Role, Members, and Permissions sections. -->
 <script lang="ts">
+  import LocalRoleRoster from '$lib/components/rbac/LocalRoleRoster.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { nextOffset } from '$lib/query/pagination';
   import { goto } from '$app/navigation';
@@ -301,7 +302,9 @@
         <RolePermissionsMatrix {roleName} />
       {:else}
         <Panel
-          title={m('admin.permissions.users_with_role')}
+          title={role.name === 'owner'
+            ? m('chat.role_scope.server_owner')
+            : m('admin.permissions.users_with_role') + ' · ' + m('chat.role_scope.server')}
           icon="iconify icon-[uil--users-alt]"
           noPadding
         >
@@ -323,6 +326,9 @@
             />
           {/if}
         </Panel>
+        {#if role.name !== 'everyone' && serverScope.store.serverInfo?.supportsScopedRoleAssignments}
+          <LocalRoleRoster filter={{ roleName: role.name }} />
+        {/if}
       {/if}
     </div>
   </PaneContent>

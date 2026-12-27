@@ -57,6 +57,7 @@
   {#key visitId}
     <PaneContent wide bind:scrollContainer>
       <RoomDirectory
+        scopedRoles={scope.store.serverInfo?.supportsScopedRoleAssignments}
         bind:this={rooms}
         visit={ui.directoryVisits.get(visitId)}
         {scrollContainer}

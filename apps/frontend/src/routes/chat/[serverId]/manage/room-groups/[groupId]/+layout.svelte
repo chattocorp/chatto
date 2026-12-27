@@ -32,6 +32,7 @@
     purgeAdminRoomGroupQuery
   } from '$lib/query/adminInvalidation';
   import type { buildRoomGroupSettingsUpdate } from './roomGroupSettings';
+  import { localRoleAccess } from '$lib/query/localRoles.svelte';
   import { m } from '$lib/i18n/messages';
 
   let { children }: { children: Snippet } = $props();
@@ -166,13 +167,30 @@
   const isPermissionsSection = $derived(
     page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]/permissions'
   );
+  const rolesSection = $derived(
+    page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]/roles'
+  );
+  const listed = $derived(
+    serverScope.store.roomList?.roomGroups.find((entry) => entry.id === groupId)
+  );
+  const supported = $derived(serverScope.store.serverInfo?.supportsScopedRoleAssignments);
+  const inspect = $derived(supported && serverScope.store.permissions.canAdminManageRoles);
+  // A direct link can be outside the visible directory. Probe only that case.
+  const access = localRoleAccess(serverScope, () =>
+    supported && !rolesSection && !listed && !loading && !inspect
+      ? { tier: 'group', groupId }
+      : null
+  );
+  const canOpenRoles = $derived(
+    supported && (rolesSection || inspect || listed?.viewerCanAssignRoles || access.isSuccess)
+  );
   const layout = roomGroupLayout(
     serverScope,
     () => groupId,
-    () => canManageGroup && !isPermissionsSection
+    () => canManageGroup && !isPermissionsSection && !rolesSection
   );
   const permissionsOnly = $derived(
-    group && canManagePermissions && !canManageGroup && !isPermissionsSection
+    group && canManagePermissions && !canManageGroup && !isPermissionsSection && !rolesSection
   );
   // reactive-escape-hatch: redirect an open editor when the viewer only has permission access.
   $effect(() => {
@@ -228,6 +246,13 @@
       icon: 'icon-[uil--shield-check]',
       current: isPermissionsSection
     });
+    if (canOpenRoles)
+      items.push({
+        href: resolve('/chat/[serverId]/manage/room-groups/[groupId]/roles', params),
+        label: m('chat.management_nav.roles'),
+        icon: 'icon-[uil--users-alt]',
+        current: rolesSection
+      });
     return items;
   });
   const pageTitle = $derived(
@@ -241,7 +266,18 @@
 
 <PageTitle title={m('admin.common.server_admin_page_title', { title: pageTitle })} />
 
-{#if !loading && loadFailure}
+{#if !loading && !loadFailure && !rolesSection && !group && canOpenRoles && page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]'}
+  <div class="pane-page">
+    <PaneHeader title={listed?.name || groupId} {backHref} /><PaneContent>
+      <Button
+        href={resolve('/chat/[serverId]/manage/room-groups/[groupId]/roles', {
+          serverId: serverSegment,
+          groupId
+        })}>{m('chat.management_nav.roles')}</Button
+      >
+    </PaneContent>
+  </div>
+{:else if !rolesSection && !loading && loadFailure}
   <EmptyState icon="icon-[uil--exclamation-triangle]" title={m('common.error.generic')}>
     <div class="flex flex-col items-center gap-4">
       <p>{loadFailure}</p>
@@ -250,7 +286,7 @@
       </Button>
     </div>
   </EmptyState>
-{:else if !loading && (accessDenied || !group || !canManagePermissions)}
+{:else if (rolesSection && !supported) || (!rolesSection && !loading && (accessDenied || !group || !canManagePermissions))}
   <AccessDenied
     message={m('ui.access_denied.message')}
     backHref={resolve('/chat/[serverId]', { serverId: serverSegment })}
@@ -259,7 +295,8 @@
 {:else}
   <div class="pane-page">
     <PaneHeader
-      title={group?.name ?? m('room_list.open_group_settings')}
+      title={group?.name ??
+        (rolesSection ? listed?.name || groupId : m('room_list.open_group_settings'))}
       subtitle={m('room_list.open_group_settings')}
       {backHref}
       backLabel={m('admin.rooms_admin.back_to_rooms')}
@@ -270,7 +307,7 @@
     </PaneHeader>
     <PaneContent fillHeight={isPermissionsSection}>
       <div class={['flex flex-col gap-6', isPermissionsSection && 'min-h-0 flex-1']}>
-        {#if group && !permissionsOnly}
+        {#if rolesSection || (group && !permissionsOnly)}
           {#key groupId}{@render children()}{/key}
         {:else}
           <LoadingDots class="h-40 w-full" />

@@ -7,6 +7,16 @@
       "no_rooms": "Ingen tilgjengelige rom. Logg inn på en server med et rom du kan skrive i."
     },
     "role_scope": {
+      "assignments": "Lokale tildelinger",
+      "inherited": "Arvede roller",
+      "incomplete": "Du kan ikke se alle arvede roller.",
+      "implicit": "Tildeles automatisk",
+      "protected": "Krever privilegert modus",
+      "remove_self": "Fjerne rollen din og risikere å miste tilgangen?",
+      "explain": "Forklar tillatelser",
+      "winner": "Avgjør tilgangen",
+      "deny_warning": "Du kan miste denne tillatelsen. Du kan trenge en aktiv eier eller en rolleadministrator på serveren for å få den tilbake.",
+      "hint": "Tildel roller på fanen Roller i gruppe- eller rominnstillingene.",
       "server": "Server",
       "group": "Gruppe",
       "room": "Rom",

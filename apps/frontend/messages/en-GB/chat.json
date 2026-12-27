@@ -7,6 +7,16 @@
       "no_rooms": "No available rooms. Sign in to a server with a room you can post in."
     },
     "role_scope": {
+      "assignments": "Local assignments",
+      "inherited": "Inherited roles",
+      "incomplete": "Some inherited roles are not visible to you.",
+      "implicit": "Assigned automatically",
+      "protected": "Requires privileged mode",
+      "remove_self": "Remove your role and risk losing access?",
+      "explain": "Explain permissions",
+      "winner": "Decides access",
+      "deny_warning": "You may lose this permission. You may need an active owner or a server role manager to restore it.",
+      "hint": "Assign roles on the Roles tab in group or room settings.",
       "server": "Server",
       "group": "Group",
       "room": "Room",

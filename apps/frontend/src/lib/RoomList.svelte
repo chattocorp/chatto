@@ -138,11 +138,25 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   }
 
   function groupMenuTrigger(group: RoomsListGroup) {
-    if (!group.viewerCanManageGroup) return undefined;
+    if (
+      !group.viewerCanManageGroup &&
+      !(stores.serverInfo?.supportsScopedRoleAssignments && group.viewerCanAssignRoles)
+    )
+      return undefined;
     return contextMenuTrigger((details) => {
       closeSidebarMenus();
       groupContextMenu = { ...details, group };
     });
+  }
+
+  function openGroupRoles(groupId: string): void {
+    groupContextMenu = null;
+    void goto(
+      resolve('/chat/[serverId]/manage/room-groups/[groupId]/roles', {
+        serverId: serverSegment,
+        groupId
+      })
+    );
   }
 
   function handleConfigureGroup(group: RoomsListGroup): void {
@@ -206,6 +220,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   function handleLeaveRoom(roomId: string, name: string): void {
     roomContextMenu = null;
     openLeaveRoomDialog(activeServerId, roomId, name);
+  }
+
+  function openRoomRoles(roomId: string): void {
+    roomContextMenu = null;
+    void goto(
+      resolve('/chat/[serverId]/manage/rooms/[roomId]/roles', {
+        serverId: serverSegment,
+        roomId
+      })
+    );
   }
 
   function handleConfigureRoom(room: RoomsListItem): void {
@@ -320,6 +344,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     )
   );
 
+  const contextGroup = $derived(visibleSets.find((g) => g.id === groupContextMenu?.group.id));
   // When no layout exists, display channels alphabetically
   let sortedRooms = $derived([...channels].sort((a, b) => roomName(a).localeCompare(roomName(b))));
 
@@ -870,8 +895,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   onSendMessage={openSelectedDM}
 />
 
-{#if groupContextMenu && visibleSets.some((g) => g.id === groupContextMenu?.group.id && g.viewerCanManageGroup)}
-  {@const contextGroup = groupContextMenu.group}
+{#if groupContextMenu && contextGroup && (contextGroup.viewerCanManageGroup || (stores.serverInfo?.supportsScopedRoleAssignments && contextGroup.viewerCanAssignRoles))}
   <ContextMenu
     position={groupContextMenu.position}
     presentation={groupContextMenu.presentation}
@@ -880,9 +904,15 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   >
     <div {@attach menuKeyboard}>
       <MenuSection>
-        <MenuItem icon="icon-[uil--setting]" onclick={() => handleConfigureGroup(contextGroup)}>
-          {m('room_list.open_group_settings')}
-        </MenuItem>
+        {#if contextGroup.viewerCanManageGroup}
+          <MenuItem icon="icon-[uil--setting]" onclick={() => handleConfigureGroup(contextGroup)}>
+            {m('room_list.open_group_settings')}
+          </MenuItem>
+        {:else}
+          <MenuItem icon="icon-[uil--shield-check]" onclick={() => openGroupRoles(contextGroup.id)}
+            >{m('chat.management_nav.roles')}</MenuItem
+          >
+        {/if}
       </MenuSection>
     </div>
   </ContextMenu>
@@ -924,6 +954,13 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         <RoomMenuActions room={contextRoom} onClose={dismissRoomMenu} submenu />
       {/snippet}
     </RoomContextMenu>
+    {#if stores.serverInfo?.supportsScopedRoleAssignments && contextRoom.viewerCanAssignRoles && !contextRoom.viewerCanManageRoom && contextRoom.type !== RoomKind.DM && !contextRoom.isConversation}
+      <MenuSection
+        ><MenuItem icon="icon-[uil--shield-check]" onclick={() => openRoomRoles(contextRoom.id)}
+          >{m('chat.management_nav.roles')}</MenuItem
+        ></MenuSection
+      >
+    {/if}
   </ContextMenu>
 {/if}
 

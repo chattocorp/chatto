@@ -54,6 +54,9 @@ vi.mock('$lib/components/admin', async () => ({
 vi.mock('$lib/ui/Panel.svelte', async () => ({
   default: (await import('./RolePageSnippetMock.svelte')).default
 }));
+vi.mock('$lib/components/rbac/LocalRoleRoster.svelte', async () => ({
+  default: (await import('./RolePageSnippetMock.svelte')).default
+}));
 vi.mock('$lib/ui', async () => ({
   DetailItem: (await import('$lib/ui/DetailItem.svelte')).default,
   DetailList: (await import('$lib/ui/DetailList.svelte')).default,

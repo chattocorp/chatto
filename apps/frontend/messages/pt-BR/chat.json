@@ -7,6 +7,16 @@
       "no_rooms": "Nenhuma sala disponível. Entre em um servidor com uma sala onde você possa publicar."
     },
     "role_scope": {
+      "assignments": "Atribuições locais",
+      "inherited": "Cargos herdados",
+      "incomplete": "Você não pode ver alguns cargos herdados.",
+      "implicit": "Atribuição automática",
+      "protected": "Requer o modo privilegiado",
+      "remove_self": "Remover seu cargo e correr o risco de perder o acesso?",
+      "explain": "Explicar permissões",
+      "winner": "Determina o acesso",
+      "deny_warning": "Você pode perder esta permissão. Talvez precise de um proprietário ativo ou de um gerente de cargos do servidor para restaurá-la.",
+      "hint": "Atribua funções na aba Funções das configurações do grupo ou da sala.",
       "server": "Servidor",
       "group": "Grupo",
       "room": "Sala",

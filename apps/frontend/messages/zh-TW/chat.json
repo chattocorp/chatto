@@ -7,6 +7,16 @@
       "no_rooms": "沒有可用的房間。請登入有你可以發言的房間的伺服器。"
     },
     "role_scope": {
+      "assignments": "本機指派",
+      "inherited": "繼承的角色",
+      "incomplete": "你無法查看部分繼承的角色。",
+      "implicit": "自動指派",
+      "protected": "需要特權模式",
+      "remove_self": "移除你的角色並承擔失去存取權的風險？",
+      "explain": "說明權限",
+      "winner": "決定存取權",
+      "deny_warning": "你可能會失去此權限。還原權限可能需要已啟用特權的擁有者或伺服器角色管理員協助。",
+      "hint": "在群組或房間設定的「角色」分頁中指派角色。",
       "server": "伺服器",
       "group": "群組",
       "room": "聊天室",

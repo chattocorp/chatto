@@ -115,6 +115,7 @@ rendering to `SubjectPermissionsMatrix` (shared with the user variant).
   <Hint tone="info">{m('admin.permissions.role_not_found')}</Hint>
 {:else}
   <SubjectPermissionsMatrix
+    scopedRoles={serverScope.store.serverInfo?.supportsScopedRoleAssignments}
     data={data ?? { applicablePermissions: [], scopes: [], cells: [] }}
     {loading}
     updatingKey={visibleUpdatingKey}

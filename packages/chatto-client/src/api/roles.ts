@@ -101,8 +101,8 @@ export function createRoleAPI(config: ConnectAPIConfig) {
       };
     },
 
-    async listRoles(): Promise<RoleCatalog> {
-      const response = await client.listRoles({});
+    async listRoles(options: { signal?: AbortSignal } = {}): Promise<RoleCatalog> {
+      const response = await client.listRoles({}, options);
       return {
         roles: response.roles.map((role) => serverRoleFromPublic(role)),
         viewerCanManageRoles: false,

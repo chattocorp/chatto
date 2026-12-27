@@ -280,6 +280,7 @@ rendering to `SubjectPermissionsMatrix`.
   <Hint tone="info">{m('rbac.permissions.no_data')}</Hint>
 {:else}
   <SubjectPermissionsMatrix
+    scopedRoles={serverScope.store.serverInfo?.supportsScopedRoleAssignments}
     data={data ?? { applicablePermissions: [], scopes: [], cells: [] }}
     {loading}
     {fillHeight}

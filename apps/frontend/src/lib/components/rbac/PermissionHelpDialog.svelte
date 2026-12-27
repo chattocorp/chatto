@@ -19,10 +19,12 @@ buttons that switch the dialog to that permission.
   } from '$lib/permissions';
 
   let {
+    scopedRoles = false,
     visible = $bindable(false),
     permission = $bindable(null),
     permissions
   }: {
+    scopedRoles?: boolean;
     visible?: boolean;
     /** Permission to explain. Keep it set while the dialog closes. */
     permission?: string | null;
@@ -62,6 +64,7 @@ buttons that switch the dialog to that permission.
       {#if metadata}
         <p class="font-medium">{getPermissionDescription(permission)}</p>
         <p>{metadata.help()}</p>
+        {#if permission === 'role.assign' && scopedRoles}<p>{m('chat.role_scope.hint')}</p>{/if}
       {/if}
       <DetailList>
         <DetailItem label={m('rbac.permissions.help.category')}>
@@ -69,7 +72,10 @@ buttons that switch the dialog to that permission.
         </DetailItem>
         {#if metadata}
           <DetailItem label={m('rbac.permissions.help.scopes')}>
-            {metadata.scopes.map((scope) => SCOPE_LABELS[scope]()).join(', ')}
+            {metadata.scopes
+              .filter((scope) => permission !== 'role.assign' || scopedRoles || scope === 'server')
+              .map((scope) => SCOPE_LABELS[scope]())
+              .join(', ')}
           </DetailItem>
         {/if}
         {#if includes.length > 0}

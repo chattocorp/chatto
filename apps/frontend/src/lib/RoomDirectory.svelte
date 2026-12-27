@@ -40,11 +40,13 @@
   let {
     directory,
     activeCallRooms,
+    scopedRoles = false,
     serverSegment,
     visit,
     scrollContainer
   }: {
     directory: RoomDirectoryStore;
+    scopedRoles?: boolean;
     activeCallRooms?: Pick<ActiveCallRoomsState, 'has'>;
     serverSegment: string;
     visit?: DirectoryVisit;
@@ -146,7 +148,9 @@
         ({ group, rooms }) =>
           rooms.length ||
           (membershipFilter !== 'joined' &&
-            (group.viewerCanCreateRoom || group.viewerCanManageGroup))
+            (group.viewerCanCreateRoom ||
+              group.viewerCanManageGroup ||
+              (scopedRoles && group.viewerCanAssignRoles)))
       );
   });
   // A removed row may already have lost DOM focus when Svelte tears it down.
@@ -318,6 +322,7 @@
     name: string;
     viewerCanCreateRoom?: boolean;
     viewerCanManageGroup?: boolean;
+    viewerCanAssignRoles?: boolean;
   },
   rooms: DirectoryRoom[]
 )}
@@ -338,6 +343,15 @@
             serverId: serverSegment,
             groupId: group.id
           })}><span aria-hidden="true" class="iconify icon-[uil--setting]"></span></Button
+        >
+      {:else if scopedRoles && group.viewerCanAssignRoles}
+        <Button
+          size="compact"
+          variant="secondary"
+          href={resolve('/chat/[serverId]/manage/room-groups/[groupId]/roles', {
+            serverId: serverSegment,
+            groupId: group.id
+          })}>{m('chat.management_nav.roles')}</Button
         >
       {/if}
       {#if hasLayout && membershipFilter !== 'joined' && (eligible.length >= 2 || joining)}

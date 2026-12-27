@@ -7,6 +7,16 @@
       "no_rooms": "No hay salas disponibles. Inicia sesión en un servidor con una sala donde puedas publicar."
     },
     "role_scope": {
+      "assignments": "Asignaciones locales",
+      "inherited": "Roles heredados",
+      "incomplete": "No puedes ver algunos roles heredados.",
+      "implicit": "Asignación automática",
+      "protected": "Requiere el modo privilegiado",
+      "remove_self": "¿Quitar tu rol y arriesgarte a perder el acceso?",
+      "explain": "Explicar permisos",
+      "winner": "Decide el acceso",
+      "deny_warning": "Podrías perder este permiso. Es posible que necesites a un propietario activo o a un gestor de roles del servidor para recuperarlo.",
+      "hint": "Asigna funciones en la pestaña Funciones de los ajustes del grupo o de la sala.",
       "server": "Servidor",
       "group": "Grupo",
       "room": "Sala",

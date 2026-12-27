@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { serverRoleLabel } from '$lib/components/rbac/roleScope';
   import { resolve } from '$app/paths';
   import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
@@ -40,7 +41,10 @@
   }
 </script>
 
-<Panel title={m('admin.members.role_assignments')} icon="iconify icon-[uil--shield-check]">
+<Panel
+  title={m('admin.members.role_assignments') + ' · ' + m('chat.role_scope.server')}
+  icon="iconify icon-[uil--shield-check]"
+>
   <p class="mb-4 text-sm text-muted">
     {details.viewerCanAssignRoles
       ? m('admin.members.assign_roles_description')
@@ -75,7 +79,7 @@
         <div class="min-w-0 flex-1" title={tooltip}>
           <Checkbox
             id={`role-assignment-${role.name}`}
-            label={role.displayName}
+            label={serverRoleLabel(role.name, role.displayName)}
             description={isImplicit ? m('admin.members.implicit_all_members') : undefined}
             checked={has}
             disabled={isDisabled}

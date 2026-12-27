@@ -7,6 +7,16 @@
       "no_rooms": "Neniu disponebla ĉambro. Ensalutu en servilon kun ĉambro en kiu vi povas afiŝi."
     },
     "role_scope": {
+      "assignments": "Lokaj atribuoj",
+      "inherited": "Hereditaj roloj",
+      "incomplete": "Kelkaj hereditaj roloj ne estas videblaj al vi.",
+      "implicit": "Aŭtomate atribuita",
+      "protected": "Postulas privilegian reĝimon",
+      "remove_self": "Ĉu forigi vian rolon kaj riski perdi la aliron?",
+      "explain": "Klarigi permesojn",
+      "winner": "Determinas aliron",
+      "deny_warning": "Vi povas perdi ĉi tiun permeson. Por restarigi ĝin vi eble bezonos aktivan posedanton aŭ administranton de servilaj roloj.",
+      "hint": "Atribuu rolojn en la langeto Roloj de la agordoj de la grupo aŭ ĉambro.",
       "server": "Servilo",
       "group": "Grupo",
       "room": "Ĉambro",

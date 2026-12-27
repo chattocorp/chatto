@@ -172,6 +172,9 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 			permissionGrant(core.PermRoomMemberRemove, state.CanBanRoomMembers),
 		),
 	}
+	if state.CanAssignRoles != nil {
+		viewerState.Permissions = append(viewerState.Permissions, permissionGrant(core.PermRoleAssign, *state.CanAssignRoles))
+	}
 	if state.Invitation != nil {
 		viewerState.Invitation = apiRoomInvitation(*state.Invitation, state.CanAcceptInvitation)
 	}
@@ -216,6 +219,9 @@ func apiRoomGroupWithRooms(group *core.DirectoryRoomGroup, mapRoom func(*core.Di
 				permissionGrant(core.PermRoomManage, group.ViewerState.CanManageRoomGroup),
 			),
 		},
+	}
+	if group.ViewerState.CanAssignRoles != nil {
+		apiGroup.ViewerState.Permissions = append(apiGroup.ViewerState.Permissions, permissionGrant(core.PermRoleAssign, *group.ViewerState.CanAssignRoles))
 	}
 	for _, item := range group.Items {
 		switch {

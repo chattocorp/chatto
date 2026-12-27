@@ -1,7 +1,7 @@
 # FDR-017: Room Groups & Sidebar Layout
 
 **Status:** Active
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -40,14 +40,14 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 - **Archived rooms** — the Layout tab has an **Archived** panel only when the group has archived rooms. A viewer who can manage a room unarchives it there. Archived rooms can also move to a different group.
 - **All rooms of the group** — the Layout tab shows every room of the group to each viewer with `room.manage` in the group, also when they have it only in that group. This includes private rooms that they are not a member of. A room where `room.manage` is denied to the viewer stays in the list and can move, but has no edit, archive or unarchive commands ([FDR-019](FDR-019-room-lifecycle.md), Decision 20). When a different manager renames or archives a private room that the viewer is not a member of, an open tab shows the change at its next read, for example when the window gets focus. An older server does not have the complete read. There, a viewer who has `room.manage` only in the group sees the rooms that their own room list shows. A server-wide manager still sees all rooms, but a room has edit, archive or unarchive commands only when the viewer's own room list confirms that they can manage it.
 - **Server Admin → Rooms** — server-wide holders of `room.manage` change the order of the groups here, create groups and delete empty groups. The list uses the same handle, keyboard and menu commands as the Layout tab, and saves immediately. Each row shows the number of rooms, links and archived rooms, and opens the group's Layout tab.
-- **No layout tools in the sidebar** — the sidebar has no drag handles, no **New group** and no commands to edit links. The menu of a group header contains only **Group settings**, for viewers with `room.manage` in the group. It opens the General tab. Room rows keep their settings and archive commands.
+- **No layout tools in the sidebar** — the sidebar has no drag handles, no **New group** and no commands to edit links. The group header menu opens **Group settings** for viewers with `room.manage`. It opens the General tab. Room rows keep their settings and archive commands. On servers that advertise `scopedRoleAssignments`, a viewer with only local `role.assign` can open **Roles** directly from the room or group menu.
 - A group header shows a permanent **+** button when the viewer has `room.create` in the group. It opens the **New room** dialog for that group, also when the group is collapsed. The button follows permission changes, including when privileged mode is enabled or disabled.
 - Configured room groups, the alphabetical fallback used before a layout exists, and the Direct Messages section share the same sidebar heading, spacing, and collapse/expand interaction. This presentation does not make Direct Messages an operator-managed room group.
 - When a channel room or DM becomes current, its sidebar row scrolls into view
   if the row exists. An already visible row stays in place. A closed sidebar
   stays closed; the mobile drawer is positioned for its next opening, while a
   hidden desktop sidebar waits until it opens.
-- ConnectRPC `RoomDirectoryService.ListRoomGroups` exposes the same ordered sidebar structure for protobuf-first clients, filtering room entries to non-archived channel rooms visible to the viewer, preserving sidebar links, and reporting effective `room.create` and `room.manage` group capabilities in viewer state.
+- ConnectRPC `RoomDirectoryService.ListRoomGroups` exposes the same ordered sidebar structure for protobuf-first clients, filtering room entries to non-archived channel rooms visible to the viewer, preserving sidebar links, and reporting effective `room.create` and `room.manage` group capabilities in viewer state. With local assignments enabled, groups and grouped channel rooms also report `role.assign`.
 - Unjoined channel rooms are hidden by default in each expanded group. A compact "+ N more" row at the end of the group reveals them in their configured order. Select "Show less" to hide them again. The control appears even when only one unjoined room remains. Joined rooms, sidebar links, and the current room stay visible. The same rule applies to the alphabetical fallback. Expansion is independent for each group and resets when the sidebar is remounted. This control does not contact an external service.
 - Joined channel rooms behave as normal navigation entries. Listable channel rooms the viewer has not joined yet are shown slightly faded; selecting a joinable room asks for confirmation before joining, while selecting a non-joinable room explains that access is not currently available.
 - Channel and group-DM sidebar rows expose a conversation menu with **Copy room link** and a final
@@ -68,7 +68,9 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   URLs. General contains the name and description form and **Delete group**.
   Permissions contains the group permission matrix. General and Layout require
   `room.manage` in the group. Viewers who have only `role.manage` go directly
-  to Permissions and do not see the other tabs.
+  to Permissions. On servers with local assignments, **Roles** has a separate
+  URL. A viewer with `role.assign` at that target can use it without access
+  to the other tabs. Role managers can inspect permissions there (FDR-024).
   Leaving General with unsaved changes requires confirmation, including when
   switching tabs. Cancelling navigation keeps the draft.
 - Group names are limited to 80 bytes; group descriptions are limited to 500 bytes.

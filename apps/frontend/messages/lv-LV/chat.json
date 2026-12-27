@@ -7,6 +7,16 @@
       "no_rooms": "Nav pieejamu istabu. Pierakstieties serverī ar istabu, kurā varat publicēt ziņas."
     },
     "role_scope": {
+      "assignments": "Vietējie piešķīrumi",
+      "inherited": "Mantotās lomas",
+      "incomplete": "Dažas mantotās lomas jums nav redzamas.",
+      "implicit": "Piešķirts automātiski",
+      "protected": "Nepieciešams priviliģētais režīms",
+      "remove_self": "Noņemt savu lomu un riskēt zaudēt piekļuvi?",
+      "explain": "Izskaidrot atļaujas",
+      "winner": "Nosaka piekļuvi",
+      "deny_warning": "Jūs varat zaudēt šo atļauju. Lai to atjaunotu, var būt nepieciešama aktīva īpašnieka vai servera lomu pārvaldnieka palīdzība.",
+      "hint": "Piešķiriet lomas grupas vai istabas iestatījumu cilnē Lomas.",
       "server": "Serveris",
       "group": "Grupa",
       "room": "Istaba",

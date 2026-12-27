@@ -1,7 +1,7 @@
 # FDR-001: Roles & Permissions (RBAC)
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -137,6 +137,20 @@ the backend permission catalog. Update both catalogs together.
   can span targets. Only authorized assignments contribute to pages and
   totals. A local roster gives user IDs, role names and targets. It contains
   no account details. Clients must never retry a local operation at server scope.
+- On these servers, group and room settings have a **Roles** tab. Select a
+  person to edit assignments at this target. The editor uses the server's
+  assign and revoke limits. It shows inherited roles separately and warns
+  when a parent is unavailable. The **Permissions** tab keeps its own
+  decisions. Before a local manager denies a permission to `everyone`, the
+  editor warns that the manager can lose authority to clear the denial.
+- The member's **Roles** and the role's **Members** pages separate server
+  assignments from local assignments. Each local row shows the exact scope
+  and target. A target outside the visible directory uses its ID. A thread
+  uses its root ID. Public profiles show server roles only.
+- An assignment change tells its holder to refresh access. It does not
+  announce the change to other managers. The editor checks again when it
+  opens, when the window gets focus and after a command. An open roster can
+  therefore show a previous assignment until the next check.
 
 - Every authenticated human user belongs to the implicit `everyone` role and may additionally hold one or more named roles. Bots inherit neither `everyone` nor named-role permissions.
 - The system roles are `owner`, `admin`, `moderator`, `everyone`. Role position controls ordering/display and legacy event compatibility; it is not an authorization rank.

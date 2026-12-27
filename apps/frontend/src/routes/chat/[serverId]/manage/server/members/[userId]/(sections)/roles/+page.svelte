@@ -1,9 +1,10 @@
 <!--
 @component
 
-Roles section of a human member: the server role assignments.
+Server role assignments and visible local assignments of a human member.
 -->
 <script lang="ts">
+  import LocalRoleRoster from '$lib/components/rbac/LocalRoleRoster.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import type { AdminRoleMutationResult } from '$lib/api/adminUsers';
   import { m } from '$lib/i18n/messages';
@@ -102,5 +103,8 @@ Roles section of a human member: the server role assignments.
       {updatingRole}
       {toggleMemberRole}
     />
+    {#if serverScope.store.serverInfo?.supportsScopedRoleAssignments}
+      <LocalRoleRoster filter={{ userId: detail.userId }} />
+    {/if}
   {/key}
 {/if}

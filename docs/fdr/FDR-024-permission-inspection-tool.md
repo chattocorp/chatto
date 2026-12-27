@@ -1,15 +1,18 @@
 # FDR-024: Permission Inspection Tool
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
 Administrative API clients can inspect why a specific user has or does not
 have each permission at a selected scope. The response surfaces the
 direct-user, named-role, and `everyone` decisions that contribute to the check,
-with the winning decision highlighted. Chatto does not currently include a
-bundled permission-explainer UI.
+with the winning decision highlighted. On servers with local assignments, a role manager can select a different
+person in the **Roles** tab of a room or group and choose **Explain permissions**.
+The view lists the covering assignments separately from the permission
+decisions. Expand a permission to see which decision won and where it was set.
+The picker excludes bots. The API also supports inspection of bots.
 
 ## Behavior
 
@@ -73,7 +76,7 @@ Its decision level is `UNSPECIFIED`. Use the assignment list to see where
 the owner holds the role (ADR-133).
 **Why:** API clients should not have to translate internal resolver phases or
 storage identifiers into operator-facing scope names.
-**Tradeoff:** A future UI must use the same vocabulary or translate these
+**Tradeoff:** The UI must use the same vocabulary or translate these
 stable API values explicitly.
 
 ## Permissions

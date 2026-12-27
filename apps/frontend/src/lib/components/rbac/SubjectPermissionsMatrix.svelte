@@ -68,6 +68,7 @@ dialog.
   let {
     data,
     updatingKey = null,
+    scopedRoles = false,
     onCycle,
     subjectKind = m('rbac.permissions.cell.subject'),
     forceAllow = false,
@@ -80,6 +81,7 @@ dialog.
     data: MatrixData;
     /** `${scopeId}::${permission}` of the cell whose mutation is in flight. */
     updatingKey?: string | null;
+    scopedRoles?: boolean;
     onCycle: (scope: MatrixScope, permission: string, next: CellState) => void;
     /** Translated noun for the subject, such as "role" or "bot", used in labels and titles. */
     subjectKind?: string;
@@ -231,6 +233,7 @@ dialog.
       <PermissionMatrixPanel
         title={m('admin.permissions.title')}
         {permissions}
+        {scopedRoles}
         columns={matrixScopes}
         getColumnKey={(scope) => scope.id}
         columnAttribute="data-scope"
