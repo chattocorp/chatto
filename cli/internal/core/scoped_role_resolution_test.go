@@ -16,7 +16,6 @@ import (
 )
 
 // Drive the same content view for authorization and notification reads.
-// Only this isolated projection accepts local assignment events.
 type scopedResolverFixture struct {
 	*decisionTestView
 	*AuthorizationModel
@@ -27,7 +26,6 @@ type scopedResolverFixture struct {
 func newScopedResolverFixture(t *testing.T) *scopedResolverFixture {
 	t.Helper()
 	v := newDecisionTestView(nil)
-	v.rbac.acceptScoped = true
 	rooms := newTestRoomModel(t, v.rooms, nil, v.groups, nil, v.timeline, nil, v.threads, nil, nil, nil)
 	users := newTestUserModel(t, nil, NewUserProjection(nil, nil), nil, nil, nil, nil, nil)
 	rbac := newTestRBACModel(t, v.rbac, nil)

@@ -27,10 +27,8 @@ type RBACProjection struct {
 	// owning provider revokes an assignment (FDR-050).
 	assignments       rbacAssignments
 	scopedAssignments scopedRoleAssignments
-	// Set only in isolated replay tests until all serving paths enforce scope.
-	acceptScoped bool
-	decisions    map[rbacDecisionKey]DecisionKind
-	replayGuard  projectionReplayGuard
+	decisions         map[rbacDecisionKey]DecisionKind
+	replayGuard       projectionReplayGuard
 }
 
 type rbacAssignmentKey struct {
@@ -98,20 +96,10 @@ func (p *RBACProjection) Subjects() []string {
 // ErrScopedRolesUnsupported means the local assignment rollout is incomplete.
 var ErrScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
 
-func (p *RBACProjection) validateScopedAssignment(a *evtv1.RbacScopedRoleAssignment) error {
-	if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
-		return err
-	}
-	if !p.acceptScoped {
-		return ErrScopedRolesUnsupported
-	}
-	return nil
-}
-
 // Prepare checks the record before the content view commits any component.
 func (p *RBACProjection) Prepare(event *evtv1.Event, seq uint64) (events.PreparedMutation, error) {
 	if a, scoped := evtstream.ScopedRoleAssignment(event); scoped {
-		if err := p.validateScopedAssignment(a); err != nil {
+		if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
 			return nil, err
 		}
 	}

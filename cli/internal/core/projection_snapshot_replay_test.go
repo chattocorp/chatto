@@ -40,7 +40,6 @@ func TestProjectionSnapshotsMatchReplay(t *testing.T) {
 		deps.dekResolver = newUnwrappedDEKResolver(staticProjectionKeyWrapper{key: key}, staticProjectionDEKStore{})
 		p, err := initializeCoreProjections(testContext(t), &deps, logger)
 		require.NoError(t, err)
-		p.rbac.Projection().acceptScoped = true
 		p.notifications.Projection().now = func() time.Time { return now }
 		return p
 	}

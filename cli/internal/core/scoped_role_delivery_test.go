@@ -77,7 +77,6 @@ func TestScopedRoleMentionUsesContainingThread(t *testing.T) {
 
 func TestScopedRoleNotificationAccessSurvivesRestore(t *testing.T) {
 	f := newBadgeTestFixture(t)
-	f.p.rbac.acceptScoped = true
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomGroupCreated{RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: "G"}}})
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomAddedToGroup{RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{GroupId: "G", RoomId: "R1"}}})
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeServer, "", RoleEveryone, PermMessageRead)}})
@@ -109,7 +108,6 @@ func TestScopedRoleNotificationAccessSurvivesRestore(t *testing.T) {
 	parts, err := f.p.view.SnapshotComponents()
 	require.NoError(t, err)
 	f.p = newDecisionTestView(nil)
-	f.p.rbac.acceptScoped = true
 	require.NoError(t, f.p.view.RestoreComponents(parts))
 	check(true)
 	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "blocked", target}, false))
