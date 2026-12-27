@@ -250,7 +250,7 @@ Permission explanations for all permissions applicable at the requested scope.
 
 ### ExplainLocalPermissions
 
-Explains another user's permissions at a group or grouped channel room.
+Explains another user's permissions at a group, grouped room or thread.
 Requires server role.manage. Missing and inaccessible targets return
 PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
 for scopedRoleAssignments.
@@ -268,7 +268,7 @@ Request a permission trace at an exact local target.
 | Field | Type | Description |
 | --- | --- | --- |
 | `user_id` | `string` | Stable ID of another user. |
-| `target` | [`chatto.api.v1.RoleAssignmentTarget`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentTarget) | Required group or room. Thread explanations return UNIMPLEMENTED. |
+| `target` | [`chatto.api.v1.RoleAssignmentTarget`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentTarget) | Required group, grouped room or established thread. Thread explanations cover thread actions only. Inspect the room for roots and visible echoes when checking message.manage or message.react. |
 
 
 <a id="chatto-admin-v1-ExplainLocalPermissionsResponse"></a>

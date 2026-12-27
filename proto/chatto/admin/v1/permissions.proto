@@ -296,7 +296,9 @@ message ExplainPermissionsResponse {
 message ExplainLocalPermissionsRequest {
   // Stable ID of another user.
   string user_id = 1 [(buf.validate.field).string.min_len = 1];
-  // Required group or room. Thread explanations return UNIMPLEMENTED.
+  // Required group, grouped room or established thread. Thread explanations
+  // cover thread actions only. Inspect the room for roots and visible echoes
+  // when checking message.manage or message.react.
   chatto.api.v1.RoleAssignmentTarget target = 2 [(buf.validate.field).required = true];
 }
 
@@ -416,7 +418,7 @@ service AdminPermissionService {
   // Room decisions include applicable local roles. Use ExplainLocalPermissions
   // to distinguish their assignment scopes from decision levels.
   rpc ExplainPermissions(ExplainPermissionsRequest) returns (ExplainPermissionsResponse);
-  // Explains another user's permissions at a group or grouped channel room.
+  // Explains another user's permissions at a group, grouped room or thread.
   // Requires server role.manage. Missing and inaccessible targets return
   // PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
   // for scopedRoleAssignments.

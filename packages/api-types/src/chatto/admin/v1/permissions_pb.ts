@@ -1461,7 +1461,9 @@ export class ExplainLocalPermissionsRequest extends Message<ExplainLocalPermissi
   userId = "";
 
   /**
-   * Required group or room. Thread explanations return UNIMPLEMENTED.
+   * Required group, grouped room or established thread. Thread explanations
+   * cover thread actions only. Inspect the room for roots and visible echoes
+   * when checking message.manage or message.react.
    *
    * @generated from field: chatto.api.v1.RoleAssignmentTarget target = 2;
    */

@@ -96,6 +96,19 @@ Do not introduce `evt.thread.{threadRootEventId}.*` unless a later ADR identifie
 a concrete need, such as unacceptable room-level write contention or thread
 lifecycle semantics that no longer fit a room-owned consistency boundary.
 
+### Thread assignments (2026-12-27)
+
+A thread belongs to one room. Its identity is the room ID and the root
+message event ID. Check both against the stored thread before an assignment.
+Keep explicit assignments in RBAC. They use its existing decision chain
+and snapshot. Creating a thread adds no assignment and makes no owner.
+A room move changes group inheritance and keeps exact thread assignments.
+
+Retracting a root leaves the thread and its assignments intact. There is
+no independent thread deletion command. Room deletion removes the room
+and thread assignments in the same projection step. Any future thread
+deletion must remove its exact assignments as well (ADR-133).
+
 ## Consequences
 
 - Message storage stays uniform: all messages in a room, including thread

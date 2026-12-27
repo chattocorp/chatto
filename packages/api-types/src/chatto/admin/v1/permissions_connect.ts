@@ -97,7 +97,7 @@ export const AdminPermissionService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Explains another user's permissions at a group or grouped channel room.
+     * Explains another user's permissions at a group, grouped room or thread.
      * Requires server role.manage. Missing and inaccessible targets return
      * PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
      * for scopedRoleAssignments.

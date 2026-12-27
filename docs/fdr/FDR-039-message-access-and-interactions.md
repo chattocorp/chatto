@@ -1,7 +1,7 @@
 # FDR-039: Message Access & Interactions
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-19
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -10,6 +10,15 @@ bot. Channel rooms and DMs use explicit broad or interaction-scoped read
 permissions. Room membership remains a separate requirement.
 
 ## Behavior
+
+An exact thread assignment in a grouped channel can allow or deny reads
+for that root, its replies and their echoes. Use the actual thread even
+when a reply quotes a different thread. A grant can expose the thread
+without exposing its siblings. A denial can hide it from a room reader.
+Neither changes membership, history limits or interaction facts. Sharing
+history requires access to the complete history, including every thread.
+The same limits apply to an active Thread owner (FDR-001, ADR-082).
+
 
 - Room membership is always necessary for message access. It is not
   sufficient.
