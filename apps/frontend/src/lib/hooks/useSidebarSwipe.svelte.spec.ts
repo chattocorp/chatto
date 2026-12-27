@@ -1,3 +1,4 @@
+import '../../app.css';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sidebarSwipe, threadDismissSwipe } from './useSidebarSwipe.svelte';
 import { sidebarNav } from '$lib/state/globals.svelte';
@@ -116,6 +117,52 @@ describe('sidebarSwipe', () => {
     window.dispatchEvent(touch('touchend', 0));
     expect(sidebarNav.isOpen).toBe(true);
 
+    action.destroy();
+  });
+
+  it.each([true, false])('restores open=%s when cancelled past halfway', (open) => {
+    const { host, child } = makeGestureHost();
+    const action = sidebarSwipe(host);
+    sidebarNav.setPanelWidth(360);
+    sidebarNav.isOpen = open;
+    const start = open ? 320 : 40;
+    const end = open ? 40 : 320;
+    child.dispatchEvent(touch('touchstart', start));
+    window.dispatchEvent(touch('touchmove', end));
+    expect(sidebarNav.dragOffset).toBe(end - start);
+    window.dispatchEvent(touch('touchcancel', end));
+    expect(sidebarNav.isOpen).toBe(open);
+    expect(sidebarNav.dragOffset).toBeNull();
+    sidebarNav.setPanelWidth(null);
+    action.destroy();
+  });
+
+  it('animates an abandoned thread drag back from the release position', () => {
+    const { host, child } = makeGestureHost();
+    host.setAttribute('data-mobile-swipe-host', '');
+    child.className = 'mobile-thread-overlay';
+    child.style.width = '375px';
+    const close = vi.fn();
+    const detach = threadDismissSwipe(child, close);
+    const action = sidebarSwipe(host);
+    child.dispatchEvent(touch('touchstart', 100));
+    window.dispatchEvent(touch('touchmove', 220));
+    expect(getComputedStyle(child).translate).toBe('120px');
+    expect(child.getAnimations()).toHaveLength(0);
+    const end = touch('touchend', 220);
+    Object.defineProperty(end, 'timeStamp', { value: end.timeStamp + 600 });
+    window.dispatchEvent(end);
+    expect(close).not.toHaveBeenCalled();
+    const transition = child
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSTransition && animation.transitionProperty === 'translate'
+      );
+    expect(transition).toBeDefined();
+    transition!.finish();
+    expect(child.getBoundingClientRect().x).toBe(host.getBoundingClientRect().x);
+    detach?.();
     action.destroy();
   });
 

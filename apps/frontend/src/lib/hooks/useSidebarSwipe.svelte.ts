@@ -59,36 +59,44 @@ type SwipeTarget = Pick<PanGestureConfig, 'onStart'> &
   Required<Pick<PanGestureConfig, 'shouldClaim' | 'onUpdate' | 'onEnd' | 'onCancel'>>;
 
 /** The shell owns one touch sequence, including swipes started outside the thread. */
-const threadOverlays = new WeakMap<HTMLElement, SwipeTarget>();
+const threadOverlays = new WeakMap<HTMLElement, { node: HTMLElement; drag: SwipeTarget }>();
+
+// Svelte makes an outgoing pane inert immediately and reverses that on Back.
+// Its attachment can outlive the route, including during a reversed transition.
+function activeThread(shell: HTMLElement) {
+  const overlay = threadOverlays.get(shell);
+  return overlay && !overlay.node.inert ? overlay.drag : undefined;
+}
 
 /** Register the visible overlay as the shell's first destination for a back swipe. */
 export function threadDismissSwipe(node: HTMLElement, close: () => void) {
   const shell = node.closest<HTMLElement>('[data-mobile-swipe-host]');
   if (!shell) return;
-  const reset = () => node.style.removeProperty('translate');
+  const reset = () => {
+    delete node.dataset.dragging;
+    node.style.removeProperty('translate');
+  };
   const drag: SwipeTarget = {
     shouldClaim: (dx) => toInlineEndDelta(dx) > 0,
+    onStart: () => {
+      node.dataset.dragging = '';
+    },
     onUpdate: (dx) => {
       const offset = Math.max(0, toInlineEndDelta(dx));
       node.style.translate = `${fromInlineEndOffset(offset)}px`;
     },
     onEnd: (dx, vx) => {
+      reset();
       const distance = toInlineEndDelta(dx);
       if (distance >= node.clientWidth / 2 || (distance >= 32 && toInlineEndDelta(vx) > 0.5)) {
-        // Finish sliding from the finger's release position during the route outro.
-        node.dataset.swipeDismissed = '';
-        node.style.translate = `${fromInlineEndOffset(100)}%`;
         close();
-      } else {
-        reset();
       }
     },
     onCancel: reset
   };
-  threadOverlays.set(shell, drag);
+  threadOverlays.set(shell, { node, drag });
   return () => {
-    if (threadOverlays.get(shell) === drag) threadOverlays.delete(shell);
-    delete node.dataset.swipeDismissed;
+    if (threadOverlays.get(shell)?.drag === drag) threadOverlays.delete(shell);
     reset();
   };
 }
@@ -115,16 +123,19 @@ export function sidebarSwipe(node: HTMLElement) {
     shouldClaim: (dx) => (sidebarNav.isOpen ? toInlineEndDelta(dx) < 0 : toInlineEndDelta(dx) > 0),
     onStart: () => sidebarNav.startDrag(),
     onUpdate: (dx) => sidebarNav.updateDrag(toInlineEndDelta(dx)),
-    onEnd: (_dx, vx) => sidebarNav.endDrag(toInlineEndDelta(vx)),
-    onCancel: () => sidebarNav.endDrag(0)
+    onEnd: (dx, vx) => {
+      sidebarNav.updateDrag(toInlineEndDelta(dx));
+      sidebarNav.endDrag(toInlineEndDelta(vx));
+    },
+    onCancel: () => sidebarNav.cancelDrag()
   };
   let owner = sidebar;
-  const stillMounted = () => owner === sidebar || threadOverlays.get(node) === owner;
+  const stillMounted = () => owner === sidebar || threadOverlays.get(node)?.drag === owner;
   return panGesture(node, {
     axis: 'x',
     enabled: (event) => {
       if (!canStartMobileSwipe(event, node)) return false;
-      owner = sidebarNav.isOpen ? sidebar : (threadOverlays.get(node) ?? sidebar);
+      owner = sidebarNav.isOpen ? sidebar : (activeThread(node) ?? sidebar);
       return true;
     },
     shouldClaim: (dx) => stillMounted() && owner.shouldClaim(dx),
