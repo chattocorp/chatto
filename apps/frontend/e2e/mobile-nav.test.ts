@@ -277,6 +277,23 @@ test.describe('Mobile Navigation', () => {
     await expect(input).not.toBeFocused();
   });
 
+  test('choosing the current room from the drawer dismisses Members', async ({
+    page,
+    chatPage
+  }) => {
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    const room = await chatPage.enterRoom('general');
+    await page.setViewportSize({ width: 390, height: 650 });
+    await room.openMembersPanel();
+    const extras = page.getByTestId('room-sidebar-mobile-pane');
+    await expect(extras).toBeVisible();
+    await touchDrag(page, 80, 320, 200);
+    await chatPage.getRoomLink('general').tap();
+    await expect(page.getByTestId('server-sidebar')).not.toBeInViewport();
+    await expect(extras).not.toBeVisible();
+  });
+
   test('sidebar ignores mouse drags in the narrow layout', async ({ page, chatPage }) => {
     await createAndLoginTestUser(page);
     await chatPage.goto();
@@ -462,4 +479,20 @@ test.describe('Mobile Navigation', () => {
     // Sidebar should be hidden
     await expect(generalLink).not.toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
   });
+});
+
+test('a narrow mouse window focuses the composer after drawer navigation', async ({
+  page,
+  chatPage
+}) => {
+  await createAndLoginTestUser(page);
+  await chatPage.goto();
+  const room = await chatPage.enterRoom('general');
+  await chatPage.createRoom('mouse-navigation');
+  await page.setViewportSize({ width: 390, height: 650 });
+  const toggle = page.getByTitle('Toggle sidebar', { exact: true });
+  await toggle.click();
+  await chatPage.getRoomLink('general').click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(room.messageInput).toBeFocused();
 });

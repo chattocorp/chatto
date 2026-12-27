@@ -137,6 +137,34 @@ describe('sidebarSwipe', () => {
     action.destroy();
   });
 
+  it.each([false, true])(
+    'holds a pending dismissal and respects a newer drag=%s',
+    async (again) => {
+      const { host, child } = makeGestureHost();
+      host.setAttribute('data-mobile-swipe-host', '');
+      child.style.width = '375px';
+      const navigation = Promise.withResolvers<void>();
+      const detach = threadDismissSwipe(child, () => navigation.promise);
+      const action = sidebarSwipe(host);
+      const begin = (x: number) => {
+        child.dispatchEvent(touch('touchstart', 70));
+        window.dispatchEvent(touch('touchmove', x));
+      };
+      begin(300);
+      window.dispatchEvent(touch('touchend', 300));
+      await Promise.resolve();
+      expect(child.style.translate).toBe('100%');
+      expect(child.hasAttribute('data-dragging')).toBe(false);
+      if (again) begin(150);
+      navigation.reject(new Error('Navigation cancelled'));
+      await Promise.resolve();
+      expect(child.style.translate).toBe(again ? '80px' : '');
+      if (again) window.dispatchEvent(touch('touchcancel', 150));
+      detach?.();
+      action.destroy();
+    }
+  );
+
   it('animates an abandoned thread drag back from the release position', () => {
     const { host, child } = makeGestureHost();
     host.setAttribute('data-mobile-swipe-host', '');

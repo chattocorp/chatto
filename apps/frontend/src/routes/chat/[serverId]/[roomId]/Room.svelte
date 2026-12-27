@@ -126,7 +126,9 @@
   }
 
   function closeThread() {
-    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView }));
+    return goto(
+      conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView })
+    );
   }
 
   // Create context-based state (must be synchronous, before children render)

@@ -69,9 +69,10 @@ function activeThread(shell: HTMLElement) {
 }
 
 /** Register the visible overlay as the shell's first destination for a back swipe. */
-export function threadDismissSwipe(node: HTMLElement, close: () => void) {
+export function threadDismissSwipe(node: HTMLElement, close: () => void | Promise<void>) {
   const shell = node.closest<HTMLElement>('[data-mobile-swipe-host]');
   if (!shell) return;
+  let sequence = 0;
   const reset = () => {
     delete node.dataset.dragging;
     node.style.removeProperty('translate');
@@ -79,6 +80,7 @@ export function threadDismissSwipe(node: HTMLElement, close: () => void) {
   const drag: SwipeTarget = {
     shouldClaim: (dx) => toInlineEndDelta(dx) > 0,
     onStart: () => {
+      sequence++;
       node.dataset.dragging = '';
     },
     onUpdate: (dx) => {
@@ -86,16 +88,28 @@ export function threadDismissSwipe(node: HTMLElement, close: () => void) {
       node.style.translate = `${fromInlineEndOffset(offset)}px`;
     },
     onEnd: (dx, vx) => {
-      reset();
       const distance = toInlineEndDelta(dx);
-      if (distance >= node.clientWidth / 2 || (distance >= 32 && toInlineEndDelta(vx) > 0.5)) {
-        close();
+      const fling = distance >= 32 && toInlineEndDelta(vx) > 0.5;
+      if (distance < node.clientWidth / 2 && !fling) {
+        reset();
+        return;
       }
+
+      // The room route can still be loading. Hold the exit target until Svelte
+      // takes over with inert, or return to rest if navigation was cancelled.
+      delete node.dataset.dragging;
+      node.style.translate = `${fromInlineEndOffset(100)}%`;
+      const released = sequence;
+      const settle = () => {
+        if (sequence === released) reset();
+      };
+      void Promise.resolve(close()).then(settle, settle);
     },
     onCancel: reset
   };
   threadOverlays.set(shell, { node, drag });
   return () => {
+    sequence++;
     if (threadOverlays.get(shell)?.drag === drag) threadOverlays.delete(shell);
     reset();
   };

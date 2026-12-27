@@ -462,6 +462,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     } else if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
       event.preventDefault();
       void openAndJoinRoomCall(serverScope, appUi, room.id);
+    } else if (sidebarNav.drawerOpen && room.id === activeRoomId && isPlainClick(event)) {
+      // A completed selection returns to this room. A press can still become a scroll.
+      appUi.closeMobileRoomSidebarPanel();
+      if (appUi.activeRoomSidebarProfileUserId) appUi.closeRoomSidebarProfile('mobile');
     }
   }
 

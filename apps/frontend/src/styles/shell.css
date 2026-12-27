@@ -103,7 +103,7 @@
 }
 
 /* Both sidebar columns inherit one progress value from MobileSidebarChrome.
- * Mouse drawers use the thread overlay's short slide and fade. Touch drawers
+ * Mouse drawers use a short slide and fade. Touch drawers
  * travel their full width so the surface follows a finger without scaling. */
 @utility sidebar-drawer {
   @variant max-md {

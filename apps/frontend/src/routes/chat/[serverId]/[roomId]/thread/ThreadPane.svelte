@@ -58,7 +58,7 @@
     roomFormat?: RoomFormat;
     isDirectMessage?: boolean;
     threadRootEventId: string;
-    onClose: () => void;
+    onClose: () => void | Promise<void>;
     canPostInThread?: boolean;
     canAttach?: boolean;
     canEchoMessage?: boolean;
