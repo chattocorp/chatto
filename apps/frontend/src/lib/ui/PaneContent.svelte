@@ -1,6 +1,6 @@
 <!-- @component
 Owns page width, scrolling, and responsive section layout. Below 768px,
-ordinary content has a 16px gutter and Panel sections extend to the page edges.
+the padded column has a 16px gutter and its Panel sections extend to the page edges.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -15,7 +15,10 @@ ordinary content has a 16px gutter and Panel sections extend to the page edges.
     scrollContainer = $bindable<HTMLDivElement | undefined>()
   }: {
     children: Snippet;
-    /** Content with its own gutters, after the padded column in the same scroll area. */
+    /**
+     * Content with its own gutters, after the padded column in the same scroll area.
+     * Nested panels keep their frames on phones so they stay inside the section gutters.
+     */
     edgeToEdge?: Snippet;
     /** Let a single primary child consume the available page height. */
     fillHeight?: boolean;
