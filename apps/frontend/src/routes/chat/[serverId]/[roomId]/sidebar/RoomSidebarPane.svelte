@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { sidebarNav } from '$lib/state/globals.svelte';
   import { useRoomWording } from '$lib/render/roomWording';
   import type { ComponentProps } from 'svelte';
   import type RoomSidebar from './RoomSidebar.svelte';
@@ -64,6 +65,7 @@
 {:else if sidebarProps}
   <div
     class={['min-h-0 min-w-0', maximized ? 'flex flex-1' : 'hidden shrink-0 lg:flex']}
+    {@attach maximized ? () => sidebarNav.suspendDrawer() : undefined}
     data-room-call-wide={maximized || undefined}
     data-testid="room-sidebar-desktop-pane"
   >

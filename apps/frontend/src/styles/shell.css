@@ -85,8 +85,25 @@
   }
 }
 
+/* Svelte owns the fade and sets inert for the lifetime of the outro.
+ * CSS moves from the current finger position to the active route's endpoint,
+ * even when Back reverses the outro. Only a live drag overrides translate. */
+@utility mobile-thread-overlay {
+  &:not([data-dragging]) {
+    transition: translate var(--motion-duration-pane) var(--ease-out-expo);
+  }
+
+  &[inert] {
+    translate: calc(100% * var(--inline-direction));
+  }
+
+  @starting-style {
+    translate: calc(48px * var(--inline-direction));
+  }
+}
+
 /* Both sidebar columns inherit one progress value from MobileSidebarChrome.
- * Mouse drawers use the thread overlay's short slide and fade. Touch drawers
+ * Mouse drawers use a short slide and fade. Touch drawers
  * travel their full width so the surface follows a finger without scaling. */
 @utility sidebar-drawer {
   @variant max-md {
