@@ -126,3 +126,48 @@ func TestViewerLocalAssignmentPagesAndActivation(t *testing.T) {
 		{RoleName: core.RoleOwner, Target: local},
 	}}, validated.PrivilegedSelection)
 }
+
+func TestLocalRoleDirectoryViewerGrants(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	owner, err := env.core.CreateUser(env.ctx, core.SystemActorID, "directory-delegate", "Delegate", "password123")
+	require.NoError(t, err)
+	require.NoError(t, env.core.AssignOwnerRole(env.ctx, owner.Id))
+	groupID := env.defaultRoomGroupID(t)
+	room, err := env.core.CreateRoom(env.ctx, core.SystemActorID, core.KindChannel, groupID, "delegated", "")
+	require.NoError(t, err)
+	group := core.RoleAssignmentTarget{GroupID: groupID}
+	local := core.RoleAssignmentTarget{RoomID: room.Id}
+	for _, key := range []core.RoleAssignmentTarget{group, local} {
+		require.NoError(t, env.core.AssignScopedRole(env.ctx, owner.Id, env.viewer.Id, core.RoleOwner, key))
+	}
+
+	check := func(target core.RoleAssignmentTarget, groupGrant, roomGrant bool) {
+		t.Helper()
+		ctx := withBearerCredential(env.ctx, env.viewer, "directory")
+		if target != (core.RoleAssignmentTarget{}) {
+			ctx = privilegedModeContext(ctx, time.Now().Add(time.Minute), readmodel.PrivilegedSelection{
+				LocalAssignments: []readmodel.LocalRoleAssignment{{RoleName: core.RoleOwner, Target: target}},
+			})
+		}
+		groups, err := env.directory.ListRoomGroups(ctx, connect.NewRequest(&apiv1.ListRoomGroupsRequest{}))
+		require.NoError(t, err)
+		g := findDirectoryGroup(groups.Msg.Groups, groupID)
+		require.NotNil(t, g)
+		require.True(t, apiPermissionGrantPresent(g.GetViewerState().GetPermissions(), string(core.PermRoleAssign)))
+		require.Equal(t, groupGrant, apiRoomGroupPermissionGranted(g, core.PermRoleAssign))
+		rooms, err := env.directory.ListRooms(ctx, connect.NewRequest(&apiv1.ListRoomsRequest{}))
+		require.NoError(t, err)
+		for _, rows := range [][]*apiv1.RoomWithViewerState{groupedDirectoryRooms(g), rooms.Msg.Rooms} {
+			r := directoryRoomsByID(rows)[room.Id]
+			require.NotNil(t, r)
+			require.True(t, apiPermissionGrantPresent(r.GetViewerState().GetPermissions(), string(core.PermRoleAssign)))
+			require.Equal(t, roomGrant, apiRoomPermissionGranted(r, core.PermRoleAssign))
+		}
+	}
+	check(core.RoleAssignmentTarget{}, false, false)
+	check(local, false, true)
+	check(group, true, true)
+	require.NoError(t, env.core.RevokeScopedRole(env.ctx, owner.Id, env.viewer.Id, core.RoleOwner, local))
+	check(local, false, false)
+	check(group, true, true)
+}
