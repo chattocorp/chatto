@@ -129,6 +129,15 @@ the backend permission catalog. Update both catalogs together.
   They are current hints: each command checks authority again. Tools read the
   state again after assignment, revocation, or permission changes.
 
+- Server rosters, assignment reads and badges show server assignments only.
+  When the server advertises `scopedRoleAssignments` in `ListFeatures`,
+  a human with effective `role.assign` at a local target can read its explicit
+  assignments and one user's grant and revoke limits there. Inherited roles
+  stay separate. A room filter excludes its threads. A user or role filter
+  can span targets. Only authorized assignments contribute to pages and
+  totals. A local roster gives user IDs, role names and targets. It contains
+  no account details. Clients must never retry a local operation at server scope.
+
 - Every authenticated human user belongs to the implicit `everyone` role and may additionally hold one or more named roles. Bots inherit neither `everyone` nor named-role permissions.
 - The system roles are `owner`, `admin`, `moderator`, `everyone`. Role position controls ordering/display and legacy event compatibility; it is not an authorization rank.
 - A role grants or denies named permissions like `message.post`, `room.create`, `admin.view-users`.

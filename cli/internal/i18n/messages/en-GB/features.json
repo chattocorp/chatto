@@ -80,6 +80,10 @@
       "name": "Neighbors",
       "description": "Advertise friendly Chatto servers in your public directory."
     },
+    "scopedRoleAssignments": {
+      "name": "Local role assignments",
+      "description": "Assign a role for one room group, room or thread."
+    },
     "rolesAndPermissions": {
       "name": "Roles and permissions",
       "description": "Create, edit, delete, and reorder roles and their permission grants."

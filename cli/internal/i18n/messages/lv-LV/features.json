@@ -80,6 +80,10 @@
       "name": "Kaimiņi",
       "description": "Popularizējiet draudzīgus Chatto serverus savā publiskajā katalogā."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokāla lomu piešķiršana",
+      "description": "Piešķiriet lomu vienai telpu grupai, telpai vai pavedienam."
+    },
     "rolesAndPermissions": {
       "name": "Lomas un atļaujas",
       "description": "Izveidojiet, rediģējiet, dzēsiet un pārkārtojiet lomas un to atļaujas."

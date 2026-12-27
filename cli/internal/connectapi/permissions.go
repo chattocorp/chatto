@@ -187,13 +187,13 @@ func apiPermissionExplanation(explanation core.PermissionExplanation) *adminv1.P
 		Permission:           string(explanation.Permission),
 		IncludedByPermission: string(explanation.IncludedBy),
 		State:                apiPermissionExplanationDecision(explanation.State),
-		DecidedAt:            apiPermissionDecisionLevel(explanation.DecidedAt),
+		DecidedAt:            apiPermissionDecisionLevel(explanation.DecidedAt, explanation.DecidedByRole),
 		DecidedByRole:        explanation.DecidedByRole,
 		Trace:                make([]*adminv1.PermissionTraceEntry, 0, len(explanation.Trace)),
 	}
 	for i, entry := range winningTraceFirst(explanation) {
 		out.Trace = append(out.Trace, &adminv1.PermissionTraceEntry{
-			Level:    apiPermissionDecisionLevel(entry.Level),
+			Level:    apiPermissionDecisionLevel(entry.Level, entry.RoleName),
 			RoleName: entry.RoleName,
 			Decision: apiPermissionExplanationDecision(entry.Decision),
 			Applied:  i == 0 && traceEntryWins(explanation, entry),
@@ -237,7 +237,11 @@ func apiPermissionExplanationDecision(decision core.DecisionKind) adminv1.Permis
 	}
 }
 
-func apiPermissionDecisionLevel(level core.PermissionLevel) adminv1.PermissionDecisionLevel {
+func apiPermissionDecisionLevel(level core.PermissionLevel, subject string) adminv1.PermissionDecisionLevel {
+	// A local owner override has an assignment target but no matrix cell.
+	if subject == core.RoleOwner && level != core.LevelServer {
+		return adminv1.PermissionDecisionLevel_PERMISSION_DECISION_LEVEL_UNSPECIFIED
+	}
 	switch level {
 	case core.LevelServer:
 		return adminv1.PermissionDecisionLevel_PERMISSION_DECISION_LEVEL_SERVER

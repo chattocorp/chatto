@@ -80,6 +80,10 @@
       "name": "鄰居",
       "description": "在你的公開目錄中推廣友好的 Chatto 伺服器。"
     },
+    "scopedRoleAssignments": {
+      "name": "局部角色指派",
+      "description": "為單一聊天室群組、聊天室或討論串指派角色。"
+    },
     "rolesAndPermissions": {
       "name": "角色與權限",
       "description": "建立、編輯、刪除及重新排序角色與其授予的權限。"

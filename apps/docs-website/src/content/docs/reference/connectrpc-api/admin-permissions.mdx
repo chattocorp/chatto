@@ -215,6 +215,8 @@ Resource-oriented permission decisions for one user.
 ### ExplainPermissions
 
 Explains permission resolution for another user. Requires role.manage.
+Room decisions include applicable local roles. Use ExplainLocalPermissions
+to distinguish their assignment scopes from decision levels.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminPermissionService/ExplainPermissions
@@ -242,6 +244,45 @@ Permission explanations for all permissions applicable at the requested scope.
 | Field | Type | Description |
 | --- | --- | --- |
 | `explanations` | repeated [`PermissionExplanation`](/reference/connectrpc-api/types/#chatto-admin-v1-PermissionExplanation) | Explanation rows sorted by permission metadata order. |
+
+
+<a id="chatto-admin-v1-AdminPermissionService-ExplainLocalPermissions"></a>
+
+### ExplainLocalPermissions
+
+Explains another user's permissions at a group or grouped channel room.
+Requires server role.manage. Missing and inaccessible targets return
+PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
+for scopedRoleAssignments.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminPermissionService/ExplainLocalPermissions
+```
+
+<a id="chatto-admin-v1-ExplainLocalPermissionsRequest"></a>
+
+#### Input: ExplainLocalPermissionsRequest
+
+Request a permission trace at an exact local target.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable ID of another user. |
+| `target` | [`chatto.api.v1.RoleAssignmentTarget`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentTarget) | Required group or room. Thread explanations return UNIMPLEMENTED. |
+
+
+<a id="chatto-admin-v1-ExplainLocalPermissionsResponse"></a>
+
+#### Result: ExplainLocalPermissionsResponse
+
+Assignment scopes and decision levels are independent. For example, a
+room assignment can contribute a server-level decision. A local owner
+override has no permission matrix level and uses UNSPECIFIED.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `explanations` | repeated [`PermissionExplanation`](/reference/connectrpc-api/types/#chatto-admin-v1-PermissionExplanation) | Permission traces in permission catalog order. |
+| `assignments` | repeated [`ExplainedRoleAssignment`](/reference/connectrpc-api/types/#chatto-admin-v1-ExplainedRoleAssignment) | Covering roles of the user or, for a bot, of its human owner. Includes roles with no decision. Excludes implicit everyone and unrelated targets. |
 
 
 <a id="chatto-admin-v1-AdminPermissionService-SetRolePermission"></a>

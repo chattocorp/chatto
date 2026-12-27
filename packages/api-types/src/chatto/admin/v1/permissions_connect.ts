@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ExplainPermissionsRequest, ExplainPermissionsResponse, GetRolePermissionMatrixRequest, GetRolePermissionMatrixResponse, GetRolePermissionTierMatrixRequest, GetRolePermissionTierMatrixResponse, GetUserPermissionMatrixRequest, GetUserPermissionMatrixResponse, ListRolePermissionDecisionsRequest, ListRolePermissionDecisionsResponse, ListUserPermissionDecisionsRequest, ListUserPermissionDecisionsResponse, SetRolePermissionRequest, SetRolePermissionResponse, SetUserPermissionRequest, SetUserPermissionResponse } from "./permissions_pb.js";
+import { ExplainLocalPermissionsRequest, ExplainLocalPermissionsResponse, ExplainPermissionsRequest, ExplainPermissionsResponse, GetRolePermissionMatrixRequest, GetRolePermissionMatrixResponse, GetRolePermissionTierMatrixRequest, GetRolePermissionTierMatrixResponse, GetUserPermissionMatrixRequest, GetUserPermissionMatrixResponse, ListRolePermissionDecisionsRequest, ListRolePermissionDecisionsResponse, ListUserPermissionDecisionsRequest, ListUserPermissionDecisionsResponse, SetRolePermissionRequest, SetRolePermissionResponse, SetUserPermissionRequest, SetUserPermissionResponse } from "./permissions_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -85,6 +85,8 @@ export const AdminPermissionService = {
     },
     /**
      * Explains permission resolution for another user. Requires role.manage.
+     * Room decisions include applicable local roles. Use ExplainLocalPermissions
+     * to distinguish their assignment scopes from decision levels.
      *
      * @generated from rpc chatto.admin.v1.AdminPermissionService.ExplainPermissions
      */
@@ -92,6 +94,20 @@ export const AdminPermissionService = {
       name: "ExplainPermissions",
       I: ExplainPermissionsRequest,
       O: ExplainPermissionsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Explains another user's permissions at a group or grouped channel room.
+     * Requires server role.manage. Missing and inaccessible targets return
+     * PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
+     * for scopedRoleAssignments.
+     *
+     * @generated from rpc chatto.admin.v1.AdminPermissionService.ExplainLocalPermissions
+     */
+    explainLocalPermissions: {
+      name: "ExplainLocalPermissions",
+      I: ExplainLocalPermissionsRequest,
+      O: ExplainLocalPermissionsResponse,
       kind: MethodKind.Unary,
     },
     /**

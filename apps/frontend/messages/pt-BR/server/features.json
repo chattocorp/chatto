@@ -80,6 +80,10 @@
       "name": "Vizinhos",
       "description": "Divulgue servidores Chatto amigos no seu diretório público."
     },
+    "scopedRoleAssignments": {
+      "name": "Atribuição local de funções",
+      "description": "Atribua uma função para um único grupo de salas, uma sala ou um tópico."
+    },
     "rolesAndPermissions": {
       "name": "Funções e permissões",
       "description": "Criar, editar, excluir e reordenar funções e suas concessões de permissão."

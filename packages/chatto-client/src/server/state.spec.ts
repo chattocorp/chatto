@@ -104,7 +104,7 @@ describe('ServerInfoState.init()', () => {
     await vi.waitFor(() => expect(state.supportsRoomGroupLayout).toBe(true));
   });
 
-  it('enables a server read only while the current catalog advertises it', async () => {
+  it('enables optional RPCs only while the current catalog advertises them', async () => {
     const state = new ServerInfoState(
       'https://remote.test',
       async () => publicServerInfo(),
@@ -114,7 +114,14 @@ describe('ServerInfoState.init()', () => {
     );
     await state.init();
     expect(state.supportsMarkServerRead).toBe(false);
+    expect(state.supportsScopedRoleAssignments).toBe(false);
     vi.mocked(serverApi.listServerFeatures).mockResolvedValueOnce([
+      {
+        id: 'scopedRoleAssignments',
+        name: 'Local role assignments',
+        description: 'Local roles',
+        introducedVersion: '0.7.0-beta.0'
+      },
       {
         id: 'markServerRead',
         name: 'Mark server as read',
@@ -124,8 +131,10 @@ describe('ServerInfoState.init()', () => {
     ]);
     await state.refreshProfile();
     await vi.waitFor(() => expect(state.supportsMarkServerRead).toBe(true));
+    expect(state.supportsScopedRoleAssignments).toBe(true);
     await state.refreshProfile();
     expect(state.supportsMarkServerRead).toBe(false);
+    expect(state.supportsScopedRoleAssignments).toBe(false);
   });
 
   it('uses the advertised capability, including for the origin server', async () => {

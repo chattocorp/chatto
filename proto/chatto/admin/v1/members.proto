@@ -144,6 +144,64 @@ message UserRoleAssignments {
   repeated string revocable_role_names = 4;
 }
 
+// One human user's assignments and advisory limits at exactly one local
+// target. Refresh after changes. Commands check current authority again.
+message UserLocalRoleAssignments {
+  // Stable user ID.
+  string user_id = 1;
+  // Exact group, room or thread.
+  chatto.api.v1.RoleAssignmentTarget target = 2;
+  // Explicit roles here. Excludes everyone and all inherited assignments.
+  repeated string role_names = 3;
+  // Roles the caller can grant here.
+  repeated string assignable_role_names = 4;
+  // Roles the caller can revoke here, even if currently absent.
+  repeated string revocable_role_names = 5;
+}
+
+// Request one human user's assignment state at an exact local target.
+message GetUserLocalRoleAssignmentsRequest {
+  // Required stable user ID.
+  string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required local target.
+  chatto.api.v1.RoleAssignmentTarget target = 2 [(buf.validate.field).required = true];
+}
+
+// Assignment state without private account data.
+message GetUserLocalRoleAssignmentsResponse {
+  // Resolve role metadata with RoleService.
+  UserLocalRoleAssignments assignments = 1;
+}
+
+// A local roster row. Use UserService for public user details.
+message LocalRoleAssignmentMember {
+  // Stable user ID.
+  string user_id = 1;
+  // Role name and exact assignment target.
+  chatto.api.v1.LocalRoleAssignment assignment = 2;
+}
+
+// Supply at least one filter. All supplied filters must match exactly.
+message ListLocalRoleAssignmentsRequest {
+  // Filter by stable user ID.
+  optional string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Filter by stable role name.
+  optional string role_name = 2 [(buf.validate.field).string.min_len = 1];
+  // Filter by exact target. A room excludes its threads.
+  chatto.api.v1.RoleAssignmentTarget target = 3;
+  // Defaults to 50 entries. Maximum 100.
+  chatto.api.v1.PageRequest page = 4;
+}
+
+// Ordered by role name, group ID, room ID, thread root ID and user ID.
+// Absent IDs sort first. Offsets and totals count only visible rows.
+message ListLocalRoleAssignmentsResponse {
+  // Matching local assignments without server roles or private account data.
+  repeated LocalRoleAssignmentMember assignments = 1;
+  // Page metadata for the matching rows.
+  chatto.api.v1.PageInfo page = 2;
+}
+
 // Request role assignments without administrative account details.
 message GetUserRoleAssignmentsRequest {
   // Required stable ID of a human user.
@@ -284,6 +342,18 @@ service AdminUserService {
   // admin.view-users is not required. Returns NOT_FOUND for an unknown or
   // deleted user, and FAILED_PRECONDITION for a bot account.
   rpc GetUserRoleAssignments(GetUserRoleAssignmentsRequest) returns (GetUserRoleAssignmentsResponse);
+  // Gets explicit roles and assignment limits at one local target. A human
+  // caller needs role.assign there. A missing target returns PERMISSION_DENIED
+  // unless the caller has server role.assign. Missing users return NOT_FOUND.
+  // Bot users return FAILED_PRECONDITION. Check ListFeatures for scopedRoleAssignments.
+  // Never substitute a server role operation on UNIMPLEMENTED.
+  rpc GetUserLocalRoleAssignments(GetUserLocalRoleAssignmentsRequest) returns (GetUserLocalRoleAssignmentsResponse);
+  // Lists local assignments where the human caller has effective role.assign.
+  // An inaccessible target filter returns PERMISSION_DENIED. A missing target
+  // returns NOT_FOUND to a caller with server role.assign. Without a target
+  // filter the response omits inaccessible assignments. Unknown users or roles
+  // give an empty page. Check ListFeatures for scopedRoleAssignments.
+  rpc ListLocalRoleAssignments(ListLocalRoleAssignmentsRequest) returns (ListLocalRoleAssignmentsResponse);
   // Assigns a server role to a user. Requires server role.assign, and non-owner callers may
   // only assign roles whose granted authority they already possess.
   rpc AssignRole(AssignRoleRequest) returns (AssignRoleResponse);

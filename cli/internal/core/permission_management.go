@@ -104,24 +104,31 @@ func (c *ChattoCore) ExplainPermissions(ctx context.Context, actorID, targetUser
 	return c.ExplainPermissionsAtScope(ctx, actorID, targetUserID, PermissionTargetScope{Kind: MatrixScopeRoom, ID: roomID})
 }
 
-// ExplainPermissionsAtScope returns permission explanations for a server,
-// direct-message, or channel-room target.
-func (c *ChattoCore) ExplainPermissionsAtScope(ctx context.Context, actorID, targetUserID string, target PermissionTargetScope) ([]PermissionExplanation, error) {
+func (c *ChattoCore) requirePermissionInspector(ctx context.Context, actorID, targetUserID string) error {
 	if actorID == "" {
-		return nil, ErrNotAuthenticated
+		return ErrNotAuthenticated
 	}
 	if targetUserID == "" {
-		return nil, fmt.Errorf("%w: user id is required", ErrInvalidArgument)
+		return fmt.Errorf("%w: user id is required", ErrInvalidArgument)
 	}
 	if actorID == targetUserID {
-		return nil, ErrPermissionDenied
+		return ErrPermissionDenied
 	}
 	canManage, err := c.CanManageRoles(ctx, actorID)
 	if err != nil {
-		return nil, fmt.Errorf("check role.manage: %w", err)
+		return fmt.Errorf("check role.manage: %w", err)
 	}
 	if !canManage {
-		return nil, ErrPermissionDenied
+		return ErrPermissionDenied
+	}
+	return nil
+}
+
+// ExplainPermissionsAtScope returns permission explanations for a server,
+// direct-message, or channel-room target.
+func (c *ChattoCore) ExplainPermissionsAtScope(ctx context.Context, actorID, targetUserID string, target PermissionTargetScope) ([]PermissionExplanation, error) {
+	if err := c.requirePermissionInspector(ctx, actorID, targetUserID); err != nil {
+		return nil, err
 	}
 	target = normalizePermissionScope(target)
 	if target.Kind == MatrixScopeDM {

@@ -80,6 +80,10 @@
       "name": "Naboer",
       "description": "Promoter vennlige Chatto-servere i den offentlige katalogen din."
     },
+    "scopedRoleAssignments": {
+      "name": "Lokale rolletildelinger",
+      "description": "Tildel en rolle for én romgruppe, ett rom eller én tråd."
+    },
     "rolesAndPermissions": {
       "name": "Roller og tillatelser",
       "description": "Opprett, rediger, slett og omorganiser roller og deres tillatelser."

@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/Masterminds/semver"
+	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/i18n"
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
 	"golang.org/x/text/language"
@@ -79,6 +81,11 @@ func parseFeatureRelease(value string) (*semver.Version, error) {
 // display order. Each ID selects a name and description in the shared catalog.
 func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 	features := discoveryFeatures()
+	if !core.ScopedRoleAssignmentsEnabled() {
+		features = slices.DeleteFunc(features, func(feature *discoveryv1.ServerFeature) bool {
+			return feature.Id == "scopedRoleAssignments"
+		})
+	}
 	catalog := i18n.Default()
 	locales := featureCatalogLocales(locale)
 	for _, feature := range features {

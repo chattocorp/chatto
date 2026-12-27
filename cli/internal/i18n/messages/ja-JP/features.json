@@ -80,6 +80,10 @@
       "name": "ネイバー",
       "description": "公開ディレクトリで、交流のある Chatto サーバーを紹介します。"
     },
+    "scopedRoleAssignments": {
+      "name": "ロールの適用範囲の指定",
+      "description": "特定のルームグループ、ルーム、スレッドに限定してロールを割り当てます。"
+    },
     "rolesAndPermissions": {
       "name": "ロールと権限",
       "description": "ロールとその権限付与の作成、編集、削除、並べ替え。"

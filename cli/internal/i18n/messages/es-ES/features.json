@@ -80,6 +80,10 @@
       "name": "Vecinos",
       "description": "Publica servidores de Chatto amigos en tu directorio público."
     },
+    "scopedRoleAssignments": {
+      "name": "Asignación local de roles",
+      "description": "Asigna un rol para un solo grupo de salas, una sala o un hilo."
+    },
     "rolesAndPermissions": {
       "name": "Roles y permisos",
       "description": "Crear, editar, eliminar y reordenar roles y sus permisos otorgados."

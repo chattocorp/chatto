@@ -2227,6 +2227,32 @@ admin/member metadata with visibility controlled by the service.
 | `deactivated` | `bool` | Deactivated accounts retain their data but cannot use the server. |
 | `viewer_can_change_deactivation` | `optional bool` | Whether the caller may deactivate or reactivate this account. Absent on servers that do not support account deactivation. |
 
+<a id="chatto-admin-v1-LocalRoleAssignmentMember"></a>
+
+### LocalRoleAssignmentMember
+
+A local roster row. Use UserService for public user details.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable user ID. |
+| `assignment` | `chatto.api.v1.LocalRoleAssignment` | Role name and exact assignment target. |
+
+<a id="chatto-admin-v1-UserLocalRoleAssignments"></a>
+
+### UserLocalRoleAssignments
+
+One human user's assignments and advisory limits at exactly one local
+target. Refresh after changes. Commands check current authority again.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable user ID. |
+| `target` | `chatto.api.v1.RoleAssignmentTarget` | Exact group, room or thread. |
+| `role_names` | `repeated string` | Explicit roles here. Excludes everyone and all inherited assignments. |
+| `assignable_role_names` | `repeated string` | Roles the caller can grant here. |
+| `revocable_role_names` | `repeated string` | Roles the caller can revoke here, even if currently absent. |
+
 <a id="chatto-admin-v1-UserRoleAssignments"></a>
 
 ### UserRoleAssignments
@@ -2261,6 +2287,19 @@ An OAuth client that completed at least one successful user authorization.
 | `last_authorization_at` | `google.protobuf.Timestamp` | When this server most recently completed an authorization for the client. |
 | `redirect_origins` | `repeated string` | Canonical web origins or native callback schemes seen during authorization. |
 | `authorized_user_count` | `uint32` | Number of distinct users who have authorized this client. |
+
+<a id="chatto-admin-v1-ExplainedRoleAssignment"></a>
+
+### ExplainedRoleAssignment
+
+All assignments of one named role that cover the inspected target.
+A role participates once, even when several assignments cover it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `role_name` | `string` | Match named trace entries by this role name. |
+| `assigned_on_server` | `bool` | True if the user also holds this role on the server. |
+| `local_targets` | `repeated chatto.api.v1.RoleAssignmentTarget` | Covering local assignments, from broadest to narrowest. |
 
 <a id="chatto-admin-v1-PermissionDecisionUpdate"></a>
 
@@ -3177,7 +3216,7 @@ Level at which a permission explanation found a decision.
 
 | Name | Number | Description |
 | --- | --- | --- |
-| `PERMISSION_DECISION_LEVEL_UNSPECIFIED` | `0` | No decision level was reached. |
+| `PERMISSION_DECISION_LEVEL_UNSPECIFIED` | `0` | No decision level was reached, or a local owner override applied. |
 | `PERMISSION_DECISION_LEVEL_SERVER` | `1` | Server-level role or user decision. |
 | `PERMISSION_DECISION_LEVEL_GROUP` | `2` | Room-group-level role or user decision. |
 | `PERMISSION_DECISION_LEVEL_ROOM` | `3` | Room-level role or user decision. |

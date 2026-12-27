@@ -169,6 +169,84 @@ Current role assignments and limits for the requested user.
 | `assignments` | [`UserRoleAssignments`](/reference/connectrpc-api/types/#chatto-admin-v1-UserRoleAssignments) | Requested assignment state. Resolve role metadata with RoleService. |
 
 
+<a id="chatto-admin-v1-AdminUserService-GetUserLocalRoleAssignments"></a>
+
+### GetUserLocalRoleAssignments
+
+Gets explicit roles and assignment limits at one local target. A human
+caller needs role.assign there. A missing target returns PERMISSION_DENIED
+unless the caller has server role.assign. Missing users return NOT_FOUND.
+Bot users return FAILED_PRECONDITION. Check ListFeatures for scopedRoleAssignments.
+Never substitute a server role operation on UNIMPLEMENTED.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/GetUserLocalRoleAssignments
+```
+
+<a id="chatto-admin-v1-GetUserLocalRoleAssignmentsRequest"></a>
+
+#### Input: GetUserLocalRoleAssignmentsRequest
+
+Request one human user's assignment state at an exact local target.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Required stable user ID. |
+| `target` | [`chatto.api.v1.RoleAssignmentTarget`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentTarget) | Required local target. |
+
+
+<a id="chatto-admin-v1-GetUserLocalRoleAssignmentsResponse"></a>
+
+#### Result: GetUserLocalRoleAssignmentsResponse
+
+Assignment state without private account data.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `assignments` | [`UserLocalRoleAssignments`](/reference/connectrpc-api/types/#chatto-admin-v1-UserLocalRoleAssignments) | Resolve role metadata with RoleService. |
+
+
+<a id="chatto-admin-v1-AdminUserService-ListLocalRoleAssignments"></a>
+
+### ListLocalRoleAssignments
+
+Lists local assignments where the human caller has effective role.assign.
+An inaccessible target filter returns PERMISSION_DENIED. A missing target
+returns NOT_FOUND to a caller with server role.assign. Without a target
+filter the response omits inaccessible assignments. Unknown users or roles
+give an empty page. Check ListFeatures for scopedRoleAssignments.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/ListLocalRoleAssignments
+```
+
+<a id="chatto-admin-v1-ListLocalRoleAssignmentsRequest"></a>
+
+#### Input: ListLocalRoleAssignmentsRequest
+
+Supply at least one filter. All supplied filters must match exactly.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `optional string` | Filter by stable user ID. |
+| `role_name` | `optional string` | Filter by stable role name. |
+| `target` | [`chatto.api.v1.RoleAssignmentTarget`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentTarget) | Filter by exact target. A room excludes its threads. |
+| `page` | [`chatto.api.v1.PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | Defaults to 50 entries. Maximum 100. |
+
+
+<a id="chatto-admin-v1-ListLocalRoleAssignmentsResponse"></a>
+
+#### Result: ListLocalRoleAssignmentsResponse
+
+Ordered by role name, group ID, room ID, thread root ID and user ID.
+Absent IDs sort first. Offsets and totals count only visible rows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `assignments` | repeated [`LocalRoleAssignmentMember`](/reference/connectrpc-api/types/#chatto-admin-v1-LocalRoleAssignmentMember) | Matching local assignments without server roles or private account data. |
+| `page` | [`chatto.api.v1.PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | Page metadata for the matching rows. |
+
+
 <a id="chatto-admin-v1-AdminUserService-AssignRole"></a>
 
 ### AssignRole
