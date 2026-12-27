@@ -121,14 +121,15 @@ func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time
 	c := m.core
 	return c.contentView.ReadContext(ctx, func(context.Context, uint64) error {
 		return evaluate(&notificationDecisionSnapshot{
-			rooms:   c.roomModel.directory.Projection(),
-			groups:  c.roomModel.groupLayout.Projection(),
-			rbac:    c.rbacModel.rbac.Projection(),
-			config:  c.configModel.config.Projection(),
-			badges:  m.decisions.Projection().badges,
-			threads: m.decisions.Projection().threads,
-			calls:   c.callModel.callState.Projection(),
-			at:      at,
+			rooms:    c.roomModel.directory.Projection(),
+			groups:   c.roomModel.groupLayout.Projection(),
+			rbac:     c.rbacModel.rbac.Projection(),
+			resolver: c.PermResolver(),
+			config:   c.configModel.config.Projection(),
+			badges:   m.decisions.Projection().badges,
+			threads:  m.decisions.Projection().threads,
+			calls:    c.callModel.callState.Projection(),
+			at:       at,
 		})
 	})
 }
@@ -161,14 +162,15 @@ func notificationDeliveryModeFieldCount(modes *evtv1.NotificationDeliveryModes) 
 }
 
 type notificationDecisionSnapshot struct {
-	rooms   *RoomDirectoryProjection
-	groups  *RoomGroupLayoutProjection
-	rbac    *RBACProjection
-	config  *ConfigProjection
-	threads *ThreadProjection
-	calls   *CallStateProjection
-	badges  *notificationBadgeSources
-	at      time.Time
+	rooms    *RoomDirectoryProjection
+	groups   *RoomGroupLayoutProjection
+	rbac     *RBACProjection
+	resolver *PermissionResolver
+	config   *ConfigProjection
+	threads  *ThreadProjection
+	calls    *CallStateProjection
+	badges   *notificationBadgeSources
+	at       time.Time
 }
 
 func (s *notificationDecisionSnapshot) activeUser(userID string) bool {
@@ -254,59 +256,50 @@ func (s *notificationDecisionSnapshot) roomJoinAllowed(userID, roomID, groupID s
 	return s.roomPermissionAllowed(userID, roomID, groupID, PermRoomJoin)
 }
 
-// notificationVisibilityExists is the current content boundary for
-// notification output. Membership and message.read are both required.
-func (s *notificationDecisionSnapshot) notificationVisibilityExists(userID, roomID string) bool {
+// A thread assignment can grant or deny access independently of room
+// access. Only a direct mention can use the interaction it creates.
+func (s *notificationDecisionSnapshot) notificationReadAccess(userID, roomID, thread string) roomMessageReadAccess {
 	if !s.membershipExists(userID, roomID) {
-		return false
+		return roomMessageReadAccess{}
 	}
-	_, exists := s.roomKind(roomID)
-	if !exists {
-		return false
+	kind, ok := s.roomKind(roomID)
+	if !ok {
+		return roomMessageReadAccess{}
 	}
-	return s.roomPermissionAllowed(userID, roomID, s.groups.Groups.GroupForRoom(roomID), PermMessageRead)
+	target := permissionTarget{kind: kind, roomID: roomID, groupID: s.groups.Groups.GroupForRoom(roomID), threadRootEventID: thread}
+	if s.permissionAllowed(userID, target, PermMessageRead) {
+		return roomMessageReadAccess{broad: true}
+	}
+	return roomMessageReadAccess{interactions: s.permissionAllowed(userID, target, PermMessageReadInteractions)}
 }
 
-// notificationVisibilityExistsForSignal also accepts interaction-scoped read
-// access for a direct mention. The source message establishes that interaction
-// relationship, so the recipient can read the target when materialization runs.
-func (s *notificationDecisionSnapshot) notificationVisibilityExistsForSignal(userID, roomID string, signal *notificationv1.NotificationSignal) bool {
-	if s.notificationVisibilityExists(userID, roomID) {
-		return true
-	}
-	if signal.GetDirectMentionReceived() == nil || !s.membershipExists(userID, roomID) {
-		return false
-	}
-	_, exists := s.roomKind(roomID)
-	if !exists {
-		return false
-	}
-	return s.roomPermissionAllowed(userID, roomID, s.groups.Groups.GroupForRoom(roomID), PermMessageReadInteractions)
-}
-
-// notificationInteractionVisibilityExists reports whether interaction-scoped
-// message reads can keep an exact notification target currently visible. The
-// caller must still verify the target's thread relationship.
-func (s *notificationDecisionSnapshot) notificationInteractionVisibilityExists(userID, roomID string) bool {
-	if !s.membershipExists(userID, roomID) {
-		return false
-	}
-	_, exists := s.roomKind(roomID)
-	if !exists {
-		return false
-	}
-	return s.roomPermissionAllowed(userID, roomID, s.groups.Groups.GroupForRoom(roomID), PermMessageReadInteractions)
-}
-
-// roomPermissionAllowed resolves notification visibility without the
-// effective-owner override. Notification delivery is not bound to one session,
-// so it uses the unprivileged view that owners have outside privileged mode.
 func (s *notificationDecisionSnapshot) roomPermissionAllowed(userID, roomID, groupID string, permission Permission) bool {
 	kind, exists := s.roomKind(roomID)
 	if !exists {
 		return false
 	}
-	target := permissionTarget{kind: kind, roomID: roomID, groupID: groupID}
+	return s.permissionAllowed(userID, permissionTarget{kind: kind, roomID: roomID, groupID: groupID}, permission)
+}
+
+// A bot's owner sets its permission ceiling. Isolated notification
+// projections that have no account model contain human recipients only.
+func (s *notificationDecisionSnapshot) botOwner(userID string) (string, bool) {
+	if s.resolver == nil {
+		return "", false
+	}
+	bot, owner, _ := s.resolver.users.isBotAndOwner(userID)
+	return owner, bot
+}
+
+// Notification delivery is independent of the recipient's active sessions.
+// Keep protected denials and ignore grants that need activation.
+func (s *notificationDecisionSnapshot) permissionAllowed(userID string, target permissionTarget, permission Permission) bool {
+	if owner, bot := s.botOwner(userID); bot {
+		return s.resolver.resolveBot(context.Background(), userID, owner, target, permission, nil) == DecisionAllow
+	}
+	if s.resolver != nil && s.resolver.users.deactivated(userID) {
+		return false
+	}
 	subjects := s.rbac.coveringSubjects(userID, target, permission, nil)
 	return s.rbac.resolveSubjects(subjects, target, permission).state == DecisionAllow
 }

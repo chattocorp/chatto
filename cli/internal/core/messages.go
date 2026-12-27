@@ -760,7 +760,7 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 			return ErrNotFound
 		}
 		if len(mentionUsernames) > 0 {
-			resolved, err := c.ResolveRoomMentionKinds(attemptCtx, kind, room_id, mentionUsernames)
+			resolved, err := c.resolveMessageMentionKinds(attemptCtx, kind, room_id, inThread, mentionUsernames)
 			if err != nil {
 				return fmt.Errorf("resolve notification mention recipients: %w", err)
 			}

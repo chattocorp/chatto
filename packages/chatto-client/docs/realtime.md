@@ -160,7 +160,10 @@ permission checks remove cached data; inactive snapshots are discarded without
 refetching them. Checks paused while offline hide their cached data and resume
 when the client reconnects. Query invalidation also fences late matrix
 mutations independently of component disposal. Room membership or message-read
-changes clear only the affected plaintext stores and fence their older reads.
+changes clear the affected plaintext stores and fence their older reads.
+A private permission change, role deletion or change to a local Shield Mode
+selection can affect a single thread without changing any room permission.
+The store clears retained message data before it checks access again.
 Searches keep their input and refresh their results. Fresh route authorization
 removes pages whose access was revoked. The shell and other pages remain mounted
 and visible. Search and member checks run even when another resource read fails.
@@ -586,7 +589,14 @@ target with each row. Refresh after a change and discard stale pages on
 authority loss. An unavailable local RPC must never trigger a server role
 operation. Server badges use only server assignments.
 
-Assignment and removal events name the user and role so member lists can
+A holder receives `viewer_permissions_changed` with `local_role_assigned`
+or `local_role_revoked`. Neither includes an actor, role or target. Protocol 4
+clients that ignore the nested change still refresh access. A room move or
+permission change can also trigger a private refresh for a local holder or
+their bot. Other viewers get no roster updates for local assignments. Read
+the roster again when opening it or after an edit.
+
+Server assignment and removal events name the user and role so member lists can
 update. Role permission events name only the role; direct user permission
 events go only to that viewer and contain no private decisions or scope IDs.
 Bots also receive a viewer permission event for changes to their owner's

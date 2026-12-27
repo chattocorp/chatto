@@ -202,7 +202,7 @@ func TestScopedRolesProtectedAssignmentsAndNotifications(t *testing.T) {
 	visible := func(want bool) {
 		t.Helper()
 		require.NoError(t, f.withCurrent(time.Now(), func(s *notificationDecisionSnapshot) error {
-			require.Equal(t, want, s.notificationVisibilityExists("U1", "general"))
+			require.Equal(t, want, s.notificationReadAccess("U1", "general", "").broad)
 			return nil
 		}))
 	}

@@ -1,7 +1,7 @@
 # FDR-006: @Mentions
 
 **Status:** Active
-**Last reviewed:** 2026-11-11
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -61,7 +61,12 @@ the message body.
 
 ### 2. Mentions are room-scoped
 
-**Decision:** Mentions only deliver to users who are current members of the room being posted to. Room membership means effective membership: explicit membership plus implicit membership in Universal channel rooms for users who are currently eligible to join. Role mentions intersect explicit role membership with room membership, and only roles marked `pingable` resolve as role pings.
+**Decision:** Mentions only deliver to users who are current members of the room being posted to. Room membership means effective membership: explicit membership plus implicit membership in Universal channel rooms for users who are currently eligible to join. Only roles marked `pingable` resolve as role pings.
+For a channel post, count each room member once per role that they hold on
+the server, in the current group, or in the room. A reply also counts roles
+held in its containing thread. Quoting a message does not extend that scope.
+The post records the recipients so a later move or assignment change cannot
+change the mention. Local assignment writes remain disabled during rollout.
 **Why:** Room membership is the visibility boundary for the message. Notifying a non-member would either leak context or create a notification they cannot open.
 **Tradeoff:** A role mention may reach fewer people than the full role assignment list. Authors who need a broader audience must post in a room that contains that audience.
 

@@ -101,3 +101,35 @@ func (a scopedRoleAssignment) local() readmodel.LocalRoleAssignment {
 func compareScopedRoles(a, b scopedRoleAssignment) int {
 	return cmp.Or(cmp.Compare(a.userID, b.userID), readmodel.CompareLocalAssignments(a.local(), b.local()))
 }
+
+// LocalRoleAccessChanged reports whether a public role change or room move
+// can affect the viewer through an assignment absent from server badges.
+func (c *ChattoCore) LocalRoleAccessChanged(userID string, event *evtv1.Event, roleName string) bool {
+	var groupID, roomID string
+	switch {
+	case event.GetRoomAddedToGroup() != nil:
+		groupID, roomID = event.GetRoomAddedToGroup().GetGroupId(), event.GetRoomAddedToGroup().GetRoomId()
+	case event.GetRoomRemovedFromGroup() != nil:
+		groupID, roomID = event.GetRoomRemovedFromGroup().GetGroupId(), event.GetRoomRemovedFromGroup().GetRoomId()
+	case roleName == "":
+		return false
+	}
+	if bot, owner, _ := c.userModel.isBotAndOwner(userID); bot {
+		userID = owner
+	}
+	p := c.rbacModel.rbac.Projection()
+	p.RLock()
+	defer p.RUnlock()
+	for a := range p.scopedAssignments.byUser.Find(userID) {
+		if roleName == RoleEveryone || a.roleName == roleName || groupID != "" && a.target.GroupID == groupID || roomID != "" && a.target.RoomID == roomID {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *RBACProjection) userHasThreadAssignment(userID, roomID, rootID string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	return p.scopedAssignments.byUserTarget.Count(userRoleTarget{userID, RoleAssignmentTarget{RoomID: roomID, ThreadRootEventID: rootID}}) != 0
+}

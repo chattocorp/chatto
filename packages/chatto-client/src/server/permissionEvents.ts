@@ -16,7 +16,10 @@ export function affectsViewerPermissions(
     case 'roleAssigned':
     case 'roleRevoked':
       return !viewerId || payload.value.userId === viewerId;
+    // A deletion drops all local assignments before the event arrives.
+    // Server badges cannot prove that the viewer was unaffected.
     case 'roleDeleted':
+      return true;
     case 'rolePermissionsChanged':
       return (
         payload.value.roleName === 'everyone' ||

@@ -49,6 +49,20 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoleDeleted{RoleDeleted: &realtimev1.RoleDeletedEvent{RoleName: e.RbacRoleDeleted.GetRoleName()}}
 	case *evtv1.Event_RbacRolesReordered:
 		target.Event = &realtimev1.RealtimeEvent_RolesReordered{RolesReordered: &realtimev1.RolesReorderedEvent{RoleNames: append([]string(nil), e.RbacRolesReordered.GetRoleNames()...)}}
+	case *evtv1.Event_RbacScopedRoleAssigned:
+		if viewerID == "" || e.RbacScopedRoleAssigned.GetAssignment().GetUserId() != viewerID {
+			return nil
+		}
+		return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
+			Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleAssigned{LocalRoleAssigned: &realtimev1.LocalRoleAssignedEvent{}},
+		})
+	case *evtv1.Event_RbacScopedRoleRevoked:
+		if viewerID == "" || e.RbacScopedRoleRevoked.GetAssignment().GetUserId() != viewerID {
+			return nil
+		}
+		return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
+			Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleRevoked{LocalRoleRevoked: &realtimev1.LocalRoleRevokedEvent{}},
+		})
 	case *evtv1.Event_RbacRoleAssigned:
 		v := e.RbacRoleAssigned
 		target.Event = &realtimev1.RealtimeEvent_RoleAssigned{RoleAssigned: &realtimev1.RoleAssignedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
@@ -251,12 +265,25 @@ func projectRealtimePermissionChange(target *realtimev1.RealtimeEvent, viewerID 
 	return target
 }
 
+// A local change may concern a target that the viewer can no longer see.
+// Do not disclose the actor, role, target or a bot owner's assignment.
+func privatePermissionChange(source *evtv1.Event, change *realtimev1.ViewerPermissionsChangedEvent) *realtimev1.RealtimeEvent {
+	return &realtimev1.RealtimeEvent{
+		Id: source.GetId(), CreatedAt: source.GetCreatedAt(),
+		Event: &realtimev1.RealtimeEvent_ViewerPermissionsChanged{ViewerPermissionsChanged: change},
+	}
+}
+
 // A bot's owner ceiling can depend on any role. Deleted roles no longer retain
 // their former assignments, so role authority changes conservatively notify
 // bots without disclosing their owner's roles or private decisions.
 func rbacMayChangeBotAuthority(event *evtv1.Event, ownerID, botID string) bool {
 	var subject *evtv1.RbacPermissionSubject
 	switch e := event.GetEvent().(type) {
+	case *evtv1.Event_RbacScopedRoleAssigned:
+		return e.RbacScopedRoleAssigned.GetAssignment().GetUserId() == ownerID
+	case *evtv1.Event_RbacScopedRoleRevoked:
+		return e.RbacScopedRoleRevoked.GetAssignment().GetUserId() == ownerID
 	case *evtv1.Event_RbacRoleAssigned:
 		return e.RbacRoleAssigned.GetUserId() == ownerID
 	case *evtv1.Event_RbacRoleRevoked:
