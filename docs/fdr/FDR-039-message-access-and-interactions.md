@@ -19,7 +19,6 @@ Neither changes membership, history limits or interaction facts. Sharing
 history requires access to the complete history, including every thread.
 The same limits apply to an active Thread owner (FDR-001, ADR-082).
 
-
 - Room membership is always necessary for message access. It is not
   sufficient.
 - `message.read` gives broad access to message content in a room and
