@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import { test } from './setup';
 import {
@@ -132,15 +132,8 @@ test('Moderation follows effective permission on direct access and mode changes'
   expect(pageErrors).toEqual([]);
 });
 
-test('owner sees restricted rooms only while privileged mode is active', async ({ page }) => {
-  await page.goto(routes.root);
-  await loginAsAdminAndUsePrimaryServer(page);
-  const roomName = `vault${Date.now()}`;
-  const roomId = await createRoomViaConnect(
-    page,
-    roomName,
-    await getDefaultRoomGroupIdViaConnect(page)
-  );
+async function createRestrictedRoom(page: Page, groupId: string, name: string) {
+  const roomId = await createRoomViaConnect(page, name, groupId);
   await connectPost(page, 'chatto.api.v1.RoomService/LeaveRoom', { roomId });
   for (const permission of ['room.list', 'room.join', 'message.read']) {
     await connectPost(page, 'chatto.admin.v1.AdminPermissionService/SetRolePermission', {
@@ -150,6 +143,14 @@ test('owner sees restricted rooms only while privileged mode is active', async (
       scope: { kind: 'PERMISSION_SCOPE_KIND_ROOM', id: roomId }
     });
   }
+  return roomId;
+}
+
+test('owner sees restricted rooms only while privileged mode is active', async ({ page }) => {
+  await page.goto(routes.root);
+  await loginAsAdminAndUsePrimaryServer(page);
+  const roomName = `vault${Date.now()}`;
+  await createRestrictedRoom(page, await getDefaultRoomGroupIdViaConnect(page), roomName);
 
   await page.goto(routes.serverOverview);
   const restrictedRoom = page.getByText(roomName, { exact: true });
@@ -231,4 +232,61 @@ test('a protected role can be selected without the owner override', async ({
     .click();
   await expect(page.getByText('No active room suspensions', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Roles', exact: true })).not.toBeVisible();
+});
+
+test('Room owner activates only one room and loses access on live revocation', async ({
+  page,
+  serverURL
+}) => {
+  let browserErrors = 0;
+  page.on('pageerror', () => browserErrors++);
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors++;
+  });
+  await page.goto(routes.root);
+  const owner = await loginAsAdmin(page);
+  const groupId = await getDefaultRoomGroupIdViaConnect(page);
+  const roomId = await createRestrictedRoom(page, groupId, 'local-vault');
+  await createRestrictedRoom(page, groupId, 'sibling-vault');
+  const assignment = { roleName: 'owner', target: { roomId } };
+  for (const local of [assignment, { roleName: 'owner', target: { groupId } }]) {
+    await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignLocalRole', {
+      userId: owner.id,
+      assignment: local
+    });
+  }
+  await page.goto(routes.serverOverview);
+  const room = page.getByText('local-vault', { exact: true });
+  const sibling = page.getByText('sibling-vault', { exact: true });
+  await expect(room).toBeVisible();
+  await expect(sibling).toBeVisible();
+  const disable = page.getByRole('button', { name: 'Disable privileged mode' });
+  await disable.click();
+  await expect(room).not.toBeVisible();
+  await expect(sibling).not.toBeVisible();
+
+  const enable = page.getByRole('button', { name: 'Enable privileged mode' });
+  await enable.click();
+  const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
+  await expect(dialog.getByRole('checkbox', { name: /Server owner/ })).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: /Group owner/ })).not.toBeChecked();
+  await dialog.getByText('Room owner').click();
+  await expect(dialog.getByRole('checkbox', { name: /Room owner/ })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
+  await expect(disable).toBeVisible();
+  await expect(room).toBeVisible();
+  await expect(sibling).not.toBeVisible();
+
+  await withBootstrapAdminRequest(serverURL, async (admin) => {
+    await connectPost(admin, 'chatto.admin.v1.AdminUserService/RevokeLocalRole', {
+      userId: owner.id,
+      assignment
+    });
+  });
+  await expect(room).not.toBeVisible();
+  await disable.click();
+  await enable.click();
+  await expect(dialog.getByRole('checkbox', { name: /Group owner/ })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: /Room owner/ })).not.toBeVisible();
+  expect(browserErrors).toBe(0);
 });

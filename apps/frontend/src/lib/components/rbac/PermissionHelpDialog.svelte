@@ -63,8 +63,12 @@ buttons that switch the dialog to that permission.
     <div class="flex flex-col gap-4" data-testid="permission-help">
       {#if metadata}
         <p class="font-medium">{getPermissionDescription(permission)}</p>
-        <p>{metadata.help()}</p>
-        {#if permission === 'role.assign' && scopedRoles}<p>{m('chat.role_scope.hint')}</p>{/if}
+        {#if permission === 'role.assign' && scopedRoles}
+          <p>{m('rbac.permission_help.role_assign_scoped')}</p>
+          <p>{m('chat.role_scope.hint')}</p>
+        {:else}
+          <p>{metadata.help()}</p>
+        {/if}
       {/if}
       <DetailList>
         <DetailItem label={m('rbac.permissions.help.category')}>

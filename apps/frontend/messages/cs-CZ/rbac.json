@@ -129,6 +129,7 @@
       "message_react": "Umožňuje účtu přidávat a odebírat reakce na zprávy, které může číst.",
       "role_manage": "Umožňuje účtu vytvářet, měnit, řadit a mazat role a jejich nastavení oprávnění. S tímto oprávněním může účet změnit, co smí každá role na serveru. Udělte ho jen lidem, kterým svěřujete celý server.",
       "role_assign": "Umožňuje účtu přidělovat role členům a odebírat je. Účet, který není vlastníkem, může přidělovat jen role, jejichž povolení sám má. Roli owner mohou přidělit jen vlastníci.",
+      "role_assign_scoped": "Člen může v mezích svých oprávnění přidělovat a odebírat role zde i v podřízených oblastech. Vlastnictví zde může udělit nebo odebrat jen aktivní vlastník této nebo nadřazené oblasti.",
       "admin_view_users": "Umožňuje účtu vidět seznam členů ve správě serveru. Akce s členy vyžadují vlastní oprávnění, například role.assign nebo user.manage-accounts.",
       "admin_view_audit": "Umožňuje účtu vidět protokol událostí ve správě serveru. Protokol událostí zaznamenává administrativní změny a každé zapnutí a vypnutí privilegovaného režimu.",
       "user_delete_any": "Umožňuje účtu smazat účet kteréhokoli člena. Udělte ho jen lidem, kteří mohou rozhodnout o odebrání někoho ze serveru.",

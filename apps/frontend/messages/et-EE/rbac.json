@@ -129,6 +129,7 @@
       "message_react": "Lubab kontol lisada ja eemaldada reaktsioone sõnumitele, mida see saab lugeda.",
       "role_manage": "Lubab kontol luua, muuta, järjestada ja kustutada rolle ning nende õiguste seadeid. Selle õigusega saab konto muuta, mida iga roll serveris teha tohib. Andke see ainult inimestele, kellele usaldate kogu serveri.",
       "role_assign": "Lubab kontol anda liikmetele rolle ja neid eemaldada. Konto, mis ei ole omanik, saab määrata ainult rolle, mille lubadest tal endal on. Rolli owner saavad määrata ainult omanikud.",
+      "role_assign_scoped": "Liige saab oma õiguste piires anda ja eemaldada rolle siin ning kitsamates ulatustes. Ainult selle või seda hõlmava laiema ulatuse aktiivne omanik saab siin omandiõigust anda või ära võtta.",
       "admin_view_users": "Lubab kontol näha serveri halduses liikmete nimekirja. Toimingud liikmetega vajavad oma õigusi, näiteks role.assign või user.manage-accounts.",
       "admin_view_audit": "Lubab kontol näha serveri halduses sündmuste logi. Sündmuste logi salvestab halduslikud muudatused ning privilegeeritud režiimi iga käivitamise ja lõpetamise.",
       "user_delete_any": "Lubab kontol kustutada ükskõik millise liikme konto. Andke see ainult inimestele, kes võivad otsustada kellegi serverist eemaldamise üle.",

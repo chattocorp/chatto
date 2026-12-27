@@ -129,6 +129,7 @@
       "message_react": "Bir hesabın okuyabildiği mesajlara tepki eklemesine ve tepkileri kaldırmasına izin verir.",
       "role_manage": "Bir hesabın rolleri ve rol izin ayarlarını oluşturmasına, değiştirmesine, sıralamasına ve silmesine izin verir. Bu izinle bir hesap, sunucudaki her rolün neler yapabileceğini değiştirebilir. Bu izni yalnızca tüm sunucuyu emanet edebileceğiniz kişilere verin.",
       "role_assign": "Bir hesabın üyelere rol vermesine ve rolleri geri almasına izin verir. Sahip olmayan bir hesap yalnızca izinlerine kendisinin de sahip olduğu rolleri atayabilir. owner rolünü yalnızca sahipler atayabilir.",
+      "role_assign_scoped": "Üyelerin kendi yetkileri dahilinde burada ve alt kapsamlarda rol vermesine ve geri almasına izin verir. Burada yalnızca bu kapsamın veya bir üst kapsamın etkin sahibi sahiplik verebilir veya geri alabilir.",
       "admin_view_users": "Bir hesabın sunucu yönetiminde üye listesini görmesine izin verir. Üyeler üzerindeki işlemler, role.assign veya user.manage-accounts gibi kendi izinlerini gerektirir.",
       "admin_view_audit": "Bir hesabın sunucu yönetiminde olay günlüğünü görmesine izin verir. Olay günlüğü, yönetim değişikliklerini ve ayrıcalıklı modun her başlatılışını ve durduruluşunu kaydeder.",
       "user_delete_any": "Bir hesabın herhangi bir üyenin hesabını silmesine izin verir. Bu izni yalnızca birini sunucudan çıkarmaya karar verebilecek kişilere verin.",

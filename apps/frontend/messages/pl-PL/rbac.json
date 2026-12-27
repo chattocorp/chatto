@@ -129,6 +129,7 @@
       "message_react": "Pozwala kontu dodawać i usuwać reakcje na wiadomości, które może czytać.",
       "role_manage": "Pozwala kontu tworzyć, zmieniać, porządkować i usuwać role oraz ich ustawienia uprawnień. Dzięki temu uprawnieniu konto może zmienić to, co może robić każda rola na serwerze. Nadawaj je tylko osobom, którym powierzasz cały serwer.",
       "role_assign": "Pozwala kontu nadawać role członkom i je odbierać. Konto, które nie jest właścicielem, może przypisywać tylko role, których zezwolenia samo posiada. Tylko właściciele mogą przypisać rolę owner.",
+      "role_assign_scoped": "Pozwala członkowi nadawać i odbierać role tutaj i na niższych poziomach w granicach własnych uprawnień. Tylko aktywny właściciel tego lub nadrzędnego poziomu może tutaj nadać lub odebrać prawa właściciela.",
       "admin_view_users": "Pozwala kontu widzieć listę członków w administracji serwerem. Działania na członkach wymagają własnych uprawnień, na przykład role.assign lub user.manage-accounts.",
       "admin_view_audit": "Pozwala kontu widzieć dziennik zdarzeń w administracji serwerem. Dziennik zdarzeń rejestruje zmiany administracyjne oraz każde włączenie i wyłączenie trybu uprzywilejowanego.",
       "user_delete_any": "Pozwala kontu usunąć konto dowolnego członka. Nadawaj je tylko osobom, które mogą decydować o usunięciu kogoś z serwera.",

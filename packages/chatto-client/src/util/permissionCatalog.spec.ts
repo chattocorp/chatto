@@ -51,6 +51,10 @@ describe('PERMISSION_DEFINITIONS', () => {
     ]);
   });
 
+  it('configures role delegation on the server, in groups and in rooms', () => {
+    expect(PERMISSION_DEFINITIONS['role.assign'].scopes).toEqual(['server', 'group', 'room']);
+  });
+
   it('gives every permission at least one scope', () => {
     for (const [permission, definition] of Object.entries(PERMISSION_DEFINITIONS)) {
       expect(definition.scopes.length, permission).toBeGreaterThan(0);
