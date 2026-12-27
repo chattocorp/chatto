@@ -16,7 +16,7 @@
       "explain": "Forklar tillatelser",
       "winner": "Avgjør tilgangen",
       "deny_warning": "Du kan miste denne tillatelsen. Du kan trenge en aktiv eier eller en rolleadministrator på serveren for å få den tilbake.",
-      "hint": "Tildel roller her. Angi tillatelser separat.",
+      "hint": "Tildel roller på fanen Roller i gruppe- eller rominnstillingene.",
       "server": "Server",
       "group": "Gruppe",
       "room": "Rom",

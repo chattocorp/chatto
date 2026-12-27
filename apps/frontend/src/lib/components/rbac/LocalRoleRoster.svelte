@@ -77,7 +77,7 @@
 
 {#if target && (query.isSuccess || inspect)}
   <Panel title={m('chat.management_nav.roles')} icon="iconify icon-[uil--shield-check]">
-    <div class="flex flex-col gap-4">
+    <div id={instance + '-editor'} tabindex="-1" class="flex flex-col gap-4">
       <AssignmentLabel {target} />
       <UserCombobox
         id={instance + '-member'}
@@ -137,7 +137,7 @@
               onclick={() => {
                 userId = row.userId;
                 text = name;
-                document.getElementById(instance + '-member')?.focus();
+                document.getElementById(instance + '-editor')?.focus();
               }}>{m('common.edit')}</Button
             >
           {/if}

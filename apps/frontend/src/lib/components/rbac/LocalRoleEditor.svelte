@@ -12,6 +12,7 @@
   import { Checkbox, Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
+  import { classifyManagementLoadError } from '$lib/utils/managementLoadError';
   import { errorMessage } from '$lib/utils/errorMessage';
   import AssignmentLabel from './AssignmentLabel.svelte';
 
@@ -56,7 +57,8 @@
               const result = await api.getLocalRoleAssignments(user, parent, { signal });
               return { target: parent, roles: result.roleNames };
             } catch (error) {
-              if (signal.aborted) throw error;
+              if (signal.aborted || classifyManagementLoadError(error).kind !== 'access-denied')
+                throw error;
               return { target: parent, roles: undefined };
             }
           })
@@ -150,6 +152,7 @@
     </ConfirmDialog>
   {/if}
   {#if inherited.isError}<Hint>{errorMessage(inherited.error)}</Hint>
+    <Button variant="secondary" onclick={() => inherited.refetch()}>{m('common.retry')}</Button>
   {:else if inherited.isPending}<LoadingDots class="h-8 w-full" />
   {:else if inherited.data}
     {@const sources = inherited.data.sources}

@@ -16,7 +16,7 @@
       "explain": "Explicar permisos",
       "winner": "Decide el acceso",
       "deny_warning": "Podrías perder este permiso. Es posible que necesites a un propietario activo o a un gestor de roles del servidor para recuperarlo.",
-      "hint": "Asigna roles aquí. Los permisos se configuran por separado.",
+      "hint": "Asigna funciones en la pestaña Funciones de los ajustes del grupo o de la sala.",
       "server": "Servidor",
       "group": "Grupo",
       "room": "Sala",

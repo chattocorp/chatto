@@ -16,7 +16,7 @@
       "explain": "Vysvětlit oprávnění",
       "winner": "Rozhoduje o přístupu",
       "deny_warning": "O toto oprávnění můžete přijít. K jeho obnovení možná budete potřebovat aktivního vlastníka nebo správce rolí serveru.",
-      "hint": "Zde přiřaďte role. Oprávnění nastavte samostatně.",
+      "hint": "Role přiřaďte na kartě Role v nastavení skupiny nebo místnosti.",
       "server": "Server",
       "group": "Skupina",
       "room": "Místnost",

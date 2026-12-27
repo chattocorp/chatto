@@ -16,7 +16,7 @@
       "explain": "Förklara behörigheter",
       "winner": "Avgör åtkomsten",
       "deny_warning": "Du kan förlora den här behörigheten. Du kan behöva hjälp av en aktiv ägare eller serverns rolladministratör för att återställa den.",
-      "hint": "Tilldela roller här. Ställ in behörigheter separat.",
+      "hint": "Tilldela roller på fliken Roller i gruppens eller rummets inställningar.",
       "server": "Server",
       "group": "Grupp",
       "room": "Rum",

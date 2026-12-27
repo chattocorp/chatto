@@ -1,5 +1,8 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminUserService } from '@chatto/api-types/admin/v1/members_connect';
+import { RoleService } from '@chatto/api-types/api/v1/roles_connect';
+import { mockService } from '@chatto/client/testing/fakeServer';
 import { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
@@ -165,6 +168,50 @@ describe('room-group management query lifecycle', () => {
     mocks.refreshLayout.mockResolvedValue(undefined);
     await loadLocaleMessages('en-GB');
     setReactiveLocale('en-GB');
+  });
+
+  function enableLocalRoles(inspect = false) {
+    const users = mockService(AdminUserService);
+    const roles = mockService(RoleService);
+    users.listLocalRoleAssignments.mockReturnValue({ assignments: [] });
+    roles.listRoles.mockReturnValue({ roles: [] });
+    createTestServerScope({
+      serverId: 'server-a',
+      serverInfo: { supportsScopedRoleAssignments: true },
+      permissions: { canAdminManageRoles: inspect },
+      routes: (router) => router.service(AdminUserService, users).service(RoleService, roles),
+      store: {
+        navigation: { rooms: [], roomGroups: [] },
+        roomList: { rooms: [], roomGroups: [] },
+        projection: { rooms: new Map(), roomGroups: [], users: {} },
+        adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
+      }
+    });
+  }
+
+  it('opens Roles for an assigner without group management access', async () => {
+    enableLocalRoles();
+    routeId += '/roles';
+    mocks.getRoomGroup.mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
+    const view = render(RoomGroupPage);
+    await expect.element(view.getByRole('combobox')).toBeVisible();
+    expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('keeps the retry action for a failed group read when Roles is available', async () => {
+    enableLocalRoles(true);
+    mocks.getRoomGroup.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
+    const view = render(RoomGroupPage);
+    await expect.element(view.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  it('keeps a role manager without room.manage on Roles', async () => {
+    enableLocalRoles(true);
+    routeId += '/roles';
+    mocks.getRoomGroup.mockResolvedValue({ ...managedGroup('Lobby'), canManageGroup: false });
+    const view = render(RoomGroupPage);
+    await expect.element(view.getByRole('link', { name: 'Roles' })).toBeVisible();
+    expect(mocks.goto).not.toHaveBeenCalled();
   });
 
   it('renders routed tabs and mounts only the selected section', async () => {

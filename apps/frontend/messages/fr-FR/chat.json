@@ -16,7 +16,7 @@
       "explain": "Expliquer les permissions",
       "winner": "Détermine l’accès",
       "deny_warning": "Vous risquez de perdre cette permission. Vous aurez peut-être besoin d’un propriétaire actif ou d’un gestionnaire des rôles du serveur pour la rétablir.",
-      "hint": "Attribuez les rôles ici. Les permissions se règlent séparément.",
+      "hint": "Attribuez les rôles dans l’onglet Rôles des paramètres du groupe ou du salon.",
       "server": "Serveur",
       "group": "Groupe",
       "room": "Salon",

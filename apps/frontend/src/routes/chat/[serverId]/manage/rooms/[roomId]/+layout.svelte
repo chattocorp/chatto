@@ -234,7 +234,7 @@ through `roomManagementContext`.
 
 <PageTitle title={m('admin.common.server_admin_page_title', { title: pageTitle })} />
 
-{#if !loading && !rolesSection && !room && canOpenRoles && page.route.id === '/chat/[serverId]/manage/rooms/[roomId]'}
+{#if !loading && !loadFailure && !rolesSection && !room && canOpenRoles && page.route.id === '/chat/[serverId]/manage/rooms/[roomId]'}
   <div class="pane-page">
     <PaneHeader title={listed?.name || roomId} {backHref} /><PaneContent>
       <Button

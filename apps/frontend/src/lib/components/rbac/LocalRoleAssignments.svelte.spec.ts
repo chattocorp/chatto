@@ -36,8 +36,9 @@ const room = { tier: 'room', roomId: 'r' } as const;
 const target = { target: { case: 'roomId', value: 'r' } } as const;
 const assignment = { target, roleName: 'owner' };
 const row = { userId: 'u', assignment };
-function setup(enabled = true, inspect = false) {
+function setup(enabled = true, inspect = false, viewer = 'viewer-1') {
   return createTestServerScope({
+    viewer: { id: viewer },
     serverInfo: { supportsScopedRoleAssignments: enabled },
     permissions: { canAdminManageRoles: inspect },
     routes: (router) =>
@@ -124,6 +125,7 @@ it('distinguishes inherited roles and submits only an allowed exact local change
   expect(admin.getUserLocalRoleAssignments).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect.element(page.getByText('Group owner · Engineering')).toBeVisible();
+  await expect.element(page.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
   await expect.element(page.getByText(/Server · Publisher/)).toBeVisible();
   await expect.element(page.getByRole('checkbox', { name: /Room owner/ })).toBeDisabled();
   await expect.element(page.getByRole('checkbox', { name: /everyone/ })).toBeDisabled();
@@ -163,6 +165,41 @@ it('reports a hidden parent, never retries a rejected local removal as server-wi
   expect(admin.revokeRole).not.toHaveBeenCalled();
   expect(permissions.explainLocalPermissions).not.toHaveBeenCalled();
 });
+it('retries a failed parent read without treating it as denied', async () => {
+  setup();
+  let unavailable = true;
+  admin.getUserLocalRoleAssignments.mockImplementation(({ target, userId }) => {
+    if (target?.target.case === 'groupId' && unavailable) {
+      throw new ConnectError('temporary', Code.Unavailable);
+    }
+    return { assignments: { target, userId, roleNames: ['owner'] } };
+  });
+  render(LocalRoleAssignments, { props: { target: room } });
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect.element(retry).toBeVisible();
+  unavailable = false;
+  await retry.click();
+  await expect.element(page.getByText('Group owner · Engineering')).toBeVisible();
+});
+
+it('requires confirmation before revoking the current viewer’s local assignment', async () => {
+  setup(true, false, 'u');
+  admin.getUserLocalRoleAssignments.mockImplementation(({ target, userId }) => ({
+    assignments: { target, userId, roleNames: ['owner'], revocableRoleNames: ['owner'] }
+  }));
+  admin.revokeLocalRole.mockReturnValue({});
+  render(LocalRoleAssignments, { props: { target: room } });
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const owner = page.getByText(/Room owner ·/).first();
+  await owner.click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect(admin.revokeLocalRole).not.toHaveBeenCalled();
+  await owner.click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await expect.poll(() => receivedRequest(admin.revokeLocalRole)).toMatchObject(row);
+});
+
 it('drops an open editor and roster while Shield authority is checked again', async () => {
   setup();
   render(LocalRoleAssignments, { props: { target: room } });

@@ -34,7 +34,7 @@ describe('PermissionHelpDialog', () => {
   it('distinguishes local assignments from matrix settings', async () => {
     const help = openHelp('role.assign', true);
     await expect.element(help).toHaveTextContent('Can be set for Server, Group, Room');
-    await expect.element(help).toHaveTextContent('Permission settings stay separate');
+    await expect.element(help).toHaveTextContent('Assign roles on the Roles tab');
   });
 
   it('explains a permission with its summary, details, and scopes', async () => {

@@ -16,7 +16,7 @@
       "explain": "Explain permissions",
       "winner": "Decides access",
       "deny_warning": "You may lose this permission. You may need an active owner or a server role manager to restore it.",
-      "hint": "Assign roles here. Permission settings stay separate.",
+      "hint": "Assign roles on the Roles tab in group or room settings.",
       "server": "Server",
       "group": "Group",
       "room": "Room",

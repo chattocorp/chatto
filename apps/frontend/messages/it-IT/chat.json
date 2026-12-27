@@ -16,7 +16,7 @@
       "explain": "Spiega autorizzazioni",
       "winner": "Determina l’accesso",
       "deny_warning": "Potresti perdere questa autorizzazione. Per ripristinarla potrebbe servirti un proprietario attivo o un gestore dei ruoli del server.",
-      "hint": "Assegna i ruoli qui. Le autorizzazioni si configurano separatamente.",
+      "hint": "Assegna i ruoli nella scheda Ruoli delle impostazioni del gruppo o della stanza.",
       "server": "Server",
       "group": "Gruppo",
       "room": "Stanza",

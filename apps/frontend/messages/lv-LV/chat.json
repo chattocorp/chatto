@@ -16,7 +16,7 @@
       "explain": "Izskaidrot atļaujas",
       "winner": "Nosaka piekļuvi",
       "deny_warning": "Jūs varat zaudēt šo atļauju. Lai to atjaunotu, var būt nepieciešama aktīva īpašnieka vai servera lomu pārvaldnieka palīdzība.",
-      "hint": "Piešķiriet lomas šeit. Atļaujas iestatiet atsevišķi.",
+      "hint": "Piešķiriet lomas grupas vai istabas iestatījumu cilnē Lomas.",
       "server": "Serveris",
       "group": "Grupa",
       "room": "Istaba",

@@ -16,7 +16,7 @@
       "explain": "Berechtigungen erklären",
       "winner": "Entscheidet über den Zugriff",
       "deny_warning": "Du könntest diese Berechtigung verlieren. Dann brauchst du eventuell einen aktiven Inhaber oder einen Rollenverwalter des Servers, um sie wiederherzustellen.",
-      "hint": "Weise hier Rollen zu. Die Berechtigungseinstellungen bleiben getrennt.",
+      "hint": "Weise Rollen im Tab „Rollen“ der Gruppen- oder Raumeinstellungen zu.",
       "server": "Server",
       "group": "Gruppe",
       "room": "Raum",

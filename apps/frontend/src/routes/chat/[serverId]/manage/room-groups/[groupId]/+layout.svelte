@@ -266,7 +266,7 @@
 
 <PageTitle title={m('admin.common.server_admin_page_title', { title: pageTitle })} />
 
-{#if !loading && !rolesSection && !group && canOpenRoles && page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]'}
+{#if !loading && !loadFailure && !rolesSection && !group && canOpenRoles && page.route.id === '/chat/[serverId]/manage/room-groups/[groupId]'}
   <div class="pane-page">
     <PaneHeader title={listed?.name || groupId} {backHref} /><PaneContent>
       <Button

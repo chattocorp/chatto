@@ -16,7 +16,7 @@
       "explain": "Selgita õigusi",
       "winner": "Määrab juurdepääsu",
       "deny_warning": "Võite selle õiguse kaotada. Selle taastamiseks võite vajada aktiivse omaniku või serveri rollihalduri abi.",
-      "hint": "Määrake rollid siin. Õigusi seadistage eraldi.",
+      "hint": "Määrake rollid rühma või ruumi seadete vahekaardil „Rollid“.",
       "server": "Server",
       "group": "Rühm",
       "room": "Tuba",

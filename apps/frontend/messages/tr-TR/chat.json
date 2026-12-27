@@ -16,7 +16,7 @@
       "explain": "İzinleri açıkla",
       "winner": "Erişimi belirler",
       "deny_warning": "Bu izni kaybedebilirsiniz. Geri almak için etkin bir sahibe veya sunucu rol yöneticisine ihtiyacınız olabilir.",
-      "hint": "Rolleri burada atayın. İzinleri ayrı olarak ayarlayın.",
+      "hint": "Grup veya oda ayarlarındaki Roller sekmesinde rol atayın.",
       "server": "Sunucu",
       "group": "Grup",
       "room": "Oda",

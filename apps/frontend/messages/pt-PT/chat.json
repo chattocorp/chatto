@@ -16,7 +16,7 @@
       "explain": "Explicar permissões",
       "winner": "Determina o acesso",
       "deny_warning": "Poderá perder esta permissão. Poderá precisar de um proprietário ativo ou de um gestor de funções do servidor para a repor.",
-      "hint": "Atribua funções aqui. Configure as permissões em separado.",
+      "hint": "Atribua funções no separador Funções das definições do grupo ou da sala.",
       "server": "Servidor",
       "group": "Grupo",
       "room": "Sala",
