@@ -229,7 +229,7 @@ for (const active of [true, false]) {
     if (active) {
       await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
     }
-    await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
+    await expect(page.getByText('Network error. Please try again.', { exact: true })).toBeVisible();
     await expect(page.getByTestId('privileged-mode-toggle')).toBeEnabled();
     const viewer = await connectPost<{ privilegedMode?: { active?: boolean } }>(
       page,
