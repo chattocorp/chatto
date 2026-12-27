@@ -171,7 +171,7 @@ func TestThreadRoleOwnerModeration(t *testing.T) {
 	}
 	grants, err := f.RoomTimelineReads().ThreadGrants(ctx, user, room, root)
 	require.NoError(t, err)
-	require.Equal(t, &ThreadGrants{Attach: true, Manage: true}, grants)
+	require.Equal(t, &ThreadGrants{Attach: true, Manage: true, Assign: true}, grants)
 	can, err := a.canUpload(ctx, user, KindChannel, room)
 	require.NoError(t, err)
 	require.True(t, can)

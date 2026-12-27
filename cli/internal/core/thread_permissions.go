@@ -254,7 +254,7 @@ func (s *RoomTimelineReadModel) ThreadGrants(ctx context.Context, viewer, roomID
 			return err
 		}
 		grants = &ThreadGrants{Attach: a.allowedAt(ctx, viewer, t, PermMessageAttach), Manage: a.allowedAt(ctx, viewer, t, PermMessageManage),
-			Assign: ScopedRoleAssignmentsEnabled() && a.users.activeHuman(viewer) && a.allowedAt(ctx, viewer, t, PermRoleAssign)}
+			Assign: a.users.activeHuman(viewer) && a.allowedAt(ctx, viewer, t, PermRoleAssign)}
 		return nil
 	})
 	return grants, err

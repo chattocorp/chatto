@@ -13,9 +13,6 @@ import (
 )
 
 func (s *adminUserManagementService) GetUserLocalRoleAssignments(ctx context.Context, req *connect.Request[adminv1.GetUserLocalRoleAssignmentsRequest]) (*connect.Response[adminv1.GetUserLocalRoleAssignmentsResponse], error) {
-	if err := requireScopedRoleAssignments(); err != nil {
-		return nil, err
-	}
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return nil, err
@@ -56,9 +53,6 @@ func localRoleFilter(msg *adminv1.ListLocalRoleAssignmentsRequest) (core.LocalRo
 }
 
 func (s *adminUserManagementService) ListLocalRoleAssignments(ctx context.Context, req *connect.Request[adminv1.ListLocalRoleAssignmentsRequest]) (*connect.Response[adminv1.ListLocalRoleAssignmentsResponse], error) {
-	if err := requireScopedRoleAssignments(); err != nil {
-		return nil, err
-	}
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return nil, err
@@ -86,9 +80,6 @@ func (s *adminUserManagementService) ListLocalRoleAssignments(ctx context.Contex
 }
 
 func (s *permissionService) ExplainLocalPermissions(ctx context.Context, req *connect.Request[adminv1.ExplainLocalPermissionsRequest]) (*connect.Response[adminv1.ExplainLocalPermissionsResponse], error) {
-	if err := requireScopedRoleAssignments(); err != nil {
-		return nil, err
-	}
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return nil, err

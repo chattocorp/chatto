@@ -16,7 +16,7 @@ The system roles are `owner`, `admin`, `moderator`, and `everyone` (FDR-001). Ea
 
 A bot is different. It does not inherit `everyone` or a named role. It has only the permissions that someone allows to it directly, and never more than its human owner has (FDR-001).
 
-For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
+For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows. For a local assignment, the check includes the target and its descendants. Only an active owner of the target or a broader scope that covers it can grant or revoke ownership.
 
 A room manager can edit the role permissions of the room. To allow a permission or clear a denial for a role or `everyone`, the manager must hold that permission. For a group edit, the check also covers the rooms in the group. A manager who loses permission to post after denying it to `everyone` needs help from an active owner or a server role manager to reopen the room. A server role manager with `role.manage` can edit the full matrix (FDR-001, FDR-019).
 
@@ -24,9 +24,9 @@ A room manager can edit the role permissions of the room. To allow a permission 
 
 A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
 
-An assignment determines where a person holds a role. Servers can read local assignments during rollout. Writes stay off. When the server advertises support, the Roles tab in group and room settings shows assignments for that target. The Permissions tab controls the decisions. Role managers can inspect both for another person (FDR-024). For a local assignment, the permission check counts a role once if an assignment covers the target. A room assignment follows the room. A group assignment follows the current list of rooms in the group. A server allow keeps its server scope even if the person holds the role only in one room (FDR-001).
+An assignment determines where a person holds a role. A person can hold the same role on the server, in a room group, in a room and in a thread. When the server advertises support, the Roles tab in group and room settings shows assignments for that target. The Permissions tab controls the decisions. Role managers can inspect both for another person (FDR-024). For a local assignment, the permission check counts a role once if an assignment covers the target. A room assignment follows the room. A group assignment follows the current list of rooms in the group. A server allow keeps its server scope even if the person holds the role only in one room (FDR-001).
 
-In a thread, **Roles** applies to that thread alone. A Thread owner can moderate replies after activating the assignment. To change another person's root or a reply that also appears in the room, the moderator needs room authority. Retracting the root keeps the thread and its assignments. Reading a thread still requires room membership and access to its history (FDR-001, FDR-039).
+In a thread, **Roles** applies to that thread alone. The thread uses the permission decisions of its room. A Thread owner can moderate replies after activating the assignment. To change another person's root or a reply that also appears in the room, the moderator needs room authority. Retracting the root keeps the thread and its assignments. Reading a thread still requires room membership and access to its history (FDR-001, FDR-039).
 
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 

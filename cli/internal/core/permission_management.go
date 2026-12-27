@@ -467,9 +467,6 @@ func normalizePermissionScope(scope PermissionTargetScope) PermissionTargetScope
 }
 
 func (c *ChattoCore) applyPermissionState(ctx context.Context, actorID string, scope PermissionScope, scopeID string, subjectKind evtv1.RbacPermissionSubjectKind, subjectID string, perm Permission, state PermissionState, authorize func() error) error {
-	if perm == PermRoleAssign && (scope == ScopeRoom || scope == ScopeGroup) && !ScopedRoleAssignmentsEnabled() {
-		return ErrScopedRolesUnsupported
-	}
 	if err := ValidatePermission(perm); err != nil {
 		return err
 	}
@@ -952,7 +949,7 @@ func buildExactRolePermissionCell(
 			Effective:  effective,
 		}, true
 	case MatrixScopeGroup:
-		if !matrixPermissionAvailable(perm, ScopeGroup) {
+		if !PermissionAppliesAtScope(perm, ScopeGroup) {
 			return PermissionMatrixCell{}, false
 		}
 		groupID := scopeRefID(scope.ID, "group:")
@@ -968,7 +965,7 @@ func buildExactRolePermissionCell(
 			Effective:  effective,
 		}, true
 	case MatrixScopeRoom:
-		if !matrixPermissionAvailable(perm, ScopeRoom) {
+		if !PermissionAppliesAtScope(perm, ScopeRoom) {
 			return PermissionMatrixCell{}, false
 		}
 		roomID := scopeRefID(scope.ID, "room:")
@@ -1026,7 +1023,7 @@ func (c *ChattoCore) buildUserPermissionMatrixCell(ctx context.Context, userID s
 			return PermissionMatrixCell{}, false, err
 		}
 	case MatrixScopeGroup:
-		if !matrixPermissionAvailable(perm, ScopeGroup) {
+		if !PermissionAppliesAtScope(perm, ScopeGroup) {
 			return PermissionMatrixCell{}, false, nil
 		}
 		groupID := scopeRefID(scope.ID, "group:")
@@ -1039,7 +1036,7 @@ func (c *ChattoCore) buildUserPermissionMatrixCell(ctx context.Context, userID s
 			return PermissionMatrixCell{}, false, err
 		}
 	case MatrixScopeRoom:
-		if !matrixPermissionAvailable(perm, ScopeRoom) {
+		if !PermissionAppliesAtScope(perm, ScopeRoom) {
 			return PermissionMatrixCell{}, false, nil
 		}
 		roomID := scopeRefID(scope.ID, "room:")
@@ -1087,7 +1084,7 @@ func newCoreTierPermissions(grants, denials []Permission) TierPermissions {
 func filterCorePermsByScope(perms []Permission, scope PermissionScope) []string {
 	out := make([]string, 0, len(perms))
 	for _, perm := range perms {
-		if matrixPermissionAvailable(perm, scope) {
+		if PermissionAppliesAtScope(perm, scope) {
 			out = append(out, string(perm))
 		}
 	}
@@ -1097,7 +1094,7 @@ func filterCorePermsByScope(perms []Permission, scope PermissionScope) []string 
 func scopedCorePerms(perms []Permission, scope PermissionScope) []Permission {
 	out := make([]Permission, 0, len(perms))
 	for _, perm := range perms {
-		if matrixPermissionAvailable(perm, scope) {
+		if PermissionAppliesAtScope(perm, scope) {
 			out = append(out, perm)
 		}
 	}

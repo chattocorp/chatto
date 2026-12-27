@@ -1,7 +1,7 @@
 # FDR-006: @Mentions
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -66,7 +66,7 @@ For a channel post, count each room member once per role that they hold on
 the server, in the current group, or in the room. A reply also counts roles
 held in its containing thread. Quoting a message does not extend that scope.
 The post records the recipients so a later move or assignment change cannot
-change the mention. Local assignment writes remain disabled during rollout.
+change the mention.
 **Why:** Room membership is the visibility boundary for the message. Notifying a non-member would either leak context or create a notification they cannot open.
 **Tradeoff:** A role mention may reach fewer people than the full role assignment list. Authors who need a broader audience must post in a room that contains that audience.
 

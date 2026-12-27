@@ -2,6 +2,6 @@
 type: upgrade
 ---
 
-Before you assign a role to a room group, room or thread, take a backup and upgrade every replica and event reader. Readers that cannot enforce local permissions stop at the first local assignment. This can interrupt service if you run different versions together.
+Before you install this release, stop all older replicas and upgrade every replica and event reader to the earlier release that reads and enforces local roles in groups, rooms and threads. Check projection readiness, make a backup and test the restore. Then stop the replicas and install this release.
 
-After the first local assignment, use only versions that support it, even if you revoke the assignment. To return to an older version, restore the backup from before that assignment. This discards changes made after the backup.
+An incompatible reader stops at the first local assignment, even after you revoke it. To return to an incompatible version, restore the backup from before that assignment. This discards changes made after the backup.

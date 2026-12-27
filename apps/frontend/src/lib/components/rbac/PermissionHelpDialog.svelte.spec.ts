@@ -29,12 +29,14 @@ describe('PermissionHelpDialog', () => {
     const help = openHelp('role.assign');
     await expect.element(help).toHaveTextContent('Can be set for Server');
     await expect.element(help).not.toHaveTextContent('Group');
+    await expect.element(help).not.toHaveTextContent('narrower scopes');
   });
 
   it('distinguishes local assignments from matrix settings', async () => {
     const help = openHelp('role.assign', true);
     await expect.element(help).toHaveTextContent('Can be set for Server, Group, Room');
     await expect.element(help).toHaveTextContent('Assign roles on the Roles tab');
+    await expect.element(help).toHaveTextContent('Only an active owner');
   });
 
   it('explains a permission with its summary, details, and scopes', async () => {

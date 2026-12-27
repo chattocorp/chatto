@@ -17,14 +17,16 @@ When a reader cannot enforce the effects of a fact, it must also reject
 snapshots with those effects. A new required reader version must invalidate
 incompatible snapshot contracts, including the shared content view.
 
-The publisher rejects both local role events until all consumers enforce
-them. The serving RBAC projection rejects the events and snapshots with
-local assignments. The replay tests use the same reducer with local reads
-enabled. Before enabling writes, stop all older replicas, upgrade every
-reader and take a backup. A mixed deployment can lose service on the first
-local assignment. Even after revocation, replay still needs a compatible
-reader. To return to an earlier version, restore the pre-write backup and
-account for any later changes that the restore will discard.
+The publisher validates local assignments and revocations before it
+writes them. Release readers that enforce all three local targets before
+the first writer release (ADR-114). Readers must enforce thread decisions
+and restore RBAC snapshot v3 and notification state from the same generation.
+
+Stop all older replicas, upgrade every reader and take a backup before
+you install a writer. After the first local assignment, even after
+revocation, replay requires a compatible reader. You can return to the
+reader release. To use an incompatible version, restore the pre-write
+backup. This discards later changes.
 
 ## Key-value access
 

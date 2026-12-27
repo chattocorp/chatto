@@ -24,12 +24,12 @@ setting is **Allow**, **Deny**, or **Inherit**.
 - **`everyone` is the baseline.** An allow on a user or a named role overrides
   an `everyone` deny only at the same scope or a more specific scope.
 - **No setting means no access.**
-- **Owners have every permission when they select `owner` in privileged mode.** Without the mode, an
-  owner has only the permissions of their roles and grants. You cannot lock
-  out an owner, because an owner can always enable privileged mode. A user is
-  an owner when they have the `owner` role or a verified email address in
-  `owners.emails` in `chatto.toml`. Use `owners.emails` to recover access if
-  you lock yourself out.
+- **Owners have every applicable permission within their selected scope.**
+  Select the owner assignment in privileged mode. Without it, an owner
+  uses ordinary roles and grants. Only an active owner of the target or
+  a scope that includes it can grant or revoke ownership there.
+  To recover server access, use a verified email address in
+  `owners.emails` in `chatto.toml`. This grants server ownership.
   Removing a verified address from an account does not revoke a granted owner
   role. If the address stays in `owners.emails`, another account that verifies
   it also gets the owner role. Remove obsolete entries from the configuration
@@ -61,7 +61,7 @@ roles does not change which setting wins.
 | `everyone` | Baseline member access. |
 | `moderator` | Message moderation and room-member removal. |
 | `admin` | Server, account, room, role, and bot administration. |
-| `owner` | Full authority while selected in privileged mode. |
+| `owner` | Full authority within the scope selected in privileged mode. |
 
 Moderators and admins also have the baseline member permissions of `everyone`.
 Inspect the server's saved grants before you delegate access. Existing servers
@@ -69,7 +69,7 @@ keep their settings when defaults change.
 
 ## Assign a role to one group or room
 
-Local assignments stay off during rollout. On a server that advertises
+On a server that advertises
 **Local role assignments** (`scopedRoleAssignments`), open the group or room
 settings and select **Roles**. If you have only `role.assign` there, open
 **Roles** from the group or room menu.
@@ -92,6 +92,17 @@ The **Members** page for a role and the **Roles** page for a member list
 local assignments separately. A target outside your directory shows its ID.
 If another manager changes an assignment, reopen the page to check it.
 Public profiles show only server assignments.
+
+## Assign a role in a thread
+
+Open the thread and select **Roles**. You need `role.assign` in that
+thread. Select the person and change the assignment. The thread uses
+the permission settings of its room. The assignment itself applies only
+in this thread. Starting the thread does not make the author an owner.
+
+For example, an active **Thread owner** can moderate replies in the thread.
+To moderate another person's root message or a reply that also appears
+in the room, they need authority in the room.
 
 ## Privileged mode
 
@@ -300,7 +311,9 @@ who gains or loses access, so check the new group first.
 | Edit a role and its permissions | Server Administration → **Roles** → role |
 | Set server-wide permission defaults | Server Administration → **Permissions** |
 | View the members of a role (`role.assign` required) | Server Administration → **Roles** → role → **Members** |
-| Assign roles | Server Administration → **Members** → member → **Roles** |
+| Assign server roles | Server Administration → **Members** → member → **Roles** |
+| Assign group or room roles | Group or room settings → **Roles** |
+| Assign thread roles | Thread → **Roles** |
 | Set permissions for one user | Server Administration → **Members** → member → **Permissions** |
 | Set permissions for one bot | Server Administration → **Bots** → bot → **Permissions** |
 | Set room permissions | The room's settings → **Permissions** |

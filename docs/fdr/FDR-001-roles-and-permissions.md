@@ -190,9 +190,9 @@ the backend permission catalog. Update both catalogs together.
 
 ### 1. One server-wide role catalog
 
-**Decision:** Each role has one definition on the server. An assignment determines where a user holds the role. A permission decision determines what the role can do there. The server reads local assignments. New local assignments remain disabled during rollout. Provider mappings and configured owners always use server assignments.
+**Decision:** Each role has one definition on the server. An assignment determines where a user holds the role. A permission decision determines what the role can do there. Assign a role on the server, in a room group, in a grouped room or in a thread of that room. Provider mappings and configured owners always use server assignments.
 
-For local assignments, the following rules apply when support is enabled (proposed ADR-133).
+Local assignments follow these rules (proposed ADR-133).
 
 - A group assignment covers the group and its current rooms. A room assignment follows the room when it moves. Neither covers a parent or sibling. DMs and conversations use only server assignments.
 - In an established thread, **Roles** uses the room and root IDs. It shows exact assignments and their inherited sources. Thread owner requires an explicit assignment and activation. A member can manage the roster only with effective `role.assign` there and server support.
@@ -253,9 +253,10 @@ denying it to `everyone` needs an active covering owner or a server role
 manager to clear the denial. Server role managers with `role.manage`
 keep full control of the matrix.
 
-Local assignment commands remain disabled during rollout. When available,
-they change one human user's assignment at one exact group, grouped room
-or thread. They never change a server assignment.
+Configure `role.assign` at server, room group or room scope. A thread uses
+the decisions of its room. A local command changes one human user's
+assignment at one exact group, grouped room or thread. It leaves server
+assignments unchanged.
 
 - Only an active owner covering the target can appoint or remove an owner.
   To remove your own local `owner` or `admin` assignment, activate ownership
