@@ -7,7 +7,7 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { AdminAccountInfo, AdminNatsStats } from '$lib/api/adminDiagnostics';
-import JetStreamUsagePanel from './JetStreamUsagePanel.svelte';
+import JetStreamUsage from './JetStreamUsage.svelte';
 
 const account: AdminAccountInfo = {
   memory: -1,
@@ -36,27 +36,6 @@ function stream(name: string, storage: string, replicas: number, bytes = 100) {
   };
 }
 
-function consumer(pullBased: boolean, pushBound: boolean) {
-  return {
-    stream: 'EVT',
-    name: `consumer-${pullBased}-${pushBound}`,
-    durable: '',
-    filterSubject: '',
-    filterSubjects: [],
-    ackPolicy: 'explicit',
-    pullBased,
-    pushBound,
-    pending: 0,
-    ackPending: 0,
-    redelivered: 0,
-    waiting: 0,
-    deliveredConsumerSequence: '0',
-    deliveredStreamSequence: '0',
-    ackFloorConsumerSequence: '0',
-    ackFloorStreamSequence: '0'
-  };
-}
-
 function nats(overrides: Partial<AdminNatsStats> = {}): AdminNatsStats {
   return {
     totalMessages: 2,
@@ -64,47 +43,50 @@ function nats(overrides: Partial<AdminNatsStats> = {}): AdminNatsStats {
     totalConsumerPending: 0,
     totalAckPending: 0,
     streams: [stream('EVT', 'File', 1), stream('PRESENCE', 'Memory', 1)],
-    consumers: [consumer(true, false), consumer(false, true)],
+    consumers: [],
     ...overrides
   };
 }
 
-function renderPanel(natsStats: AdminNatsStats) {
-  return render(JetStreamUsagePanel, {
+function renderUsage(natsStats: AdminNatsStats) {
+  return render(JetStreamUsage, {
     props: { account, accountAvailable: true, nats: natsStats, natsAvailable: true }
   });
 }
 
-describe('JetStreamUsagePanel', () => {
+describe('JetStreamUsage', () => {
   it('shows a meter only for limited resources and clamps its value to the limit', () => {
-    const { container } = renderPanel(nats());
+    const { container } = renderUsage(nats());
     const meters = container.querySelectorAll('[role="meter"]');
 
     expect(meters).toHaveLength(1);
     expect(meters[0].getAttribute('aria-label')).toBe('File storage');
     expect(meters[0].getAttribute('aria-valuenow')).toBe('1000');
-    expect(container.textContent).toContain('no limit');
+    expect(container.textContent).not.toContain('no limit');
   });
 
   it('explains replica copies only when a file stream is replicated', () => {
-    const replicatedMemory = renderPanel(
+    const replicatedMemory = renderUsage(
       nats({ streams: [stream('EVT', 'File', 1), stream('PRESENCE', 'Memory', 3)] })
     );
     expect(replicatedMemory.container.textContent).not.toContain('copy on each stream replica');
     replicatedMemory.unmount();
 
-    const replicatedFile = renderPanel(nats({ streams: [stream('EVT', 'File', 3, 400)] }));
+    const replicatedFile = renderUsage(nats({ streams: [stream('EVT', 'File', 3, 400)] }));
     expect(replicatedFile.container.textContent).toContain(
       'Includes a copy on each stream replica. The file streams hold 400 B of data.'
     );
   });
 
-  it('warns about unbound push consumers', () => {
-    const { container } = renderPanel(
-      nats({ consumers: [consumer(true, false), consumer(false, false)] })
-    );
-
-    expect(container.textContent).toContain('1 pull, 1 push');
-    expect(container.textContent).toContain('1 unbound');
+  it('omits the meters when no limits apply', () => {
+    const { container } = render(JetStreamUsage, {
+      props: {
+        account: { ...account, storage: -1 },
+        accountAvailable: true,
+        nats: nats(),
+        natsAvailable: true
+      }
+    });
+    expect(container.textContent?.trim()).toBe('');
   });
 });

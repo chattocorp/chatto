@@ -62,3 +62,11 @@
     </PaneContent>
   </div>
 </Story>
+
+<Story name="Edge to edge" asChild>
+  <div class="flex h-80 flex-col bg-background">
+    <PaneContent edgeToEdge>
+      <div class="border-y border-border bg-surface p-2">This row owns its spacing.</div>
+    </PaneContent>
+  </div></Story
+>

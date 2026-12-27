@@ -484,6 +484,8 @@ lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
 Use `PaneSection` for groups within a pane, such as profile details, a room notice, or the active call row. Set `label` to show a heading that expands and collapses the section. Put the date and controls such as Edit and Dismiss in `headerActions` so they stay available when the content is collapsed. Supply a stable `persistKey` to remember the choice on this device. Omit the label for an always-expanded row and put its actions in the content.
 
+For sections without `persistKey`, set `autoExpand` to a boolean condition such as a warning. The section opens when the condition becomes true. Users can still fold it. When the condition clears, the section returns to `defaultCollapsed`.
+
 Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **UI/Layout/PaneSection** in Storybook.
 
 Set `maxHeight` to keep long content in a keyboard-focusable scroll area beneath the heading. Short content uses its natural height. The scroll area of a titled section supplies its named region. A surrounding region with the same label would announce the section twice.
@@ -535,6 +537,9 @@ Follow these defaults:
   padding. Do not reproduce those constraints in each route. Set `wide` for a
   browsing page, such as the room directory, to use `max-w-pane-wide`.
   Set `fluid` for server-card grids that fill the available pane width.
+  Set `edgeToEdge` for a column of `PaneSection` rows that supply their own gutters.
+- Use `StatCard` for dashboard metrics. Set `compact` for dense grids with
+  long labels. On phones the value moves beside the label when space permits.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a
   deliberately dense surface, not as a page-by-page styling choice.
 - When a list or table has a search field, put it with the filters and page

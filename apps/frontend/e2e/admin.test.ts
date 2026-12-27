@@ -240,14 +240,8 @@ test.describe('Admin System Page', () => {
     // Should see the system page header
     await adminPage.expectSystemPageVisible();
 
-    // Wait for system info to load and check for connection status
-    await adminPage.expectSystemConnected();
-
-    // Should see the health summary, stat cards, and usage panel
     await adminPage.expectSystemStatsVisible();
-
-    // The other tabs show the streams, projections, and workers
-    await adminPage.expectSystemSectionTabsWork();
+    await adminPage.expectSystemSectionsWork();
   });
 });
 
