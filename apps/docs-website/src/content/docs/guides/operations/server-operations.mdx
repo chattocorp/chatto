@@ -500,6 +500,9 @@ and threads, check the release notes for the required reader release.
 2. Check projection readiness. Make a backup and test the restore.
 3. Stop the replicas again. Install the release that allows local assignments.
 
+You can return to the compatible reader release after a local assignment.
+That release enforces the assignments but cannot grant or revoke them directly.
+
 An incompatible reader stops at the first local assignment. This can
 interrupt a running server or prevent a restart. Revoking the assignment
 does not remove it from the event log. To return to an incompatible
