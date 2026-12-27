@@ -75,10 +75,6 @@
     inputStatus
   }: MessageComposerProps = $props();
 
-  const canAttach = $derived(threadAttach && (canAttachToEcho || !composer.alsoSendToChannel));
-  const slowModeBypassed = $derived(
-    composer.alsoSendToChannel ? (echoSlowModeBypassed ?? threadBypass) : threadBypass
-  );
   const clock = new SvelteDate();
   let optimisticPost = $state<{
     roomId: string;
@@ -134,7 +130,7 @@
     (href) => composer.linkPreviews.previews.get(href),
     (href) => composer.linkPreviews.fetchingURLs.has(href)
   );
-  const composer = new MessageComposerState({
+  const composer: MessageComposerState = new MessageComposerState({
     emojiSource: stores,
     draftReplies: serverUi(stores).draftReplies,
     getRoomId: () => roomId,
@@ -180,6 +176,10 @@
     getMessageAPI: () => serverScope.connection.getAPI(createMessageAPI),
     getLinkPreviewAPI: () => serverScope.connection.getAPI(createLinkPreviewAPI)
   });
+  const canAttach = $derived(threadAttach && (canAttachToEcho || !composer.alsoSendToChannel));
+  const slowModeBypassed = $derived(
+    composer.alsoSendToChannel ? (echoSlowModeBypassed ?? threadBypass) : threadBypass
+  );
   // The latest room thread, unless the draft already has a destination.
   const latestThread = $derived(
     inThread || composer.isEditing || replyState.messageEventId

@@ -26,9 +26,7 @@
   const roles = $derived(catalog.data?.roles ?? []);
   const names = $derived(new Map(roles.map((role) => [role.name, role.displayName])));
   const target = $derived(filter.target);
-  const inspect = $derived(
-    target && target.tier !== 'thread' && scope.store.permissions.canAdminManageRoles
-  );
+  const inspect = $derived(target && scope.store.permissions.canAdminManageRoles);
   const query = createInfiniteQuery(() => {
     const current = filter;
     return {
