@@ -2,7 +2,7 @@
 <script lang="ts">
   import { formatBytes, formatNumber } from '$lib/components/admin';
   import { getLocale } from '$lib/i18n/runtime';
-  import { Panel } from '$lib/ui';
+  import { Panel, StatCard } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import JetStreamUsagePanel from './JetStreamUsagePanel.svelte';
 
@@ -78,18 +78,13 @@
 
 <div class="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-5">
   {#each metrics as card, index (index)}
-    <div
-      class="min-w-0 panel-shell p-4 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2 max-sm:px-3 max-sm:py-2"
-    >
-      <div class="flex items-center gap-2 text-sm wrap-anywhere text-muted">
-        <span aria-hidden="true" class={['iconify shrink-0 text-lg text-action', card.icon]}
-        ></span>{card.label}
-      </div>
-      <bdi dir="ltr" class="block text-xl font-bold wrap-anywhere tabular-nums sm:mt-2"
-        >{card.value}</bdi
-      >
-      {#if card.note}<span class="text-xs text-muted">{card.note}</span>{/if}
-    </div>
+    <StatCard
+      compact
+      icon={`iconify ${card.icon}`}
+      label={card.label}
+      value={card.value}
+      subtitle={card.note}
+    />
   {/each}
 </div>
 {#if storage.length}

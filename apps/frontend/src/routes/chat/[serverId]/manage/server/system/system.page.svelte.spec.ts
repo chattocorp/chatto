@@ -390,6 +390,10 @@ describe('server admin system diagnostics', () => {
     const screen = renderSystem();
     await settle();
     expect(screen.container.querySelector('nav')).toBeNull();
+    expect(screen.container.querySelector('.pane-content #system-storage')).toBeTruthy();
+    expect(
+      screen.container.querySelector('#system-diagnostics')!.closest('.pane-content')
+    ).toBeNull();
     expect(screen.container.textContent?.match(/Stored data/g)).toHaveLength(1);
     await expect.element(screen.getByRole('heading', { name: 'Resources' })).toBeVisible();
     await expect.element(screen.getByRole('heading', { name: 'Diagnostics' })).toBeVisible();

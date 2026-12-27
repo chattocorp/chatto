@@ -8,6 +8,8 @@ import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
  * sections only while a snapshot is loaded, so `info` is always set.
  */
 export interface SystemContext {
+  /** A failed refresh can leave the last snapshot available. */
+  readonly error: string | null;
   readonly info: AdminSystemInfo;
 }
 

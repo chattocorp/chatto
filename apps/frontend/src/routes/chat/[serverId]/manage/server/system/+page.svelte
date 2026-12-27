@@ -1,5 +1,6 @@
 <!-- @component Show problems immediately. Keep routine infrastructure details folded. -->
 <script lang="ts">
+  import { Hint, PaneContent } from '$lib/ui';
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import { m } from '$lib/i18n/messages';
   import { useSystem } from './systemContext';
@@ -48,50 +49,56 @@
   }
 </script>
 
-<SystemHealthPanel reveal={(id) => reveal('#system-' + id)} />
-<div class="flex flex-col gap-5" {@attach followBookmark}>
-  <section id="system-storage" class="flex flex-col gap-4">
-    <h2 class="title-section">{m('admin.system.tabs.resources')}</h2>
-    <Resources />
-  </section>
-  <section id="system-diagnostics">
-    <h2 class="mb-2 title-section">{m('admin.system.tabs.diagnostics')}</h2>
-    {#each sections as section, i (section.id)}
-      {@const status = checks.find((check) => check.id === section.id)?.status}
-      {@const hasProblem = status === 'critical' || status === 'warning'}
-      {#if section.id !== 'voice_calls' || system.info.livekit.connectionState !== 'unavailable'}
-        <div id={'system-' + section.id}>
-          <PaneSection
-            bind:this={panes[section.id]}
-            label={section.title}
-            items={[]}
-            separated={i > 0}
-            defaultCollapsed={!hasProblem}
-          >
-            {#snippet headerActions()}
-              {#if status}
-                <span class="inline-flex items-center gap-1 text-sm text-muted">
-                  <span aria-hidden="true" class={['iconify', statusIcon[status]]}></span>{labels[
-                    status
-                  ]}
-                </span>
-              {:else}
-                <span class="text-sm text-muted"
-                  >{m('admin.system.livekit.state_not_configured')}</span
-                >
-              {/if}
-            {/snippet}
-            {#snippet content()}
-              <div class="flex flex-col gap-6 py-2">
-                {#if section.id === 'broker'}<BrokerPanel connection={system.info.connection} />
-                {:else if section.id === 'projections'}<Projections />
-                {:else if section.id === 'workers'}<Workers />
-                {:else}<LiveKitPanel status={system.info.livekit} />{/if}
-              </div>
-            {/snippet}
-          </PaneSection>
-        </div>
-      {/if}
-    {/each}
-  </section>
-</div>
+<PaneContent>
+  <div class="flex flex-col gap-6">
+    {#if system.error}<Hint tone="danger">{system.error}</Hint>{/if}
+    <SystemHealthPanel reveal={(id) => reveal('#system-' + id)} />
+
+    <section id="system-storage" class="flex flex-col gap-4">
+      <h2 class="title-section">{m('admin.system.tabs.resources')}</h2>
+      <Resources />
+    </section>
+  </div>
+  {#snippet edgeToEdge()}
+    <section id="system-diagnostics" {@attach followBookmark}>
+      <h2 class="mb-2 px-4 title-section md:px-6">{m('admin.system.tabs.diagnostics')}</h2>
+      {#each sections as section, i (section.id)}
+        {@const status = checks.find((check) => check.id === section.id)?.status}
+        {@const hasProblem = status === 'critical' || status === 'warning'}
+        {#if section.id !== 'voice_calls' || system.info.livekit.connectionState !== 'unavailable'}
+          <div id={'system-' + section.id}>
+            <PaneSection
+              bind:this={panes[section.id]}
+              label={section.title}
+              items={[]}
+              separated={i > 0}
+              defaultCollapsed={!hasProblem}
+            >
+              {#snippet headerActions()}
+                {#if status}
+                  <span class="inline-flex items-center gap-1 text-sm text-muted">
+                    <span aria-hidden="true" class={['iconify', statusIcon[status]]}></span>{labels[
+                      status
+                    ]}
+                  </span>
+                {:else}
+                  <span class="text-sm text-muted"
+                    >{m('admin.system.livekit.state_not_configured')}</span
+                  >
+                {/if}
+              {/snippet}
+              {#snippet content()}
+                <div class="flex flex-col gap-6 py-2">
+                  {#if section.id === 'broker'}<BrokerPanel connection={system.info.connection} />
+                  {:else if section.id === 'projections'}<Projections />
+                  {:else if section.id === 'workers'}<Workers />
+                  {:else}<LiveKitPanel status={system.info.livekit} />{/if}
+                </div>
+              {/snippet}
+            </PaneSection>
+          </div>
+        {/if}
+      {/each}
+    </section>
+  {/snippet}
+</PaneContent>

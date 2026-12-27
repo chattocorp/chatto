@@ -26,6 +26,9 @@
   const error = $derived(systemInfoQuery.error ? errorMessage(systemInfoQuery.error) : null);
 
   provideSystem({
+    get error() {
+      return error;
+    },
     get info() {
       return systemInfo!;
     }
@@ -52,17 +55,15 @@
     {/snippet}
   </PaneHeader>
 
-  <PaneContent>
-    <div class="flex flex-col gap-6">
+  {#if systemInfo}
+    {@render children()}
+  {:else}
+    <PaneContent>
       {#if loading}
         <LoadingDots class="h-40 w-full" label={m('admin.system.loading')} />
-      {/if}
-      {#if error}
+      {:else if error}
         <Hint tone="danger">{error}</Hint>
       {/if}
-      {#if systemInfo}
-        {@render children()}
-      {/if}
-    </div>
-  </PaneContent>
+    </PaneContent>
+  {/if}
 </div>
