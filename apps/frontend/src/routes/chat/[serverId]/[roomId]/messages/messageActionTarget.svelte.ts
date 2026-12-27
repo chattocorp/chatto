@@ -65,7 +65,18 @@ export class MessageActionTarget {
   readonly messageEvent = $derived(
     isMessagePostedEvent(this.event?.event) ? this.event.event : null
   );
-  readonly permissions = $derived.by(() => this.#permissions());
+  readonly permissions = $derived.by(() => {
+    const room = this.#permissions();
+    const message = this.messageEvent;
+    if (message?.canManageMessage === undefined && message?.canReact === undefined) return room;
+    const directory = this.#stores.projection.rooms.get(this.#in.roomId);
+    if (!directory?.viewerState?.isMember || directory.room?.archived) return room;
+    return {
+      ...room,
+      canManageOthersMessage: message.canManageMessage ?? room.canManageOthersMessage,
+      canReact: message.canReact ?? room.canReact
+    };
+  });
 
   // Resolve against the live profile owner. Timeline includes can arrive before
   // profiles catch up after a reconnect.
@@ -175,6 +186,7 @@ export class MessageActionTarget {
       !!editThreadRootEventId &&
       !disabled &&
       this.permissions.canEchoMessage &&
+      (!this.messageEvent?.attachments.length || this.permissions.canAttach) &&
       canPost;
     const canRemoveChannelEcho =
       (this.isAuthor || this.permissions.canManageOthersMessage) &&

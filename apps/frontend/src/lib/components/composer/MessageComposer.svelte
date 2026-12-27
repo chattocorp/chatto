@@ -51,10 +51,12 @@
     inThread,
     placeholder,
     canPost = true,
-    canAttach = true,
+    canAttach: threadAttach = true,
+    canAttachToEcho = true,
     slowModeSeconds = 0,
     slowModeNextPostAt = null,
-    slowModeBypassed = false,
+    slowModeBypassed: threadBypass = false,
+    echoSlowModeBypassed,
     autoFocus = true,
     onReady,
     onTyping,
@@ -73,6 +75,10 @@
     inputStatus
   }: MessageComposerProps = $props();
 
+  const canAttach = $derived(threadAttach && (canAttachToEcho || !composer.alsoSendToChannel));
+  const slowModeBypassed = $derived(
+    composer.alsoSendToChannel ? (echoSlowModeBypassed ?? threadBypass) : threadBypass
+  );
   const clock = new SvelteDate();
   let optimisticPost = $state<{
     roomId: string;
@@ -434,7 +440,9 @@
           createThread={createThreadRequired || composer.createThread}
           {createThreadRequired}
           onToggleCreateThread={() => (composer.createThread = !composer.createThread)}
-          showAlsoSendToChannel={(showAlsoSendToChannel && !composer.isEditing) ||
+          showAlsoSendToChannel={(showAlsoSendToChannel &&
+            !composer.isEditing &&
+            (canAttachToEcho || !composer.hasSendableAttachments)) ||
             composer.showEditEchoToggle}
           {echoToConversation}
           alsoSendToChannel={composer.alsoSendToChannel}
