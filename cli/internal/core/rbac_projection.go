@@ -1,7 +1,6 @@
 package core
 
 import (
-	"errors"
 	"slices"
 	"sort"
 
@@ -92,9 +91,6 @@ func (p *RBACProjection) Subjects() []string {
 		evtstream.AggregateEventTypeFilter(evtstream.AggregateGroup, evtstream.EventRoomGroupDeleted),
 	}
 }
-
-// ErrScopedRolesUnsupported means the local assignment rollout is incomplete.
-var ErrScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
 
 // Prepare checks the record before the content view commits any component.
 func (p *RBACProjection) Prepare(event *evtv1.Event, seq uint64) (events.PreparedMutation, error) {

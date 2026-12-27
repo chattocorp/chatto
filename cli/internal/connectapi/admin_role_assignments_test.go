@@ -1,6 +1,7 @@
 package connectapi
 
 import (
+	"context"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -125,10 +126,24 @@ func TestLocalRoleHandlers(t *testing.T) {
 	list := connect.NewRequest(&adminv1.ListLocalRoleAssignmentsRequest{Target: local})
 	explain := connect.NewRequest(&adminv1.ExplainLocalPermissionsRequest{UserId: member.Id, Target: local})
 
-	_, err = env.adminUsers.AssignLocalRole(env.ctx, grant)
-	requireConnectCode(t, err, connect.CodeUnauthenticated)
-	_, err = env.adminUsers.AssignLocalRole(inactive, grant)
-	requireConnectCode(t, err, connect.CodePermissionDenied)
+	allowBotCreation(t, env.ctx, env.core, env.viewer.Id)
+	bot, err := env.core.CreateBot(env.ctx, env.viewer.Id, "local-bot", "Bot")
+	require.NoError(t, err)
+	denied := func(ctx context.Context, code connect.Code) {
+		t.Helper()
+		_, err := env.adminUsers.AssignLocalRole(ctx, grant)
+		requireConnectCode(t, err, code)
+		_, err = env.adminUsers.GetUserLocalRoleAssignments(ctx, get)
+		requireConnectCode(t, err, code)
+		_, err = env.adminUsers.ListLocalRoleAssignments(ctx, list)
+		requireConnectCode(t, err, code)
+		_, err = env.permissions.ExplainLocalPermissions(ctx, explain)
+		requireConnectCode(t, err, code)
+		_, err = env.adminUsers.RevokeLocalRole(ctx, revoke)
+		requireConnectCode(t, err, code)
+	}
+	denied(env.ctx, connect.CodeUnauthenticated)
+	denied(withCaller(env.ctx, bot.User), connect.CodePermissionDenied)
 	_, err = env.adminUsers.AssignLocalRole(owner, connect.NewRequest(&adminv1.AssignLocalRoleRequest{
 		UserId: member.Id, Assignment: &apiv1.LocalRoleAssignment{RoleName: core.RoleOwner},
 	}))
@@ -139,14 +154,7 @@ func TestLocalRoleHandlers(t *testing.T) {
 		UserId: member.Id, Assignment: &apiv1.LocalRoleAssignment{RoleName: core.RoleModerator, Target: group},
 	}))
 	require.NoError(t, err)
-	_, err = env.adminUsers.GetUserLocalRoleAssignments(inactive, get)
-	requireConnectCode(t, err, connect.CodePermissionDenied)
-	_, err = env.adminUsers.ListLocalRoleAssignments(inactive, list)
-	requireConnectCode(t, err, connect.CodePermissionDenied)
-	_, err = env.permissions.ExplainLocalPermissions(inactive, explain)
-	requireConnectCode(t, err, connect.CodePermissionDenied)
-	_, err = env.adminUsers.RevokeLocalRole(inactive, revoke)
-	requireConnectCode(t, err, connect.CodePermissionDenied)
+	denied(inactive, connect.CodePermissionDenied)
 
 	legacy, err := env.adminUsers.GetUserRoleAssignments(owner, connect.NewRequest(&adminv1.GetUserRoleAssignmentsRequest{UserId: member.Id}))
 	require.NoError(t, err)

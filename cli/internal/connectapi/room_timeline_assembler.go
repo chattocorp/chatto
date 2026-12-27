@@ -42,9 +42,7 @@ func (a *roomTimelineAssembler) threadViewerState(ctx context.Context, viewerID,
 	}
 	if grants != nil {
 		state.Permissions = permissionGrants(permissionGrant(core.PermMessageAttach, grants.Attach), permissionGrant(core.PermMessageManage, grants.Manage))
-		if core.ScopedRoleAssignmentsEnabled() {
-			state.Permissions = append(state.Permissions, permissionGrant(core.PermRoleAssign, grants.Assign))
-		}
+		state.Permissions = append(state.Permissions, permissionGrant(core.PermRoleAssign, grants.Assign))
 	}
 	next, err := a.api.core.Messages().ThreadSlowModeNextPostAt(ctx, roomID, threadID, viewerID)
 	if err != nil {

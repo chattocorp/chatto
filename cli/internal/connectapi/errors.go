@@ -28,7 +28,6 @@ var connectErrorCodes = []struct {
 	errs []error
 }{
 	{connect.CodeFailedPrecondition, []error{core.ErrSetupUnavailable, core.ErrSetupRequired, core.ErrJobNotRetryable, core.ErrJobNotDeletable}},
-	{connect.CodeUnimplemented, []error{core.ErrScopedRolesUnsupported}},
 	{connect.CodeUnavailable, []error{core.ErrUserDirectorySyncNotReady}},
 	{connect.CodeCanceled, []error{context.Canceled}},
 	{connect.CodeDeadlineExceeded, []error{context.DeadlineExceeded}},

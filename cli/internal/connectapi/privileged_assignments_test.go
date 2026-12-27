@@ -109,6 +109,10 @@ func TestViewerLocalAssignmentPagesAndActivation(t *testing.T) {
 		{RoleName: core.RoleModerator, Target: apiRoleAssignmentTarget(local)},
 	}}
 	activate := connect.NewRequest(&apiv1.ActivatePrivilegedAssignmentsRequest{Selection: selection})
+	_, err = env.viewerService.ActivatePrivilegedAssignments(env.ctx, activate)
+	requireConnectCode(t, err, connect.CodeUnauthenticated)
+	_, err = env.viewerService.ActivatePrivilegedAssignments(bot, activate)
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
 	_, err = env.viewerService.ActivatePrivilegedAssignments(ctx, activate)
 	requireConnectCode(t, err, connect.CodePermissionDenied)
 	selection.LocalAssignments[0].RoleName = core.RoleOwner

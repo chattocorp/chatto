@@ -116,7 +116,7 @@ type DirectoryRoomViewerState struct {
 	CanManageNotice        bool // Notice mutations by members of an active channel.
 	CanManageOthersMessage bool
 	CanManageRoom          bool
-	CanAssignRoles         *bool // Absent outside grouped channels or before rollout.
+	CanAssignRoles         *bool // Absent outside grouped channels.
 	CanBanRoomMembers      bool
 	SlowModeNextPostAt     time.Time
 }
@@ -592,12 +592,9 @@ func (s *RoomDirectoryReadModel) roomGroupViewerState(ctx context.Context, actor
 	if err != nil {
 		return DirectoryRoomGroupViewerState{}, err
 	}
-	var assign *bool
-	if ScopedRoleAssignmentsEnabled() {
-		assign, err = s.localRoleGrant(ctx, actorID, KindChannel, groupID, "")
-		if err != nil {
-			return DirectoryRoomGroupViewerState{}, err
-		}
+	assign, err := s.localRoleGrant(ctx, actorID, KindChannel, groupID, "")
+	if err != nil {
+		return DirectoryRoomGroupViewerState{}, err
 	}
 	return DirectoryRoomGroupViewerState{
 		CanAssignRoles:     assign,
@@ -782,12 +779,9 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 			return DirectoryRoomViewerState{}, err
 		}
 	}
-	var assign *bool
-	if ScopedRoleAssignmentsEnabled() {
-		assign, err = s.localRoleGrant(ctx, actorID, kind, room.GroupId, room.Id)
-		if err != nil {
-			return DirectoryRoomViewerState{}, err
-		}
+	assign, err := s.localRoleGrant(ctx, actorID, kind, room.GroupId, room.Id)
+	if err != nil {
+		return DirectoryRoomViewerState{}, err
 	}
 	return DirectoryRoomViewerState{
 		CanAssignRoles: assign,
