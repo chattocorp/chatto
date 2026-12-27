@@ -1045,7 +1045,7 @@ func (c *ChattoCore) authorizeMessageMutation(
 		return err
 	}
 	if timelineEntryMessageAuthorID(entry) != actorID {
-		canManage, err := c.CanManageOthersMessage(ctx, actorID, kind, roomID)
+		canManage, err := c.authorization.messagePermission(ctx, actorID, kind, roomID, eventID, PermMessageManage)
 		if err != nil {
 			return err
 		}
@@ -1060,6 +1060,15 @@ func (c *ChattoCore) authorizeMessageMutation(
 		}
 	}
 	if policy.requireEchoPermissions {
+		if body, _, ok := c.roomModel.latestBodyReference(eventID); ok && body.AttachmentCount > 0 {
+			allowed, err := c.CanAttachFiles(ctx, actorID, kind, roomID)
+			if err != nil {
+				return err
+			}
+			if !allowed {
+				return ErrPermissionDenied
+			}
+		}
 		canEcho, err := c.CanEchoMessage(ctx, actorID, kind, roomID)
 		if err != nil {
 			return err
@@ -1097,7 +1106,7 @@ func (c *ChattoCore) validateMessageMutationIdentity(
 	}
 	if timelineEntryMessageAuthorID(entry) == actorID {
 		if policy.enforceEditWindow && now.After(entry.CreatedAt.Add(MessageEditWindow)) {
-			canManage, err := c.CanManageOthersMessage(ctx, actorID, kind, roomID)
+			canManage, err := c.authorization.messagePermission(ctx, actorID, kind, roomID, eventID, PermMessageManage)
 			if err != nil {
 				return nil, err
 			}

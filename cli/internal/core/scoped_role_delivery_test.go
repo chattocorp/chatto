@@ -144,6 +144,10 @@ func TestScopedRoleStoredNotificationVisibility(t *testing.T) {
 		}
 	}
 	check(1)
+	notificationSignalMessage(list[1].Signal).ThreadRootEventId = nil
+	check(2)
+	require.NoError(t, f.DenyRoomPermission(f.ctx, SystemActorID, target.RoomID, "helper", PermMessageRead))
+	check(0)
 	require.NoError(t, f.change(f.owner, f.manager, "helper", target, true))
 	check(0)
 }
@@ -219,6 +223,9 @@ func TestScopedRoleBotNotificationCeiling(t *testing.T) {
 	move := &evtv1.Event{Event: &evtv1.Event_RoomRemovedFromGroup{RoomRemovedFromGroup: &evtv1.RoomRemovedFromGroupEvent{GroupId: f.group.GroupID, RoomId: thread.RoomID}}}
 	check := func(want bool) {
 		t.Helper()
+		can, err := f.CanReadMessage(f.ctx, id, KindChannel, thread.RoomID, thread.ThreadRootEventID)
+		require.NoError(t, err)
+		require.Equal(t, want, can)
 		require.Equal(t, want, f.LocalRoleAccessChanged(id, move, ""))
 		require.Equal(t, want, f.LocalRoleAccessChanged(id, nil, "helper"))
 		require.NoError(t, f.notificationMaterializer.withCurrent(f.ctx, time.Now(), func(s *notificationDecisionSnapshot) error {
@@ -230,6 +237,17 @@ func TestScopedRoleBotNotificationCeiling(t *testing.T) {
 	check(false)
 	require.NoError(t, f.change(f.owner, f.manager, "helper", thread, false))
 	check(true)
+	for _, denyOwner := range []bool{false, true} {
+		if denyOwner {
+			require.NoError(t, f.GrantUserRoomPermission(f.ctx, SystemActorID, thread.RoomID, id, PermMessageRead))
+			require.NoError(t, f.DenyRoomPermission(f.ctx, SystemActorID, thread.RoomID, "helper", PermMessageRead))
+		} else {
+			require.NoError(t, f.ClearUserRoomPermissionState(f.ctx, SystemActorID, thread.RoomID, id, PermMessageRead))
+		}
+		can, err := f.CanReadMessage(f.ctx, id, KindChannel, thread.RoomID, thread.ThreadRootEventID)
+		require.NoError(t, err)
+		require.False(t, can)
+	}
 	require.NoError(t, f.DeleteServerRole(f.ctx, SystemActorID, "helper"))
 	check(false)
 }

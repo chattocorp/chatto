@@ -512,12 +512,12 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	excluded := func(seq uint64) bool { return q.before != 0 && seq >= q.before }
 	// newestMessage reports whether a message list has a qualifying message
 	// above the floor.
-	newestMessage := func(list []badgeMessageSource, floor uint64) bool {
+	newestMessage := func(list []badgeMessageSource, floor uint64, roots bool) bool {
 		for _, message := range slices.Backward(list) {
 			if message.seq <= floor || message.createdAt <= expired {
 				return false
 			}
-			if excluded(message.seq) || message.actor == user {
+			if excluded(message.seq) || message.actor == user || roots && !accessFor(message.message).broad {
 				continue
 			}
 			if message.message == q.unretracted || b.timeline.liveBadgePost(message.message) {
@@ -532,7 +532,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	if s.rootMessagesAreDirect(q.roomID) {
 		rootCause = badgeCauseDirectMessage
 	}
-	if includes(0) && roomAccess.broad && badge(rootCause) && newestMessage(sources.roots, floor(0, 0)) {
+	if includes(0) && badge(rootCause) && newestMessage(sources.roots, floor(0, 0), true) {
 		return true
 	}
 
@@ -557,6 +557,9 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 			message, exists := b.timeline.notificationPost(source.message)
 			if !exists || message.seq <= cutoff || (message.retracted && source.message != q.unretracted) {
 				continue
+			}
+			if thread == 0 {
+				access = accessFor(source.message)
 			}
 			if !access.broad && !(access.interactions && source.kind == badgeSourceDirectMention) {
 				continue
@@ -584,7 +587,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 			access := accessFor(thread)
 			// anyRoomFollow holds the thread read lock.
 			visible := access.broad || bot && access.interactions && s.threads.hasInteractionLocked(q.userID, q.roomID, b.eventIDs.Resolve(thread))
-			return visible && newestMessage(replies, floor(thread, since))
+			return visible && newestMessage(replies, floor(thread, since), false)
 		})
 	}
 	return false

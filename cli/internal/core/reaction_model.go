@@ -53,7 +53,7 @@ func (s *ReactionModel) authorizeReaction(ctx context.Context, input ReactionMut
 		return KindChannel, err
 	}
 
-	can, err := s.core.CanReactToMessage(ctx, input.ActorID, kind, room.Id)
+	can, err := s.core.authorization.messagePermission(ctx, input.ActorID, kind, room.Id, input.MessageEventID, PermMessageReact)
 	if err != nil {
 		return KindChannel, err
 	}

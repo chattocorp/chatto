@@ -516,7 +516,7 @@ func (p *RBACProjection) coveringSubjects(userID string, t permissionTarget, per
 	if t.roomID != "" && PermissionAppliesAtScope(perm, ScopeRoom) {
 		room := RoleAssignmentTarget{RoomID: t.roomID}
 		add(p.ScopedRoles(userID, room), room, LevelRoom, t.roomID)
-		if t.threadRootEventID != "" {
+		if t.threadRootEventID != "" && threadPermission(perm) {
 			thread := RoleAssignmentTarget{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID}
 			add(p.ScopedRoles(userID, thread), thread, LevelThread, t.threadRootEventID)
 		}

@@ -228,11 +228,6 @@ func (c *ChattoCore) ExplainLocalPermissions(ctx context.Context, actor, userID 
 		if err := c.requirePermissionInspector(ctx, actor, userID); err != nil {
 			return err
 		}
-		// Thread operations need their own permission set. A room permission
-		// such as room.manage cannot be inferred from a thread assignment.
-		if key.ThreadRootEventID != "" {
-			return ErrScopedRolesUnsupported
-		}
 		target, err := c.assignmentTarget(ctx, key, false)
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomGroupNotFound) {
 			return ErrPermissionDenied
@@ -251,7 +246,10 @@ func (c *ChattoCore) ExplainLocalPermissions(ctx context.Context, actor, userID 
 		if target.roomID != "" {
 			scope = ScopeRoom
 		}
-		for _, meta := range PermissionsForScope(scope) {
+		for _, meta := range allPermissions {
+			if !permissionMetadataHasScope(meta, scope) || target.threadRootEventID != "" && !threadPermission(meta.Permission) {
+				continue
+			}
 			exp := PermissionExplanation{Permission: meta.Permission, State: DecisionNone}
 			c.PermResolver().explainTarget(ctx, userID, target, meta.Permission, &exp)
 			explanations = append(explanations, exp)
@@ -288,6 +286,10 @@ func (p *RBACProjection) explainedAssignments(userID string, t permissionTarget)
 	if t.roomID != "" {
 		room := RoleAssignmentTarget{RoomID: t.roomID}
 		add(p.ScopedRoles(userID, room), room)
+		if t.threadRootEventID != "" {
+			thread := RoleAssignmentTarget{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID}
+			add(p.ScopedRoles(userID, thread), thread)
+		}
 	}
 	slices.SortFunc(roles, func(a, b ExplainedRoleAssignment) int { return strings.Compare(a.RoleName, b.RoleName) })
 	return roles

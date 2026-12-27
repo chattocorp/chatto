@@ -164,15 +164,18 @@ func (c *ChattoCore) roomAsset(roomID, assetID string) (*evtv1.Attachment, error
 // reads. Callers must enforce current room membership.
 func (c *ChattoCore) CanReadRoomAsset(ctx context.Context, actorID string, kind RoomKind, roomID, assetID string) (bool, error) {
 	return c.authorization.readContentDecision(ctx, func(readCtx context.Context) (bool, error) {
-		access, err := c.authorization.roomMessageReadAccess(readCtx, actorID, kind, roomID)
-		if err != nil || (access.broad && access.historyCutoff == 0) {
-			return access.broad, err
-		}
 		ownerRoomID, messageEventID, ok := c.AssetMessageTarget(assetID)
-		if !ok || ownerRoomID != roomID {
+		if !ok {
+			target, err := c.PermResolver().target(readCtx, kind, roomID, "")
+			if err != nil {
+				return false, err
+			}
+			return c.authorization.readAccessAt(readCtx, actorID, target).full(), nil
+		}
+		if ownerRoomID != roomID {
 			return false, nil
 		}
-		return c.authorization.canReadMessageWithAccess(access, actorID, roomID, messageEventID), nil
+		return c.authorization.canReadMessage(readCtx, actorID, kind, roomID, messageEventID)
 	})
 }
 

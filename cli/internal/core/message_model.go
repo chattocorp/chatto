@@ -439,7 +439,10 @@ func (s *MessageModel) AuthorizePost(ctx context.Context, input MessagePostAutho
 	}
 
 	if input.HasAttachments {
-		can, err := s.core.CanAttachFiles(ctx, input.ActorID, kind, room.Id)
+		can, err := s.core.authorization.threadAllowed(ctx, input.ActorID, kind, room.Id, input.ThreadRootEventID, PermMessageAttach)
+		if err == nil && can && input.AlsoSendToChannel {
+			can, err = s.core.CanAttachFiles(ctx, input.ActorID, kind, room.Id)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -466,7 +469,11 @@ func (s *MessageModel) AuthorizePost(ctx context.Context, input MessagePostAutho
 	}
 
 	if kind == KindChannel && (room.GetSlowModeSeconds() > 0 || EffectiveThreadSlowModeSeconds(room) > 0) {
-		bypasses, err := s.bypassesSlowMode(ctx, input.ActorID, kind, room.Id)
+		root := input.ThreadRootEventID
+		if input.AlsoSendToChannel {
+			root = ""
+		}
+		bypasses, err := s.bypassesSlowMode(ctx, input.ActorID, kind, room.Id, root)
 		if err != nil {
 			return nil, err
 		}
@@ -547,7 +554,7 @@ func (s *MessageModel) validateRoomThreadingPolicy(ctx context.Context, room *re
 	return nil
 }
 
-func (s *MessageModel) bypassesSlowMode(ctx context.Context, actorID string, kind RoomKind, roomID string) (bool, error) {
+func (s *MessageModel) bypassesSlowMode(ctx context.Context, actorID string, kind RoomKind, roomID, root string) (bool, error) {
 	canManageRoom, err := s.core.PermResolver().HasRoomPermission(ctx, actorID, kind, roomID, PermRoomManage)
 	if err != nil {
 		return false, err
@@ -555,7 +562,7 @@ func (s *MessageModel) bypassesSlowMode(ctx context.Context, actorID string, kin
 	if canManageRoom {
 		return true, nil
 	}
-	return s.core.PermResolver().HasRoomPermission(ctx, actorID, kind, roomID, PermMessageManage)
+	return s.core.authorization.threadAllowed(ctx, actorID, kind, roomID, root, PermMessageManage)
 }
 
 // slowModeNextPostAt returns a future eligibility timestamp, or zero when the
@@ -614,7 +621,7 @@ func (s *MessageModel) ThreadSlowModeNextPostAt(ctx context.Context, roomID, thr
 	return read(threadID), nil
 }
 
-// ThreadSlowModeReader resolves configuration and exemptions once for one
+// ThreadSlowModeReader shares room configuration and time across one
 // response. The caller must authorize room and thread access separately. Do
 // not cache this reader across requests: settings and permissions can change.
 func (s *MessageModel) ThreadSlowModeReader(ctx context.Context, roomID, actorID string) (func(string) time.Time, error) {
@@ -625,13 +632,10 @@ func (s *MessageModel) ThreadSlowModeReader(ctx context.Context, roomID, actorID
 	if EffectiveThreadSlowModeSeconds(room) == 0 {
 		return func(string) time.Time { return time.Time{} }, nil
 	}
-	bypasses, err := s.bypassesSlowMode(ctx, actorID, KindOfRoom(room), roomID)
-	if err != nil {
-		return nil, err
-	}
 	now := time.Now()
 	return func(threadID string) time.Time {
-		return s.threadSlowModeNextPostAt(room, threadID, actorID, bypasses, now)
+		bypasses, err := s.bypassesSlowMode(ctx, actorID, KindOfRoom(room), roomID, threadID)
+		return s.threadSlowModeNextPostAt(room, threadID, actorID, err == nil && bypasses, now)
 	}, nil
 }
 
@@ -666,7 +670,7 @@ func (s *MessageModel) UpdateMessage(ctx context.Context, input MessageUpdateInp
 		return nil, kind, ErrMessageNotFound
 	}
 	if body.AuthorId != input.ActorID {
-		can, err := s.core.CanManageOthersMessage(ctx, input.ActorID, kind, room.Id)
+		can, err := s.core.authorization.messagePermission(ctx, input.ActorID, kind, room.Id, input.EventID, PermMessageManage)
 		if err != nil {
 			return nil, kind, err
 		}
@@ -731,7 +735,7 @@ func (s *MessageModel) DeleteMessage(ctx context.Context, input MessageDeleteInp
 
 	authorID := messageAuthorID(event)
 	if authorID != "" && authorID != input.ActorID {
-		can, err := s.core.CanManageOthersMessage(ctx, input.ActorID, kind, room.Id)
+		can, err := s.core.authorization.messagePermission(ctx, input.ActorID, kind, room.Id, input.EventID, PermMessageManage)
 		if err != nil {
 			return err
 		}
@@ -795,7 +799,16 @@ func (s *MessageModel) SendTypingIndicator(ctx context.Context, input TypingIndi
 	var kind RoomKind
 	var err error
 	if input.ThreadRootEventID == nil {
-		room, kind, err = s.core.requireRoomMessageReader(ctx, input.ActorID, input.RoomID)
+		room, kind, err = s.core.requireRoomMember(ctx, input.ActorID, input.RoomID)
+		if err == nil {
+			allowed, readErr := s.core.CanReadMessages(ctx, input.ActorID, kind, input.RoomID)
+			if readErr != nil {
+				return readErr
+			}
+			if !allowed {
+				return ErrPermissionDenied
+			}
+		}
 	} else {
 		room, kind, err = s.core.requireThreadMessageReader(ctx, input.ActorID, input.RoomID, *input.ThreadRootEventID)
 	}

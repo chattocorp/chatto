@@ -311,10 +311,10 @@ func (s *RoomTimelineReadModel) roomTimelineVisibility(ctx context.Context, acto
 	if err != nil {
 		return nil, 0, err
 	}
-	if access.broad && access.historyCutoff == 0 {
+	if access.full() {
 		return nil, 0, nil
 	}
-	if !access.broad && !access.interactions {
+	if !access.broad && !access.interactions && len(access.exceptions) == 0 {
 		return nil, 0, ErrPermissionDenied
 	}
 	return func(entry *TimelineEntry) bool {
