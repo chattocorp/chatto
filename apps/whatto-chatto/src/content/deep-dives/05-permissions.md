@@ -24,7 +24,7 @@ A room manager can edit the role permissions of the room. To allow a permission 
 
 A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
 
-An assignment determines where a person holds a role. Chatto currently accepts server assignments only. For a local assignment, the permission check counts a role once if an assignment covers the target. A room assignment follows the room. A group assignment follows the current list of rooms in the group. A server allow keeps its server scope even if the person holds the role only in one room (FDR-001).
+An assignment determines where a person holds a role. Local assignments stay off during rollout. When the server advertises support, the Roles tab in group and room settings shows assignments for that target. The Permissions tab controls the decisions. Role managers can inspect both for another person (FDR-024). For a local assignment, the permission check counts a role once if an assignment covers the target. A room assignment follows the room. A group assignment follows the current list of rooms in the group. A server allow keeps its server scope even if the person holds the role only in one room (FDR-001).
 
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
@@ -37,7 +37,7 @@ The server resolves each permission in this order (ADR-052):
 3. The nearest decision of `everyone` is the baseline. An allow from step 2 overrides a denial of `everyone` only at the same scope or a nearer scope.
 4. If nothing decides, the server denies the action.
 
-The announcements room of a new server shows the rule. The room denies `message.post` to `everyone` and allows it to `admin`, both at room scope (ADR-031). Ana has the `admin` role, so she can post. Ben has only `everyone`, so he cannot. A server-wide allow from a different role does not help Ben, because the room denial is nearer.
+The announcements room of a new server shows the rule. The room denies `message.post` to `everyone` and allows it to `admin`, both at room scope (ADR-031). Ana activates her `admin` role, so she can post. Ben has only `everyone`, so he cannot. A server-wide allow from a different role does not help Ben, because the room denial is nearer.
 
 A permission can include another permission. The permission catalog states each inclusion explicitly. For example, `message.read` includes `message.read-interactions`.
 
