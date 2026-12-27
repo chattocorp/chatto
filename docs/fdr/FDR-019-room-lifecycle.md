@@ -300,9 +300,8 @@ For example, a creator who lacks `room.remove-member` cannot grant it
 to a role they hold. The same check applies if the creator set the denial.
 A server role manager with `role.manage` can edit the full matrix.
 
-Local role assignment remains disabled during rollout. Under proposed
-[ADR-133](../adr/ADR-133-scoped-role-assignments.md), room ownership
-requires an explicit assignment. An active room owner could moderate
+Under proposed [ADR-133](../adr/ADR-133-scoped-role-assignments.md), room ownership
+requires an explicit assignment. An active room owner can moderate
 messages, suspend members from the room and appoint other room owners,
 even when a server or group decision denies the action.
 
