@@ -325,7 +325,7 @@ func (c *ChattoCore) requirePermissionEditAuthority(ctx context.Context, actor s
 			if at.roomID != "" && !PermissionAppliesAtScope(perm, ScopeRoom) {
 				return nil
 			}
-			for _, effect := range at.permissionEffects(perm, DecisionAllow) {
+			for _, effect := range at.permissionEffects(perm) {
 				state, _ := r.resolveTargetDetail(ctx, actor, at, effect)
 				if state != DecisionAllow {
 					return ErrPermissionDenied

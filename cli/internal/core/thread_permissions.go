@@ -18,10 +18,10 @@ func threadPermission(perm Permission) bool {
 	return false
 }
 
-// A role can confer a reply grant through message.post even though the
-// thread cannot confer the right to post a room root. Only allows include
-// other permissions (ADR-040).
-func (t permissionTarget) permissionEffects(perm Permission, decision DecisionKind) []Permission {
+// An allow can supply an included grant. A denial can remove that source
+// of authority without denying a separately granted action. Delegation
+// must check both changes, including message.post at a thread (ADR-040).
+func (t permissionTarget) permissionEffects(perm Permission) []Permission {
 	if t.threadRootEventID == "" {
 		return []Permission{perm}
 	}
@@ -29,12 +29,10 @@ func (t permissionTarget) permissionEffects(perm Permission, decision DecisionKi
 	if threadPermission(perm) {
 		effects = append(effects, perm)
 	}
-	if decision == DecisionAllow {
-		meta, _ := GetPermissionMetadata(perm)
-		for _, included := range meta.Includes {
-			if threadPermission(included) {
-				effects = append(effects, included)
-			}
+	meta, _ := GetPermissionMetadata(perm)
+	for _, included := range meta.Includes {
+		if threadPermission(included) {
+			effects = append(effects, included)
 		}
 	}
 	return effects
@@ -128,6 +126,8 @@ func (a *AuthorizationModel) canReadFullHistory(ctx context.Context, userID stri
 
 // A reply with a visible echo shares its body and reactions with the room.
 // Authorize against current visibility again on each room write attempt.
+// Edits and reactions check read access separately. Deletion, including
+// from report evidence, is independent of permission to read (FDR-004).
 func (a *AuthorizationModel) messageMutationTarget(ctx context.Context, kind RoomKind, roomID, eventID string) (permissionTarget, error) {
 	entry, ok := a.rooms.timelineEntry(eventID)
 	if !ok || entry.RoomID != roomID || !entry.IsMessagePost() {
@@ -145,9 +145,6 @@ func (a *AuthorizationModel) messagePermission(ctx context.Context, userID strin
 		t, err := a.messageMutationTarget(ctx, kind, roomID, eventID)
 		if err != nil {
 			return false, err
-		}
-		if t.threadRootEventID != "" && !a.canReadThreadWithAccess(a.readAccessAt(ctx, userID, t), userID, roomID, t.threadRootEventID) {
-			return false, nil
 		}
 		return a.allowedAt(ctx, userID, t, perm), nil
 	})

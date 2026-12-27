@@ -133,3 +133,16 @@ func (p *RBACProjection) userHasThreadAssignment(userID, roomID, rootID string) 
 	defer p.RUnlock()
 	return p.scopedAssignments.byUserTarget.Count(userRoleTarget{userID, RoleAssignmentTarget{RoomID: roomID, ThreadRootEventID: rootID}}) != 0
 }
+
+// hasAssignedThreadInRoom avoids scanning room activity for a restricted
+// reader with no thread assignment. It includes inactive protected roles.
+func (p *RBACProjection) hasAssignedThreadInRoom(userID, roomID string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	for a := range p.scopedAssignments.byUser.Find(userID) {
+		if a.target.RoomID == roomID && a.target.ThreadRootEventID != "" {
+			return true
+		}
+	}
+	return false
+}

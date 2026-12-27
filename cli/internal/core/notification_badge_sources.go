@@ -532,7 +532,9 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	if s.rootMessagesAreDirect(q.roomID) {
 		rootCause = badgeCauseDirectMessage
 	}
-	if includes(0) && badge(rootCause) && newestMessage(sources.roots, floor(0, 0), true) {
+	if includes(0) && badge(rootCause) &&
+		(roomAccess.broad || s.rbac.hasAssignedThreadInRoom(holder, q.roomID)) &&
+		newestMessage(sources.roots, floor(0, 0), true) {
 		return true
 	}
 

@@ -243,7 +243,6 @@ func TestThreadRoleDelegationIncludesReplies(t *testing.T) {
 		require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, key.RoomID, f.manager, perm))
 	}
 	require.NoError(t, f.change(f.manager, f.member, "helper", key, false))
-	require.Empty(t, (permissionTarget{threadRootEventID: key.ThreadRootEventID}).permissionEffects(PermMessagePost, DecisionDeny))
 }
 
 func TestThreadRoleRootBadge(t *testing.T) {
@@ -260,4 +259,61 @@ func TestThreadRoleRootBadge(t *testing.T) {
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeServer, "", RoleEveryone, PermMessageRead)}})
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", "reader", PermMessageRead)}})
 	require.True(t, f.unread("U1", ""))
+}
+
+func TestThreadRoleDelegationChecksDeniedPost(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	key, _ := f.thread(t)
+	_, err := f.CreateServerRole(ctx, SystemActorID, "delegate", "Delegate", "")
+	require.NoError(t, err)
+	require.NoError(t, f.GrantServerPermission(ctx, SystemActorID, "delegate", PermRoleAssign))
+	require.NoError(t, f.change(f.owner, f.manager, "delegate", f.room, false))
+	// Leave message.post as the only source of permission to reply.
+	require.NoError(t, f.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, PermMessagePostInThread))
+	require.NoError(t, f.DenyServerPermission(ctx, SystemActorID, "helper", PermMessagePost))
+	reply := func(want bool) {
+		t.Helper()
+		got, err := f.CanReplyInThread(ctx, f.member, KindChannel, key.RoomID, key.ThreadRootEventID)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	}
+	reply(true)
+	require.ErrorIs(t, f.change(f.manager, f.member, "helper", key, false), ErrPermissionDenied)
+	require.NoError(t, f.change(f.owner, f.member, "helper", key, false))
+	reply(false)
+	require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, key.RoomID, f.member, PermMessagePostInThread))
+	reply(true)
+	require.NoError(t, f.DenyUserRoomPermission(ctx, SystemActorID, key.RoomID, f.manager, PermMessagePost))
+	require.NoError(t, f.DenyUserRoomPermission(ctx, SystemActorID, key.RoomID, f.manager, PermMessagePostInThread))
+	require.ErrorIs(t, f.change(f.manager, f.member, "helper", key, true), ErrPermissionDenied)
+	require.NoError(t, f.change(f.owner, f.member, "helper", key, true))
+	require.NoError(t, f.GrantUserPermission(ctx, SystemActorID, f.manager, PermRoleAssign))
+	require.ErrorIs(t, f.change(f.manager, f.member, "helper", key, false), ErrPermissionDenied)
+}
+
+func TestThreadRoleDeletionWithoutRead(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	key, reply := f.thread(t)
+	room := key.RoomID
+	for _, user := range []string{f.manager, f.owner} {
+		_, err := f.JoinRoom(ctx, user, KindChannel, user, room)
+		require.NoError(t, err)
+	}
+	require.NoError(t, f.AssignAdminRole(ctx, f.manager))
+	require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, room, f.manager, PermMessageManage))
+	require.NoError(t, f.DenyUserRoomPermission(ctx, SystemActorID, room, f.manager, PermMessageRead))
+	_, err := f.RoomTimelineReads().GetMessage(ctx, f.manager, room, reply)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	require.NoError(t, f.Messages().DeleteMessage(ctx, MessageDeleteInput{ActorID: f.manager, RoomID: room, EventID: reply}))
+	reported, err := f.PostMessage(ctx, KindChannel, room, f.member, "reported", nil, key.ThreadRootEventID, "", nil, false)
+	require.NoError(t, err)
+	require.NoError(t, f.ReportMessage(ctx, f.owner, room, reported.Id, f.CurrentMessageBodyVersion(reported.Id).reference.BodyEventID, evtv1.ReportCategory_REPORT_CATEGORY_SPAM, ""))
+	cases, _, err := f.ListCases(ctx, f.manager, 1, 0)
+	require.NoError(t, err)
+	require.Len(t, cases, 1)
+	require.NoError(t, f.ResolveCase(ctx, f.manager, cases[0].ID, cases[0].Revision, reportDelete, ""))
+	_, retracted, known := f.roomModel.latestBodyReference(reported.Id)
+	require.True(t, known && retracted)
 }

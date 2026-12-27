@@ -227,8 +227,11 @@ func (access scopedRoleAccess) authorize(ctx context.Context, userID, roleName s
 			perm := meta.Permission
 			scopes := at.appendScopes(chain[:0], perm)
 			active, _ := p.nearestDecision(permissionSubject{roleName, true}, perm, scopes)
-			effects := at.permissionEffects(perm, active.Decision)
-			if active.Decision == "" || len(effects) == 0 {
+			if active.Decision == "" {
+				continue
+			}
+			effects := at.permissionEffects(perm)
+			if len(effects) == 0 {
 				continue
 			}
 			// A nearer protected allow can hide an inherited denial until
@@ -239,7 +242,7 @@ func (access scopedRoleAccess) authorize(ctx context.Context, userID, roleName s
 				}
 				if protected {
 					inactive, _ := p.nearestDecision(permissionSubject{roleName, false}, perm, scopes)
-					if inactive.Decision == DecisionDeny && len(at.permissionEffects(perm, DecisionDeny)) > 0 {
+					if inactive.Decision == DecisionDeny {
 						return ErrPermissionDenied
 					}
 				}
