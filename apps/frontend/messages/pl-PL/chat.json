@@ -7,6 +7,11 @@
       "no_rooms": "Brak dostępnych pokoi. Zaloguj się na serwer z pokojem, w którym możesz pisać."
     },
     "role_scope": {
+      "user": "Użytkownik",
+      "granted": "Zgadza się",
+      "denied": "Odrzucono",
+      "no_decision": "Brak decyzji",
+      "included_by": "Zawarte w {permission}",
       "assignments": "Przypisania lokalne",
       "inherited": "Odziedziczone role",
       "incomplete": "Nie widzisz wszystkich odziedziczonych ról.",

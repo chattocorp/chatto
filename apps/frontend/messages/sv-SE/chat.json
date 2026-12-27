@@ -7,6 +7,11 @@
       "no_rooms": "Inga tillgängliga rum. Logga in på en server med ett rum där du kan skriva."
     },
     "role_scope": {
+      "user": "Användare",
+      "granted": "Beviljas",
+      "denied": "Nekad",
+      "no_decision": "Inget beslut",
+      "included_by": "Ingår i {permission}",
       "assignments": "Lokala tilldelningar",
       "inherited": "Ärvda roller",
       "incomplete": "Du kan inte se alla ärvda roller.",

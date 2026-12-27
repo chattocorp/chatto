@@ -7,6 +7,11 @@
       "no_rooms": "Aucun salon disponible. Connectez-vous à un serveur avec un salon où vous pouvez publier."
     },
     "role_scope": {
+      "user": "Utilisateur",
+      "granted": "Accordé",
+      "denied": "Refusé",
+      "no_decision": "Aucune décision",
+      "included_by": "Incluse dans {permission}",
       "assignments": "Attributions locales",
       "inherited": "Rôles hérités",
       "incomplete": "Certains rôles hérités ne sont pas visibles pour vous.",

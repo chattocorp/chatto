@@ -7,6 +7,11 @@
       "no_rooms": "Žádné dostupné místnosti. Přihlaste se k serveru s místností, do které můžete přispívat."
     },
     "role_scope": {
+      "user": "Uživatel",
+      "granted": "Přiznáno",
+      "denied": "Zamítnuto",
+      "no_decision": "Žádné rozhodnutí",
+      "included_by": "Součástí {permission}",
       "assignments": "Místní přiřazení",
       "inherited": "Zděděné role",
       "incomplete": "Některé zděděné role nevidíte.",

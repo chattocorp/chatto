@@ -7,6 +7,11 @@
       "no_rooms": "אין חדרים זמינים. התחבר לשרת עם חדר שבו תוכל לפרסם."
     },
     "role_scope": {
+      "user": "משתמש",
+      "granted": "ניתן",
+      "denied": "נדחה",
+      "no_decision": "אין החלטה",
+      "included_by": "כלולה ב-{permission}",
       "assignments": "הקצאות מקומיות",
       "inherited": "תפקידים בירושה",
       "incomplete": "חלק מהתפקידים בירושה אינם גלויים לך.",

@@ -7,6 +7,11 @@
       "no_rooms": "Ingen tilgjengelige rom. Logg inn på en server med et rom du kan skrive i."
     },
     "role_scope": {
+      "user": "Bruker",
+      "granted": "Innvilget",
+      "denied": "Avvist",
+      "no_decision": "Ingen avgjørelse",
+      "included_by": "Inngår i {permission}",
       "assignments": "Lokale tildelinger",
       "inherited": "Arvede roller",
       "incomplete": "Du kan ikke se alle arvede roller.",

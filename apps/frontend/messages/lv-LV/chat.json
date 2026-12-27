@@ -7,6 +7,11 @@
       "no_rooms": "Nav pieejamu istabu. Pierakstieties serverī ar istabu, kurā varat publicēt ziņas."
     },
     "role_scope": {
+      "user": "Lietotājs",
+      "granted": "Piešķirts",
+      "denied": "Noliegts",
+      "no_decision": "Lēmuma nav",
+      "included_by": "Ietverta atļaujā {permission}",
       "assignments": "Vietējie piešķīrumi",
       "inherited": "Mantotās lomas",
       "incomplete": "Dažas mantotās lomas jums nav redzamas.",

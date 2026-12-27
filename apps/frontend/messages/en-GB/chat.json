@@ -7,6 +7,11 @@
       "no_rooms": "No available rooms. Sign in to a server with a room you can post in."
     },
     "role_scope": {
+      "user": "User",
+      "granted": "Granted",
+      "denied": "Denied",
+      "no_decision": "No decision",
+      "included_by": "Included by {permission}",
       "assignments": "Local assignments",
       "inherited": "Inherited roles",
       "incomplete": "Some inherited roles are not visible to you.",
