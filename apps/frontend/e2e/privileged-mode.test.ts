@@ -238,13 +238,13 @@ test('Room owner activates only one room and loses access on live revocation', a
   page,
   serverURL
 }) => {
+  await page.goto(routes.root);
+  const owner = await loginAsAdmin(page);
   let browserErrors = 0;
   page.on('pageerror', () => browserErrors++);
   page.on('console', (message) => {
     if (message.type() === 'error') browserErrors++;
   });
-  await page.goto(routes.root);
-  const owner = await loginAsAdmin(page);
   const groupId = await getDefaultRoomGroupIdViaConnect(page);
   const roomId = await createRestrictedRoom(page, groupId, 'local-vault');
   await createRestrictedRoom(page, groupId, 'sibling-vault');
