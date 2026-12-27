@@ -7,7 +7,7 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { AdminAssetCleanupStatus } from '$lib/api/adminDiagnostics';
-import AssetCleanupPanel from './AssetCleanupPanel.svelte';
+import AssetCleanup from './AssetCleanup.svelte';
 
 function status(overrides: Partial<AdminAssetCleanupStatus> = {}): AdminAssetCleanupStatus {
   return {
@@ -26,9 +26,9 @@ function status(overrides: Partial<AdminAssetCleanupStatus> = {}): AdminAssetCle
   };
 }
 
-describe('AssetCleanupPanel', () => {
+describe('AssetCleanup', () => {
   it('shows healthy cleanup without pending retries', () => {
-    const { container } = render(AssetCleanupPanel, { props: { status: status() } });
+    const { container } = render(AssetCleanup, { props: { status: status() } });
 
     expect(container.textContent).toContain('Asset cleanup');
     expect(container.textContent).toContain('Healthy');
@@ -36,7 +36,7 @@ describe('AssetCleanupPanel', () => {
   });
 
   it('shows the retry backlog', () => {
-    const { container } = render(AssetCleanupPanel, {
+    const { container } = render(AssetCleanup, {
       props: {
         status: status({
           health: 'retrying',
@@ -54,7 +54,7 @@ describe('AssetCleanupPanel', () => {
   });
 
   it('shows unavailable state for an older server without diagnostics', () => {
-    const { container } = render(AssetCleanupPanel, {
+    const { container } = render(AssetCleanup, {
       props: { status: status({ available: false, health: 'unavailable', lastPassAt: null }) }
     });
 
@@ -67,7 +67,7 @@ describe('AssetCleanupPanel', () => {
   });
 
   it('shows a stalled worker as an operational failure without inventing pass data', () => {
-    const { container } = render(AssetCleanupPanel, {
+    const { container } = render(AssetCleanup, {
       props: { status: status({ health: 'stalled', lastPassFailed: true }) }
     });
 

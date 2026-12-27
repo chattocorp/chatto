@@ -39,6 +39,9 @@ can slide out before its rows are removed.
     persistKey?: string;
     /** Collapsed state when no preference is stored. */
     defaultCollapsed?: boolean;
+    /** Open a non-persistent section when attention is needed. The user can still fold it.
+     * When the condition clears, restore the default. */
+    autoExpand?: boolean;
     keepVisibleWhenCollapsed?: (item: T) => boolean;
     /** Optional stable selector for the disclosure button. */
     testid?: string;
@@ -57,11 +60,12 @@ can slide out before its rows are removed.
     contextMenuTrigger,
     persistKey,
     defaultCollapsed = false,
+    autoExpand = false,
     keepVisibleWhenCollapsed,
     testid
   }: Props = $props();
 
-  let localCollapsed = $derived(defaultCollapsed);
+  let localCollapsed = $derived(autoExpand ? false : defaultCollapsed);
   const collapsed = $derived(
     !!label && (persistKey ? loadCollapsed(persistKey, defaultCollapsed) : localCollapsed)
   );

@@ -1,3 +1,4 @@
+import '../../../../../../app.css';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeAll } from 'vitest';
 import { loadLocaleMessages } from '$lib/i18n/messages';
@@ -11,7 +12,7 @@ import { flushSync } from 'svelte';
 import { queryClient } from '$lib/query/client';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { removeRegisteredAdminQueries } from '$lib/query/cacheRegistry';
-import SystemTestHarness from './SystemTestHarness.svelte';
+import SystemPage from './+page.svelte';
 
 const mocks = vi.hoisted(() => ({
   getAdminSystemInfo: vi.fn()
@@ -113,7 +114,7 @@ async function settle() {
 }
 
 function renderSystem() {
-  return render(SystemTestHarness);
+  return render(SystemPage);
 }
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -184,7 +185,38 @@ describe('server admin system diagnostics', () => {
     expect(container.textContent).toMatch(/Users\s*4/);
     expect(container.textContent).toContain('1 direct message');
     expect(container.querySelector('[role="meter"]')).not.toBeNull();
-    expect(container.querySelector('[data-health="warning"]')?.closest('details')).toBeNull();
+  });
+
+  it('respects folded Storage until a refresh reports a new limit warning', async () => {
+    const screen = renderSystem();
+    await settle();
+    const storage = screen.getByRole('button', { name: 'Storage' });
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
+    await storage.click();
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      account: { ...systemInfo.account, storageUsed: 800 }
+    });
+    await refresh.click();
+    await expect.element(screen.getByText('40% of the nearest limit used')).toBeVisible();
+    await expect.element(storage).toHaveAttribute('aria-expanded', 'false');
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      account: { ...systemInfo.account, storageUsed: 1600 }
+    });
+    await refresh.click();
+    await expect.element(screen.getByText('80% of the nearest limit used')).toBeVisible();
+    await expect.element(storage).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(screen.getByRole('meter', { name: 'File storage' })).toBeVisible();
+
+    await storage.click();
+    mocks.getAdminSystemInfo.mockResolvedValue({
+      ...systemInfo,
+      account: { ...systemInfo.account, storageUsed: 1700 }
+    });
+    await refresh.click();
+    await expect.element(screen.getByText('85% of the nearest limit used')).toBeVisible();
+    await expect.element(storage).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('ranks nonempty streams by size and combines the remainder', async () => {
@@ -287,7 +319,6 @@ describe('server admin system diagnostics', () => {
     });
     await screen.getByRole('button', { name: 'Refresh' }).click();
     await expect.element(screen.getByText('42 B', { exact: true })).toBeVisible();
-    expect(screen.container.querySelector('svg[aria-label^="Recent readings"]')).toBeNull();
   });
 
   it('shows a failed projection reason without expanding details', async () => {
@@ -310,7 +341,9 @@ describe('server admin system diagnostics', () => {
     });
     const screen = renderSystem();
     await settle();
-    expect(screen.container.querySelector('article details')).toBeNull();
+    await expect
+      .element(screen.getByRole('button', { name: 'Projections' }))
+      .toHaveAttribute('aria-expanded', 'true');
     await expect.element(screen.getByText(/failed at 42.*Replay failed/)).toBeVisible();
   });
 
@@ -391,7 +424,7 @@ describe('server admin system diagnostics', () => {
     const screen = renderSystem();
     await settle();
     expect(screen.container.querySelector('nav')).toBeNull();
-    expect(screen.container.querySelector('[data-panel], details')).toBeNull();
+    expect(screen.container.querySelector('[data-panel]')).toBeNull();
     expect(screen.container.querySelectorAll('[data-testid="pane-section-header"]')).toHaveLength(
       5
     );
@@ -539,8 +572,7 @@ describe('server admin system diagnostics', () => {
     const panel = container.querySelector('[data-testid="livekit-panel"]');
 
     expect(panel?.textContent).toContain('twirp error unauthenticated: invalid token');
-    expect(panel?.textContent).toContain('https://chat.example/webhooks/livekit');
-    expect(panel?.querySelector('details')).toBeNull();
+    await expect.element(overview.getByText('https://chat.example/webhooks/livekit')).toBeVisible();
     expect(panel?.textContent).toContain('APIkey123');
     expect(panel?.textContent).toContain('has not received a webhook from LiveKit');
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 import {
+  pendingWork,
   highestLimitUsage,
   liveKitWebhooksRejected,
   overallHealth,
@@ -122,6 +123,16 @@ function statusOf(snapshot: AdminSystemInfo) {
 }
 
 describe('systemHealthChecks', () => {
+  it('counts only reported queues and distinguishes an empty queue from missing data', () => {
+    const excluded = [worker('inactive'), worker('unavailable')].map((w) => ({
+      ...w,
+      pendingCount: '12'
+    }));
+    expect(pendingWork(excluded)).toBeNull();
+    expect(pendingWork([...excluded, { ...worker('healthy'), pendingCount: '0' }])).toBe(0n);
+    expect(pendingWork([...excluded, { ...worker('working'), pendingCount: '9' }])).toBe(9n);
+  });
+
   it('reports a healthy snapshot as ok', () => {
     const checks = systemHealthChecks(info());
 

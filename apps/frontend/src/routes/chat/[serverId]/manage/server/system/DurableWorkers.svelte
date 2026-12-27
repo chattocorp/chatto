@@ -5,6 +5,7 @@
   import { m } from '$lib/i18n/messages';
   import { knownJobTypeLabel } from '../jobs/jobPresentation';
 
+  import { enabledWorkers } from './systemHealth';
   import DiagnosticCard from './DiagnosticCard.svelte';
   let { workers }: { workers: AdminDurableWorkerStatus[] } = $props();
 
@@ -16,7 +17,7 @@
     healthy: 4,
     inactive: 5
   };
-  const active = $derived(workers.filter((worker) => worker.health !== 'inactive'));
+  const active = $derived(enabledWorkers(workers));
   const ranked = $derived(
     active
       .filter(
@@ -27,7 +28,8 @@
       )
       .sort(
         (a, b) =>
-          priority[a.health] - priority[b.health] || Number(b.pendingCount) - Number(a.pendingCount)
+          priority[a.health] - priority[b.health] ||
+          Number(BigInt(b.pendingCount) - BigInt(a.pendingCount))
       )
   );
   // The worker pool of each job type has the key "{type}_jobs". Name it with

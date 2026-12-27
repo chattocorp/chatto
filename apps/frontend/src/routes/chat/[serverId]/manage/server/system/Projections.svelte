@@ -7,13 +7,13 @@ Show projection failures and stalls first, followed by memory use.
   import { formatBytes, formatNumber } from '$lib/components/admin';
   import { EmptyState, Hint, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import { useSystem } from './systemContext';
+  import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 
   import DiagnosticCard from './DiagnosticCard.svelte';
-  const system = useSystem();
+  let { info }: { info: AdminSystemInfo } = $props();
 
   const projections = $derived(
-    [...system.info.projections].sort((a, b) => {
+    [...info.projections].sort((a, b) => {
       if (a.failed !== b.failed) return a.failed ? -1 : 1;
       if (a.stalled !== b.stalled) return a.stalled ? -1 : 1;
       if (a.estimatedBytes !== b.estimatedBytes) return b.estimatedBytes - a.estimatedBytes;
@@ -32,7 +32,7 @@ Show projection failures and stalls first, followed by memory use.
   }
 </script>
 
-{#if system.info.projectionsAvailable}
+{#if info.projectionsAvailable}
   <div class="text-sm">
     {m('admin.system.projection_memory')} · {formatBytes(
       projections.reduce((sum, p) => sum + p.estimatedBytes, 0)

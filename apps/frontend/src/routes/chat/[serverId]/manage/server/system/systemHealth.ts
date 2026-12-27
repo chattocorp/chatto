@@ -1,4 +1,4 @@
-import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
+import type { AdminSystemInfo, AdminDurableWorkerStatus } from '$lib/api/adminDiagnostics';
 
 /**
  * Severity of one health check. `unknown` means the server did not report
@@ -72,7 +72,7 @@ export function systemHealthChecks(info: AdminSystemInfo): HealthCheck[] {
   ];
   const voiceCalls = voiceCallsCheck(info);
   if (voiceCalls) checks.push(voiceCalls);
-  return checks.sort((a, b) => severity[b.status] - severity[a.status]);
+  return checks;
 }
 
 /** Returns the most severe status of the checks, or `ok` when all are unknown. */
@@ -150,12 +150,22 @@ function projectionsCheck(info: AdminSystemInfo): HealthCheck {
   };
 }
 
+// Unavailable workers still count as failures, but have no reliable queue depth.
+export function enabledWorkers(workers: AdminDurableWorkerStatus[]) {
+  return workers.filter((worker) => worker.health !== 'inactive');
+}
+
+export function pendingWork(workers: AdminDurableWorkerStatus[]): bigint | null {
+  const reported = enabledWorkers(workers).filter((worker) => worker.health !== 'unavailable');
+  return reported.length
+    ? reported.reduce((sum, worker) => sum + BigInt(worker.pendingCount || 0), 0n)
+    : null;
+}
+
 function workersCheck(info: AdminSystemInfo): HealthCheck {
   // Worker health comes from consumer state. Without it, the server reports
   // every required worker as unavailable, which says nothing about the workers.
-  const active = info.natsAvailable
-    ? info.durableWorkers.filter((worker) => worker.health !== 'inactive')
-    : [];
+  const active = info.natsAvailable ? enabledWorkers(info.durableWorkers) : [];
   if (active.length === 0) {
     return { id: 'workers', status: 'unknown', detail: { kind: 'unavailable' } };
   }

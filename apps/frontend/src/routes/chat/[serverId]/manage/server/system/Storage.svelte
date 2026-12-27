@@ -4,12 +4,11 @@
   import { getLocale } from '$lib/i18n/runtime';
   import { Hint } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import JetStreamUsagePanel from './JetStreamUsagePanel.svelte';
+  import JetStreamUsage from './JetStreamUsage.svelte';
 
-  import { useSystem } from './systemContext';
+  import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 
-  const system = useSystem();
-  const systemInfo = $derived(system.info);
+  let { info }: { info: AdminSystemInfo } = $props();
 
   function streamLabel(name: string) {
     switch (name) {
@@ -24,10 +23,10 @@
     }
   }
 
-  const streams = $derived(systemInfo.nats.streams);
+  const streams = $derived(info.nats.streams);
   const colors = ['bg-action', 'bg-action/70', 'bg-action/45', 'bg-action/25'];
   const storage = $derived.by(() => {
-    if (!systemInfo.natsAvailable) return [];
+    if (!info.natsAvailable) return [];
     const ranked = streams.filter((stream) => stream.bytes > 0).sort((a, b) => b.bytes - a.bytes);
     const total = ranked.reduce((sum, stream) => sum + stream.bytes, 0);
     const groups = ranked
@@ -66,14 +65,14 @@
       </li>
     {/each}
   </ul>
-{:else if !systemInfo.natsAvailable}<Hint>{m('admin.system.health.unavailable')}</Hint>{:else}<span
+{:else if !info.natsAvailable}<Hint>{m('admin.system.health.unavailable')}</Hint>{:else}<span
     >{m('admin.system.streams')} · {formatNumber(streams.length)}</span
   >
 {/if}
 
-<JetStreamUsagePanel
-  account={systemInfo.account}
-  accountAvailable={systemInfo.accountAvailable}
-  nats={systemInfo.nats}
-  natsAvailable={systemInfo.natsAvailable}
+<JetStreamUsage
+  account={info.account}
+  accountAvailable={info.accountAvailable}
+  nats={info.nats}
+  natsAvailable={info.natsAvailable}
 />

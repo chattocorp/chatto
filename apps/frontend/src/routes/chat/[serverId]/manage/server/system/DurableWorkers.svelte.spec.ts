@@ -7,11 +7,11 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it } from 'vitest';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
-import DurableWorkersPanel from './DurableWorkersPanel.svelte';
+import DurableWorkers from './DurableWorkers.svelte';
 
-describe('DurableWorkersPanel', () => {
+describe('DurableWorkers', () => {
   it('shows broker-derived worker health and updates large counts with the app locale', async () => {
-    const { container } = render(DurableWorkersPanel, {
+    const { container } = render(DurableWorkers, {
       props: {
         workers: [
           {
@@ -40,8 +40,26 @@ describe('DurableWorkersPanel', () => {
     }
   });
 
+  it('ranks adjacent queue sizes above the safe integer range exactly', () => {
+    const { container } = render(DurableWorkers, {
+      props: {
+        workers: ['9007199254740992', '9007199254740993'].map((pendingCount, i) => ({
+          key: i ? 'larger' : 'smaller',
+          health: 'working' as const,
+          pendingCount,
+          ackPendingCount: '0',
+          waitingCount: '0',
+          redeliveredCount: '0',
+          lastDeliveredSequence: '0',
+          ackFloorSequence: '0'
+        }))
+      }
+    });
+    expect(container.querySelector('article')?.textContent).toContain('larger');
+  });
+
   it('names the job pools without repeating broker keys', () => {
-    const { container } = render(DurableWorkersPanel, {
+    const { container } = render(DurableWorkers, {
       props: {
         workers: ['webhook_jobs', 'media_jobs', 'notification_alert_jobs', 'future_type_jobs'].map(
           (key) => ({
@@ -79,7 +97,7 @@ describe('DurableWorkersPanel', () => {
         lastDeliveredSequence: '0',
         ackFloorSequence: '0'
       };
-      const { container } = render(DurableWorkersPanel, {
+      const { container } = render(DurableWorkers, {
         props: {
           workers: [
             { ...worker, key: 'media_jobs', health: 'inactive' },
@@ -96,12 +114,12 @@ describe('DurableWorkersPanel', () => {
   );
 
   it('explains when an older server reports no worker diagnostics', () => {
-    const { container } = render(DurableWorkersPanel, { props: { workers: [] } });
+    const { container } = render(DurableWorkers, { props: { workers: [] } });
     expect(container.textContent).toContain('No background workers are reported.');
   });
 
   it('labels ambiguous handler liveness as unconfirmed', () => {
-    const { container } = render(DurableWorkersPanel, {
+    const { container } = render(DurableWorkers, {
       props: {
         workers: [
           {

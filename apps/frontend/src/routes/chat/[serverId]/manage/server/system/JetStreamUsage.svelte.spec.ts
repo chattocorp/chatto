@@ -7,7 +7,7 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { AdminAccountInfo, AdminNatsStats } from '$lib/api/adminDiagnostics';
-import JetStreamUsagePanel from './JetStreamUsagePanel.svelte';
+import JetStreamUsage from './JetStreamUsage.svelte';
 
 const account: AdminAccountInfo = {
   memory: -1,
@@ -48,15 +48,15 @@ function nats(overrides: Partial<AdminNatsStats> = {}): AdminNatsStats {
   };
 }
 
-function renderPanel(natsStats: AdminNatsStats) {
-  return render(JetStreamUsagePanel, {
+function renderUsage(natsStats: AdminNatsStats) {
+  return render(JetStreamUsage, {
     props: { account, accountAvailable: true, nats: natsStats, natsAvailable: true }
   });
 }
 
-describe('JetStreamUsagePanel', () => {
+describe('JetStreamUsage', () => {
   it('shows a meter only for limited resources and clamps its value to the limit', () => {
-    const { container } = renderPanel(nats());
+    const { container } = renderUsage(nats());
     const meters = container.querySelectorAll('[role="meter"]');
 
     expect(meters).toHaveLength(1);
@@ -66,20 +66,20 @@ describe('JetStreamUsagePanel', () => {
   });
 
   it('explains replica copies only when a file stream is replicated', () => {
-    const replicatedMemory = renderPanel(
+    const replicatedMemory = renderUsage(
       nats({ streams: [stream('EVT', 'File', 1), stream('PRESENCE', 'Memory', 3)] })
     );
     expect(replicatedMemory.container.textContent).not.toContain('copy on each stream replica');
     replicatedMemory.unmount();
 
-    const replicatedFile = renderPanel(nats({ streams: [stream('EVT', 'File', 3, 400)] }));
+    const replicatedFile = renderUsage(nats({ streams: [stream('EVT', 'File', 3, 400)] }));
     expect(replicatedFile.container.textContent).toContain(
       'Includes a copy on each stream replica. The file streams hold 400 B of data.'
     );
   });
 
-  it('omits the panel when no limits apply', () => {
-    const { container } = render(JetStreamUsagePanel, {
+  it('omits the meters when no limits apply', () => {
+    const { container } = render(JetStreamUsage, {
       props: {
         account: { ...account, storage: -1 },
         accountAvailable: true,

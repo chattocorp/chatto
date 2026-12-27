@@ -26,6 +26,7 @@
 </script>
 
 <script lang="ts">
+  let warning = $state(false);
   let discoveryExpanded = $state(false);
 </script>
 
@@ -153,6 +154,19 @@
     <PaneSection label="Bio" items={[]} persistKey="storybook:profile-bio" separated>
       {#snippet content()}
         <p class="px-1 py-2">I build chat software and help with development.</p>
+      {/snippet}
+    </PaneSection>
+  </div>
+</Story>
+
+<Story name="Open on a new warning" asChild>
+  <div class="w-72">
+    <Button size="sm" onclick={() => (warning = !warning)}
+      >{warning ? 'Clear warning' : 'Show warning'}</Button
+    >
+    <PaneSection label="Storage" items={[]} autoExpand={warning}>
+      {#snippet content()}
+        <p class="px-2">{warning ? '80%' : '40%'} used</p>
       {/snippet}
     </PaneSection>
   </div>
