@@ -15,7 +15,7 @@ the padded column has a 16px gutter and its Panel sections extend to the page ed
     scrollContainer = $bindable<HTMLDivElement | undefined>()
   }: {
     children: Snippet;
-    /** Use when all rows provide their own gutters. */
+    /** Remove padding when rows supply their own gutters. The page width still applies. */
     edgeToEdge?: boolean;
     /** Let a single primary child consume the available page height. */
     fillHeight?: boolean;

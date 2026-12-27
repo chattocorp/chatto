@@ -90,10 +90,10 @@
       {#snippet content()}
         <div class="flex flex-col gap-4 px-2 py-3">
           {#if system.error}<Hint tone="danger">{system.error}</Hint>{/if}
-          <div data-testid="system-health-overall" class="flex items-center gap-2 title-section">
+          <h2 data-testid="system-health-overall" class="flex items-center gap-2 title-section">
             <span aria-hidden="true" class={['iconify shrink-0', statusIcon[overall]]}
             ></span>{overallTitle}
-          </div>
+          </h2>
           {#if overall === 'ok' && checks.some((check) => check.status === 'unknown')}<p
               class="text-sm text-muted"
             >
@@ -138,7 +138,7 @@
         {#if check}
           <span
             data-health={check.status}
-            class="flex max-w-[48cqw] items-center gap-1 px-2 text-end text-sm wrap-anywhere text-muted"
+            class="flex max-w-[48cqw] items-center gap-1 px-2 text-start text-sm wrap-anywhere text-muted"
           >
             <span
               role="img"

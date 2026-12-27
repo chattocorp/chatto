@@ -42,7 +42,7 @@ The server-management section gives owners and admins visibility into the server
   permission.
 - **Jobs page** — users with `server.manage` can inspect background jobs and retry eligible failures. See [FDR-056](FDR-056-background-jobs.md).
 - **System Info page** — owner-only page showing backing message-broker connection status, storage account limits and current usage, worker queues, projection health and estimated memory use, and `AdminDiagnosticsService.GetSystemInfo` stats (user count, channel room count, DM room count).
-- The System Info page groups Health, Resources and Diagnostics on one screen. The header refresh action reads a new snapshot. If a refresh fails, the page shows the error and keeps the last authorised snapshot visible. Loss of access clears the snapshot.
+- The System Info page has an overview and sections for storage, the broker, projections, workers and LiveKit. The header refresh action reads a new snapshot. If a refresh fails, the page shows the error and keeps the last authorised snapshot visible. Loss of access clears the snapshot.
 - The admin query keeps only the latest authorised snapshot. Different replicas can answer successive requests.
 - The overview shows the overall status, users, rooms and stored data. Each section header shows its current check result even when folded.
 - Storage starts open. A bar and a list compare the three largest streams and group the rest. Meters show configured account limits. Saved Streams links redirect here. System omits individual consumer records.

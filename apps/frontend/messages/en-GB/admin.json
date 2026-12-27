@@ -283,7 +283,6 @@
       "account_storage": "File storage",
       "account_memory": "Memory storage",
       "events": "Events",
-      "average_entry_value": "{size} avg",
       "streams": "Streams",
       "storage": "Storage",
       "consumers": "Consumers",
@@ -291,8 +290,6 @@
       "redelivered": "Redelivered",
       "projection_memory": "Projection memory",
       "no_projections": "No projections are registered.",
-      "projection": "Projection",
-      "state": "State",
       "lag": "Lag",
       "memory": "Memory",
       "failed": "Failed",
@@ -377,7 +374,7 @@
         },
         "other_streams": "Other streams",
         "stored_data": "Stored data",
-        "server_assets": "Server assets",
+        "server_assets": "Files",
         "projection_snapshots": "Projection snapshots"
       },
       "usage": {
