@@ -200,3 +200,28 @@ func TestExplainLocalPermissionsSources(t *testing.T) {
 	_, err = f.GetUserLocalRoleAssignments(ctx, f.owner, bot.User.Id, f.room)
 	require.ErrorIs(t, err, ErrHumanAccountRequired)
 }
+
+func TestLocalRoleDirectoryGrant(t *testing.T) {
+	f := localRoles(t)
+	require.NoError(t, f.change(f.owner, f.manager, RoleOwner, f.room, false))
+	reads := f.RoomDirectoryReads()
+	active := withPrivilegedSelection(f.ctx, f.manager, true, localOwnerSelection(f.room))
+	for _, tc := range []struct {
+		kind        RoomKind
+		group, room string
+		want        *bool
+	}{
+		{KindChannel, f.group.GroupID, f.room.RoomID, new(true)},
+		{KindChannel, f.group.GroupID, "", new(false)},
+		{KindChannel, "", f.room.RoomID, nil},
+		{KindDM, "", f.room.RoomID, nil},
+	} {
+		grant, err := reads.localRoleGrant(active, f.manager, tc.kind, tc.group, tc.room)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, grant)
+	}
+	inactive := withPrivilegedSelection(f.ctx, f.manager, false, localOwnerSelection(f.room))
+	grant, err := reads.localRoleGrant(inactive, f.manager, KindChannel, f.group.GroupID, f.room.RoomID)
+	require.NoError(t, err)
+	require.Equal(t, new(false), grant)
+}

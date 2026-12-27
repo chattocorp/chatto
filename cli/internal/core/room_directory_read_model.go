@@ -115,6 +115,7 @@ type DirectoryRoomViewerState struct {
 	CanManageNotice        bool // Notice mutations by members of an active channel.
 	CanManageOthersMessage bool
 	CanManageRoom          bool
+	CanAssignRoles         *bool // Absent outside grouped channels or before rollout.
 	CanBanRoomMembers      bool
 	SlowModeNextPostAt     time.Time
 }
@@ -129,6 +130,7 @@ type DirectoryRoomGroup struct {
 type DirectoryRoomGroupViewerState struct {
 	CanCreateRoom      bool
 	CanManageRoomGroup bool
+	CanAssignRoles     *bool // Effective authority for this exact group, if supported.
 }
 
 type DirectoryRoomGroupItem struct {
@@ -563,6 +565,23 @@ func (s *RoomDirectoryReadModel) directoryGroup(ctx context.Context, actorID str
 	return dirGroup, nil
 }
 
+// Local assignment authority is independent of managing the room. Never
+// expose a server grant as an assignment action on a DM or conversation.
+func (s *RoomDirectoryReadModel) localRoleGrant(ctx context.Context, actorID string, kind RoomKind, groupID, roomID string) (*bool, error) {
+	if kind != KindChannel || groupID == "" {
+		return nil, nil
+	}
+	if !s.permissions.users.activeHuman(actorID) {
+		return new(false), nil
+	}
+	if roomID == "" {
+		decision, err := s.permissions.ResolveGroup(ctx, actorID, kind, groupID, PermRoleAssign)
+		return new(decision == DecisionAllow), err
+	}
+	allowed, err := s.permissions.HasRoomPermission(ctx, actorID, kind, roomID, PermRoleAssign)
+	return &allowed, err
+}
+
 func (s *RoomDirectoryReadModel) roomGroupViewerState(ctx context.Context, actorID, groupID string) (DirectoryRoomGroupViewerState, error) {
 	canCreateRoom, err := s.authorization.CanCreateRoom(ctx, actorID, KindChannel, groupID)
 	if err != nil {
@@ -572,7 +591,15 @@ func (s *RoomDirectoryReadModel) roomGroupViewerState(ctx context.Context, actor
 	if err != nil {
 		return DirectoryRoomGroupViewerState{}, err
 	}
+	var assign *bool
+	if ScopedRoleAssignmentsEnabled() {
+		assign, err = s.localRoleGrant(ctx, actorID, KindChannel, groupID, "")
+		if err != nil {
+			return DirectoryRoomGroupViewerState{}, err
+		}
+	}
 	return DirectoryRoomGroupViewerState{
+		CanAssignRoles:     assign,
 		CanCreateRoom:      canCreateRoom,
 		CanManageRoomGroup: canManageRoomGroup,
 	}, nil
@@ -747,8 +774,16 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 			return DirectoryRoomViewerState{}, err
 		}
 	}
+	var assign *bool
+	if ScopedRoleAssignmentsEnabled() {
+		assign, err = s.localRoleGrant(ctx, actorID, kind, room.GroupId, room.Id)
+		if err != nil {
+			return DirectoryRoomViewerState{}, err
+		}
+	}
 	return DirectoryRoomViewerState{
-		Invitation: invitation, CanAcceptInvitation: canAccept, CanInvite: canInvite && isMember && kind == KindChannel && !room.GetArchived() && !room.GetUniversal(),
+		CanAssignRoles: assign,
+		Invitation:     invitation, CanAcceptInvitation: canAccept, CanInvite: canInvite && isMember && kind == KindChannel && !room.GetArchived() && !room.GetUniversal(),
 		CanShareHistory:        canShareHistory,
 		CallPermissions:        callPermissions,
 		IsMember:               isMember,

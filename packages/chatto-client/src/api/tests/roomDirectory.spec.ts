@@ -325,6 +325,24 @@ describe('createRoomDirectoryAPI', () => {
     });
   });
 
+  it('limits assignment hints to grouped channels and groups', async () => {
+    const viewerState = { permissions: [{ permission: 'role.assign', granted: true }] };
+    mocks.listRooms.mockReturnValue({
+      rooms: [
+        { room: { id: 'r', kind: RoomKind.CHANNEL, groupId: 'g' }, viewerState },
+        { room: { id: 'c', kind: RoomKind.CHANNEL, private: true }, viewerState },
+        { room: { id: 'd', kind: RoomKind.DM }, viewerState }
+      ]
+    });
+    mocks.listRoomGroups.mockReturnValue({ groups: [{ id: 'g', viewerState }] });
+    expect(
+      (await directoryAPI().listRooms(RoomDirectoryScope.ALL)).map((room) => room.canAssignRoles)
+    ).toEqual([true, undefined, undefined]);
+    expect(await directoryAPI().listRoomGroups()).toMatchObject([
+      { canAssignRoles: true, canManageGroup: false }
+    ]);
+  });
+
   it('maps pin permission independently of room management', async () => {
     mocks.getRoom.mockReturnValue({
       room: {
