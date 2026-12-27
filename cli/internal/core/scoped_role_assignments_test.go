@@ -93,8 +93,8 @@ func TestScopedRolesReplayAndRevokeExactTarget(t *testing.T) {
 func TestScopedRoleSnapshotRejectsInvalidOrUnsupportedRows(t *testing.T) {
 	key := scopedRoleAssignment{"U", "owner", RoleAssignmentTarget{RoomID: "R"}}
 	p := NewRBACProjection()
-	require.ErrorIs(t, p.Apply(scopedRoleEvent("assign", key, false), 1), errScopedRolesUnsupported)
-	require.ErrorIs(t, p.Apply(scopedRoleEvent("revoke", key, true), 2), errScopedRolesUnsupported)
+	require.ErrorIs(t, p.Apply(scopedRoleEvent("assign", key, false), 1), ErrScopedRolesUnsupported)
+	require.ErrorIs(t, p.Apply(scopedRoleEvent("revoke", key, true), 2), ErrScopedRolesUnsupported)
 	require.Zero(t, p.replayGuard.highestSeq)
 	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: "U", RoleName: "server"}}}, 3))
 	payload := func(rows ...*evtv1.RbacScopedRoleAssignment) []byte {
@@ -102,7 +102,7 @@ func TestScopedRoleSnapshotRejectsInvalidOrUnsupportedRows(t *testing.T) {
 		require.NoError(t, err)
 		return data
 	}
-	require.ErrorIs(t, p.Restore(payload(key.toProto())), errScopedRolesUnsupported)
+	require.ErrorIs(t, p.Restore(payload(key.toProto())), ErrScopedRolesUnsupported)
 	p.acceptScoped = true
 	require.Error(t, p.Restore(payload(key.toProto(), key.toProto())))
 	require.ErrorIs(t, p.Restore(payload(&evtv1.RbacScopedRoleAssignment{UserId: "U", RoleName: "owner"})), evtstream.ErrInvalidEvent)
@@ -125,7 +125,7 @@ func TestScopedRoleNotificationCohortRestore(t *testing.T) {
 	parts, err := p.view.SnapshotComponents()
 	require.NoError(t, err)
 	restored := newDecisionTestView(nil)
-	require.ErrorIs(t, restored.view.RestoreComponents(parts), errScopedRolesUnsupported)
+	require.ErrorIs(t, restored.view.RestoreComponents(parts), ErrScopedRolesUnsupported)
 	restored.rbac.acceptScoped = true
 	require.NoError(t, restored.view.RestoreComponents(parts))
 	for _, view := range []*decisionTestView{p, restored} {
@@ -150,5 +150,32 @@ func TestScopedRoleRecordsStopUnsupportedContentView(t *testing.T) {
 		require.ErrorIs(t, projector.Run(ctx), events.ErrProjectionFailed)
 		require.Equal(t, ack.Sequence, projector.Status().FailedSeq)
 		require.ErrorIs(t, c.contentView.Read(func(uint64) error { t.Fatal("served stale RBAC state"); return nil }), events.ErrProjectionFailed)
+	}
+}
+
+func TestScopedRoleDeletionAfterRestore(t *testing.T) {
+	group := RoleAssignmentTarget{GroupID: "G"}
+	room := RoleAssignmentTarget{RoomID: "R"}
+	thread := RoleAssignmentTarget{RoomID: "R", ThreadRootEventID: "root"}
+	other := RoleAssignmentTarget{RoomID: "other", ThreadRootEventID: "root2"}
+	live := NewRBACProjection()
+	live.acceptScoped = true
+	for i, target := range []RoleAssignmentTarget{group, room, thread, other} {
+		a := scopedRoleAssignment{"U", RoleOwner, target}
+		require.NoError(t, live.Apply(scopedRoleEvent(NewEventID(), a, false), uint64(i+1)))
+	}
+	data, err := live.Snapshot()
+	require.NoError(t, err)
+	restored := NewRBACProjection()
+	restored.acceptScoped = true
+	require.NoError(t, restored.Restore(data))
+	for _, p := range []*RBACProjection{live, restored} {
+		require.NoError(t, p.Apply(&evtv1.Event{Id: "delete-room", Event: &evtv1.Event_RoomDeleted{RoomDeleted: &evtv1.RoomDeletedEvent{RoomId: "R"}}}, 5))
+		require.Empty(t, p.ScopedRoles("U", room))
+		require.Empty(t, p.ScopedRoles("U", thread))
+		require.Equal(t, []string{RoleOwner}, p.ScopedRoles("U", group))
+		require.NoError(t, p.Apply(&evtv1.Event{Id: "delete-group", Event: &evtv1.Event_RoomGroupDeleted{RoomGroupDeleted: &evtv1.RoomGroupDeletedEvent{GroupId: "G"}}}, 6))
+		require.Empty(t, p.ScopedRoles("U", group))
+		require.Equal(t, []string{RoleOwner}, p.ScopedRoles("U", other))
 	}
 }

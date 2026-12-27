@@ -138,7 +138,7 @@ Batch server-admin member response.
 
 ### GetUserRoleAssignments
 
-Gets explicit roles and current assignment limits for one human user.
+Gets explicit server roles and server assignment limits for one human user.
 Requires effective role.assign;
 admin.view-users is not required. Returns NOT_FOUND for an unknown or
 deleted user, and FAILED_PRECONDITION for a bot account.
@@ -173,7 +173,7 @@ Current role assignments and limits for the requested user.
 
 ### AssignRole
 
-Assigns a role to a user. Requires role.assign, and non-owner callers may
+Assigns a server role to a user. Requires server role.assign, and non-owner callers may
 only assign roles whose granted authority they already possess.
 
 ```http
@@ -207,7 +207,7 @@ Result of assigning a role.
 
 ### RevokeRole
 
-Revokes a role from a user. Requires role.assign, and non-owner callers may
+Revokes a server role from a user. Requires server role.assign, and non-owner callers may
 only revoke roles whose permission decisions are within their authority.
 
 ```http
@@ -235,6 +235,90 @@ Result of revoking a role.
 | Field | Type | Description |
 | --- | --- | --- |
 | `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Updated admin member row. |
+
+
+<a id="chatto-admin-v1-AdminUserService-AssignLocalRole"></a>
+
+### AssignLocalRole
+
+Assigns a role only at the given target. Server roles and all other
+assignments stay unchanged. A human caller needs role.assign there.
+Only an active owner covering the target can assign owner. Other callers
+must hold role.assign and each permission the role allows or denies
+throughout the target. A denial also requires server role.assign.
+Repeating the request succeeds while the user, role and target exist
+and authority still permits it. Refresh permissions after a self-change.
+INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
+PERMISSION_DENIED indicates insufficient authority and hides missing
+targets from callers without server role.assign. Authorized callers
+get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
+Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
+unavailable. Never retry as AssignRole.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/AssignLocalRole
+```
+
+<a id="chatto-admin-v1-AssignLocalRoleRequest"></a>
+
+#### Input: AssignLocalRoleRequest
+
+Assign one role to a human at an exact local target.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable ID of the target human. |
+| `assignment` | [`chatto.api.v1.LocalRoleAssignment`](/reference/connectrpc-api/types/#chatto-api-v1-LocalRoleAssignment) | Required role and group, room or thread. |
+
+
+<a id="chatto-admin-v1-AssignLocalRoleResponse"></a>
+
+#### Result: AssignLocalRoleResponse
+
+Confirms the assignment. Local authority gives no access to the server
+member record or its server roles.
+
+
+<a id="chatto-admin-v1-AdminUserService-RevokeLocalRole"></a>
+
+### RevokeLocalRole
+
+Removes a role only at the given target. Server roles and all other
+assignments stay unchanged. A human caller needs role.assign there.
+Only an active owner covering the target can remove owner. Other callers
+must hold role.assign and each permission the role allows or denies
+throughout the target. Removing your own owner or admin assignment
+requires active ownership at a broader scope.
+Repeating the request succeeds while the user, role and target exist
+and authority still permits it. Refresh permissions after a self-change.
+INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
+PERMISSION_DENIED indicates insufficient authority and hides missing
+targets from callers without server role.assign. Authorized callers
+get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
+Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
+unavailable. Never retry as RevokeRole.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/RevokeLocalRole
+```
+
+<a id="chatto-admin-v1-RevokeLocalRoleRequest"></a>
+
+#### Input: RevokeLocalRoleRequest
+
+Remove exactly one local assignment from a human.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable ID of the target human. |
+| `assignment` | [`chatto.api.v1.LocalRoleAssignment`](/reference/connectrpc-api/types/#chatto-api-v1-LocalRoleAssignment) | Required role and group, room or thread. |
+
+
+<a id="chatto-admin-v1-RevokeLocalRoleResponse"></a>
+
+#### Result: RevokeLocalRoleResponse
+
+Confirms removal without exposing the server member record.
 
 
 <a id="chatto-admin-v1-AdminUserService-ChangeUserPassword"></a>

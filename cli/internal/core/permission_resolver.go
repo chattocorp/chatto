@@ -56,6 +56,7 @@ const (
 	LevelServer PermissionLevel = "server"
 	LevelGroup  PermissionLevel = "group"
 	LevelRoom   PermissionLevel = "room"
+	LevelThread PermissionLevel = "thread"
 	LevelDM     PermissionLevel = "dm"
 )
 
@@ -508,6 +509,10 @@ func (p *RBACProjection) coveringSubjects(userID string, t permissionTarget, per
 	if t.roomID != "" && PermissionAppliesAtScope(perm, ScopeRoom) {
 		room := RoleAssignmentTarget{RoomID: t.roomID}
 		add(p.ScopedRoles(userID, room), room, LevelRoom, t.roomID)
+		if t.threadRootEventID != "" {
+			thread := RoleAssignmentTarget{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID}
+			add(p.ScopedRoles(userID, thread), thread, LevelThread, t.threadRootEventID)
+		}
 	}
 	return out
 }

@@ -18,6 +18,8 @@ A bot is different. It does not inherit `everyone` or a named role. It has only 
 
 For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
 
+A room manager can edit the role permissions of the room. To allow a permission or clear a denial for a role or `everyone`, the manager must hold that permission. For a group edit, the check also covers the rooms in the group. A manager who loses permission to post after denying it to `everyone` needs help from an active owner or a server role manager to reopen the room. A server role manager with `role.manage` can edit the full matrix (FDR-001, FDR-019).
+
 ## Scopes, and how one check resolves
 
 A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
@@ -26,7 +28,7 @@ An assignment determines where a person holds a role. Chatto currently accepts s
 
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
-A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions. When a user creates a room in a group, the same atomic write also allows `room.manage` and `room.invite` to that user directly in the new room. An administrator can remove these ordinary decisions. A room or group decision alone cannot turn Universal on or off, because this adds or removes each eligible member of the server. This change also needs `server.manage` (FDR-019, ADR-031). Members who can start DMs can also create conversations: private rooms without a room group. Group decisions do not apply to them (ADR-134).
+A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions. When a user creates a room in a group, the same atomic write also allows `room.manage` and `room.invite` to that user directly in the new room. Creating a room never assigns `owner`. An administrator can remove the two grants. A room or group decision alone cannot turn Universal on or off, because this adds or removes each eligible member of the server. This change also needs `server.manage` (FDR-019, ADR-031). Members who can start DMs can also create conversations: private rooms without a room group. Group decisions do not apply to them (ADR-134).
 
 The server resolves each permission in this order (ADR-052):
 
@@ -120,6 +122,8 @@ A permission decision reads data from more than one place: roles, room groups, a
 Then the command appends its fact with optimistic concurrency control. The append succeeds only if no other fact changed the target, for example the room, after the command read it. If the append fails, the command does its domain checks and its authorization again.
 
 A change that arrives after step 4 is concurrent with the command and does not cancel it. A change that arrives during the decision always causes a new decision. The rule uses no lock in one process, so it also holds with more than one server process.
+
+A new local role assignment has an extra condition. Its user, role and target must still exist when the write succeeds. The server checks the position of the whole log for this write. A room deletion removes all assignments for the room and its threads in the same step. Revocation only needs the position of the role and permission changes (FDR-001).
 
 ## Read the code
 

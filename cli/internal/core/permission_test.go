@@ -137,6 +137,10 @@ func TestPermissionAppliesAtScope(t *testing.T) {
 		{"role.manage at room", PermRoleManage, ScopeRoom, false},
 
 		// Room-overridable permissions
+		{"role.assign at server", PermRoleAssign, ScopeServer, true},
+		{"role.assign at group", PermRoleAssign, ScopeGroup, true},
+		{"role.assign at room", PermRoleAssign, ScopeRoom, true},
+		{"role.assign at DM", PermRoleAssign, ScopeDM, false},
 		{"message.post at server", PermMessagePost, ScopeServer, true},
 		{"message.post at group", PermMessagePost, ScopeGroup, true},
 		{"message.post at room", PermMessagePost, ScopeRoom, true},
