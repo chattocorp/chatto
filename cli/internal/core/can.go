@@ -296,7 +296,6 @@ func (a *AuthorizationModel) CanJoinRoomAt(ctx context.Context, userID string, k
 }
 
 func (a *AuthorizationModel) canJoinRoomAt(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error) {
-	var groupID string
 	if kind == KindChannel {
 		room, err := a.rooms.GetRoom(ctx, kind, roomID)
 		if err != nil {
@@ -305,9 +304,8 @@ func (a *AuthorizationModel) canJoinRoomAt(ctx context.Context, userID string, k
 		if room.Private || a.rooms.isRoomBanActive(roomID, userID, time.Now()) {
 			return false, nil
 		}
-		groupID = room.GroupId
 	}
-	decision, err := a.resolver.resolveWithGroup(ctx, userID, kind, roomID, groupID, PermRoomJoin)
+	decision, err := a.resolver.resolveWithGroup(ctx, userID, kind, roomID, "", PermRoomJoin)
 	return decision == DecisionAllow, err
 }
 

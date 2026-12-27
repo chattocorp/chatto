@@ -4,7 +4,6 @@
 package core
 
 import (
-	"slices"
 	"testing"
 	"time"
 
@@ -17,19 +16,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 )
-
-// ScopedRoles lists the user's roles at exactly one local target, in name
-// order. Callers must resolve ancestry and activation for the requested action.
-func (p *RBACProjection) ScopedRoles(userID string, target RoleAssignmentTarget) []string {
-	p.RLock()
-	defer p.RUnlock()
-	var names []string
-	for a := range p.scopedAssignments.byUserTarget.Find(userRoleTarget{userID, target}) {
-		names = append(names, a.roleName)
-	}
-	slices.Sort(names)
-	return names
-}
 
 func scopedRoleEvent(id string, a scopedRoleAssignment, revoke bool) *evtv1.Event {
 	if revoke {

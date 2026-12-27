@@ -191,13 +191,15 @@ Chatto's RBAC model. Read top-to-bottom — terms build on each other.
 
 **Role** — Named bundle of permissions, assignable to users. System roles are seeded; custom roles can be created. Role names share the message-mention namespace with user logins, and each role can be marked pingable to allow `@role` pings.
 
+**Role assignment** — A role that a user holds at a specified scope. The assignment determines where the role applies. Each permission decision keeps its own scope. See [FDR-001](fdr/FDR-001-roles-and-permissions.md).
+
 **Permission** — Capability gate with an opaque, stable identifier, for example `message.post` or `role.assign`. Punctuation does not define authority. The catalog in `cli/internal/core/permission.go` defines scope and explicit inclusion.
 
 **Privileged Mode** — A fixed 15-minute window in which one human session can use grants from selected protected roles. The user starts it with the padlock button for the current server and chooses the roles to activate. API fields such as `requires_shield_mode` and some code use the former name, Shield Mode. Do not use that name in user-facing text. See [ADR-096](adr/ADR-096-session-scoped-privileged-mode.md), [ADR-105](adr/ADR-105-privileged-mode-gates-owner-override.md), and [FDR-046](fdr/FDR-046-privileged-mode.md).
 
 **Position** — Numeric display/order value for a role. `everyone` = 0, `moderator` = 100, `admin` = 900, `owner` = 1000. Custom roles slot in the gaps. Position is not an authorization rank.
 
-**Effective owner** — A user with the durable `owner` role. A verified email listed in `owners.emails` causes Chatto to materialize this role. Effective owners are entitled to every known RBAC permission virtually. The owner override is effective only when the user selects `owner` in privileged mode. Without it, an owner has only the permissions of their other roles, direct grants, and `everyone`. DM contents remain protected by participation checks at the API boundary.
+**Effective owner** — A user with a durable `owner` assignment that covers the target. The owner override grants all applicable permissions in that scope when the session activates the assignment in privileged mode. Membership and history limits still apply. See [FDR-001](fdr/FDR-001-roles-and-permissions.md).
 
 **Owner** — Top system role (position 1000). Conferred through role assignment or through verified `owners.emails` configuration.
 

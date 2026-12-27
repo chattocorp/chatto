@@ -22,6 +22,8 @@ For administrative actions on another user, Chatto checks a permission. The role
 
 A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
 
+An assignment determines where a person holds a role. Chatto currently accepts server assignments only. For a local assignment, the permission check counts a role once if an assignment covers the target. A room assignment follows the room. A group assignment follows the current list of rooms in the group. A server allow keeps its server scope even if the person holds the role only in one room (FDR-001).
+
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
 A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions. When a user creates a room in a group, the same atomic write also allows `room.manage` and `room.invite` to that user directly in the new room. An administrator can remove these ordinary decisions. A room or group decision alone cannot turn Universal on or off, because this adds or removes each eligible member of the server. This change also needs `server.manage` (FDR-019, ADR-031). Members who can start DMs can also create conversations: private rooms without a room group. Group decisions do not apply to them (ADR-134).
@@ -39,9 +41,9 @@ A permission can include another permission. The permission catalog states each 
 
 ## Owners and privileged mode
 
-An owner is a user with the `owner` role. Owners are entitled to all permissions, and no stored decision can change that (ADR-040). Thus an owner cannot lock themselves out with an unusual configuration.
+An owner is a user with the `owner` role. Owners are entitled to every applicable permission within their assignment scope. This overrides even a direct denial (ADR-040, FDR-001). Thus an owner cannot lock themselves out with an unusual configuration.
 
-The entitlement is not always in effect. The owner override applies only while the session of the owner has privileged mode active with the `owner` role selected (ADR-105). Without it, an owner resolves through the rules above like each other user.
+The entitlement is not always in effect. The owner override applies only while the session of the owner has privileged mode active with an `owner` assignment selected that covers the target (ADR-105, FDR-001). Without it, an owner resolves through the rules above like each other user.
 
 Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
 
@@ -71,6 +73,7 @@ again after removal or departure.
 Open the person's menu from the member list or from a message they wrote.
 Members with `room.remove-member` can also choose **Moderate…** in this menu.
 A moderator must give a reason and can suspend the person.
+Nobody can lift their own suspension, even with an active owner override.
 The conversation history shows an ordinary departure when membership
 activity is visible. It omits the moderator's name and the reason.
 When the last member leaves, Chatto archives the conversation and keeps
