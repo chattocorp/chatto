@@ -9,7 +9,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
-	"google.golang.org/protobuf/proto"
 )
 
 func callNotificationSubjects() []string {
@@ -172,7 +171,7 @@ func (c *ChattoCore) excludeAnsweredCallRecipients(ctx context.Context, roomID, 
 		}
 		for _, record := range page.Records {
 			var event evtv1.Event
-			if err := proto.Unmarshal(record.Data, &event); err != nil {
+			if err := evtstream.DecodeEvent(record.Data, &event); err != nil {
 				return err
 			}
 			// Older join events without a call ID apply to the active call.

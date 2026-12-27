@@ -541,6 +541,8 @@ func IsRBACEvent(event *evtv1.Event) bool {
 		*evtv1.Event_RbacRolesReordered,
 		*evtv1.Event_RbacRoleAssigned,
 		*evtv1.Event_RbacRoleRevoked,
+		*evtv1.Event_RbacScopedRoleAssigned,
+		*evtv1.Event_RbacScopedRoleRevoked,
 		*evtv1.Event_RbacPermissionGranted,
 		*evtv1.Event_RbacPermissionDenied,
 		*evtv1.Event_RbacPermissionCleared:

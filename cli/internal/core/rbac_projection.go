@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"slices"
 	"sort"
 
@@ -24,9 +25,12 @@ type RBACProjection struct {
 	// issuer of the auth provider whose group_roles mapping created the
 	// assignment, or empty for an admin or configuration assignment. Only the
 	// owning provider revokes an assignment (FDR-050).
-	assignments rbacAssignments
-	decisions   map[rbacDecisionKey]DecisionKind
-	replayGuard projectionReplayGuard
+	assignments       rbacAssignments
+	scopedAssignments scopedRoleAssignments
+	// Set only in isolated replay tests until all serving paths enforce scope.
+	acceptScoped bool
+	decisions    map[rbacDecisionKey]DecisionKind
+	replayGuard  projectionReplayGuard
 }
 
 type rbacAssignmentKey struct {
@@ -74,28 +78,66 @@ type ScopedRolePermissionDecision struct {
 
 func NewRBACProjection() *RBACProjection {
 	return &RBACProjection{
-		roles:       make(map[string]*readmodel.Role),
-		assignments: newRBACAssignments(),
-		decisions:   make(map[rbacDecisionKey]DecisionKind),
-		replayGuard: newProjectionReplayGuard(),
+		roles:             make(map[string]*readmodel.Role),
+		assignments:       newRBACAssignments(),
+		scopedAssignments: newScopedRoleAssignments(),
+		decisions:         make(map[rbacDecisionKey]DecisionKind),
+		replayGuard:       newProjectionReplayGuard(),
 	}
 }
 
 func (p *RBACProjection) Subjects() []string {
-	return []string{evtstream.RBACSubjectFilter()}
+	return []string{evtstream.RBACSubjectFilter(), evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)}
+}
+
+var errScopedRolesUnsupported = errors.New("scoped role assignments require a server with scoped authorization")
+
+func (p *RBACProjection) validateScopedAssignment(a *evtv1.RbacScopedRoleAssignment) error {
+	if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
+		return err
+	}
+	if !p.acceptScoped {
+		return errScopedRolesUnsupported
+	}
+	return nil
+}
+
+// Prepare checks the record before the content view commits any component.
+func (p *RBACProjection) Prepare(event *evtv1.Event, seq uint64) (events.PreparedMutation, error) {
+	if a, scoped := evtstream.ScopedRoleAssignment(event); scoped {
+		if err := p.validateScopedAssignment(a); err != nil {
+			return nil, err
+		}
+	}
+	return events.PreparedMutationFunc(func() { p.apply(event, seq) }), nil
 }
 
 func (p *RBACProjection) Apply(event *evtv1.Event, seq uint64) error {
+	change, err := p.Prepare(event, seq)
+	if err != nil {
+		return err
+	}
+	change.Commit()
+	return nil
+}
+
+func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 	if event == nil {
-		return nil
+		return
 	}
 	p.Lock()
 	defer p.Unlock()
 	if p.replayGuard.seenOrMark(event, seq) {
-		return nil
+		return
 	}
 
 	switch e := event.GetEvent().(type) {
+	case *evtv1.Event_RbacScopedRoleAssigned:
+		p.scopedAssignments.Insert(scopedRoleFromProto(e.RbacScopedRoleAssigned.GetAssignment()))
+	case *evtv1.Event_RbacScopedRoleRevoked:
+		p.scopedAssignments.Delete(scopedRoleFromProto(e.RbacScopedRoleRevoked.GetAssignment()))
+	case *evtv1.Event_UserAccountDeleted:
+		p.scopedAssignments.byUser.DeleteAll(e.UserAccountDeleted.GetUserId())
 	case *evtv1.Event_RbacRoleCreated:
 		p.applyRoleUpsert(rbacRoleFromCreated(e.RbacRoleCreated))
 	case *evtv1.Event_RbacRoleDisplayNameChanged:
@@ -143,7 +185,6 @@ func (p *RBACProjection) Apply(event *evtv1.Event, seq uint64) error {
 			e.RbacPermissionCleared,
 		)
 	}
-	return nil
 }
 
 func (p *RBACProjection) CompleteStartupReplay() {
@@ -244,6 +285,7 @@ func (p *RBACProjection) applyRoleDeleted(roleName string) {
 	}
 	delete(p.roles, roleName)
 	p.assignments.byRole.DeleteAll(roleName)
+	p.scopedAssignments.byRole.DeleteAll(roleName)
 	for key := range p.decisions {
 		if key.subjectKind == evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE && key.subject == roleName {
 			delete(p.decisions, key)

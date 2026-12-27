@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -102,7 +101,7 @@ func (c *ChattoCore) storedBody(ctx context.Context, seq uint64) (*evtv1.Message
 		return nil, err
 	}
 	var e evtv1.Event
-	if err := proto.Unmarshal(raw.Data, &e); err != nil {
+	if err := evtstream.DecodeEvent(raw.Data, &e); err != nil {
 		return nil, err
 	}
 	b := e.GetMessageBody()

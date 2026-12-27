@@ -26,6 +26,7 @@ Related decisions: [ADR-033](../adr/ADR-033-event-sourced-state-with-projections
 
 - `evt.>` in `EVT`: `chatto.core.evt.v1.Event`. Wrapper fields: `id`,
   `created_at`, `actor_id`, optional `import_context`, and the `event` oneof.
+  [The EVT codec](../../cli/internal/evtstream/codec.go) reads a version prefix on local role assignment records.
 - `live.evt.>`: JetStream republish of each committed `EVT` fact. Server-side
   feed only.
 - `live.sync.>`: `chatto.core.pubsub.v1.PubSubEvent` on NATS Core, not stored.
@@ -45,7 +46,7 @@ type has an `evt.{aggregateType}.>` filter.
 - `layout`: singleton `default`.
 - `config`: `server` (including custom emoji), a user ID, or another configurable subject.
 - `user`: `{userId}`.
-- `rbac`: `server`, `dm`, or a room or group ID.
+- `rbac`: `server`, `dm`, or a room or group ID. A thread assignment uses the [room ID](../../cli/internal/core/rbac_events.go).
 - `reports`: one aggregate per canonical message in the [private message inbox](../../cli/internal/core/message_reports.go). The audit view hides the message ID in the subject. Private submissions reference body events. They contain no message text or file bytes.
 - `auth`: singleton `server`.
 - `authorization`: singleton `server`; retired, historical replay only.

@@ -2,7 +2,6 @@ package evtstream
 
 import (
 	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/protobuf/proto"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -71,7 +70,7 @@ func BindProjectionHandle[T any, P ProjectionPointer[T]](
 
 func decodeEvent(data []byte) (events.DecodedEvent[*evtv1.Event], error) {
 	var event evtv1.Event
-	if err := proto.Unmarshal(data, &event); err != nil {
+	if err := DecodeEvent(data, &event); err != nil {
 		return events.DecodedEvent[*evtv1.Event]{}, err
 	}
 	return events.DecodedEvent[*evtv1.Event]{Event: &event, ID: event.GetId()}, nil

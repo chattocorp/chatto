@@ -179,6 +179,8 @@ type Event struct {
 	//	*Event_RbacPermissionCleared
 	//	*Event_RbacRolePingableChanged
 	//	*Event_RbacRoleProtectionChanged
+	//	*Event_RbacScopedRoleAssigned
+	//	*Event_RbacScopedRoleRevoked
 	//	*Event_AuthorizationFenceAdvanced
 	//	*Event_RoomMemberBanned
 	//	*Event_RoomMemberUnbanned
@@ -1381,6 +1383,24 @@ func (x *Event) GetRbacRoleProtectionChanged() *RbacRoleProtectionChangedEvent {
 	return nil
 }
 
+func (x *Event) GetRbacScopedRoleAssigned() *RbacScopedRoleAssignedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_RbacScopedRoleAssigned); ok {
+			return x.RbacScopedRoleAssigned
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetRbacScopedRoleRevoked() *RbacScopedRoleRevokedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_RbacScopedRoleRevoked); ok {
+			return x.RbacScopedRoleRevoked
+		}
+	}
+	return nil
+}
+
 // Deprecated: Marked as deprecated in chatto/core/evt/v1/event.proto.
 func (x *Event) GetAuthorizationFenceAdvanced() *AuthorizationFenceAdvancedEvent {
 	if x != nil {
@@ -2253,6 +2273,15 @@ type Event_RbacRoleProtectionChanged struct {
 	RbacRoleProtectionChanged *RbacRoleProtectionChangedEvent `protobuf:"bytes,814,opt,name=rbac_role_protection_changed,json=rbacRoleProtectionChanged,proto3,oneof"`
 }
 
+type Event_RbacScopedRoleAssigned struct {
+	// These records require EVT reader version 1. See rbac_events.proto.
+	RbacScopedRoleAssigned *RbacScopedRoleAssignedEvent `protobuf:"bytes,815,opt,name=rbac_scoped_role_assigned,json=rbacScopedRoleAssigned,proto3,oneof"`
+}
+
+type Event_RbacScopedRoleRevoked struct {
+	RbacScopedRoleRevoked *RbacScopedRoleRevokedEvent `protobuf:"bytes,816,opt,name=rbac_scoped_role_revoked,json=rbacScopedRoleRevoked,proto3,oneof"`
+}
+
 type Event_AuthorizationFenceAdvanced struct {
 	// ----- Legacy authorization concurrency fence (830-839, durable) -----
 	//
@@ -2661,6 +2690,10 @@ func (*Event_RbacRolePingableChanged) isEvent_Event() {}
 
 func (*Event_RbacRoleProtectionChanged) isEvent_Event() {}
 
+func (*Event_RbacScopedRoleAssigned) isEvent_Event() {}
+
+func (*Event_RbacScopedRoleRevoked) isEvent_Event() {}
+
 func (*Event_AuthorizationFenceAdvanced) isEvent_Event() {}
 
 func (*Event_RoomMemberBanned) isEvent_Event() {}
@@ -2741,7 +2774,7 @@ var File_chatto_core_evt_v1_event_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/emoji_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"\xff\x89\x01\n" +
+	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/emoji_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"ڋ\x01\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -2868,7 +2901,9 @@ const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\x16rbac_permission_denied\x18\xab\x06 \x01(\v2-.chatto.core.evt.v1.RbacPermissionDeniedEventH\x00R\x14rbacPermissionDenied\x12i\n" +
 	"\x17rbac_permission_cleared\x18\xac\x06 \x01(\v2..chatto.core.evt.v1.RbacPermissionClearedEventH\x00R\x15rbacPermissionCleared\x12p\n" +
 	"\x1arbac_role_pingable_changed\x18\xad\x06 \x01(\v20.chatto.core.evt.v1.RbacRolePingableChangedEventH\x00R\x17rbacRolePingableChanged\x12v\n" +
-	"\x1crbac_role_protection_changed\x18\xae\x06 \x01(\v22.chatto.core.evt.v1.RbacRoleProtectionChangedEventH\x00R\x19rbacRoleProtectionChanged\x12|\n" +
+	"\x1crbac_role_protection_changed\x18\xae\x06 \x01(\v22.chatto.core.evt.v1.RbacRoleProtectionChangedEventH\x00R\x19rbacRoleProtectionChanged\x12m\n" +
+	"\x19rbac_scoped_role_assigned\x18\xaf\x06 \x01(\v2/.chatto.core.evt.v1.RbacScopedRoleAssignedEventH\x00R\x16rbacScopedRoleAssigned\x12j\n" +
+	"\x18rbac_scoped_role_revoked\x18\xb0\x06 \x01(\v2..chatto.core.evt.v1.RbacScopedRoleRevokedEventH\x00R\x15rbacScopedRoleRevoked\x12|\n" +
 	"\x1cauthorization_fence_advanced\x18\xbe\x06 \x01(\v23.chatto.core.evt.v1.AuthorizationFenceAdvancedEventB\x02\x18\x01H\x00R\x1aauthorizationFenceAdvanced\x12Z\n" +
 	"\x12room_member_banned\x18\xc8\x06 \x01(\v2).chatto.core.evt.v1.RoomMemberBannedEventH\x00R\x10roomMemberBanned\x12`\n" +
 	"\x14room_member_unbanned\x18\xc9\x06 \x01(\v2+.chatto.core.evt.v1.RoomMemberUnbannedEventH\x00R\x12roomMemberUnbanned\x12W\n" +
@@ -3049,44 +3084,46 @@ var file_chatto_core_evt_v1_event_proto_goTypes = []any{
 	(*RbacPermissionClearedEvent)(nil),                  // 121: chatto.core.evt.v1.RbacPermissionClearedEvent
 	(*RbacRolePingableChangedEvent)(nil),                // 122: chatto.core.evt.v1.RbacRolePingableChangedEvent
 	(*RbacRoleProtectionChangedEvent)(nil),              // 123: chatto.core.evt.v1.RbacRoleProtectionChangedEvent
-	(*AuthorizationFenceAdvancedEvent)(nil),             // 124: chatto.core.evt.v1.AuthorizationFenceAdvancedEvent
-	(*RoomMemberBannedEvent)(nil),                       // 125: chatto.core.evt.v1.RoomMemberBannedEvent
-	(*RoomMemberUnbannedEvent)(nil),                     // 126: chatto.core.evt.v1.RoomMemberUnbannedEvent
-	(*RoomMemberAddedEvent)(nil),                        // 127: chatto.core.evt.v1.RoomMemberAddedEvent
-	(*RoomMemberRemovedEvent)(nil),                      // 128: chatto.core.evt.v1.RoomMemberRemovedEvent
-	(*ModerationCaseChangedEvent)(nil),                  // 129: chatto.core.evt.v1.ModerationCaseChangedEvent
-	(*RegistrationVerificationCodeIssuedEvent)(nil),     // 130: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent
-	(*EmailVerificationCodeIssuedEvent)(nil),            // 131: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent
-	(*PasswordResetLinkIssuedEvent)(nil),                // 132: chatto.core.evt.v1.PasswordResetLinkIssuedEvent
-	(*AccountDeletionConfirmationIssuedEvent)(nil),      // 133: chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent
-	(*PasswordResetCompletedEvent)(nil),                 // 134: chatto.core.evt.v1.PasswordResetCompletedEvent
-	(*LoginSucceededEvent)(nil),                         // 135: chatto.core.evt.v1.LoginSucceededEvent
-	(*LoginFailedEvent)(nil),                            // 136: chatto.core.evt.v1.LoginFailedEvent
-	(*LogoutSucceededEvent)(nil),                        // 137: chatto.core.evt.v1.LogoutSucceededEvent
-	(*AuthCodeIssuedEvent)(nil),                         // 138: chatto.core.evt.v1.AuthCodeIssuedEvent
-	(*AuthCodeExchangeSucceededEvent)(nil),              // 139: chatto.core.evt.v1.AuthCodeExchangeSucceededEvent
-	(*AuthCodeExchangeFailedEvent)(nil),                 // 140: chatto.core.evt.v1.AuthCodeExchangeFailedEvent
-	(*BearerTokenIssuedEvent)(nil),                      // 141: chatto.core.evt.v1.BearerTokenIssuedEvent
-	(*BearerTokenRevokedEvent)(nil),                     // 142: chatto.core.evt.v1.BearerTokenRevokedEvent
-	(*OAuthConsentGrantedEvent)(nil),                    // 143: chatto.core.evt.v1.OAuthConsentGrantedEvent
-	(*OAuthConsentDeniedEvent)(nil),                     // 144: chatto.core.evt.v1.OAuthConsentDeniedEvent
-	(*OAuthClientAuthorizationRecordedEvent)(nil),       // 145: chatto.core.evt.v1.OAuthClientAuthorizationRecordedEvent
-	(*OAuthClientPolicyChangedEvent)(nil),               // 146: chatto.core.evt.v1.OAuthClientPolicyChangedEvent
-	(*OAuthScopedConsentGrantedEvent)(nil),              // 147: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent
-	(*OAuthScopedConsentDeniedEvent)(nil),               // 148: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
-	(*PrivilegedModeActivatedEvent)(nil),                // 149: chatto.core.evt.v1.PrivilegedModeActivatedEvent
-	(*PrivilegedModeDeactivatedEvent)(nil),              // 150: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent
-	(*InvitationCreatedEvent)(nil),                      // 151: chatto.core.evt.v1.InvitationCreatedEvent
-	(*InvitationRedeemedEvent)(nil),                     // 152: chatto.core.evt.v1.InvitationRedeemedEvent
-	(*InvitationRevokedEvent)(nil),                      // 153: chatto.core.evt.v1.InvitationRevokedEvent
-	(*BotOutboundWebhookConfiguredEvent)(nil),           // 154: chatto.core.evt.v1.BotOutboundWebhookConfiguredEvent
-	(*BotOutboundWebhookUpdatedEvent)(nil),              // 155: chatto.core.evt.v1.BotOutboundWebhookUpdatedEvent
-	(*BotOutboundWebhookRevokedEvent)(nil),              // 156: chatto.core.evt.v1.BotOutboundWebhookRevokedEvent
-	(*CustomEmojiCreatedEvent)(nil),                     // 157: chatto.core.evt.v1.CustomEmojiCreatedEvent
-	(*CustomEmojiImageReplacedEvent)(nil),               // 158: chatto.core.evt.v1.CustomEmojiImageReplacedEvent
-	(*CustomEmojiDeletedEvent)(nil),                     // 159: chatto.core.evt.v1.CustomEmojiDeletedEvent
-	(*ReactionAddedEvent)(nil),                          // 160: chatto.core.evt.v1.ReactionAddedEvent
-	(*ReactionRemovedEvent)(nil),                        // 161: chatto.core.evt.v1.ReactionRemovedEvent
+	(*RbacScopedRoleAssignedEvent)(nil),                 // 124: chatto.core.evt.v1.RbacScopedRoleAssignedEvent
+	(*RbacScopedRoleRevokedEvent)(nil),                  // 125: chatto.core.evt.v1.RbacScopedRoleRevokedEvent
+	(*AuthorizationFenceAdvancedEvent)(nil),             // 126: chatto.core.evt.v1.AuthorizationFenceAdvancedEvent
+	(*RoomMemberBannedEvent)(nil),                       // 127: chatto.core.evt.v1.RoomMemberBannedEvent
+	(*RoomMemberUnbannedEvent)(nil),                     // 128: chatto.core.evt.v1.RoomMemberUnbannedEvent
+	(*RoomMemberAddedEvent)(nil),                        // 129: chatto.core.evt.v1.RoomMemberAddedEvent
+	(*RoomMemberRemovedEvent)(nil),                      // 130: chatto.core.evt.v1.RoomMemberRemovedEvent
+	(*ModerationCaseChangedEvent)(nil),                  // 131: chatto.core.evt.v1.ModerationCaseChangedEvent
+	(*RegistrationVerificationCodeIssuedEvent)(nil),     // 132: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent
+	(*EmailVerificationCodeIssuedEvent)(nil),            // 133: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent
+	(*PasswordResetLinkIssuedEvent)(nil),                // 134: chatto.core.evt.v1.PasswordResetLinkIssuedEvent
+	(*AccountDeletionConfirmationIssuedEvent)(nil),      // 135: chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent
+	(*PasswordResetCompletedEvent)(nil),                 // 136: chatto.core.evt.v1.PasswordResetCompletedEvent
+	(*LoginSucceededEvent)(nil),                         // 137: chatto.core.evt.v1.LoginSucceededEvent
+	(*LoginFailedEvent)(nil),                            // 138: chatto.core.evt.v1.LoginFailedEvent
+	(*LogoutSucceededEvent)(nil),                        // 139: chatto.core.evt.v1.LogoutSucceededEvent
+	(*AuthCodeIssuedEvent)(nil),                         // 140: chatto.core.evt.v1.AuthCodeIssuedEvent
+	(*AuthCodeExchangeSucceededEvent)(nil),              // 141: chatto.core.evt.v1.AuthCodeExchangeSucceededEvent
+	(*AuthCodeExchangeFailedEvent)(nil),                 // 142: chatto.core.evt.v1.AuthCodeExchangeFailedEvent
+	(*BearerTokenIssuedEvent)(nil),                      // 143: chatto.core.evt.v1.BearerTokenIssuedEvent
+	(*BearerTokenRevokedEvent)(nil),                     // 144: chatto.core.evt.v1.BearerTokenRevokedEvent
+	(*OAuthConsentGrantedEvent)(nil),                    // 145: chatto.core.evt.v1.OAuthConsentGrantedEvent
+	(*OAuthConsentDeniedEvent)(nil),                     // 146: chatto.core.evt.v1.OAuthConsentDeniedEvent
+	(*OAuthClientAuthorizationRecordedEvent)(nil),       // 147: chatto.core.evt.v1.OAuthClientAuthorizationRecordedEvent
+	(*OAuthClientPolicyChangedEvent)(nil),               // 148: chatto.core.evt.v1.OAuthClientPolicyChangedEvent
+	(*OAuthScopedConsentGrantedEvent)(nil),              // 149: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent
+	(*OAuthScopedConsentDeniedEvent)(nil),               // 150: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
+	(*PrivilegedModeActivatedEvent)(nil),                // 151: chatto.core.evt.v1.PrivilegedModeActivatedEvent
+	(*PrivilegedModeDeactivatedEvent)(nil),              // 152: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent
+	(*InvitationCreatedEvent)(nil),                      // 153: chatto.core.evt.v1.InvitationCreatedEvent
+	(*InvitationRedeemedEvent)(nil),                     // 154: chatto.core.evt.v1.InvitationRedeemedEvent
+	(*InvitationRevokedEvent)(nil),                      // 155: chatto.core.evt.v1.InvitationRevokedEvent
+	(*BotOutboundWebhookConfiguredEvent)(nil),           // 156: chatto.core.evt.v1.BotOutboundWebhookConfiguredEvent
+	(*BotOutboundWebhookUpdatedEvent)(nil),              // 157: chatto.core.evt.v1.BotOutboundWebhookUpdatedEvent
+	(*BotOutboundWebhookRevokedEvent)(nil),              // 158: chatto.core.evt.v1.BotOutboundWebhookRevokedEvent
+	(*CustomEmojiCreatedEvent)(nil),                     // 159: chatto.core.evt.v1.CustomEmojiCreatedEvent
+	(*CustomEmojiImageReplacedEvent)(nil),               // 160: chatto.core.evt.v1.CustomEmojiImageReplacedEvent
+	(*CustomEmojiDeletedEvent)(nil),                     // 161: chatto.core.evt.v1.CustomEmojiDeletedEvent
+	(*ReactionAddedEvent)(nil),                          // 162: chatto.core.evt.v1.ReactionAddedEvent
+	(*ReactionRemovedEvent)(nil),                        // 163: chatto.core.evt.v1.ReactionRemovedEvent
 }
 var file_chatto_core_evt_v1_event_proto_depIdxs = []int32{
 	1,   // 0: chatto.core.evt.v1.Event.created_at:type_name -> google.protobuf.Timestamp
@@ -3212,49 +3249,51 @@ var file_chatto_core_evt_v1_event_proto_depIdxs = []int32{
 	121, // 120: chatto.core.evt.v1.Event.rbac_permission_cleared:type_name -> chatto.core.evt.v1.RbacPermissionClearedEvent
 	122, // 121: chatto.core.evt.v1.Event.rbac_role_pingable_changed:type_name -> chatto.core.evt.v1.RbacRolePingableChangedEvent
 	123, // 122: chatto.core.evt.v1.Event.rbac_role_protection_changed:type_name -> chatto.core.evt.v1.RbacRoleProtectionChangedEvent
-	124, // 123: chatto.core.evt.v1.Event.authorization_fence_advanced:type_name -> chatto.core.evt.v1.AuthorizationFenceAdvancedEvent
-	125, // 124: chatto.core.evt.v1.Event.room_member_banned:type_name -> chatto.core.evt.v1.RoomMemberBannedEvent
-	126, // 125: chatto.core.evt.v1.Event.room_member_unbanned:type_name -> chatto.core.evt.v1.RoomMemberUnbannedEvent
-	127, // 126: chatto.core.evt.v1.Event.room_member_added:type_name -> chatto.core.evt.v1.RoomMemberAddedEvent
-	128, // 127: chatto.core.evt.v1.Event.room_member_removed:type_name -> chatto.core.evt.v1.RoomMemberRemovedEvent
-	129, // 128: chatto.core.evt.v1.Event.moderation_case_changed:type_name -> chatto.core.evt.v1.ModerationCaseChangedEvent
-	130, // 129: chatto.core.evt.v1.Event.registration_verification_code_issued:type_name -> chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent
-	131, // 130: chatto.core.evt.v1.Event.email_verification_code_issued:type_name -> chatto.core.evt.v1.EmailVerificationCodeIssuedEvent
-	132, // 131: chatto.core.evt.v1.Event.password_reset_link_issued:type_name -> chatto.core.evt.v1.PasswordResetLinkIssuedEvent
-	133, // 132: chatto.core.evt.v1.Event.account_deletion_confirmation_issued:type_name -> chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent
-	134, // 133: chatto.core.evt.v1.Event.password_reset_completed:type_name -> chatto.core.evt.v1.PasswordResetCompletedEvent
-	135, // 134: chatto.core.evt.v1.Event.login_succeeded:type_name -> chatto.core.evt.v1.LoginSucceededEvent
-	136, // 135: chatto.core.evt.v1.Event.login_failed:type_name -> chatto.core.evt.v1.LoginFailedEvent
-	137, // 136: chatto.core.evt.v1.Event.logout_succeeded:type_name -> chatto.core.evt.v1.LogoutSucceededEvent
-	138, // 137: chatto.core.evt.v1.Event.auth_code_issued:type_name -> chatto.core.evt.v1.AuthCodeIssuedEvent
-	139, // 138: chatto.core.evt.v1.Event.auth_code_exchange_succeeded:type_name -> chatto.core.evt.v1.AuthCodeExchangeSucceededEvent
-	140, // 139: chatto.core.evt.v1.Event.auth_code_exchange_failed:type_name -> chatto.core.evt.v1.AuthCodeExchangeFailedEvent
-	141, // 140: chatto.core.evt.v1.Event.bearer_token_issued:type_name -> chatto.core.evt.v1.BearerTokenIssuedEvent
-	142, // 141: chatto.core.evt.v1.Event.bearer_token_revoked:type_name -> chatto.core.evt.v1.BearerTokenRevokedEvent
-	143, // 142: chatto.core.evt.v1.Event.oauth_consent_granted:type_name -> chatto.core.evt.v1.OAuthConsentGrantedEvent
-	144, // 143: chatto.core.evt.v1.Event.oauth_consent_denied:type_name -> chatto.core.evt.v1.OAuthConsentDeniedEvent
-	145, // 144: chatto.core.evt.v1.Event.oauth_client_authorization_recorded:type_name -> chatto.core.evt.v1.OAuthClientAuthorizationRecordedEvent
-	146, // 145: chatto.core.evt.v1.Event.oauth_client_policy_changed:type_name -> chatto.core.evt.v1.OAuthClientPolicyChangedEvent
-	147, // 146: chatto.core.evt.v1.Event.oauth_scoped_consent_granted:type_name -> chatto.core.evt.v1.OAuthScopedConsentGrantedEvent
-	148, // 147: chatto.core.evt.v1.Event.oauth_scoped_consent_denied:type_name -> chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
-	149, // 148: chatto.core.evt.v1.Event.privileged_mode_activated:type_name -> chatto.core.evt.v1.PrivilegedModeActivatedEvent
-	150, // 149: chatto.core.evt.v1.Event.privileged_mode_deactivated:type_name -> chatto.core.evt.v1.PrivilegedModeDeactivatedEvent
-	151, // 150: chatto.core.evt.v1.Event.invitation_created:type_name -> chatto.core.evt.v1.InvitationCreatedEvent
-	152, // 151: chatto.core.evt.v1.Event.invitation_redeemed:type_name -> chatto.core.evt.v1.InvitationRedeemedEvent
-	153, // 152: chatto.core.evt.v1.Event.invitation_revoked:type_name -> chatto.core.evt.v1.InvitationRevokedEvent
-	154, // 153: chatto.core.evt.v1.Event.bot_outbound_webhook_configured:type_name -> chatto.core.evt.v1.BotOutboundWebhookConfiguredEvent
-	155, // 154: chatto.core.evt.v1.Event.bot_outbound_webhook_updated:type_name -> chatto.core.evt.v1.BotOutboundWebhookUpdatedEvent
-	156, // 155: chatto.core.evt.v1.Event.bot_outbound_webhook_revoked:type_name -> chatto.core.evt.v1.BotOutboundWebhookRevokedEvent
-	157, // 156: chatto.core.evt.v1.Event.custom_emoji_created:type_name -> chatto.core.evt.v1.CustomEmojiCreatedEvent
-	158, // 157: chatto.core.evt.v1.Event.custom_emoji_image_replaced:type_name -> chatto.core.evt.v1.CustomEmojiImageReplacedEvent
-	159, // 158: chatto.core.evt.v1.Event.custom_emoji_deleted:type_name -> chatto.core.evt.v1.CustomEmojiDeletedEvent
-	160, // 159: chatto.core.evt.v1.Event.reaction_added:type_name -> chatto.core.evt.v1.ReactionAddedEvent
-	161, // 160: chatto.core.evt.v1.Event.reaction_removed:type_name -> chatto.core.evt.v1.ReactionRemovedEvent
-	161, // [161:161] is the sub-list for method output_type
-	161, // [161:161] is the sub-list for method input_type
-	161, // [161:161] is the sub-list for extension type_name
-	161, // [161:161] is the sub-list for extension extendee
-	0,   // [0:161] is the sub-list for field type_name
+	124, // 123: chatto.core.evt.v1.Event.rbac_scoped_role_assigned:type_name -> chatto.core.evt.v1.RbacScopedRoleAssignedEvent
+	125, // 124: chatto.core.evt.v1.Event.rbac_scoped_role_revoked:type_name -> chatto.core.evt.v1.RbacScopedRoleRevokedEvent
+	126, // 125: chatto.core.evt.v1.Event.authorization_fence_advanced:type_name -> chatto.core.evt.v1.AuthorizationFenceAdvancedEvent
+	127, // 126: chatto.core.evt.v1.Event.room_member_banned:type_name -> chatto.core.evt.v1.RoomMemberBannedEvent
+	128, // 127: chatto.core.evt.v1.Event.room_member_unbanned:type_name -> chatto.core.evt.v1.RoomMemberUnbannedEvent
+	129, // 128: chatto.core.evt.v1.Event.room_member_added:type_name -> chatto.core.evt.v1.RoomMemberAddedEvent
+	130, // 129: chatto.core.evt.v1.Event.room_member_removed:type_name -> chatto.core.evt.v1.RoomMemberRemovedEvent
+	131, // 130: chatto.core.evt.v1.Event.moderation_case_changed:type_name -> chatto.core.evt.v1.ModerationCaseChangedEvent
+	132, // 131: chatto.core.evt.v1.Event.registration_verification_code_issued:type_name -> chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent
+	133, // 132: chatto.core.evt.v1.Event.email_verification_code_issued:type_name -> chatto.core.evt.v1.EmailVerificationCodeIssuedEvent
+	134, // 133: chatto.core.evt.v1.Event.password_reset_link_issued:type_name -> chatto.core.evt.v1.PasswordResetLinkIssuedEvent
+	135, // 134: chatto.core.evt.v1.Event.account_deletion_confirmation_issued:type_name -> chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent
+	136, // 135: chatto.core.evt.v1.Event.password_reset_completed:type_name -> chatto.core.evt.v1.PasswordResetCompletedEvent
+	137, // 136: chatto.core.evt.v1.Event.login_succeeded:type_name -> chatto.core.evt.v1.LoginSucceededEvent
+	138, // 137: chatto.core.evt.v1.Event.login_failed:type_name -> chatto.core.evt.v1.LoginFailedEvent
+	139, // 138: chatto.core.evt.v1.Event.logout_succeeded:type_name -> chatto.core.evt.v1.LogoutSucceededEvent
+	140, // 139: chatto.core.evt.v1.Event.auth_code_issued:type_name -> chatto.core.evt.v1.AuthCodeIssuedEvent
+	141, // 140: chatto.core.evt.v1.Event.auth_code_exchange_succeeded:type_name -> chatto.core.evt.v1.AuthCodeExchangeSucceededEvent
+	142, // 141: chatto.core.evt.v1.Event.auth_code_exchange_failed:type_name -> chatto.core.evt.v1.AuthCodeExchangeFailedEvent
+	143, // 142: chatto.core.evt.v1.Event.bearer_token_issued:type_name -> chatto.core.evt.v1.BearerTokenIssuedEvent
+	144, // 143: chatto.core.evt.v1.Event.bearer_token_revoked:type_name -> chatto.core.evt.v1.BearerTokenRevokedEvent
+	145, // 144: chatto.core.evt.v1.Event.oauth_consent_granted:type_name -> chatto.core.evt.v1.OAuthConsentGrantedEvent
+	146, // 145: chatto.core.evt.v1.Event.oauth_consent_denied:type_name -> chatto.core.evt.v1.OAuthConsentDeniedEvent
+	147, // 146: chatto.core.evt.v1.Event.oauth_client_authorization_recorded:type_name -> chatto.core.evt.v1.OAuthClientAuthorizationRecordedEvent
+	148, // 147: chatto.core.evt.v1.Event.oauth_client_policy_changed:type_name -> chatto.core.evt.v1.OAuthClientPolicyChangedEvent
+	149, // 148: chatto.core.evt.v1.Event.oauth_scoped_consent_granted:type_name -> chatto.core.evt.v1.OAuthScopedConsentGrantedEvent
+	150, // 149: chatto.core.evt.v1.Event.oauth_scoped_consent_denied:type_name -> chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
+	151, // 150: chatto.core.evt.v1.Event.privileged_mode_activated:type_name -> chatto.core.evt.v1.PrivilegedModeActivatedEvent
+	152, // 151: chatto.core.evt.v1.Event.privileged_mode_deactivated:type_name -> chatto.core.evt.v1.PrivilegedModeDeactivatedEvent
+	153, // 152: chatto.core.evt.v1.Event.invitation_created:type_name -> chatto.core.evt.v1.InvitationCreatedEvent
+	154, // 153: chatto.core.evt.v1.Event.invitation_redeemed:type_name -> chatto.core.evt.v1.InvitationRedeemedEvent
+	155, // 154: chatto.core.evt.v1.Event.invitation_revoked:type_name -> chatto.core.evt.v1.InvitationRevokedEvent
+	156, // 155: chatto.core.evt.v1.Event.bot_outbound_webhook_configured:type_name -> chatto.core.evt.v1.BotOutboundWebhookConfiguredEvent
+	157, // 156: chatto.core.evt.v1.Event.bot_outbound_webhook_updated:type_name -> chatto.core.evt.v1.BotOutboundWebhookUpdatedEvent
+	158, // 157: chatto.core.evt.v1.Event.bot_outbound_webhook_revoked:type_name -> chatto.core.evt.v1.BotOutboundWebhookRevokedEvent
+	159, // 158: chatto.core.evt.v1.Event.custom_emoji_created:type_name -> chatto.core.evt.v1.CustomEmojiCreatedEvent
+	160, // 159: chatto.core.evt.v1.Event.custom_emoji_image_replaced:type_name -> chatto.core.evt.v1.CustomEmojiImageReplacedEvent
+	161, // 160: chatto.core.evt.v1.Event.custom_emoji_deleted:type_name -> chatto.core.evt.v1.CustomEmojiDeletedEvent
+	162, // 161: chatto.core.evt.v1.Event.reaction_added:type_name -> chatto.core.evt.v1.ReactionAddedEvent
+	163, // 162: chatto.core.evt.v1.Event.reaction_removed:type_name -> chatto.core.evt.v1.ReactionRemovedEvent
+	163, // [163:163] is the sub-list for method output_type
+	163, // [163:163] is the sub-list for method input_type
+	163, // [163:163] is the sub-list for extension type_name
+	163, // [163:163] is the sub-list for extension extendee
+	0,   // [0:163] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_event_proto_init() }
@@ -3402,6 +3441,8 @@ func file_chatto_core_evt_v1_event_proto_init() {
 		(*Event_RbacPermissionCleared)(nil),
 		(*Event_RbacRolePingableChanged)(nil),
 		(*Event_RbacRoleProtectionChanged)(nil),
+		(*Event_RbacScopedRoleAssigned)(nil),
+		(*Event_RbacScopedRoleRevoked)(nil),
 		(*Event_AuthorizationFenceAdvanced)(nil),
 		(*Event_RoomMemberBanned)(nil),
 		(*Event_RoomMemberUnbanned)(nil),

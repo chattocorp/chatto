@@ -8,7 +8,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
-	"google.golang.org/protobuf/proto"
 )
 
 // splitInvitationPermissions copies the old administrative permission's current
@@ -27,7 +26,7 @@ func (c *ChattoCore) splitInvitationPermissions(ctx context.Context) error {
 			}
 			for _, record := range page.Records {
 				event := &evtv1.Event{}
-				if err := proto.Unmarshal(record.Data, event); err != nil {
+				if err := evtstream.DecodeEvent(record.Data, event); err != nil {
 					return fmt.Errorf("decode invitation permission history: %w", err)
 				}
 				permission, _, _ := rbacUpgradeDecision(event)

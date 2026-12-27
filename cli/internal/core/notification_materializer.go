@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/notificationstream"
@@ -205,7 +204,7 @@ func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery
 
 func (m *NotificationMaterializer) applyDelivery(ctx context.Context, delivery events.DurableDelivery) error {
 	var event evtv1.Event
-	if err := proto.Unmarshal(delivery.Data, &event); err != nil {
+	if err := evtstream.DecodeEvent(delivery.Data, &event); err != nil {
 		m.core.logger.Error("Terminating malformed notification delivery", "error", err)
 		return events.TerminateDelivery("invalid Chatto event envelope", err)
 	}

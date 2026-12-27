@@ -23,7 +23,6 @@ import (
 	"github.com/charmbracelet/log"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -121,7 +120,7 @@ func encodeEvent(event *evtv1.Event) (events.EncodedRecord, error) {
 	if err := validateEvent(event); err != nil {
 		return events.EncodedRecord{}, err
 	}
-	data, err := proto.Marshal(event)
+	data, err := marshalEvent(event)
 	if err != nil {
 		return events.EncodedRecord{}, fmt.Errorf("marshal event: %w", err)
 	}
@@ -130,7 +129,7 @@ func encodeEvent(event *evtv1.Event) (events.EncodedRecord, error) {
 
 func decodeEventData(data []byte) (*evtv1.Event, error) {
 	var event evtv1.Event
-	if err := proto.Unmarshal(data, &event); err != nil {
+	if err := DecodeEvent(data, &event); err != nil {
 		return nil, err
 	}
 	return &event, nil
@@ -142,6 +141,11 @@ func validateEvent(event *evtv1.Event) error {
 	}
 	if event.GetId() == "" {
 		return fmt.Errorf("%w: event id is empty", ErrInvalidEvent)
+	}
+	// Keep the write path closed until all authorization, Shield Mode,
+	// notification and realtime consumers enforce local assignments.
+	if _, scoped := ScopedRoleAssignment(event); scoped {
+		return fmt.Errorf("%w: scoped role writes are disabled", ErrInvalidEvent)
 	}
 	if EventTypeOf(event) == "" {
 		return fmt.Errorf("%w: %T is not a durable EVT event type", ErrInvalidEvent, event.GetEvent())

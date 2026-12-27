@@ -242,6 +242,9 @@ message Event {
     RbacPermissionClearedEvent rbac_permission_cleared = 812;
     RbacRolePingableChangedEvent rbac_role_pingable_changed = 813;
     RbacRoleProtectionChangedEvent rbac_role_protection_changed = 814;
+    // These records require EVT reader version 1. See rbac_events.proto.
+    RbacScopedRoleAssignedEvent rbac_scoped_role_assigned = 815;
+    RbacScopedRoleRevokedEvent rbac_scoped_role_revoked = 816;
 
     // ----- Legacy authorization concurrency fence (830-839, durable) -----
     AuthorizationFenceAdvancedEvent authorization_fence_advanced = 830 [deprecated = true];
