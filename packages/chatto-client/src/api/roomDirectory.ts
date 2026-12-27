@@ -213,7 +213,8 @@ export function mapDirectoryRoomDetails(
     ...summary,
     hasLimitedMessageAccess:
       roomPermissionDecision(entry.viewerState, RoomPermission.ReadMessages) === false &&
-      hasRoomPermission(entry.viewerState, RoomPermission.ReadInteractions),
+      (hasRoomPermission(entry.viewerState, RoomPermission.ReadInteractions) ||
+        !!entry.viewerState?.canReadAssignedThreads),
     canPostMessage: hasRoomPermission(entry.viewerState, RoomPermission.PostMessage),
     canPostInThread: hasRoomPermission(entry.viewerState, RoomPermission.PostInThread),
     canAttach: hasRoomPermission(entry.viewerState, RoomPermission.Attach),
@@ -281,10 +282,12 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     hasUnread: entry.viewerState?.hasUnread ?? false,
     lastMessageAt: entry.lastMessageAt?.toDate().toISOString() ?? null,
     lastRootMessageAt: entry.lastRootMessageAt?.toDate().toISOString() ?? null,
-    canReadMessages: anyRoomPermissionDecision(entry.viewerState, [
-      RoomPermission.ReadMessages,
-      RoomPermission.ReadInteractions
-    ]),
+    canReadMessages:
+      entry.viewerState?.canReadAssignedThreads ||
+      anyRoomPermissionDecision(entry.viewerState, [
+        RoomPermission.ReadMessages,
+        RoomPermission.ReadInteractions
+      ]),
     canJoinRoom: hasRoomPermission(entry.viewerState, RoomPermission.JoinRoom),
     canRejoin: entry.viewerState?.canRejoin,
     canManageRoom: hasRoomPermission(entry.viewerState, RoomPermission.ManageRoom),

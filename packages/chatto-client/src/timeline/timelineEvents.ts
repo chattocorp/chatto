@@ -44,6 +44,9 @@ export type MessagePostedPayload = {
   threadExists?: boolean;
   /** Server-resolved reply authority for this message's canonical thread. */
   canReplyInThread?: boolean;
+  /** A missing decision uses the room grant. Explicit denials take precedence. */
+  canManageMessage?: boolean;
+  canReact?: boolean;
   /** Authoritative viewer deadline in the canonical thread; null means ready. */
   threadSlowModeNextPostAt?: string | null;
   replyCount: number;

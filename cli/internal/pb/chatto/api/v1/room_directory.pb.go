@@ -159,8 +159,12 @@ type RoomViewerState struct {
 	// True if the caller can read the entire private-room history without
 	// privileged mode. Sharing also requires permission to invite or add members.
 	CanShareHistory bool `protobuf:"varint,7,opt,name=can_share_history,json=canShareHistory,proto3" json:"can_share_history,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The member can read at least one thread with an exact assignment for
+	// the member or the bot's owner. Includes history limits. Independent of
+	// room grants. This does not grant access to any other message.
+	CanReadAssignedThreads bool `protobuf:"varint,8,opt,name=can_read_assigned_threads,json=canReadAssignedThreads,proto3" json:"can_read_assigned_threads,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *RoomViewerState) Reset() {
@@ -238,6 +242,13 @@ func (x *RoomViewerState) GetCanRejoin() bool {
 func (x *RoomViewerState) GetCanShareHistory() bool {
 	if x != nil {
 		return x.CanShareHistory
+	}
+	return false
+}
+
+func (x *RoomViewerState) GetCanReadAssignedThreads() bool {
+	if x != nil {
+		return x.CanReadAssignedThreads
 	}
 	return false
 }
@@ -1213,7 +1224,7 @@ var File_chatto_api_v1_room_directory_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_room_directory_proto_rawDesc = "" +
 	"\n" +
-	"\"chatto/api/v1/room_directory.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/permissions.proto\x1a$chatto/api/v1/room_invitations.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/rooms.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfd\x02\n" +
+	"\"chatto/api/v1/room_directory.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/permissions.proto\x1a$chatto/api/v1/room_invitations.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/rooms.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb8\x03\n" +
 	"\x0fRoomViewerState\x12\x1b\n" +
 	"\tis_member\x18\x01 \x01(\bR\bisMember\x12\x1d\n" +
 	"\n" +
@@ -1225,7 +1236,8 @@ const file_chatto_api_v1_room_directory_proto_rawDesc = "" +
 	"invitation\x12\"\n" +
 	"\n" +
 	"can_rejoin\x18\x06 \x01(\bH\x00R\tcanRejoin\x88\x01\x01\x12*\n" +
-	"\x11can_share_history\x18\a \x01(\bR\x0fcanShareHistoryB\r\n" +
+	"\x11can_share_history\x18\a \x01(\bR\x0fcanShareHistory\x129\n" +
+	"\x19can_read_assigned_threads\x18\b \x01(\bR\x16canReadAssignedThreadsB\r\n" +
 	"\v_can_rejoin\"\x8c\x05\n" +
 	"\x13RoomWithViewerState\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\x12A\n" +

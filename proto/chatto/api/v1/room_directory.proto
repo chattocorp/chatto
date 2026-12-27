@@ -30,6 +30,10 @@ message RoomViewerState {
   // True if the caller can read the entire private-room history without
   // privileged mode. Sharing also requires permission to invite or add members.
   bool can_share_history = 7;
+  // The member can read at least one thread with an exact assignment for
+  // the member or the bot's owner. Includes history limits. Independent of
+  // room grants. This does not grant access to any other message.
+  bool can_read_assigned_threads = 8;
 }
 
 // Room kinds to include in directory responses.

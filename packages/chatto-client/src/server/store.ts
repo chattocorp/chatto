@@ -2035,6 +2035,7 @@ export class ServerStateStore {
                 (grant) => grant.permission === permission && grant.granted
               ) ?? false
           )
+          .concat(!!room?.viewerState?.canReadAssignedThreads)
           .join(',');
       const canReadAllMessages = next.viewerState.permissions.some(
         (grant) => grant.permission === 'message.read' && grant.granted

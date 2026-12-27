@@ -143,10 +143,11 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 	}
 	state := room.ViewerState
 	viewerState := &apiv1.RoomViewerState{
-		IsMember:        state.IsMember,
-		HasUnread:       state.HasUnread,
-		CanRejoin:       &state.CanRejoin,
-		CanShareHistory: state.CanShareHistory,
+		IsMember:               state.IsMember,
+		HasUnread:              state.HasUnread,
+		CanRejoin:              &state.CanRejoin,
+		CanShareHistory:        state.CanShareHistory,
+		CanReadAssignedThreads: state.CanReadAssignedThreads,
 		Permissions: permissionGrants(
 			permissionGrant(core.PermCallStart, state.CallPermissions.Start),
 			permissionGrant(core.PermCallJoin, state.CallPermissions.Join),

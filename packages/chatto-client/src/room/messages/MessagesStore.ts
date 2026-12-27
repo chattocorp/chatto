@@ -236,6 +236,13 @@ function roomTimelineFromServerConnection(serverConnection: ServerConnection): R
  * authoritative projection ingestion behavior stays shared across both scopes.
  */
 export class MessagesStore {
+  readonly #threadPermissions = signal<EventConnectionPage['threadPermissions']>(undefined);
+
+  /** Summary-only responses omit grants and must not clear the last thread read. */
+  get threadPermissions(): EventConnectionPage['threadPermissions'] {
+    return this.#threadPermissions.get();
+  }
+
   readonly #threadSlowModeDeadline = signal<string | null | undefined>(undefined);
   /** Current viewer deadline from a thread read or an authorized live row. */
   get threadSlowModeNextPostAt(): string | null | undefined {
@@ -1196,6 +1203,7 @@ export class MessagesStore {
       this.clearAnchor();
       for (const event of parsed) this.clearOptimisticVersionForEvent(event.id);
       this.events = [...parsed];
+      if (around.threadPermissions) this.#threadPermissions.set(around.threadPermissions);
       this.applyThreadDeadlineFromSnapshot(around.threadSlowModeNextPostAt, deadlineBeforeFetch);
       this.seenIds = new Set(parsed.map((e) => e.id));
       this.oldestCursor = startCursor ?? undefined;
@@ -1428,7 +1436,15 @@ export class MessagesStore {
     this.updateEvents((e) => {
       const evt = e.event;
       if (e.id !== originalEventId || !isMessagePostedEvent(evt)) return e;
-      return { ...e, event: { ...evt, channelEchoEventId: echoEventId } };
+      return {
+        ...e,
+        event: {
+          ...evt,
+          channelEchoEventId: echoEventId,
+          canManageMessage: undefined,
+          canReact: undefined
+        }
+      };
     });
 
     const previewKey = this.previewKey(originalEventId);
@@ -1436,7 +1452,12 @@ export class MessagesStore {
     if (isMessagePostedEvent(preview?.event)) {
       this.previewEvents.set(previewKey, {
         ...preview,
-        event: { ...preview.event, channelEchoEventId: echoEventId }
+        event: {
+          ...preview.event,
+          channelEchoEventId: echoEventId,
+          canManageMessage: undefined,
+          canReact: undefined
+        }
       });
     }
   }
@@ -1513,6 +1534,7 @@ export class MessagesStore {
 
   private resetState(): void {
     batch(() => {
+      this.#threadPermissions.set(undefined);
       this.#threadSlowModeDeadline.set(undefined);
       this.events = [];
       this.seenIds = new Set();
@@ -1581,6 +1603,7 @@ export class MessagesStore {
 
   private replaceWithSnapshotAndUpdateCursors(
     connection: {
+      threadPermissions?: EventConnectionPage['threadPermissions'];
       threadSlowModeNextPostAt?: string | null;
       events: readonly TimelineEventView[];
       startCursor?: string | null;
@@ -1596,6 +1619,7 @@ export class MessagesStore {
       reconciledEventId?: string | null;
     } = {}
   ): boolean {
+    if (connection.threadPermissions) this.#threadPermissions.set(connection.threadPermissions);
     this.applyThreadDeadlineFromSnapshot(
       connection.threadSlowModeNextPostAt,
       options.deadlineBeforeFetch
