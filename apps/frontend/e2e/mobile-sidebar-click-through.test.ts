@@ -31,7 +31,7 @@ test.describe('Mobile sidebar click-through', () => {
       await roomPage.sendAttachment('e2e/fixtures/brighton.jpg', 'Image in ' + name);
       // Position the image under the touch rows without racing the attachment composer reset.
       const id = await getRoomIdByNameViaConnect(page, name);
-      const messages = Array.from({ length: 3 }, (_, i) => 'After image ' + name + ' ' + i);
+      const messages = Array.from({ length: 8 }, (_, i) => 'After image ' + name + ' ' + i);
       await postMessagesViaConnect(page, id, messages);
       await roomPage.expectMessageVisible(messages.at(-1)!);
       return page.url();

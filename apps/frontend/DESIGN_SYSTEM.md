@@ -155,7 +155,7 @@ move the full frame width to follow a finger. Select a destination, use the app-
 the inline start to close the drawer. Desktop sidebar sizing is unchanged.
 
 Sidebar links use `sidebar-item`. Set `aria-current="page"` on the current
-route. Rows have a minimum height of 48 px on devices with touch input, including hybrid devices. Mouse-only devices keep compact rows.
+route. Rows keep compact spacing for both mouse and touch input.
 Text and icon sizes do not change. Keep long
 navigation lists in a scrollable region so all rows remain reachable.
 The shared primitive uses a quiet action-coloured fill and an

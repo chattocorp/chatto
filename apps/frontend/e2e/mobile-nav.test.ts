@@ -236,7 +236,7 @@ test.describe('Mobile Navigation', () => {
     await chatPage.goto();
     const room = await chatPage.enterRoom('general');
     const link = chatPage.getRoomLink('general');
-    await expect.poll(() => link.evaluate((node) => node.clientHeight)).toBeGreaterThanOrEqual(48);
+    await expect(link).toHaveCSS('height', '32px');
     const message = await room.sendMessage('Drawer over thread');
     await message.openThread();
     await room.expectThreadPaneVisible();
@@ -250,7 +250,7 @@ test.describe('Mobile Navigation', () => {
     await back.focus();
     await expect(back).not.toBeFocused();
     await link.scrollIntoViewIfNeeded();
-    await expect.poll(() => link.evaluate((node) => node.clientHeight)).toBeGreaterThanOrEqual(48);
+    await expect(link).toHaveCSS('height', '32px');
     await expect
       .poll(() =>
         page.getByTestId('server-sidebar').evaluate((node) => node.getBoundingClientRect().x)
@@ -260,7 +260,7 @@ test.describe('Mobile Navigation', () => {
     const client = await page.context().newCDPSession(page);
     await client.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x: box.x + 60, y: box.y + 24 }]
+      touchPoints: [{ x: box.x + 60, y: box.y + box.height / 2 }]
     });
     await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
     await page.keyboard.press('Escape');

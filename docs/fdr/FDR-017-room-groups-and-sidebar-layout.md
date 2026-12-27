@@ -23,10 +23,8 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 - While the mobile sidebar closes, its backdrop blocks taps on messages and
   images. A tap that starts during this time stays blocked even if you lift
   your finger after the sidebar disappears.
-- Sidebar navigation rows have a minimum height of 48 px on touch-capable
-  devices, including wide windows and devices with a mouse. This makes room
-  selection easier without larger text or icons. Mouse-only devices keep
-  compact rows. Long lists scroll so all rooms remain reachable.
+- Single-line sidebar navigation rows are 32 px high on all devices.
+  Long lists scroll so all rooms remain reachable.
 - Collapsible sidebar sections slide their content in and out, including
   footer controls. Highlighted rows remain visible when
   required. Reduced-motion preferences disable spatial animation.

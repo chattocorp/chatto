@@ -49,7 +49,7 @@ test('uses compact density with touch presentation and mouse interaction on a hy
     await expect(frame).toHaveCSS('border-radius', width < 768 ? '0px' : '16px');
     const toggle = page.getByRole('button', { name: 'Toggle sidebar', exact: true });
     if (width < 768) await toggle.click();
-    await expect(chatPage.getRoomLink('general')).toHaveCSS('height', '48px');
+    await expect(chatPage.getRoomLink('general')).toHaveCSS('height', '32px');
     if (width < 768) await toggle.click();
     await expect(send).toHaveCSS('height', '28px');
     await expect
