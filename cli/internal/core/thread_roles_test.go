@@ -25,10 +25,51 @@ func TestThreadRoleMessageConsumers(t *testing.T) {
 	require.NoError(t, err)
 	echo, ok := f.roomModel.channelEchoEventID(post.Id)
 	require.True(t, ok)
+	require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, room, f.member, PermMessagePin))
+	pin := func(id string) PinnedMessageState {
+		t.Helper()
+		state, err := f.RoomCommands().CreatePinnedMessage(ctx, PinnedMessageMutationInput{ActorID: f.member, RoomID: room, MessageEventID: id})
+		require.NoError(t, err)
+		return state
+	}
+	siblingPin, threadPin := pin(sibling.Id), pin(root)
+	_, err = f.ReadState().MarkRoomAsRead(ctx, user, room, root, false)
+	require.NoError(t, err)
 	require.NoError(t, f.change(f.owner, user, "helper", key, false))
 	check := func(threadVisible, siblingVisible bool) {
 		t.Helper()
 		reads := f.RoomTimelineReads()
+		entry, err := f.RoomDirectoryReads().GetRoom(ctx, user, room)
+		require.NoError(t, err)
+		require.Equal(t, threadVisible, entry.ViewerState.CanReadAssignedThreads)
+		require.False(t, entry.ViewerState.CanShareHistory)
+		marker, err := f.ReadState().GetRoomReadMarker(ctx, user, room)
+		require.NoError(t, err)
+		require.Equal(t, threadVisible, marker != nil)
+		pins, err := reads.ListPinnedMessages(ctx, PinnedMessageListInput{ActorID: user, RoomID: room})
+		require.NoError(t, err)
+		require.Len(t, pins.Items, 1)
+		if threadVisible {
+			require.Equal(t, threadPin.PinEventID, pins.LatestPinEventID)
+		} else {
+			require.Equal(t, siblingPin.PinEventID, pins.LatestPinEventID)
+		}
+		batch, err := reads.BatchGetMessages(ctx, user, room, []string{root, reply, sibling.Id})
+		require.NoError(t, err)
+		if threadVisible {
+			require.Len(t, batch.Events, 2)
+		} else {
+			require.Len(t, batch.Events, 1)
+			require.Equal(t, sibling.Id, batch.Events[0].Id)
+		}
+		require.ErrorIs(t, f.Messages().SendTypingIndicator(ctx, TypingIndicatorInput{ActorID: user, RoomID: room, ThreadRootEventID: &reply}), ErrInvalidArgument)
+		typing := f.Messages().SendTypingIndicator(ctx, TypingIndicatorInput{ActorID: user, RoomID: room, ThreadRootEventID: &root})
+		if threadVisible {
+			require.NoError(t, typing)
+		} else {
+			require.ErrorIs(t, typing, ErrPermissionDenied)
+		}
+
 		allowed, err := f.CanReadMessageEvent(ctx, user, KindChannel, room, post)
 		require.NoError(t, err)
 		require.Equal(t, threadVisible, allowed)
@@ -203,4 +244,20 @@ func TestThreadRoleDelegationIncludesReplies(t *testing.T) {
 	}
 	require.NoError(t, f.change(f.manager, f.member, "helper", key, false))
 	require.Empty(t, (permissionTarget{threadRootEventID: key.ThreadRootEventID}).permissionEffects(PermMessagePost, DecisionDeny))
+}
+
+func TestThreadRoleRootBadge(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomGroupCreated{RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: "G"}}})
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomAddedToGroup{RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{GroupId: "G", RoomId: "R1"}}})
+	f.post("root", "U2", "")
+	f.post("reply", "U2", "root")
+	target := RoleAssignmentTarget{RoomID: "R1", ThreadRootEventID: "root"}
+	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "reader", target}, false))
+	require.True(t, f.unread("U1", ""))
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeServer, "", "reader", PermMessageRead)}})
+	require.False(t, f.unread("U1", ""))
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeServer, "", RoleEveryone, PermMessageRead)}})
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", "reader", PermMessageRead)}})
+	require.True(t, f.unread("U1", ""))
 }
