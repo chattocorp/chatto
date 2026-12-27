@@ -27,7 +27,7 @@ Run `mise sync-server-messages` after updating those texts.
 | #                                                           | Feature                               | Status       | Last reviewed |
 | ----------------------------------------------------------- | ------------------------------------- | ------------ | ------------- |
 | [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-22    |
-| [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-11-09    |
+| [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-12-26    |
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
 | [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-26    |
@@ -44,7 +44,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-12-22    |
 | [FDR-017](FDR-017-room-groups-and-sidebar-layout.md)        | Room Groups & Sidebar Layout          | Active       | 2026-12-25    |
 | [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-12-26    |
-| [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-25    |
+| [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-26    |
 | [FDR-020](FDR-020-server-branding-and-configuration.md)     | Server Branding & Configuration       | Active       | 2026-09-18    |
 | [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-12-20    |
 | [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-12-22    |
