@@ -190,11 +190,14 @@ the backend permission catalog. Update both catalogs together.
 
 ### 1. One server-wide role catalog
 
-**Decision:** Each role has one definition on the server. An assignment determines where a user holds the role. A permission decision determines what the role can do there. The server currently accepts only server assignments. Provider mappings and configured owners always use server assignments.
+**Decision:** Each role has one definition on the server. An assignment determines where a user holds the role. A permission decision determines what the role can do there. The server reads local assignments. New local assignments remain disabled during rollout. Provider mappings and configured owners always use server assignments.
 
 For local assignments, the following rules apply when support is enabled (proposed ADR-133).
 
 - A group assignment covers the group and its current rooms. A room assignment follows the room when it moves. Neither covers a parent or sibling. DMs and conversations use only server assignments.
+- In an established thread, **Roles** uses the room and root IDs. It shows exact assignments and their inherited sources. Thread owner requires an explicit assignment and activation. A member can manage the roster only with effective `role.assign` there and server support.
+- Thread actions are `message.read`, `message.read-interactions`, `message.post-in-thread`, `message.post-in-interactions`, `message.attach`, `message.react`, `message.manage` and `role.assign`. An allow for `message.post` includes the two reply permissions. A denial can remove these included grants. It leaves separate reply grants in effect. Check both reply permissions before assigning or revoking a role with either decision.
+- Thread management covers replies without a visible room echo and their slow mode. Roots, echoes and replies with visible echoes use room authority for edits, deletion and reactions. Authors keep their existing rights. Pins, new room posts and publishing an echo require room authority. An echo with files also requires room attachment permission.
 - Count each role once. Its grants apply if any covering assignment is active or needs no activation. Its denials apply even when the role is inactive. A selection by name activates only a server assignment.
 - Keep the scope of each permission decision. For example, a Publisher assignment in **announcements** cannot make a server allow override a room denial for `everyone`. Publisher needs an allow in that room.
 - Check a bot owner's entitlement at the same target as the bot's direct permission. Notifications use the recipient's permissions with privileged mode off.

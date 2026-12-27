@@ -85,7 +85,7 @@ func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
 	allowBotCreation(t, env.ctx, env.core, owner.Id)
 	bot, err := env.core.CreateBot(env.ctx, owner.Id, "scoped_bot", "Scoped Bot")
 	require.NoError(t, err)
-	assignment := &evtv1.RbacScopedRoleAssignment{UserId: owner.Id, RoleName: "helper", Target: &evtv1.RbacRoleAssignmentTarget{Target: &evtv1.RbacRoleAssignmentTarget_RoomId{RoomId: "private-room"}}}
+	assignment := &evtv1.RbacScopedRoleAssignment{UserId: owner.Id, RoleName: "helper", Target: &evtv1.RbacRoleAssignmentTarget{Target: &evtv1.RbacRoleAssignmentTarget_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: "private-room", RootEventId: "private-root"}}}}
 	for i, source := range []*evtv1.Event{
 		{Id: "assign", ActorId: "manager", Event: &evtv1.Event_RbacScopedRoleAssigned{RbacScopedRoleAssigned: &evtv1.RbacScopedRoleAssignedEvent{Assignment: assignment}}},
 		{Id: "revoke", ActorId: "manager", Event: &evtv1.Event_RbacScopedRoleRevoked{RbacScopedRoleRevoked: &evtv1.RbacScopedRoleRevokedEvent{Assignment: assignment}}},
@@ -104,7 +104,7 @@ func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
 		// still sees field 67 after discarding all nested fields.
 		wire, err := proto.Marshal(got)
 		require.NoError(t, err)
-		for _, private := range []string{"private-room", "manager", "helper", owner.Id} {
+		for _, private := range []string{"private-room", "private-root", "manager", "helper", owner.Id} {
 			require.NotContains(t, string(wire), private)
 		}
 		seen := false

@@ -14,7 +14,6 @@
   import { Hint, LoadingDots } from '$lib/ui';
 
   import AssignmentLabel from './AssignmentLabel.svelte';
-  import { decisionTitle } from './decisionLabels';
   let { target, userId }: { target: LocalRoleTarget; userId: string } = $props();
   const scope = useServerScope();
   let open = $state(false);
@@ -37,16 +36,14 @@
         return m('chat.role_scope.group');
       case Level.ROOM:
         return m('chat.role_scope.room');
-      case Level.DM:
-        return m('rbac.permissions.level_dm');
       default:
         return '';
     }
   }
   function decision(value: State) {
-    return decisionTitle(
-      value === State.ALLOW ? 'allow' : value === State.DENY ? 'deny' : 'neutral'
-    );
+    if (value === State.ALLOW) return m('chat.role_scope.granted');
+    if (value === State.DENY) return m('chat.role_scope.denied');
+    return m('chat.role_scope.no_decision');
   }
 </script>
 
@@ -61,7 +58,7 @@
   {:else if query.isPending}<LoadingDots class="h-8 w-full" />
   {:else if query.data}
     <div class="flex flex-col gap-2">
-      <p class="font-medium">{m('admin.members.role_assignments')}</p>
+      <p class="font-medium">{m('chat.management_nav.roles')}</p>
       {#each query.data.assignments as source (source.roleName)}
         {#if source.assignedOnServer}<AssignmentLabel roleName={source.roleName} />{/if}
         {#each source.localTargets as key (JSON.stringify(key))}<AssignmentLabel
@@ -74,11 +71,11 @@
         <details class="text-sm wrap-anywhere">
           <summary class="cursor-pointer"
             ><bdi dir="ltr">{item.permission}</bdi> · {item.state === State.ALLOW
-              ? m('rbac.permissions.granted')
-              : m('rbac.permissions.denied')}</summary
+              ? m('chat.role_scope.granted')
+              : m('chat.role_scope.denied')}</summary
           >
           {#if item.includedByPermission}<p>
-              {m('rbac.permissions.included_by', { permission: item.includedByPermission })}
+              {m('chat.role_scope.included_by', { permission: item.includedByPermission })}
             </p>{/if}
           {#each item.trace as step, index (index)}
             <p class={step.applied ? 'font-semibold' : 'text-muted'}>
@@ -86,7 +83,7 @@
                 >{step.roleName === '@privileged-mode'
                   ? m('chat.role_scope.protected')
                   : step.roleName === userId
-                    ? m('admin.common.user')
+                    ? m('chat.role_scope.user')
                     : step.roleName}</bdi
               >
               {#if level(step.level)}
@@ -95,7 +92,7 @@
                 · {m('chat.role_scope.winner')}{/if}
             </p>
           {:else}
-            <p>{m('rbac.permissions.no_decision')}</p>
+            <p>{m('chat.role_scope.no_decision')}</p>
           {/each}
         </details>
       {/each}

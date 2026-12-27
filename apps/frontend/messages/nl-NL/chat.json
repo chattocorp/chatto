@@ -7,6 +7,11 @@
       "no_rooms": "Geen kamers beschikbaar. Meld je aan bij een server met een kamer waarin je berichten kunt plaatsen."
     },
     "role_scope": {
+      "user": "Gebruiker",
+      "granted": "Toegegeven",
+      "denied": "Geweigerd",
+      "no_decision": "Geen beslissing",
+      "included_by": "Onderdeel van {permission}",
       "assignments": "Lokale toewijzingen",
       "inherited": "Overgenomen rollen",
       "incomplete": "Je kunt sommige overgenomen rollen niet zien.",

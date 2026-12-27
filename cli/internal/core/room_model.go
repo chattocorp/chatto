@@ -411,8 +411,14 @@ func (m *RoomModel) canReadTimelineEntryLocked(access roomMessageReadAccess, use
 	if entry == nil || !m.timeline.Projection().historyVisibleLocked(entry, access.historyCutoff) {
 		return false
 	}
-	return access.broad || (access.interactions && entry.ThreadRootEventID != "" &&
-		m.hasThreadInteraction(userID, roomID, entry.ThreadRootEventID))
+	return m.canReadRoot(access, userID, roomID, entry.ThreadRootEventID)
+}
+
+func (m *RoomModel) canReadRoot(access roomMessageReadAccess, userID, roomID, root string) bool {
+	if allowed, ok := access.exceptions[root]; ok {
+		return allowed
+	}
+	return access.broad || (access.interactions && root != "" && m.hasThreadInteraction(userID, roomID, root))
 }
 
 func (m *RoomModel) reactionsForMessage(messageEventID string) []ReactionSummary {

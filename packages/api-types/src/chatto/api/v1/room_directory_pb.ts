@@ -154,6 +154,15 @@ export class RoomViewerState extends Message<RoomViewerState> {
    */
   canShareHistory = false;
 
+  /**
+   * The member can read at least one thread with an exact assignment for
+   * the member or the bot's owner. Includes history limits. Independent of
+   * room grants. This does not grant access to any other message.
+   *
+   * @generated from field: bool can_read_assigned_threads = 8;
+   */
+  canReadAssignedThreads = false;
+
   constructor(data?: PartialMessage<RoomViewerState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -169,6 +178,7 @@ export class RoomViewerState extends Message<RoomViewerState> {
     { no: 5, name: "invitation", kind: "message", T: RoomInvitation },
     { no: 6, name: "can_rejoin", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 7, name: "can_share_history", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "can_read_assigned_threads", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomViewerState {

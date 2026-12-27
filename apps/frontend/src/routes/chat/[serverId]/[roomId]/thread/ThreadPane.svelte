@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocalRoleAssignments from '$lib/components/rbac/LocalRoleAssignments.svelte';
   import { useRoomWording } from '$lib/render/roomWording';
   import { untrack } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -102,6 +103,31 @@
   // A root tombstone still identifies the thread. A reply alone does not.
   // A jump can be loading while the current root and draft are still usable.
   const threadAvailable = $derived(!!rootMessage && !isDeniedOrMissing(store.loadError));
+
+  const directory = $derived(
+    store.threadPermissions ? stores.projection.rooms.get(roomId) : undefined
+  );
+  const permissions = $derived(
+    threadAvailable &&
+      rootMessage?.roomId === roomId &&
+      rootMessage.threadExists &&
+      !rootMessage.threadRootEventId &&
+      !rootMessage.echoOfEventId &&
+      !isDirectMessage &&
+      directory?.room?.id === roomId &&
+      directory.room.groupId &&
+      !directory.room.archived &&
+      directory.viewerState?.isMember
+      ? store.threadPermissions
+      : undefined
+  );
+  const canShowRoles = $derived(
+    permissions?.canAssignRoles && stores.serverInfo?.supportsScopedRoleAssignments
+  );
+  let roster = $state<{ roomId: string; threadRootEventId: string } | null>(null);
+  const rosterOpen = $derived(
+    canShowRoles && roster?.roomId === roomId && roster.threadRootEventId === threadRootEventId
+  );
 
   $effect(() => {
     if (!threadAvailable || !stores.currentUser.user) return;
@@ -249,7 +275,7 @@
     messageStore={store}
     {threadingMode}
     {canPost}
-    {canAttach}
+    canAttach={permissions?.canAttach ?? canAttach}
     composer={{
       echoToConversation: isDirectMessage,
       placeholder: m('room.thread.reply_placeholder'),
@@ -257,7 +283,15 @@
       slowModeNextPostAt: independentSlowMode
         ? (store.threadSlowModeNextPostAt ?? null)
         : slowModeNextPostAt,
-      slowModeBypassed,
+      slowModeBypassed:
+        permissions?.canManage === undefined
+          ? slowModeBypassed
+          : permissions.canManage ||
+            !!directory?.viewerState?.permissions.some(
+              (row) => row.permission === 'room.manage' && row.granted
+            ),
+      echoSlowModeBypassed: slowModeBypassed,
+      canAttachToEcho: canAttach,
       showAlsoSendToChannel: canEchoMessage,
       onEscape: onClose
     }}
@@ -324,6 +358,15 @@
               {/if}
             </div>
           {/if}
+          {#if canShowRoles}
+            <IconButton
+              size="header"
+              icon="icon-[uil--shield-check]"
+              label={m('chat.management_nav.roles')}
+              aria-expanded={!!rosterOpen}
+              onclick={() => (roster = rosterOpen ? null : { roomId, threadRootEventId })}
+            />
+          {/if}
           <IconButton
             size="header"
             icon={threadFollow.following ? 'icon-[uil--bell]' : 'icon-[uil--bell-slash]'}
@@ -341,6 +384,11 @@
           </div>
         {/snippet}
       </PaneHeader>
+      {#if rosterOpen}
+        <div class="max-h-[50dvh] shrink-0 overflow-y-auto border-b border-border p-3">
+          <LocalRoleAssignments target={{ tier: 'thread', roomId, threadRootEventId }} />
+        </div>
+      {/if}
     {/snippet}
   </ConversationPane>
 </div>

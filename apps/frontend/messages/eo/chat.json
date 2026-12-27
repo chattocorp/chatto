@@ -7,6 +7,11 @@
       "no_rooms": "Neniu disponebla ĉambro. Ensalutu en servilon kun ĉambro en kiu vi povas afiŝi."
     },
     "role_scope": {
+      "user": "Uzanto",
+      "granted": "Koncedita",
+      "denied": "Neita",
+      "no_decision": "Neniu decido",
+      "included_by": "Inkluzivita en {permission}",
       "assignments": "Lokaj atribuoj",
       "inherited": "Hereditaj roloj",
       "incomplete": "Kelkaj hereditaj roloj ne estas videblaj al vi.",

@@ -412,7 +412,11 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	if err := m.withCurrent(ctx, evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
 		recipientID := messageAuthorID(target)
 		threadRootEventID := target.GetMessagePosted().GetInThread()
-		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), threadRootEventID, streamSequence) ||
+		root := threadRootEventID
+		if root == "" {
+			root = target.GetId()
+		}
+		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), root, streamSequence) ||
 			!snapshot.withinHistory(recipientID, reaction.GetRoomId(), reaction.GetMessageEventId()) {
 			return nil
 		}

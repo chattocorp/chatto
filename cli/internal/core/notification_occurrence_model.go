@@ -1072,15 +1072,8 @@ func (m *NotificationOccurrenceModel) targetVisibleFromCurrentProjections(ctx co
 	}
 	room := target.room
 	access := target.access
-	if post.thread != 0 && room.GroupId != "" {
-		root := timeline.eventIDs.Resolve(post.thread)
-		t := permissionTarget{kind: KindOfRoom(room), roomID: room.Id, groupID: room.GroupId, threadRootEventID: root}
-		check := func(permission Permission) bool {
-			state, _ := m.core.PermResolver().resolveTargetDetail(ctx, recipientID, t, permission)
-			return state == DecisionAllow
-		}
-		access.broad = check(PermMessageRead)
-		access.interactions = !access.broad && check(PermMessageReadInteractions)
+	if hint := message.GetThreadRootEventId(); hint != "" && hint != timeline.eventIDs.Resolve(post.thread) {
+		return false, nil
 	}
 	if !m.core.authorization.canReadMessageWithAccess(access, recipientID, room.GetId(), message.GetEventId()) {
 		return false, nil

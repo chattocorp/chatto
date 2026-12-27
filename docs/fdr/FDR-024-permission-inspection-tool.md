@@ -20,10 +20,13 @@ The picker excludes bots. The API also supports inspection of bots.
   server, direct message or room scope. It returns every applicable permission.
   A room check uses all assignments that cover that room.
 - On servers that advertise `scopedRoleAssignments`, `ExplainLocalPermissions`
-  accepts a room group or a grouped channel room. It lists each named role
+  accepts a room group, a grouped channel room or one of its threads. It lists each named role
   once with all its covering assignments, even if the role has no decision.
   For a bot these are the assignments of its human owner. It does not expose
-  assignments in siblings or descendants. Thread explanations are unavailable.
+  assignments in siblings or descendants. Thread explanations show only
+  thread actions (FDR-001). A reply grant can show `message.post` in
+  `included_by`. A thread assignment adds no decision level. Inspect the
+  room for changes to a root or a reply with a visible echo.
 - The ConnectRPC permission-inspection API keeps inspection in the RBAC
   administration namespace and requires `role.manage`.
 - The trace lists the nearest applicable decision for the direct user and each named role that covers the target. It also includes the nearest `everyone` baseline entry.

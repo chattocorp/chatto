@@ -7,6 +7,11 @@
       "no_rooms": "没有可用的房间。请登录一个有你可以发言的房间的服务器。"
     },
     "role_scope": {
+      "user": "用户",
+      "granted": "已授予",
+      "denied": "已拒绝",
+      "no_decision": "未决定",
+      "included_by": "包含于 {permission}",
       "assignments": "本地分配",
       "inherited": "继承的角色",
       "incomplete": "你无法查看部分继承的角色。",

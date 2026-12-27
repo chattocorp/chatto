@@ -7,6 +7,11 @@
       "no_rooms": "Nenhuma sala disponível. Entre em um servidor com uma sala onde você possa publicar."
     },
     "role_scope": {
+      "user": "Usuário",
+      "granted": "Concedido",
+      "denied": "Negado",
+      "no_decision": "Nenhuma decisão",
+      "included_by": "Incluída em {permission}",
       "assignments": "Atribuições locais",
       "inherited": "Cargos herdados",
       "incomplete": "Você não pode ver alguns cargos herdados.",

@@ -1144,18 +1144,11 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
 
-		// Should still work, including the orphaned thread (with zero metadata)
-		foundOrphan := false
+		// A stale follow cannot establish that the thread belongs to this room.
 		for _, thread := range threads {
 			if thread.ThreadRootEventID == "nonexistent-thread-id" {
-				foundOrphan = true
-				if thread.ReplyCount != 0 {
-					t.Errorf("Expected 0 replies for orphaned thread, got %d", thread.ReplyCount)
-				}
+				t.Error("unverified thread in followed threads")
 			}
-		}
-		if !foundOrphan {
-			t.Error("Expected orphaned thread to still appear in list (with zero metadata)")
 		}
 
 		// Clean up

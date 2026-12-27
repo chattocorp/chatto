@@ -150,7 +150,11 @@ func (read notificationRead) messageDecisions(source *evtv1.Event, sourceSeq uin
 				s.predatesMembership(id, roomID, sourceSeq) || !s.withinHistory(id, roomID, source.GetId()) {
 				continue
 			}
-			access := s.notificationReadAccess(id, roomID, thread)
+			root := thread
+			if root == "" {
+				root = source.GetId()
+			}
+			access := s.notificationReadAccess(id, roomID, root)
 			if !access.broad && !access.interactions {
 				continue
 			}

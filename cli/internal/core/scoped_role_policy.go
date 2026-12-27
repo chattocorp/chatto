@@ -68,7 +68,7 @@ func (c *ChattoCore) checkDelegation(ctx context.Context, actor string, t permis
 			}
 		}
 	}
-	for key := range c.rbacModel.rbac.Projection().assignedThreads(actor) {
+	for key := range c.rbacModel.rbac.Projection().assignedThreads(actor, t.roomID) {
 		if (t.roomID == "" || t.roomID == key.RoomID) && c.roomModel.roomGroupForRoom(key.RoomID) == t.groupID {
 			if err := check(permissionTarget{kind: KindChannel, groupID: t.groupID, roomID: key.RoomID, threadRootEventID: key.ThreadRootEventID}); err != nil {
 				return err
@@ -78,12 +78,12 @@ func (c *ChattoCore) checkDelegation(ctx context.Context, actor string, t permis
 	return nil
 }
 
-func (p *RBACProjection) assignedThreads(userID string) map[RoleAssignmentTarget]struct{} {
+func (p *RBACProjection) assignedThreads(userID, roomID string) map[RoleAssignmentTarget]struct{} {
 	p.RLock()
 	defer p.RUnlock()
 	var threads map[RoleAssignmentTarget]struct{}
 	for a := range p.scopedAssignments.byUser.Find(userID) {
-		if a.target.ThreadRootEventID != "" {
+		if a.target.ThreadRootEventID != "" && (roomID == "" || a.target.RoomID == roomID) {
 			if threads == nil {
 				threads = make(map[RoleAssignmentTarget]struct{})
 			}
@@ -230,6 +230,10 @@ func (access scopedRoleAccess) authorize(ctx context.Context, userID, roleName s
 			if active.Decision == "" {
 				continue
 			}
+			effects := at.permissionEffects(perm)
+			if len(effects) == 0 {
+				continue
+			}
 			// A nearer protected allow can hide an inherited denial until
 			// the assignee leaves privileged mode.
 			if !revoke && !access.serverAssigner {
@@ -243,8 +247,10 @@ func (access scopedRoleAccess) authorize(ctx context.Context, userID, roleName s
 					}
 				}
 			}
-			if perm != PermRoleAssign && !access.allows(ctx, at, perm) {
-				return ErrPermissionDenied
+			for _, effect := range effects {
+				if effect != PermRoleAssign && !access.allows(ctx, at, effect) {
+					return ErrPermissionDenied
+				}
 			}
 		}
 		return nil

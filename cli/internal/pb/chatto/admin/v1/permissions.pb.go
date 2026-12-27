@@ -1661,7 +1661,9 @@ type ExplainLocalPermissionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Stable ID of another user.
 	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// Required group or room. Thread explanations return UNIMPLEMENTED.
+	// Required group, grouped room or established thread. Thread explanations
+	// cover thread actions only. Inspect the room for roots and visible echoes
+	// when checking message.manage or message.react.
 	Target        *v1.RoleAssignmentTarget `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -105,6 +105,7 @@ type DirectoryRoomViewerState struct {
 	CanRejoin              bool
 	CanReadMessages        bool
 	CanReadInteractions    bool
+	CanReadAssignedThreads bool
 	CanPostMessage         bool
 	CanPostInThread        bool
 	CanPostInteractions    bool // RBAC gate only; each reply also needs a thread relationship.
@@ -659,8 +660,15 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 	if err != nil {
 		return DirectoryRoomViewerState{}, err
 	}
+	canReadAssignedThreads := false
+	if isMember && room.GroupId != "" {
+		canReadAssignedThreads, err = s.authorization.canReadAssignedThreads(ctx, actorID, kind, room.Id)
+		if err != nil {
+			return DirectoryRoomViewerState{}, err
+		}
+	}
 	hasUnread := false
-	if isMember && (canReadMessages || canReadInteractions) {
+	if isMember && (canReadMessages || canReadInteractions || canReadAssignedThreads) {
 		hasUnread, err = s.unread.HasUnread(ctx, kind, actorID, room.Id)
 		if err != nil {
 			return DirectoryRoomViewerState{}, err
@@ -769,7 +777,7 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 	}
 	canShareHistory := false
 	if room.Private && isMember && !room.GetArchived() && s.rooms.roomHistoryCutoff(room.Id, actorID) == 0 {
-		canShareHistory, err = s.authorization.CanReadMessages(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, kind, room.Id)
+		canShareHistory, err = s.authorization.canReadFullHistory(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, kind, room.Id)
 		if err != nil {
 			return DirectoryRoomViewerState{}, err
 		}
@@ -793,6 +801,7 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 		CanRejoin:              canRejoin,
 		CanReadMessages:        isMember && canReadMessages,
 		CanReadInteractions:    isMember && canReadInteractions,
+		CanReadAssignedThreads: canReadAssignedThreads,
 		CanPostMessage:         canPostMessage,
 		CanPostInThread:        canPostInThread,
 		CanPostInteractions:    canPostInteractions && messageActionsEnabled,
@@ -829,6 +838,8 @@ func (s *RoomDirectoryReadModel) canSeeRoom(ctx context.Context, actorID string,
 
 // roomDirectoryAuthorization supplies authorization operations used by the room model.
 type roomDirectoryAuthorization interface {
+	canReadAssignedThreads(context.Context, string, RoomKind, string) (bool, error)
+	canReadFullHistory(context.Context, string, RoomKind, string) (bool, error)
 	CanSeeRoom(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error)
 	CanAccessRoomMessages(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error)
 	CanCreateRoom(ctx context.Context, userID string, kind RoomKind, groupID string) (bool, error)

@@ -7,6 +7,11 @@
       "no_rooms": "Ühtegi ruumi pole saadaval. Logige sisse serverisse, kus saate mõnda ruumi postitada."
     },
     "role_scope": {
+      "user": "Kasutaja",
+      "granted": "Lubatud",
+      "denied": "Keelatud",
+      "no_decision": "Otsust pole",
+      "included_by": "Sisaldub õiguses {permission}",
       "assignments": "Kohalikud määrangud",
       "inherited": "Päritud rollid",
       "incomplete": "Mõni päritud roll pole teile nähtav.",

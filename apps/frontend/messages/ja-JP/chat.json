@@ -7,6 +7,11 @@
       "no_rooms": "利用できるルームがありません。投稿できるルームがあるサーバーにサインインしてください。"
     },
     "role_scope": {
+      "user": "ユーザー",
+      "granted": "許可されました",
+      "denied": "拒否されました",
+      "no_decision": "決定なし",
+      "included_by": "{permission} に含まれる",
       "assignments": "ローカルの割り当て",
       "inherited": "継承したロール",
       "incomplete": "一部の継承したロールは表示できません。",

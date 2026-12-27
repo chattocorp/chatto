@@ -26,7 +26,6 @@ type localRoleFixture struct {
 func localRoles(t *testing.T) *localRoleFixture {
 	t.Helper()
 	c, _ := newTestCore(t)
-	c.rbacModel.rbac.Projection().acceptScoped = true
 	startCoreServices(t, c)
 	ctx := testContext(t)
 	f := &localRoleFixture{ChattoCore: c, ctx: ctx}

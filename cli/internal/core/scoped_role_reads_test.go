@@ -175,8 +175,18 @@ func TestExplainLocalPermissionsSources(t *testing.T) {
 	require.ErrorIs(t, err, ErrPermissionDenied)
 	_, _, err = f.ExplainLocalPermissions(ctx, f.manager, f.member, f.room)
 	require.ErrorIs(t, err, ErrPermissionDenied)
-	_, _, err = f.ExplainLocalPermissions(ctx, f.owner, f.member, thread)
-	require.ErrorIs(t, err, ErrScopedRolesUnsupported)
+	traces, sources, err = f.ExplainLocalPermissions(ctx, f.owner, f.member, thread)
+	require.NoError(t, err)
+	require.Equal(t, []ExplainedRoleAssignment{
+		{RoleName: "helper", AssignedOnServer: true, LocalTargets: []RoleAssignmentTarget{f.group, f.room, thread}},
+		{RoleName: RoleOwner, LocalTargets: []RoleAssignmentTarget{thread}},
+	}, sources)
+	var permissions []Permission
+	for _, exp := range traces {
+		permissions = append(permissions, exp.Permission)
+		require.Equal(t, RoleOwner, exp.DecidedByRole)
+	}
+	require.ElementsMatch(t, []Permission{PermMessageRead, PermMessageReadInteractions, PermMessagePostInThread, PermMessagePostInInteractions, PermMessageAttach, PermMessageReact, PermMessageManage, PermRoleAssign}, permissions)
 	dm, _, err := f.RoomCommands().StartDM(ctx, RoomStartDMInput{ActorID: f.member, ParticipantIDs: []string{f.manager}})
 	require.NoError(t, err)
 	conversation, err := f.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: f.member, Private: true})

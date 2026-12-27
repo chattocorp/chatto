@@ -37,6 +37,26 @@ describe('createRoomDirectoryAPI', () => {
     vi.resetAllMocks();
   });
 
+  it.each([true, false, undefined])(
+    'maps assigned thread access %s',
+    async (canReadAssignedThreads) => {
+      mocks.getRoom.mockReturnValueOnce({
+        room: {
+          room: { id: 'room' },
+          viewerState: {
+            isMember: true,
+            canReadAssignedThreads,
+            permissions: [{ permission: Permission.ReadMessages, granted: false }]
+          }
+        }
+      });
+      expect(await directoryAPI().getRoom('room')).toMatchObject({
+        canReadMessages: !!canReadAssignedThreads,
+        hasLimitedMessageAccess: !!canReadAssignedThreads
+      });
+    }
+  );
+
   it.each([undefined, 0, 12])('preserves the optional member count %s', async (memberCount) => {
     mocks.getRoom.mockReturnValueOnce({ room: { room: { id: 'room' }, memberCount } });
     const room = await directoryAPI().getRoom('room');

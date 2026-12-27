@@ -7,6 +7,11 @@
       "no_rooms": "Kullanılabilir oda yok. Gönderi paylaşabileceğiniz bir odası olan bir sunucuda oturum açın."
     },
     "role_scope": {
+      "user": "Kullanıcı",
+      "granted": "İzin verildi",
+      "denied": "Reddedildi",
+      "no_decision": "Karar yok",
+      "included_by": "{permission} kapsamında",
       "assignments": "Yerel atamalar",
       "inherited": "Devralınan roller",
       "incomplete": "Bazı devralınan rolleri göremiyorsunuz.",

@@ -141,8 +141,8 @@ it('distinguishes inherited roles and submits only an allowed exact local change
   await page.getByText(/message.post/).click();
   await expect
     .element(page.getByText(/Decides access/))
-    .toHaveTextContent('everyone · Room · Deny');
-  await expect.element(page.getByText(/publisher · Server · Allow/)).toBeVisible();
+    .toHaveTextContent('everyone · Room · Denied');
+  await expect.element(page.getByText(/publisher · Server · Granted/)).toBeVisible();
 });
 it('reports a hidden parent, never retries a rejected local removal as server-wide', async () => {
   setup();

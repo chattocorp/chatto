@@ -188,7 +188,10 @@ Automatic ownership would also confer moderation and delegation rights.
 
 A thread assignment cannot authorize changes to the room timeline.
 Moderating another person's root or an echoed reply requires room-level
-authority. Author rights stay unchanged. Retracting the root can leave
+authority. This also applies to reactions on roots and replies with a
+visible echo. The two views share the same reactions (FDR-003). Removing
+the echo returns the reply to thread authority. Author rights stay
+unchanged. Retracting the root can leave
 replies in the thread (FDR-004). Preserve assignments while the thread
 exists. Delete them with the thread or its room. Store only explicit
 assignments. One room deletion fact clears the room and all its threads.

@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -14,7 +15,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-var rbacSnapshotContractID = snapshotContractID("v2", &projectionv1.RBACProjectionSnapshot{})
+var rbacSnapshotContractID = snapshotContractID("v3", &projectionv1.RBACProjectionSnapshot{})
 
 func (*RBACProjection) SnapshotContractID() string { return rbacSnapshotContractID }
 
@@ -111,7 +112,7 @@ func (p *RBACProjection) Restore(data []byte) error {
 	}
 	scoped := newScopedRoleAssignments()
 	for _, a := range snapshot.GetScopedAssignments() {
-		if err := p.validateScopedAssignment(a); err != nil {
+		if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
 			return fmt.Errorf("RBAC snapshot: %w", err)
 		}
 		if !scoped.Insert(scopedRoleFromProto(a)) {

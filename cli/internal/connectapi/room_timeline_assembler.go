@@ -36,6 +36,16 @@ func (a *roomTimelineAssembler) threadViewerState(ctx context.Context, viewerID,
 	if kind != core.KindChannel {
 		return state, nil
 	}
+	grants, err := a.api.core.RoomTimelineReads().ThreadGrants(ctx, viewerID, roomID, threadID)
+	if err != nil {
+		return nil, err
+	}
+	if grants != nil {
+		state.Permissions = permissionGrants(permissionGrant(core.PermMessageAttach, grants.Attach), permissionGrant(core.PermMessageManage, grants.Manage))
+		if core.ScopedRoleAssignmentsEnabled() {
+			state.Permissions = append(state.Permissions, permissionGrant(core.PermRoleAssign, grants.Assign))
+		}
+	}
 	next, err := a.api.core.Messages().ThreadSlowModeNextPostAt(ctx, roomID, threadID, viewerID)
 	if err != nil {
 		return nil, err
@@ -330,6 +340,15 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 		}
 		message.ViewerState = &apiv1.MessageViewerState{CanReplyInThread: &canReply}
 		if h.kind == core.KindChannel {
+			if payload.GetInThread() != "" && hydrationState.ChannelEchoEventID == "" {
+				grants, err := h.api.core.RoomTimelineReads().MessageGrants(ctx, h.viewerID, payload.GetRoomId(), event.Id)
+				if err != nil {
+					return nil, err
+				}
+				if grants != nil {
+					message.ViewerState.Permissions = permissionGrants(permissionGrant(core.PermMessageManage, grants.Manage), permissionGrant(core.PermMessageReact, grants.React))
+				}
+			}
 			next, err := h.threadSlowModeNextPostAt(ctx, payload.GetRoomId(), rootID)
 			if err != nil {
 				return nil, err

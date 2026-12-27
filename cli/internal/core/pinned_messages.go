@@ -54,7 +54,7 @@ func (s *RoomTimelineReadModel) ListPinnedMessages(ctx context.Context, input Pi
 	if kind == KindDM {
 		return nil, invalidArgument("DM rooms do not support pinned messages")
 	}
-	broad, err := s.core.CanReadMessages(ctx, input.ActorID, kind, room.GetId())
+	broad, err := s.core.authorization.canReadFullHistory(ctx, input.ActorID, kind, room.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func (s *RoomTimelineReadModel) ListPinnedMessages(ctx context.Context, input Pi
 			}
 		}
 		latestPinEventID := projectedLatestPinEventID
-		if !broad || s.core.roomModel.roomHistoryCutoff(room.GetId(), input.ActorID) != 0 {
+		if !broad {
 			latestPinEventID = ""
 			if len(pins) > 0 {
 				latestPinEventID = pins[0].PinEventID

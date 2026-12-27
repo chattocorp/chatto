@@ -7,6 +7,11 @@
       "no_rooms": "沒有可用的房間。請登入有你可以發言的房間的伺服器。"
     },
     "role_scope": {
+      "user": "使用者",
+      "granted": "已允許",
+      "denied": "已拒絕",
+      "no_decision": "未決定",
+      "included_by": "包含於 {permission}",
       "assignments": "本機指派",
       "inherited": "繼承的角色",
       "incomplete": "你無法查看部分繼承的角色。",
