@@ -30,23 +30,19 @@ func TestScopedRoleFrame(t *testing.T) {
 			require.Equal(t, tc.role, a.GetRoleName())
 			require.Equal(t, "U1", a.GetUserId())
 			require.Equal(t, "R1", a.GetTarget().GetRoomId())
-			encoded, err := marshalEvent(&event)
+			encoded, err := encodeEvent(&event)
 			require.NoError(t, err)
-			require.Equal(t, data, encoded)
-			_, err = encodeEvent(&event)
-			require.ErrorIs(t, err, ErrInvalidEvent)
+			require.Equal(t, data, encoded.Data)
 			for _, bad := range [][]byte{data[2:], data[:1], data[:2], data[:len(data)-1], {0, 128}, append([]byte{0, 2}, data[2:]...), {0, 1, 10, 1, 'X', 250, 50, 0}} {
 				require.Error(t, DecodeEvent(bad, &evtv1.Event{}))
 			}
 			revoke := &evtv1.Event{Id: "revoke", Event: &evtv1.Event_RbacScopedRoleRevoked{RbacScopedRoleRevoked: &evtv1.RbacScopedRoleRevokedEvent{Assignment: a}}}
-			wire, err := marshalEvent(revoke)
+			wire, err := encodeEvent(revoke)
 			require.NoError(t, err)
-			require.Error(t, proto.Unmarshal(wire, &evtv1.Event{}))
-			decoded, err := decodeEventData(wire)
+			require.Error(t, proto.Unmarshal(wire.Data, &evtv1.Event{}))
+			decoded, err := decodeEventData(wire.Data)
 			require.NoError(t, err)
 			require.True(t, proto.Equal(revoke, decoded))
-			_, err = encodeEvent(revoke)
-			require.ErrorIs(t, err, ErrInvalidEvent)
 		})
 	}
 }
@@ -62,7 +58,7 @@ func TestScopedRoleFrameRejectsInvalidTargets(t *testing.T) {
 	} {
 		a := &evtv1.RbacScopedRoleAssignment{UserId: "U", RoleName: "owner", Target: target}
 		event := &evtv1.Event{Id: "bad", Event: &evtv1.Event_RbacScopedRoleAssigned{RbacScopedRoleAssigned: &evtv1.RbacScopedRoleAssignedEvent{Assignment: a}}}
-		_, err := marshalEvent(event)
+		_, err := encodeEvent(event)
 		require.ErrorIs(t, err, ErrInvalidEvent)
 		data, err := proto.Marshal(event)
 		require.NoError(t, err)

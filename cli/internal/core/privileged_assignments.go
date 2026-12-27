@@ -12,10 +12,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
-// ScopedRoleAssignmentsEnabled keeps scoped APIs unavailable until all
-// authorization paths support local assignments (ADR-133).
-func ScopedRoleAssignmentsEnabled() bool { return false }
-
 // MaxPrivilegedAssignments bounds the complete selection in the new RPC.
 const MaxPrivilegedAssignments = 64
 
@@ -25,7 +21,7 @@ func (c *ChattoCore) ProtectedRoleAvailability(userID string) (server []string, 
 	p := c.rbacModel.rbac.Projection()
 	p.RLock()
 	defer p.RUnlock()
-	return p.protectedRolesLocked(userID), ScopedRoleAssignmentsEnabled() && p.hasProtectedLocalLocked(userID)
+	return p.protectedRolesLocked(userID), p.hasProtectedLocalLocked(userID)
 }
 
 func (p *RBACProjection) hasProtectedLocalLocked(userID string) bool {

@@ -173,34 +173,30 @@ func TestRoomManagerCannotDelegateBeyondAuthority(t *testing.T) {
 	require.NoError(t, c.SetRolePermissionState(ctx, manager, RoleEveryone, roomTarget, PermRoomMemberRemove, PermissionStateAllow))
 }
 
-func TestLocalRoleAssignmentMatrixGate(t *testing.T) {
-	c, _ := setupTestCore(t)
-	ctx := testContext(t)
-	owner := mustCreateUser(t, ctx, c, SystemActorID, "matrix-owner", "Owner", "password123")
-	require.NoError(t, c.AssignOwnerRole(ctx, owner.Id))
-	group := mustCreateRoomGroup(t, ctx, c, SystemActorID, "Matrix", "")
-	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group.Id, "matrix", "")
-	for _, target := range []PermissionTargetScope{{Kind: MatrixScopeGroup, ID: group.Id}, {Kind: MatrixScopeRoom, ID: room.Id}} {
-		require.ErrorIs(t, c.SetRolePermissionState(ctx, owner.Id, RoleEveryone, target, PermRoleAssign, PermissionStateAllow), ErrScopedRolesUnsupported)
-		require.ErrorIs(t, c.SetUserPermissionState(ctx, owner.Id, owner.Id, target, PermRoleAssign, PermissionStateAllow), ErrScopedRolesUnsupported)
+func TestLocalRoleAssignmentMatrix(t *testing.T) {
+	f := localRoles(t)
+	for _, target := range []PermissionTargetScope{{Kind: MatrixScopeGroup, ID: f.group.GroupID}, {Kind: MatrixScopeRoom, ID: f.room.RoomID}} {
+		require.NoError(t, f.SetRolePermissionState(f.ctx, f.owner, "helper", target, PermRoleAssign, PermissionStateAllow))
+		require.NoError(t, f.SetUserPermissionState(f.ctx, f.owner, f.manager, target, PermRoleAssign, PermissionStateAllow))
 	}
-	for _, ids := range [][2]string{{"", group.Id}, {room.Id, ""}} {
-		tier, err := c.GetRolePermissionTierMatrix(ctx, owner.Id, ids[0], ids[1])
+	for _, ids := range [][2]string{{"", ""}, {"", f.group.GroupID}, {f.room.RoomID, ""}} {
+		tier, err := f.GetRolePermissionTierMatrix(f.ctx, f.owner, ids[0], ids[1])
 		require.NoError(t, err)
-		require.NotContains(t, tier.ApplicablePermissions, string(PermRoleAssign))
-		for _, role := range tier.Roles {
-			require.NotContains(t, role.InheritedAllows, string(PermRoleAssign))
-			require.NotContains(t, role.InheritedDenials, string(PermRoleAssign))
-		}
+		require.Contains(t, tier.ApplicablePermissions, string(PermRoleAssign))
 	}
-	explanations, err := c.PermResolver().ExplainAllPermissions(ctx, owner.Id, KindChannel, room.Id)
+	require.NoError(t, f.AssignScopedRole(f.ctx, f.manager, f.member, "helper", f.room))
+	require.ErrorIs(t, f.AssignScopedRole(f.ctx, f.manager, f.member, RoleOwner, f.room), ErrPermissionDenied)
+	require.Error(t, f.SetRolePermissionState(f.ctx, f.owner, "helper", PermissionTargetScope{Kind: MatrixScopeDM}, PermRoleAssign, PermissionStateAllow))
+	explanations, err := f.PermResolver().ExplainAllPermissions(f.ctx, f.manager, KindChannel, f.room.RoomID)
 	require.NoError(t, err)
 	for _, explanation := range explanations {
-		require.NotEqual(t, PermRoleAssign, explanation.Permission)
+		if explanation.Permission == PermRoleAssign {
+			require.Equal(t, DecisionAllow, explanation.State)
+			require.Equal(t, LevelRoom, explanation.DecidedAt)
+			return
+		}
 	}
-	tier, err := c.GetRolePermissionTierMatrix(ctx, owner.Id, "", "")
-	require.NoError(t, err)
-	require.Contains(t, tier.ApplicablePermissions, string(PermRoleAssign))
+	t.Fatal("missing room role.assign explanation")
 }
 
 func TestRoomManagerNeedsHelpToClearOwnEveryoneDenial(t *testing.T) {

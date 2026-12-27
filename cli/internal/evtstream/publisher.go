@@ -142,11 +142,6 @@ func validateEvent(event *evtv1.Event) error {
 	if event.GetId() == "" {
 		return fmt.Errorf("%w: event id is empty", ErrInvalidEvent)
 	}
-	// Keep the write path closed until all authorization, Shield Mode,
-	// notification and realtime consumers enforce local assignments.
-	if _, scoped := ScopedRoleAssignment(event); scoped {
-		return fmt.Errorf("%w: scoped role writes are disabled", ErrInvalidEvent)
-	}
 	if EventTypeOf(event) == "" {
 		return fmt.Errorf("%w: %T is not a durable EVT event type", ErrInvalidEvent, event.GetEvent())
 	}

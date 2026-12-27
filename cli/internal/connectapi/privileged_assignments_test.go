@@ -62,10 +62,63 @@ func TestViewerPrivilegedAssignmentState(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, response.Msg.PrivilegedMode.ActiveSelection)
 	require.False(t, response.Msg.PrivilegedMode.Active)
-	if !core.ScopedRoleAssignmentsEnabled() {
-		_, err = env.viewerService.ListPrivilegedAssignments(ctx, connect.NewRequest(&apiv1.ListPrivilegedAssignmentsRequest{}))
-		requireConnectCode(t, err, connect.CodeUnimplemented)
-		_, err = env.viewerService.ActivatePrivilegedAssignments(ctx, connect.NewRequest(&apiv1.ActivatePrivilegedAssignmentsRequest{Selection: mode.ActiveSelection}))
-		requireConnectCode(t, err, connect.CodeUnimplemented)
+}
+
+func TestViewerLocalAssignmentPagesAndActivation(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	owner, err := env.core.CreateUser(env.ctx, core.SystemActorID, "delegate", "Delegate", "password123")
+	require.NoError(t, err)
+	require.NoError(t, env.core.AssignOwnerRole(env.ctx, owner.Id))
+	groupID := env.defaultRoomGroupID(t)
+	room, err := env.core.CreateRoom(env.ctx, core.SystemActorID, core.KindChannel, groupID, "local", "")
+	require.NoError(t, err)
+	group := core.RoleAssignmentTarget{GroupID: groupID}
+	local := core.RoleAssignmentTarget{RoomID: room.Id}
+	for _, key := range []core.RoleAssignmentTarget{group, local} {
+		require.NoError(t, env.core.AssignScopedRole(env.ctx, owner.Id, env.viewer.Id, core.RoleOwner, key))
 	}
+	require.NoError(t, env.core.AssignScopedRole(env.ctx, owner.Id, owner.Id, core.RoleModerator, local))
+	session, err := env.core.CreateBearerSessionWithSource(env.ctx, env.viewer.Id, "password_login")
+	require.NoError(t, err)
+	ctx := withBearerCredential(env.ctx, env.viewer, session.AccessToken)
+	viewer, err := env.viewerService.GetViewer(ctx, connect.NewRequest(&apiv1.GetViewerRequest{}))
+	require.NoError(t, err)
+	require.False(t, viewer.Msg.PrivilegedMode.Available)
+	require.True(t, viewer.Msg.PrivilegedMode.RoleSelection.HasProtectedLocalAssignments)
+
+	request := connect.NewRequest(&apiv1.ListPrivilegedAssignmentsRequest{})
+	_, err = env.viewerService.ListPrivilegedAssignments(withCaller(ctx, owner), request)
+	requireConnectCode(t, err, connect.CodeUnauthenticated)
+	_, err = env.viewerService.ListPrivilegedAssignments(withCaller(env.ctx, env.viewer), request)
+	requireConnectCode(t, err, connect.CodeUnauthenticated)
+	bot := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: env.viewer.Id, Handle: "fixture"})
+	_, err = env.viewerService.ListPrivilegedAssignments(bot, request)
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	for i, key := range []core.RoleAssignmentTarget{local, group} {
+		request.Msg.Page = &apiv1.PageRequest{Limit: 1, Offset: int32(i)}
+		page, err := env.viewerService.ListPrivilegedAssignments(ctx, request)
+		require.NoError(t, err)
+		require.EqualValues(t, 2, page.Msg.Page.TotalCount)
+		require.Equal(t, i == 0, page.Msg.Page.HasMore)
+		require.Len(t, page.Msg.Assignments, 1)
+		require.Equal(t, core.RoleOwner, page.Msg.Assignments[0].RoleName)
+		require.True(t, proto.Equal(apiRoleAssignmentTarget(key), page.Msg.Assignments[0].Target))
+	}
+
+	selection := &apiv1.PrivilegedAssignmentSelection{LocalAssignments: []*apiv1.LocalRoleAssignment{
+		{RoleName: core.RoleModerator, Target: apiRoleAssignmentTarget(local)},
+	}}
+	activate := connect.NewRequest(&apiv1.ActivatePrivilegedAssignmentsRequest{Selection: selection})
+	_, err = env.viewerService.ActivatePrivilegedAssignments(ctx, activate)
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	selection.LocalAssignments[0].RoleName = core.RoleOwner
+	active, err := env.viewerService.ActivatePrivilegedAssignments(ctx, activate)
+	require.NoError(t, err)
+	require.True(t, proto.Equal(selection, active.Msg.PrivilegedMode.ActiveSelection))
+	require.False(t, apiCapabilityGranted(active.Msg.Capabilities.Grants, viewerCapabilityAdminViewSystem))
+	validated, err := env.core.ValidatePublicBearerCredential(env.ctx, session.AccessToken)
+	require.NoError(t, err)
+	require.Equal(t, readmodel.PrivilegedSelection{LocalAssignments: []readmodel.LocalRoleAssignment{
+		{RoleName: core.RoleOwner, Target: local},
+	}}, validated.PrivilegedSelection)
 }

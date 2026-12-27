@@ -384,9 +384,6 @@ func (s *adminUserManagementService) RevokeLocalRole(ctx context.Context, req *c
 }
 
 func (s *adminUserManagementService) changeLocalRole(ctx context.Context, userID string, assignment *apiv1.LocalRoleAssignment, change func(context.Context, string, string, string, core.RoleAssignmentTarget) error) error {
-	if err := requireScopedRoleAssignments(); err != nil {
-		return err
-	}
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return err

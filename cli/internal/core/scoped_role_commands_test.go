@@ -9,13 +9,11 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
 )
 
-// The production publisher refuses scoped events. Only this fixture writes
-// version 1 records through the same EVT log, guards and running projector.
 type localRoleFixture struct {
 	*ChattoCore
 	ctx                    context.Context
@@ -40,16 +38,11 @@ func localRoles(t *testing.T) *localRoleFixture {
 	return f
 }
 
-func (f *localRoleFixture) append(ctx context.Context, subject string, event *evtv1.Event, expect events.Expectation) (uint64, error) {
-	data, err := proto.MarshalOptions{}.MarshalAppend([]byte{0, 1}, event)
-	if err != nil {
-		return 0, err
-	}
-	return f.EventPublisher.EncodedEventLog.AppendAt(ctx, subject, events.EncodedRecord{ID: event.Id, Data: data}, expect)
-}
-
 func (f *localRoleFixture) change(actor, user, role string, target RoleAssignmentTarget, revoke bool) error {
-	return f.changeScopedRole(f.ctx, actor, scopedRoleAssignment{user, role, target}, revoke, f.append)
+	if revoke {
+		return f.RevokeScopedRole(f.ctx, actor, user, role, target)
+	}
+	return f.AssignScopedRole(f.ctx, actor, user, role, target)
 }
 
 func (f *localRoleFixture) thread(t *testing.T) (RoleAssignmentTarget, string) {
@@ -66,8 +59,6 @@ func (f *localRoleFixture) thread(t *testing.T) (RoleAssignmentTarget, string) {
 func TestLocalRoleExactUserAndTarget(t *testing.T) {
 	f := localRoles(t)
 	ctx := f.ctx
-	require.ErrorIs(t, f.AssignScopedRole(ctx, f.owner, f.member, RoleOwner, f.room), ErrScopedRolesUnsupported)
-	require.ErrorIs(t, f.RevokeScopedRole(ctx, f.owner, f.member, RoleOwner, f.room), ErrScopedRolesUnsupported)
 	thread, reply := f.thread(t)
 	other := mustCreateRoom(t, ctx, f.ChattoCore, SystemActorID, KindChannel, f.group.GroupID, "other", "")
 	dm, _, err := f.RoomCommands().StartDM(ctx, RoomStartDMInput{ActorID: f.member, ParticipantIDs: []string{f.manager}})
@@ -262,7 +253,7 @@ func TestLocalRoleRetriesAfterConflict(t *testing.T) {
 				calls++
 				require.Equal(t, 1, calls)
 				require.NoError(t, test.change(f))
-				return f.append(ctx, subject, e, expect)
+				return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 			})
 			require.Equal(t, 1, calls)
 			require.ErrorIs(t, err, test.want)
@@ -278,7 +269,7 @@ func TestLocalRoleMoveAndRevocationRaces(t *testing.T) {
 	a := scopedRoleAssignment{f.member, "helper", f.room}
 	err := f.changeScopedRole(f.ctx, f.manager, a, false, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
 		require.NoError(t, f.roomLayout.MoveRoomToGroup(ctx, SystemActorID, f.room.RoomID, next.Id))
-		return f.append(ctx, subject, e, expect)
+		return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 	})
 	require.ErrorIs(t, err, ErrPermissionDenied)
 	p := f.rbacModel.rbac.Projection()
@@ -288,7 +279,7 @@ func TestLocalRoleMoveAndRevocationRaces(t *testing.T) {
 	require.NoError(t, f.change(f.owner, f.member, "helper", f.room, false))
 	err = f.changeScopedRole(f.ctx, f.manager, a, true, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
 		require.NoError(t, f.change(f.owner, f.manager, RoleOwner, f.room, true))
-		return f.append(ctx, subject, e, expect)
+		return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 	})
 	require.ErrorIs(t, err, ErrPermissionDenied)
 	require.Equal(t, []string{"helper"}, p.ScopedRoles(f.member, f.room))
@@ -303,7 +294,7 @@ func TestLocalRoleRevokeDoesNotConflictWithChat(t *testing.T) {
 	err := f.changeScopedRole(f.ctx, f.owner, scopedRoleAssignment{f.member, "helper", thread}, true, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
 		_, err := f.PostMessage(ctx, KindChannel, f.room.RoomID, f.member, "traffic", nil, "", "", nil, false)
 		require.NoError(t, err)
-		return f.append(ctx, subject, e, expect)
+		return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 	})
 	require.NoError(t, err)
 	require.Empty(t, f.rbacModel.rbac.Projection().ScopedRoles(f.member, thread))
@@ -327,4 +318,59 @@ func TestLocalRoleSuspensionCannotBeLiftedThroughBot(t *testing.T) {
 		require.ErrorIs(t, f.RoomCommands().LiftSuspension(ctx, RoomUnbanInput{ActorID: actor, RoomID: f.room.RoomID, UserID: f.manager, Reason: "lift"}), ErrPermissionDenied)
 	}
 	require.NoError(t, f.RoomCommands().LiftSuspension(ctx, RoomUnbanInput{ActorID: f.owner, RoomID: f.room.RoomID, UserID: f.manager, Reason: "lift"}))
+}
+
+// Exercise the records from the public commands across a cold start, a
+// restored assignment and a revocation in the tail after the snapshot.
+func TestLocalRoleWriterReplay(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	cfg := testCoreConfig()
+	cfg.SecretKey = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+	writer, err := NewChattoCore(ctx, nc, cfg)
+	require.NoError(t, err)
+	stop := startSnapshotTestCore(t, writer)
+	owner := mustCreateUser(t, ctx, writer, SystemActorID, "replay-owner", "Owner", "password123").Id
+	member := mustCreateUser(t, ctx, writer, SystemActorID, "replay-member", "Member", "password123").Id
+	require.NoError(t, writer.AssignOwnerRole(ctx, owner))
+	group := mustCreateRoomGroup(t, ctx, writer, SystemActorID, "Team", "").Id
+	room := mustCreateRoom(t, ctx, writer, SystemActorID, KindChannel, group, "general", "").Id
+	target := RoleAssignmentTarget{RoomID: room}
+	_, err = writer.CreateServerRole(ctx, SystemActorID, "muted", "Muted", "")
+	require.NoError(t, err)
+	require.NoError(t, writer.DenyServerPermission(ctx, SystemActorID, "muted", PermMessagePost))
+	require.NoError(t, writer.AssignScopedRole(ctx, owner, member, "muted", target))
+	require.NoError(t, writer.AssignScopedRole(ctx, owner, member, RoleOwner, target))
+	check := func(c *ChattoCore, selected DecisionKind) {
+		t.Helper()
+		ordinary, err := c.PermResolver().Resolve(withPrivilegedModeEvaluation(ctx, member, false), member, KindChannel, room, PermMessagePost)
+		require.NoError(t, err)
+		require.Equal(t, DecisionDeny, ordinary)
+		active, err := c.PermResolver().Resolve(withPrivilegedSelection(ctx, member, true, localOwnerSelection(target)), member, KindChannel, room, PermMessagePost)
+		require.NoError(t, err)
+		require.Equal(t, selected, active)
+	}
+	check(writer, DecisionAllow)
+	stop()
+	nc.Close()
+
+	cfg.ProjectionSnapshots = true
+	cold, err := NewChattoCore(ctx, newReplicaConn(t, ns), cfg)
+	require.NoError(t, err)
+	stop = startSnapshotTestCore(t, cold)
+	check(cold, DecisionAllow)
+	require.NotNil(t, cold.projectionSnapshotWorker)
+	select {
+	case <-cold.projectionSnapshotWorker.done:
+	case <-ctx.Done():
+		t.Fatal("snapshot publication timed out")
+	}
+	require.NoError(t, cold.RevokeScopedRole(ctx, owner, member, RoleOwner, target))
+	stop()
+
+	restored := startReplica(t, ns, cfg)
+	status := restored.contentView.projector.Status()
+	require.True(t, status.SnapshotRestored)
+	require.Positive(t, status.StartupMessages)
+	check(restored, DecisionDeny)
 }

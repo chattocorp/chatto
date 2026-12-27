@@ -5,7 +5,6 @@ package connectapi
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
@@ -14,17 +13,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
-func requireScopedRoleAssignments() error {
-	if !core.ScopedRoleAssignmentsEnabled() {
-		return connect.NewError(connect.CodeUnimplemented, errors.New("scoped role assignments are unavailable"))
-	}
-	return nil
-}
-
 func (s *viewerService) ListPrivilegedAssignments(ctx context.Context, req *connect.Request[apiv1.ListPrivilegedAssignmentsRequest]) (*connect.Response[apiv1.ListPrivilegedAssignmentsResponse], error) {
-	if err := requireScopedRoleAssignments(); err != nil {
-		return nil, err
-	}
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return nil, err
@@ -41,9 +30,6 @@ func (s *viewerService) ListPrivilegedAssignments(ctx context.Context, req *conn
 }
 
 func (s *viewerService) ActivatePrivilegedAssignments(ctx context.Context, req *connect.Request[apiv1.ActivatePrivilegedAssignmentsRequest]) (*connect.Response[apiv1.ActivatePrivilegedAssignmentsResponse], error) {
-	if err := requireScopedRoleAssignments(); err != nil {
-		return nil, err
-	}
 	selection, err := privilegedSelection(req.Msg.Selection)
 	if err != nil {
 		return nil, err

@@ -18,6 +18,7 @@ import (
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -395,6 +396,39 @@ func TestPublisher_AppendAt_DeterministicSequence(t *testing.T) {
 // ============================================================================
 // AppendBatch (atomic multi-aggregate publishes)
 // ============================================================================
+
+func TestPublisherScopedRoleRecords(t *testing.T) {
+	js, stream := setupTestStream(t)
+	pub := NewPublisher(js, stream, testLogger())
+	ctx := testContext(t)
+	var grant evtv1.Event
+	require.NoError(t, DecodeEvent([]byte(testutil.ScopedOwnerRecord), &grant))
+	assignment := grant.GetRbacScopedRoleAssigned().Assignment
+	revoke := &evtv1.Event{Id: "revoke", Event: &evtv1.Event_RbacScopedRoleRevoked{RbacScopedRoleRevoked: &evtv1.RbacScopedRoleRevokedEvent{Assignment: assignment}}}
+	target := RBACScopedAggregate("R1")
+	subject := target.Subject(EventRBACScopedRoleAssigned)
+	batch := []BatchEntry{
+		{Subject: subject, Event: &grant, Expect: ExpectSubjectSeq(0)},
+		{Subject: target.Subject(EventRBACScopedRoleRevoked), Event: revoke},
+	}
+	revoke.GetRbacScopedRoleRevoked().Assignment = nil
+	_, err := pub.AppendAt(ctx, batch[1].Subject, revoke, ExpectSubjectSeq(0))
+	require.ErrorIs(t, err, ErrInvalidEvent)
+	_, err = pub.AppendBatch(ctx, batch)
+	require.ErrorIs(t, err, ErrInvalidEvent)
+	revoke.GetRbacScopedRoleRevoked().Assignment = assignment
+	seqs, err := pub.AppendBatch(ctx, batch)
+	require.NoError(t, err)
+	require.Len(t, seqs, 2)
+	for i, seq := range seqs {
+		msg, err := stream.GetMsg(ctx, seq)
+		require.NoError(t, err)
+		require.Equal(t, []byte{0, 1}, msg.Data[:2])
+		var decoded evtv1.Event
+		require.NoError(t, DecodeEvent(msg.Data, &decoded))
+		require.True(t, proto.Equal(batch[i].Event, &decoded))
+	}
+}
 
 // TestPublisher_AppendBatch_LandsContiguouslyAtomic verifies the
 // happy path: N entries get N contiguous stream sequences, and the

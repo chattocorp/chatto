@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
-	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
@@ -44,6 +43,7 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		"directUploads@0.7.0-beta.0",
 		"botAccounts@0.5.0-alpha.1",
 		"neighbors@0.5.0-alpha.3",
+		"scopedRoleAssignments@0.7.0-beta.1",
 	}
 	if len(features) < len(want) {
 		t.Fatalf("got only %d features", len(features))
@@ -69,7 +69,7 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 			if !feature.GetClientOnly() {
 				t.Errorf("%s must be labelled as client-only", feature.Id)
 			}
-		case "desktop", "mobile", "pwa", "inlineTimestamps":
+		case "scopedRoleAssignments", "desktop", "mobile", "pwa", "inlineTimestamps":
 			if feature.GetClientOnly() {
 				t.Errorf("%s needs dedicated server support", feature.Id)
 			}
@@ -80,9 +80,6 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		if !seen[feature.ProductId] {
 			t.Errorf("missing product %s", feature.ProductId)
 		}
-	}
-	if seen["scopedRoleAssignments"] != core.ScopedRoleAssignmentsEnabled() {
-		t.Fatal("local role discovery must follow the assignment gate")
 	}
 	if !seen["messageSearch"] || !seen["desktop"] || seen["searchDuringRebuild"] {
 		t.Fatal("incorrect published products")
@@ -206,19 +203,20 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
-		{"0.5.0-alpha.0", 20},
-		{"0.5.0-alpha.1", 19},
-		{"0.5.0-alpha.3", 18},
-		{"0.5.0-beta.15", 18},
-		{"0.5.0-beta.16", 17},
-		{"0.5.0-beta.17", 17},
-		{"0.5.0-beta.18", 16},
-		{"0.5.0-beta.18+custom.1", 16},
-		{"0.5.0", 16},
-		{"0.6.0-beta.0", 14},
-		{"0.6.0", 14},
-		{"0.6.1", 12},
-		{"0.7.0-beta.0", 0},
+		{"0.5.0-alpha.0", 21},
+		{"0.5.0-alpha.1", 20},
+		{"0.5.0-alpha.3", 19},
+		{"0.5.0-beta.15", 19},
+		{"0.5.0-beta.16", 18},
+		{"0.5.0-beta.17", 18},
+		{"0.5.0-beta.18", 17},
+		{"0.5.0-beta.18+custom.1", 17},
+		{"0.5.0", 17},
+		{"0.6.0-beta.0", 15},
+		{"0.6.0", 15},
+		{"0.6.1", 13},
+		{"0.7.0-beta.0", 1},
+		{"0.7.0-beta.1", 0},
 		{"9.0.0", 0},
 	} {
 		t.Run(test.version, func(t *testing.T) {

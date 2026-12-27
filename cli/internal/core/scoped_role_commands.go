@@ -15,17 +15,11 @@ import (
 // AssignScopedRole grants one local assignment. Server roles and provider
 // ownership are independent, even when the role name matches.
 func (c *ChattoCore) AssignScopedRole(ctx context.Context, actorID, userID, roleName string, target RoleAssignmentTarget) error {
-	if !ScopedRoleAssignmentsEnabled() {
-		return ErrScopedRolesUnsupported
-	}
 	return c.changeScopedRole(ctx, actorID, scopedRoleAssignment{userID, roleName, target}, false, c.EventPublisher.AppendAt)
 }
 
 // RevokeScopedRole removes only the named assignment at the exact target.
 func (c *ChattoCore) RevokeScopedRole(ctx context.Context, actorID, userID, roleName string, target RoleAssignmentTarget) error {
-	if !ScopedRoleAssignmentsEnabled() {
-		return ErrScopedRolesUnsupported
-	}
 	return c.changeScopedRole(ctx, actorID, scopedRoleAssignment{userID, roleName, target}, true, c.EventPublisher.AppendAt)
 }
 
