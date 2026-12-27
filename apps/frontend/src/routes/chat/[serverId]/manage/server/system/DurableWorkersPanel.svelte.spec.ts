@@ -89,7 +89,7 @@ describe('DurableWorkersPanel', () => {
           ]
         }
       });
-      expect(container.textContent).toContain(enabled ? 'All 2 workers running' : 'Inactive');
+      expect(container.textContent?.trim()).toBe(enabled ? '' : 'Inactive');
       expect(container.textContent).not.toContain('Media processing');
       expect(container.querySelector('article')).toBeNull();
     }

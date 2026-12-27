@@ -534,8 +534,7 @@ Follow these defaults:
   padding. Do not reproduce those constraints in each route. Set `wide` for a
   browsing page, such as the room directory, to use `max-w-pane-wide`.
   Set `fluid` for server-card grids that fill the available pane width.
-  Use the `edgeToEdge` snippet for rows such as `PaneSection` that supply their
-  own padding. They follow the padded column in the same scroll area.
+  Set `edgeToEdge` for a column of `PaneSection` rows that supply their own gutters.
 - Use `StatCard` for dashboard metrics. Set `compact` for dense grids with
   long labels. On phones the value moves beside the label when space permits.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a

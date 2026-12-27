@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "משאבים",
-        "diagnostics": "אבחון",
         "projections": "הטלות",
         "workers": "תהליכי רקע",
         "livekit": "LiveKit"
       },
       "loading": "טוען מידע מערכת...",
-      "broker": "ברוקר NATS",
-      "connected": "מחובר",
-      "disconnected": "מנותק",
       "worker_unconfirmed": "לא מאומת",
       "rtt": "RTT",
       "server_name": "שם השרת",
@@ -294,7 +289,6 @@
       "consumers": "צרכנים",
       "pending": "בהמתנה",
       "redelivered": "נמסר מחדש",
-      "projections": "הטלות",
       "projection_memory": "זיכרון הקרנה",
       "no_projections": "לא רשומות הטלות.",
       "projection": "הטלה",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "תקינות הניקוי אינה מדווחת על ידי גרסת שרת זו.",
       "asset_cleanup_pending": "ניסיונות חוזרים בהמתנה",
       "asset_cleanup_in_progress": "בתהליך",
-      "details": "פרטים",
       "refresh": "רענון",
       "account_unavailable": "נתוני השימוש בחשבון JetStream אינם זמינים.",
       "projections_unavailable": "פרטי ההטלות אינם זמינים.",
-      "durable_workers": "עובדי רקע",
       "no_durable_workers": "לא דווח על עובדי רקע.",
-      "broker_scope_label": "על חיבור זה",
       "broker_scope_help": "זהו חיבור הברוקר של מופע Chatto שטיפל בבקשה זו. אם מופעלים כמה מופעים, המופעים האחרים עשויים להתחבר לצומת NATS אחר.",
       "health": {
-        "title": "בריאות",
         "status_ok": "תקין",
         "status_warning": "אזהרה",
         "status_critical": "בעיה",
@@ -337,14 +327,9 @@
         "overall_ok": "הכול פועל כרגיל",
         "overall_warning": "דורש תשומת לב",
         "overall_critical": "נמצאו בעיות",
-        "overall_ok_summary": "כל הבדיקות עברו בעת יצירת תמונת מצב זו.",
         "overall_partial_summary": "לא נמצאו בעיות. לחלק מהבדיקות אין נתונים.",
-        "broker": "חיבור לברוקר",
-        "projections": "הטלות",
         "workers": "עובדי רקע",
-        "storage": "מגבלות החשבון",
         "unavailable": "לא דווח",
-        "broker_connected": "מחובר ל-NATS {version}",
         "broker_disconnected": "לא מחובר לברוקר NATS",
         "projections_failed_count": {
           "one": "{count} הטלה נכשלה",
@@ -383,7 +368,6 @@
         },
         "storage_used": "נעשה שימוש ב-{percent}% מהמגבלה הקרובה ביותר",
         "storage_unlimited": "לא הוגדרו מגבלות",
-        "voice_calls": "שיחות",
         "livekit_connected": "מחובר ל-LiveKit",
         "livekit_unreachable": "אין גישה ל-LiveKit",
         "livekit_unauthorized": "LiveKit דחה את מפתח ה-API",
@@ -399,20 +383,16 @@
           "two": "{count} הודעות ישירות",
           "other": "{count} הודעות ישירות"
         },
-        "storage_by_stream": "אחסון לפי זרם",
         "other_streams": "זרמים אחרים",
-        "stored_data": "נתונים מאוחסנים"
+        "stored_data": "נתונים מאוחסנים",
+        "server_assets": "קובצי השרת",
+        "projection_snapshots": "תמונות מצב של ההקרנות"
       },
       "usage": {
         "replica_copies_note": "כולל עותק בכל העתק של זרם. זרמי הקבצים מכילים {size} של נתונים."
       },
       "livekit": {
-        "title": "שיחות (LiveKit)",
-        "state_ok": "מחובר",
         "state_not_configured": "לא מוגדר",
-        "state_unreachable": "לא נגיש",
-        "state_unauthorized": "פרטי הגישה נדחו",
-        "state_error": "שגיאה",
         "summary_ok": "Chatto יכול להגיע לשרת LiveKit, ו-LiveKit מקבל את מפתח ה-API ואת הסוד.",
         "summary_not_configured": "LiveKit אינו מוגדר, ולכן שיחות קול ווידאו כבויות.",
         "summary_unreachable": "Chatto לא מצליח להתחבר לכתובת ה-URL של LiveKit. ודא ש-LiveKit פועל ושהשרת הזה יכול להגיע לכתובת.",
@@ -433,7 +413,9 @@
         "scope_help": "זמני ה-webhook מגיעים ממופע Chatto שטיפל בבקשה הזו. Chatto לא יכול לבדוק ממסרי TURN.",
         "turn_guide": "קרא על TURN עבור רשתות שחוסמות שיחות"
       },
-      "livekit_unavailable": "פרטי LiveKit אינם זמינים."
+      "livekit_unavailable": "פרטי LiveKit אינם זמינים.",
+      "broker": "ברוקר NATS",
+      "connected": "מחובר"
     },
     "event_log": {
       "filters": "מסננים",

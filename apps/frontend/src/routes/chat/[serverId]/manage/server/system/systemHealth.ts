@@ -21,7 +21,7 @@ export type HealthCheck = {
 
 export type HealthDetail =
   | { kind: 'unavailable' }
-  | { kind: 'broker_connected'; version: string }
+  | { kind: 'broker_connected' }
   | { kind: 'broker_disconnected' }
   | { kind: 'projections_failed'; count: number }
   | { kind: 'projections_stalled'; count: number }
@@ -106,7 +106,7 @@ function brokerCheck(info: AdminSystemInfo): HealthCheck {
     ? {
         id: 'broker',
         status: 'ok',
-        detail: { kind: 'broker_connected', version: info.connection.version }
+        detail: { kind: 'broker_connected' }
       }
     : { id: 'broker', status: 'critical', detail: { kind: 'broker_disconnected' } };
 }

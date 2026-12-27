@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Resurser",
-        "diagnostics": "Diagnostik",
         "projections": "Projektioner",
         "workers": "Arbetare",
         "livekit": "LiveKit"
       },
       "loading": "Laddar systeminformation...",
-      "broker": "NATS Mäklare",
-      "connected": "Ansluten",
-      "disconnected": "Frånkopplad",
       "worker_unconfirmed": "Obekräftad",
       "rtt": "RTT",
       "server_name": "Servernamn",
@@ -294,7 +289,6 @@
       "consumers": "Konsumenter",
       "pending": "Väntar",
       "redelivered": "Återlevererat",
-      "projections": "Projektioner",
       "projection_memory": "Projektionsminne",
       "no_projections": "Inga projektioner har registrerats.",
       "projection": "Projektion",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Rensningsstatus rapporteras inte av den här serverversionen.",
       "asset_cleanup_pending": "Väntar på nytt försök",
       "asset_cleanup_in_progress": "Pågår",
-      "details": "Detaljer",
       "refresh": "Uppdatera",
       "account_unavailable": "JetStream-kontoanvändning är inte tillgänglig.",
       "projections_unavailable": "Information om projektioner är inte tillgänglig.",
-      "durable_workers": "Bakgrundsarbetare",
       "no_durable_workers": "Inga bakgrundsarbetare har rapporterats.",
-      "broker_scope_label": "Om den här anslutningen",
       "broker_scope_help": "Det här är mäklaranslutningen för den Chatto-instans som hanterade den här begäran. Om du kör fler än en instans kan de andra instanserna vara anslutna till en annan NATS-nod.",
       "health": {
-        "title": "Hälsa",
         "status_ok": "OK",
         "status_warning": "Varning",
         "status_critical": "Problem",
@@ -337,14 +327,9 @@
         "overall_ok": "Allt fungerar normalt",
         "overall_warning": "Behöver uppmärksamhet",
         "overall_critical": "Problem hittades",
-        "overall_ok_summary": "Alla kontroller godkändes när den här ögonblicksbilden togs.",
         "overall_partial_summary": "Inga problem hittades. Vissa kontroller saknar data.",
-        "broker": "Mäklaranslutning",
-        "projections": "Projektioner",
         "workers": "Bakgrundsarbetare",
-        "storage": "Kontogränser",
         "unavailable": "Inte rapporterad",
-        "broker_connected": "Ansluten till NATS {version}",
         "broker_disconnected": "Inte ansluten till NATS-mäklaren",
         "projections_failed_count": {
           "one": "{count} projektion misslyckades",
@@ -376,7 +361,6 @@
         },
         "storage_used": "{percent} % av närmaste gräns används",
         "storage_unlimited": "Inga gränser har ställts in",
-        "voice_calls": "Samtal",
         "livekit_connected": "Ansluten till LiveKit",
         "livekit_unreachable": "Kan inte nå LiveKit",
         "livekit_unauthorized": "LiveKit avvisade API-nyckeln",
@@ -391,20 +375,16 @@
           "one": "{count} direktmeddelande",
           "other": "{count} direktmeddelanden"
         },
-        "storage_by_stream": "Lagring per ström",
         "other_streams": "Övriga strömmar",
-        "stored_data": "Lagrad data"
+        "stored_data": "Lagrad data",
+        "server_assets": "Serverfiler",
+        "projection_snapshots": "Ögonblicksbilder av projektioner"
       },
       "usage": {
         "replica_copies_note": "Inkluderar en kopia på varje strömreplika. Filströmmarna innehåller {size} data."
       },
       "livekit": {
-        "title": "Samtal (LiveKit)",
-        "state_ok": "Ansluten",
         "state_not_configured": "Inte konfigurerad",
-        "state_unreachable": "Kan inte nås",
-        "state_unauthorized": "Inloggningsuppgifter avvisades",
-        "state_error": "Fel",
         "summary_ok": "Chatto kan nå LiveKit-servern, och LiveKit godkänner API-nyckeln och hemligheten.",
         "summary_not_configured": "LiveKit är inte konfigurerat, så röst- och videosamtal är avstängda.",
         "summary_unreachable": "Chatto kan inte ansluta till LiveKit-URL:en. Kontrollera att LiveKit körs och att den här servern kan nå URL:en.",
@@ -425,7 +405,9 @@
         "scope_help": "Webhook-tiderna kommer från den Chatto-instans som hanterade den här begäran. Chatto kan inte kontrollera TURN-reläer.",
         "turn_guide": "Läs om TURN för nätverk som blockerar samtal"
       },
-      "livekit_unavailable": "LiveKit-information är inte tillgänglig."
+      "livekit_unavailable": "LiveKit-information är inte tillgänglig.",
+      "broker": "NATS Mäklare",
+      "connected": "Ansluten"
     },
     "event_log": {
       "filters": "Filter",

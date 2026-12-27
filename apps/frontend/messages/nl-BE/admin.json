@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Bronnen",
-        "diagnostics": "Diagnostiek",
         "projections": "Projecties",
         "workers": "Workers",
         "livekit": "LiveKit"
       },
       "loading": "Systeeminformatie laden...",
-      "broker": "NATS Makelaar",
-      "connected": "Verbonden",
-      "disconnected": "Verbinding verbroken",
       "worker_unconfirmed": "Onbevestigd",
       "rtt": "RTT",
       "server_name": "Servernaam",
@@ -294,7 +289,6 @@
       "consumers": "Consumenten",
       "pending": "In behandeling",
       "redelivered": "Opnieuw afgeleverd",
-      "projections": "Projecties",
       "projection_memory": "Projectiegeheugen",
       "no_projections": "Er zijn geen projecties geregistreerd.",
       "projection": "Projectie",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "De opschoonstatus wordt niet gerapporteerd door deze serverversie.",
       "asset_cleanup_pending": "Nieuwe pogingen in behandeling",
       "asset_cleanup_in_progress": "Bezig",
-      "details": "Gegevens",
       "refresh": "Vernieuwen",
       "account_unavailable": "Het JetStream-accountgebruik is niet beschikbaar.",
       "projections_unavailable": "Projectiedetails zijn niet beschikbaar.",
-      "durable_workers": "Achtergrondwerkers",
       "no_durable_workers": "Er worden geen achtergrondwerkers gemeld.",
-      "broker_scope_label": "Over deze verbinding",
       "broker_scope_help": "Dit is de makelaarverbinding van de Chatto-instantie die dit verzoek heeft afgehandeld. Als je meer dan één instantie draait, kunnen de andere instanties met een ander NATS-knooppunt verbonden zijn.",
       "health": {
-        "title": "Gezondheid",
         "status_ok": "OK",
         "status_warning": "Waarschuwing",
         "status_critical": "Probleem",
@@ -337,14 +327,9 @@
         "overall_ok": "Alles werkt normaal",
         "overall_warning": "Heeft aandacht nodig",
         "overall_critical": "Problemen gevonden",
-        "overall_ok_summary": "Alle controles waren geslaagd toen deze momentopname werd gemaakt.",
         "overall_partial_summary": "Geen problemen gevonden. Voor sommige controles zijn geen gegevens beschikbaar.",
-        "broker": "Makelaarverbinding",
-        "projections": "Projecties",
         "workers": "Achtergrondwerkers",
-        "storage": "Accountlimieten",
         "unavailable": "Niet gemeld",
-        "broker_connected": "Verbonden met NATS {version}",
         "broker_disconnected": "Niet verbonden met de NATS-makelaar",
         "projections_failed_count": {
           "one": "{count} projectie mislukt",
@@ -376,7 +361,6 @@
         },
         "storage_used": "{percent}% van de dichtstbijzijnde limiet gebruikt",
         "storage_unlimited": "Geen limieten ingesteld",
-        "voice_calls": "Oproepen",
         "livekit_connected": "Verbonden met LiveKit",
         "livekit_unreachable": "LiveKit is niet bereikbaar",
         "livekit_unauthorized": "LiveKit heeft de API-sleutel geweigerd",
@@ -391,20 +375,16 @@
           "one": "{count} direct bericht",
           "other": "{count} directe berichten"
         },
-        "storage_by_stream": "Opslag per stream",
         "other_streams": "Andere streams",
-        "stored_data": "Opgeslagen gegevens"
+        "stored_data": "Opgeslagen gegevens",
+        "server_assets": "Serverbestanden",
+        "projection_snapshots": "Momentopnamen van projecties"
       },
       "usage": {
         "replica_copies_note": "Inclusief een kopie op elke streamreplica. De bestandsstreams bevatten {size} aan gegevens."
       },
       "livekit": {
-        "title": "Oproepen (LiveKit)",
-        "state_ok": "Verbonden",
         "state_not_configured": "Niet ingesteld",
-        "state_unreachable": "Niet bereikbaar",
-        "state_unauthorized": "Inloggegevens geweigerd",
-        "state_error": "Fout",
         "summary_ok": "Chatto kan de LiveKit-server bereiken en LiveKit accepteert de API-sleutel en het geheim.",
         "summary_not_configured": "LiveKit is niet ingesteld, dus spraak- en videogesprekken staan uit.",
         "summary_unreachable": "Chatto kan geen verbinding maken met de LiveKit-URL. Controleer of LiveKit draait en of deze server de URL kan bereiken.",
@@ -425,7 +405,9 @@
         "scope_help": "Webhooktijden komen van de Chatto-instantie die dit verzoek heeft verwerkt. Chatto kan TURN-relays niet controleren.",
         "turn_guide": "Lees meer over TURN voor netwerken die oproepen blokkeren"
       },
-      "livekit_unavailable": "LiveKit-details zijn niet beschikbaar."
+      "livekit_unavailable": "LiveKit-details zijn niet beschikbaar.",
+      "broker": "NATS Makelaar",
+      "connected": "Verbonden"
     },
     "event_log": {
       "filters": "Filters",

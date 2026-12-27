@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Resursi",
-        "diagnostics": "Diagnostika",
         "projections": "Projekcijas",
         "workers": "Fona procesi",
         "livekit": "LiveKit"
       },
       "loading": "Notiek sistēmas informācijas ielāde...",
-      "broker": "NATS brokeris",
-      "connected": "Savienots",
-      "disconnected": "Atvienots",
       "worker_unconfirmed": "Neapstiprināts",
       "rtt": "RTT",
       "server_name": "Servera nosaukums",
@@ -294,7 +289,6 @@
       "consumers": "Patērētāji",
       "pending": "Gaida",
       "redelivered": "Atkārtoti piegādāts",
-      "projections": "Projekcijas",
       "projection_memory": "Projekcijas atmiņa",
       "no_projections": "Projekcijas nav reģistrētas.",
       "projection": "Projekcija",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Šajā servera versijā netiek ziņots par tīrīšanas stāvokli.",
       "asset_cleanup_pending": "Gaida atkārtotus mēģinājumus",
       "asset_cleanup_in_progress": "Notiek",
-      "details": "Detalizēta informācija",
       "refresh": "Atsvaidzināt",
       "account_unavailable": "JetStream konta lietojuma dati nav pieejami.",
       "projections_unavailable": "Informācija par projekcijām nav pieejama.",
-      "durable_workers": "Fona darbinieki",
       "no_durable_workers": "Par fona darbiniekiem netiek ziņots.",
-      "broker_scope_label": "Par šo savienojumu",
       "broker_scope_help": "Šis ir tās Chatto instances brokera savienojums, kas apstrādāja šo pieprasījumu. Ja darbinājat vairāk nekā vienu instanci, pārējās instances var savienoties ar citu NATS mezglu.",
       "health": {
-        "title": "Veselība",
         "status_ok": "Kārtībā",
         "status_warning": "Brīdinājums",
         "status_critical": "Problēma",
@@ -337,14 +327,9 @@
         "overall_ok": "Viss darbojas normāli",
         "overall_warning": "Nepieciešama uzmanība",
         "overall_critical": "Konstatētas problēmas",
-        "overall_ok_summary": "Visas pārbaudes bija sekmīgas, kad tika izveidots šis momentuzņēmums.",
         "overall_partial_summary": "Problēmas netika atrastas. Dažām pārbaudēm nav datu.",
-        "broker": "Brokera savienojums",
-        "projections": "Projekcijas",
         "workers": "Fona darbinieki",
-        "storage": "Konta ierobežojumi",
         "unavailable": "Netiek ziņots",
-        "broker_connected": "Savienots ar NATS {version}",
         "broker_disconnected": "Nav savienojuma ar NATS brokeri",
         "projections_failed_count": {
           "zero": "Neizdevās {count} projekciju",
@@ -383,7 +368,6 @@
         },
         "storage_used": "Izmantoti {percent}% no tuvākā ierobežojuma",
         "storage_unlimited": "Ierobežojumi nav iestatīti",
-        "voice_calls": "Zvani",
         "livekit_connected": "Savienots ar LiveKit",
         "livekit_unreachable": "Nevar sasniegt LiveKit",
         "livekit_unauthorized": "LiveKit noraidīja API atslēgu",
@@ -399,20 +383,16 @@
           "one": "{count} tiešais ziņojums",
           "other": "{count} tiešie ziņojumi"
         },
-        "storage_by_stream": "Krātuve pēc straumes",
         "other_streams": "Citas straumes",
-        "stored_data": "Saglabātie dati"
+        "stored_data": "Saglabātie dati",
+        "server_assets": "Servera faili",
+        "projection_snapshots": "Projekciju momentuzņēmumi"
       },
       "usage": {
         "replica_copies_note": "Ietver kopiju katrā straumes replikā. Failu straumēs ir {size} datu."
       },
       "livekit": {
-        "title": "Zvani (LiveKit)",
-        "state_ok": "Savienots",
         "state_not_configured": "Nav konfigurēts",
-        "state_unreachable": "Nav sasniedzams",
-        "state_unauthorized": "Akreditācijas dati noraidīti",
-        "state_error": "Kļūda",
         "summary_ok": "Chatto var sasniegt LiveKit serveri, un LiveKit pieņem API atslēgu un noslēpumu.",
         "summary_not_configured": "LiveKit nav konfigurēts, tāpēc balss un video zvani ir izslēgti.",
         "summary_unreachable": "Chatto nevar izveidot savienojumu ar LiveKit URL adresi. Pārliecinieties, ka LiveKit darbojas un šis serveris var sasniegt šo adresi.",
@@ -433,7 +413,9 @@
         "scope_help": "Tīmekļa āķu laiki nāk no Chatto instances, kas apstrādāja šo pieprasījumu. Chatto nevar pārbaudīt TURN releju serverus.",
         "turn_guide": "Lasiet par TURN tīkliem, kas bloķē zvanus"
       },
-      "livekit_unavailable": "LiveKit informācija nav pieejama."
+      "livekit_unavailable": "LiveKit informācija nav pieejama.",
+      "broker": "NATS brokeris",
+      "connected": "Savienots"
     },
     "event_log": {
       "filters": "Filtri",

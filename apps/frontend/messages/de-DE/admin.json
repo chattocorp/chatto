@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Ressourcen",
-        "diagnostics": "Diagnose",
         "projections": "Projektionen",
         "workers": "Worker",
         "livekit": "LiveKit"
       },
       "loading": "Systeminformationen werden geladen...",
-      "broker": "NATS-Broker",
-      "connected": "Verbunden",
-      "disconnected": "Getrennt",
       "worker_unconfirmed": "Unbestätigt",
       "rtt": "RTT",
       "server_name": "Servername",
@@ -294,7 +289,6 @@
       "consumers": "Consumer",
       "pending": "Ausstehend",
       "redelivered": "Erneut zugestellt",
-      "projections": "Projektionen",
       "projection_memory": "Projektionsspeicher",
       "no_projections": "Keine Projektionen registriert.",
       "projection": "Projektion",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Diese Serverversion meldet keinen Bereinigungszustand.",
       "asset_cleanup_pending": "Ausstehende Wiederholungen",
       "asset_cleanup_in_progress": "Läuft",
-      "details": "Details",
       "refresh": "Aktualisieren",
       "account_unavailable": "Die JetStream-Kontonutzung ist nicht verfügbar.",
       "projections_unavailable": "Projektionsdetails sind nicht verfügbar.",
-      "durable_workers": "Hintergrund-Worker",
       "no_durable_workers": "Es werden keine Hintergrund-Worker gemeldet.",
-      "broker_scope_label": "Über diese Verbindung",
       "broker_scope_help": "Dies ist die Broker-Verbindung der Chatto-Instanz, die diese Anfrage bearbeitet hat. Wenn du mehr als eine Instanz betreibst, können sich die anderen Instanzen mit einem anderen NATS-Knoten verbinden.",
       "health": {
-        "title": "Zustand",
         "status_ok": "OK",
         "status_warning": "Warnung",
         "status_critical": "Problem",
@@ -337,14 +327,9 @@
         "overall_ok": "Alles läuft normal",
         "overall_warning": "Benötigt Aufmerksamkeit",
         "overall_critical": "Probleme gefunden",
-        "overall_ok_summary": "Alle Prüfungen waren beim Erstellen dieser Momentaufnahme erfolgreich.",
         "overall_partial_summary": "Keine Probleme gefunden. Für einige Prüfungen liegen keine Daten vor.",
-        "broker": "Broker-Verbindung",
-        "projections": "Projektionen",
         "workers": "Hintergrund-Worker",
-        "storage": "Kontolimits",
         "unavailable": "Nicht gemeldet",
-        "broker_connected": "Verbunden mit NATS {version}",
         "broker_disconnected": "Nicht mit dem NATS-Broker verbunden",
         "projections_failed_count": {
           "one": "{count} Projektion fehlgeschlagen",
@@ -376,7 +361,6 @@
         },
         "storage_used": "{percent} % des nächsten Limits genutzt",
         "storage_unlimited": "Keine Limits konfiguriert",
-        "voice_calls": "Anrufe",
         "livekit_connected": "Mit LiveKit verbunden",
         "livekit_unreachable": "LiveKit nicht erreichbar",
         "livekit_unauthorized": "LiveKit hat den API-Schlüssel abgelehnt",
@@ -391,20 +375,16 @@
           "one": "{count} Direktnachricht",
           "other": "{count} Direktnachrichten"
         },
-        "storage_by_stream": "Speicherplatz nach Stream",
         "other_streams": "Weitere Streams",
-        "stored_data": "Gespeicherte Daten"
+        "stored_data": "Gespeicherte Daten",
+        "server_assets": "Serverdateien",
+        "projection_snapshots": "Projektions-Snapshots"
       },
       "usage": {
         "replica_copies_note": "Enthält eine Kopie auf jedem Stream-Replikat. Die Datei-Streams enthalten {size} an Daten."
       },
       "livekit": {
-        "title": "Anrufe (LiveKit)",
-        "state_ok": "Verbunden",
         "state_not_configured": "Nicht konfiguriert",
-        "state_unreachable": "Nicht erreichbar",
-        "state_unauthorized": "Zugangsdaten abgelehnt",
-        "state_error": "Fehler",
         "summary_ok": "Chatto erreicht den LiveKit-Server, und LiveKit akzeptiert den API-Schlüssel und das Secret.",
         "summary_not_configured": "LiveKit ist nicht konfiguriert, daher sind Sprach- und Videoanrufe deaktiviert.",
         "summary_unreachable": "Chatto kann keine Verbindung zur LiveKit-URL herstellen. Stelle sicher, dass LiveKit läuft und dieser Server die URL erreichen kann.",
@@ -425,7 +405,9 @@
         "scope_help": "Die Webhook-Zeiten stammen von der Chatto-Instanz, die diese Anfrage bearbeitet hat. Chatto kann TURN-Relays nicht prüfen.",
         "turn_guide": "Mehr über TURN für Netzwerke erfahren, die Anrufe blockieren"
       },
-      "livekit_unavailable": "LiveKit-Details sind nicht verfügbar."
+      "livekit_unavailable": "LiveKit-Details sind nicht verfügbar.",
+      "broker": "NATS-Broker",
+      "connected": "Verbunden"
     },
     "event_log": {
       "filters": "Filter",

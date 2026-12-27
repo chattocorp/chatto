@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "資源",
-        "diagnostics": "診斷",
         "projections": "Projection",
         "workers": "Worker",
         "livekit": "LiveKit"
       },
       "loading": "正在載入系統資訊...",
-      "broker": "NATS Broker",
-      "connected": "已連線",
-      "disconnected": "已中斷連線",
       "worker_unconfirmed": "未確認",
       "rtt": "RTT",
       "server_name": "伺服器名稱",
@@ -294,7 +289,6 @@
       "consumers": "Consumer",
       "pending": "待處理",
       "redelivered": "已重新傳送",
-      "projections": "Projection",
       "projection_memory": "Projection 記憶體",
       "no_projections": "未註冊任何 projection。",
       "projection": "Projection",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "此伺服器版本未回報清理健康狀態。",
       "asset_cleanup_pending": "待重試",
       "asset_cleanup_in_progress": "進行中",
-      "details": "詳細資料",
       "refresh": "重新整理",
       "account_unavailable": "無法取得 JetStream 帳號用量。",
       "projections_unavailable": "無法取得 Projection 詳細資料。",
-      "durable_workers": "背景 worker",
       "no_durable_workers": "未回報任何背景 worker。",
-      "broker_scope_label": "關於此連線",
       "broker_scope_help": "這是處理此要求的 Chatto 執行個體的 broker 連線。如果你執行多個執行個體，其他執行個體可能連線到不同的 NATS 節點。",
       "health": {
-        "title": "健康狀態",
         "status_ok": "正常",
         "status_warning": "警告",
         "status_critical": "問題",
@@ -337,14 +327,9 @@
         "overall_ok": "一切運作正常",
         "overall_warning": "需要留意",
         "overall_critical": "發現問題",
-        "overall_ok_summary": "產生此快照時，所有檢查皆已通過。",
         "overall_partial_summary": "未發現問題。部分檢查沒有資料。",
-        "broker": "Broker 連線",
-        "projections": "Projection",
         "workers": "背景 worker",
-        "storage": "帳號限制",
         "unavailable": "未回報",
-        "broker_connected": "已連線到 NATS {version}",
         "broker_disconnected": "未連線到 NATS broker",
         "projections_failed_count": {
           "other": "{count} 個 projection 失敗"
@@ -369,7 +354,6 @@
         },
         "storage_used": "已使用最近限制的 {percent}%",
         "storage_unlimited": "未設定任何限制",
-        "voice_calls": "通話",
         "livekit_connected": "已連線至 LiveKit",
         "livekit_unreachable": "無法連線至 LiveKit",
         "livekit_unauthorized": "LiveKit 拒絕了 API 金鑰",
@@ -383,20 +367,16 @@
         "direct_messages_count": {
           "other": "{count} 則私訊"
         },
-        "storage_by_stream": "各串流的儲存用量",
         "other_streams": "其他串流",
-        "stored_data": "已儲存資料"
+        "stored_data": "已儲存資料",
+        "server_assets": "伺服器檔案",
+        "projection_snapshots": "投影快照"
       },
       "usage": {
         "replica_copies_note": "包含每個 stream 複本上的一份副本。檔案 stream 中有 {size} 資料。"
       },
       "livekit": {
-        "title": "通話（LiveKit）",
-        "state_ok": "已連線",
         "state_not_configured": "未設定",
-        "state_unreachable": "無法連線",
-        "state_unauthorized": "憑證遭拒絕",
-        "state_error": "錯誤",
         "summary_ok": "Chatto 可以連線至 LiveKit 伺服器，且 LiveKit 接受 API 金鑰和 Secret。",
         "summary_not_configured": "LiveKit 未設定，因此語音和視訊通話已關閉。",
         "summary_unreachable": "Chatto 無法連線至 LiveKit URL。請確認 LiveKit 正在執行，且此伺服器可以連線至該 URL。",
@@ -417,7 +397,9 @@
         "scope_help": "Webhook 時間來自處理此請求的 Chatto 執行個體。Chatto 無法檢查 TURN 中繼。",
         "turn_guide": "閱讀 TURN 說明，以因應會封鎖通話的網路"
       },
-      "livekit_unavailable": "LiveKit 詳細資訊無法使用。"
+      "livekit_unavailable": "LiveKit 詳細資訊無法使用。",
+      "broker": "NATS Broker",
+      "connected": "已連線"
     },
     "event_log": {
       "filters": "篩選條件",

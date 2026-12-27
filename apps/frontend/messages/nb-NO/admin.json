@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Ressurser",
-        "diagnostics": "Diagnostikk",
         "projections": "Projeksjoner",
         "workers": "Arbeidere",
         "livekit": "LiveKit"
       },
       "loading": "Laster inn systeminformasjon...",
-      "broker": "NATS megler",
-      "connected": "Tilkoblet",
-      "disconnected": "Koblet fra",
       "worker_unconfirmed": "Ubekreftet",
       "rtt": "RTT",
       "server_name": "Servernavn",
@@ -294,7 +289,6 @@
       "consumers": "Forbrukere",
       "pending": "Venter",
       "redelivered": "Levert på nytt",
-      "projections": "Projeksjoner",
       "projection_memory": "Projeksjonsminne",
       "no_projections": "Ingen projeksjoner er registrert.",
       "projection": "Projeksjon",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Oppryddingshelse rapporteres ikke av denne serverversjonen.",
       "asset_cleanup_pending": "Venter på nytt forsøk",
       "asset_cleanup_in_progress": "Pågår",
-      "details": "Detaljer",
       "refresh": "Oppdater",
       "account_unavailable": "JetStream-kontobruk er ikke tilgjengelig.",
       "projections_unavailable": "Detaljer om projeksjoner er ikke tilgjengelige.",
-      "durable_workers": "Bakgrunnsarbeidere",
       "no_durable_workers": "Ingen bakgrunnsarbeidere er rapportert.",
-      "broker_scope_label": "Om denne tilkoblingen",
       "broker_scope_help": "Dette er megler-tilkoblingen til Chatto-instansen som behandlet denne forespørselen. Hvis du kjører mer enn én instans, kan de andre instansene være koblet til en annen NATS-node.",
       "health": {
-        "title": "Helse",
         "status_ok": "OK",
         "status_warning": "Advarsel",
         "status_critical": "Problem",
@@ -337,14 +327,9 @@
         "overall_ok": "Alt kjører normalt",
         "overall_warning": "Trenger oppmerksomhet",
         "overall_critical": "Problemer funnet",
-        "overall_ok_summary": "Alle kontroller var vellykkede da dette øyeblikksbildet ble tatt.",
         "overall_partial_summary": "Fant ingen problemer. Noen kontroller har ingen data.",
-        "broker": "Megler-tilkobling",
-        "projections": "Projeksjoner",
         "workers": "Bakgrunnsarbeidere",
-        "storage": "Kontogrenser",
         "unavailable": "Ikke rapportert",
-        "broker_connected": "Koblet til NATS {version}",
         "broker_disconnected": "Ikke koblet til NATS-megleren",
         "projections_failed_count": {
           "one": "{count} projeksjon mislyktes",
@@ -376,7 +361,6 @@
         },
         "storage_used": "{percent} % av nærmeste grense er brukt",
         "storage_unlimited": "Ingen grenser er konfigurert",
-        "voice_calls": "Samtaler",
         "livekit_connected": "Koblet til LiveKit",
         "livekit_unreachable": "Kan ikke nå LiveKit",
         "livekit_unauthorized": "LiveKit avviste API-nøkkelen",
@@ -391,20 +375,16 @@
           "one": "{count} direktemelding",
           "other": "{count} direktemeldinger"
         },
-        "storage_by_stream": "Lagring per strøm",
         "other_streams": "Andre strømmer",
-        "stored_data": "Lagrede data"
+        "stored_data": "Lagrede data",
+        "server_assets": "Serverfiler",
+        "projection_snapshots": "Øyeblikksbilder av projeksjoner"
       },
       "usage": {
         "replica_copies_note": "Inkluderer en kopi på hver strømreplika. Filstrømmene inneholder {size} data."
       },
       "livekit": {
-        "title": "Samtaler (LiveKit)",
-        "state_ok": "Tilkoblet",
         "state_not_configured": "Ikke konfigurert",
-        "state_unreachable": "Kan ikke nås",
-        "state_unauthorized": "Påloggingsinformasjon avvist",
-        "state_error": "Feil",
         "summary_ok": "Chatto kan nå LiveKit-serveren, og LiveKit godtar API-nøkkelen og hemmeligheten.",
         "summary_not_configured": "LiveKit er ikke konfigurert, så tale- og videosamtaler er slått av.",
         "summary_unreachable": "Chatto kan ikke koble til LiveKit-URL-en. Kontroller at LiveKit kjører, og at denne serveren kan nå URL-en.",
@@ -425,7 +405,9 @@
         "scope_help": "Webhook-tidene kommer fra Chatto-instansen som behandlet denne forespørselen. Chatto kan ikke kontrollere TURN-reléer.",
         "turn_guide": "Les om TURN for nettverk som blokkerer samtaler"
       },
-      "livekit_unavailable": "LiveKit-detaljer er ikke tilgjengelige."
+      "livekit_unavailable": "LiveKit-detaljer er ikke tilgjengelige.",
+      "broker": "NATS megler",
+      "connected": "Tilkoblet"
     },
     "event_log": {
       "filters": "Filtre",

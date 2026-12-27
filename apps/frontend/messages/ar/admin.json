@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "الموارد",
-        "diagnostics": "التشخيص",
         "projections": "الإسقاطات",
         "workers": "العمال",
         "livekit": "LiveKit"
       },
       "loading": "جارٍ تحميل معلومات النظام...",
-      "broker": "وسيط ناتس",
-      "connected": "متصل",
-      "disconnected": "غير متصل",
       "worker_unconfirmed": "غير مؤكد",
       "rtt": "RTT",
       "server_name": "اسم الخادم",
@@ -294,7 +289,6 @@
       "consumers": "المستهلكون",
       "pending": "معلق",
       "redelivered": "أُعيد تسليمها",
-      "projections": "الإسقاطات",
       "projection_memory": "ذاكرة الإسقاطات",
       "no_projections": "لم يتم تسجيل أي إسقاطات.",
       "projection": "الإسقاط",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "لا يبلّغ إصدار الخادم هذا عن سلامة التنظيف.",
       "asset_cleanup_pending": "إعادة المحاولة معلقة",
       "asset_cleanup_in_progress": "قيد التقدم",
-      "details": "التفاصيل",
       "refresh": "تحديث",
       "account_unavailable": "استخدام حساب JetStream غير متاح.",
       "projections_unavailable": "تفاصيل الإسقاطات غير متاحة.",
-      "durable_workers": "عمال الخلفية",
       "no_durable_workers": "لم يتم الإبلاغ عن أي عمال في الخلفية.",
-      "broker_scope_label": "حول هذا الاتصال",
       "broker_scope_help": "هذا هو اتصال الوسيط الخاص بنسخة Chatto التي عالجت هذا الطلب. إذا كنت تشغّل أكثر من نسخة، فقد تتصل النسخ الأخرى بعقدة NATS مختلفة.",
       "health": {
-        "title": "السلامة",
         "status_ok": "سليم",
         "status_warning": "تحذير",
         "status_critical": "مشكلة",
@@ -337,14 +327,9 @@
         "overall_ok": "كل شيء يعمل بشكل طبيعي",
         "overall_warning": "يحتاج إلى انتباه",
         "overall_critical": "تم العثور على مشكلات",
-        "overall_ok_summary": "اجتازت جميع الفحوصات عند التقاط هذه اللقطة.",
         "overall_partial_summary": "لم يتم العثور على مشكلات. لا توجد بيانات لبعض الفحوصات.",
-        "broker": "اتصال الوسيط",
-        "projections": "الإسقاطات",
         "workers": "عمال الخلفية",
-        "storage": "حدود الحساب",
         "unavailable": "غير مُبلَّغ عنه",
-        "broker_connected": "متصل بـ NATS {version}",
         "broker_disconnected": "غير متصل بوسيط NATS",
         "projections_failed_count": {
           "zero": "{count} إسقاطات فاشلة",
@@ -404,7 +389,6 @@
         },
         "storage_used": "تم استخدام {percent}% من أقرب حد",
         "storage_unlimited": "لم يتم ضبط أي حدود",
-        "voice_calls": "المكالمات",
         "livekit_connected": "متصل بـ LiveKit",
         "livekit_unreachable": "تعذّر الوصول إلى LiveKit",
         "livekit_unauthorized": "رفض LiveKit مفتاح API",
@@ -423,20 +407,16 @@
           "many": "{count} رسالة مباشرة",
           "other": "{count} رسالة مباشرة"
         },
-        "storage_by_stream": "التخزين حسب التدفق",
         "other_streams": "تدفقات أخرى",
-        "stored_data": "البيانات المخزّنة"
+        "stored_data": "البيانات المخزّنة",
+        "server_assets": "أصول الخادم",
+        "projection_snapshots": "لقطات الإسقاطات"
       },
       "usage": {
         "replica_copies_note": "يتضمن نسخة على كل نسخة متماثلة للتدفق. تحتوي تدفقات الملفات على {size} من البيانات."
       },
       "livekit": {
-        "title": "المكالمات (LiveKit)",
-        "state_ok": "متصل",
         "state_not_configured": "غير مضبوط",
-        "state_unreachable": "يتعذّر الوصول",
-        "state_unauthorized": "رُفضت بيانات الاعتماد",
-        "state_error": "خطأ",
         "summary_ok": "يستطيع Chatto الوصول إلى خادم LiveKit، ويقبل LiveKit مفتاح API والسر.",
         "summary_not_configured": "لم يتم ضبط LiveKit، لذلك المكالمات الصوتية والمرئية متوقفة.",
         "summary_unreachable": "لا يستطيع Chatto الاتصال بعنوان URL الخاص بـ LiveKit. تأكد من أن LiveKit يعمل وأن هذا الخادم يستطيع الوصول إلى العنوان.",
@@ -457,7 +437,9 @@
         "scope_help": "تأتي أوقات خطافات الويب من نسخة Chatto التي عالجت هذا الطلب. لا يستطيع Chatto فحص مرحّلات TURN.",
         "turn_guide": "اقرأ عن TURN للشبكات التي تحظر المكالمات"
       },
-      "livekit_unavailable": "تفاصيل LiveKit غير متاحة."
+      "livekit_unavailable": "تفاصيل LiveKit غير متاحة.",
+      "broker": "وسيط ناتس",
+      "connected": "متصل"
     },
     "event_log": {
       "filters": "عوامل التصفية",

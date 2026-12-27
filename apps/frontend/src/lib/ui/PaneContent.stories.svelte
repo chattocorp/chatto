@@ -63,13 +63,10 @@
   </div>
 </Story>
 
-<Story name="Edge to edge after the padded column" asChild>
+<Story name="Edge to edge" asChild>
   <div class="flex h-80 flex-col bg-background">
-    <PaneContent>
-      <h2 class="title-section">Diagnostics</h2>
-      {#snippet edgeToEdge()}
-        <div class="border-y border-border bg-surface p-2">This row owns its spacing.</div>
-      {/snippet}
+    <PaneContent edgeToEdge>
+      <div class="border-y border-border bg-surface p-2">This row owns its spacing.</div>
     </PaneContent>
-  </div>
-</Story>
+  </div></Story
+>

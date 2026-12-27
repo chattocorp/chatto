@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Ressursid",
-        "diagnostics": "Diagnostika",
         "projections": "Projektsioonid",
         "workers": "Taustatöötajad",
         "livekit": "LiveKit"
       },
       "loading": "Süsteemi teabe laadimine...",
-      "broker": "NATSi maakler",
-      "connected": "Ühendatud",
-      "disconnected": "Ühendus katkestatud",
       "worker_unconfirmed": "Kinnitamata",
       "rtt": "RTT",
       "server_name": "Serveri nimi",
@@ -294,7 +289,6 @@
       "consumers": "Tarbijad",
       "pending": "Ootel",
       "redelivered": "Tarnitud uuesti",
-      "projections": "Projektsioonid",
       "projection_memory": "Projektsioonimälu",
       "no_projections": "Projektsioone ei registreeritud.",
       "projection": "Projektsioon",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "See serveriversioon ei teata puhastamise seisundist.",
       "asset_cleanup_pending": "Uued katsed on ootel",
       "asset_cleanup_in_progress": "Pooleli",
-      "details": "Üksikasjad",
       "refresh": "Värskenda",
       "account_unavailable": "JetStreami konto kasutus pole saadaval.",
       "projections_unavailable": "Projektsioonide üksikasjad pole saadaval.",
-      "durable_workers": "Taustatöötajad",
       "no_durable_workers": "Taustatöötajaid ei ole teatatud.",
-      "broker_scope_label": "Selle ühenduse kohta",
       "broker_scope_help": "See on selle päringu töödelnud Chatto eksemplari ühendus maakleriga. Kui käitate mitut eksemplari, võivad teised eksemplarid ühenduda teise NATSi sõlmega.",
       "health": {
-        "title": "Tervis",
         "status_ok": "OK",
         "status_warning": "Hoiatus",
         "status_critical": "Probleem",
@@ -337,14 +327,9 @@
         "overall_ok": "Kõik töötab normaalselt",
         "overall_warning": "Vajab tähelepanu",
         "overall_critical": "Leiti probleeme",
-        "overall_ok_summary": "Kõik kontrollid läbiti selle hetktõmmise tegemise ajal.",
         "overall_partial_summary": "Probleeme ei leitud. Mõne kontrolli kohta puuduvad andmed.",
-        "broker": "Ühendus maakleriga",
-        "projections": "Projektsioonid",
         "workers": "Taustatöötajad",
-        "storage": "Konto piirangud",
         "unavailable": "Pole teatatud",
-        "broker_connected": "Ühendatud NATSiga {version}",
         "broker_disconnected": "NATSi maakleriga pole ühendatud",
         "projections_failed_count": {
           "one": "{count} projektsioon ebaõnnestus",
@@ -376,7 +361,6 @@
         },
         "storage_used": "{percent}% lähimast piirangust on kasutatud",
         "storage_unlimited": "Piiranguid pole seadistatud",
-        "voice_calls": "Kõned",
         "livekit_connected": "Ühendatud LiveKitiga",
         "livekit_unreachable": "LiveKitiga ei saa ühendust",
         "livekit_unauthorized": "LiveKit lükkas API-võtme tagasi",
@@ -391,20 +375,16 @@
           "one": "{count} otsesõnum",
           "other": "{count} otsesõnumit"
         },
-        "storage_by_stream": "Salvestusruum voogude kaupa",
         "other_streams": "Muud vood",
-        "stored_data": "Salvestatud andmed"
+        "stored_data": "Salvestatud andmed",
+        "server_assets": "Serveri failid",
+        "projection_snapshots": "Projektsioonide hetktõmmised"
       },
       "usage": {
         "replica_copies_note": "Sisaldab koopiat igas vooreplikas. Failivood sisaldavad {size} andmeid."
       },
       "livekit": {
-        "title": "Kõned (LiveKit)",
-        "state_ok": "Ühendatud",
         "state_not_configured": "Seadistamata",
-        "state_unreachable": "Pole kättesaadav",
-        "state_unauthorized": "Mandaadid lükati tagasi",
-        "state_error": "Viga",
         "summary_ok": "Chatto saab LiveKiti serveriga ühenduse ja LiveKit aktsepteerib API-võtit ja saladust.",
         "summary_not_configured": "LiveKit ei ole seadistatud, seega on hääl- ja videokõned välja lülitatud.",
         "summary_unreachable": "Chatto ei saa LiveKiti URL-iga ühendust. Veenduge, et LiveKit töötab ja et see server pääseb URL-ile ligi.",
@@ -425,7 +405,9 @@
         "scope_help": "Webhookide ajad pärinevad Chatto eksemplarilt, mis selle päringu töötles. Chatto ei saa TURN-releesid kontrollida.",
         "turn_guide": "Lugege TURN-ist võrkude jaoks, mis kõnesid blokeerivad"
       },
-      "livekit_unavailable": "LiveKiti üksikasjad pole saadaval."
+      "livekit_unavailable": "LiveKiti üksikasjad pole saadaval.",
+      "broker": "NATSi maakler",
+      "connected": "Ühendatud"
     },
     "event_log": {
       "filters": "Filtrid",

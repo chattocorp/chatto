@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatNumber } from '$lib/utils/formatNumber';
   import type { AdminAssetCleanupStatus } from '$lib/api/adminDiagnostics';
-  import { Panel, Pill } from '$lib/ui';
+  import { DetailItem, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
 
   let { status }: { status: AdminAssetCleanupStatus } = $props();
@@ -43,19 +43,17 @@
   );
 </script>
 
-<Panel title={m('admin.system.asset_cleanup')} icon="iconify icon-[uil--trash-alt]">
-  <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center gap-3 surface-box p-3">
-      <Pill {tone}>{healthLabel}</Pill>
-      <span class="text-sm">{summary}</span>
-      {#if status.available && status.passInProgress}<Pill tone="action"
-          >{m('admin.system.asset_cleanup_in_progress')}</Pill
-        >{/if}
-    </div>
-    {#if status.available && status.pendingCount > 0}
-      <div class="text-sm">
-        {m('admin.system.asset_cleanup_pending')} · {formatNumber(status.pendingCount)}
-      </div>
-    {/if}
+<DetailItem label={m('admin.system.asset_cleanup')}>
+  <div class="flex flex-wrap items-center gap-2">
+    <Pill {tone}>{healthLabel}</Pill>
+    <span class="text-sm">{summary}</span>
+    {#if status.available && status.passInProgress}<Pill tone="action"
+        >{m('admin.system.asset_cleanup_in_progress')}</Pill
+      >{/if}
   </div>
-</Panel>
+  {#if status.available && status.pendingCount > 0}
+    <div class="text-sm">
+      {m('admin.system.asset_cleanup_pending')} · {formatNumber(status.pendingCount)}
+    </div>
+  {/if}
+</DetailItem>

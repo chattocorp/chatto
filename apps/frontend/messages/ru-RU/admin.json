@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Ресурсы",
-        "diagnostics": "Диагностика",
         "projections": "Проекции",
         "workers": "Обработчики",
         "livekit": "LiveKit"
       },
       "loading": "Загрузка информации о системе...",
-      "broker": "НАТС Брокер",
-      "connected": "Подключено",
-      "disconnected": "Отключено",
       "worker_unconfirmed": "Не подтверждено",
       "rtt": "РТТ",
       "server_name": "Имя сервера",
@@ -294,7 +289,6 @@
       "consumers": "Потребители",
       "pending": "Ожидается",
       "redelivered": "Доставлено повторно",
-      "projections": "Проекции",
       "projection_memory": "Проекционная память",
       "no_projections": "Проекции не зарегистрированы.",
       "projection": "Проекция",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Эта версия сервера не сообщает о работоспособности очистки.",
       "asset_cleanup_pending": "Ожидаются повторные попытки",
       "asset_cleanup_in_progress": "В процессе",
-      "details": "Подробности",
       "refresh": "Обновить",
       "account_unavailable": "Данные об использовании аккаунта JetStream недоступны.",
       "projections_unavailable": "Сведения о проекциях недоступны.",
-      "durable_workers": "Фоновые обработчики",
       "no_durable_workers": "О фоновых обработчиках не сообщается.",
-      "broker_scope_label": "Об этом соединении",
       "broker_scope_help": "Это соединение с брокером того экземпляра Chatto, который обработал этот запрос. Если вы запускаете более одного экземпляра, другие экземпляры могут подключаться к другому узлу NATS.",
       "health": {
-        "title": "Состояние",
         "status_ok": "OK",
         "status_warning": "Предупреждение",
         "status_critical": "Проблема",
@@ -337,14 +327,9 @@
         "overall_ok": "Все работает нормально",
         "overall_warning": "Требует внимания",
         "overall_critical": "Обнаружены проблемы",
-        "overall_ok_summary": "Все проверки пройдены на момент создания этого снимка.",
         "overall_partial_summary": "Проблем не найдено. Для некоторых проверок нет данных.",
-        "broker": "Соединение с брокером",
-        "projections": "Проекции",
         "workers": "Фоновые обработчики",
-        "storage": "Лимиты аккаунта",
         "unavailable": "Не сообщается",
-        "broker_connected": "Подключено к NATS {version}",
         "broker_disconnected": "Нет подключения к брокеру NATS",
         "projections_failed_count": {
           "one": "{count} проекция завершилась с ошибкой",
@@ -390,7 +375,6 @@
         },
         "storage_used": "Использовано {percent}% ближайшего лимита",
         "storage_unlimited": "Лимиты не настроены",
-        "voice_calls": "Звонки",
         "livekit_connected": "Подключено к LiveKit",
         "livekit_unreachable": "LiveKit недоступен",
         "livekit_unauthorized": "LiveKit отклонил ключ API",
@@ -407,20 +391,16 @@
           "many": "{count} личных сообщений",
           "other": "{count} личного сообщения"
         },
-        "storage_by_stream": "Место по потокам",
         "other_streams": "Другие потоки",
-        "stored_data": "Сохраненные данные"
+        "stored_data": "Сохраненные данные",
+        "server_assets": "Файлы сервера",
+        "projection_snapshots": "Снимки проекций"
       },
       "usage": {
         "replica_copies_note": "Включает копию на каждой реплике потока. Файловые потоки содержат {size} данных."
       },
       "livekit": {
-        "title": "Звонки (LiveKit)",
-        "state_ok": "Подключено",
         "state_not_configured": "Не настроено",
-        "state_unreachable": "Недоступен",
-        "state_unauthorized": "Учётные данные отклонены",
-        "state_error": "Ошибка",
         "summary_ok": "Chatto может подключиться к серверу LiveKit, и LiveKit принимает ключ API и секрет.",
         "summary_not_configured": "LiveKit не настроен, поэтому голосовые и видеозвонки отключены.",
         "summary_unreachable": "Chatto не может подключиться к URL LiveKit. Убедитесь, что LiveKit запущен и этот сервер может получить доступ к URL.",
@@ -441,7 +421,9 @@
         "scope_help": "Время вебхуков получено от экземпляра Chatto, который обработал этот запрос. Chatto не может проверить TURN-ретрансляторы.",
         "turn_guide": "Подробнее о TURN для сетей, которые блокируют звонки"
       },
-      "livekit_unavailable": "Сведения о LiveKit недоступны."
+      "livekit_unavailable": "Сведения о LiveKit недоступны.",
+      "broker": "НАТС Брокер",
+      "connected": "Подключено"
     },
     "event_log": {
       "filters": "Фильтры",

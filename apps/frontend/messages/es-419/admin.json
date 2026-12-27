@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Recursos",
-        "diagnostics": "Diagnóstico",
         "projections": "Proyecciones",
         "workers": "Procesos",
         "livekit": "LiveKit"
       },
       "loading": "Cargando información del sistema...",
-      "broker": "Corredor NATS",
-      "connected": "Conectado",
-      "disconnected": "Desconectado",
       "worker_unconfirmed": "Sin confirmar",
       "rtt": "RTT",
       "server_name": "Nombre del servidor",
@@ -294,7 +289,6 @@
       "consumers": "Consumidores",
       "pending": "Pendiente",
       "redelivered": "Reenviado",
-      "projections": "Proyecciones",
       "projection_memory": "Memoria de Proyección",
       "no_projections": "No se registran proyecciones.",
       "projection": "Proyección",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Esta versión del servidor no informa el estado de la limpieza.",
       "asset_cleanup_pending": "Reintentos pendientes",
       "asset_cleanup_in_progress": "En progreso",
-      "details": "Detalles",
       "refresh": "Actualizar",
       "account_unavailable": "El uso de la cuenta de JetStream no está disponible.",
       "projections_unavailable": "Los detalles de las proyecciones no están disponibles.",
-      "durable_workers": "Procesos en segundo plano",
       "no_durable_workers": "No se informa de ningún proceso en segundo plano.",
-      "broker_scope_label": "Acerca de esta conexión",
       "broker_scope_help": "Esta es la conexión al corredor de la instancia de Chatto que atendió esta solicitud. Si ejecutas más de una instancia, las demás pueden conectarse a otro nodo de NATS.",
       "health": {
-        "title": "Estado de salud",
         "status_ok": "Correcto",
         "status_warning": "Advertencia",
         "status_critical": "Problema",
@@ -337,14 +327,9 @@
         "overall_ok": "Todo funciona con normalidad",
         "overall_warning": "Requiere atención",
         "overall_critical": "Se encontraron problemas",
-        "overall_ok_summary": "Todas las comprobaciones se superaron cuando se tomó esta instantánea.",
         "overall_partial_summary": "No se encontraron problemas. Algunas comprobaciones no tienen datos.",
-        "broker": "Conexión con el corredor",
-        "projections": "Proyecciones",
         "workers": "Procesos en segundo plano",
-        "storage": "Límites de la cuenta",
         "unavailable": "Sin informar",
-        "broker_connected": "Conectado a NATS {version}",
         "broker_disconnected": "Sin conexión con el corredor NATS",
         "projections_failed_count": {
           "one": "{count} proyección fallida",
@@ -376,7 +361,6 @@
         },
         "storage_used": "{percent} % del límite más cercano en uso",
         "storage_unlimited": "No hay límites configurados",
-        "voice_calls": "Llamadas",
         "livekit_connected": "Conectado a LiveKit",
         "livekit_unreachable": "No se puede acceder a LiveKit",
         "livekit_unauthorized": "LiveKit rechazó la clave API",
@@ -391,20 +375,16 @@
           "one": "{count} mensaje directo",
           "other": "{count} mensajes directos"
         },
-        "storage_by_stream": "Espacio por flujo",
         "other_streams": "Otros flujos",
-        "stored_data": "Datos almacenados"
+        "stored_data": "Datos almacenados",
+        "server_assets": "Archivos del servidor",
+        "projection_snapshots": "Instantáneas de proyecciones"
       },
       "usage": {
         "replica_copies_note": "Incluye una copia en cada réplica de la transmisión. Las transmisiones de archivos contienen {size} de datos."
       },
       "livekit": {
-        "title": "Llamadas (LiveKit)",
-        "state_ok": "Conectado",
         "state_not_configured": "Sin configurar",
-        "state_unreachable": "Inaccesible",
-        "state_unauthorized": "Credenciales rechazadas",
-        "state_error": "Error",
         "summary_ok": "Chatto puede acceder al servidor de LiveKit, y LiveKit acepta la clave API y el secreto.",
         "summary_not_configured": "LiveKit no está configurado, por lo que las llamadas de voz y video están desactivadas.",
         "summary_unreachable": "Chatto no puede conectarse a la URL de LiveKit. Asegúrate de que LiveKit esté en ejecución y de que este servidor pueda acceder a la URL.",
@@ -425,7 +405,9 @@
         "scope_help": "Las horas de los webhooks provienen de la instancia de Chatto que procesó esta solicitud. Chatto no puede verificar los relés TURN.",
         "turn_guide": "Más información sobre TURN para redes que bloquean las llamadas"
       },
-      "livekit_unavailable": "Los detalles de LiveKit no están disponibles."
+      "livekit_unavailable": "Los detalles de LiveKit no están disponibles.",
+      "broker": "Corredor NATS",
+      "connected": "Conectado"
     },
     "event_log": {
       "filters": "Filtros",

@@ -37,17 +37,13 @@ describe('PaneContent', () => {
     expect(content.classList).toContain('w-full');
   });
 
-  it('keeps edge-to-edge rows outside the gutter in the same scroll area', () => {
+  it('keeps the page width without adding gutters to edge-to-edge rows', () => {
     const { container } = render(PaneContent, {
-      props: {
-        children: testSnippet('<h2>Diagnostics</h2>'),
-        edgeToEdge: testSnippet('<section>Workers</section>')
-      }
+      props: { edgeToEdge: true, children: testSnippet('<section>Workers</section>') }
     });
-    const column = container.querySelector('.pane-content')!;
     const row = container.querySelector('section')!;
-    expect(column.nextElementSibling).toBe(row);
-    expect(row.getBoundingClientRect().width).toBe(column.parentElement!.clientWidth);
+    expect(row.parentElement!.classList).toContain('max-w-pane');
+    expect(getComputedStyle(row.parentElement!).paddingLeft).toBe('0px');
   });
 
   it('allows a wider column for browsing grids', () => {

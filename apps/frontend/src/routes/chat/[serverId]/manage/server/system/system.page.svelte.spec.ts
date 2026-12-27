@@ -202,7 +202,7 @@ describe('server admin system diagnostics', () => {
     expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
     await settle();
     expect(container.textContent).toMatch(
-      /Storage by stream.*stream-5.*60%.*stream-1.*20%.*stream-3.*10%.*Other streams.*100 B.*10%/s
+      /Storage.*stream-5.*60%.*stream-1.*20%.*stream-3.*10%.*Other streams.*100 B.*10%/s
     );
     expect(container.textContent).not.toContain('stream-2');
   });
@@ -242,6 +242,7 @@ describe('server admin system diagnostics', () => {
     });
     const screen = renderSystem();
     await settle();
+    expect(screen.container.querySelector('#system-storage')?.textContent).toContain('Events');
     expect(screen.container.querySelector('#system-diagnostics')?.textContent).not.toMatch(
       /Streams|EVT|internal-consumer/
     );
@@ -250,7 +251,7 @@ describe('server admin system diagnostics', () => {
   it('preserves expanded sections during an outage but clears them on access loss', async () => {
     const screen = renderSystem();
     await settle();
-    const toggle = screen.getByRole('button', { name: 'Broker connection' });
+    const toggle = screen.getByRole('button', { name: 'NATS broker' });
     await toggle.click();
     const refresh = screen.getByRole('button', { name: 'Refresh' });
     mocks.getAdminSystemInfo.mockRejectedValue(new ConnectError('Offline', Code.Unavailable));
@@ -381,7 +382,7 @@ describe('server admin system diagnostics', () => {
       'No problems found. Some checks have no data.'
     );
     expect(overview.container.textContent).toContain('Stored data');
-    expect(overview.container.textContent).not.toContain('Storage by stream');
+    expect(overview.container.querySelector('#system-storage ul')).toBeNull();
     expect(overview.container.textContent).toContain('Not reported');
     expect(overview.container.textContent).toContain('No projections are registered.');
   });
@@ -390,13 +391,17 @@ describe('server admin system diagnostics', () => {
     const screen = renderSystem();
     await settle();
     expect(screen.container.querySelector('nav')).toBeNull();
-    expect(screen.container.querySelector('.pane-content #system-storage')).toBeTruthy();
-    expect(
-      screen.container.querySelector('#system-diagnostics')!.closest('.pane-content')
-    ).toBeNull();
-    expect(screen.container.textContent?.match(/Stored data/g)).toHaveLength(1);
-    await expect.element(screen.getByRole('heading', { name: 'Resources' })).toBeVisible();
-    await expect.element(screen.getByRole('heading', { name: 'Diagnostics' })).toBeVisible();
+    expect(screen.container.querySelector('[data-panel], details')).toBeNull();
+    expect(screen.container.querySelectorAll('[data-testid="pane-section-header"]')).toHaveLength(
+      5
+    );
+    await expect
+      .element(screen.getByRole('button', { name: 'Storage' }))
+      .toHaveAttribute('aria-expanded', 'true');
+    expect(screen.container.querySelector('#system-projections')?.textContent).toContain(
+      'Projection memory'
+    );
+    expect(screen.container.querySelector('#system-workers')?.textContent).toContain('Pending');
   });
 
   it('hides unreported LiveKit and folds the healthy broker until requested', async () => {
@@ -408,7 +413,7 @@ describe('server admin system diagnostics', () => {
     await settle();
     expect(screen.container.textContent).not.toContain('LiveKit');
     const broker = screen.getByText('test-server');
-    const toggle = screen.getByRole('button', { name: 'Broker connection' });
+    const toggle = screen.getByRole('button', { name: 'NATS broker' });
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
     const workers = screen.getByRole('button', { name: 'Workers' });
@@ -439,7 +444,7 @@ describe('server admin system diagnostics', () => {
   it('opens the broker on Diagnostics when a refresh reports a failure', async () => {
     const screen = renderSystem();
     await settle();
-    const toggle = screen.getByRole('button', { name: 'Broker connection' });
+    const toggle = screen.getByRole('button', { name: 'NATS broker' });
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
@@ -450,7 +455,7 @@ describe('server admin system diagnostics', () => {
     await expect.element(screen.getByText('test-server')).toBeVisible();
   });
 
-  it('expands a failing section and links the check to it', async () => {
+  it('expands a failing section and shows its status in the header', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
       projections: [
@@ -480,29 +485,23 @@ describe('server admin system diagnostics', () => {
     await expect
       .element(screen.getByRole('button', { name: 'Projections' }))
       .toHaveAttribute('aria-expanded', 'true');
-    const health = screen.container.querySelector('[data-health]');
-    expect(health?.getAttribute('data-health')).toBe('critical');
-    expect(health?.querySelector('a')?.getAttribute('href')).toBe('#system-projections');
+    expect(
+      screen.container
+        .querySelector('#system-projections [data-health]')
+        ?.getAttribute('data-health')
+    ).toBe('critical');
   });
 
   it('keeps healthy infrastructure collapsed and missing checks visible', async () => {
     const screen = renderSystem();
     await settle();
     expect(
-      screen.container.querySelector('[data-health="unknown"]')?.closest('details')
+      screen.container.querySelector('[data-health="unknown"]')?.closest('[inert]')
     ).toBeNull();
-    expect(screen.container.querySelector('details:not([open]) [data-health="ok"]')).not.toBeNull();
-    await screen.getByText(/Details · OK/).click();
+    expect(screen.container.querySelector('[data-health="unknown"]')).not.toBeNull();
     await expect
-      .element(screen.getByRole('link', { name: 'Broker connection' }))
-      .toHaveAttribute('href', '#system-broker');
-    await expect
-      .element(screen.getByRole('link', { name: 'Account limits' }))
-      .toHaveAttribute('href', '#system-storage');
-    await screen.getByRole('link', { name: 'Broker connection' }).click();
-    await expect
-      .element(screen.getByRole('button', { name: 'Broker connection' }))
-      .toHaveAttribute('aria-expanded', 'true');
+      .element(screen.getByRole('button', { name: 'NATS broker' }))
+      .toHaveAttribute('aria-expanded', 'false');
   });
 
   it('shows that LiveKit is not configured without setup details', async () => {
@@ -513,7 +512,7 @@ describe('server admin system diagnostics', () => {
     expect(overview.container.textContent).toContain('Everything is running normally');
     const { container } = overview;
     const panel = container.querySelector('[data-testid="livekit-panel"]');
-    expect(panel?.textContent).toContain('Not configured');
+    expect(panel?.textContent).toContain('not configured');
     expect(panel?.textContent).not.toContain('Webhook URL');
   });
 
@@ -538,10 +537,10 @@ describe('server admin system diagnostics', () => {
     expect(overview.container.textContent).toContain('LiveKit rejected the API key');
     const { container } = overview;
     const panel = container.querySelector('[data-testid="livekit-panel"]');
-    expect(panel?.textContent).toContain('Credentials rejected');
+
     expect(panel?.textContent).toContain('twirp error unauthenticated: invalid token');
     expect(panel?.textContent).toContain('https://chat.example/webhooks/livekit');
-    expect(panel?.querySelector('details')?.open).toBe(true);
+    expect(panel?.querySelector('details')).toBeNull();
     expect(panel?.textContent).toContain('APIkey123');
     expect(panel?.textContent).toContain('has not received a webhook from LiveKit');
   });

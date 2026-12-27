@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Kaynaklar",
-        "diagnostics": "Tanılama",
         "projections": "Projeksiyonlar",
         "workers": "Çalışanlar",
         "livekit": "LiveKit"
       },
       "loading": "Sistem bilgileri yükleniyor...",
-      "broker": "NATS Brokerı",
-      "connected": "Bağlı",
-      "disconnected": "Bağlantı kesildi",
       "worker_unconfirmed": "Doğrulanmadı",
       "rtt": "RTT",
       "server_name": "Sunucu Adı",
@@ -294,7 +289,6 @@
       "consumers": "Tüketiciler",
       "pending": "Beklemede",
       "redelivered": "Yeniden teslim edildi",
-      "projections": "Projeksiyonlar",
       "projection_memory": "Projeksiyon Belleği",
       "no_projections": "Hiçbir projeksiyon kayıtlı değil.",
       "projection": "Projeksiyon",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Temizleme durumu bu sunucu sürümü tarafından raporlanmıyor.",
       "asset_cleanup_pending": "Yeniden denemeler beklemede",
       "asset_cleanup_in_progress": "Devam ediyor",
-      "details": "Ayrıntılar",
       "refresh": "Yenile",
       "account_unavailable": "JetStream hesap kullanımı bilgisi kullanılamıyor.",
       "projections_unavailable": "Projeksiyon ayrıntıları kullanılamıyor.",
-      "durable_workers": "Arka Plan Çalışanları",
       "no_durable_workers": "Bildirilen arka plan çalışanı yok.",
-      "broker_scope_label": "Bu bağlantı hakkında",
       "broker_scope_help": "Bu, bu isteği işleyen Chatto örneğinin broker bağlantısıdır. Birden fazla örnek çalıştırıyorsanız, diğer örnekler farklı bir NATS düğümüne bağlanabilir.",
       "health": {
-        "title": "Sağlık",
         "status_ok": "Tamam",
         "status_warning": "Uyarı",
         "status_critical": "Sorun",
@@ -337,14 +327,9 @@
         "overall_ok": "Her şey normal çalışıyor",
         "overall_warning": "Dikkat gerekiyor",
         "overall_critical": "Sorunlar bulundu",
-        "overall_ok_summary": "Bu anlık görüntü alındığında tüm kontroller başarılı oldu.",
         "overall_partial_summary": "Sorun bulunamadı. Bazı kontrollerin verisi yok.",
-        "broker": "Broker bağlantısı",
-        "projections": "Projeksiyonlar",
         "workers": "Arka plan çalışanları",
-        "storage": "Hesap sınırları",
         "unavailable": "Bildirilmedi",
-        "broker_connected": "NATS {version} sürümüne bağlı",
         "broker_disconnected": "NATS brokerına bağlı değil",
         "projections_failed_count": {
           "one": "{count} projeksiyon başarısız oldu",
@@ -376,7 +361,6 @@
         },
         "storage_used": "En yakın sınırın %{percent} kadarı kullanıldı",
         "storage_unlimited": "Yapılandırılmış sınır yok",
-        "voice_calls": "Aramalar",
         "livekit_connected": "LiveKit'e bağlandı",
         "livekit_unreachable": "LiveKit'e ulaşılamıyor",
         "livekit_unauthorized": "LiveKit API anahtarını reddetti",
@@ -391,20 +375,16 @@
           "one": "{count} doğrudan mesaj",
           "other": "{count} doğrudan mesaj"
         },
-        "storage_by_stream": "Akışa göre depolama",
         "other_streams": "Diğer akışlar",
-        "stored_data": "Depolanan Veriler"
+        "stored_data": "Depolanan Veriler",
+        "server_assets": "Sunucu dosyaları",
+        "projection_snapshots": "Projeksiyon anlık görüntüleri"
       },
       "usage": {
         "replica_copies_note": "Her akış kopyasındaki bir kopyayı içerir. Dosya akışları {size} veri tutar."
       },
       "livekit": {
-        "title": "Aramalar (LiveKit)",
-        "state_ok": "Bağlı",
         "state_not_configured": "Yapılandırılmamış",
-        "state_unreachable": "Ulaşılamıyor",
-        "state_unauthorized": "Kimlik bilgileri reddedildi",
-        "state_error": "Hata",
         "summary_ok": "Chatto, LiveKit sunucusuna ulaşabiliyor ve LiveKit API anahtarını ve gizli anahtarı kabul ediyor.",
         "summary_not_configured": "LiveKit yapılandırılmamış, bu nedenle sesli ve görüntülü aramalar kapalı.",
         "summary_unreachable": "Chatto, LiveKit URL'sine bağlanamıyor. LiveKit'in çalıştığından ve bu sunucunun URL'ye ulaşabildiğinden emin olun.",
@@ -425,7 +405,9 @@
         "scope_help": "Webhook zamanları bu isteği işleyen Chatto örneğinden gelir. Chatto, TURN aktarıcılarını denetleyemez.",
         "turn_guide": "Aramaları engelleyen ağlar için TURN hakkında bilgi edinin"
       },
-      "livekit_unavailable": "LiveKit ayrıntıları kullanılamıyor."
+      "livekit_unavailable": "LiveKit ayrıntıları kullanılamıyor.",
+      "broker": "NATS Brokerı",
+      "connected": "Bağlı"
     },
     "event_log": {
       "filters": "Filtreler",

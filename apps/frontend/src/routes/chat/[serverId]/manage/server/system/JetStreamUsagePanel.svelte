@@ -6,7 +6,7 @@ Show configured account limits and explain replicated storage costs.
 <script lang="ts">
   import type { AdminAccountInfo, AdminNatsStats } from '$lib/api/adminDiagnostics';
   import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { Hint, Panel } from '$lib/ui';
+  import { Hint } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { STORAGE_CRITICAL_RATIO, STORAGE_WARNING_RATIO } from './systemHealth';
 
@@ -87,45 +87,43 @@ Show configured account limits and explain replicated storage costs.
 </script>
 
 {#if meters.length || !accountAvailable}
-  <Panel title={m('admin.system.health.storage')} icon="iconify icon-[uil--hdd]">
-    <div class="flex flex-col gap-5">
-      {#if accountAvailable}
-        <div class="flex flex-col gap-4">
-          {#each meters as meter (meter.id)}
-            <div>
-              <div class="flex flex-wrap items-baseline justify-between gap-3">
-                <span class="text-sm text-muted">{meter.label}</span>
-                <span class="text-sm whitespace-nowrap">
-                  {m('admin.system.used_of_limit', {
-                    used: meter.format(meter.used),
-                    limit: meter.format(meter.limit)
-                  })}
-                </span>
-              </div>
-              <div
-                class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-emphasized"
-                role="meter"
-                aria-label={meter.label}
-                aria-valuemin={0}
-                aria-valuemax={meter.limit}
-                aria-valuenow={Math.min(meter.used, meter.limit)}
-                aria-valuetext={m('admin.system.used_of_limit', {
+  <div class="flex flex-col gap-5">
+    {#if accountAvailable}
+      <div class="flex flex-col gap-4">
+        {#each meters as meter (meter.id)}
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <span class="text-sm text-muted">{meter.label}</span>
+              <span class="text-sm whitespace-nowrap">
+                {m('admin.system.used_of_limit', {
                   used: meter.format(meter.used),
                   limit: meter.format(meter.limit)
                 })}
-              >
-                <div
-                  class={['h-full rounded-full', barTone(ratio(meter))]}
-                  style:width="{ratio(meter) * 100}%"
-                ></div>
-              </div>
-              {#if meter.note}<div class="mt-1 text-xs text-muted">{meter.note}</div>{/if}
+              </span>
             </div>
-          {/each}
-        </div>
-      {:else}
-        <Hint>{m('admin.system.account_unavailable')}</Hint>
-      {/if}
-    </div>
-  </Panel>
+            <div
+              class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-emphasized"
+              role="meter"
+              aria-label={meter.label}
+              aria-valuemin={0}
+              aria-valuemax={meter.limit}
+              aria-valuenow={Math.min(meter.used, meter.limit)}
+              aria-valuetext={m('admin.system.used_of_limit', {
+                used: meter.format(meter.used),
+                limit: meter.format(meter.limit)
+              })}
+            >
+              <div
+                class={['h-full rounded-full', barTone(ratio(meter))]}
+                style:width="{ratio(meter) * 100}%"
+              ></div>
+            </div>
+            {#if meter.note}<div class="mt-1 text-xs text-muted">{meter.note}</div>{/if}
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <Hint>{m('admin.system.account_unavailable')}</Hint>
+    {/if}
+  </div>
 {/if}

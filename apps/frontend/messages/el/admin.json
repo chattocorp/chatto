@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Πόροι",
-        "diagnostics": "Διαγνωστικά",
         "projections": "Προβολές",
         "workers": "Εργασίες",
         "livekit": "LiveKit"
       },
       "loading": "Φόρτωση πληροφοριών συστήματος...",
-      "broker": "Διαμεσολαβητής NATS",
-      "connected": "Συνδεδεμένος",
-      "disconnected": "Αποσυνδεδεμένος",
       "worker_unconfirmed": "Μη επιβεβαιωμένη",
       "rtt": "Χρόνος μετ’ επιστροφής",
       "server_name": "Όνομα διακομιστή",
@@ -294,7 +289,6 @@
       "consumers": "Καταναλωτές",
       "pending": "Σε αναμονή",
       "redelivered": "Επαναπαραδόθηκαν",
-      "projections": "Προβολές",
       "projection_memory": "Μνήμη προβολών",
       "no_projections": "Δεν υπάρχουν καταχωρισμένες προβολές.",
       "projection": "Προβολή",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Η κατάσταση εκκαθάρισης δεν αναφέρεται από αυτή την έκδοση διακομιστή.",
       "asset_cleanup_pending": "Εκκρεμείς επαναλήψεις",
       "asset_cleanup_in_progress": "Σε εξέλιξη",
-      "details": "Λεπτομέρειες",
       "refresh": "Ανανέωση",
       "account_unavailable": "Η χρήση λογαριασμού JetStream δεν είναι διαθέσιμη.",
       "projections_unavailable": "Οι λεπτομέρειες προβολών δεν είναι διαθέσιμες.",
-      "durable_workers": "Εργασίες παρασκηνίου",
       "no_durable_workers": "Δεν αναφέρονται εργασίες παρασκηνίου.",
-      "broker_scope_label": "Σχετικά με αυτή τη σύνδεση",
       "broker_scope_help": "Αυτή είναι η σύνδεση διαμεσολαβητή της εγκατάστασης Chatto που χειρίστηκε αυτό το αίτημα. Αν εκτελείτε περισσότερες εγκαταστάσεις, οι άλλες μπορεί να συνδέονται σε διαφορετικό κόμβο NATS.",
       "health": {
-        "title": "Κατάσταση λειτουργίας",
         "status_ok": "Εντάξει",
         "status_warning": "Προειδοποίηση",
         "status_critical": "Πρόβλημα",
@@ -337,14 +327,9 @@
         "overall_ok": "Όλα λειτουργούν κανονικά",
         "overall_warning": "Χρειάζεται προσοχή",
         "overall_critical": "Βρέθηκαν προβλήματα",
-        "overall_ok_summary": "Όλοι οι έλεγχοι πέρασαν όταν λήφθηκε αυτό το στιγμιότυπο.",
         "overall_partial_summary": "Δεν βρέθηκαν προβλήματα. Ορισμένοι έλεγχοι δεν έχουν δεδομένα.",
-        "broker": "Σύνδεση διαμεσολαβητή",
-        "projections": "Προβολές",
         "workers": "Εργασίες παρασκηνίου",
-        "storage": "Όρια λογαριασμού",
         "unavailable": "Δεν αναφέρεται",
-        "broker_connected": "Σύνδεση στο NATS {version}",
         "broker_disconnected": "Χωρίς σύνδεση στον διαμεσολαβητή NATS",
         "projections_failed_count": {
           "one": "{count} προβολή απέτυχε",
@@ -376,7 +361,6 @@
         },
         "storage_used": "Χρησιμοποιείται το {percent}% του πλησιέστερου ορίου",
         "storage_unlimited": "Δεν έχουν ρυθμιστεί όρια",
-        "voice_calls": "Κλήσεις",
         "livekit_connected": "Σύνδεση στο LiveKit",
         "livekit_unreachable": "Δεν είναι δυνατή η πρόσβαση στο LiveKit",
         "livekit_unauthorized": "Το LiveKit απέρριψε το κλειδί API",
@@ -391,20 +375,16 @@
           "one": "{count} άμεσο μήνυμα",
           "other": "{count} άμεσα μηνύματα"
         },
-        "storage_by_stream": "Χώρος ανά ροή",
         "other_streams": "Άλλες ροές",
-        "stored_data": "Αποθηκευμένα δεδομένα"
+        "stored_data": "Αποθηκευμένα δεδομένα",
+        "server_assets": "Αρχεία διακομιστή",
+        "projection_snapshots": "Στιγμιότυπα προβολών"
       },
       "usage": {
         "replica_copies_note": "Περιλαμβάνει ένα αντίγραφο σε κάθε αντίγραφο ροής. Οι ροές αρχείων περιέχουν {size} δεδομένων."
       },
       "livekit": {
-        "title": "Κλήσεις (LiveKit)",
-        "state_ok": "Συνδεδεμένο",
         "state_not_configured": "Δεν έχει ρυθμιστεί",
-        "state_unreachable": "Μη προσβάσιμο",
-        "state_unauthorized": "Τα διαπιστευτήρια απορρίφθηκαν",
-        "state_error": "Σφάλμα",
         "summary_ok": "Το Chatto έχει πρόσβαση στον διακομιστή LiveKit και το LiveKit δέχεται το κλειδί API και το μυστικό.",
         "summary_not_configured": "Το LiveKit δεν έχει ρυθμιστεί, οπότε οι φωνητικές κλήσεις και οι βιντεοκλήσεις είναι απενεργοποιημένες.",
         "summary_unreachable": "Το Chatto δεν μπορεί να συνδεθεί στη διεύθυνση URL του LiveKit. Βεβαιωθείτε ότι το LiveKit εκτελείται και ότι αυτός ο διακομιστής έχει πρόσβαση στη διεύθυνση URL.",
@@ -425,7 +405,9 @@
         "scope_help": "Οι χρόνοι webhook προέρχονται από την εγκατάσταση Chatto που χειρίστηκε αυτό το αίτημα. Το Chatto δεν μπορεί να ελέγξει αναμεταδότες TURN.",
         "turn_guide": "Διαβάστε για το TURN σε δίκτυα που εμποδίζουν κλήσεις"
       },
-      "livekit_unavailable": "Οι λεπτομέρειες LiveKit δεν είναι διαθέσιμες."
+      "livekit_unavailable": "Οι λεπτομέρειες LiveKit δεν είναι διαθέσιμες.",
+      "broker": "Διαμεσολαβητής NATS",
+      "connected": "Συνδεδεμένος"
     },
     "event_log": {
       "filters": "Φίλτρα",

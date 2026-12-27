@@ -271,16 +271,11 @@
     },
     "system": {
       "tabs": {
-        "resources": "Prostředky",
-        "diagnostics": "Diagnostika",
         "projections": "Projekce",
         "workers": "Úlohy",
         "livekit": "LiveKit"
       },
       "loading": "Načítání systémových informací...",
-      "broker": "Broker NATS",
-      "connected": "Připojeno",
-      "disconnected": "Odpojeno",
       "worker_unconfirmed": "Nepotvrzeno",
       "rtt": "RTT",
       "server_name": "Název serveru",
@@ -294,7 +289,6 @@
       "consumers": "Spotřebitelé",
       "pending": "Čeká na vyřízení",
       "redelivered": "Znovu doručeno",
-      "projections": "Projekce",
       "projection_memory": "Projekční paměť",
       "no_projections": "Nejsou registrovány žádné projekce.",
       "projection": "Projekce",
@@ -320,16 +314,12 @@
       "asset_cleanup_unavailable_summary": "Tato verze serveru nehlásí stav vyčištění.",
       "asset_cleanup_pending": "Čeká se na opětovné pokusy",
       "asset_cleanup_in_progress": "Probíhá",
-      "details": "Podrobnosti",
       "refresh": "Obnovit",
       "account_unavailable": "Využití účtu JetStream není k dispozici.",
       "projections_unavailable": "Podrobnosti o projekcích nejsou k dispozici.",
-      "durable_workers": "Pracovníci na pozadí",
       "no_durable_workers": "Nejsou hlášeni žádní pracovníci na pozadí.",
-      "broker_scope_label": "O tomto připojení",
       "broker_scope_help": "Toto je připojení k brokeru instance Chatto, která zpracovala tento požadavek. Pokud provozujete více instancí, ostatní instance se mohou připojovat k jinému uzlu NATS.",
       "health": {
-        "title": "Stav",
         "status_ok": "OK",
         "status_warning": "Varování",
         "status_critical": "Problém",
@@ -337,14 +327,9 @@
         "overall_ok": "Vše funguje normálně",
         "overall_warning": "Vyžaduje pozornost",
         "overall_critical": "Nalezeny problémy",
-        "overall_ok_summary": "Všechny kontroly při pořízení tohoto snímku prošly.",
         "overall_partial_summary": "Nebyly nalezeny žádné problémy. Některé kontroly nemají data.",
-        "broker": "Připojení k brokeru",
-        "projections": "Projekce",
         "workers": "Pracovníci na pozadí",
-        "storage": "Limity účtu",
         "unavailable": "Nehlášeno",
-        "broker_connected": "Připojeno k NATS {version}",
         "broker_disconnected": "Nepřipojeno k brokeru NATS",
         "projections_failed_count": {
           "one": "{count} projekce selhala",
@@ -390,7 +375,6 @@
         },
         "storage_used": "Využito {percent} % nejbližšího limitu",
         "storage_unlimited": "Nejsou nastaveny žádné limity",
-        "voice_calls": "Hovory",
         "livekit_connected": "Připojeno k LiveKit",
         "livekit_unreachable": "LiveKit není dostupný",
         "livekit_unauthorized": "LiveKit odmítl klíč API",
@@ -407,20 +391,16 @@
           "many": "{count} přímé zprávy",
           "other": "{count} přímých zpráv"
         },
-        "storage_by_stream": "Úložiště podle streamu",
         "other_streams": "Ostatní streamy",
-        "stored_data": "Uložená data"
+        "stored_data": "Uložená data",
+        "server_assets": "Soubory serveru",
+        "projection_snapshots": "Snímky projekcí"
       },
       "usage": {
         "replica_copies_note": "Zahrnuje kopii v každé replice proudu. Souborové proudy obsahují {size} dat."
       },
       "livekit": {
-        "title": "Hovory (LiveKit)",
-        "state_ok": "Připojeno",
         "state_not_configured": "Nenastaveno",
-        "state_unreachable": "Nedostupné",
-        "state_unauthorized": "Přihlašovací údaje odmítnuty",
-        "state_error": "Chyba",
         "summary_ok": "Chatto se může připojit k serveru LiveKit a LiveKit přijímá klíč API a tajný klíč.",
         "summary_not_configured": "LiveKit není nastaven, takže hlasové a video hovory jsou vypnuté.",
         "summary_unreachable": "Chatto se nemůže připojit k URL LiveKit. Ověřte, že LiveKit běží a že tento server může URL dosáhnout.",
@@ -441,7 +421,9 @@
         "scope_help": "Časy webhooků pocházejí z instance Chatto, která zpracovala tento požadavek. Chatto nemůže kontrolovat relay servery TURN.",
         "turn_guide": "Přečtěte si o TURN pro sítě, které blokují hovory"
       },
-      "livekit_unavailable": "Podrobnosti o LiveKit nejsou k dispozici."
+      "livekit_unavailable": "Podrobnosti o LiveKit nejsou k dispozici.",
+      "broker": "Broker NATS",
+      "connected": "Připojeno"
     },
     "event_log": {
       "filters": "Filtry",

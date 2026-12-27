@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatNumber } from '$lib/utils/formatNumber';
   import type { AdminDurableWorkerStatus } from '$lib/api/adminDiagnostics';
-  import { EmptyState, Panel, Pill } from '$lib/ui';
+  import { EmptyState, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { knownJobTypeLabel } from '../jobs/jobPresentation';
 
@@ -30,10 +30,6 @@
           priority[a.health] - priority[b.health] || Number(b.pendingCount) - Number(a.pendingCount)
       )
   );
-  const failures = $derived(
-    active.filter((w) => w.health === 'stalled' || w.health === 'unavailable').length
-  );
-
   // The worker pool of each job type has the key "{type}_jobs". Name it with
   // the label of its job type.
   function workerLabel(key: string): string | null {
@@ -76,14 +72,7 @@
   }
 </script>
 
-<Panel title={m('admin.system.durable_workers')} icon="iconify icon-[uil--cog]">
-  {#snippet actions()}
-    {#if failures}
-      <Pill tone="danger"
-        >{m('admin.system.health.workers_failing_count', { count: failures })}</Pill
-      >
-    {/if}
-  {/snippet}
+{#if ranked.length || !active.length}
   <div class="@container">
     <div class="grid items-start gap-4 @2xl:grid-cols-2">
       {#each ranked as worker (worker.key)}{@const label = workerLabel(worker.key)}
@@ -101,12 +90,9 @@
         </DiagnosticCard>
       {:else}
         <div class="col-span-full">
-          {#if active.length}
-            <span class="text-sm"
-              >{m('admin.system.health.workers_running_count', { count: active.length })}</span
+          {#if workers.length}<span class="text-sm text-muted"
+              >{m('admin.system.asset_cleanup_inactive')}</span
             >
-          {:else if workers.length}
-            <span class="text-sm text-muted">{m('admin.system.asset_cleanup_inactive')}</span>
           {:else}
             <EmptyState title={m('admin.system.no_durable_workers')} />
           {/if}
@@ -114,4 +100,4 @@
       {/each}
     </div>
   </div>
-</Panel>
+{/if}
