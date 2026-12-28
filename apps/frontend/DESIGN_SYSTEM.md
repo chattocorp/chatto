@@ -181,7 +181,7 @@ The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 
 Use `SortableRow` when users change the order of a list, for example the rooms
 and links of a room group or the groups of a server. Put it in
-`Panel noPadding`. The component renders the complete list. Do not use it for a
+`Panel layout="flush"`. The component renders the complete list. Do not use it for a
 list with a fixed order that only navigates. Without `move`, it shows the same
 rows without handles, for example for archived rooms.
 
@@ -514,7 +514,7 @@ behaviour, content width, spacing, and panel hierarchy.
     <div class="flex flex-col gap-6">
       <div class="list-toolbar"><!-- search field, filters, and actions --></div>
 
-      <Panel title={resultsTitle} noPadding>
+      <Panel title={resultsTitle} layout="flush">
         <!-- child-owned collection, table, or result state -->
       </Panel>
     </div>
@@ -553,13 +553,18 @@ Follow these defaults:
   input group; a list panel names the collection. If a panel title repeats a
   single form field's visible label, keep the field label available to
   assistive technology with the field component's `labelHidden` option.
-- Use the default padded `Panel` for forms, prose, summaries, and grouped
-  controls. Use `noPadding` when the child owns its work-plane treatment.
-- In a `noPadding` panel, use `panel-section` for a padded block such as a form
-  above a table. Its content aligns with the panel title at each width.
-- Use `optionRows` when the only content is a `ChoiceGroup` or `Checkbox` rows.
-  The smaller inset puts the indicators below the panel icon and the labels
-  below the panel title. Keep the default padding when the panel has other content.
+- Use `layout="form"` (the default) for forms, prose, summaries, swatch
+  pickers and mixed controls. Framed forms have 20 px of padding on all
+  sides. The panel does not need to know which controls it contains.
+  Form fields and section headings use `trim-label-start` to trim the space above
+  the first line. Swatch names use `trim-label-end` to trim the space below the
+  last line. Leave 20 px between swatch rows for wrapped names and focus rings.
+  Both keep normal line spacing when the text wraps.
+- Use `layout="options"` for a `ChoiceGroup` or `Checkbox` rows alone.
+  The smaller inset aligns the indicators with the panel icon and the labels
+  with the panel title.
+- Use `layout="flush"` when the child controls its own spacing. Use
+  `panel-section` for a padded block such as a form above a table.
   `DataTable` rows are flush and use dividers. A `selectable-list` keeps its
   standard `p-1` inset and `gap-1` so separately rounded rows have clear boundaries.
 - Render loading, error, and empty states inside the panel whose content they
@@ -1091,7 +1096,7 @@ edge-to-edge panels use the same rule so the gap does not add to a table header'
 top padding. Untitled padded panels retain `p-1`. Custom shells
 must compose the same structure instead of approximating it.
 `DataTable` owns only its scrollable table viewport and keeps a radius when used
-standalone or inside padded content. Inside `Panel noPadding`, the panel owns the
+standalone or inside padded content. Inside `Panel layout="flush"`, the panel owns the
 single outer radius and clipping boundary: the table viewport becomes square so
 preceding controls or notices meet its header without an inset corner. Do not
 add feature-local radius overrides for this composition. Dense matrices may keep
@@ -1123,7 +1128,7 @@ scroll container so columns stay aligned. Wider matrices keep the sticky label
 column. Cells retain explicit associations with their row and column headings
 in both layouts.
 
-`noPadding` does not require every child to be flush. `DataTable` uses a
+`layout="flush"` does not require every child to be flush. `DataTable` uses a
 continuous grid, so its header and rows meet the work-plane edge. A
 `selectable-list` uses independent rounded rows, so it keeps the shared `p-1`
 inset and `gap-1` inside that same work plane. Do not add local padding utilities to
@@ -1179,7 +1184,9 @@ transparent up to 50%.
 browser chrome: a slim rail, a fill in the primary action colour,
 a round grip, and optional stop marks from `ticks`. The label and value
 sit above the rail, with no field background or padding. The parent owns the
-surrounding spacing. The rail sits inside a 44px-high pointer target. Pointer
+surrounding spacing. The 44 px pointer target stays inside the field.
+The rail leaves 8 px below the grip for its focus ring and separation from the
+next label. Keep at least 8 px between stacked fields. Pointer
 hover and dragging darken the fill and give the grip an accent halo. A
 transparent native range input covers the travel and keeps keyboard, pointer,
 and assistive-technology behaviour native. Keyboard focus outlines the grip. Do not restyle a raw

@@ -377,6 +377,16 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* Keep normal line spacing when labels wrap. Trim only the outer line
+ * next to the surrounding layout. */
+@utility trim-label-start {
+  text-box: trim-start cap alphabetic;
+}
+
+@utility trim-label-end {
+  text-box: trim-end cap alphabetic;
+}
+
 @utility search-match {
   @apply bg-transparent text-inherit underline decoration-action decoration-2 underline-offset-2;
 }

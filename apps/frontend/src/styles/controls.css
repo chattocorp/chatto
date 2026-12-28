@@ -275,13 +275,16 @@
 @utility range-track {
   @apply relative block h-11;
   --range-grip-width: 1.25rem;
+  /* Keep the grip and its focus ring inside the target. Most of the clear
+   * space separates the rail from its label. */
+  --range-center: calc(100% - var(--range-grip-width) / 2 - 2 * var(--spacing));
 
   &::before {
     @apply control-frame bg-input;
     content: '';
     position: absolute;
     inset-inline: 0;
-    top: 50%;
+    top: var(--range-center);
     height: 0.5rem;
     translate: 0 -50%;
   }
@@ -307,7 +310,7 @@
 @utility range-fill {
   @apply rounded-full;
   position: absolute;
-  top: 50%;
+  top: var(--range-center);
   height: 0.5rem;
   translate: 0 -50%;
   inset-inline-start: 0;
@@ -324,7 +327,7 @@
 /* Stops sit on the grip's centre line; filled stops take the fill's label colour. */
 @utility range-tick {
   position: absolute;
-  top: 50%;
+  top: var(--range-center);
   width: 4px;
   height: 4px;
   border-radius: 9999px;
@@ -346,7 +349,7 @@
   --tw-shadow: 0 0 0 calc(var(--range-active, 0) * 3px)
     color-mix(in srgb, var(--color-action) 35%, transparent);
   position: absolute;
-  top: 50%;
+  top: var(--range-center);
   translate: 0 -50%;
   height: var(--range-grip-width);
   width: var(--range-grip-width);
