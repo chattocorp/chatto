@@ -156,9 +156,14 @@ async function run(store: Store) {
           const messageId = result.ids[0]!;
           store.start(roomId, messageId, id, ctx.message.authorId);
           if (result.publication?.status === 'unavailable' && !result.publication.revision) {
-            await server
-              .messageUI({ roomId, messageId })
-              .setShared(preparing, { expectedRevision: null });
+            try {
+              await server
+                .messageUI({ roomId, messageId })
+                .setShared(preparing, { expectedRevision: null });
+            } catch (error) {
+              // The first save may have committed. Let sync read its revision.
+              if (!isConnectCode(error, Code.Aborted)) throw error;
+            }
           }
           await sync({ roomId, messageId });
           return;

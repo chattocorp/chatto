@@ -720,6 +720,41 @@ describe('GenUI', () => {
     stop();
   });
 
+  it.each([true, false])('discards edits on UI removal with mounted=%s', async (mounted) => {
+    const { connection: server, emit } = await connection();
+    const field = ui.input('name', 'Name', { value: 'Default' });
+    const form = ui.form('first', field);
+    const calls = batchServer(() => JSON.stringify(ui.document(form)));
+    const handle = server.messageUI(target);
+    const values: string[] = [];
+    const listen = () =>
+      handle.subscribe((state) => {
+        if (state.status === 'available') values.push(genUIValues(form, state.edits).name!);
+      });
+    let stop = listen();
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('first');
+    await vi.waitFor(() => expect(values.at(-1)).toBe('Default'));
+    handle.edit(form, field, 'Private');
+    expect(values.at(-1)).toBe('Private');
+    if (!mounted) stop();
+    for (const attached of [false, true]) {
+      emit(
+        new RealtimeEvent({
+          event: {
+            case: 'messageUiChanged',
+            value: { roomId: target.roomId, messageEventId: target.messageId, attached }
+          }
+        })
+      );
+    }
+    if (!mounted) stop = listen();
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.answer('second');
+    await vi.waitFor(() => expect(values.at(-1)).toBe('Default'));
+    stop();
+  });
+
   it('keeps a choice across layouts and drops a withdrawn option or a newly invalid empty edit', async () => {
     const { connection: server } = await connection();
     const options = [
