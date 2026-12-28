@@ -3,6 +3,7 @@
 
   let {
     label,
+    labelHidden = false,
     id,
     testid,
     value = $bindable(''),
@@ -16,6 +17,8 @@
     oninput
   }: {
     label: string;
+    /** Preserve an accessible label in numbered field groups. */
+    labelHidden?: boolean;
     id: string;
     testid?: string;
     value?: string;
@@ -30,7 +33,7 @@
   } = $props();
 </script>
 
-<FormField {label} {id} {error} {description} {required}>
+<FormField {label} {labelHidden} {id} {error} {description} {required}>
   <textarea
     {id}
     data-testid={testid}

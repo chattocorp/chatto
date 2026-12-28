@@ -15,6 +15,7 @@
       "message_post_interactions": "Odpovídat ve vláknech, která jste založili nebo ve kterých vás někdo přímo zmínil či vám poslal soukromou zprávu",
       "message_post_in_thread": "Zveřejňujte odpovědi uvnitř vlákna",
       "message_attach": "Připojování souborů ke zprávám",
+      "genui_publish": "Připojovat a aktualizovat zobrazení GenUI u vlastních zpráv",
       "message_echo": "Při přidávání příspěvků do vlákna také zveřejněte zprávu v hlavním kanálu",
       "message_pin": "Připínat a odepínat zprávy",
       "message_manage": "Upravujte a mažte zprávy ostatních uživatelů",

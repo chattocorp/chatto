@@ -15,6 +15,7 @@
       "message_post_interactions": "In Threads antworten, die du gestartet hast, in denen du direkt erwähnt wurdest oder eine DM erhalten hast",
       "message_post_in_thread": "Antworten in einem Thread posten",
       "message_attach": "Dateien an Nachrichten anhängen",
+      "genui_publish": "GenUI-Ansichten an eigene Nachrichten anhängen und aktualisieren",
       "message_echo": "Beim Posten in einem Thread die Nachricht auch im Hauptkanal anzeigen",
       "message_pin": "Nachrichten anheften und lösen",
       "message_manage": "Nachrichten anderer Benutzer bearbeiten und löschen",

@@ -1,5 +1,16 @@
 {
   "room": {
+    "genui": {
+      "none": "Neniu elekto",
+      "sends": "“{action}” sendas viajn respondojn al {author}.",
+      "length": "Uzu inter {min} kaj {max} signojn.",
+      "size": "Mallongigu viajn respondojn.",
+      "no_text": "Neniu mesaĝteksto",
+      "label": "Interaga mesaĝo",
+      "changed": "La elektoj ŝanĝiĝis. Kontrolu ilin antaŭ ol reprovi.",
+      "uncertain": "Neniu konfirmo de la aplikaĵo. La ago eble sukcesis.",
+      "updated": "Interaga mesaĝo ĝisdatigita."
+    },
     "format": {
       "label": "Ĉambra formato",
       "chat": "Babilejo",

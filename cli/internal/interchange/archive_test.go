@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/chattocorp/chatto/cli/internal/strictjson"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,11 +40,11 @@ func TestSchemasMatchSource(t *testing.T) {
 
 func TestStrictJSON(t *testing.T) {
 	for _, input := range []string{`{"x":1,"x":2}`, `{"x":{"a":1,"a":2}}`, `{"x":"\ud800"}`, `{"x":"\udc00"}`, `{"x":"\ud800\u0041"}`, "{\"x\":\"\xff\"}"} {
-		_, err := strictJSON([]byte(input))
+		_, err := strictjson.Parse([]byte(input))
 		require.Error(t, err)
 	}
 	for _, input := range []string{`{"x":"\ud83d\ude00"}`, `{"x":"\\ud800"}`, `{"x": [null, true, 1]}`} {
-		_, err := strictJSON([]byte(input))
+		_, err := strictjson.Parse([]byte(input))
 		require.NoError(t, err)
 	}
 }
@@ -175,6 +176,6 @@ func FuzzStrictJSON(f *testing.F) {
 		if len(raw) > MaxRecordBytes {
 			t.Skip()
 		}
-		_, _ = strictJSON(raw)
+		_, _ = strictjson.Parse(raw)
 	})
 }

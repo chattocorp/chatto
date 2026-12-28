@@ -1,3 +1,4 @@
+import { messagePreviewText } from '$lib/render/messagePreviewText';
 import type { MessageLink } from '$lib/chatLinks';
 import { parseMessageLink } from '$lib/chatLinks';
 import { extractURLs } from '$lib/linkPreview';
@@ -111,7 +112,9 @@ export function embeddedMessageLinks(body: string | null | undefined): MessageLi
 }
 
 export function isDeletedMessage(message: MessagePostedPayload): boolean {
-  return !message.body && message.attachments.length === 0;
+  return (
+    !!message.deletedAt || (!message.hasUI && !message.body && message.attachments.length === 0)
+  );
 }
 
 /** Build a reply preview from the timeline's loaded target, without extra requests. */
@@ -133,7 +136,13 @@ export function buildMessageReplyPreview({
   const targetActor = target.actor ?? null;
   const activeActor = targetActor && !targetActor.deleted ? targetActor : null;
   const message = isMessagePostedEvent(target.event) ? target.event : null;
-  const body = message?.body?.trim() ? message.body : null;
+  const body = message
+    ? messagePreviewText(
+        message.body,
+        message.attachments.length,
+        message.hasUI && !message.deletedAt
+      )
+    : '';
   let attachmentSummary: MessageReplyAttachmentSummary | null = null;
   if (!body && message && message.attachments.length > 0) {
     const count = message.attachments.length;
@@ -148,7 +157,7 @@ export function buildMessageReplyPreview({
 
   return {
     name: activeActor ? getDisplayName(activeActor) : deletedName,
-    body,
+    body: body || null,
     attachmentSummary,
     actor: activeActor,
     deleted: !activeActor

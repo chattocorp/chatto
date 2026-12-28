@@ -217,4 +217,7 @@ message Message {
   MessageViewerState viewer_state = 23;
   // Opaque version of the visible content. Required to report this version.
   string content_version = 24;
+  // An attachment exists, even if all views are cleared or only other readers
+  // have a view. Fetch the caller's effective view separately.
+  bool has_ui = 25;
 }

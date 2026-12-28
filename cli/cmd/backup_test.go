@@ -526,6 +526,12 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal("Failed to create runtime state bucket:", err)
 	}
+	const uiKey = "message_ui.room.original"
+	for _, value := range []string{"previous encrypted view", "latest encrypted view"} {
+		if _, err := runtimeState.Put(ctx, uiKey, []byte(value)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	snapshotRepository, err := projectionsnapshot.NewRepository(backupTestSnapshotBlobs{store: snapshotStore}, projectionsnapshot.RepositoryOptions{
 		Pointers: backupTestSnapshotPointers{kv: runtimeState}, SecretHex: backupTestSnapshotSecret, ProducerVersion: "backup-test",
 	})
@@ -735,6 +741,10 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	restoredRuntimeState, err := dstJS.KeyValue(ctx, "RUNTIME_STATE")
 	if err != nil {
 		t.Fatal("Failed to open restored runtime state:", err)
+	}
+	ui, err := restoredRuntimeState.Get(ctx, uiKey)
+	if err != nil || string(ui.Value()) != "latest encrypted view" {
+		t.Fatalf("missing latest message UI in restored runtime state: %v", err)
 	}
 	restoredRepository, err := projectionsnapshot.NewRepository(backupTestSnapshotBlobs{store: restoredSnapshotStore}, projectionsnapshot.RepositoryOptions{
 		Pointers: backupTestSnapshotPointers{kv: restoredRuntimeState}, SecretHex: backupTestSnapshotSecret, ProducerVersion: "restore-test",

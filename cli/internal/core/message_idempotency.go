@@ -40,10 +40,12 @@ func (e *MessagePostAppliedError) Unwrap() error { return e.Cause }
 // messagePostClaim is request-local. Its immutable KV record reserves an ID,
 // while committed is populated only from the authoritative EVT identity.
 type messagePostClaim struct {
-	operation *operatorOperation
-	messageID string
-	expiresAt time.Time
-	committed *evtstream.SubjectEvent
+	// Only true when this attempt validated the document before reserving its ID.
+	uiValidated bool
+	operation   *operatorOperation
+	messageID   string
+	expiresAt   time.Time
+	committed   *evtstream.SubjectEvent
 }
 
 func messagePostClaimKey(actorID, key string) (string, error) {
@@ -76,14 +78,26 @@ func (s *MessageModel) claimMessagePost(ctx context.Context, input MessagePostIn
 	if err != nil {
 		return nil, err
 	}
-	return s.core.claimMessageIdentity(ctx, key, fingerprint, func(ctx context.Context) error {
+	validated := false
+	claim, err := s.core.claimMessageIdentity(ctx, key, fingerprint, func(ctx context.Context) error {
 		prepared, err := s.applyAutomaticThreadCreation(ctx, input)
 		if err != nil {
 			return err
 		}
-		_, err = s.AuthorizePost(ctx, authorizationInputForPost(prepared, prepared.ThreadRootEventID))
-		return err
+		auth, err := s.AuthorizePost(ctx, authorizationInputForPost(prepared, prepared.ThreadRootEventID))
+		if err != nil || input.InitialUI == "" || validated {
+			return err
+		}
+		if err = s.validateInitialUI(ctx, input, auth.Kind); err != nil {
+			return err
+		}
+		validated = true
+		return nil
 	})
+	if claim != nil {
+		claim.uiValidated = validated
+	}
+	return claim, err
 }
 
 // claimMessageIdentity shares the bounded KV reservation protocol between
@@ -179,12 +193,13 @@ func (s *MessageModel) postFingerprint(input MessagePostInput) ([]byte, error) {
 		}
 	}
 	intent := struct {
+		UI                                                  string `json:",omitempty"`
 		RoomID, Body, ThreadRootID, InReplyTo, PreviewToken string
 		AssetIDs, ProcessingIDs                             []string
 		Descriptions                                        map[string]string `json:",omitempty"`
 		AlsoSendToChannel, CreateThread                     bool
 		Preview                                             []byte `json:",omitempty"`
-	}{input.RoomID, input.Body, input.ThreadRootEventID, input.InReplyTo, input.LinkPreviewToken,
+	}{input.InitialUI, input.RoomID, input.Body, input.ThreadRootEventID, input.InReplyTo, input.LinkPreviewToken,
 		assetIDs, processingIDs, descriptions, input.AlsoSendToChannel, input.CreateThread, preview}
 	data, err := json.Marshal(intent)
 	if err != nil {

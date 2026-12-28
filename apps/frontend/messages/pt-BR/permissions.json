@@ -15,6 +15,7 @@
       "message_post_interactions": "Responder em tópicos que você iniciou, onde foi mencionado diretamente ou recebeu uma mensagem direta",
       "message_post_in_thread": "Postar respostas dentro de um tópico",
       "message_attach": "Anexar arquivos às mensagens",
+      "genui_publish": "Anexar e atualizar vistas GenUI nas próprias mensagens",
       "message_echo": "Ao postar em um tópico, exiba também a mensagem no canal principal",
       "message_pin": "Fixar e desafixar mensagens",
       "message_manage": "Edite e exclua mensagens de outros usuários",
