@@ -1590,6 +1590,7 @@ Give each story a title in one of these groups:
 - `Foundations` shows colours, typography, utilities, and shared behaviour.
 - `UI` contains generic building blocks in `Actions`, `Forms`, `Layout`,
   `Lists and data`, `Media`, `Overlays`, and `Status`.
+- `GenUI` shows message components and interactive examples built with the public schema.
 - `Features` contains components with Chatto content in `Accounts`, `Admin`,
   `Composer`, `Messages`, `Navigation`, `Rooms`, `Servers`, `Settings`, and
   `Voice`.

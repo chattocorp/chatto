@@ -1,0 +1,95 @@
+<script module lang="ts">
+  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { ui, type GenUIComponent } from '@chatto/client';
+  import MessageUI from './MessageUI.svelte';
+  import { preview } from './genUIPreview';
+
+  const { Story } = defineMeta({
+    title: 'GenUI/Components',
+    component: MessageUI,
+    tags: ['autodocs']
+  });
+
+  const text = ui.stack(
+    ui.heading('Design review'),
+    ui.text('A short update for the team.'),
+    ui.text('Updated five minutes ago', 'muted'),
+    ui.text('<strong>Plain text stays literal</strong>', 'code')
+  );
+  const meters = ui.stack(
+    ui.meter('Backlog', { value: 0, max: 8 }),
+    ui.meter('In progress', { value: 3, max: 8 }),
+    ui.meter('Done', { value: 8, max: 8 })
+  );
+  const buttons = ui.row(
+    ui.button('Save', { id: 'save' }, { variant: 'primary' }),
+    ui.button('Edit', { id: 'edit' }),
+    ui.button('Add item', { id: 'add' }, { variant: 'quiet', icon: 'plus' }),
+    ui.button('Delete', { id: 'delete' }, { variant: 'danger' }),
+    ui.button('Locked', { id: 'locked' }, { disabled: true })
+  );
+  const actions = ui.actions(
+    ui.button('Cancel', { id: 'cancel' }, { variant: 'quiet' }),
+    ui.button('Save changes', { id: 'save', submit: true }, { variant: 'primary' })
+  );
+  const input = ui.input('title', 'Title', {
+    required: true,
+    placeholder: 'What needs to change?'
+  });
+  const notes = ui.textarea('notes', 'Notes', {
+    description: 'Use at least ten characters or leave this blank.',
+    rows: 4,
+    minLength: 10
+  });
+  const group = ui.fieldGroup(
+    'Review topics',
+    ui.input('first', 'First topic', { required: true, value: 'Navigation' }),
+    ui.input('second', 'Second topic', {
+      required: true,
+      error: 'Choose a different topic.',
+      value: 'Navigation'
+    }),
+    ui.input('third', 'Third topic', { disabled: true, value: 'Typography' })
+  );
+  const layout = ui.stack(
+    { ...ui.section('Release checklist', meters), description: 'Progress by team' },
+    ui.divider(),
+    ui.row(ui.text('Next review'), ui.text('Friday at 10:00', 'muted'))
+  );
+
+  function sample(root: GenUIComponent) {
+    return preview(ui.document(root), (id) =>
+      ui.document(
+        root.type === 'form'
+          ? { ...root, children: [...root.children, ui.text('Preview action · ' + id, 'muted')] }
+          : ui.stack(root, ui.text('Preview action · ' + id, 'muted'))
+      )
+    );
+  }
+</script>
+
+{#snippet example(root: GenUIComponent)}
+  <MessageUI
+    server={sample(root)}
+    author="Review Bot"
+    roomId="room"
+    messageId="preview"
+    archived={false}
+    onlyContent
+  />
+{/snippet}
+
+<Story name="Text" asChild>{@render example(text)}</Story>
+<Story name="Meter" asChild>{@render example(meters)}</Story>
+<Story name="Button" asChild>{@render example(buttons)}</Story>
+<Story name="Stack and row" asChild>{@render example(ui.stack(text, buttons))}</Story>
+<Story name="Section and divider" asChild>{@render example(layout)}</Story>
+<Story name="Input" asChild>{@render example(ui.form('title', input, actions))}</Story>
+<Story name="Textarea" asChild>{@render example(ui.form('notes', notes, actions))}</Story>
+<Story name="Field group" asChild>{@render example(ui.form('topics', group, actions))}</Story>
+<Story name="Form and actions" asChild
+  >{@render example(ui.form('review', input, notes, actions))}</Story
+>
+<Story name="Narrow actions" asChild
+  ><div class="w-64 max-w-full">{@render example(ui.form('compact', input, actions))}</div></Story
+>
