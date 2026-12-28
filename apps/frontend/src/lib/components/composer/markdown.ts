@@ -353,13 +353,6 @@ export function parseMarkdownForEditor(
         if (footnote && !footnoteLabels.has(footnote[1])) {
           result += protect(footnote[0]);
           index += footnote[0].length - 1;
-        } else if (
-          text[index] === '+' &&
-          (index === 0 || /[\s>]/.test(text[index - 1])) &&
-          (index + 1 === text.length || /\s/.test(text[index + 1]))
-        ) {
-          // Hide possible list markers from the visual editor's Markdown parser.
-          result += protect('+');
         } else if (entity) {
           result += protect(String.fromCharCode(Number(entity[1])));
           index += entity[0].length - 1;
@@ -374,7 +367,14 @@ export function parseMarkdownForEditor(
     },
     { skipLinkDestinations: true }
   );
-  const parsed = parse(prepareMarkdownForEditor(protectedMarkdown));
+  // Marked can start a list inside another list, quote or footnote, even on
+  // indented lines or between backticks. Protect block starts independently
+  // of code detection. Code text also goes through restore below.
+  const source = prepareMarkdownForEditor(protectedMarkdown).replace(
+    /^((?:[ \t>]|\[\^[^\]\s]+\]:|(?:[-*]|\d{1,9}[.)])[ \t])*)\+(?=[ \t]|$)/gm,
+    (_, prefix: string) => prefix + protect('+')
+  );
+  const parsed = parse(source);
   if (literals.length === 0) return normalizeFootnotesForEditor(parsed);
 
   const restoreLiteral = (text: string) =>
