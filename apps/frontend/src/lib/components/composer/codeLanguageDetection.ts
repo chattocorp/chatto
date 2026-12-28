@@ -2,11 +2,10 @@
 import type { Node } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
-import { detectCodeLanguage, lowlight, isCodeLanguageLoaded } from '$lib/codeHighlighting';
+import { detectCodeLanguage, highlightCodeSpans } from '$lib/codeHighlighting';
+import type { HighlightSpan } from '$lib/highlightTreeSpans';
 
-import { highlightTreeSpans, type HighlightTreeNode } from './highlightTreeSpans';
-
-type Preview = { language: string; spans: ReturnType<typeof highlightTreeSpans> };
+type Preview = { language: string; spans: HighlightSpan[] };
 type ChangedBlock = { node: Node; trigger: 'edit' | 'paste' | 'load'; preview?: Preview };
 /** Metadata for display-only changes to restored code blocks. */
 export const detectionKey = new PluginKey<Map<number, ChangedBlock>>('codeLanguageDetection');
@@ -51,9 +50,8 @@ export function createCodeLanguageDetectionPlugin(
           );
           if (!current) return;
           if (trigger === 'load') {
-            if (!isCodeLanguageLoaded(language)) return;
-            const tree = lowlight.highlight(language, node.textContent);
-            const spans = highlightTreeSpans(tree.children as HighlightTreeNode[]);
+            const spans = highlightCodeSpans(language, node.textContent);
+            if (!spans) return;
             view.dispatch(
               view.state.tr.setMeta(detectionKey, { position: current[0], language, spans })
             );

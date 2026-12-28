@@ -1,3 +1,5 @@
+import { normalizeCodeLanguage } from './codeLanguage';
+import { highlightTreeSpans } from './highlightTreeSpans';
 import { createLowlight } from 'lowlight';
 import {
   aliasesByLanguage,
@@ -42,15 +44,6 @@ const languageAliases: Record<string, string> = {
   isar: 'isabelle',
   thy: 'isabelle'
 };
-
-function normalizeLanguageToken(value: string): string | null {
-  return (
-    value
-      .trim()
-      .toLowerCase()
-      .match(/[a-z0-9+#_.-]+/)?.[0] ?? null
-  );
-}
 
 const languageLoadPromises = new Map<string, Promise<boolean>>();
 
@@ -114,8 +107,11 @@ export async function detectCodeLanguage(code: string): Promise<string | null> {
   return (result.data?.relevance ?? 0) >= 2 ? (result.data?.language ?? null) : null;
 }
 
-export function normalizeCodeLanguage(language: string | null | undefined): string {
-  return normalizeLanguageToken(language ?? '') ?? 'text';
+/** Return editor spans for a loaded grammar, or null if highlighting is unavailable. */
+export function highlightCodeSpans(language: string | null, code: string) {
+  const resolved = resolveCodeLanguage(language);
+  if (!resolved || !lowlight.registered(resolved)) return null;
+  return highlightTreeSpans(lowlight.highlight(resolved, code).children);
 }
 
 export function resolveCodeLanguage(language: string | null | undefined): string | null {

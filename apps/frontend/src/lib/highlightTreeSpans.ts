@@ -1,12 +1,9 @@
-export type HighlightTreeNode =
-  | { type: 'text'; value: string }
-  | {
-      type: 'element';
-      properties?: { className?: unknown };
-      children?: HighlightTreeNode[];
-    };
+import type { lowlight } from './codeHighlighting';
 
-type HighlightSpan = {
+type HighlightTreeNode = ReturnType<typeof lowlight.highlight>['children'][number];
+
+/** A styled range in the original code, with an exclusive end offset. */
+export type HighlightSpan = {
   from: number;
   to: number;
   classes: string;
@@ -27,14 +24,15 @@ export function highlightTreeSpans(nodes: HighlightTreeNode[]): HighlightSpan[] 
       return;
     }
 
-    const className = node.properties?.className;
+    if (node.type !== 'element') return;
+    const className = node.properties.className;
     const ownClasses = Array.isArray(className)
       ? className.filter((value): value is string => typeof value === 'string')
       : typeof className === 'string'
         ? [className]
         : [];
     const classes = [...inheritedClasses, ...ownClasses];
-    for (const child of node.children ?? []) visit(child, classes);
+    for (const child of node.children) visit(child, classes);
   }
 
   for (const node of nodes) visit(node, []);

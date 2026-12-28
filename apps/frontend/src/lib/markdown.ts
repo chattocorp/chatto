@@ -1,3 +1,4 @@
+import { normalizeCodeLanguage } from './codeLanguage';
 import MarkdownIt from 'markdown-it';
 import { parseArtifactFence, type ArtifactFence } from './artifactFence';
 import { MAX_SVG_SOURCE_LENGTH } from './svgPolicy';
@@ -413,14 +414,6 @@ function renderCodeFence(code: string, rawLanguage: string): string {
 
   // Copy the parser's code content before display-only newline and tab changes.
   return `<pre class="hljs markdown-code" data-language="${escapeAttribute(displayLanguage)}" data-copy-source="${escapeAttribute(code)}" style="--code-line-digits:${String(lines.length).length}"><code class="language-${escapeAttribute(displayLanguage)}" tabindex="0">${lineHtml}</code></pre>`;
-}
-
-function normalizeCodeLanguage(language: string | null | undefined): string {
-  const token = language
-    ?.trim()
-    .toLowerCase()
-    .match(/[a-z0-9+#_.-]+/)?.[0];
-  return token || 'text';
 }
 
 function isLineBreakToken(token: Token): boolean {

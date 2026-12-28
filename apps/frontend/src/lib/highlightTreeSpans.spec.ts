@@ -8,11 +8,13 @@ describe('highlightTreeSpans', () => {
         { type: 'text', value: 'const ' },
         {
           type: 'element',
+          tagName: 'span',
           properties: { className: ['hljs-title'] },
           children: [
             { type: 'text', value: 'answer' },
             {
               type: 'element',
+              tagName: 'span',
               properties: { className: ['hljs-built_in'] },
               children: [{ type: 'text', value: '()' }]
             }

@@ -1,4 +1,4 @@
-import { highlightTreeSpans, type HighlightTreeNode } from './highlightTreeSpans';
+import { normalizeLanguageToken } from '$lib/codeLanguage';
 import { syntaxTree } from '@codemirror/language';
 import {
   StateEffect,
@@ -50,15 +50,6 @@ const codeBodyState = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field)
 });
 
-function normalizedLanguageToken(value: string): string {
-  return (
-    value
-      .trim()
-      .toLowerCase()
-      .match(/[a-z0-9+#_.-]+/)?.[0] ?? ''
-  );
-}
-
 function collectCodeFences(state: EditorState): CodeFence[] {
   const fences: CodeFence[] = [];
 
@@ -70,7 +61,7 @@ function collectCodeFences(state: EditorState): CodeFence[] {
       const codeMarks = node.node.getChildren('CodeMark');
 
       const language = languageNode
-        ? normalizedLanguageToken(state.doc.sliceString(languageNode.from, languageNode.to))
+        ? normalizeLanguageToken(state.doc.sliceString(languageNode.from, languageNode.to))
         : null;
 
       fences.push({
@@ -134,13 +125,9 @@ async function buildDecorations(
   );
 
   const ranges = fences.flatMap((fence) => {
-    const language = codeHighlighting.resolveCodeLanguage(fence.language);
-    if (!language || !codeHighlighting.isCodeLanguageLoaded(language)) return [];
-
-    const result = codeHighlighting.lowlight.highlight(language, fence.code) as {
-      children: HighlightTreeNode[];
-    };
-    return highlightTreeSpans(result.children).map((span) =>
+    const spans = codeHighlighting.highlightCodeSpans(fence.language, fence.code);
+    if (!spans) return [];
+    return spans.map((span) =>
       Decoration.mark({ class: span.classes }).range(fence.from + span.from, fence.from + span.to)
     );
   });
