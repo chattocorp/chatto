@@ -101,6 +101,11 @@ const detectionLanguages = preferredCodeLanguageOptions
 /** Guess from a fixed, lazily loaded set, independent of earlier editor use. */
 export async function detectCodeLanguage(code: string): Promise<string | null> {
   if (!code.trim()) return null;
+  // Highlight.js groups SVG with XML. Only a root SVG gets preview controls.
+  if (/^\s*(?:<\?xml[^?]*\?>\s*)?<svg(?=[\s/>])/.test(code)) {
+    await ensureCodeLanguageLoaded('svg');
+    return 'svg';
+  }
   await ensureCodeLanguagesLoaded(detectionLanguages);
   // A partial set could produce a different guess. Leave the block plain on failure.
   if (!detectionLanguages.every((language) => lowlight.registered(language))) return null;

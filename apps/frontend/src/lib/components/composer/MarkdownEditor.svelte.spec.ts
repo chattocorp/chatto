@@ -307,6 +307,24 @@ describe('MarkdownEditor', () => {
     expect(getComputedStyle(content!).caretColor).toBe(getComputedStyle(content!).color);
   });
 
+  it.each(['```<svg/>```', '```<svg>\n</svg>```', '```\n<svg/>\n```'])(
+    'highlights SVG without rewriting %s',
+    async (source) => {
+      const readyApis: ComposerEditorApi[] = [];
+      const { container } = await renderEditor({
+        onReady: (api: ComposerEditorApi) => readyApis.push(api)
+      });
+      await vi.waitFor(() => expect(readyApis).toHaveLength(1));
+      readyApis[0].setContent(source + '\nafter');
+      await vi.waitFor(() =>
+        expect(container.querySelector('.cm-code-fence .hljs-tag')).toBeTruthy()
+      );
+      expect(
+        [...container.querySelectorAll('.cm-code-fence')].map((line) => line.textContent).join('\n')
+      ).toBe(source);
+    }
+  );
+
   it('highlights programming syntax inside labelled code fences', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const { container } = await renderEditor({

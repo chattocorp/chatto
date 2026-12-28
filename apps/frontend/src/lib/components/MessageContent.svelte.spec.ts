@@ -826,6 +826,21 @@ describe('MessageContent component', () => {
     }
   );
 
+  it('shows compact SVG as source until Render is selected', async () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>';
+    const view = render(MessageContent, {
+      body: '```' + svg + '```',
+      members: [],
+      roleHandles: []
+    });
+    const frame = () => view.container.querySelector('[data-artifact="svg"]');
+    await expect.poll(() => frame()?.querySelector('pre')?.dataset.copySource).toBe(svg);
+    expect(frame()?.querySelector('img')).toBeNull();
+    frame()?.querySelector<HTMLButtonElement>('[data-code-tab="render"]')?.click();
+    await expect.poll(() => frame()?.querySelector('img')?.naturalWidth).toBeGreaterThan(0);
+  });
+
   it('renders fenced code blocks with highlighted markup and hides raw fences', async () => {
     const { container } = renderMessage('```javascript\nconst x = 1;\n```');
 

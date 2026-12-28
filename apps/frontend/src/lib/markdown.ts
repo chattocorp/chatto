@@ -1,3 +1,4 @@
+import { opensCompactFence, closesCompactFence } from './compactFence';
 import MarkdownIt from 'markdown-it';
 import { parseArtifactFence, type ArtifactFence } from './artifactFence';
 import { MAX_SVG_SOURCE_LENGTH } from './svgPolicy';
@@ -423,17 +424,30 @@ function normalizeCodeLanguage(language: string | null | undefined): string {
   return token || 'text';
 }
 
-function extractFenceLanguages(markdown: string): string[] {
-  const languages = new Set<string>();
-  const fencePattern = /^[ \t]*(```|~~~)[ \t]*([^\s`~]*)/gm;
-  let match: RegExpExecArray | null;
-
-  while ((match = fencePattern.exec(markdown))) {
-    languages.add(normalizeCodeLanguage(match[2]));
+/** Emit a normal fence token so links, mentions and emoji stay literal. */
+const compactFence: MarkdownBlockRule = (state, start, end, silent) => {
+  if (state.sCount[start] - state.blkIndent >= 4) return false;
+  if (!opensCompactFence(getBlockLine(state, start))) return false;
+  if (silent) return true;
+  let next = start;
+  let closed = false;
+  while (next < end) {
+    if (state.sCount[next] < state.blkIndent && !state.isEmpty(next)) break;
+    const line = state.src.slice(state.bMarks[next], state.eMarks[next]);
+    next++;
+    if (closesCompactFence(line)) {
+      closed = true;
+      break;
+    }
   }
-
-  return [...languages];
-}
+  const token = state.push('fence', 'code', 0);
+  token.markup = '```';
+  token.map = [start, next];
+  token.content = state.getLines(start, next, state.sCount[start], false).slice(3);
+  if (closed) token.content = token.content.replace(/```[ \t]*$/, '');
+  state.line = next;
+  return true;
+};
 
 function isLineBreakToken(token: Token): boolean {
   return token.type === 'softbreak' || token.type === 'hardbreak';
@@ -483,11 +497,18 @@ function normalizeInlineNonBreakingSpaces(state: StateCore): void {
   }
 }
 
-async function ensureFenceLanguagesLoaded(languages: string[]): Promise<void> {
-  if (languages.length === 0) return;
-
-  codeHighlighting ??= await import('$lib/codeHighlighting');
-  await codeHighlighting.ensureCodeLanguagesLoaded(languages);
+/** Resolve only parsed fences. Guesses belong to this render, never to the message. */
+async function prepareFences(tokens: Token[]): Promise<void> {
+  const fences = tokens.filter((token) => token.type === 'fence');
+  if (!fences.length) return;
+  const highlighting = (codeHighlighting ??= await import('$lib/codeHighlighting'));
+  await Promise.all(
+    fences.map(async (token) => {
+      if (!token.info.trim())
+        token.info = (await highlighting.detectCodeLanguage(token.content)) ?? '';
+      await highlighting.ensureCodeLanguageLoaded(token.info);
+    })
+  );
 }
 
 /**
@@ -504,6 +525,9 @@ function initialize(): void {
   });
 
   configureMarkdownLinks(md);
+  md.block.ruler.before('fence', 'compactFence', compactFence, {
+    alt: ['paragraph', 'reference', 'blockquote', 'list']
+  });
 
   // markdown-it pads short table rows to the header width. Without a guard, a
   // tiny table source can therefore expand into hundreds of thousands of DOM
@@ -674,9 +698,6 @@ export async function renderMarkdown(
   { mentions = false, customEmojis = false, messageEmojiSizes = false }: RenderMarkdownOptions = {}
 ): Promise<string> {
   try {
-    await ensureFenceLanguagesLoaded(
-      extractFenceLanguages(body).filter((language) => language !== 'ansi')
-    );
     initialize();
 
     const env = {
@@ -686,6 +707,7 @@ export async function renderMarkdown(
       [ansiArtKey]: new Map<Token, string>()
     };
     const tokens = md!.parse(body, env);
+    await prepareFences(tokens);
     // Work from parsed fences so quoted/list blocks work and inline examples do
     // not load the terminal parser. Keep the results local to this render call.
     const fences = tokens.filter(

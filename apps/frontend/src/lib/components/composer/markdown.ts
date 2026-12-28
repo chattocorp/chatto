@@ -1,3 +1,4 @@
+import { opensCompactFence, closesCompactFence } from '$lib/compactFence';
 import type { Editor, JSONContent } from '@tiptap/core';
 import { Fragment, type Mark, type Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model';
 import type { SelectedQuoteBlock } from '$lib/state/room';
@@ -208,6 +209,7 @@ function transformMarkdownOutsideCode(
   let result = '';
   let pendingText = '';
   let inFence = false;
+  let compact = false;
   let fenceChar = '';
   let fenceLength = 0;
   let canStartIndentedCode = true;
@@ -225,6 +227,22 @@ function transformMarkdownOutsideCode(
     const hasLineBreak = lineWithBreak.endsWith('\n');
     const line = hasLineBreak ? lineWithBreak.slice(0, -1) : lineWithBreak;
     const blockquoteContent = line.replace(/^(?: {0,3}> ?)+/, '');
+
+    // Give Tiptap's Markdown parser a standard fence, leaving the code literal.
+    if (compact || (!inFence && opensCompactFence(line))) {
+      flushPendingText();
+      if (!compact) result += '```\n';
+      const body: string = compact ? line : line.slice(3);
+      compact = !closesCompactFence(body);
+      if (compact) result += body + (hasLineBreak ? '\n' : '');
+      else {
+        const code = body.slice(0, body.lastIndexOf('```'));
+        if (code) result += code + '\n';
+        result += '```' + (hasLineBreak ? '\n' : '');
+      }
+      canStartIndentedCode = true;
+      continue;
+    }
 
     if (/^ *$/.test(blockquoteContent)) {
       if (inFence) {

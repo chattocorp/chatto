@@ -1,3 +1,5 @@
+import type { MarkdownConfig } from '@lezer/markdown';
+import { opensCompactFence, closesCompactFence } from '$lib/compactFence';
 import { syntaxTree } from '@codemirror/language';
 import {
   StateEffect,
@@ -72,6 +74,38 @@ function normalizedLanguageToken(value: string): string {
   );
 }
 
+/** Give compact blocks the same syntax nodes as Lezer's built-in fences.
+ * This also keeps inline formatting and link pills out of their body. */
+export const compactFenceSyntax: MarkdownConfig = {
+  parseBlock: [
+    {
+      name: 'CompactFence',
+      before: 'FencedCode',
+      endLeaf: (_context, line) => opensCompactFence(line.text.slice(line.pos)),
+      parse(context, line) {
+        if (!opensCompactFence(line.text.slice(line.pos))) return false;
+        const start = context.lineStart + line.pos;
+        const children = [context.elt('CodeMark', start, start + 3)];
+        const parent = context.parentType();
+        let end: number;
+        do {
+          end = context.lineStart + line.text.length;
+          if (closesCompactFence(line.text)) {
+            const close = context.lineStart + line.text.lastIndexOf('```');
+            children.push(context.elt('CodeText', start + 3, close));
+            children.push(context.elt('CodeMark', close, close + 3));
+            context.nextLine();
+            break;
+          }
+        } while (context.nextLine() && context.parentType() === parent);
+        if (children.length === 1) children.push(context.elt('CodeText', start + 3, end));
+        context.addElement(context.elt('FencedCode', start, end, children));
+        return true;
+      }
+    }
+  ]
+};
+
 function collectCodeFences(state: EditorState): CodeFence[] {
   const fences: CodeFence[] = [];
 
@@ -87,7 +121,7 @@ function collectCodeFences(state: EditorState): CodeFence[] {
         : null;
 
       fences.push({
-        language: language && !plainTextLanguages.has(language) ? language : null,
+        language,
         code: codeNode ? state.doc.sliceString(codeNode.from, codeNode.to) : '',
         from: codeNode?.from ?? node.to,
         to: codeNode?.to ?? node.to,
@@ -160,17 +194,15 @@ async function getCodeHighlighting(): Promise<CodeHighlightingModule> {
 }
 
 async function buildDecorations(fences: CodeFence[]): Promise<DecorationSet> {
-  const highlightedFences = fences.filter(
-    (fence): fence is CodeFence & { language: string } => fence.language !== null
-  );
-  if (highlightedFences.length === 0) return Decoration.none;
-
   const codeHighlighting = await getCodeHighlighting();
-  await codeHighlighting.ensureCodeLanguagesLoaded(
-    highlightedFences.map((fence) => fence.language)
+  await Promise.all(
+    fences.map(async (fence) => {
+      fence.language ??= await codeHighlighting.detectCodeLanguage(fence.code);
+      await codeHighlighting.ensureCodeLanguageLoaded(fence.language);
+    })
   );
 
-  const ranges = highlightedFences.flatMap((fence) => {
+  const ranges = fences.flatMap((fence) => {
     const language = codeHighlighting.resolveCodeLanguage(fence.language);
     if (!language || !codeHighlighting.isCodeLanguageLoaded(language)) return [];
 
@@ -206,7 +238,9 @@ const codeHighlightPlugin = ViewPlugin.fromClass(
     #refresh(view: EditorView): void {
       const generation = ++this.#generation;
       const document = view.state.doc;
-      const fences = collectCodeFences(view.state).filter((fence) => fence.language !== null);
+      const fences = collectCodeFences(view.state).filter(
+        (fence) => fence.code && !plainTextLanguages.has(fence.language ?? '')
+      );
       if (fences.length === 0) return;
 
       void buildDecorations(fences)
@@ -224,7 +258,7 @@ const codeHighlightPlugin = ViewPlugin.fromClass(
   }
 );
 
-/** Highlight labelled Markdown code fences with Chatto's shared Lowlight registry. */
+/** Highlight Markdown code fences with Chatto's shared Lowlight registry. */
 export const codeFenceHighlighting: Extension = [
   codeBodyState,
   codeHighlightState,

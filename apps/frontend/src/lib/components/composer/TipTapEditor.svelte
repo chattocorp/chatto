@@ -551,19 +551,22 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
               const normalizedText = text?.replace(/\r\n?/g, '\n');
               const html = event.clipboardData?.getData('text/html');
               const markdown = editor?.markdown;
-              if (
-                normalizedText &&
-                isHttpMarkdownAutolink(normalizedText) &&
-                editor &&
-                !editor.isActive('codeBlock') &&
-                markdown
-              ) {
+              if (!normalizedText || !editor || editor.isActive('codeBlock') || !markdown)
+                return false;
+              const cursor = view.state.selection.$from;
+              const before = cursor.parent.textBetween(0, cursor.parentOffset, '\n', '\n');
+              if (/(?:^|\n)```$/.test(before)) {
+                // Preserve pasted code literally until the user completes the fence.
+                view.dispatch(view.state.tr.insertText(normalizedText).setMeta('uiEvent', 'paste'));
+                return true;
+              }
+              if (isHttpMarkdownAutolink(normalizedText)) {
                 editor.commands.insertContent(
                   parseMarkdownForEditor(normalizedText, (source) => markdown.parse(source))
                 );
                 return true;
               }
-              if (!text || !html || editor?.isActive('codeBlock')) return false;
+              if (!text || !html) return false;
 
               // Prefer and Markdown-parse the textual representation when the clipboard also
               // supplies HTML.

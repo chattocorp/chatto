@@ -1,7 +1,7 @@
 # FDR-032: Message Formatting
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-28
 
 ## Overview
 
@@ -31,6 +31,8 @@ Message bodies are stored and exchanged as plain text while bundled clients rend
 - The bundled client offers a syntax-highlighted Markdown source editor by default and an optional visual editor. Both edit the same Markdown body and provide the same formatting and composer features.
 - The Markdown source editor enables spellcheck, autocorrection, sentence capitalization, and writing suggestions for chat text. Availability depends on browser support and keyboard settings.
 - In the Markdown source editor, the fence markers and the code share one background. The block has rounded ends while the closing fence is still missing, and the fence markers stay visible for editing.
+- At the start of a line, three backticks can touch the first and last characters of the code. This compact form supports one or more lines. A language label on its own opening line still selects the language. Use a longer fence to show a compact block as literal code.
+- Both editors and posted messages detect the language of unlabelled fences. A root `<svg>` offers the same Source and Render controls as an explicit `svg` label. A guess never opens a preview. An explicit label, including `text`, takes priority. The Markdown editor keeps the source as typed. The visual editor can convert a compact block to a standard fence.
 - Fenced code labelled with a supported language receives programming-language syntax highlighting while composing and after posting. This includes Bend with the `bend` label, Isabelle with the `isabelle`, `isar` or `thy` label, Lean with the `lean` label, and Odin with the `odin` label. All four are also available in the visual editor's language selector. In the visual editor, pasting into an unlabelled code block or leaving a changed block starts language detection. A successful guess becomes the block's saved language and appears in the language selector. Users can override the guess, including with **TEXT** for plain text. Detection uses a fixed set of preferred languages and does not change blocks merely opened for editing. Unlabelled blocks without a match and unsupported languages remain plain code. Detection does not delay sending.
 - Code blocks show subtle line numbers without a background in Source mode. The numbers scroll with the source and are excluded from copied source. Each block has a header with its language. A button copies its code without the Markdown fence or display-only tab spacing. Plain SVG, Mermaid, and ANSI blocks add Source and Render controls and present code first. These controls use the shared corner pill of previews, beside the language label: with a mouse or trackpad they show on hover or keyboard focus, and with touch input they are always visible. They never cover the code. The exact optional `rendered` hint shows only the visual, without a header, tabs or copy action. Animated SVG adds playback controls. Message editing and message copy retain the source. Tab state for plain fences belongs to the mounted block, does not change the message, and resets when its HTML changes. Tabs support arrow keys, Home and End. Render failures reveal source and its controls, disable Render and show a localised error.
 - Source code contents have a maximum height of 24 rem and scroll in both directions when needed. The header stays outside the scroll area. This also applies to ordinary code blocks.

@@ -1,3 +1,4 @@
+import { opensCompactFence, closesCompactFence } from '$lib/compactFence';
 import {
   hasAutoLinkPrefix,
   hasAllowedLinkProtocol,
@@ -230,23 +231,25 @@ function buildCodeFenceReplacement({
   schema: Schema;
   paragraph: Parameters<typeof paragraphTextWithLineBreaks>[0];
   openLineIndex: number;
-  closeLineIndex: number | null;
+  closeLineIndex: number;
   appendTrailingParagraph: boolean;
 }) {
   const text = paragraphTextWithLineBreaks(paragraph);
   const lines = text.split('\n');
-  const openingMatch = lines[openLineIndex]?.match(codeFenceLineRegex);
+  const opening = lines[openLineIndex];
   const codeBlock = schema.nodes.codeBlock;
-  if (!openingMatch || !codeBlock) return null;
-
+  if (!codeBlock) return null;
   const beforeText = lines.slice(0, openLineIndex).join('\n');
-  const codeText =
-    closeLineIndex === null ? '' : lines.slice(openLineIndex + 1, closeLineIndex).join('\n');
-  const afterText =
-    closeLineIndex === null
-      ? lines.slice(openLineIndex + 1).join('\n')
-      : lines.slice(closeLineIndex + 1).join('\n');
-  const language = openingMatch[1] || null;
+  const afterText = lines.slice(closeLineIndex + 1).join('\n');
+  const compact = opensCompactFence(opening);
+  const codeText = compact
+    ? lines
+        .slice(openLineIndex, closeLineIndex + 1)
+        .join('\n')
+        .slice(3)
+        .replace(/\n?```[ \t]*$/, '')
+    : lines.slice(openLineIndex + 1, closeLineIndex).join('\n');
+  const language = opening.match(codeFenceLineRegex)?.[1] || null;
 
   const nodes = [];
   const beforeNode = beforeText ? createParagraphFromText(schema, beforeText) : null;
@@ -467,14 +470,20 @@ export const CompletedMarkdownCodeFence = Extension.create({
 
             const lines = paragraphTextWithLineBreaks(paragraph).split('\n');
             for (let openLineIndex = 0; openLineIndex < lines.length; openLineIndex += 1) {
-              if (!codeFenceLineRegex.test(lines[openLineIndex] ?? '')) continue;
+              const compact = opensCompactFence(lines[openLineIndex]);
+              if (!compact && !codeFenceLineRegex.test(lines[openLineIndex])) continue;
 
               for (
-                let closeLineIndex = openLineIndex + 1;
+                let closeLineIndex = compact ? openLineIndex : openLineIndex + 1;
                 closeLineIndex < lines.length;
                 closeLineIndex += 1
               ) {
-                if (lines[closeLineIndex] !== '```') continue;
+                if (
+                  compact
+                    ? !closesCompactFence(lines[closeLineIndex])
+                    : lines[closeLineIndex] !== '```'
+                )
+                  continue;
 
                 const appendTrailingParagraph =
                   currentParagraphPos + paragraph.nodeSize === newState.doc.content.size &&

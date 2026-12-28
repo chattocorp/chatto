@@ -34,6 +34,55 @@ it('opens a registered Chatto link from the composer through local routing', asy
 });
 
 describe('Composer artifact controls', () => {
+  it('highlights a restored compact block without changing the draft', async () => {
+    let api: ComposerEditorApi | undefined;
+    const onUpdate = vi.fn();
+    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready), onUpdate });
+    await vi.waitFor(() => expect(api).toBeDefined());
+    api!.setContent('```<svg/>```');
+    await vi.waitFor(() =>
+      expect(container.querySelector('pre[data-language="svg"] .hljs-tag')).toBeTruthy()
+    );
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it('keeps pasted SVG literal between typed delimiters', async () => {
+    let api: ComposerEditorApi | undefined;
+    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+    await vi.waitFor(() => expect(api).toBeDefined());
+    const editor = container.querySelector<HTMLElement>('.ProseMirror')!;
+    editor.focus();
+    await userEvent.keyboard('```');
+    const clipboardData = new DataTransfer();
+    const code = '<svg xmlns="http://www.w3.org/2000/svg">\n<text>**literal**</text>\n</svg>';
+    clipboardData.setData('text/plain', code);
+    editor.dispatchEvent(
+      new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
+    );
+    await userEvent.keyboard('```');
+    await vi.waitFor(() => expect(editor.querySelector('pre code')?.textContent).toBe(code));
+  });
+
+  it.each(['```<svg/>```', '```<svg>\n</svg>```', '```\n<svg/>\n```'])(
+    'detects pasted SVG in %s',
+    async (source) => {
+      let api: ComposerEditorApi | undefined;
+      const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+      await vi.waitFor(() => expect(api).toBeDefined());
+      api!.focus();
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', source);
+      container
+        .querySelector('.ProseMirror')!
+        .dispatchEvent(
+          new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
+        );
+      await vi.waitFor(() => expect(container.querySelector('pre .hljs-tag')).toBeTruthy());
+      expect(container.querySelector('pre')?.dataset.language).toBe('svg');
+      expect(container.querySelector('pre code')?.textContent).toBe(source.slice(3, -3).trim());
+    }
+  );
+
   it.each(['svg', 'mermaid', 'ansi', 'javascript'])(
     'expands and wraps %s code while only the composer scrolls',
     async (language) => {
