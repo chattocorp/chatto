@@ -1174,6 +1174,46 @@ One email address that the authenticated user has proved they control.
 | `verified_at` | `google.protobuf.Timestamp` | Time at which the address was verified. |
 | `primary` | `bool` | Whether account-directed email is sent to this address. |
 
+<a id="chatto-api-v1-ApiKey"></a>
+
+### ApiKey
+
+Safe metadata for one active API key. The raw key is returned only when
+Chatto creates it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable API-key credential ID. |
+| `name` | `string` | Label chosen by the owner or bot manager. |
+| `created_at` | `google.protobuf.Timestamp` | Time the API key was created. |
+| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of best-effort last-use telemetry. |
+| `last_used_at` | `optional google.protobuf.Timestamp` | Most recent recorded successful authentication time. |
+| `expires_at` | `google.protobuf.Timestamp` | Personal key deadline. Absent for bots and keys without a deadline. |
+| `protected_role_names` | `repeated string` | Selected protected roles that still apply. Empty for bots. |
+
+<a id="chatto-api-v1-PersonalApiKeyOptions"></a>
+
+### PersonalApiKeyOptions
+
+Creation options exclusive to the signed-in person's own keys.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject the request if the signed-in account has changed. |
+| `expires_at` | `google.protobuf.Timestamp` | Future deadline. Required when selecting protected roles. |
+| `protected_role_names` | `repeated string` | Distinct assigned protected roles the user explicitly confirmed. |
+| `current_password` | `string` | Optional current password for servers that allow password reauthentication. |
+
+<a id="chatto-api-v1-PersonalApiKeyOwner"></a>
+
+### PersonalApiKeyOwner
+
+A personal key always belongs to the authenticated user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `expected_user_id` | `string` | Reject the request if the signed-in account has changed. |
+
 <a id="chatto-api-v1-AssetUpload"></a>
 
 ### AssetUpload
@@ -1234,23 +1274,8 @@ them.
 | `created_at` | `google.protobuf.Timestamp` | Account creation time. |
 | `api_key_created_at` | `google.protobuf.Timestamp` | Legacy time for the initial API key. Use api_keys for active credentials. |
 | `incoming_webhooks` | repeated [`BotIncomingWebhook`](#chatto-api-v1-BotIncomingWebhook) | Active incoming webhook credentials, ordered by creation time. |
-| `api_keys` | repeated [`BotApiKey`](#chatto-api-v1-BotApiKey) | Active API keys, ordered by creation time. |
+| `api_keys` | repeated [`ApiKey`](#chatto-api-v1-ApiKey) | Active API keys, ordered by creation time. |
 | `last_login_change` | `google.protobuf.Timestamp` | Time of the last username change that started the 30-day username cooldown. Absent when no cooldown was started. The bot, its owner, and bot managers cannot change the username again until the cooldown ends. A caller with user.manage-accounts can change it at any time. |
-
-<a id="chatto-api-v1-BotApiKey"></a>
-
-### BotApiKey
-
-Safe metadata for one active bot API key. The raw key is returned only when
-Chatto creates it.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Stable API-key credential ID. |
-| `name` | `string` | Manager-defined name. |
-| `created_at` | `google.protobuf.Timestamp` | Time the API key was created. |
-| `last_used_state` | [`CredentialLastUsedState`](#chatto-api-v1-CredentialLastUsedState) | Availability of best-effort last-use telemetry. |
-| `last_used_at` | `optional google.protobuf.Timestamp` | Most recent recorded successful authentication time. |
 
 <a id="chatto-api-v1-BotIncomingWebhook"></a>
 
@@ -2751,19 +2776,6 @@ User preference for rendering times in clients.
 | `TIME_FORMAT_12_HOUR` | `2` | Render times using a 12-hour clock. |
 | `TIME_FORMAT_24_HOUR` | `3` | Render times using a 24-hour clock. |
 
-<a id="chatto-api-v1-AssetUploadStatus"></a>
-
-### AssetUploadStatus
-
-Upload lifecycle state for a room-scoped attachment upload.
-
-| Name | Number | Description |
-| --- | --- | --- |
-| `ASSET_UPLOAD_STATUS_UNSPECIFIED` | `0` | The upload status was not specified. |
-| `ASSET_UPLOAD_STATUS_OPEN` | `1` | The upload accepts more chunks. |
-| `ASSET_UPLOAD_STATUS_COMPLETED` | `2` | The upload has been completed and produced an attachment asset. |
-| `ASSET_UPLOAD_STATUS_CANCELLED` | `3` | The upload was cancelled or expired. |
-
 <a id="chatto-api-v1-CredentialLastUsedState"></a>
 
 ### CredentialLastUsedState
@@ -2776,6 +2788,19 @@ Availability of best-effort credential last-use telemetry.
 | `CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED` | `1` | The server has no recorded use for the credential. |
 | `CREDENTIAL_LAST_USED_STATE_RECORDED` | `2` | last_used_at contains the most recent recorded authentication time. |
 | `CREDENTIAL_LAST_USED_STATE_UNAVAILABLE` | `3` | Last-use telemetry is temporarily unavailable. |
+
+<a id="chatto-api-v1-AssetUploadStatus"></a>
+
+### AssetUploadStatus
+
+Upload lifecycle state for a room-scoped attachment upload.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `ASSET_UPLOAD_STATUS_UNSPECIFIED` | `0` | The upload status was not specified. |
+| `ASSET_UPLOAD_STATUS_OPEN` | `1` | The upload accepts more chunks. |
+| `ASSET_UPLOAD_STATUS_COMPLETED` | `2` | The upload has been completed and produced an attachment asset. |
+| `ASSET_UPLOAD_STATUS_CANCELLED` | `3` | The upload was cancelled or expired. |
 
 <a id="chatto-api-v1-CustomEmojiDeleteAvailability"></a>
 

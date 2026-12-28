@@ -848,7 +848,8 @@ func (s *HTTPServer) setupAuthRoutes() {
 			return
 		}
 		user := authctx.ForContext(req.Context())
-		if user == nil {
+		credential, _ := authctx.CredentialForContext(req.Context())
+		if user == nil || credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authentication required"})
 			return
 		}
@@ -903,7 +904,8 @@ func (s *HTTPServer) setupAuthRoutes() {
 			return
 		}
 		user := authctx.ForContext(req.Context())
-		if user == nil {
+		credential, _ := authctx.CredentialForContext(req.Context())
+		if user == nil || credential.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authentication required"})
 			return
 		}

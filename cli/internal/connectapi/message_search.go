@@ -37,14 +37,14 @@ type messageSearchService struct {
 // The caller must supply a verified runtime credential. Validate here because
 // in-process calls do not pass through the Connect validation interceptor.
 func (a *API) SearchMessages(ctx context.Context, request *apiv1.SearchMessagesRequest) (*apiv1.SearchMessagesResponse, error) {
-	credential, ok := authctx.CredentialForContext(ctx)
-	if !ok || credential.UserID == "" {
+	principal, state := authctx.PrincipalForContext(ctx)
+	if state != authctx.PrincipalValid || !principal.IsAccount() {
 		return nil, core.ErrNotAuthenticated
 	}
 	if err := protovalidate.Validate(request); err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid search arguments"))
 	}
-	ctx = authn.SetInfo(ctx, Caller{UserID: credential.UserID})
+	ctx = authn.SetInfo(ctx, principal)
 	response, err := (&messageSearchService{api: a}).SearchMessages(ctx, connect.NewRequest(request))
 	if err != nil {
 		return nil, err

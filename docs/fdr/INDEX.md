@@ -95,5 +95,6 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-067](FDR-067-emergency-lockdown.md)                    | Emergency Lockdown                    | Proposed     | 2026-12-02    |
 | [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Active       | 2026-12-22    |
 | [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Active       | 2026-12-22    |
+| [FDR-070](FDR-070-personal-api-keys.md)                     | Personal API Keys                     | Active       | 2026-12-28    |
 | [FDR-071](FDR-071-custom-emoji.md)                          | Custom Emoji                          | Beta         | 2026-12-23    |
 | [FDR-072](FDR-072-feature-catalog.md)                       | Feature Catalog                       | Active       | 2026-12-26    |

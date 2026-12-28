@@ -988,6 +988,22 @@ func TestConnectAPIAuthenticatesBeforeValidation(t *testing.T) {
 }
 
 func TestAuthenticateConnectRequest(t *testing.T) {
+
+	t.Run("rejects inconsistent authentication", func(t *testing.T) {
+		user := &readmodel.User{Id: "human"}
+		for _, c := range []authctx.RuntimeCredential{
+			{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: user.Id},
+			{Kind: "unknown", UserID: user.Id, Handle: "other"},
+			{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "other", Handle: "cookie"},
+			{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: user.Id, Handle: user.Id},
+		} {
+			_, err := authenticateConnectRequest(authctx.WithAuthenticatedUser(t.Context(), user, c), nil)
+			if connect.CodeOf(err) != connect.CodeUnauthenticated {
+				t.Fatal("expected unauthenticated")
+			}
+		}
+	})
+
 	t.Run("reports credential validation failures as unavailable", func(t *testing.T) {
 		ctx := context.WithValue(context.Background(), authenticationValidationErrorKey{}, errors.New("storage unavailable"))
 		_, err := authenticateConnectRequest(ctx, nil)
@@ -1004,11 +1020,11 @@ func TestAuthenticateConnectRequest(t *testing.T) {
 	})
 
 	t.Run("returns narrow Connect caller", func(t *testing.T) {
-		info, err := authenticateConnectRequest(authctx.WithUser(context.Background(), &readmodel.User{
+		info, err := authenticateConnectRequest(authctx.WithAuthenticatedUser(context.Background(), &readmodel.User{
 			Id:          "user-123",
 			Login:       "should-not-leak",
 			DisplayName: "Should Not Leak",
-		}), nil)
+		}, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: "user-123", Handle: "test-session"}), nil)
 		if err != nil {
 			t.Fatalf("authenticateConnectRequest: %v", err)
 		}
@@ -1016,7 +1032,7 @@ func TestAuthenticateConnectRequest(t *testing.T) {
 		if !ok {
 			t.Fatalf("auth info type = %T, want connectapi.Caller", info)
 		}
-		if caller != (connectapi.Caller{UserID: "user-123"}) {
+		if caller != (connectapi.Caller{Kind: authctx.PrincipalHuman, UserID: "user-123"}) {
 			t.Fatalf("caller = %+v, want user id only", caller)
 		}
 	})
@@ -1110,7 +1126,7 @@ func TestConnectBotAPIKeyAuthenticatesPublicAPIRequests(t *testing.T) {
 	bot := created.Msg.GetBot().GetUser()
 	apiKey := created.Msg.GetApiKey()
 	if bot.GetId() == "" || bot.GetBot() == nil || apiKey == "" {
-		t.Fatalf("created bot response = %+v", created.Msg)
+		t.Fatal("missing bot identity or initial key")
 	}
 
 	viewerClient := apiv1connect.NewViewerServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
@@ -1144,23 +1160,24 @@ func TestConnectBotAPIKeyAuthenticatesPublicAPIRequests(t *testing.T) {
 		t.Fatalf("granted bot ListBots: err=%v, want one bot", err)
 	}
 
-	createKeyReq := connect.NewRequest(&apiv1.CreateBotApiKeyRequest{BotUserId: bot.GetId(), Name: "Replacement"})
+	keys := apiv1connect.NewApiKeyServiceClient(ts.Client(), ts.URL+connectAPIPrefix)
+	createKeyReq := connect.NewRequest(&apiv1.CreateApiKeyRequest{Owner: &apiv1.CreateApiKeyRequest_BotUserId{BotUserId: bot.GetId()}, Name: "Replacement"})
 	createKeyReq.Header().Set("Authorization", "Bearer "+ownerToken)
-	replacement, err := botClient.CreateBotApiKey(ctx, createKeyReq)
+	replacement, err := keys.CreateApiKey(ctx, createKeyReq)
 	if err != nil {
-		t.Fatalf("CreateBotApiKey over Connect: %v", err)
+		t.Fatalf("CreateApiKey over Connect: %v", err)
 	}
-	revokeReq := connect.NewRequest(&apiv1.RevokeBotApiKeyRequest{
-		BotUserId: bot.GetId(), KeyId: created.Msg.GetApiKeyMetadata().GetId(),
+	revokeReq := connect.NewRequest(&apiv1.RevokeApiKeyRequest{
+		Owner: &apiv1.RevokeApiKeyRequest_BotUserId{BotUserId: bot.GetId()}, KeyId: created.Msg.GetApiKeyMetadata().GetId(),
 	})
 	revokeReq.Header().Set("Authorization", "Bearer "+ownerToken)
-	if _, err := botClient.RevokeBotApiKey(ctx, revokeReq); err != nil {
-		t.Fatalf("RevokeBotApiKey over Connect: %v", err)
+	if _, err := keys.RevokeApiKey(ctx, revokeReq); err != nil {
+		t.Fatalf("RevokeApiKey over Connect: %v", err)
 	}
 	if _, err := getViewer(apiKey); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetViewer with revoked bot API key code = %v, want unauthenticated", connect.CodeOf(err))
 	}
-	if _, err := getViewer(replacement.Msg.GetApiKey()); err != nil {
+	if _, err := getViewer(replacement.Msg.GetSecret()); err != nil {
 		t.Fatalf("GetViewer with replacement bot API key: %v", err)
 	}
 }

@@ -65,8 +65,9 @@ in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-02
 - `oauth_authorize.{hmac}`: JSON, 15 minutes. Pending OAuth authorization
   request.
 - `grant.{hmac}`: JSON, 5 minutes. OAuth authorization code.
-- `credential_usage.bot.{botId}`: protobuf `CredentialUsageState`, no TTL.
-  Approximate last use of each bot credential.
+- `credential_usage.bot.{userId}`: protobuf `CredentialUsageState`, no TTL.
+  Approximate last use of bot credentials and personal API keys. The legacy
+  prefix covers both account types.
 
 Account workflows:
 

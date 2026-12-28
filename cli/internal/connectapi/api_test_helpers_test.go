@@ -37,7 +37,11 @@ func requireConnectCode(t testing.TB, err error, want connect.Code) {
 }
 
 func withCaller(ctx context.Context, user *readmodel.User) context.Context {
-	return authn.SetInfo(ctx, Caller{UserID: user.Id})
+	kind := authctx.PrincipalHuman
+	if user.GetIsBot() {
+		kind = authctx.PrincipalBot
+	}
+	return authn.SetInfo(ctx, Caller{Kind: kind, UserID: user.Id})
 }
 
 func withBearerCredential(ctx context.Context, user *readmodel.User, token string) context.Context {

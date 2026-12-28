@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "קטלוג תכונות",
       "description": "בדיקת רמת הבשלות של התכונות."
+    },
+    "apiKeys": {
+      "name": "מפתחות API",
+      "description": "ניהול מפתחות API אישיים ומפתחות API של בוטים."
     }
   }
 }

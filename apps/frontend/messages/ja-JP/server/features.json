@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "機能一覧",
       "description": "機能の成熟度を確認します。"
+    },
+    "apiKeys": {
+      "name": "API キー",
+      "description": "個人用とボット用の API キーを管理します。"
     }
   }
 }

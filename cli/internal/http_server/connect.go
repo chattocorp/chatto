@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
@@ -77,9 +78,17 @@ func (s *HTTPServer) setupOperatorConnectAPI(router gin.IRouter) {
 }
 
 func (s *HTTPServer) mountConnectHandler(router gin.IRouter, servicePath string, serviceHandler http.Handler) {
+	errorsOut := connect.NewErrorWriter()
 	handler := http.StripPrefix(connectAPIPrefix, withEmptyConnectGETMessage(serviceHandler))
 	router.Any(connectAPIPrefix+servicePath+"*connectPath", func(c *gin.Context) {
 		req := s.injectUserIntoContext(c)
+		// Check before dispatch, including on public and streaming procedures.
+		if cred, ok := authctx.CredentialForContext(req.Context()); ok && cred.Kind == authctx.RuntimeCredentialKindPersonalAPIKey {
+			if allowed, _ := personalKeyPolicy(strings.TrimPrefix(req.URL.Path, connectAPIPrefix)); !allowed {
+				_ = errorsOut.Write(c.Writer, req, connect.NewError(connect.CodePermissionDenied, errors.New("a human session is required")))
+				return
+			}
+		}
 		if s.requestIsSameOrigin(c.Request) {
 			req = req.WithContext(connectapi.WithRegistrationAdmissionCompleter(req.Context(), func(invitationID string) { clearRegistrationAdmission(c, invitationID) }))
 		}
@@ -134,11 +143,11 @@ func authenticateConnectRequest(ctx context.Context, _ *http.Request) (any, erro
 	if err := authenticationValidationError(ctx); err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("authentication service temporarily unavailable"))
 	}
-	user := authctx.ForContext(ctx)
-	if user == nil {
+	principal, state := authctx.PrincipalForContext(ctx)
+	if state != authctx.PrincipalValid || !principal.IsAccount() || authctx.ForContext(ctx) == nil {
 		return nil, authn.Errorf("authentication required")
 	}
-	return connectapi.Caller{UserID: user.Id}, nil
+	return principal, nil
 }
 
 // requestBaseURL returns the public origin for absolute URLs in a response to

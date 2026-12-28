@@ -27,6 +27,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/assets"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -1536,6 +1537,32 @@ func TestAsset_StableURLAcceptsAccessTicketAndBearerAuth(t *testing.T) {
 		t.Fatalf("Expected bearer stable URL request to return 200, got %d", bearerResp.StatusCode)
 	}
 
+	generation, err := env.core.CurrentAuthGeneration(env.ctx, user.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := authctx.WithCredential(env.ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: user.Id, Handle: token, AuthGeneration: generation})
+	key, secret, err := env.core.CreatePersonalKey(session, user.Id, "asset reader", time.Time{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []int{http.StatusOK, http.StatusUnauthorized} {
+		if want == http.StatusUnauthorized {
+			if err := env.core.RevokePersonalKey(env.ctx, user.Id, key.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		personal := req.Clone(env.ctx)
+		personal.Header.Set("Authorization", "Bearer "+secret)
+		resp, err := unauthClient.Do(personal)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Fatalf("personal key asset status = %d, want %d", resp.StatusCode, want)
+		}
+	}
 	thumbResp, err := unauthClient.Get(env.url(thumbnailURL))
 	if err != nil {
 		t.Fatalf("Failed to get stable thumbnail URL with access ticket: %v", err)

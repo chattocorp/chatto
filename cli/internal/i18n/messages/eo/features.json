@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Katalogo de funkcioj",
       "description": "Kontroli maturecon de funkcioj."
+    },
+    "apiKeys": {
+      "name": "API-ŝlosiloj",
+      "description": "Administru personajn API-ŝlosilojn kaj tiujn de robotoj."
     }
   }
 }

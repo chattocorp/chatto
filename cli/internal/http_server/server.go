@@ -80,6 +80,7 @@ type HTTPServer struct {
 
 	// Optional test hook for established realtime credential checks.
 	realtimeCredentialCheckEvery time.Duration
+	realtimePersonalCheckTimeout time.Duration
 
 	// Optional test hook that replaces the user lookup after a runtime
 	// credential validates.

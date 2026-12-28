@@ -16,7 +16,7 @@ Method names follow one vocabulary, such as `List`, `Get`, `Create`, and `Update
 
 Live delivery uses a WebSocket with binary protobuf frames. Chatto does not use ConnectRPC streaming for it. A long-lived stream needs control of resume, heartbeat, reconnect, and backpressure (ADR-042).
 
-A browser sends its session cookie with the HTTP request that opens the WebSocket, so the server knows the user before the connection starts (ADR-017). A bot puts a bearer token in its subscription message. For a cookie or bearer credential, the server checks it again once each minute.
+A browser sends its session cookie with the HTTP request that opens the WebSocket, so the server knows the user before the connection starts (ADR-017). A bot or an integration with a personal API key can put its bearer token in the subscription message. For a cookie or bearer credential, the server checks it again once each minute.
 
 ## Two feeds inside the server
 

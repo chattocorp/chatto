@@ -1,5 +1,7 @@
 # ADR-105: Gate the Effective-Owner Override with Privileged Mode
 
+> [ADR-142](ADR-142-personal-api-keys.md) amends the target design. A personal key requires explicit owner selection and a current owner assignment for the override.
+
 **Date:** 2026-09-25
 
 **Status:** Accepted

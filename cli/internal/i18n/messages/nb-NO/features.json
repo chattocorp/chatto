@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Funksjonskatalog",
       "description": "Se hvor modne funksjonene er."
+    },
+    "apiKeys": {
+      "name": "API-nøkler",
+      "description": "Administrer personlige API-nøkler og API-nøkler for roboter."
     }
   }
 }

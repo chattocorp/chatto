@@ -4,6 +4,7 @@
   "customEmoji": "Messaging",
   "botAccounts": "Integrations",
   "neighbors": "Integrations",
+  "apiKeys": "Integrations",
   "rolesAndPermissions": "Administration",
   "repliesAndThreads": "Messaging",
   "threadReplyEcho": "Messaging",

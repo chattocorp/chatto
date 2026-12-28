@@ -493,6 +493,13 @@
       "maturity": "stable"
     },
     {
+      "id": "apiKeys",
+      "fdr": "FDR-070",
+      "name": "API Keys",
+      "category": "Integrations",
+      "maturity": "stable"
+    },
+    {
       "id": "customEmoji",
       "fdr": "FDR-071",
       "name": "Custom Emoji",
@@ -607,6 +614,11 @@
       "id": "neighbors",
       "introducedVersion": "0.5.0-alpha.3",
       "feature": "neighbors"
+    },
+    {
+      "id": "apiKeys",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "apiKeys"
     }
   ]
 }
