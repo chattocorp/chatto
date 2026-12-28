@@ -41,7 +41,7 @@
     rows: 4,
     minLength: 10
   });
-  const group = ui.fieldGroup(
+  const mixed = ui.fieldGroup(
     'Review topics',
     ui.input('first', 'First topic', { required: true, value: 'Navigation' }),
     ui.input('second', 'Second topic', {
@@ -51,6 +51,20 @@
     }),
     ui.input('third', 'Third topic', { disabled: true, value: 'Typography' })
   );
+  function topics(expanded = false) {
+    return ui.form(
+      'topics',
+      ui.fieldGroup(
+        'Review topics',
+        ui.input('first', 'First topic', { required: true }),
+        ui.input('second', 'Second topic', { required: true }),
+        expanded
+          ? ui.input('third', 'Third topic', { required: true })
+          : ui.button('Add topic', { id: 'add-topic' }, { variant: 'quiet', icon: 'plus' })
+      ),
+      actions
+    );
+  }
   const layout = ui.stack(
     { ...ui.section('Release checklist', meters), description: 'Progress by team' },
     ui.divider(),
@@ -58,13 +72,19 @@
   );
 
   function sample(root: GenUIComponent) {
-    return preview(ui.document(root), (id) =>
-      ui.document(
-        root.type === 'form'
-          ? { ...root, children: [...root.children, ui.text('Preview action · ' + id, 'muted')] }
-          : ui.stack(root, ui.text('Preview action · ' + id, 'muted'))
-      )
-    );
+    let current = root;
+    return preview(ui.document(root), (id) => {
+      if (id === 'add-topic') {
+        current = topics(true);
+        return ui.document(current);
+      }
+      const feedback = ui.text('Preview action · ' + id, 'muted');
+      return ui.document(
+        current.type === 'form'
+          ? { ...current, children: current.children.toSpliced(-1, 0, feedback) }
+          : ui.stack(current, feedback)
+      );
+    });
   }
 </script>
 
@@ -86,7 +106,10 @@
 <Story name="Section and divider" asChild>{@render example(layout)}</Story>
 <Story name="Input" asChild>{@render example(ui.form('title', input, actions))}</Story>
 <Story name="Textarea" asChild>{@render example(ui.form('notes', notes, actions))}</Story>
-<Story name="Field group" asChild>{@render example(ui.form('topics', group, actions))}</Story>
+<Story name="Field group" asChild>{@render example(topics())}</Story>
+<Story name="Field group with mixed requirements" asChild
+  >{@render example(ui.form('mixed', mixed, actions))}</Story
+>
 <Story name="Form and actions" asChild
   >{@render example(ui.form('review', input, notes, actions))}</Story
 >
