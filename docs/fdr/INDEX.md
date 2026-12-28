@@ -30,7 +30,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-12-27    |
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
-| [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-26    |
+| [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-28    |
 | [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-11-02    |
 | [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-26    |
 | [FDR-008](FDR-008-file-attachments-and-video.md)            | File Attachments & Video Processing   | Active       | 2026-12-25    |
@@ -57,7 +57,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-029](FDR-029-chatto-shields.md)                        | Chatto Shields                        | Active       | 2026-08-23    |
 | [FDR-030](FDR-030-inline-message-timestamps.md)             | Inline Message Timestamps             | Active       | 2026-10-15    |
 | [FDR-031](FDR-031-client-server-compatibility-discovery.md) | Client–Server Compatibility Discovery | Experimental | 2026-12-26    |
-| [FDR-032](FDR-032-message-formatting.md)                    | Message Formatting                    | Active       | 2026-12-26    |
+| [FDR-032](FDR-032-message-formatting.md)                    | Message Formatting                    | Active       | 2026-12-28    |
 | [FDR-033](FDR-033-message-search.md)                        | Message Search                        | Experimental | 2026-12-22    |
 | [FDR-034](FDR-034-chatto-desktop.md)                        | Chatto Desktop                        | Experimental | 2026-12-12    |
 | [FDR-035](FDR-035-slow-mode.md)                             | Slow Mode                             | Active       | 2026-10-15    |

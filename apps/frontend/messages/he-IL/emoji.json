@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} מאת {users}",
+    "skin_tone": "גוון העור של האימוג׳י",
     "tone_default": "צהוב כברירת מחדל",
     "tone_light": "בהיר",
     "tone_medium_light": "בהיר בינוני",

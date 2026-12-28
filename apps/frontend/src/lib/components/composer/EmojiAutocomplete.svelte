@@ -52,8 +52,7 @@ Shows matching emojis when typing :shortcode in chat input.
       onSelect(result.emoji, result.name, key);
       return;
     }
-    // A match confirmed with Tab uses the saved tone and inserts at once.
-    if (emojiToneBase(result.name) && key !== 'Tab') {
+    if (emojiPreferences.savedTone === null && emojiToneBase(result.name)) {
       previousKey = result.name;
       qualifying = result;
       return;
@@ -72,7 +71,7 @@ Shows matching emojis when typing :shortcode in chat input.
     initialSelectedKey={String(emojiPreferences.tone)}
     onSelect={(option, key) => {
       const choice = emojiWithTone(chosen.name, option.tone);
-      emojiPreferences.tone = option.tone;
+      emojiPreferences.savedTone = option.tone;
       onSelect(choice.emoji, choice.name, key);
     }}
     onClose={() => (qualifying = null)}

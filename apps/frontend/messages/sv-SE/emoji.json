@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} av {users}",
+    "skin_tone": "Hudton för emojier",
     "tone_default": "Standardgul",
     "tone_light": "Ljus",
     "tone_medium_light": "Mellanljus",

@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{users}からの{emoji}",
+    "skin_tone": "絵文字の肌の色",
     "tone_default": "既定の黄色",
     "tone_light": "明るい",
     "tone_medium_light": "やや明るい",

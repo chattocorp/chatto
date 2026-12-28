@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{users} 的{emoji}回应",
+    "skin_tone": "表情符号肤色",
     "tone_default": "默认黄色",
     "tone_light": "浅色",
     "tone_medium_light": "中浅色",
