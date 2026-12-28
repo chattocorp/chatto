@@ -694,15 +694,15 @@ describe('message UI requests', () => {
     expect(wire).toHaveLength(2);
   });
 
-  test('attaches, replaces or clears audiences atomically, and detaches permanently', async () => {
+  test('attaches, replaces or clears audiences atomically, and allows explicit reattachment', async () => {
     const writes: SetMessageUIRequest[] = [];
     let removed = false;
     const { requests: api } = requests((router) =>
       router.service(MessageService, {
         getMessageUIPublication() {
-          if (!writes.length) throw new ConnectError('absent', Code.NotFound);
+          if (removed || !writes.length) throw new ConnectError('absent', Code.NotFound);
           return {
-            publication: removed ? { state: State.MESSAGE_UI_PUBLICATION_STATE_REMOVED } : published
+            publication: published
           };
         },
         setMessageUI(req) {
@@ -716,7 +716,10 @@ describe('message UI requests', () => {
       })
     );
     const handle = api.messageUI(target);
-    expect(await handle.setShared(doc)).toEqual({ status: 'available', revision: 'v1' });
+    expect(await handle.setShared(doc, { expectedRevision: null })).toEqual({
+      status: 'available',
+      revision: 'v1'
+    });
     await handle.setPersonal('alice', doc);
     await handle.update([{ document: doc }, { userId: 'bob', document: null }], {
       expectedRevision: 'explicit'
@@ -724,7 +727,7 @@ describe('message UI requests', () => {
     await handle.clearPersonal('alice');
     await handle.clearShared();
     await handle.remove();
-    expect(await handle.setShared(doc)).toEqual({ status: 'removed' });
+    await expect(handle.setShared(doc)).rejects.toThrow('expectedRevision: null');
     expect(writes.map((r) => r.expectedRevision)).toEqual([
       undefined,
       'v1',
@@ -742,6 +745,8 @@ describe('message UI requests', () => {
       [['userId', 'clear']],
       [['shared', 'clear']]
     ]);
+    await handle.setShared(doc, { expectedRevision: null });
+    expect(writes.at(-1)?.expectedRevision).toBeUndefined();
   });
 
   test('omits undefined optional properties in ordinary JSON objects', () => {

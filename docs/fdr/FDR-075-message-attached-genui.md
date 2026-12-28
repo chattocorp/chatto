@@ -23,14 +23,14 @@ decides who can vote and what results each person can see.
   terms and descriptions. Show the current and maximum values for
   measurements and task progress. For a task with no known total,
   indicate activity without reporting a percentage.
-- Refresh mounted views on reconnect. Keep controls visible during ordinary
+- Refresh visible messages and mounted views on reconnect, including new UI. Keep controls visible during ordinary
   refreshes. Clear private content on access loss, deletion or a session change.
   Keep keyboard focus on a surviving action. If it disappears, focus the
   updated group unless the reader has moved elsewhere.
 
 - An authorized API client can attach UI to its own message and update
   views at any time, even when the author can no longer edit the text.
-  Authors and moderators can permanently remove the attachment. In an
+  Authors and moderators can remove the attachment. The author can attach UI again. In an
   archived room, no one can attach, update or remove views.
 
 - Alice mentions Poll Bot with a question and two options. The bot replies
@@ -152,8 +152,8 @@ restore the original choices.
 
 - Authors need membership, message access and `genui.publish`. New messages
   also need posting permission. Bots need explicit grants within their owner's
-  current authority. Only the author can replace views. Permanent removal
-  prevents reattachment. Publishing does not grant access to personal results.
+  current authority. Only the author can replace views. To prevent reattachment, revoke publication access or delete the message.
+  If the view is lost, the message has no UI until the author publishes again. Publishing does not grant access to personal results.
 - In an active room, members who can read the message can use the enabled
   controls in their current view. An archived room is read-only.
 - Reading follows the message's current access rules. A personal view cannot

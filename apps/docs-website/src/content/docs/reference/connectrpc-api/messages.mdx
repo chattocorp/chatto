@@ -160,7 +160,7 @@ Result of GetMessageUIPublication.
 
 ### SetMessageUI
 
-Attach once or replace or clear views atomically as the author with genui.publish.
+Attach, replace or clear views atomically as the author with genui.publish.
 
 ```http
 POST /api/connect/chatto.api.v1.MessageService/SetMessageUI
@@ -170,13 +170,13 @@ POST /api/connect/chatto.api.v1.MessageService/SetMessageUI
 
 #### Input: SetMessageUIRequest
 
-Attach once or replace or clear views atomically as the author with genui.publish.
+Attach, replace or clear views atomically as the author with genui.publish.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room containing the message. |
 | `event_id` | `string` | Original message or echo ID. |
-| `expected_revision` | `optional string` | Omit for first attachment or recovery of a missing snapshot only. Refresh publication metadata on conflict and recompute from application state. |
+| `expected_revision` | `optional string` | Omit to attach to a message with no snapshot. Include at least one replacement. Refresh publication metadata on conflict and recompute from application state. |
 | `changes` | repeated [`MessageUIChange`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIChange) | At most one operation per audience. On recovery, supply the complete set of views. |
 
 
@@ -195,7 +195,7 @@ Result of SetMessageUI.
 
 ### DeleteMessageUI
 
-Permanently remove UI as the author or a moderator with message.manage.
+Delete current UI as the author or a moderator with message.manage. The author can attach again.
 
 ```http
 POST /api/connect/chatto.api.v1.MessageService/DeleteMessageUI
@@ -205,7 +205,7 @@ POST /api/connect/chatto.api.v1.MessageService/DeleteMessageUI
 
 #### Input: DeleteMessageUIRequest
 
-Permanently remove UI as the author or a moderator with message.manage.
+Delete current UI as the author or a moderator with message.manage. The author can attach again.
 
 | Field | Type | Description |
 | --- | --- | --- |

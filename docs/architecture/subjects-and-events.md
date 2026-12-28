@@ -93,8 +93,7 @@ Publishers derive these subjects in
 - `live.sync.user.{userId}.message_ui` for personal views
 - `live.sync.room.{kind}.{roomId}.message_ui` for shared views
 
-Both carry only a message and room reference. Attachment and permanent
-removal use durable room facts. View changes have no replay cursor.
+Both carry a message and room reference. Room notices also indicate when UI appears or disappears. Neither has a replay cursor.
 
 - [`live.sync.user.{userId}.message_ui_interaction`](../../cli/internal/core/message_ui_action.go) carries a private, cursorless activation with the accepted view, action data and any submitted fields to the original author.
 

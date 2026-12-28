@@ -33,8 +33,6 @@ const (
 	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_AVAILABLE MessageUIPublicationState = 1
 	// Recover all views together. Use the revision when present.
 	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE MessageUIPublicationState = 2
-	// Final state. The author cannot publish again.
-	MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_REMOVED MessageUIPublicationState = 3
 )
 
 // Enum value maps for MessageUIPublicationState.
@@ -43,13 +41,11 @@ var (
 		0: "MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED",
 		1: "MESSAGE_UI_PUBLICATION_STATE_AVAILABLE",
 		2: "MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE",
-		3: "MESSAGE_UI_PUBLICATION_STATE_REMOVED",
 	}
 	MessageUIPublicationState_value = map[string]int32{
 		"MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED": 0,
 		"MESSAGE_UI_PUBLICATION_STATE_AVAILABLE":   1,
 		"MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE": 2,
-		"MESSAGE_UI_PUBLICATION_STATE_REMOVED":     3,
 	}
 )
 
@@ -682,14 +678,14 @@ func (x *GetMessageUIPublicationResponse) GetPublication() *MessageUIPublication
 	return nil
 }
 
-// Attach once or replace or clear views atomically as the author with genui.publish.
+// Attach, replace or clear views atomically as the author with genui.publish.
 type SetMessageUIRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room containing the message.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Original message or echo ID.
 	EventId string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	// Omit for first attachment or recovery of a missing snapshot only.
+	// Omit to attach to a message with no snapshot. Include at least one replacement.
 	// Refresh publication metadata on conflict and recompute from application state.
 	ExpectedRevision *string `protobuf:"bytes,3,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
 	// At most one operation per audience. On recovery, supply the complete set of views.
@@ -802,7 +798,7 @@ func (x *SetMessageUIResponse) GetPublication() *MessageUIPublication {
 	return nil
 }
 
-// Permanently remove UI as the author or a moderator with message.manage.
+// Delete current UI as the author or a moderator with message.manage. The author can attach again.
 type DeleteMessageUIRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room containing the message.
@@ -1199,12 +1195,11 @@ const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
 	"submission\x18\x06 \x01(\v2\".chatto.api.v1.MessageUISubmissionR\n" +
 	"submission\"F\n" +
 	"\x1dSubmitMessageUIActionResponse\x12%\n" +
-	"\x0einteraction_id\x18\x01 \x01(\tR\rinteractionId*\xcd\x01\n" +
+	"\x0einteraction_id\x18\x01 \x01(\tR\rinteractionId*\xa3\x01\n" +
 	"\x19MessageUIPublicationState\x12,\n" +
 	"(MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED\x10\x00\x12*\n" +
 	"&MESSAGE_UI_PUBLICATION_STATE_AVAILABLE\x10\x01\x12,\n" +
-	"(MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE\x10\x02\x12(\n" +
-	"$MESSAGE_UI_PUBLICATION_STATE_REMOVED\x10\x03B\xbb\x01\n" +
+	"(MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE\x10\x02B\xbb\x01\n" +
 	"\x11com.chatto.api.v1B\x0eMessageUiProtoP\x01Z@github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1;apiv1\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3"
 
 var (

@@ -71,7 +71,7 @@ the setup message, requester and option count so a restart can restore the
 form. The bot knows how each person voted. SQLite stores the question,
 choices, user IDs, selections, editing state and opaque IDs for duplicate
 detection in plain text. The bot deletes its poll when it receives a retraction
-or permanent UI removal. If it misses that event, local data can remain.
+or UI removal. A missing snapshot ends the poll, even after a restart. If it misses that event, local data can remain.
 Remove the database when you retire the demo.
 
 Chatto sends clicks over realtime without a permanent callback history.

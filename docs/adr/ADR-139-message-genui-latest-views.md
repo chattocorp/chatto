@@ -27,19 +27,30 @@ and availability. Even the author uses the ordinary reader API to see
 their own effective view. A bot owner, moderator
 or holder of another bot's key cannot publish as that account.
 
-| Data                                       | Authority and retention                                               | Recovery                                                                               |
-| ------------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Optional text and attachment presence      | Encrypted body and attachment on the post or a later room fact in EVT | Replay restores the message and identifies the attachment. Older posts lack it.        |
-| Initial shared document                    | First version of the runtime view                                     | Replacement discards it. Never replay it as a default.                                 |
-| Shared view and personal overrides         | One encrypted latest snapshot per original message in RUNTIME_STATE   | Reload and restart read the current snapshot. EVT alone cannot rebuild it.             |
-| Change notices and action delivery         | Transient, without EVT history                                        | Fetch current state after reconnect. Do not replay clicks.                             |
-| Votes, duplicate handling and poll closure | Bot-owned application state                                           | The bot decides what it can recover. A rendered tally cannot restore individual votes. |
+| Data                                       | Authority and retention                                             | Recovery                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Ordinary message and optional text         | Ordinary post and encrypted body in EVT                             | Replay restores the message alone.                                                     |
+| Initial shared document                    | First version of the runtime view                                   | Replacement discards it. Never replay it as a default.                                 |
+| Shared view and personal overrides         | One encrypted latest snapshot per original message in RUNTIME_STATE | Reload and restart read the current snapshot. EVT alone cannot rebuild it.             |
+| Change notices and action delivery         | Transient, without EVT history                                      | Fetch current state after reconnect. Do not replay clicks.                             |
+| Votes, duplicate handling and poll closure | Bot-owned application state                                         | The bot decides what it can recover. A rendered tally cannot restore individual votes. |
 
 This follows ADR-036 and ADR-090. A durable encrypted document in the
 message body would either preserve stale controls or require a body edit
 per render. A volatile cache would require a running producer to render
 after every restart. File-backed latest values let readers see retained
 results while the bot is offline.
+
+### Discover UI from runtime state
+
+Keep GenUI entirely out of EVT and its projection snapshots. The existence of
+the runtime key indicates UI presence, even if the snapshot is unreadable or
+all audiences are cleared. Every replica watches `message_ui.>` with metadata
+only. Build a set of keys before serving reads. On resync keep the old set
+until the replacement is complete, then swap it in. Apply puts and deletes
+in order. Hydrate `Message.has_ui` from the original message's key. Never
+use the index to authorize a request or select a view. Ordinary message and
+encryption key operations retain their existing events.
 
 ### Write one complete snapshot
 
@@ -75,16 +86,14 @@ audience and revision outside the document.
 ### Publication and ordering
 
 1. For a later attachment, require a readable original
-   and no prior attachment. The API author can attach or update UI
-   regardless of message age. Text editing rules stay unchanged.
-   Serialize the attachment fact against room
-   changes. Reject a second attach, including after permanent removal.
-   For creation with UI, validate any text, the document and grants. Bind the attachment indication
-   and initial document to the message retry fingerprint (ADR-117).
-2. Commit the message or attachment fact first. Only the original successful append may
+   and an absent key. Require at least one replacement. An authorized author
+   can attach again after removal, regardless of message age. Text editing
+   rules stay unchanged. Validate any text, the document and grants.
+   Bind the initial document to the message retry fingerprint (ADR-117).
+2. Commit the ordinary message first. Only the original successful append may
    create the initial snapshot. A retry returns the canonical identity
    and current availability. It never writes the first document again.
-   A crash between commits leaves a readable message with unavailable UI.
+   A crash between commits leaves an ordinary message, possibly empty.
    Report this partial outcome so the bot can recover the same instance.
 3. Replace or clear one or more audiences in a single update. Poll Bot can
    update all voters together. Read the current snapshot from
@@ -93,8 +102,8 @@ audience and revision outside the document.
    state. Do not retry an obsolete render against a newer revision.
 4. Keep an empty snapshot after clearing the final view. Clearing a
    personal view exposes the current shared view. Clearing the shared
-   view preserves personal views. Permanent removal is a durable change
-   to the attachment in EVT. No subsequent write may reopen it.
+   view preserves personal views. Removal deletes the key conditionally. A stale update
+   cannot recreate it. No marker survives deletion.
 
 Use `CreateMessage` for an initial shared document. Use `SetMessageUI`
 without an expected revision to attach later or restore a missing snapshot.
@@ -103,7 +112,7 @@ availability to the author. Bind the revision to the key, encrypted bytes and
 availability. Recovery of an unreadable record requires its unavailable
 revision and a complete replacement. An incremental write cannot silently
 drop unreadable personal views. The author or a moderator with
-`message.manage` can permanently detach the UI with `DeleteMessageUI`.
+`message.manage` can detach the UI with `DeleteMessageUI`.
 Readers use `GetMessageUI` or `BatchGetMessageUIs` for up to 20 messages.
 Only the effective view ID is visible to a reader. A publication revision
 would disclose other viewers' activity.
@@ -134,10 +143,11 @@ Resolve the effective view on the server. Never send the map to a client.
 Read after timeline selection, outside the projection barrier. After the
 conditional write commits, the writer sends content-free `live.sync`
 invalidations (ADR-012 and ADR-091). Notify only each affected reader
-of a personal change. A shared change can invalidate all authorized readers.
+of a personal update. Presence changes reach all authorized readers, even
+when the first document is personal. A shared change can invalidate all authorized readers.
 If the writer crashes before sending, displays can remain stale until the
 next notice, reload, reconnect or rejected click. Revalidate at dispatch
-even if no notice arrived. Refresh all mounted
+even if no notice arrived. Refresh timeline presence and mounted
 views after reconnect, including cursor resume. Discard reads started
 before a newer invalidation or session change. Purge client state on access
 loss. Exclude views from search, previews, notifications and shared caches.
@@ -228,8 +238,9 @@ result, require a fresh user action.
 
 ### Recovery
 
-Ordinary cache loss triggers an authorized read. For missing or corrupt
-runtime state, show the ordinary text or a localized placeholder. Only an authorized producer can explicitly
+Ordinary cache loss triggers an authorized read. A missing key means no UI. Loss and
+explicit removal are indistinguishable. Return NOT_FOUND and do not restore
+a missing view automatically. An unreadable record is unavailable. Only an authorized producer can explicitly
 recover by publishing a complete, reconciled snapshot with new identities,
 conditional on the observed state. If required keys or votes are lost,
 leave the UI unavailable. Never use an old snapshot as proof of authority.
@@ -240,7 +251,7 @@ A message may contain only UI. Keep its encrypted empty body and content
 version. A live attachment counts as content even after a blank edit.
 Never extract a fallback from a shared or personal document. Older clients
 can interpret a UI-only message as deleted. Recommend ordinary text for
-search, notifications and compatibility. Permanent removal leaves the ordinary
+search, notifications and compatibility. Removal leaves the ordinary
 message. If no content remains, use the existing empty-message presentation.
 
 Views have no independent expiry. A text edit keeps the instance.

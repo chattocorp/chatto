@@ -137,16 +137,13 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		if v.GetHistoricalImport() {
 			return nil
 		}
-		target.Event = &realtimev1.RealtimeEvent_MessagePosted{MessagePosted: &realtimev1.MessagePostedEvent{HasUi: v.GetHasUi(), RoomId: v.GetRoomId(), InReplyTo: v.GetInReplyTo(), ThreadRootEventId: v.GetInThread(), EchoOfEventId: v.GetEchoOfEventId(), EchoFromThreadRootEventId: v.GetEchoFromThreadRootEventId(), Mentions: realtimeMentions(viewerID, v.GetMentions())}}
+		target.Event = &realtimev1.RealtimeEvent_MessagePosted{MessagePosted: &realtimev1.MessagePostedEvent{RoomId: v.GetRoomId(), InReplyTo: v.GetInReplyTo(), ThreadRootEventId: v.GetInThread(), EchoOfEventId: v.GetEchoOfEventId(), EchoFromThreadRootEventId: v.GetEchoFromThreadRootEventId(), Mentions: realtimeMentions(viewerID, v.GetMentions())}}
 	case *evtv1.Event_MessageEdited:
 		v := e.MessageEdited
 		target.Event = &realtimev1.RealtimeEvent_MessageEdited{MessageEdited: &realtimev1.MessageEditedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetEventId()}}
 	case *evtv1.Event_MessageRetracted:
 		v := e.MessageRetracted
 		target.Event = &realtimev1.RealtimeEvent_MessageRetracted{MessageRetracted: &realtimev1.MessageRetractedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetEventId()}}
-	case *evtv1.Event_MessageUiAttachmentChanged:
-		v := e.MessageUiAttachmentChanged
-		target.Event = &realtimev1.RealtimeEvent_MessageUiAttachmentChanged{MessageUiAttachmentChanged: &realtimev1.MessageUIAttachmentChangedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetMessageEventId(), Removed: v.GetRemoved()}}
 	case *evtv1.Event_MessagePinned:
 		v := e.MessagePinned
 		target.Event = &realtimev1.RealtimeEvent_MessagePinned{MessagePinned: &realtimev1.MessagePinnedEvent{RoomId: v.GetRoomId(), MessageEventId: v.GetMessageEventId()}}

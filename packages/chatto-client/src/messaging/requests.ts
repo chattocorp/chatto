@@ -550,7 +550,6 @@ export class MessagingRequests {
       roomId: message.roomId,
       authorId: event.actorId,
       body: message.bodyPlaintext,
-      ...(message.hasUi ? { hasUi: true } : {}),
       ...(message.echoOfEventId ? { echoOfEventId: message.echoOfEventId } : {}),
       ...(message.threadRootEventId ? { threadRootId: message.threadRootEventId } : {}),
       ...(message.inReplyTo ? { inReplyTo: message.inReplyTo } : {}),

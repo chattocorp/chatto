@@ -82,7 +82,7 @@ job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 Follow-up work is tracked in
 [#1377](https://github.com/chattocorp/chatto/issues/1377).
 
-- Message UI publication commits the room fact before the initial runtime
+- Message UI publication commits the ordinary post before the initial runtime
   snapshot. Only the producer can recover a missing view. The writer sends
   transient invalidations after the conditional write. A crash can delay a
   refresh until the next notice, reload or reconnect. Cleanup retries from

@@ -99,9 +99,9 @@ type MessageServiceClient interface {
 	BatchGetMessageUIs(context.Context, *connect.Request[v1.BatchGetMessageUIsRequest]) (*connect.Response[v1.BatchGetMessageUIsResponse], error)
 	// Read revision and availability as the original author.
 	GetMessageUIPublication(context.Context, *connect.Request[v1.GetMessageUIPublicationRequest]) (*connect.Response[v1.GetMessageUIPublicationResponse], error)
-	// Attach once or replace or clear views atomically as the author with genui.publish.
+	// Attach, replace or clear views atomically as the author with genui.publish.
 	SetMessageUI(context.Context, *connect.Request[v1.SetMessageUIRequest]) (*connect.Response[v1.SetMessageUIResponse], error)
-	// Permanently remove UI as the author or a moderator with message.manage.
+	// Delete current UI as the author or a moderator with message.manage. The author can attach again.
 	DeleteMessageUI(context.Context, *connect.Request[v1.DeleteMessageUIRequest]) (*connect.Response[v1.DeleteMessageUIResponse], error)
 	// Lists all users with the requested reaction. Requires room membership and
 	// permission to read the message. A missing reaction returns an empty page;
@@ -412,9 +412,9 @@ type MessageServiceHandler interface {
 	BatchGetMessageUIs(context.Context, *connect.Request[v1.BatchGetMessageUIsRequest]) (*connect.Response[v1.BatchGetMessageUIsResponse], error)
 	// Read revision and availability as the original author.
 	GetMessageUIPublication(context.Context, *connect.Request[v1.GetMessageUIPublicationRequest]) (*connect.Response[v1.GetMessageUIPublicationResponse], error)
-	// Attach once or replace or clear views atomically as the author with genui.publish.
+	// Attach, replace or clear views atomically as the author with genui.publish.
 	SetMessageUI(context.Context, *connect.Request[v1.SetMessageUIRequest]) (*connect.Response[v1.SetMessageUIResponse], error)
-	// Permanently remove UI as the author or a moderator with message.manage.
+	// Delete current UI as the author or a moderator with message.manage. The author can attach again.
 	DeleteMessageUI(context.Context, *connect.Request[v1.DeleteMessageUIRequest]) (*connect.Response[v1.DeleteMessageUIResponse], error)
 	// Lists all users with the requested reaction. Requires room membership and
 	// permission to read the message. A missing reaction returns an empty page;

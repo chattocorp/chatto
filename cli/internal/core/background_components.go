@@ -59,6 +59,7 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		})
 	}
 	list = append(list,
+		backgroundComponent{name: "message UI index", run: c.messageUI.run, ready: c.messageUI.waitReady},
 		backgroundComponent{name: "read state index", run: c.readStateModel.Run, ready: c.readStateModel.WaitReady},
 		backgroundComponent{name: "notification boundaries", run: c.notificationBoundaries.run},
 		backgroundComponent{name: "notification occurrence index", run: c.notificationOccurrences.Run, ready: c.notificationOccurrences.WaitReady},

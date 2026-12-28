@@ -101,41 +101,17 @@ type roomActorKey struct {
 // hydration. The projection retains timelineRow values; complete event
 // payloads remain in EVT.
 type TimelineEntry struct {
-	StreamSeq             uint64
-	EventID               string
-	RoomID                string
-	ActorID               string
-	MessageAuthorID       string
-	CreatedAt             time.Time
-	EventType             string
-	ThreadRootEventID     string
-	InThreadEventID       string
-	EchoOfEventID         string
-	HistoricalImport      bool
-	UIAttached, UIRemoved bool
-}
-
-type timelineFlags uint8
-
-const (
-	timelineImported timelineFlags = 1 << iota
-	timelineUIAttached
-	timelineUIRemoved
-)
-
-func (f timelineFlags) has(bit timelineFlags) bool { return f&bit != 0 }
-
-func postFlags(imported, attached, removed bool) timelineFlags {
-	var f timelineFlags
-	if imported {
-		f |= timelineImported
-	}
-	if removed {
-		f |= timelineUIRemoved
-	} else if attached {
-		f |= timelineUIAttached
-	}
-	return f
+	StreamSeq         uint64
+	EventID           string
+	RoomID            string
+	ActorID           string
+	MessageAuthorID   string
+	CreatedAt         time.Time
+	EventType         string
+	ThreadRootEventID string
+	InThreadEventID   string
+	EchoOfEventID     string
+	HistoricalImport  bool
 }
 
 // timelineRow stores only projection-owned data. Public reads reconstruct a
@@ -160,7 +136,7 @@ type timelineRow struct {
 	// reply marks a thread reply. Its in-thread reference is threadRoot.
 	reply bool
 
-	flags timelineFlags
+	historicalImport bool
 	// Only a MessageRetracted fact after this post suppresses Badge attention.
 	explicitlyRetracted bool
 }
@@ -282,7 +258,7 @@ func (p *RoomTimelineProjection) appendEntryLocked(seq uint64, event *evtv1.Even
 	if posted := event.GetMessagePosted(); posted != nil {
 		entry.bodyIndex = uint32(len(p.bodyStates) + 1)
 		entry.author = p.users.Intern(posted.GetAuthorId())
-		entry.flags = postFlags(posted.GetHistoricalImport(), posted.GetHasUi(), false)
+		entry.historicalImport = posted.GetHistoricalImport()
 		inThreadID := posted.GetInThread()
 		rootID := inThreadID
 		if rootID == "" {
@@ -293,7 +269,6 @@ func (p *RoomTimelineProjection) appendEntryLocked(seq uint64, event *evtv1.Even
 		}
 		entry.threadRoot = p.eventIDs.Intern(rootID)
 		entry.reply = inThreadID != ""
-
 		entry.echoOf = p.eventIDs.Intern(posted.GetEchoOfEventId())
 	}
 	p.entries = append(p.entries, entry)
@@ -336,11 +311,10 @@ func (p *RoomTimelineProjection) appendRestoredEntryLocked(entry TimelineEntry) 
 		streamSeq: entry.StreamSeq, event: p.eventIDs.Intern(entry.EventID), createdAt: projectionUnixNanos(entry.CreatedAt),
 		threadRoot: p.eventIDs.Intern(entry.ThreadRootEventID),
 		reply:      entry.InThreadEventID != "",
-		flags:      postFlags(entry.HistoricalImport, entry.UIAttached, entry.UIRemoved),
 		echoOf:     p.eventIDs.Intern(entry.EchoOfEventID),
 		room:       p.rooms.Intern(entry.RoomID),
 		actor:      p.users.Intern(entry.ActorID), author: p.users.Intern(entry.MessageAuthorID),
-		kind: timelineKind(entry.EventType),
+		kind: timelineKind(entry.EventType), historicalImport: entry.HistoricalImport,
 	}
 	if row.kind == timelineMessagePosted {
 		row.bodyIndex = uint32(len(p.bodyStates) + 1)
@@ -527,11 +501,6 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 				delete(pins, targetID)
 			}
 		}
-	case *evtv1.Event_MessageUiAttachmentChanged:
-		change := ev.MessageUiAttachmentChanged
-		if row := p.rowLocked(change.GetMessageEventId()); row != nil && !row.flags.has(timelineUIRemoved) {
-			row.flags = postFlags(row.flags.has(timelineImported), !change.GetRemoved(), change.GetRemoved())
-		}
 	case *evtv1.Event_MessagePinned:
 		messageID := ev.MessagePinned.GetMessageEventId()
 		if messageID != "" {
@@ -563,7 +532,7 @@ func eventMutatesRoomTimelineProjection(event *evtv1.Event) bool {
 	if event == nil {
 		return false
 	}
-	if event.GetMessageBody() != nil || event.GetMessageRetracted() != nil || event.GetMessageUiAttachmentChanged() != nil || event.GetMessagePinned() != nil || event.GetMessageUnpinned() != nil {
+	if event.GetMessageBody() != nil || event.GetMessageRetracted() != nil || event.GetMessagePinned() != nil || event.GetMessageUnpinned() != nil {
 		return true
 	}
 	return shouldIndexRoomTimelineEvent(event)

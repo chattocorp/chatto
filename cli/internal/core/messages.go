@@ -748,7 +748,6 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 		CreatedAt: timestamppb.New(now),
 		Event: &evtv1.Event_MessagePosted{
 			MessagePosted: &evtv1.MessagePostedEvent{
-				HasUi:     options.hasUI,
 				RoomId:    room_id,
 				InReplyTo: inReplyTo,
 				InThread:  inThread,

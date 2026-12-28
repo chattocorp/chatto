@@ -1,7 +1,15 @@
 import { MessageService, ServerDiscoveryService } from '@chatto/client/types';
 import { createClient, type GenUIInteraction, type MessageUIViewChange } from '@chatto/client';
 import { Code, isConnectCode } from '@chatto/client/api/connect';
-import { allViews, parsePoll, shared, makePoll, preparing, setupForm } from './poll.ts';
+import {
+  allViews,
+  parsePoll,
+  shared,
+  makePoll,
+  preparing,
+  setupForm,
+  finishInitialPublication
+} from './poll.ts';
 import { DatabaseMismatch, Store } from './store.ts';
 
 const serverUrl = process.env.POLL_BOT_URL;
@@ -30,7 +38,7 @@ async function run(store: Store) {
   server.onEvent(({ event }) => {
     if (
       event.case === 'messageRetracted' ||
-      (event.case === 'messageUiAttachmentChanged' && event.value.removed)
+      (event.case === 'messageUiChanged' && event.value.attached === false)
     )
       forget(event.value.messageEventId);
   });
@@ -39,7 +47,7 @@ async function run(store: Store) {
     const { messageId, roomId } = target;
     const handle = server.messageUI({ roomId, messageId });
     const publication = await handle.getPublication();
-    if (publication?.status === 'removed') return forget(messageId);
+    if (!publication) return forget(messageId);
     if (publication?.status !== 'available' && publication?.status !== 'unavailable') return;
     const setup = store.setup(messageId, roomId);
     let saved = store.read(messageId, roomId);
@@ -147,6 +155,11 @@ async function run(store: Store) {
           const result = await ctx.reply('', { ui: preparing });
           const messageId = result.ids[0]!;
           store.start(roomId, messageId, id, ctx.message.authorId);
+          if (result.publication?.status === 'unavailable' && !result.publication.revision) {
+            await server
+              .messageUI({ roomId, messageId })
+              .setShared(preparing, { expectedRevision: null });
+          }
           await sync({ roomId, messageId });
           return;
         }
@@ -161,7 +174,15 @@ async function run(store: Store) {
         const messageId = result.ids[0]!;
         const dirty = result.publication?.status !== 'available';
         store.add(roomId, messageId, id, poll, dirty);
-        if (dirty) await sync({ roomId, messageId });
+        if (
+          dirty &&
+          (await finishInitialPublication(
+            result.publication,
+            server.messageUI({ roomId, messageId }),
+            poll
+          ))
+        )
+          store.setDirty(messageId, false);
       },
       async onInteraction({ interaction }) {
         await sync(interaction);

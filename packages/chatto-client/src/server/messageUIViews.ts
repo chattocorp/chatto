@@ -91,26 +91,21 @@ export class MessageUIViews {
       }
     });
     server.onEvent(({ event }) => {
-      if (
-        event.case !== 'messageUiChanged' &&
-        event.case !== 'messageUiAttachmentChanged' &&
-        event.case !== 'messageRetracted'
-      )
-        return;
-      const item = this.#mounted.get(
-        key({ roomId: event.value.roomId, messageId: event.value.messageEventId })
-      );
-      if (
-        event.case === 'messageRetracted' ||
-        (event.case === 'messageUiAttachmentChanged' && event.value.removed)
-      ) {
-        this.#drafts.delete(
-          key({ roomId: event.value.roomId, messageId: event.value.messageEventId })
-        );
-        if (!item) return;
-        this.#mounted.delete(key(item));
+      if (event.case !== 'messageUiChanged' && event.case !== 'messageRetracted') return;
+      const id = key({ roomId: event.value.roomId, messageId: event.value.messageEventId });
+      if (event.case === 'messageRetracted' || event.value.attached === false)
+        this.#drafts.delete(id);
+      const item = this.#mounted.get(id);
+      if (!item) return;
+      if (event.case === 'messageRetracted') {
+        this.#mounted.delete(id);
         this.#discard(item);
-      } else if (item) this.#load(item);
+      } else if (event.value.attached === false) {
+        // Invalidate pending reads, but keep the subscription for reattachment.
+        item.version++;
+        this.#queue.delete(item);
+        item.state.set({ status: 'removed' });
+      } else this.#load(item);
     });
   }
   handle({ roomId, messageId }: MessageUITarget): LiveMessageUIHandle {

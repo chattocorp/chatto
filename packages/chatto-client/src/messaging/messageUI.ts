@@ -40,7 +40,7 @@ export interface GenUIInteraction extends MessageUITarget {
 export type MessageUIPublicationStatus =
   | { status: 'available'; revision: string }
   | { status: 'unavailable'; revision?: string }
-  | { status: 'removed' | 'unsupported' };
+  | { status: 'unsupported' };
 export type MessageUIState =
   | {
       status: 'available';
@@ -82,7 +82,6 @@ export function encodeDocument(document: GenUIDocument) {
 
 export function publication(p?: MessageUIPublication): MessageUIPublicationStatus {
   if (!p) return { status: 'unsupported' };
-  if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_REMOVED) return { status: 'removed' };
   if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_AVAILABLE && p.revision)
     return { status: 'available', revision: p.revision };
   if (p.state === State.MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE)
@@ -239,12 +238,13 @@ export class MessageUIHandle {
     });
     if (expectedRevision === undefined) {
       const current = await this.getPublication({ signal });
-      if (current && current.status !== 'available') {
+      if (!current) throw new Error('Attaching UI requires expectedRevision: null');
+      if (current.status !== 'available') {
         if (current.status === 'unavailable')
           throw new Error('Recovery requires all views and an explicit expectedRevision');
         return current;
       }
-      expectedRevision = current?.revision;
+      expectedRevision = current.revision;
     }
     this.#check(signal);
     let result;
@@ -262,7 +262,7 @@ export class MessageUIHandle {
     this.#refresh?.();
     return publication(result.publication);
   }
-  /** Replace the shared view or attach it for the first time. */
+  /** Replace the shared view or attach it with expectedRevision: null. */
   setShared(document: GenUIDocument, options?: MessageUIUpdateOptions) {
     return this.update([{ document }], options);
   }
@@ -278,7 +278,7 @@ export class MessageUIHandle {
   clearPersonal(userId: string, options?: MessageUIUpdateOptions) {
     return this.update([{ userId, document: null }], options);
   }
-  /** Permanently detach UI, including all personal views. */
+  /** Detach the current UI, including all personal views. */
   async remove({ signal }: RequestOptions = {}) {
     this.#check(signal);
     await this.#messages.deleteMessageUI(this.#target, { signal, timeoutMs: 10000 });

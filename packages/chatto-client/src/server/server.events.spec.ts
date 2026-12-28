@@ -860,12 +860,23 @@ describe('GenUI', () => {
     emit(
       new RealtimeEvent({
         event: {
-          case: 'messageUiAttachmentChanged',
-          value: { roomId: 'room', messageEventId: 'reply', removed: true }
+          case: 'messageUiChanged',
+          value: { roomId: 'room', messageEventId: 'reply', attached: false }
         }
       })
     );
     expect(states.at(-1)).toEqual({ status: 'removed' });
+    emit(
+      new RealtimeEvent({
+        event: {
+          case: 'messageUiChanged',
+          value: { roomId: 'room', messageEventId: 'reply', attached: true }
+        }
+      })
+    );
+    await vi.waitFor(() => expect(calls[3]?.ids).toEqual(['reply']));
+    calls[3]!.answer('reattached');
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'reattached' } }));
     stop();
     stop();
   });

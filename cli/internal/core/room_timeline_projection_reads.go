@@ -14,7 +14,6 @@ type RoomTimelineMessageHydrationState struct {
 	HasDeletedAt       bool
 	ChannelEchoEventID string
 	Pinned             bool
-	HasUI              bool
 }
 
 // liveBadgePost checks only the retraction flag on the Badge scan path.
@@ -49,7 +48,7 @@ func (p *RoomTimelineProjection) notificationPost(message eventHandle) (timeline
 	if author == 0 {
 		author = row.actor
 	}
-	post := timelinePost{seq: row.streamSeq, roomID: p.rooms.Resolve(row.room), authorID: p.users.Resolve(author), retracted: row.explicitlyRetracted, source: row.createdAt != 0 && row.echoOf == 0 && !row.flags.has(timelineImported)}
+	post := timelinePost{seq: row.streamSeq, roomID: p.rooms.Resolve(row.room), authorID: p.users.Resolve(author), retracted: row.explicitlyRetracted, source: row.createdAt != 0 && row.echoOf == 0 && !row.historicalImport}
 	if row.reply {
 		post.thread = row.threadRoot
 	}
@@ -74,9 +73,7 @@ func (p *RoomTimelineProjection) entryAtLocked(idx int) *TimelineEntry {
 		ThreadRootEventID: p.eventIDs.Resolve(row.threadRoot),
 		InThreadEventID:   p.eventIDs.Resolve(inThread),
 		EchoOfEventID:     p.eventIDs.Resolve(row.echoOf),
-		HistoricalImport:  row.flags.has(timelineImported),
-		UIAttached:        row.flags.has(timelineUIAttached),
-		UIRemoved:         row.flags.has(timelineUIRemoved),
+		HistoricalImport:  row.historicalImport,
 	}
 }
 
@@ -94,7 +91,7 @@ func (p *RoomTimelineProjection) threadStartedAfterLocked(roomID, rootID string,
 		return false
 	}
 	root := &p.entries[idx]
-	return root.kind == timelineMessagePosted && !root.flags.has(timelineImported) && root.streamSeq > cutoff &&
+	return root.kind == timelineMessagePosted && !root.historicalImport && root.streamSeq > cutoff &&
 		p.rooms.Resolve(root.room) == roomID
 }
 
@@ -256,7 +253,7 @@ func (p *RoomTimelineProjection) originalPostAt(roomID, eventID, actorID string)
 		return time.Time{}, false
 	}
 	row := p.entries[idx]
-	if row.kind != timelineMessagePosted || row.flags.has(timelineImported) || row.echoOf != 0 || p.rooms.Resolve(row.room) != roomID || p.users.Resolve(row.actor) != actorID {
+	if row.kind != timelineMessagePosted || row.historicalImport || row.echoOf != 0 || p.rooms.Resolve(row.room) != roomID || p.users.Resolve(row.actor) != actorID {
 		return time.Time{}, false
 	}
 	return projectionTime(row.createdAt), true
@@ -339,7 +336,7 @@ func (p *RoomTimelineProjection) channelEchoEventIDLocked(originalEventID string
 // MessageHydrationState returns the timeline metadata needed to render one
 // message. The detached result is captured under one projection read lock so
 // deletion, channel-echo, and pin metadata come from the same projection
-// moment. Echoes inherit the pin and UI state of their canonical thread reply.
+// moment. Echoes inherit the pin state of their canonical thread reply.
 func (p *RoomTimelineProjection) MessageHydrationState(eventID string) RoomTimelineMessageHydrationState {
 	p.RLock()
 	defer p.RUnlock()
@@ -354,14 +351,12 @@ func (p *RoomTimelineProjection) MessageHydrationState(eventID string) RoomTimel
 			canonicalEventID = original
 		}
 	}
-	row := p.rowLocked(canonicalEventID)
 	_, pinned := p.pinnedMessageLocked(roomID, canonicalEventID)
 	return RoomTimelineMessageHydrationState{
 		DeletedAt:          deletedAt,
 		HasDeletedAt:       hasDeletedAt,
 		ChannelEchoEventID: channelEchoEventID,
 		Pinned:             pinned,
-		HasUI:              row != nil && row.flags.has(timelineUIAttached) && !hasDeletedAt,
 	}
 }
 

@@ -3,14 +3,14 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/genui"
-	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	pub "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
 	state "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	rt "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/nats-io/nats.go/jetstream"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -25,8 +25,8 @@ type UIView struct{ EventID, ID, Document string }
 
 // UIPublication contains only author-visible metadata.
 type UIPublication struct {
-	Revision           string
-	Available, Removed bool
+	Revision  string
+	Available bool
 }
 
 func validateUIDocument(doc string) error {
@@ -149,10 +149,7 @@ func (c *ChattoCore) readMessageUIs(ctx context.Context, user, room string, ids 
 		if v.EventID == "" {
 			continue
 		}
-		current, _, err := c.uiSource(ctx, user, room, ids[i])
-		if err == nil && !current.UIAttached {
-			err = ErrMessageNotFound
-		}
+		_, _, err := c.uiSource(ctx, user, room, ids[i])
 		if batch && skipUIRead(err) {
 			continue
 		}
@@ -169,17 +166,17 @@ func (c *ChattoCore) readUI(ctx context.Context, user, room, id string) (UIView,
 	if err != nil {
 		return UIView{}, err
 	}
-	if !entry.UIAttached {
+	r, err := c.loadUI(ctx, entry)
+	if err != nil {
+		return UIView{}, err
+	}
+	if r.sequence == 0 {
 		return UIView{}, ErrMessageNotFound
 	}
 	fallback := UIView{EventID: entry.EventID}
 	author := timelineEntryMessageAuthorID(entry)
 	if _, err = c.uiReader(ctx, author, room, entry.EventID); err != nil || c.requireUIPublisher(ctx, author, kind, room) != nil {
 		return fallback, nil
-	}
-	r, err := c.loadUI(ctx, entry)
-	if err != nil {
-		return UIView{}, err
 	}
 	if r.snapshot == nil {
 		return fallback, nil
@@ -219,27 +216,25 @@ func (c *ChattoCore) MessageUIPublication(ctx context.Context, user, room, id st
 	if err = c.requireUIPublisher(ctx, user, kind, room); err != nil {
 		return UIPublication{}, err
 	}
-	if entry.UIRemoved {
-		return UIPublication{Removed: true}, nil
-	}
-	if !entry.UIAttached {
-		return UIPublication{}, ErrMessageNotFound
-	}
 	r, err := c.loadUI(ctx, entry)
 	if err != nil {
 		return UIPublication{}, err
 	}
+	if r.sequence == 0 {
+		return UIPublication{}, ErrMessageNotFound
+	}
 	return UIPublication{Revision: r.revision, Available: r.snapshot != nil}, nil
 }
 
-// uiMutation captures the same authorization and room OCC boundary as message edits.
-func (c *ChattoCore) uiMutation(ctx context.Context, user, room, id string, remove bool) (*TimelineEntry, RoomKind, messageAppendAttempt, error) {
+// UI lives outside the room aggregate. Authorize against current room state
+// and serialize competing publishers with the snapshot revision.
+func (c *ChattoCore) uiMutation(ctx context.Context, user, room, id string, remove bool) (*TimelineEntry, RoomKind, error) {
 	var entry *TimelineEntry
 	var kind RoomKind
-	if _, _, err := c.requireRoomMember(ctx, user, room); err != nil {
-		return nil, kind, messageAppendAttempt{}, err
+	if err := c.roomModel.waitForContentCurrent(ctx); err != nil {
+		return nil, kind, err
 	}
-	attempt, err := c.prepareMessageAppendAttempt(ctx, evtstream.RoomAggregate(room), func(ctx context.Context) error {
+	err := c.authorizeAtStableInputs(ctx, func() error {
 		var err error
 		entry, kind, err = c.uiSource(ctx, user, room, id)
 		if err != nil {
@@ -265,7 +260,7 @@ func (c *ChattoCore) uiMutation(ctx context.Context, user, room, id string, remo
 			}
 			return nil
 		}
-		if entry.UIRemoved || entry.HistoricalImport {
+		if entry.HistoricalImport {
 			return ErrMessageNotFound
 		}
 		if err = c.requireUIPublisher(ctx, user, kind, room); err != nil {
@@ -278,46 +273,35 @@ func (c *ChattoCore) uiMutation(ctx context.Context, user, room, id string, remo
 		}
 		return nil
 	})
-	return entry, kind, attempt, err
+	return entry, kind, err
 }
 
-const maxUIAttachmentAttempts = 5
-
-type uiAttachmentCommit func(context.Context, string, *TimelineEntry, messageAppendAttempt, bool) error
-
-func (c *ChattoCore) commitUIAttachment(ctx context.Context, user string, entry *TimelineEntry, attempt messageAppendAttempt, remove bool) error {
-	change := &evtv1.MessageUIAttachmentChangedEvent{RoomId: entry.RoomID, MessageEventId: entry.EventID, Removed: remove}
-	event := newEvent(user, &evtv1.Event{Event: &evtv1.Event_MessageUiAttachmentChanged{MessageUiAttachmentChanged: change}})
-	subject := evtstream.RoomAggregate(entry.RoomID).SubjectFor(event)
-	seq, err := c.EventPublisher.AppendBatch(ctx, []evtstream.BatchEntry{{Subject: subject, Event: event, Expect: events.ExpectFilterSeq(attempt.roomFilter, attempt.roomSeq)}})
-	if err != nil {
-		return err
-	}
-	return c.roomModel.waitForTimeline(ctx, events.SubjectPosition(subject, seq[0]))
-}
-
-// DeleteMessageUI permanently ends the attachment, even if the last view was cleared.
+// DeleteMessageUI removes the current snapshot. An authorized author can attach again.
 func (c *ChattoCore) DeleteMessageUI(ctx context.Context, user, room, id string) error {
-	return c.deleteMessageUI(ctx, user, room, id, c.commitUIAttachment)
-}
-
-func (c *ChattoCore) deleteMessageUI(ctx context.Context, user, room, id string, commit uiAttachmentCommit) error {
-	for range maxUIAttachmentAttempts {
-		entry, _, attempt, err := c.uiMutation(ctx, user, room, id, true)
+	for range 5 {
+		entry, kind, err := c.uiMutation(ctx, user, room, id, true)
 		if err != nil {
 			return err
 		}
-		if !entry.UIAttached {
+		key := uiKey(room, entry.EventID)
+		item, err := c.storage.runtimeStateKV.Get(ctx, key)
+		if errors.Is(err, jetstream.ErrKeyNotFound) {
 			return ErrMessageNotFound
 		}
-		if err = commit(ctx, user, entry, attempt, true); errors.Is(err, events.ErrConflict) {
-			continue
-		} else if err != nil {
+		if err != nil {
 			return err
 		}
-		if err := c.storage.runtimeStateKV.Delete(ctx, uiKey(room, entry.EventID)); err != nil {
-			c.logger.Warn("message UI cleanup deferred")
+		revision, err := c.storage.runtimeStateKV.DeleteAt(ctx, key, item.Revision())
+		if errors.Is(err, jetstream.ErrKeyRevisionMismatch) {
+			continue
 		}
+		if err != nil {
+			return err
+		}
+		if err = c.messageUI.wait(ctx, revision); err != nil {
+			return err
+		}
+		c.notifyUI(ctx, user, kind, room, entry.EventID, nil, new(false))
 		return nil
 	}
 	return events.ErrConflict
@@ -403,91 +387,87 @@ func (r *uiRecord) apply(ctx context.Context, c *ChattoCore, entry *TimelineEntr
 }
 
 // SetMessageUI conditionally changes all requested audiences in one KV write.
-// Only a first attachment changes EVT. Never retry a stale render automatically.
 func (c *ChattoCore) SetMessageUI(ctx context.Context, user, room, id, expected string, changes []UIChange) (UIPublication, error) {
-	return c.setMessageUI(ctx, user, room, id, expected, changes, false, c.commitUIAttachment)
+	return c.setMessageUI(ctx, user, room, id, expected, changes, false)
 }
 
-func (c *ChattoCore) setMessageUI(ctx context.Context, user, room, id, expected string, changes []UIChange, initialPost bool, commit uiAttachmentCommit) (UIPublication, error) {
+func (c *ChattoCore) setMessageUI(ctx context.Context, user, room, id, expected string, changes []UIChange, initialPost bool) (UIPublication, error) {
 	var empty UIPublication
-	for index := range maxUIAttachmentAttempts {
-		entry, kind, attempt, err := c.uiMutation(ctx, user, room, id, false)
+	entry, kind, err := c.uiMutation(ctx, user, room, id, false)
+	if err != nil {
+		return empty, err
+	}
+	if !initialPost {
+		if err = c.limitUI(ctx, user, ""); err != nil {
+			return empty, err
+		}
+	}
+	if err = c.limitUI(ctx, user, entry.EventID); err != nil {
+		return empty, err
+	}
+	if !initialPost {
+		if err = validateChanges(changes); err != nil {
+			return empty, err
+		}
+	}
+	r, err := c.loadUI(ctx, entry)
+	if err != nil {
+		return empty, err
+	}
+	if expected != r.revision {
+		return empty, events.ErrConflict
+	}
+	first := r.sequence == 0
+	if first {
+		if !slices.ContainsFunc(changes, func(ch UIChange) bool { return !ch.Clear }) {
+			return empty, invalidArgument("initial UI requires a document")
+		}
+		// A readable encrypted body can be empty, as with attachment-only posts.
+		body, err := c.GetFullMessageBody(ctx, entry.EventID)
 		if err != nil {
 			return empty, err
 		}
-		if index == 0 {
-			if !initialPost {
-				if err = c.limitUI(ctx, user, ""); err != nil {
-					return empty, err
-				}
-			}
-			if err = c.limitUI(ctx, user, entry.EventID); err != nil {
-				return empty, err
-			}
-			if !initialPost {
-				if err := validateChanges(changes); err != nil {
-					return empty, err
-				}
-			}
-		}
-		r, err := c.loadUI(ctx, entry)
-		if err != nil {
-			return empty, err
-		}
-		if expected != r.revision {
-			return empty, events.ErrConflict
-		}
-		if !entry.UIAttached {
-			// A readable encrypted body can be empty, as with attachment-only posts.
-			body, err := c.GetFullMessageBody(ctx, entry.EventID)
-			if err != nil {
-				return empty, err
-			}
-			if body == nil {
-				return empty, ErrMessageNotFound
-			}
-		}
-		if err = r.apply(ctx, c, entry, changes); err != nil {
-			return empty, err
-		}
-		encoded, err := r.encode(ctx, c)
-		if err != nil {
-			return empty, err
-		}
-		if !entry.UIAttached {
-			if err = commit(ctx, user, entry, attempt, false); errors.Is(err, events.ErrConflict) {
-				continue
-			} else if err != nil {
-				return empty, err
-			}
-		}
-		if err = r.save(ctx, c, encoded); err != nil {
-			return empty, err
-		}
-		if err = c.roomModel.waitForContentCurrent(ctx); err != nil {
-			return empty, err
-		}
-		if !c.roomModel.messageHydrationState(entry.EventID).HasUI {
-			_, _ = c.storage.runtimeStateKV.DeleteAt(ctx, r.key, r.sequence)
+		if body == nil {
 			return empty, ErrMessageNotFound
 		}
-		c.notifyUI(ctx, user, kind, room, entry.EventID, changes)
-		return UIPublication{Revision: r.revision, Available: true}, nil
 	}
-	return empty, events.ErrConflict
+	if err = r.apply(ctx, c, entry, changes); err != nil {
+		return empty, err
+	}
+	encoded, err := r.encode(ctx, c)
+	if err != nil {
+		return empty, err
+	}
+	if err = r.save(ctx, c, encoded); err != nil {
+		return empty, err
+	}
+	if err = c.roomModel.waitForContentCurrent(ctx); err != nil {
+		return empty, err
+	}
+	if c.roomModel.messageHydrationState(entry.EventID).HasDeletedAt {
+		_, _ = c.storage.runtimeStateKV.DeleteAt(ctx, r.key, r.sequence)
+		return empty, ErrMessageNotFound
+	}
+	var presence *bool
+	if first {
+		if err = c.messageUI.wait(ctx, r.sequence); err != nil {
+			return empty, err
+		}
+		presence = new(true)
+	}
+	c.notifyUI(ctx, user, kind, room, entry.EventID, changes, presence)
+	return UIPublication{Revision: r.revision, Available: true}, nil
 }
 
-func (c *ChattoCore) notifyUI(ctx context.Context, user string, kind RoomKind, room, id string, changes []UIChange) {
+func (c *ChattoCore) notifyUI(ctx context.Context, user string, kind RoomKind, room, id string, changes []UIChange, presence *bool) {
 	notice := func() *pub.PubSubEvent {
-		return newPubSubEvent(user, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiChanged{MessageUiChanged: &rt.MessageUIChangedEvent{RoomId: room, MessageEventId: id}}})
+		return newPubSubEvent(user, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiChanged{MessageUiChanged: &rt.MessageUIChangedEvent{RoomId: room, MessageEventId: id, Attached: presence}}})
 	}
-	for _, ch := range changes {
-		if ch.Viewer == "" {
-			if err := c.publishRoomPubSubEvent(ctx, kind, room, notice()); err != nil {
-				c.logger.Warn("message UI notification failed")
-			}
-			return
+	if presence != nil || slices.ContainsFunc(changes, func(ch UIChange) bool { return ch.Viewer == "" }) {
+		if err := c.publishRoomPubSubEvent(ctx, kind, room, notice()); err != nil {
+			c.logger.Warn("message UI notification failed")
 		}
+		return
 	}
 	for _, ch := range changes {
 		if err := c.publishUserPubSubEvent(ctx, ch.Viewer, notice()); err != nil {
