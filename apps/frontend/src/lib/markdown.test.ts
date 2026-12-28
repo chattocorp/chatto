@@ -34,6 +34,24 @@ describe('renderInlineMarkdown', () => {
   });
 });
 
+describe('message list markers', () => {
+  it.each(['+', '+ item', '+\t42', '+ first\n+ second', '> + quoted'])(
+    'keeps leading plus signs in %s',
+    async (source) => {
+      const html = await renderMarkdown(source);
+      expect(html).not.toContain('<ul>');
+      expect(html).toContain('+');
+    }
+  );
+
+  it.each(['-', '*'])('keeps %s bullets with literal plus signs', async (marker) => {
+    const html = await renderMarkdown(marker + ' + item');
+    expect(html).toContain('<ul>');
+    expect(html).toContain('+ item');
+    expect(html.match(/<li>/g)).toHaveLength(1);
+  });
+});
+
 describe('renderMarkdown', () => {
   it.each(['svg', 'mermaid', 'ansi'])(
     'uses only the rendered modifier for %s',

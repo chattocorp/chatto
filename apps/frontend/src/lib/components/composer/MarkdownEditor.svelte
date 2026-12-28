@@ -39,7 +39,11 @@ the same API as the visual editor while keeping the stored Markdown visible.
   } from './editorTypes';
   import { emptyComposerIndentState } from './editorTypes';
   import { serializeQuoteInsertionContent } from './quotes';
-  import { applySourceFormatting, getSourceFormattingState } from './sourceFormatting';
+  import {
+    sourceLiteralPlus,
+    applySourceFormatting,
+    getSourceFormattingState
+  } from './sourceFormatting';
 
   const emptyFormattingState: ComposerFormattingState = {
     bold: false,
@@ -185,6 +189,7 @@ the same API as the visual editor while keeping the stored Markdown visible.
           markdown({
             base: commonmarkLanguage,
             extensions: [
+              sourceLiteralPlus,
               Strikethrough,
               Table,
               sourceAutolinks,

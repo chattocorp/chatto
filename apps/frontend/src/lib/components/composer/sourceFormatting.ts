@@ -1,3 +1,4 @@
+import type { MarkdownConfig } from '@lezer/markdown';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { ComposerFormattingCommand, ComposerFormattingState } from './editorTypes';
@@ -6,6 +7,21 @@ export type SourceSelection = { anchor: number; head: number };
 export type SourceFormattingResult = SourceSelection & { text: string };
 
 type SourceEdit = { from: number; to: number; insert: string };
+
+/** Keep CodeMirror from highlighting or continuing a plus sign as a bullet. */
+export const sourceLiteralPlus: MarkdownConfig = {
+  parseBlock: [
+    {
+      name: 'LiteralPlus',
+      before: 'BulletList',
+      parse(_context, line) {
+        // Mask only the block marker. Inline parsing reads the original text.
+        if (line.next === '+'.charCodeAt(0)) line.next = 0;
+        return false;
+      }
+    }
+  ]
+};
 
 const inlineDelimiters: Partial<Record<ComposerFormattingCommand, [string, string]>> = {
   bold: ['**', '**'],
@@ -182,7 +198,7 @@ function prefixMatcher(command: 'heading' | 'bulletList' | 'orderedList' | 'bloc
     case 'heading':
       return /^(\s*)#{1,6}[ \t]+/;
     case 'bulletList':
-      return /^(\s*)[-+*][ \t]+/;
+      return /^(\s*)[-*][ \t]+/;
     case 'orderedList':
       return /^(\s*)\d{1,9}[.)][ \t]+/;
     case 'blockquote':
