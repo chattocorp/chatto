@@ -226,7 +226,7 @@ function transformMarkdownOutsideCode(
     if (end !== undefined) {
       // Marked treats an empty list marker as prose. Put the opening fence
       // on that marker when Tiptap has indented it as the first child.
-      const listMarker = pendingText.match(/(?:^|\n)(- |\d+\. )\n$/);
+      const listMarker = pendingText.match(/(?:^|\n)( *(?:- |\d+\. ))\n$/);
       const joinList = listMarker && lineWithBreak.startsWith(' '.repeat(listMarker[1].length));
       if (joinList) pendingText = pendingText.slice(0, -1);
       flushPendingText();

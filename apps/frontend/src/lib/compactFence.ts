@@ -23,6 +23,8 @@ function compactFence(state: StateBlock, start: number, end: number, silent: boo
   )
     return false;
   const opening = state.src.slice(from + 3, state.eMarks[start]);
+  // A complete span followed by prose belongs to the inline parser.
+  if (opening.includes('```') && !/[^`]```[ \t]*$/.test(opening)) return false;
   for (let line = start; line < end; line++) {
     if (state.sCount[line] < state.blkIndent && !state.isEmpty(line)) return false;
     const text = line === start ? opening : state.src.slice(state.bMarks[line], state.eMarks[line]);
