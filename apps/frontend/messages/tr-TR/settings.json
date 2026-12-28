@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "Beta",
+      "experimental": "Deneysel",
+      "deprecated": "Kullanımdan kaldırılacak",
+      "stable": "Kararlı"
+    },
     "experiments": {
       "nav": "Deneyler",
       "title": "Deneysel özellikler",

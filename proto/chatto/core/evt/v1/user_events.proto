@@ -163,6 +163,17 @@ message UserPrimaryEmailChangedEvent {
   string verified_email_event_id = 2;
 }
 
+// Removes the named verification and records the account audit fact.
+message UserVerifiedEmailRemovedEvent {
+  string user_id = 1;
+  // ID of the current non-primary UserVerifiedEmailAddedEvent. A later
+  // verification of the same address has a different ID.
+  string verified_email_event_id = 2;
+  // Audit digest only. Projection identity comes from the verification ID.
+  string email_hash = 3;
+  AuditRequestMetadata request = 4;
+}
+
 message UserPasswordHashChangedEvent {
   string user_id = 1;
   bytes password_hash = 2;

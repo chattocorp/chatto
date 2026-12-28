@@ -84,7 +84,7 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v14", &projectionv1.RoomTimelineProjectionSnapshot{}},
 		{threadSnapshotContractID, "v4", &projectionv1.ThreadProjectionSnapshot{}},
-		{userSnapshotContractID, "v5", &projectionv1.UserProfileProjectionSnapshot{}},
+		{userSnapshotContractID, "v6", &projectionv1.UserProfileProjectionSnapshot{}},
 	}
 	for _, tt := range tests {
 		require.Equal(t, snapshotContractID(tt.semantics, tt.message), tt.contract)
@@ -477,7 +477,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 		"room_directory": "v6-", "server_config": "v4-", "room_group_layout": "v2-",
 		"notification_decisions": "v9-", "notifications": "v2-",
 		"room_timeline": "v14-", "threads": "v4-", "call_state": "v2-", "assets": "v3-", "reactions": "v3-",
-		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v5-",
+		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v3-", "users": "v6-",
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -314,6 +314,44 @@ func (c *ChattoCore) SetPrimaryVerifiedEmail(ctx context.Context, userID, email 
 	return nil
 }
 
+// ErrPrimaryEmailRemoval also protects the only verified address.
+var ErrPrimaryEmailRemoval = errors.New("select another primary email before removing this address")
+
+// RemoveVerifiedEmail releases a secondary claim. The primary remains usable
+// for login and recovery. Password and linked provider identities do not change.
+func (c *ChattoCore) RemoveVerifiedEmail(ctx context.Context, userID, email string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if userID == "" || email == "" {
+		return ErrInvalidArgument
+	}
+	if err := c.userModel.waitForUsersCurrent(ctx, "remove verified email", evtstream.UserAggregate(userID).AllEventsFilter()); err != nil {
+		return err
+	}
+	if err := c.requireHumanUser(ctx, userID); err != nil {
+		return err
+	}
+	users := c.userModel.users.Projection()
+	id, ok := users.verifiedEmailEventID(userID, email)
+	if !ok {
+		return ErrNotFound
+	}
+	event := newEvent(userID, &evtv1.Event{Event: &evtv1.Event_UserVerifiedEmailRemoved{
+		UserVerifiedEmailRemoved: &evtv1.UserVerifiedEmailRemovedEvent{
+			UserId: userID, VerifiedEmailEventId: id, EmailHash: emailHash(email), Request: auditRequestMetadata(ctx),
+		},
+	}})
+	_, err := c.appendUserEvent(ctx, userID, event, "", func() error {
+		if current, found := users.verifiedEmailEventID(userID, email); !found || current != id {
+			return ErrNotFound
+		}
+		if primary := users.primaryVerifiedEmailEventID(userID); primary == "" || primary == id {
+			return ErrPrimaryEmailRemoval
+		}
+		return nil
+	})
+	return err
+}
+
 // PrimaryVerifiedEmail returns the address selected for account-directed email.
 func (c *ChattoCore) PrimaryVerifiedEmail(ctx context.Context, userID string) (VerifiedEmail, bool, error) {
 	emails, err := c.GetVerifiedEmails(ctx, userID)

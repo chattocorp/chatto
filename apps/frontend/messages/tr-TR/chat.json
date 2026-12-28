@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Sunucu bilgileri",
-      "details": "Sunucu ayrıntıları"
+      "details": "Sunucu ayrıntıları",
+      "features": "Özellikler",
+      "search_features": "Özelliklerde ara",
+      "client_only": "Yalnızca istemcide",
+      "maturity": "Olgunluk düzeyi",
+      "all_maturities": "Tüm olgunluk düzeyleri",
+      "hide_client_only": "Yalnızca istemcide çalışan özellikleri gizle",
+      "since_version": "{version} sürümünden beri",
+      "capabilities_count": {
+        "one": "{count} alt özellik",
+        "other": "{count} alt özellik"
+      },
+      "category": "Kategori",
+      "all_categories": "Tüm kategoriler",
+      "categories": {
+        "accounts": "Hesaplar",
+        "administration": "Yönetim",
+        "apps": "Uygulamalar",
+        "integrations": "Entegrasyonlar",
+        "messaging": "Mesajlaşma",
+        "notifications": "Bildirimler"
+      }
     },
     "compatibility": {
       "older_frontend": "Uygulamanız bu sunucudaki tüm özellikleri desteklemiyor",

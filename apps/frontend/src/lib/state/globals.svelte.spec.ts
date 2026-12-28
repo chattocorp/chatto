@@ -33,6 +33,23 @@ describe('SidebarNavState', () => {
     expect(sidebar.isOpen).toBe(false);
   });
 
+  it('ignores a fast twitch and prevents hidden drawers from blocking a wide call', () => {
+    const sidebar = new SidebarNavState();
+    sidebar.setMobile(true);
+    sidebar.startDrag();
+    sidebar.updateDrag(18);
+    sidebar.endDrag(1);
+    expect(sidebar.drawerOpen).toBe(false);
+    sidebar.toggle();
+    const resume = sidebar.suspendDrawer();
+    sidebar.toggle();
+    sidebar.startDrag();
+    expect(sidebar.drawerClosed).toBe(true);
+    resume();
+    sidebar.toggle();
+    expect(sidebar.drawerOpen).toBe(true);
+  });
+
   it('remembers desktop toggles for the current app session', () => {
     const sidebar = new SidebarNavState(true);
 

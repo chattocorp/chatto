@@ -1,7 +1,7 @@
 # FDR-005: Reactions
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -13,9 +13,10 @@ Users can react to a message with emoji. Reactions are aggregated into pills sho
   The five-user preview does not limit this list. The list requires the same
   access as the message and accepts channel echoes as aliases.
 
+- The composer, reactions and personal status share the emoji picker. The category bar follows the grid as it scrolls. Select a category to clear the search and jump to that group. On desktop, hover or focus an emoji to see its preview and shortcode. Use the arrow keys to browse. In the search field, Enter selects the first match.
 - Each pill shows: the emoji, how many users reacted with it, and a highlight when the current user has reacted.
 - Hovering a pill shows a tooltip with up to 5 reactor names plus an overflow count.
-- A message with reactions has a Reactions action in its desktop menu and touch action sheet, even when the reader cannot add a reaction. It opens a details view with the count for each emoji. Readers select an emoji to see all accounts that used it. Long lists load in pages.
+- The desktop message menu and touch action sheet show **View reactions** even when the reader cannot add a reaction. The action is disabled while the message has no reactions. It opens a details view with the count for each emoji. Readers select an emoji to see all accounts that used it. Long lists load in pages.
 - Clicking a pill toggles the current user's reaction.
 - Adding or removing a reaction requires room membership and `message.react`.
   In a channel room, it also requires broad `message.read`, or
@@ -156,6 +157,23 @@ decisions.
 authorized reaction commits. Subsequent attempts observe the new authorization
 state. A command with a genuine stream-wide invariant must select and document
 a stronger OCC boundary explicitly.
+
+### 10. Exclude deleted accounts from current reactions
+
+**Decision:** When the server applies the key shredding request or learns that
+an account was deleted, it excludes the reactions of that account from counts,
+previews, reactor lists and notification reads (FDR-018). An emoji disappears
+when it has no remaining reactors. The earliest remaining reaction determines its order.
+Temporary account deactivation does not remove reactions.
+
+**Why:** Checking the current account state also covers old events, restored
+snapshots and reactions imported after deletion. For imports, the original
+reactor determines visibility. Appending a removal for each reaction would
+repeat the user ID and could miss a concurrent import.
+
+**Tradeoff:** The event history, projection snapshots and backups can still
+contain the user ID, emoji and reaction time. Key shredding does not erase
+these facts (FDR-018).
 
 ## Permissions
 

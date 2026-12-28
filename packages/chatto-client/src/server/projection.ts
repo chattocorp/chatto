@@ -166,6 +166,7 @@ export class ServerProjectionStore {
 
   /** Drop a room's active call, for example at an authorization boundary. */
   removeRoomCalls(roomId: string): void {
+    if (!this.activeCalls.some((call) => call.room?.id === roomId)) return;
     this.activeCalls = this.activeCalls.filter((call) => call.room?.id !== roomId);
   }
 

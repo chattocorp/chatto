@@ -217,7 +217,8 @@ func (c *ChattoCore) checkPushSubscriptionCapacity(ctx context.Context, userID, 
 // which all replicas share (ADR-131).
 func (c *ChattoCore) AdmitPushTestNotification(ctx context.Context, userID string) error {
 	err := c.allowRateLimit(ctx, pushTestNotificationBucket, c.rateLimitHash(pushTestNotificationBucket, userID))
-	if errors.Is(err, ErrRateLimited) {
+	if limited, ok := errors.AsType[*RateLimitedError](err); ok {
+		c.logger.Debug("Push test rate limited", "retry_after", limited.RetryAfter.String())
 		return ErrPushTestNotificationRateLimited
 	}
 	return err

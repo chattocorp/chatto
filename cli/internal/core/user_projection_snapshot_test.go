@@ -157,6 +157,17 @@ func TestUserProjectionSnapshotPreservesPrimaryVerifiedEmail(t *testing.T) {
 	require.False(t, emails[0].Primary)
 	require.Equal(t, "second@example.com", emails[1].Email)
 	require.True(t, emails[1].Primary)
+
+	removed := &evtv1.Event{Id: "E5", Event: &evtv1.Event_UserVerifiedEmailRemoved{
+		UserVerifiedEmailRemoved: &evtv1.UserVerifiedEmailRemovedEvent{UserId: "U1", VerifiedEmailEventId: "E2", EmailHash: emailHash("first@example.com")},
+	}}
+	require.NoError(t, restored.Apply(removed, 6))
+	data, err := restored.Snapshot()
+	require.NoError(t, err)
+	require.NoError(t, original.Restore(data))
+	require.False(t, original.EmailClaimed("first@example.com"))
+	require.True(t, original.EmailClaimed("second@example.com"))
+	require.Equal(t, "E3", original.primaryVerifiedEmailEventID("U1"))
 }
 
 func duplicateProfileClaims(t *testing.T) (*UserProjection, *messageContentKey) {

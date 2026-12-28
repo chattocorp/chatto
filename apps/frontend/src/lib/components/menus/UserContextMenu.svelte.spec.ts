@@ -101,7 +101,7 @@ function renderMenu(props: Record<string, unknown> = {}) {
   return render(UserContextMenu, {
     props: {
       user,
-      anchorRect: { top: 10, bottom: 30, left: 20 },
+      anchor: document.body,
       onClose: vi.fn(),
       ...props
     }

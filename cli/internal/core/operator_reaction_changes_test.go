@@ -134,3 +134,39 @@ func TestHistoricalReactionBatchRejectsLiveTargets(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 }
+
+func TestReactionDeletion(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "reaction-deletion", "")
+	author := joinedReactionTestUser(t, c, room.Id, "reaction-author")
+	actor := joinedReactionTestUser(t, c, room.Id, "reaction-actor")
+	post, err := c.ImportHistoricalMessage(ctx, HistoricalMessageInput{RoomID: room.Id, AuthorID: author, CreatedAt: time.Now().Add(-time.Hour), Body: "message"})
+	require.NoError(t, err)
+	addTestReaction(t, c, ReactionMutationInput{ActorID: actor, RoomID: room.Id, MessageEventID: post.Id, Emoji: "wave"})
+	addTestReaction(t, c, ReactionMutationInput{ActorID: author, RoomID: room.Id, MessageEventID: post.Id, Emoji: "heart"})
+	require.NoError(t, c.ImportHistoricalReactionChanges(ctx, []HistoricalMessageChange{{
+		RoomID: room.Id, MessageID: post.Id, OperationKey: uuid.NewString(), Kind: "reaction",
+		ActorID: author, UserID: actor, Emoji: "❤️", Present: true,
+	}}))
+	page, err := c.RoomTimelineReads().ListReactionUsers(ctx, author, room.Id, post.Id, "heart", 1, 0)
+	require.NoError(t, err)
+	require.Equal(t, 2, page.TotalCount)
+	require.NotEmpty(t, visibleTestNotificationOccurrences(t, c, author))
+
+	require.NoError(t, c.DeleteUser(ctx, SystemActorID, actor))
+	for _, replica := range []*ChattoCore{c, startReplica(t, ns, testCoreConfig())} {
+		want := []ReactionSummary{{Emoji: "heart", UserIDs: []string{author}}}
+		got, err := replica.GetReactions(ctx, post.Id)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+		batch, err := replica.GetReactionsBatch(ctx, []string{post.Id})
+		require.NoError(t, err)
+		require.Equal(t, want, batch[post.Id])
+		page, err := replica.RoomTimelineReads().ListReactionUsers(ctx, author, room.Id, post.Id, "heart", 1, 0)
+		require.NoError(t, err)
+		require.Equal(t, &InteractionUserPage{UserIDs: []string{author}, TotalCount: 1}, page)
+		require.Empty(t, visibleTestNotificationOccurrences(t, replica, author))
+	}
+}

@@ -637,10 +637,8 @@ func (m *AssetUploadModel) storeCompletedUpload(ctx context.Context, session *As
 	if err != nil {
 		return nil, false, err
 	}
-	// The declared type alone cannot distinguish still and animated images.
-	// Match it to the inspected format so a mislabeled PNG cannot enter as a GIF.
-	animatedImage := image.Frames > 1 && ((image.Format == "gif" && session.ContentType == "image/gif") ||
-		(image.Format == "png" && (session.ContentType == "image/png" || session.ContentType == "image/apng")))
+	// Follow the inspected format even when the client mislabeled the image.
+	animatedImage := image.Frames > 1 && (image.Format == "gif" || image.Format == "png")
 	return attachment, animatedImage, nil
 }
 

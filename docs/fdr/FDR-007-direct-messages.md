@@ -1,7 +1,7 @@
 # FDR-007: Direct Messages
 
 **Status:** Active
-**Last reviewed:** 2026-12-20
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -189,10 +189,11 @@ approval step for bots.
 ### 9. Deleted accounts stay DM participants
 
 **Decision:** A deleted account stays a DM participant. The room directory
-ignores `UserLeftRoom` for DM rooms. Account deletion still records DM leave
-facts, which end the account's DM call participation, but they do not remove
-the participant, in current or replayed state. DM participant IDs include
-deleted accounts. The realtime snapshot sends deleted participants as
+ignores `UserLeftRoom` for DM rooms. Account deletion records a DM leave only
+when the account participates in a call in that DM. The leave ends call
+participation. Neither this leave nor a replayed leave removes the participant.
+DM membership alone creates no new thread interactions for deleted accounts.
+DM participant IDs include deleted accounts. The realtime snapshot sends deleted participants as
 deleted-user tombstones, and followed-thread and search includes resolve them
 to deleted users.
 **Why:** DM membership is fixed at creation (Decision 4), and `LeaveRoom`

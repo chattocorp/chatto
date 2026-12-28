@@ -42,7 +42,7 @@ Request to start a room-scoped attachment upload.
 | --- | --- | --- |
 | `room_id` | `string` | Required room ID. |
 | `filename` | `string` | Original filename supplied by the client. |
-| `content_type` | `string` | MIME content type. Empty values are treated as application/octet-stream. |
+| `content_type` | `string` | Declared MIME type. The completed asset can have a corrected image type or application/octet-stream for an empty, malformed or mismatched type. |
 | `size` | `int64` | Required total file size in bytes. |
 | `sha256` | `string` | Required SHA-256 digest of the complete file, lowercase hexadecimal. |
 | `allow_direct_upload` | `bool` | Permits the server to select a direct upload to its storage provider, which then receives the client's IP address. The server decides for each upload. If the client cannot reach the storage provider, cancel the upload and create a new one without this field. |

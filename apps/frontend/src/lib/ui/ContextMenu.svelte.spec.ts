@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
 import { q, testSnippet } from '$lib/test-utils';
+import { dismissFloatingMenus } from './menuContext.svelte';
 import ContextMenu from './ContextMenu.svelte';
 import ContextMenuRouteTeardownHarness from './ContextMenuRouteTeardownHarness.svelte';
 
@@ -97,9 +98,9 @@ describe('ContextMenu', () => {
     expect(q(container, '[data-testid="room-route"]')).toBeNull();
   });
 
-  it('dismisses on outside scroll by default', async () => {
+  it('can opt in to dismissal on any outside scroll', async () => {
     const onclose = vi.fn();
-    renderMenu({ onclose });
+    renderMenu({ onclose, scrollDismissal: 'all' });
 
     await new Promise((resolve) => requestAnimationFrame(resolve));
     document.body.dispatchEvent(new Event('scroll'));
@@ -107,9 +108,9 @@ describe('ContextMenu', () => {
     expect(onclose).toHaveBeenCalledOnce();
   });
 
-  it('can remain open during programmatic outside scroll', async () => {
+  it('stays open during programmatic outside scroll by default', async () => {
     const onclose = vi.fn();
-    renderMenu({ onclose, scrollDismissal: 'user' });
+    renderMenu({ onclose });
 
     await new Promise((resolve) => requestAnimationFrame(resolve));
     document.body.dispatchEvent(new Event('scroll'));
@@ -117,9 +118,56 @@ describe('ContextMenu', () => {
     expect(onclose).not.toHaveBeenCalled();
   });
 
+  it('dismisses a floating menu when its view changes', () => {
+    const onclose = vi.fn();
+    renderMenu({ onclose });
+    dismissFloatingMenus();
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it('dismisses a floating menu when a dialog opens over it', () => {
+    const onclose = vi.fn();
+    renderMenu({ onclose });
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    try {
+      dialog.dispatchEvent(new ToggleEvent('beforetoggle', { newState: 'open' }));
+      expect(onclose).toHaveBeenCalledOnce();
+    } finally {
+      dialog.remove();
+    }
+  });
+
+  it('follows a moving trigger and dismisses when it disappears', async () => {
+    const onclose = vi.fn();
+    const anchor = document.body.appendChild(document.createElement('button'));
+    anchor.style.cssText = 'position:fixed;left:40px;top:40px;width:30px;height:30px';
+    try {
+      const { container } = renderMenu({ onclose, anchor, position: undefined });
+      const menu = container.querySelector<HTMLElement>('[popover]')!;
+      expect(menu.style.left).toBe('40px');
+      anchor.style.left = '75px';
+      await vi.waitFor(() => expect(menu.style.left).toBe('75px'));
+      expect(onclose).not.toHaveBeenCalled();
+    } finally {
+      anchor.remove();
+    }
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalled());
+  });
+
+  it('keeps keyboard navigation inside the menu and dismisses on outside scroll keys', async () => {
+    const onclose = vi.fn();
+    const { container } = renderMenu({ onclose });
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const key = () => new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' });
+    q(container, '[role="menu"]')!.dispatchEvent(key());
+    expect(onclose).not.toHaveBeenCalled();
+    document.body.dispatchEvent(key());
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
   it('dismisses user-scroll mode on outside wheel input', async () => {
     const onclose = vi.fn();
-    renderMenu({ onclose, scrollDismissal: 'user' });
+    renderMenu({ onclose });
 
     await new Promise((resolve) => requestAnimationFrame(resolve));
     document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
@@ -129,7 +177,7 @@ describe('ContextMenu', () => {
 
   it('dismisses user-scroll mode when an outside touch scroll starts', async () => {
     const onclose = vi.fn();
-    renderMenu({ onclose, scrollDismissal: 'user' });
+    renderMenu({ onclose });
 
     await new Promise((resolve) => requestAnimationFrame(resolve));
     document.body.dispatchEvent(
@@ -141,7 +189,7 @@ describe('ContextMenu', () => {
 
   it('keeps user-scroll mode open for wheel input inside the menu', async () => {
     const onclose = vi.fn();
-    const { container } = renderMenu({ onclose, scrollDismissal: 'user' });
+    const { container } = renderMenu({ onclose });
 
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const menu = q(container, '[role="menu"]');

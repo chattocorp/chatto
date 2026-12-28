@@ -150,7 +150,6 @@ when the virtualizer unmounts the row of its message. `EventList` renders it onl
     presentation={overlay.presentation}
     role="dialog"
     ariaLabel={m('room.message.actions.add_reaction')}
-    scrollDismissal="user"
     onclose={() => close('emoji')}
   >
     {#await loadEmojiPicker(emojiPickerLoadAttempt)}

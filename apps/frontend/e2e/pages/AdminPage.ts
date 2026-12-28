@@ -463,48 +463,37 @@ export class AdminPage {
     await expect(this.page.locator('tbody tr').first()).toBeVisible();
   }
 
-  /**
-   * Assert that system connection status is connected.
-   */
-  async expectSystemConnected(): Promise<void> {
-    await expect(this.page.getByText('NATS broker')).toBeVisible();
-    await expect(this.page.getByText('Connected', { exact: true })).toBeVisible({
-      timeout: TIMEOUTS.REALTIME_EVENT
-    });
-  }
-
-  /**
-   * Assert that the health summary, stat cards, and usage panel of the System
-   * Overview tab are visible.
-   */
   async expectSystemStatsVisible(): Promise<void> {
     await expect(this.mainContent.getByTestId('system-health-overall')).toBeVisible();
     await expect(this.mainContent.getByText('Stored data', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('JetStream usage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('File storage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('Memory storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByRole('navigation', { name: 'System sections' })).toHaveCount(
+      0
+    );
   }
 
-  /**
-   * Open the Streams, Projections, and Workers tabs of the System page and
-   * assert that each tab shows its details.
-   */
-  async expectSystemSectionTabsWork(): Promise<void> {
-    const tabs = this.page.getByRole('navigation', { name: 'System sections' });
-
-    await tabs.getByRole('link', { name: /^Streams/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/streams$/);
+  async expectSystemSectionsWork(): Promise<void> {
     await expect(
-      this.page.getByRole('columnheader', { name: 'Stream', exact: true })
+      this.mainContent.getByRole('button', { name: 'Storage', exact: true })
     ).toBeVisible();
-
-    await tabs.getByRole('link', { name: /^Projections/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/projections$/);
-    await expect(this.page.getByText('Projection summary', { exact: true })).toBeVisible();
-
-    await tabs.getByRole('link', { name: /^Workers/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/workers$/);
-    await expect(this.page.getByText('Background workers', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByRole('link', { name: 'Streams' })).toHaveCount(0);
+    const section = (name: string) => this.mainContent.getByRole('button', { name, exact: true });
+    await expect(section('Storage')).toHaveAttribute('aria-expanded', 'true');
+    await section('NATS broker').click();
+    await expect(this.mainContent.getByText('RTT', { exact: true })).toBeVisible();
+    await section('Projections').click();
+    await expect(this.mainContent.getByText(/Projection memory/)).toBeVisible();
+    await section('Workers').click();
+    await expect(this.mainContent.getByText('Asset cleanup', { exact: true })).toBeVisible();
+    await expect(
+      this.mainContent.locator('#system-diagnostics [data-panel], #system-diagnostics details')
+    ).toHaveCount(0);
+    await this.page.goto(routes.serverAdminSystem + '/workers');
+    await expect(section('Workers')).toHaveAttribute('aria-expanded', 'true');
+    await this.page.goto(routes.serverAdminSystem + '/streams');
+    await expect(this.page).toHaveURL(routes.serverAdminSystem + '#system-storage');
+    await expect(
+      this.mainContent.getByRole('button', { name: 'Storage', exact: true })
+    ).toBeVisible();
   }
 
   /**

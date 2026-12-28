@@ -9,13 +9,13 @@ Open the same picker directly from the room header, including the compact toolba
   import RoomMenuActions from './RoomMenuActions.svelte';
 
   let { room }: { room: RoomsListItem } = $props();
-  let opener = $state.raw<{ button: HTMLElement; anchor: DOMRect } | null>(null);
+  let opener = $state.raw<HTMLElement | null>(null);
   function open(event: MouseEvent) {
     if (!(event.currentTarget instanceof HTMLElement)) return;
-    opener = { button: event.currentTarget, anchor: event.currentTarget.getBoundingClientRect() };
+    opener = event.currentTarget;
   }
   function close() {
-    opener?.button.focus({ preventScroll: true });
+    opener?.focus({ preventScroll: true });
     opener = null;
   }
 </script>
@@ -28,11 +28,7 @@ Open the same picker directly from the room header, including the compact toolba
   onclick={open}
 />
 {#if opener}
-  <ContextMenu
-    anchor={opener.anchor}
-    onclose={close}
-    ariaLabel={m('settings.notifications.quick.change')}
-  >
+  <ContextMenu anchor={opener} onclose={close} ariaLabel={m('settings.notifications.quick.change')}>
     <RoomMenuActions {room} onClose={close} />
   </ContextMenu>
 {/if}

@@ -332,3 +332,44 @@ func (p *ReactionProjection) Stats() (messages int, activeReactions int) {
 func (p *ReactionProjection) HasReaction(messageEventID, emoji, userID string) bool {
 	return p.ReactionMutationSnapshot(messageEventID, emoji, userID).Exists
 }
+
+func TestReactionProjectionErasedActorsAcrossRestore(t *testing.T) {
+	users := NewUserProjection(nil, nil)
+	p := NewReactionProjection()
+	p.actorErased = users.erased
+	applyReactionProjectionEvent(t, p, messagePostedProjectionEvent("echo", "M"))
+	applyReactionProjectionEvent(t, p, reactionAddedProjectionEvent("A", "M", "removed", "heart", 1))
+	applyReactionProjectionEvent(t, p, reactionAddedProjectionEvent("B", "M", "other", "wave", 2))
+	applyReactionProjectionEvent(t, p, reactionAddedProjectionEvent("C", "M", "other", "heart", 3))
+	require.Equal(t, "heart", p.Reactions("M")[0].Emoji)
+	require.NoError(t, users.Apply(&evtv1.Event{Id: "request", Event: &evtv1.Event_UserKeyShreddingRequested{
+		UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "removed"},
+	}}, 1))
+	want := []ReactionSummary{{Emoji: "wave", UserIDs: []string{"other"}}, {Emoji: "heart", UserIDs: []string{"other"}}}
+	require.Equal(t, want, p.Reactions("echo"))
+	require.Empty(t, p.actorKeys("M", "removed"))
+	require.Zero(t, p.ReactionMutationSnapshot("M", "heart", "removed"))
+
+	reactionsData, err := p.Snapshot()
+	require.NoError(t, err)
+	usersData, err := users.Snapshot()
+	require.NoError(t, err)
+	restoredUsers := NewUserProjection(nil, nil)
+	restored := NewReactionProjection()
+	restored.actorErased = restoredUsers.erased
+	require.NoError(t, restored.Restore(reactionsData))
+	require.NoError(t, restoredUsers.Restore(usersData))
+	require.Equal(t, want, restored.Reactions("M"))
+
+	// A historical import can commit after the user was erased. Its actor
+	// is the importer, while the payload identifies the original reactor.
+	late := reactionAddedProjectionEvent("late", "only", "other", "heart", 4)
+	late.GetReactionAdded().UserId = "removed"
+	late.GetReactionAdded().HistoricalImport = true
+	applyReactionProjectionEvent(t, restored, late)
+	require.Empty(t, restored.ReactionsBatch([]string{"only"}))
+	require.NoError(t, restoredUsers.Apply(&evtv1.Event{Id: "deleted", Event: &evtv1.Event_UserAccountDeleted{
+		UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "other"},
+	}}, 2))
+	require.Empty(t, restored.Reactions("echo"))
+}

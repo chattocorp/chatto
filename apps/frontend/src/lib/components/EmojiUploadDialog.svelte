@@ -153,7 +153,7 @@
     />
   {/if}
   <label
-    class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border p-4 text-center text-sm focus-within:ring-2 hover:bg-surface"
+    class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border p-4 text-center text-sm focus-within:ring-2 hover:bg-surface-hover"
     ondragover={(e) => {
       e.preventDefault();
       e.stopPropagation();

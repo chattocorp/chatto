@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/pkg/events"
+	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
 // ============================================================================
@@ -115,8 +118,8 @@ func (c *ChattoCore) ValidateAccountDeletionToken(ctx context.Context, token, us
 	return nil
 }
 
-// DeleteUser permanently deletes a user account and all associated data.
-// This performs GDPR-compliant deletion including removal of message bodies.
+// DeleteUser records an irreversible request and attempts immediate cleanup.
+// Success means that deletion is durable. Cleanup can still be pending.
 // Authorization: Caller must verify CanDeleteUser(actorID, userID) before calling.
 func (c *ChattoCore) DeleteUser(ctx context.Context, actorID, userID string) error {
 	user, err := c.GetUser(ctx, userID)
@@ -129,39 +132,109 @@ func (c *ChattoCore) DeleteUser(ctx context.Context, actorID, userID string) err
 		}
 	}
 
-	// Post-ADR-030 there are two implicit scopes — channel and DM — and
-	// cleanup iterates each kind.
-	allKinds := []RoomKind{KindChannel, KindDM}
-
-	// Delete encryption key (crypto-shreds any remaining encrypted data) and
-	// record the durable shred signal projections use to tombstone messages
-	// before decrypting.
-	if err := c.DeleteUserEncryptionKeyAs(ctx, actorID, userID); err != nil {
-		_, _, requested, requestErr := c.keyShredding.requestFact(ctx, userID)
-		if requestErr != nil {
-			return errors.Join(fmt.Errorf("delete user encryption keys: %w", err), fmt.Errorf("confirm durable shredding request: %w", requestErr))
-		}
-		if !requested {
-			return fmt.Errorf("record durable user-key shredding request: %w", err)
-		}
-		// Once the logical privacy boundary is durable, the worker can safely
-		// finish physical deletion and completion after this request returns.
-		c.logger.Warn("Physical user-key shredding remains pending", "user_id", userID, "error", err)
+	// The request is irreversible. The same cleanup runs from EVT even if
+	// this process stops before it can read back the committed request.
+	shredErr := c.DeleteUserEncryptionKeyAs(ctx, actorID, userID)
+	request, seq, found, err := c.keyShredding.requestFact(ctx, userID)
+	if err != nil || !found || request.GetUserKeyShreddingRequested().GetUserId() != userID {
+		return errors.Join(errors.New("record durable user-key shredding request"), shredErr, err)
 	}
-
-	if deleted := c.assetModel.DeleteMessageOwnedAssetsForUser(ctx, actorID, userID); deleted > 0 {
-		c.logger.Info("Deleted message-owned assets during user deletion", "user_id", userID, "count", deleted)
+	if shredErr != nil {
+		c.logger.Warn("Physical user-key shredding remains pending", "deletion_event", seq)
 	}
+	if err := c.finishAccountDeletion(ctx, request, seq); err != nil {
+		c.logger.Warn("Account deletion cleanup remains pending", "error", err)
+	}
+	return nil
+}
 
-	// Delete avatar from object store if it exists
-	avatar, _ := c.GetUserAvatar(ctx, userID)
-	if avatar != nil {
-		if err := c.RecordUserAssetDeleted(ctx, actorID, userID, avatar.GetId()); err != nil {
-			c.logger.Warn("Failed to publish avatar asset deletion event", "user_id", userID, "asset_id", avatar.GetId(), "error", err)
+func (c *ChattoCore) configureAccountDeletionCleanup() error {
+	_, err := c.newEVTEffectJob(jobTypeAccountDeletionCleanup, []string{evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested)}, c.processAccountDeletion, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: 30 * time.Second})
+	return err
+}
+
+func (c *ChattoCore) processAccountDeletion(ctx context.Context, d events.DurableDelivery) error {
+	event, err := decodeDurableCoreDelivery(d)
+	if err != nil {
+		return err
+	}
+	userID := event.GetUserKeyShreddingRequested().GetUserId()
+	if userID == "" || d.Subject != evtstream.UserAggregate(userID).Subject(evtstream.EventUserKeyShreddingRequested) {
+		return events.TerminateDelivery("invalid account deletion", errors.New("request subject and payload do not match"))
+	}
+	return c.finishAccountDeletion(ctx, event, d.StreamSequence)
+}
+
+// The job and request can race. Only the account fact is a prerequisite
+// for the other steps. Report fixed categories, never a storage error.
+func (c *ChattoCore) finishAccountDeletion(ctx context.Context, event *evtv1.Event, seq uint64) error {
+	request := event.GetUserKeyShreddingRequested()
+	userID := request.GetUserId()
+	actorID := cmp.Or(event.GetActorId(), userID)
+	failure := func(step string, cause error) error {
+		return fmt.Errorf("deletion event %d: %w (%s)", seq, &jobqueue.Failure{Category: step}, cleanupFailureReason(cause))
+	}
+	subject := evtstream.UserAggregate(userID).Subject(evtstream.EventUserKeyShreddingRequested)
+	if err := c.keyShredding.waitForPrivacyBoundary(ctx, events.SubjectPosition(subject, seq)); err != nil {
+		return failure("privacy_boundary", err)
+	}
+	if err := c.ensureAccountDeleted(ctx, actorID, userID); err != nil {
+		return failure("account_deletion", err)
+	}
+	var failures []error
+	check := func(step string, err error) {
+		if err != nil {
+			failures = append(failures, failure(step, err))
 		}
-		c.deleteAsset(ctx, assetStorageFromAsset(avatar), "avatar", userID)
 	}
+	// Push and runtime credential cleanup also have their own durable jobs.
+	_, err := c.DeleteAllUserPushSubscriptions(ctx, userID)
+	check("push_subscriptions", err)
+	check("presence", c.presenceModel.forgetUser(ctx, userID))
+	// Shredding removes the bot flag. ForgetAll tolerates absent usage.
+	check("credential_usage", c.credentialUsage.ForgetAll(ctx, userID))
+	if err := c.roomModel.waitForDirectoryCurrent(ctx, c.EventPublisher); err != nil {
+		check("room_directory", err)
+	} else {
+		check("channel_memberships", c.deleteUserRoomMembershipsOfKind(ctx, userID, KindChannel))
+		check("dm_calls", c.deleteUserRoomMembershipsOfKind(ctx, userID, KindDM))
+	}
+	check("roles", c.RevokeAllUserRoles(ctx, actorID, userID))
+	check("session_termination", c.PublishSessionTerminated(ctx, userID, "account_deleted"))
+	check("message_assets", c.assetModel.deleteMessageOwnedAssetsForUser(ctx, actorID, userID, request.EraseAt))
+	check("avatar", c.cleanupAccountAvatars(ctx, actorID, userID, seq))
+	return errors.Join(failures...)
+}
 
+// Storage errors can contain credentials or request URLs. The effect adapter
+// logs this diagnostic with the job ID. Jobs stores only the step category.
+func cleanupFailureReason(err error) string {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "timeout"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.Is(err, errS3ClientNotConfigured):
+		return "S3 client not configured"
+	case isNoSuchBucketError(err):
+		return "S3 bucket missing"
+	case hasS3ErrorCode(err, "AccessDenied"), hasS3ErrorCode(err, "InvalidAccessKeyId"), hasS3ErrorCode(err, "SignatureDoesNotMatch"):
+		return "S3 access denied"
+	case errors.Is(err, events.ErrConflict):
+		return "concurrent update"
+	}
+	if api, ok := errors.AsType[*jetstream.APIError](err); ok {
+		return fmt.Sprintf("JetStream error %d", api.ErrorCode)
+	}
+	if _, invalid := events.TerminationReason(err); invalid {
+		return "invalid source data"
+	}
+	return "operation failed"
+}
+
+var errAccountAlreadyDeleted = errors.New("account already deleted")
+
+func (c *ChattoCore) ensureAccountDeleted(ctx context.Context, actorID, userID string) error {
 	deletedEvent := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{
 		UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: userID},
 	}})
@@ -170,54 +243,24 @@ func (c *ChattoCore) DeleteUser(ctx context.Context, actorID, userID string) err
 		// EVT facts. The user-family OCC filter serializes this deletion against
 		// bot-owner reassignment.
 		_, err := c.appendUserEvent(ctx, userID, deletedEvent, evtstream.UserSubjectFilter(), func() error {
-			if !user.GetIsBot() && len(c.userModel.botIDsOwnedBy(userID)) > 0 {
+			if snapshot := c.userModel.users.Projection().contentSnapshot(userID); snapshot != nil && snapshot.deleted {
+				return errAccountAlreadyDeleted
+			}
+			if len(c.userModel.botIDsOwnedBy(userID)) > 0 {
 				return errOwnedBotsRemain
 			}
 			return nil
 		})
+		if errors.Is(err, errAccountAlreadyDeleted) {
+			return nil
+		}
 		if !errors.Is(err, errOwnedBotsRemain) {
-			if err != nil {
-				return fmt.Errorf("failed to mark user deleted: %w", err)
-			}
-			break
+			return err
 		}
 		if err := c.deleteOwnedBots(ctx, actorID, userID); err != nil {
 			return err
 		}
 	}
-	// Attempt immediate erasure after the durable deletion fact commits. A
-	// failure cannot roll the account deletion back; the dedicated durable
-	// worker will retry the same idempotent cleanup until it succeeds.
-	if _, err := c.DeleteAllUserPushSubscriptions(ctx, userID); err != nil {
-		c.logger.Warn("Push-subscription cleanup remains pending after account deletion", "user_id", userID, "error", err)
-	}
-	if err := c.presenceModel.forgetUser(ctx, userID); err != nil {
-		c.logger.Warn("Failed to remove current presence choice during deletion", "error", err)
-	}
-	if user.GetIsBot() {
-		c.credentialUsage.ForgetAll(ctx, userID)
-	}
-
-	// Remove the room memberships of each kind after the user projection
-	// marks the account deleted. The step is idempotent.
-	for _, kind := range allKinds {
-		if err := c.deleteUserRoomMembershipsOfKind(ctx, userID, kind); err != nil {
-			c.logger.Warn("Failed to delete room memberships during deletion", "user_id", userID, "kind", kind, "error", err)
-		}
-	}
-
-	// Revoke all role assignments (server-wide).
-	if err := c.RevokeAllUserRoles(ctx, actorID, userID); err != nil {
-		c.logger.Warn("Failed to revoke user roles during deletion", "user_id", userID, "error", err)
-	}
-
-	if err := c.PublishSessionTerminated(ctx, userID, "account_deleted"); err != nil {
-		c.logger.Warn("Failed to publish SessionTerminatedEvent", "user_id", userID, "error", err)
-	}
-
-	c.logger.Info("Deleted user account", "id", userID)
-
-	return nil
 }
 
 var errOwnedBotsRemain = errors.New("owned bots remain")

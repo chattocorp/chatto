@@ -1,14 +1,18 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 // ============================================================================
@@ -596,4 +600,92 @@ func TestChattoCore_GetUserByVerifiedEmail(t *testing.T) {
 			t.Errorf("Expected user ID %s, got %s", user.Id, found.Id)
 		}
 	})
+}
+
+func TestRemoveVerifiedEmail(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "remove-email", "Remove", "password123")
+	const primary, secondary = "first@example.com", "second@example.com"
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, primary))
+	require.ErrorIs(t, c.RemoveVerifiedEmail(ctx, u.Id, primary), ErrPrimaryEmailRemoval)
+	require.ErrorIs(t, c.RemoveVerifiedEmail(ctx, u.Id, secondary), ErrNotFound)
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, secondary))
+	require.ErrorIs(t, c.RemoveVerifiedEmail(ctx, u.Id, primary), ErrPrimaryEmailRemoval)
+	token, err := c.CreatePasswordResetToken(ctx, secondary)
+	require.NoError(t, err)
+	require.NotEmpty(t, token)
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, u.Id, " Second@EXAMPLE.COM "))
+	_, err = c.ValidatePasswordResetToken(ctx, token)
+	require.ErrorIs(t, err, ErrPasswordResetTokenNotFound)
+	link, err := c.CreatePasswordResetToken(ctx, secondary)
+	require.NoError(t, err)
+	require.Empty(t, link)
+	_, _, err = c.LoginWithPassword(ctx, secondary, "password123", "")
+	require.Error(t, err)
+	for _, id := range []string{primary, "remove-email"} {
+		_, _, err := c.LoginWithPassword(ctx, id, "password123", "")
+		require.NoError(t, err)
+	}
+
+	facts, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.UserAggregate(u.Id).Subject(evtstream.EventUserVerifiedEmailRemoved))
+	require.NoError(t, err)
+	require.Len(t, facts, 1)
+	require.Equal(t, emailHash(secondary), facts[0].GetUserVerifiedEmailRemoved().GetEmailHash())
+	raw, err := proto.Marshal(facts[0])
+	require.NoError(t, err)
+	require.False(t, bytes.Contains(raw, []byte(secondary)))
+
+	// A later verification must not revive the link, even for the same user.
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, secondary))
+	require.ErrorIs(t, c.ResetPassword(ctx, token, "unused"), ErrPasswordResetTokenNotFound)
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, u.Id, secondary))
+	other := mustCreateUser(t, ctx, c, SystemActorID, "next-owner", "Next", "password123")
+	code, err := c.CreateEmailVerificationCode(ctx, other.Id, secondary)
+	require.NoError(t, err)
+	_, err = c.VerifyEmailCode(ctx, other.Id, secondary, code)
+	require.NoError(t, err)
+	require.NoError(t, c.DeleteUser(ctx, SystemActorID, u.Id))
+	for _, replica := range []*ChattoCore{c, startReplica(t, ns, testCoreConfig())} {
+		owner, err := replica.GetUserByVerifiedEmail(ctx, secondary)
+		require.NoError(t, err)
+		require.Equal(t, other.Id, owner.Id)
+	}
+}
+
+func TestRemoveVerifiedEmailRacesPrimarySelection(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "email-race", "Race", "password123")
+	const first, second = "first@example.com", "second@example.com"
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, first))
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, second))
+	peer := startReplica(t, ns, testCoreConfig())
+	done := make(chan error, 1)
+	go func() { done <- peer.SetPrimaryVerifiedEmail(ctx, u.Id, second) }()
+	removed := c.RemoveVerifiedEmail(ctx, u.Id, second)
+	selected := <-done
+	if removed == nil {
+		require.ErrorIs(t, selected, ErrNotFound)
+	} else {
+		require.ErrorIs(t, removed, ErrPrimaryEmailRemoval)
+		require.NoError(t, selected)
+	}
+}
+
+func TestRemoveVerifiedEmailKeepsGrantedOwnerRole(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "configured-owner", "Owner", "password123")
+	const owner = "owner@example.com"
+	c.config.Owners = config.OwnersConfig{Emails: []string{owner}}
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, "first@example.com"))
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, owner))
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, u.Id, owner))
+	configured, err := c.isConfiguredOwner(ctx, u.Id)
+	require.NoError(t, err)
+	require.False(t, configured)
+	require.True(t, c.rbacModel.hasRole(u.Id, RoleOwner))
 }

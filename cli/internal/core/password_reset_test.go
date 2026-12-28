@@ -399,3 +399,29 @@ func TestChattoCore_PasswordResetTokenExpiration(t *testing.T) {
 		t.Fatalf("ResetPassword after expiry = %v, want ErrPasswordResetTokenNotFound", err)
 	}
 }
+
+func TestLegacyPasswordResetVerification(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "legacy-reset", "Legacy", "password123")
+	const address = "reset@example.com"
+	if err := c.AddVerifiedEmailDirect(ctx, u.Id, address); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		age  time.Duration
+		want error
+	}{{0, nil}, {time.Minute, ErrPasswordResetTokenNotFound}} {
+		token := NewPasswordResetToken()
+		data, err := json.Marshal(PasswordResetToken{UserID: u.Id, Email: address, CreatedAt: time.Now().Add(-tc.age)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.storage.runtimeStateKV.Create(ctx, c.passwordResetTokenKey(token), data, jetstream.KeyTTL(PasswordResetTokenTTL)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.ValidatePasswordResetToken(ctx, token); !errors.Is(err, tc.want) {
+			t.Fatalf("legacy link age %v: got %v, want %v", tc.age, err, tc.want)
+		}
+	}
+}

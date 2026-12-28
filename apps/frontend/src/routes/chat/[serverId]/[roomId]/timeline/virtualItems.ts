@@ -53,7 +53,8 @@ export function buildVirtualItems(
   hasReachedStart: boolean,
   showStartMarker = true,
   olderPageFailed = false,
-  threadRootEventId: string | null = null
+  threadRootEventId: string | null = null,
+  renderedGroupKeys?: ReadonlySet<string>
 ): VirtualItem[] {
   const items: VirtualItem[] = [];
 
@@ -64,14 +65,14 @@ export function buildVirtualItems(
 
   const flushGroup = () => {
     if (!openGroup) return;
-    // Key by the newest event in the group. When pagination prepends older
-    // events that merge into this group, the newest event stays the same —
-    // virtua keeps the cached height measurement and uses its scroll-shift
-    // mechanism instead of treating the merged group as a brand new item.
-    const lastId = openGroup.events[openGroup.events.length - 1].id;
+    // Reuse a rendered group's anchor as it grows at either end. The anchor
+    // must still belong to this group, so splitting it cannot duplicate a key.
+    const anchor =
+      openGroup.events.find((event) => renderedGroupKeys?.has(`system-group-${event.id}`)) ??
+      openGroup.events[openGroup.events.length - 1];
     items.push({
       type: 'system-group',
-      key: `system-group-${lastId}`,
+      key: `system-group-${anchor.id}`,
       kind: openGroup.kind,
       events: openGroup.events
     });

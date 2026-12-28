@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sidebarNav } from '$lib/state/globals.svelte';
   import { provideRoomWording } from '$lib/render/roomWording';
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import RoomCallHeader from '$lib/components/voice/RoomCallHeader.svelte';
@@ -125,7 +126,9 @@
   }
 
   function closeThread() {
-    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView }));
+    return goto(
+      conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView })
+    );
   }
 
   // Create context-based state (must be synchronous, before children render)
@@ -589,8 +592,8 @@
 
 <svelte:window
   onkeydown={(e) => {
-    // The modal owns keyboard actions while the room remains visible behind it.
-    if (page.state.modal) return;
+    // The topmost surface owns keyboard actions.
+    if (page.state.modal || sidebarNav.drawerOpen) return;
     // An open menu or sheet consumes Escape before the underlying room panels.
     if (e.key === 'Escape' && document.querySelector(':popover-open, dialog[open]')) return;
     handleWindowKeydown(e);
@@ -608,6 +611,13 @@
     }
   }}
   onpointerdowncapture={(e) => {
+    // A drawer press may become a scroll. Only a completed link activation navigates.
+    if (
+      sidebarNav.isMobile &&
+      e.target instanceof Element &&
+      e.target.closest('[data-app-sidebar]')
+    )
+      return;
     // Check before the menu's outside-pointer handler removes it. One press
     // dismisses only the menu, not the room overlay underneath it.
     if (document.querySelector(':popover-open')) return;

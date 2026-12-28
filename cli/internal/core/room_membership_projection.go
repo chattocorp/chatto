@@ -24,10 +24,9 @@ import (
 // queries compose this index with RoomModel's projected room catalog.
 //
 // DM membership is fixed at creation, so UserLeftRoom does not remove a DM
-// member. LeaveRoom rejects DMs; account deletion still records DM leave facts
-// to end the account's call participation, and ignoring them keeps deleted
-// participants in their conversations. The DM check needs the room kind, which
-// RoomDirectoryProjection supplies through roomKind.
+// member. Account deletion records a DM leave only when the user is in a call.
+// Older events may also record a leave without a call. RoomDirectoryProjection
+// supplies the room kind through roomKind.
 type RoomMembershipProjection struct {
 	events.MemoryProjection
 	members roomMembers

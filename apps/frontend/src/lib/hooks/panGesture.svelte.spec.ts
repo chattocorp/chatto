@@ -87,6 +87,25 @@ describe('panGesture', () => {
     action.destroy();
   });
 
+  it.each([
+    [60, 2],
+    [660, 0]
+  ])('samples velocity at release after %i ms', (release, expected) => {
+    const host = hostElement();
+    const onEnd = vi.fn();
+    const action = panGesture(host, { axis: 'x', onEnd });
+    function send(type: string, x: number, timeStamp: number) {
+      const event = touch(type, x);
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      host.dispatchEvent(event);
+    }
+    send('touchstart', 50, 0);
+    send('touchmove', 130, 40);
+    send('touchend', 170, release);
+    expect(onEnd).toHaveBeenCalledWith(120, expected);
+    action.destroy();
+  });
+
   it('tracks touch drags and prevents default after claiming', () => {
     const host = hostElement();
     const onStart = vi.fn();

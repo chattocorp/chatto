@@ -67,7 +67,8 @@ message CreateUploadRequest {
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
   // Original filename supplied by the client.
   string filename = 2 [(buf.validate.field).string.min_len = 1];
-  // MIME content type. Empty values are treated as application/octet-stream.
+  // Declared MIME type. The completed asset can have a corrected image type
+  // or application/octet-stream for an empty, malformed or mismatched type.
   string content_type = 3;
   // Required total file size in bytes.
   int64 size = 4 [(buf.validate.field).int64.gte = 0];

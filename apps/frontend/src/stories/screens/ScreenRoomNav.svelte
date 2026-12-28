@@ -47,11 +47,9 @@
           aria-current={current === room.id ? 'page' : undefined}
           class={['sidebar-item', unread.includes(room.id) && 'sidebar-item-attention']}
         >
-          <span class="flex size-5 shrink-0 items-center justify-center">
-            <span class={['sidebar-icon text-muted', icon.className]} aria-hidden="true"
-              >{icon.text}</span
-            >
-          </span>
+          <span class={['sidebar-icon text-muted', icon.className]} aria-hidden="true"
+            >{icon.text}</span
+          >
           <span class="flex-1 truncate">{room.name}</span>
           {#if room.id === 'support'}
             <NotificationBadge count={2} color="warning" />

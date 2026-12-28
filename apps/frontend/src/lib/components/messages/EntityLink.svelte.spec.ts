@@ -632,6 +632,26 @@ describe('entity links in messages', () => {
         new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })
       );
     await vi.waitFor(() => expect(container.textContent).toContain(action));
+    const link = container.querySelector<HTMLElement>('.entity-link')!;
+    link.style.transform = 'translateX(32px)';
+    await vi.waitFor(() => {
+      const menu = container.querySelector<HTMLElement>('[popover]')!;
+      expect(parseFloat(menu.style.left)).toBeCloseTo(link.getBoundingClientRect().left, 0);
+    });
+  });
+
+  it('returns focus to the server pill on Escape from its menu', async () => {
+    const screen = render(MessageContent, { body: origin });
+    await vi.waitFor(() => expect(screen.container.querySelector('.entity-link')).not.toBeNull());
+    const link = screen.container.querySelector<HTMLAnchorElement>('.entity-link')!;
+    link.focus();
+    await userEvent.keyboard('{ContextMenu}');
+    const copy = screen.getByTestId('copy-server-link');
+    await expect.element(copy).toBeVisible();
+    (copy.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(copy).not.toBeInTheDocument();
+    await expect.element(link).toHaveFocus();
   });
 
   it('keeps server menu links out of prose styling and copies the public server URL', async () => {

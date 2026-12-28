@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/base64"
@@ -22,6 +23,7 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/charmbracelet/log"
+	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -221,33 +223,72 @@ func TestPayloadMarshal(t *testing.T) {
 
 }
 
-func TestNormalizeVAPIDSubject(t *testing.T) {
-	tests := []struct {
-		name    string
-		subject string
-		want    string
-	}{
-		{
-			name:    "strips mailto prefix",
-			subject: "mailto:admin@example.com",
-			want:    "admin@example.com",
-		},
-		{
-			name:    "keeps bare email",
-			subject: "admin@example.com",
-			want:    "admin@example.com",
-		},
-		{
-			name:    "keeps https URL",
-			subject: "https://example.com/push-contact",
-			want:    "https://example.com/push-contact",
-		},
-	}
+type vapidTestClient struct {
+	authorization string
+}
 
-	for _, tt := range tests {
+func (c *vapidTestClient) Do(req *http.Request) (*http.Response, error) {
+	c.authorization = req.Header.Get("Authorization")
+	return &http.Response{StatusCode: http.StatusCreated, Body: http.NoBody}, nil
+}
+
+func TestSendVAPIDAuthorization(t *testing.T) {
+	const origin = "https://web.push.apple.com"
+	for _, tt := range []struct{ name, subject, want string }{
+		{"bare email", "admin@example.com", "mailto:admin@example.com"},
+		{"mailto", "mailto:admin@example.com", "mailto:admin@example.com"},
+		{"https", "https://example.com/push", "https://example.com/push"},
+		{"outer spaces", " admin@example.com ", "mailto:admin@example.com"},
+		{"mixed case mailto", "MailTo:Admin@example.com", "mailto:Admin@example.com"},
+		{"space after scheme", "mailto: admin@example.com", "mailto:admin@example.com"},
+		{"mixed case https", " HTTPS://example.com/Push-Contact ", "https://example.com/Push-Contact"},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := normalizeVAPIDSubject(tt.subject); got != tt.want {
-				t.Fatalf("normalizeVAPIDSubject(%q) = %q, want %q", tt.subject, got, tt.want)
+			client := &vapidTestClient{}
+			sender := newTestSender(t, client)
+			sender.config.VAPIDSubject = tt.subject
+			sub := newTestPushSubscription(t, origin+"/test")
+			if result := sender.Send(t.Context(), sub, &Payload{Title: "Test"}); !result.Success {
+				t.Fatal("send to test client failed")
+			}
+
+			params, ok := strings.CutPrefix(client.authorization, "vapid ")
+			if !ok {
+				t.Fatal("missing VAPID authorization")
+			}
+			var token, key string
+			for param := range strings.SplitSeq(params, ",") {
+				name, value, _ := strings.Cut(strings.TrimSpace(param), "=")
+				switch name {
+				case "t":
+					token = value
+				case "k":
+					key = value
+				}
+			}
+			if key != sender.config.VAPIDPublicKey {
+				t.Fatal("VAPID key differs from configured public key")
+			}
+			raw, err := base64.RawURLEncoding.DecodeString(key)
+			if err != nil {
+				t.Fatal("invalid VAPID key encoding")
+			}
+			publicKey, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw)
+			if err != nil {
+				t.Fatal("invalid VAPID public key")
+			}
+			var claims jwt.RegisteredClaims
+			_, err = jwt.ParseWithClaims(token, &claims, func(*jwt.Token) (any, error) {
+				return publicKey, nil
+			}, jwt.WithValidMethods([]string{"ES256"}), jwt.WithAudience(origin), jwt.WithExpirationRequired())
+			if err != nil {
+				t.Fatal("invalid VAPID signature, audience or expiration")
+			}
+			if time.Until(claims.ExpiresAt.Time) > 24*time.Hour {
+				t.Fatal("VAPID lifetime exceeds RFC 8292 limit")
+			}
+			if claims.Subject != tt.want {
+				t.Fatal("incorrect signed VAPID contact")
 			}
 		})
 	}

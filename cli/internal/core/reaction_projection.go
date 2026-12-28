@@ -22,6 +22,9 @@ type ReactionProjection struct {
 	// projection owns a private table. It does not change after construction.
 	messages       *eventIDTable
 	sharedEventIDs bool
+	// The content view supplies user tombstones at read time. This also covers
+	// old snapshots and imports that commit after account deletion.
+	actorErased func(string) bool
 	reactionState
 }
 
@@ -199,7 +202,7 @@ func (p *ReactionProjection) ReactionMutationSnapshot(messageEventID, emoji, use
 
 	snapshot := ReactionMutationSnapshot{}
 	user, ok := p.ids.Lookup(userID)
-	if !ok {
+	if !ok || (p.actorErased != nil && p.actorErased(userID)) {
 		return snapshot
 	}
 	emojiHandle, emojiKnown := p.ids.Lookup(emoji)
@@ -228,8 +231,8 @@ func (p *ReactionProjection) ReactionsBatch(messageEventIDs []string) map[string
 
 	result := make(map[string][]ReactionSummary, len(messageEventIDs))
 	for _, eventID := range messageEventIDs {
-		if reactions := p.reactionsForMessageLocked(eventID); len(reactions) > 0 {
-			result[eventID] = p.reactionSummariesLocked(reactions)
+		if summaries := p.reactionSummariesLocked(p.reactionsForMessageLocked(eventID)); len(summaries) > 0 {
+			result[eventID] = summaries
 		}
 	}
 	return result
@@ -253,17 +256,22 @@ func (p *ReactionProjection) reactionSummariesLocked(reactions []reactionProject
 			end++
 		}
 		g := group{
-			summary:       ReactionSummary{Emoji: p.ids.Resolve(reactions[start].emoji), UserIDs: make([]string, 0, end-start)},
-			earliestNanos: reactions[start].addedAtNanos,
+			summary: ReactionSummary{Emoji: p.ids.Resolve(reactions[start].emoji), UserIDs: make([]string, 0, end-start)},
 		}
 		for _, reaction := range reactions[start:end] {
-			g.summary.UserIDs = append(g.summary.UserIDs, p.ids.Resolve(reaction.user))
+			actor := p.ids.Resolve(reaction.user)
+			if p.actorErased != nil && p.actorErased(actor) {
+				continue
+			}
+			g.summary.UserIDs = append(g.summary.UserIDs, actor)
 			if g.earliestNanos == 0 || reaction.addedAtNanos < g.earliestNanos {
 				g.earliestNanos = reaction.addedAtNanos
 			}
 		}
-		slices.Sort(g.summary.UserIDs)
-		groups = append(groups, g)
+		if len(g.summary.UserIDs) > 0 {
+			slices.Sort(g.summary.UserIDs)
+			groups = append(groups, g)
+		}
 		start = end
 	}
 	slices.SortFunc(groups, func(a, b group) int {
@@ -283,7 +291,7 @@ func (p *ReactionProjection) actorKeys(messageID, actor string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	user, ok := p.ids.Lookup(actor)
-	if !ok {
+	if !ok || (p.actorErased != nil && p.actorErased(actor)) {
 		return nil
 	}
 	var keys []string

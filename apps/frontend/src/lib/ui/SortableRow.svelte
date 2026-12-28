@@ -358,7 +358,12 @@
   {/each}
 </ul>
 {#if menu && selected}
-  <ContextMenu anchor={menu.anchor} ariaLabel={selected.name} onclose={closeMenu}>
+  <ContextMenu
+    scrollDismissal="all"
+    anchor={menu.anchor}
+    ariaLabel={selected.name}
+    onclose={closeMenu}
+  >
     <div class="flex flex-col gap-1" {@attach menuKeyboard}>
       {#if move}
         <MenuSection>

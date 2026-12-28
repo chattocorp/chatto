@@ -91,7 +91,7 @@ describe('RoomNoticePanel', () => {
         .element(page.getByText('@Bob Example', { exact: true }))
         .toHaveClass('mention-self');
       await page.getByText('@Bob Example', { exact: true }).click();
-      expect(onMentionClick).toHaveBeenCalledWith('bob-id', expect.any(DOMRect));
+      expect(onMentionClick).toHaveBeenCalledWith('bob-id', expect.any(HTMLElement));
       await page.getByRole('button', { name: 'Edit notice', exact: true }).click();
       const editor = page.getByRole('textbox', { name: 'Notice (Markdown)', exact: true });
       await editor.fill('@');

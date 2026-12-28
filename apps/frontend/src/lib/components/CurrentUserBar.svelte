@@ -92,7 +92,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
     );
   });
   const presenceLabel = $derived.by(() => presenceStatusLabel(currentPresence));
-  let statusMenuAnchor = $state<{ top: number; bottom: number; left: number } | null>(null);
+  let statusMenuAnchor = $state<HTMLElement | null>(null);
   let customStatusDialogVisible = $state(false);
   let clearingCustomStatus = $state(false);
   const shieldMode = useShieldMode();
@@ -104,8 +104,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
 
   function openStatusMenu(event: MouseEvent) {
     profileMenu.close();
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    statusMenuAnchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
+    statusMenuAnchor = event.currentTarget as HTMLElement;
   }
 
   function presenceModeLabel(mode: PresenceStatus): string {

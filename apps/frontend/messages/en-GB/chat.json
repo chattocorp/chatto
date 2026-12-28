@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Server information",
-      "details": "Server details"
+      "details": "Server details",
+      "features": "Features",
+      "search_features": "Search features",
+      "client_only": "Client only",
+      "maturity": "Maturity",
+      "all_maturities": "All maturity levels",
+      "hide_client_only": "Hide client-only features",
+      "since_version": "Since version {version}",
+      "capabilities_count": {
+        "one": "{count} capability",
+        "other": "{count} capabilities"
+      },
+      "category": "Category",
+      "all_categories": "All categories",
+      "categories": {
+        "accounts": "Accounts",
+        "administration": "Administration",
+        "apps": "Apps",
+        "integrations": "Integrations",
+        "messaging": "Messaging",
+        "notifications": "Notifications"
+      }
     },
     "compatibility": {
       "older_frontend": "Your app does not support all features on this server",

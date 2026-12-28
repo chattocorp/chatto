@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "Beta",
+      "experimental": "Eksperimentell",
+      "deprecated": "Utfaset",
+      "stable": "Stabil"
+    },
     "experiments": {
       "nav": "Eksperimenter",
       "title": "Eksperimentelle funksjoner",

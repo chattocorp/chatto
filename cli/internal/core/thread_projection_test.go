@@ -930,3 +930,23 @@ func TestThreadProjectionSnapshotHistoricalRoots(t *testing.T) {
 		})
 	}
 }
+
+func TestThreadProjectionDeletedDMParticipantGetsNoNewInteraction(t *testing.T) {
+	p := NewThreadProjection()
+	applyAll(t, p, []*evtv1.Event{
+		roomCreatedEvent("DM", "", "", evtv1.RoomKind_ROOM_KIND_DM),
+		joinedEvent("join", "DM", "deleted", 1),
+		joinedEvent("other", "DM", "peer", 2),
+		userKeyShreddedSnapshotTestEvent("shred", "deleted"),
+	})
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewThreadProjection()
+	require.NoError(t, restored.Restore(data))
+	for _, view := range []*ThreadProjection{p, restored} {
+		post := postedEvent(postedOpts{envelopeID: "post", roomID: "DM", actorID: "author", at: 5})
+		require.NoError(t, view.Apply(post, 5))
+		require.True(t, view.HasInteraction("peer", "DM", "post"))
+		require.False(t, view.HasInteraction("deleted", "DM", "post"))
+	}
+}

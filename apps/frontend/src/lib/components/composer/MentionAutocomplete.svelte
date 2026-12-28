@@ -49,6 +49,14 @@ Shows matching room members when typing @username in chat input.
   }
 </script>
 
+{#snippet groupIcon(icon: string)}
+  <div
+    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-emphasized text-muted"
+  >
+    <span aria-hidden="true" class={['iconify h-4 w-4', icon]}></span>
+  </div>
+{/snippet}
+
 <AutocompletePopup
   bind:this={popupRef}
   {query}
@@ -68,21 +76,13 @@ Shows matching room members when typing @username in chat input.
       />
       <bdi dir="ltr" class="min-w-0 truncate text-sm text-muted">@{result.member.login}</bdi>
     {:else if result.type === 'virtual'}
-      <div
-        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-emphasized text-xs font-semibold text-muted"
-      >
-        <span aria-hidden="true" class="iconify icon-[uil--megaphone] h-4 w-4"></span>
-      </div>
+      {@render groupIcon('icon-[uil--megaphone]')}
       <bdi class="min-w-0 truncate text-sm text-text">
         {result.handle === 'all' ? wording.allMembers : m('composer.mention.members_here')}
       </bdi>
       <bdi dir="ltr" class="min-w-0 truncate text-sm text-muted">@{result.handle}</bdi>
     {:else}
-      <div
-        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-emphasized text-xs font-semibold text-muted"
-      >
-        <span aria-hidden="true" class="iconify icon-[uil--users-alt] h-4 w-4"></span>
-      </div>
+      {@render groupIcon('icon-[uil--users-alt]')}
       <span class="min-w-0 truncate text-sm text-text">{m('composer.mention.role')}</span>
       <bdi dir="ltr" class="min-w-0 truncate text-sm text-muted">@{result.role.name}</bdi>
     {/if}

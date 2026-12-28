@@ -1,7 +1,7 @@
 # FDR-008: File Attachments & Video Processing
 
 **Status:** Active
-**Last reviewed:** 2026-12-23
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -17,7 +17,7 @@ Users can attach files to messages — images, videos, documents — via drag-an
 - A message can have up to 10 attachments. The composer adds only the valid files that fit and shows a warning when it skips extra files. Files still being prepared count toward this limit. A draft change discards unfinished preparation from the previous draft. Changing between the visual and Markdown editors keeps the same draft, including files still being prepared.
 - Draft attachments persist across room switches inside the same session.
 - Message attachments are uploaded through `chatto.api.v1.AssetUploadService` before message creation. The browser sends bounded unary chunks with SHA-256 checksums, then calls `MessageService.CreateMessage` with completed attachment asset IDs.
-- On servers with S3 storage, an operator can enable direct uploads. Clients then send files larger than 10 MiB, except images, in parts directly to the storage provider, which receives the uploader's IP address. If the provider is not reachable, or the first part takes more than 60 seconds, the client sends the file in chunks through Chatto. The member sees one upload with progress on both routes (ADR-138).
+- On servers with S3 storage, an operator can enable direct uploads. Clients then send files larger than 10 MiB, except images, PDF files, and plain text files, in parts directly to the storage provider, which receives the uploader's IP address. If the provider is not reachable, or the first part takes more than 60 seconds, the client sends the file in chunks through Chatto. The member sees one upload with progress on both routes (ADR-138).
 - A completed asset can be attached only by its uploader and to one exact message. Reusing another member's asset ID, or reusing one's own already-attached asset ID, is rejected.
 - While a message's attachments are being prepared and uploaded, the bundled composer keeps their previews visible, reports committed upload progress for each file, and disables editing and composer actions until the send finishes. A failed send keeps the submitted text and attachments available for correction or retry.
 - A member can add one plain-text description to each message attachment before send. The composer keeps the description in memory and sends it only after the upload returns an asset ID. Descriptions can contain line breaks. Chatto trims outer whitespace, limits each value to 1,000 Unicode characters, and treats an empty value as removal.
@@ -209,6 +209,16 @@ upload conversion for older servers.
 **Decision:** Chatto supplies the sanitized original filename only when it streams the original file itself. It omits the filename from signed S3 URLs.
 **Why:** Filenames can contain private information. A filename in the URL would reach the storage provider and could appear in its access logs.
 **Tradeoff:** When Chatto redirects a preview to S3, native viewers use the asset ID as the filename. This applies to video, audio, and other passive files of 32 MiB or more, including large PDFs (ADR-047). The **Download** button always streams the file through Chatto with its original filename.
+
+### 19. Check attachment types before storage
+
+**Decision:** For new uploads through the member and Operator APIs, compare the declared image type with the format read by the image decoder. Keep compatible types such as APNG for PNG and HEIF for HEIC. Correct a different recognized raster type and use the inspected format and frame count for animation processing. Reject images the decoder cannot read.
+
+For PDF and plain text, inspect up to the first 512 bytes. Keep the canonical type and its parameters on a match. Otherwise, store the original bytes as `application/octet-stream` so Chatto serves them in the sandbox. These files use the chunked route (ADR-138). Existing files and open direct sessions keep their original types.
+
+**Why:** A filename can give a valid image the wrong type. Correcting it keeps the preview. The check for documents keeps a mismatched file out of inline PDF or plain text delivery without losing the file.
+
+**Tradeoff:** A PDF must start with `%PDF-` after an optional UTF-8 byte order mark and whitespace. Readers may accept other leading bytes, but Chatto serves those files as generic files. For text, check for binary control bytes unless the file starts with a UTF-16 byte order mark. This keeps markup and short file signatures in ordinary text readable. The check cannot verify a whole document or detect malware. Audio and video types are unchanged.
 
 ## Permissions
 

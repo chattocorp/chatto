@@ -41,7 +41,6 @@
   let triggerElement = $state<HTMLButtonElement>();
   let dateInput = $state<HTMLInputElement>();
   let pickerOpen = $state(false);
-  let pickerAnchor = $state<{ top: number; bottom: number; left: number } | null>(null);
   let dateValue = $state('');
   let hourValue = $state('00');
   let minuteValue = $state('00');
@@ -87,13 +86,11 @@
   function openPicker(event: MouseEvent): void {
     if (disabled) return;
     const button = event.currentTarget as HTMLButtonElement;
-    const rect = button.getBoundingClientRect();
     const timezone = preferredTimeZone();
     triggerElement = button;
     timezoneSearch = timezone;
     const now = dateToDatetimeLocalValue(new Date(), timezone);
     [dateValue, hourValue, minuteValue] = now.split(/[T:]/);
-    pickerAnchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
     pickerOpen = true;
     tick().then(() => {
       if (!pickerOpen) return;
@@ -103,7 +100,6 @@
 
   function closePicker({ restoreFocus = true }: { restoreFocus?: boolean } = {}): void {
     pickerOpen = false;
-    pickerAnchor = null;
     if (restoreFocus) triggerElement?.focus();
   }
 
@@ -140,7 +136,7 @@
 
 {#if pickerOpen}
   <ContextMenu
-    anchor={pickerAnchor}
+    anchor={triggerElement}
     role="dialog"
     ariaLabel={m('composer.timestamp.title')}
     class="w-[min(22rem,calc(100vw-1rem))]"

@@ -30,6 +30,11 @@ setting is **Allow**, **Deny**, or **Inherit**.
   an owner when they have the `owner` role or a verified email address in
   `owners.emails` in `chatto.toml`. Use `owners.emails` to recover access if
   you lock yourself out.
+  Removing a verified address from an account does not revoke a granted owner
+  role. If the address stays in `owners.emails`, another account that verifies
+  it also gets the owner role. Remove obsolete entries from the configuration
+  on every replica before you transfer an address. Review existing role grants
+  separately.
 - **Message access also needs membership.** An account must be a member of the
   room or the DM to read it. Owners and administrators cannot read DMs that
   they are not part of.

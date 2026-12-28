@@ -27,7 +27,7 @@ The client states in `CreateUpload` that it can upload directly. The server sele
 - The S3 endpoint uses HTTPS.
 - S3 lists the unfinished uploads of the new key, starts the multipart upload and lists its parts without an error. Cleanup needs the first operation, so Chatto tries it before it enqueues the cleanup job. A missing permission thus selects the chunked route before the client sends any bytes.
 - The file is larger than one maximum chunk (10 MiB).
-- The content type is not `image/*`. Chatto inspects images, and the frame count of an animation can require the complete file.
+- The content type is outside `image/*`, `application/pdf` and `text/plain`. Chatto checks these types before storage (FDR-008). Checking the frame count of an animation can require the complete file. Routing PDF and plain text files through Chatto avoids a separate S3 read and lets Chatto set the checked type when it writes the object.
 
 In all other cases, the server returns a chunked session, as it does today. The upload session records its route, and the route never changes. A change of `direct_uploads` affects only new sessions. If the storage backend, bucket or path prefix changes, or the endpoint no longer uses HTTPS, open direct sessions can no longer get part URLs or complete.
 
