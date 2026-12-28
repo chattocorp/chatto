@@ -70,7 +70,11 @@
   }
 </script>
 
-<Panel title={m('admin.members.user_details')} icon="iconify icon-[uil--user]">
+<Panel
+  bottomEdge={isBot ? 'text' : 'solid'}
+  title={m('admin.members.user_details')}
+  icon="iconify icon-[uil--user]"
+>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
       <UserAvatar

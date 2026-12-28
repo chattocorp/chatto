@@ -119,7 +119,11 @@
   />
 
   <PaneContent>
-    <Panel title={m('settings.account.email.verify')} icon="iconify icon-[uil--envelope-check]">
+    <Panel
+      topEdge="text"
+      title={m('settings.account.email.verify')}
+      icon="iconify icon-[uil--envelope-check]"
+    >
       {#if pendingEmail}
         <form class="mx-auto flex max-w-md flex-col gap-5" onsubmit={confirm}>
           <div class="text-center">

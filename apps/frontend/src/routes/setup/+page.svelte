@@ -126,7 +126,7 @@
       </div>
     </div>
   {:else}
-    <Panel title={m('auth.setup.title')}>
+    <Panel topEdge="text" title={m('auth.setup.title')}>
       {#if closed}
         <div class="flex flex-col items-start gap-4">
           <Hint>{m('auth.setup.closed')}</Hint>

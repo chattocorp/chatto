@@ -233,7 +233,7 @@ owner reassignment, deactivation, and deletion actions.
 />
 
 {#if bot}
-  <Panel title={bot.displayName} titleContent={botName} subtitle={`@${bot.login}`}>
+  <Panel topEdge="text" title={bot.displayName} titleContent={botName} subtitle={`@${bot.login}`}>
     {#snippet actions()}
       {#if canReassignOwner}
         <Button size="sm" variant="secondary" onclick={openReassignOwner}>

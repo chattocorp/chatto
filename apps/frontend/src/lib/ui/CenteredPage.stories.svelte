@@ -28,7 +28,7 @@
   <div class="flex h-[40rem] w-full bg-background">
     <CenteredPage>
       {#snippet header()}<PaneHeader title="Set up your server" />{/snippet}
-      <Panel title="Server details">
+      <Panel topEdge="text" title="Server details">
         <div class="flex flex-col gap-6">
           <TextInput id="centered-server-name" label="Server name" />
           <div class="flex justify-end"><Button>Continue</Button></div>
@@ -42,7 +42,7 @@
   <div class="flex h-80 w-full max-w-sm bg-background">
     <CenteredPage>
       {#snippet header()}<PaneHeader title="Set up your server" />{/snippet}
-      <Panel title="Account details">
+      <Panel topEdge="text" title="Account details">
         <div class="flex flex-col gap-6">
           <TextInput id="centered-username" label="Username" />
           <TextInput id="centered-display-name" label="Display name" />

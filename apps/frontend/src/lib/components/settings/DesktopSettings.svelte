@@ -29,7 +29,11 @@
   <PaneHeader title={m('settings.desktop.title')} subtitle={m('settings.desktop.subtitle')} />
   <PaneContent>
     <div class="flex flex-col gap-6">
-      <Panel title={m('settings.desktop.updates')} icon="iconify icon-[uil--download-alt]">
+      <Panel
+        topEdge="text"
+        title={m('settings.desktop.updates')}
+        icon="iconify icon-[uil--download-alt]"
+      >
         {#if updates.loading}
           <LoadingDots class="h-24" />
         {:else if !state}
@@ -67,7 +71,11 @@
         {/if}
       </Panel>
       {#if state && state.status !== 'unavailable'}
-        <Panel title={m('settings.desktop.preferences')} icon="iconify icon-[uil--setting]">
+        <Panel
+          bottomEdge="text"
+          title={m('settings.desktop.preferences')}
+          icon="iconify icon-[uil--setting]"
+        >
           <div class="@container">
             <div
               class="grid items-start gap-x-8 gap-y-6 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"

@@ -554,8 +554,17 @@ Follow these defaults:
   single form field's visible label, keep the field label available to
   assistive technology with the field component's `labelHidden` option.
 - Use `layout="form"` (the default) for forms, prose, summaries, swatch
-  pickers and mixed controls. Framed panels leave 16 px above the content,
-  20 px on each side and 12 px below it.
+  pickers and mixed controls. Aim for 20 px from the frame to the visible
+  content on each side. Set the top and bottom edges independently.
+  - Keep the default `solid` edge (20 px) beside an image, button or input.
+  - Use `topEdge="text"` or `bottomEdge="text"` beside a visible label or
+    prose. The 16 px inset allows for the space inside the line of text.
+    For example, Profile starts with a label and ends with buttons. The emoji
+    picker starts with samples and ends with labels.
+  - Use `bottomEdge="range"` when a `RangeField` ends the panel. Its 44 px
+    target extends 12 px below the 20 px grip, so the inset is 8 px.
+  - These edge settings apply only to framed form panels. Flat page sections
+    keep their mobile gutters.
 - Use `layout="options"` for a `ChoiceGroup` or `Checkbox` rows alone.
   The smaller inset aligns the indicators with the panel icon and the labels
   with the panel title.

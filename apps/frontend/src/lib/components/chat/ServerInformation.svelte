@@ -163,7 +163,7 @@
           headingLevel={2}
         />
         <div class="flex min-w-0 flex-col gap-6">
-          <Panel title={m('chat.server_info.details')}>
+          <Panel bottomEdge="text" title={m('chat.server_info.details')}>
             <div class="flex items-center gap-2">
               <span class="min-w-0 break-all text-muted">{host}</span>
               <CompactActionButton

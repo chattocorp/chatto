@@ -74,6 +74,7 @@ one form with Save and Discard actions. A successful save resets only this form.
 </script>
 
 <Panel
+  topEdge="text"
   title={room.isConversation
     ? m('room.information.description')
     : m('admin.rooms_admin.settings.name_title')}

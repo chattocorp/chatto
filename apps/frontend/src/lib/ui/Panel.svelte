@@ -6,14 +6,6 @@ plane for forms, summaries, record tables, and dense matrices. Inside
 PaneContent, it becomes a flat section below 768px. Standalone panels keep
 their frames.
 -->
-<script module lang="ts">
-  const insetClasses = {
-    form: 'px-5 pt-4 pb-3',
-    options: 'panel-inset-options',
-    flush: 'panel-inset-flush'
-  };
-</script>
-
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -27,6 +19,8 @@ their frames.
     actions,
     compactActions = false,
     layout = 'form',
+    topEdge = 'solid',
+    bottomEdge = 'solid',
     fillHeight = false
   }: {
     title?: string;
@@ -41,7 +35,11 @@ their frames.
     /** Use the natural title width and keep actions end-aligned, even if they wrap. */
     compactActions?: boolean;
     /** Use options for option rows alone or flush when the child supplies its own spacing. */
-    layout?: keyof typeof insetClasses;
+    layout?: 'form' | 'options' | 'flush';
+    /** First visible content in a form panel. Labels and prose include line spacing. */
+    topEdge?: 'solid' | 'text';
+    /** Last visible content in a form panel. A range includes space below its grip. */
+    bottomEdge?: 'solid' | 'text' | 'range';
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;
   } = $props();
@@ -100,7 +98,17 @@ their frames.
     ]}
   >
     <div
-      class={['panel-inset', insetClasses[layout], fillHeight && 'flex min-h-0 flex-1 flex-col']}
+      class={[
+        'panel-inset',
+        layout === 'form' && [
+          'px-5',
+          topEdge === 'text' ? 'pt-4' : 'pt-5',
+          bottomEdge === 'text' ? 'pb-4' : bottomEdge === 'range' ? 'pb-2' : 'pb-5'
+        ],
+        layout === 'options' && 'panel-inset-options',
+        layout === 'flush' && 'panel-inset-flush',
+        fillHeight && 'flex min-h-0 flex-1 flex-col'
+      ]}
     >
       {@render children()}
     </div>

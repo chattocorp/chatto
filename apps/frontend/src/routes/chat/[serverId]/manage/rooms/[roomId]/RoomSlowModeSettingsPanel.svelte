@@ -78,6 +78,7 @@ Slow Mode of a room. The interval stays local until the form submits.
 </script>
 
 <Panel
+  topEdge="text"
   title={m('admin.rooms_admin.slow_mode')}
   subtitle={m(
     room.isConversation

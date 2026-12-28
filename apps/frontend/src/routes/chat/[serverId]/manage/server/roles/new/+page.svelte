@@ -119,7 +119,11 @@
           <FormError {error} />
         {/if}
 
-        <Panel title={m('admin.common.role_details')} icon="iconify icon-[uil--plus-circle]">
+        <Panel
+          topEdge="text"
+          title={m('admin.common.role_details')}
+          icon="iconify icon-[uil--plus-circle]"
+        >
           <RoleForm
             bind:name
             bind:displayName

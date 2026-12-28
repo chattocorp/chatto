@@ -259,7 +259,7 @@
 {:else if loaded}
   <div class="flex flex-col gap-6">
     <!-- Server Details Form -->
-    <Panel title={m('server_settings.general')} icon="iconify icon-[uil--edit]">
+    <Panel topEdge="text" title={m('server_settings.general')} icon="iconify icon-[uil--edit]">
       <SettingsForm
         {changed}
         disabled={saving || !name.trim() || !!nameError || messagesTooLong}

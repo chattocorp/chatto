@@ -258,7 +258,7 @@
         </Hint>
       {/if}
 
-      <Panel title={m('admin.event_log.filters')}>
+      <Panel topEdge="text" title={m('admin.event_log.filters')}>
         <form class="flex flex-col gap-4" onsubmit={applyFilters}>
           <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Combobox

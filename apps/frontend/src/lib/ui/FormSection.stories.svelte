@@ -32,7 +32,7 @@
 
 <Story name="Single section" asChild>
   <div class="bg-background p-6">
-    <Panel title="Profile settings">
+    <Panel topEdge="text" title="Profile settings">
       <Form onsubmit={() => {}} maxWidth="max-w-xl">
         <FormSection title="Identity">
           <div class="flex flex-col gap-4">
@@ -47,7 +47,7 @@
 
 <Story name="Multiple sections" asChild>
   <div class="bg-background p-6">
-    <Panel title="Space settings">
+    <Panel topEdge="text" title="Space settings">
       <Form onsubmit={() => {}} maxWidth="max-w-xl" spacing="spacious">
         <FormSection title="General">
           <div class="flex flex-col gap-4">

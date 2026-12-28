@@ -105,7 +105,11 @@
   }
 </script>
 
-<Panel title={m('settings.account.password.title')} icon="iconify icon-[uil--key-skeleton]">
+<Panel
+  topEdge="text"
+  title={m('settings.account.password.title')}
+  icon="iconify icon-[uil--key-skeleton]"
+>
   <form class="flex max-w-md flex-col gap-4" onsubmit={handleChangePassword}>
     {#if passwordAvailability !== PasswordChangeAvailability.ALLOWED}
       <Hint>{passwordChangeUnavailableMessage(passwordAvailability)}</Hint>

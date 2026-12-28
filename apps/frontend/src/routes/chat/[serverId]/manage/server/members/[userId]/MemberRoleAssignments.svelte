@@ -40,7 +40,11 @@
   }
 </script>
 
-<Panel title={m('admin.members.role_assignments')} icon="iconify icon-[uil--shield-check]">
+<Panel
+  topEdge="text"
+  title={m('admin.members.role_assignments')}
+  icon="iconify icon-[uil--shield-check]"
+>
   <p class="mb-4 text-sm text-muted">
     {details.viewerCanAssignRoles
       ? m('admin.members.assign_roles_description')

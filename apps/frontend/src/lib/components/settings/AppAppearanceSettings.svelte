@@ -133,6 +133,8 @@
       </SettingsColumns>
 
       <Panel
+        topEdge="text"
+        bottomEdge="range"
         title={m('settings.preferences.customization.title')}
         icon="iconify icon-[uil--palette]"
       >

@@ -120,7 +120,7 @@
 </script>
 
 {#if member}
-  <Panel title={m('admin.members.identity')} icon="iconify icon-[uil--edit]">
+  <Panel topEdge="text" title={m('admin.members.identity')} icon="iconify icon-[uil--edit]">
     <SettingsForm
       bind:this={identityForm}
       changed={draft.changed}

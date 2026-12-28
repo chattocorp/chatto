@@ -40,7 +40,11 @@
 </script>
 
 <!-- @component Account access controls and the entry point to account deletion. -->
-<Panel title={m('admin.members.danger_zone')} icon="iconify icon-[uil--exclamation-triangle]">
+<Panel
+  topEdge="text"
+  title={m('admin.members.danger_zone')}
+  icon="iconify icon-[uil--exclamation-triangle]"
+>
   <div class="flex flex-wrap gap-6">
     {#if member.viewerCanChangeDeactivation}
       <div class="flex min-w-0 flex-1 basis-80 flex-col items-start">

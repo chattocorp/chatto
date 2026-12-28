@@ -141,7 +141,7 @@
   <PaneContent>
     <SettingsColumns>
       {#snippet start()}
-        <Panel title={m('voice.devices')} icon="iconify icon-[uil--headphones]">
+        <Panel topEdge="text" title={m('voice.devices')} icon="iconify icon-[uil--headphones]">
           <div class="flex max-w-xl flex-col gap-5">
             <Select
               id="call-microphone"

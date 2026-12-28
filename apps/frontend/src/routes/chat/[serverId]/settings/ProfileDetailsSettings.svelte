@@ -131,7 +131,7 @@
   <Interval milliseconds={1000} ontick={() => (now = Date.now())} />
 {/if}
 
-<Panel title={m('settings.profile.title')} icon="iconify icon-[uil--user]">
+<Panel topEdge="text" title={m('settings.profile.title')} icon="iconify icon-[uil--user]">
   <SettingsForm bind:this={form} changed={draft.changed} onSave={save} onDiscard={discard}>
     {#snippet children(saving: boolean)}
       <TextInput

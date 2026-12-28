@@ -50,6 +50,14 @@ describe('App Preferences appearance page', () => {
         expect(pane.scrollWidth).toBe(pane.clientWidth);
       }
       await page.viewport(768, 800);
+      // The visible grip keeps the panel gutter without shrinking the hit target.
+      const slider = pane.querySelector('#ui-contrast')!;
+      const inset = slider.closest('.panel-inset')!;
+      const grip = inset.querySelector('.range-grip')!;
+      expect(slider.getBoundingClientRect().height).toBe(44);
+      expect(
+        inset.getBoundingClientRect().bottom - grip.getBoundingClientRect().bottom
+      ).toBeCloseTo(20);
       expect(getComputedStyle(panels[0]).borderLeftWidth).toBe('1px');
       expect(panels[0].getBoundingClientRect().left - pane.getBoundingClientRect().left).toBe(24);
     } finally {

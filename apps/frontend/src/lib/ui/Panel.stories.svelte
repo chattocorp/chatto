@@ -4,7 +4,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import Panel from './Panel.svelte';
   import PaneContent from './PaneContent.svelte';
-  import { Button, Checkbox, TextInput } from '$lib/ui/form';
+  import { Button, Checkbox, RangeField, TextInput } from '$lib/ui/form';
 
   const componentDescription = `
   Bordered surface for grouped application content. Use \`Panel\` when a
@@ -33,7 +33,7 @@
 
 <Story name="Layouts" asChild>
   <div class="grid items-start gap-4 md:grid-cols-3">
-    <Panel title="Form (default)">
+    <Panel topEdge="text" title="Form (default)">
       <TextInput id="panel-room-name" label="Room name" value="Lobby" />
     </Panel>
     <Panel title="Options" layout="options">
@@ -49,9 +49,30 @@
   </div>
 </Story>
 
+<Story name="Form edges" asChild>
+  <div class="grid items-start gap-4 md:grid-cols-3">
+    <Panel title="Actions">
+      <Button variant="secondary">Upload image</Button>
+    </Panel>
+    <Panel title="Summary" topEdge="text" bottomEdge="text">Only members can see this room.</Panel>
+    <Panel title="Sound" topEdge="text" bottomEdge="range">
+      <RangeField
+        id="panel-volume"
+        label="Volume"
+        min={0}
+        max={100}
+        value={50}
+        displayValue="50%"
+      />
+    </Panel>
+  </div>
+</Story>
+
 <Story name="Subtitles in stacked panels" asChild>
   <div class="flex max-w-3xl flex-col gap-6">
     <Panel
+      topEdge="text"
+      bottomEdge="text"
       title="Name & Description"
       icon="iconify icon-[uil--edit]"
       subtitle="Members see these in the room list and at the top of the room."
@@ -59,6 +80,8 @@
       Room name and description.
     </Panel>
     <Panel
+      topEdge="text"
+      bottomEdge="text"
       title="Visibility"
       icon="iconify icon-[uil--eye]"
       subtitle="Choose who is a member of this room."
@@ -70,7 +93,7 @@
 
 <Story name="Compact actions in a narrow panel" asChild>
   <div class="max-w-sm">
-    <Panel title="Lobby" count={8} compactActions>
+    <Panel topEdge="text" bottomEdge="text" title="Lobby" count={8} compactActions>
       {#snippet actions()}<Button size="compact" variant="ghost">Join all</Button>{/snippet}
       Browse rooms in the lobby.
     </Panel>
@@ -78,7 +101,7 @@
 </Story>
 
 <Story name="Account title" asChild>
-  <Panel title="Assistant (BOT)">
+  <Panel topEdge="text" bottomEdge="text" title="Assistant (BOT)">
     {#snippet titleContent()}<AccountName name="Assistant" identity={{ isBot: true }} />{/snippet}
     <p>Account details</p>
   </Panel>
@@ -110,6 +133,8 @@
 >
   <div class="max-w-2xl">
     <Panel
+      topEdge="text"
+      bottomEdge="text"
       title="Spaces"
       subtitle="All spaces hosted on this instance"
       icon="iconify icon-[uil--building]"
@@ -154,7 +179,7 @@
   }}
 >
   <div class="max-w-2xl">
-    <Panel title="Room permissions">
+    <Panel topEdge="text" bottomEdge="text" title="Room permissions">
       {#snippet subtitle()}
         Configure server defaults here.
         <a
