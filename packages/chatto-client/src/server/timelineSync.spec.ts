@@ -86,6 +86,26 @@ async function flush(): Promise<void> {
 }
 
 describe('TimelineSync', () => {
+  it('checks older pages and pins for missed UI without clearing either list', async () => {
+    const readMessages = vi.fn(async () => []);
+    const messages = Object.assign(fakeTimeline(), {
+      events: Array.from({ length: 101 }, (_, i) => ({
+        id: String(i),
+        event: { kind: TimelineEventKind.MessagePosted }
+      })),
+      captureMessageReconciliation: () => vi.fn()
+    });
+    const pins = { items: [{ message: { id: 'pin' } }], applyMessageUpdate: vi.fn() };
+    const room = { messages, pins };
+    const { sync, track } = makeSync({ room }, { readMessages });
+    sync.refreshUIAccess('resume');
+    await track.mock.calls[0]![0];
+    expect(readMessages).toHaveBeenCalledTimes(2);
+    expect(readMessages).toHaveBeenLastCalledWith('room', ['100', 'pin'], 'resume');
+    expect(messages.refreshCurrentWindow).not.toHaveBeenCalled();
+    expect(pins.items).toHaveLength(1);
+  });
+
   it('refetches only loaded messages with changed emoji groups at the supplied cursor', () => {
     const room = Object.assign(fakeTimeline(), {
       events: [

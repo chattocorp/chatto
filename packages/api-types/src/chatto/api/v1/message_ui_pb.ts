@@ -538,7 +538,7 @@ export class GetMessageUIPublicationResponse extends Message<GetMessageUIPublica
 }
 
 /**
- * Attach once or replace or clear views atomically as the author with genui.publish.
+ * Attach, replace or clear views atomically as the author with genui.publish.
  *
  * @generated from message chatto.api.v1.SetMessageUIRequest
  */

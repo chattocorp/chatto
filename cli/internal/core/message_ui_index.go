@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -99,10 +100,17 @@ func (i *messageUIIndex) run(ctx context.Context) error {
 	for {
 		watcher, err := i.kv.WatchFiltered(ctx, []string{uiPrefix + ">"}, jetstream.MetaOnly())
 		if err != nil {
-			if done != nil {
-				done <- err
+			if done == nil {
+				return err
 			}
-			return err
+			// A second interruption during NATS recovery must not stop the core.
+			select {
+			case <-ctx.Done():
+				done <- ctx.Err()
+				return ctx.Err()
+			case <-time.After(natsRecoveryRetryWait):
+				continue
+			}
 		}
 		done, err = i.consume(ctx, watcher.Updates(), done)
 		watcher.Stop()

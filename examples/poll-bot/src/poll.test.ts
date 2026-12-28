@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validateGenUI } from '@chatto/client';
-import { allViews, apply, capacity, parsePoll, shared } from './poll.ts';
+import { allViews, apply, capacity, parsePoll, shared, finishInitialPublication } from './poll.ts';
 import { Store } from './store.ts';
 
 function lunch() {
@@ -93,4 +93,23 @@ test('a repeated interaction cannot reopen editing after cancel', (t) => {
   assert.equal(read().poll.votes[0]?.editing, false);
   db.remove('m');
   assert.deepEqual(db.targets(), []);
+});
+
+test('repair a failed first publish only against the missing snapshot', async () => {
+  const poll = lunch();
+  let writes = 0;
+  const ok = await finishInitialPublication(
+    { status: 'unavailable' },
+    {
+      async update(changes, options) {
+        writes++;
+        assert.equal(options?.expectedRevision, null);
+        assert.deepEqual(changes, allViews(poll));
+        return { status: 'available', revision: 'new' };
+      }
+    },
+    poll
+  );
+  assert.equal(ok, true);
+  assert.equal(writes, 1);
 });

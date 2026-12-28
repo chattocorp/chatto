@@ -362,6 +362,15 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 	if change == nil {
 		return true
 	}
+	// A first publication can race the original post on another replica.
+	// Only catch up on a cache miss, never for ordinary view refreshes.
+	if change.GetAttached() {
+		if _, ok := s.core.roomModel.timelineEntry(change.MessageEventId); !ok {
+			if err := s.core.roomModel.waitForContentCurrent(ctx); err != nil {
+				return false
+			}
+		}
+	}
 	// Presence changes are room-wide. A moderator may remove another
 	// account's UI. Recipient visibility is checked below for every notice.
 	entry, kind, err := s.core.uiSource(ctx, d.event.ActorId, change.RoomId, change.MessageEventId)

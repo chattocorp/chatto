@@ -952,10 +952,7 @@ export class ServerStateStore {
       );
     // Runtime UI presence can change without advancing the replay cursor.
     // Include messages that did not have a view before disconnection.
-    if (resumed && !inactivePoll) {
-      this.#timelines.refreshWindows('', null, false, cursor);
-      for (const pins of this.#rooms.all('pins')) pins.reset({ rehydrateRetained: true });
-    }
+    if (resumed && !inactivePoll) this.#timelines.refreshUIAccess(cursor);
     // A resumed stream may have no events. Reconcile retained lists at its boundary too.
     for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not

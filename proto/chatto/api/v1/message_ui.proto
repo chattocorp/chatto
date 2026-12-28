@@ -100,7 +100,7 @@ message GetMessageUIPublicationResponse {
   MessageUIPublication publication = 1;
 }
 
-// Attach once or replace or clear views atomically as the author with genui.publish.
+// Attach, replace or clear views atomically as the author with genui.publish.
 message SetMessageUIRequest {
   // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];

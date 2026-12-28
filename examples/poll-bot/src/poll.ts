@@ -1,4 +1,10 @@
-import { ui, validateGenUI, type MessageUIViewChange } from '@chatto/client';
+import {
+  type MessageUIHandle,
+  type MessageUIPublicationStatus,
+  ui,
+  validateGenUI,
+  type MessageUIViewChange
+} from '@chatto/client';
 
 interface Vote {
   userId: string;
@@ -115,4 +121,18 @@ export function apply(poll: Poll, userId: string, action: string): MessageUIView
     if (!voter.editing) changes.push({ userId: voter.userId, document: personal(poll, voter) });
   }
   return changes;
+}
+
+// Only a fresh post can repair its missing first write. At startup a missing
+// snapshot may be a moderator's removal, so never call this from sync.
+export async function finishInitialPublication(
+  publication: MessageUIPublicationStatus | undefined,
+  handle: Pick<MessageUIHandle, 'update'>,
+  poll: Poll
+) {
+  if (publication?.status !== 'unavailable') return false;
+  const result = await handle.update(allViews(poll), {
+    expectedRevision: publication.revision ?? null
+  });
+  return result.status === 'available';
 }

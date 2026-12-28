@@ -678,7 +678,7 @@ func (x *GetMessageUIPublicationResponse) GetPublication() *MessageUIPublication
 	return nil
 }
 
-// Attach once or replace or clear views atomically as the author with genui.publish.
+// Attach, replace or clear views atomically as the author with genui.publish.
 type SetMessageUIRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room containing the message.

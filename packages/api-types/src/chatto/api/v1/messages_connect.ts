@@ -62,7 +62,7 @@ export const MessageService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Attach once or replace or clear views atomically as the author with genui.publish.
+     * Attach, replace or clear views atomically as the author with genui.publish.
      *
      * @generated from rpc chatto.api.v1.MessageService.SetMessageUI
      */

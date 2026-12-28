@@ -268,7 +268,7 @@ service MessageService {
   rpc BatchGetMessageUIs(BatchGetMessageUIsRequest) returns (BatchGetMessageUIsResponse);
   // Read revision and availability as the original author.
   rpc GetMessageUIPublication(GetMessageUIPublicationRequest) returns (GetMessageUIPublicationResponse);
-  // Attach once or replace or clear views atomically as the author with genui.publish.
+  // Attach, replace or clear views atomically as the author with genui.publish.
   rpc SetMessageUI(SetMessageUIRequest) returns (SetMessageUIResponse);
   // Delete current UI as the author or a moderator with message.manage. The author can attach again.
   rpc DeleteMessageUI(DeleteMessageUIRequest) returns (DeleteMessageUIResponse);

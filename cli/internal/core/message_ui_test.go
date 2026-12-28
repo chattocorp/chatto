@@ -1,12 +1,15 @@
 package core
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	state "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
@@ -333,4 +336,40 @@ func TestMessageUIModeratorRemoval(t *testing.T) {
 	_, err = c.SetMessageUI(ctx, f.author, f.room, id, pub.Revision, []UIChange{{Document: resultUI}})
 	require.ErrorIs(t, err, events.ErrConflict)
 	require.False(t, c.HasMessageUI(f.room, id))
+}
+
+type interruptedUIWatch struct {
+	jetstream.KeyValue
+	attempts int
+	failed   chan struct{}
+}
+
+func (kv *interruptedUIWatch) WatchFiltered(ctx context.Context, filters []string, options ...jetstream.WatchOpt) (jetstream.KeyWatcher, error) {
+	kv.attempts++
+	if kv.attempts == 2 {
+		close(kv.failed)
+		return nil, errors.New("connection lost during resync")
+	}
+	return kv.KeyValue.WatchFiltered(ctx, filters, options...)
+}
+
+func TestMessageUIIndexRetriesRecovery(t *testing.T) {
+	ctx := testContext(t)
+	kv := &interruptedUIWatch{KeyValue: newRuntimeStateTestKV(t), failed: make(chan struct{})}
+	_, err := kv.Put(ctx, uiKey("room", "post"), []byte("encrypted"))
+	require.NoError(t, err)
+	i := newMessageUIIndex(kv)
+	testutil.StartService(t, "UI index", i.run, i.waitReady)
+	c := &ChattoCore{messageUI: i}
+	require.True(t, c.HasMessageUI("room", "post"))
+	done := make(chan error, 1)
+	go func() { done <- i.resynchronize(ctx) }()
+	select {
+	case <-kv.failed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("no replacement watch")
+	}
+	require.True(t, c.HasMessageUI("room", "post"))
+	require.NoError(t, <-done)
+	require.True(t, c.HasMessageUI("room", "post"))
 }

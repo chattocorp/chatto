@@ -1,6 +1,6 @@
 import { createClient, type GenUIInteraction, type MessageUIViewChange } from '@chatto/client';
 import { Code, isConnectCode } from '@chatto/client/api/connect';
-import { allViews, parsePoll, shared } from './poll.ts';
+import { allViews, parsePoll, shared, finishInitialPublication } from './poll.ts';
 import { DatabaseMismatch, Store } from './store.ts';
 
 const serverUrl = process.env.POLL_BOT_URL;
@@ -98,7 +98,15 @@ async function run(store: Store) {
         const messageId = result.ids[0]!;
         const dirty = result.publication?.status !== 'available';
         store.add(roomId, messageId, id, poll, dirty);
-        if (dirty) await sync({ roomId, messageId });
+        if (
+          dirty &&
+          (await finishInitialPublication(
+            result.publication,
+            server.messageUI({ roomId, messageId }),
+            poll
+          ))
+        )
+          store.setDirty(messageId, false);
       },
       async onInteraction({ interaction }) {
         await sync(interaction);
