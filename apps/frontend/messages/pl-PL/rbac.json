@@ -135,7 +135,7 @@
       "user_delete_self": "Pozwala osobom usunąć własne konto. Odmów go, jeśli konta mają usuwać tylko administratorzy.",
       "user_manage_invites": "Pozwala kontu wyświetlać, tworzyć, kopiować i unieważniać jednorazowe kody zaproszeń. Może zarządzać wszystkimi kodami, nie tylko własnymi.",
       "user_invite": "Twórz własne kody zaproszeń i zarządzaj nimi.",
-      "user_manage_accounts": "Tworzenie kont, edycja profili i usuwanie okresów oczekiwania na logowanie.",
+      "user_manage_accounts": "Tworzenie kont, edycja profili i usuwanie okresów oczekiwania na logowanie. Dezaktywuj lub ponownie aktywuj konta oraz dodawaj lub usuwaj członków pokoi.",
       "user_manage_identities": "Zarządzanie hasłami, potwierdzonymi adresami e-mail i logowaniem zewnętrznym. Pozwala przejąć dowolne inne konto, także konto właściciela.",
       "user_manage_permissions": "Pozwala kontu bezpośrednio zmieniać ustawienia uprawnień pojedynczego członka lub bota, niezależnie od ról. Jest też potrzebne, aby zobaczyć efektywne uprawnienia danej osoby.",
       "emoji_create": "Przesyłaj własne emoji",

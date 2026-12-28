@@ -206,7 +206,7 @@ func (x *ListUserExternalIdentitiesResponse) GetIdentities() []*UserExternalIden
 	return nil
 }
 
-// Links an verified identity to an existing human account. The caller
+// Links a verified identity to an existing human account. The caller
 // must verify that the subject belongs to this user. No provider login occurs.
 type LinkUserExternalIdentityRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`

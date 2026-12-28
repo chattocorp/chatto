@@ -170,7 +170,7 @@ export class ListUserExternalIdentitiesResponse extends Message<ListUserExternal
 }
 
 /**
- * Links an verified identity to an existing human account. The caller
+ * Links a verified identity to an existing human account. The caller
  * must verify that the subject belongs to this user. No provider login occurs.
  *
  * @generated from message chatto.admin.v1.LinkUserExternalIdentityRequest

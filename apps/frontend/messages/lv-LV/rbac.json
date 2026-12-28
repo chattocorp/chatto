@@ -135,7 +135,7 @@
       "user_delete_self": "Ļauj cilvēkiem dzēst savu kontu. Aizliedziet to, ja kontus drīkst dzēst tikai administratori.",
       "user_manage_invites": "Ļauj kontam apskatīt, izveidot, kopēt un atsaukt vienreizlietojamus ielūgumu kodus. Tas var pārvaldīt visus kodus, ne tikai savus.",
       "user_invite": "Izveidot un pārvaldīt savus uzaicinājumu kodus.",
-      "user_manage_accounts": "Kontu izveide, profilu rediģēšana un pieteikšanās gaidīšanas laika atcelšana.",
+      "user_manage_accounts": "Kontu izveide, profilu rediģēšana un pieteikšanās gaidīšanas laika atcelšana. Deaktivizēt vai atkārtoti aktivizēt kontus un pievienot vai noņemt telpu dalībniekus.",
       "user_manage_identities": "Paroļu, apstiprinātu e-pasta adrešu un ārējās pieteikšanās pārvaldība. Ļauj pārņemt jebkuru citu kontu, arī īpašnieka kontu.",
       "user_manage_permissions": "Ļauj kontam tieši mainīt viena dalībnieka vai bota atļauju iestatījumus neatkarīgi no lomām. Tā ir vajadzīga arī, lai redzētu personas spēkā esošās atļaujas.",
       "emoji_create": "Augšupielādēt pielāgotas emocijzīmes",

@@ -33,7 +33,7 @@ message ListUserExternalIdentitiesResponse {
   repeated UserExternalIdentity identities = 1;
 }
 
-// Links an verified identity to an existing human account. The caller
+// Links a verified identity to an existing human account. The caller
 // must verify that the subject belongs to this user. No provider login occurs.
 message LinkUserExternalIdentityRequest {
   // Target human account.

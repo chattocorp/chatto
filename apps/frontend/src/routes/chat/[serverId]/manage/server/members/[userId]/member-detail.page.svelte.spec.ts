@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import type { UserSummary } from '@chatto/client/api/users';
@@ -411,16 +411,22 @@ describe('server member detail queries', () => {
     expect(cached?.member?.avatarUrl).toBe('/avatar.webp');
   });
 
-  it('keeps password resets independent of profile editing', async () => {
-    const rendered = renderSection('account');
-    await settle();
-    expect(rendered.container.querySelector('#admin-member-password')).toBeNull();
-    server.permissions.canAdminManageAccounts = false;
-    server.permissions.canAdminManageIdentities = true;
-    await settle();
-    expect(rendered.container.querySelector('#admin-member-password')).not.toBeNull();
-    expect(rendered.container.querySelector('#member-login')).toBeNull();
-  });
+  it.each([375, 1280])(
+    'keeps password resets independent of profile editing at %i px',
+    async (width) => {
+      await page.viewport(width, 844);
+      const rendered = renderSection('account');
+      await settle();
+      expect(rendered.container.querySelector('#admin-member-password')).toBeNull();
+      server.permissions.canAdminManageAccounts = false;
+      server.permissions.canAdminManageIdentities = true;
+      await settle();
+      const form = rendered.container.querySelector('#admin-member-password')?.closest('form');
+      expect(form).toBeTruthy();
+      expect(form?.classList.contains('border-t')).toBe(false);
+      expect(rendered.container.querySelector('#member-login')).toBeNull();
+    }
+  );
 
   it('sets a password and clears the username cooldown through mutations', async () => {
     server.permissions.canAdminManageIdentities = true;

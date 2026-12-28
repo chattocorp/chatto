@@ -138,7 +138,7 @@ func (a *API) Handlers() []Handler {
 	botPath, botHandler := apiv1connect.NewBotServiceHandler(&botService{api: a}, options...)
 	assetPath, assetHandler := apiv1connect.NewAssetServiceHandler(&assetService{api: a}, options...)
 	assetUploadPath, assetUploadHandler := apiv1connect.NewAssetUploadServiceHandler(&assetUploadService{api: a}, assetUploadOptions...)
-	assetUploadHandler = newUploadChunkLimiter(assetUploadHandler, assetUploadOptions...)
+	assetUploadHandler = newUploadChunkLimiter(apiv1connect.AssetUploadServiceUploadChunkProcedure, assetUploadHandler, assetUploadOptions...)
 	jobsPath, jobsHandler := adminv1connect.NewAdminJobServiceHandler(&adminJobService{api: a}, options...)
 	adminDiagnosticsPath, adminDiagnosticsHandler := adminv1connect.NewAdminDiagnosticsServiceHandler(&adminDiagnosticsService{api: a}, options...)
 	adminEventLogPath, adminEventLogHandler := adminv1connect.NewAdminEventLogServiceHandler(&adminEventLogService{api: a}, options...)
@@ -183,7 +183,7 @@ func (a *API) Handlers() []Handler {
 	_, avatarImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, avatarOptions...)
 	// Only the avatar method may buffer a large image. Use a separate pool
 	// with the same limits so imports cannot consume the upload chunk slots.
-	avatarImportHandler = newUploadChunkLimiter(avatarImportHandler, avatarOptions...)
+	avatarImportHandler = newUploadChunkLimiter(adminv1connect.AdminImportServiceImportUserAvatarProcedure, avatarImportHandler, avatarOptions...)
 	adminImportHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == adminv1connect.AdminImportServiceImportUserAvatarProcedure {
 			avatarImportHandler.ServeHTTP(w, r)

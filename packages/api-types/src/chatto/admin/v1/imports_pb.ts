@@ -138,13 +138,15 @@ export class ImportUserResponse extends Message<ImportUserResponse> {
  */
 export class ImportUserAvatarRequest extends Message<ImportUserAvatarRequest> {
   /**
-   * Required permanent retry key, bound to user ID and image bytes.
+   * Required non-zero UUID for permanent retries, bound to user ID and image bytes.
    *
    * @generated from field: string operation_key = 1;
    */
   operationKey = "";
 
   /**
+   * Account that receives the avatar.
+   *
    * @generated from field: string user_id = 2;
    */
   userId = "";
@@ -825,6 +827,8 @@ export class ImportMessageRequest extends Message<ImportMessageRequest> {
   roomId = "";
 
   /**
+   * Historical message to import.
+   *
    * @generated from field: chatto.admin.v1.HistoricalMessage message = 2;
    */
   message?: HistoricalMessage;
@@ -877,7 +881,7 @@ export class ImportMessageRequest extends Message<ImportMessageRequest> {
     case: "idempotencyKey";
   } | {
     /**
-     * Permanent exact retry protection. Changed arguments conflict.
+     * Non-zero UUID for permanent exact retries. Changed arguments conflict.
      *
      * @generated from field: string operation_key = 8;
      */
@@ -927,6 +931,8 @@ export class ImportMessageRequest extends Message<ImportMessageRequest> {
  */
 export class ImportMessageResponse extends Message<ImportMessageResponse> {
   /**
+   * ID of the imported message.
+   *
    * @generated from field: string message_id = 1;
    */
   messageId = "";
@@ -1406,11 +1412,15 @@ export class HistoricalReactionOperation extends Message<HistoricalReactionOpera
  */
 export class ImportReactionChangesRequest extends Message<ImportReactionChangesRequest> {
   /**
+   * Public channel that contains the messages.
+   *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
+   * Reaction changes in source order. The batch must fit in 1 MiB.
+   *
    * @generated from field: repeated chatto.admin.v1.HistoricalReactionOperation operations = 2;
    */
   operations: HistoricalReactionOperation[] = [];
@@ -1484,11 +1494,15 @@ export class ImportReactionChangesResponse extends Message<ImportReactionChanges
  */
 export class HistoricalMessageReaction extends Message<HistoricalMessageReaction> {
   /**
+   * Required non-zero UUID for permanent exact retries.
+   *
    * @generated from field: string operation_key = 1;
    */
   operationKey = "";
 
   /**
+   * Source time of the reaction change.
+   *
    * @generated from field: google.protobuf.Timestamp occurred_at = 2;
    */
   occurredAt?: Timestamp;
@@ -1501,6 +1515,8 @@ export class HistoricalMessageReaction extends Message<HistoricalMessageReaction
   actorId = "";
 
   /**
+   * Reaction to add or remove.
+   *
    * @generated from field: chatto.admin.v1.HistoricalReactionChange change = 4;
    */
   change?: HistoricalReactionChange;
@@ -1544,11 +1560,15 @@ export class HistoricalMessageReaction extends Message<HistoricalMessageReaction
  */
 export class HistoricalMessageOperation extends Message<HistoricalMessageOperation> {
   /**
+   * Historical message to import.
+   *
    * @generated from field: chatto.admin.v1.HistoricalMessage message = 1;
    */
   message?: HistoricalMessage;
 
   /**
+   * Required non-zero UUID for permanent exact retries.
+   *
    * @generated from field: string operation_key = 2;
    */
   operationKey = "";
@@ -1659,6 +1679,8 @@ export class ImportMessagesRequest extends Message<ImportMessagesRequest> {
   roomId = "";
 
   /**
+   * Operations in source order. The batch must fit in 1 MiB.
+   *
    * @generated from field: repeated chatto.admin.v1.HistoricalMessageOperation operations = 2;
    */
   operations: HistoricalMessageOperation[] = [];

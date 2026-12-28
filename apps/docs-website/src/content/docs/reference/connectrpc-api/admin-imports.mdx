@@ -78,8 +78,8 @@ Imports a local avatar image without overwriting an existing avatar.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `operation_key` | `string` | Required permanent retry key, bound to user ID and image bytes. |
-| `user_id` | `string` | No field description provided. |
+| `operation_key` | `string` | Required non-zero UUID for permanent retries, bound to user ID and image bytes. |
+| `user_id` | `string` | Account that receives the avatar. |
 | `image` | `bytes` | Original image, at most 5 MiB. Normal avatar processing applies. |
 
 
@@ -192,7 +192,7 @@ Bounded resource operations, independent of an archive or source platform.
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Existing destination channel for the entire request. |
-| `operations` | repeated [`HistoricalMessageOperation`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalMessageOperation) | No field description provided. |
+| `operations` | repeated [`HistoricalMessageOperation`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalMessageOperation) | Operations in source order. The batch must fit in 1 MiB. |
 
 
 <a id="chatto-admin-v1-ImportMessagesResponse"></a>
@@ -265,8 +265,8 @@ Bounded reaction transitions for one existing channel. Does not accept an archiv
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | No field description provided. |
-| `operations` | repeated [`HistoricalReactionOperation`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalReactionOperation) | No field description provided. |
+| `room_id` | `string` | Public channel that contains the messages. |
+| `operations` | repeated [`HistoricalReactionOperation`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalReactionOperation) | Reaction changes in source order. The batch must fit in 1 MiB. |
 
 
 <a id="chatto-admin-v1-ImportReactionChangesResponse"></a>
@@ -299,13 +299,13 @@ Import a single message. Without a retry key each call creates a new message.
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Existing destination channel for the entire request. |
-| `message` | [`HistoricalMessage`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalMessage) | No field description provided. |
+| `message` | [`HistoricalMessage`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalMessage) | Historical message to import. |
 | `attachment_asset_ids` | `repeated string` | Unattached assets owned by the author in the destination channel. |
 | `in_reply_to` | `string` | Existing message in this channel. A reply alone does not start a thread. |
 | `thread.thread_root_event_id` | `string` | Reply in the thread of an existing root, including a deleted root. |
 | `thread.create_thread` | [`HistoricalThreadCreation`](/reference/connectrpc-api/types/#chatto-admin-v1-HistoricalThreadCreation) | Declare this root as an empty thread. |
 | `retry.idempotency_key` | `string` | Exact retries share a result for 30 minutes across callers. The first importer remains attributed. |
-| `retry.operation_key` | `string` | Permanent exact retry protection. Changed arguments conflict. |
+| `retry.operation_key` | `string` | Non-zero UUID for permanent exact retries. Changed arguments conflict. |
 
 
 <a id="chatto-admin-v1-ImportMessageResponse"></a>
@@ -316,7 +316,7 @@ Stable Chatto identity of the new historical message.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `message_id` | `string` | No field description provided. |
+| `message_id` | `string` | ID of the imported message. |
 
 
 <a id="chatto-admin-v1-AdminImportService-ImportReaction"></a>

@@ -135,7 +135,7 @@
       "user_delete_self": "Erlaubt Personen, ihr eigenes Konto zu löschen. Verweigere sie, wenn nur Administratoren Konten löschen sollen.",
       "user_manage_invites": "Erlaubt einem Konto, einmalige Einladungscodes aufzulisten, zu erstellen, zu kopieren und zu widerrufen. Es kann alle Codes verwalten, nicht nur seine eigenen.",
       "user_invite": "Eigene Einladungscodes erstellen und verwalten.",
-      "user_manage_accounts": "Konten erstellen, Profile bearbeiten und Anmeldesperrfristen aufheben.",
+      "user_manage_accounts": "Konten erstellen, Profile bearbeiten und Anmeldesperrfristen aufheben. Konten deaktivieren oder reaktivieren und Raummitglieder hinzufügen oder entfernen.",
       "user_manage_identities": "Passwörter, bestätigte E-Mail-Adressen und externe Anmeldungen verwalten. Damit kannst du jedes andere Konto übernehmen, auch das eines Eigentümers.",
       "user_manage_permissions": "Erlaubt einem Konto, die Berechtigungseinstellungen eines einzelnen Mitglieds oder Bots direkt zu ändern, unabhängig von Rollen. Sie ist außerdem nötig, um die wirksamen Berechtigungen einer Person zu sehen.",
       "emoji_create": "Eigene Emoji hochladen",

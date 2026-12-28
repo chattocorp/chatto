@@ -135,7 +135,7 @@
       "user_delete_self": "Staat mensen toe hun eigen account te verwijderen. Weiger het als alleen beheerders accounts mogen verwijderen.",
       "user_manage_invites": "Staat een account toe eenmalige uitnodigingscodes te bekijken, aan te maken, te kopiëren en in te trekken. Het kan alle codes beheren, niet alleen de eigen codes.",
       "user_invite": "Maak en beheer je eigen uitnodigingscodes.",
-      "user_manage_accounts": "Accounts maken, profielen bewerken en wachttijden voor aanmelden opheffen.",
+      "user_manage_accounts": "Accounts maken, profielen bewerken en wachttijden voor aanmelden opheffen. Accounts deactiveren of opnieuw activeren en kamerleden toevoegen of verwijderen.",
       "user_manage_identities": "Wachtwoorden, geverifieerde e-mailadressen en externe aanmeldingen beheren. Hiermee kun je elk ander account overnemen, ook dat van een eigenaar.",
       "user_manage_permissions": "Staat een account toe de rechteninstellingen van één lid of bot direct te wijzigen, los van rollen. Het is ook nodig om de effectieve rechten van een persoon te zien.",
       "emoji_create": "Aangepaste emoji uploaden",

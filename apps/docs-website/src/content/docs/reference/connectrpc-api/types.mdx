@@ -817,6 +817,7 @@ Built-in keys currently include:
 - dm.start
 - admin.view-users
 - user.manage-accounts
+- user.manage-identities
 - user.manage-invites
 - role.assign
 - role.view
@@ -2248,8 +2249,8 @@ must repeat the exact key text of an earlier message in this request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `message` | [`HistoricalMessage`](#chatto-admin-v1-HistoricalMessage) | No field description provided. |
-| `operation_key` | `string` | No field description provided. |
+| `message` | [`HistoricalMessage`](#chatto-admin-v1-HistoricalMessage) | Historical message to import. |
+| `operation_key` | `string` | Required non-zero UUID for permanent exact retries. |
 | `thread.thread_root_event_id` | `string` | Existing root in the destination channel. |
 | `thread.thread_root_operation_key` | `string` | Root created earlier in this batch. |
 | `thread.create_thread` | [`HistoricalThreadCreation`](#chatto-admin-v1-HistoricalThreadCreation) | Declare this root as an empty thread. |
@@ -2265,10 +2266,10 @@ One reaction transition on the containing batch message.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `operation_key` | `string` | No field description provided. |
-| `occurred_at` | `google.protobuf.Timestamp` | No field description provided. |
+| `operation_key` | `string` | Required non-zero UUID for permanent exact retries. |
+| `occurred_at` | `google.protobuf.Timestamp` | Source time of the reaction change. |
 | `actor_id` | `string` | Empty means unknown source actor. |
-| `change` | [`HistoricalReactionChange`](#chatto-admin-v1-HistoricalReactionChange) | No field description provided. |
+| `change` | [`HistoricalReactionChange`](#chatto-admin-v1-HistoricalReactionChange) | Reaction to add or remove. |
 
 <a id="chatto-admin-v1-HistoricalReactionChange"></a>
 

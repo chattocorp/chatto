@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -39,8 +40,23 @@ func TestIdentityManagementSplit(t *testing.T) {
 	link := connect.NewRequest(&admin.LinkUserExternalIdentityRequest{UserId: target, ProviderId: "test", Subject: "subject"})
 	_, err = ids.LinkUserExternalIdentity(ctx, link)
 	requireConnectCode(t, err, connect.CodePermissionDenied)
-	require.NoError(t, e.core.DenyUserPermission(e.ctx, core.SystemActorID, e.viewer.Id, core.PermUserManageAccounts))
 	require.NoError(t, e.core.GrantUserPermission(e.ctx, core.SystemActorID, e.viewer.Id, core.PermUserManageIdentities))
+	stale := withCaller(e.ctx, e.viewer)
+	_, err = e.adminUsers.CreateUser(stale, connect.NewRequest(&admin.CreateUserRequest{Login: "freshrequired", VerifiedEmail: "fresh@example.org"}))
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	require.NoError(t, e.core.DenyUserPermission(e.ctx, core.SystemActorID, e.viewer.Id, core.PermUserManageAccounts))
+	_, err = ids.LinkUserExternalIdentity(stale, link)
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	_, err = ids.UnlinkUserExternalIdentity(stale, connect.NewRequest(&admin.UnlinkUserExternalIdentityRequest{UserId: target, SubjectHash: "hash"}))
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	_, err = e.adminUsers.ChangeUserPassword(stale, connect.NewRequest(&admin.ChangeUserPasswordRequest{UserId: target, Password: "updated123"}))
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	_, err = e.adminUsers.AddVerifiedEmail(ctx, connect.NewRequest(&admin.AddVerifiedEmailRequest{UserId: e.viewer.Id, Email: "self@example.org"}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	_, err = ids.LinkUserExternalIdentity(ctx, connect.NewRequest(&admin.LinkUserExternalIdentityRequest{UserId: e.viewer.Id, ProviderId: "test", Subject: "self"}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	_, err = ids.UnlinkUserExternalIdentity(ctx, connect.NewRequest(&admin.UnlinkUserExternalIdentityRequest{UserId: e.viewer.Id, SubjectHash: "hash"}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
 	_, err = e.adminUsers.AddVerifiedEmail(withCaller(e.ctx, e.viewer), email)
 	requireConnectCode(t, err, connect.CodeFailedPrecondition)
 	_, err = e.adminUsers.AddVerifiedEmail(ctx, email)
@@ -78,15 +94,31 @@ func TestOwnerImportAttributionAndUploadIsolation(t *testing.T) {
 	req := connect.NewRequest(&admin.ImportMessageRequest{RoomId: room.Id, Message: &admin.HistoricalMessage{AuthorId: author.Id, CreatedAt: timestamppb.Now(), State: &admin.HistoricalMessage_Content{Content: &admin.HistoricalMessageContent{Body: "imported"}}}})
 	_, err = imports.ImportMessage(inactive, req)
 	requireConnectCode(t, err, connect.CodePermissionDenied)
+	req.Msg.Retry = &admin.ImportMessageRequest_OperationKey{OperationKey: uuid.NewString()}
 	post, err := imports.ImportMessage(active, req)
+	require.NoError(t, err)
+	retry, err := imports.ImportMessage(other, req)
+	require.NoError(t, err)
+	require.Equal(t, post.Msg.MessageId, retry.Msg.MessageId)
 	require.NoError(t, err)
 	fact, err := e.core.GetRoomEventByEventID(e.ctx, core.KindChannel, room.Id, post.Msg.MessageId)
 	require.NoError(t, err)
 	require.Equal(t, e.viewer.Id, fact.ImporterId)
 	require.Equal(t, core.SystemActorID, fact.ActorId)
+	reaction, err := imports.ImportReaction(active, connect.NewRequest(&admin.ImportReactionRequest{RoomId: room.Id, MessageEventId: post.Msg.MessageId, UserId: author.Id, Emoji: "thumbsup"}))
+	require.NoError(t, err)
+	require.True(t, reaction.Msg.Added)
+	facts, _, err := e.core.EventPublisher.SubjectEvents(e.ctx, "evt.room.*.reaction_added")
+	require.NoError(t, err)
+	require.Len(t, facts, 1)
+	require.Equal(t, e.viewer.Id, facts[0].ImporterId)
 	upload := connect.NewRequest(&api.CreateUploadRequest{RoomId: room.Id, Filename: "empty.txt", ContentType: "text/plain", Sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", ImportContext: &api.ImportUploadContext{AuthorId: author.Id}})
 	_, err = e.assetUploads.CreateUpload(inactive, upload)
 	requireConnectCode(t, err, connect.CodePermissionDenied)
+	upload.Msg.AllowDirectUpload = true
+	_, err = e.assetUploads.CreateUpload(active, upload)
+	requireConnectCode(t, err, connect.CodeInvalidArgument)
+	upload.Msg.AllowDirectUpload = false
 	created, err := e.assetUploads.CreateUpload(active, upload)
 	require.NoError(t, err)
 	id := created.Msg.Upload.UploadId
@@ -121,4 +153,38 @@ func TestAdminListRoomsFiltersBeforeCounting(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, page.Msg.Page.TotalCount)
 	require.Empty(t, page.Msg.Rooms)
+}
+
+func TestOwnerImportRoomBoundaries(t *testing.T) {
+	e := newConnectAPITestEnv(t)
+	require.NoError(t, e.core.AssignServerRole(e.ctx, core.SystemActorID, e.viewer.Id, core.RoleOwner))
+	ctx := withArmedBearerCredential(e.ctx, e.viewer, "active")
+	imports := &adminImportService{api: e.api}
+	for _, group := range []string{"", e.defaultRoomGroupID(t)} {
+		r := &api.CreateRoomRequest{Private: true, GroupId: group}
+		if group != "" {
+			r.Name = "private"
+		}
+		room, err := e.rooms.CreateRoom(ctx, connect.NewRequest(r))
+		require.NoError(t, err)
+		id := room.Msg.Room.Id
+		_, err = imports.ImportMessage(ctx, connect.NewRequest(&admin.ImportMessageRequest{RoomId: id, Message: &admin.HistoricalMessage{AuthorId: e.viewer.Id, CreatedAt: timestamppb.Now(), State: &admin.HistoricalMessage_Content{Content: &admin.HistoricalMessageContent{Body: "private"}}}}))
+		requireConnectCode(t, err, connect.CodePermissionDenied)
+		_, err = e.assetUploads.CreateUpload(ctx, connect.NewRequest(&api.CreateUploadRequest{RoomId: id, Filename: "empty.txt", ContentType: "text/plain", Sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", ImportContext: &api.ImportUploadContext{AuthorId: e.viewer.Id}}))
+		requireConnectCode(t, err, connect.CodePermissionDenied)
+	}
+	target, err := e.core.CreateUser(e.ctx, core.SystemActorID, "importtarget", "Target", "password")
+	require.NoError(t, err)
+	join := func(roomID string) error {
+		_, err := imports.ImportRoomEvent(ctx, connect.NewRequest(&admin.ImportRoomEventRequest{OperationKey: uuid.NewString(), RoomId: roomID, Change: &admin.ImportRoomEventRequest_JoinedUserId{JoinedUserId: target.Id}}))
+		return err
+	}
+	requireConnectCode(t, join(e.createJoinedRoom("live").Id), connect.CodePermissionDenied)
+	imported, err := imports.ImportRoom(ctx, connect.NewRequest(&admin.ImportRoomRequest{Name: "archive", OperationKey: uuid.NewString()}))
+	require.NoError(t, err)
+	id := imported.Msg.Room.Id
+	require.NoError(t, join(id))
+	_, err = e.core.RoomMemberships().BanMember(e.ctx, core.SystemActorID, core.KindChannel, id, target.Id, "suspended", nil)
+	require.NoError(t, err)
+	requireConnectCode(t, join(id), connect.CodePermissionDenied)
 }

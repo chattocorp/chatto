@@ -135,7 +135,7 @@
       "user_delete_self": "Permite a las personas eliminar su propia cuenta. Deniégalo si solo los administradores deben eliminar cuentas.",
       "user_manage_invites": "Permite a una cuenta listar, crear, copiar y revocar códigos de invitación de un solo uso. Puede gestionar todos los códigos, no solo los suyos.",
       "user_invite": "Crear y gestionar tus propios códigos de invitación.",
-      "user_manage_accounts": "Crear cuentas, editar perfiles y quitar los tiempos de espera de inicio de sesión.",
+      "user_manage_accounts": "Crear cuentas, editar perfiles y quitar los tiempos de espera de inicio de sesión. Desactivar o reactivar cuentas y añadir o quitar miembros de las salas.",
       "user_manage_identities": "Gestionar contraseñas, correos verificados e inicios de sesión externos. Permite tomar el control de cualquier otra cuenta, incluso la de un propietario.",
       "user_manage_permissions": "Permite a una cuenta cambiar directamente los ajustes de permisos de un miembro o bot, al margen de los roles. También es necesario para ver los permisos efectivos de una persona.",
       "emoji_create": "Subir emojis personalizados",

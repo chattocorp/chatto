@@ -135,7 +135,7 @@
       "user_delete_self": "Consente alle persone di eliminare il proprio account. Negala se solo gli amministratori devono eliminare gli account.",
       "user_manage_invites": "Consente a un account di elencare, creare, copiare e revocare codici di invito monouso. Può gestire tutti i codici, non solo i propri.",
       "user_invite": "Crea e gestisci i tuoi codici di invito.",
-      "user_manage_accounts": "Creare account, modificare profili e rimuovere i tempi di attesa per l’accesso.",
+      "user_manage_accounts": "Creare account, modificare profili e rimuovere i tempi di attesa per l’accesso. Disattivare o riattivare gli account e aggiungere o rimuovere membri dalle stanze.",
       "user_manage_identities": "Gestire password, email verificate e accessi esterni. Consente di assumere il controllo di qualsiasi altro account, anche quello di un proprietario.",
       "user_manage_permissions": "Consente a un account di modificare direttamente le impostazioni di autorizzazione di un singolo membro o bot, al di fuori dei ruoli. È anche necessaria per vedere le autorizzazioni effettive di una persona.",
       "emoji_create": "Carica emoji personalizzate",

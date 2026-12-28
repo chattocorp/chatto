@@ -135,7 +135,7 @@
       "user_delete_self": "Allows people to delete their own account. Deny it if only administrators must delete accounts.",
       "user_manage_invites": "Allows an account to list, create, copy, and revoke single-use invitation codes. It can manage all codes, not only its own.",
       "user_invite": "Create and manage your own invitation codes.",
-      "user_manage_accounts": "Create accounts, edit profiles and clear login cooldowns.",
+      "user_manage_accounts": "Create accounts, edit profiles and clear login cooldowns. Deactivate or reactivate accounts and add or remove room members.",
       "user_manage_identities": "Manage passwords, verified emails and external sign-in. A holder can take over any other account, including an owner’s.",
       "user_manage_permissions": "Allows an account to change the permission settings of one member or bot directly, outside of roles. It is also necessary to see the effective permissions of a person.",
       "emoji_create": "Upload custom emoji",

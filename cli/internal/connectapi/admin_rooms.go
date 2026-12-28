@@ -25,7 +25,7 @@ func (s *adminRoomLayoutService) ListRooms(ctx context.Context, req *connect.Req
 			continue
 		}
 		_, err := s.api.core.RoomLayout().GetAdminRoom(ctx, caller.UserID, room.GetId())
-		if errors.Is(err, core.ErrPermissionDenied) {
+		if errors.Is(err, core.ErrPermissionDenied) || errors.Is(err, core.ErrNotFound) {
 			continue
 		}
 		if err != nil {
@@ -34,7 +34,7 @@ func (s *adminRoomLayoutService) ListRooms(ctx context.Context, req *connect.Req
 		visible = append(visible, room)
 	}
 	limit, offset := apiPagination(req.Msg.GetPage(), 20, 100)
-	selected, total, more := adminRoomPage(visible, req.Msg.Name, limit, offset)
+	selected, total, more := adminRoomPage(visible, "", limit, offset)
 	result := make([]*apiv1.Room, 0, len(selected))
 	for _, room := range selected {
 		result = append(result, apiRoom(room))

@@ -165,9 +165,10 @@ func (x *ImportUserResponse) GetMember() *AdminMember {
 // Imports a local avatar image without overwriting an existing avatar.
 type ImportUserAvatarRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required permanent retry key, bound to user ID and image bytes.
+	// Required non-zero UUID for permanent retries, bound to user ID and image bytes.
 	OperationKey string `protobuf:"bytes,1,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
-	UserId       string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Account that receives the avatar.
+	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// Original image, at most 5 MiB. Normal avatar processing applies.
 	Image         []byte `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1002,7 +1003,8 @@ func (*HistoricalDeletion) Descriptor() ([]byte, []int) {
 type ImportMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Existing destination channel for the entire request.
-	RoomId  string             `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Historical message to import.
 	Message *HistoricalMessage `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
 	// Unattached assets owned by the author in the destination channel.
 	AttachmentAssetIds []string `protobuf:"bytes,3,rep,name=attachment_asset_ids,json=attachmentAssetIds,proto3" json:"attachment_asset_ids,omitempty"`
@@ -1158,7 +1160,7 @@ type ImportMessageRequest_IdempotencyKey struct {
 }
 
 type ImportMessageRequest_OperationKey struct {
-	// Permanent exact retry protection. Changed arguments conflict.
+	// Non-zero UUID for permanent exact retries. Changed arguments conflict.
 	OperationKey string `protobuf:"bytes,8,opt,name=operation_key,json=operationKey,proto3,oneof"`
 }
 
@@ -1168,8 +1170,9 @@ func (*ImportMessageRequest_OperationKey) isImportMessageRequest_Retry() {}
 
 // Stable Chatto identity of the new historical message.
 type ImportMessageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MessageId     string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the imported message.
+	MessageId     string `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1742,8 +1745,10 @@ func (x *HistoricalReactionOperation) GetChange() *HistoricalReactionChange {
 
 // Bounded reaction transitions for one existing channel. Does not accept an archive.
 type ImportReactionChangesRequest struct {
-	state         protoimpl.MessageState         `protogen:"open.v1"`
-	RoomId        string                         `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Public channel that contains the messages.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Reaction changes in source order. The batch must fit in 1 MiB.
 	Operations    []*HistoricalReactionOperation `protobuf:"bytes,2,rep,name=operations,proto3" json:"operations,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1832,11 +1837,14 @@ func (*ImportReactionChangesResponse) Descriptor() ([]byte, []int) {
 
 // One reaction transition on the containing batch message.
 type HistoricalMessageReaction struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	OperationKey string                 `protobuf:"bytes,1,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
-	OccurredAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required non-zero UUID for permanent exact retries.
+	OperationKey string `protobuf:"bytes,1,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
+	// Source time of the reaction change.
+	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
 	// Empty means unknown source actor.
-	ActorId       string                    `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	ActorId string `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	// Reaction to add or remove.
 	Change        *HistoricalReactionChange `protobuf:"bytes,4,opt,name=change,proto3" json:"change,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1903,9 +1911,11 @@ func (x *HistoricalMessageReaction) GetChange() *HistoricalReactionChange {
 // A permanently keyed message without files. References by operation key
 // must repeat the exact key text of an earlier message in this request.
 type HistoricalMessageOperation struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	Message      *HistoricalMessage     `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	OperationKey string                 `protobuf:"bytes,2,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Historical message to import.
+	Message *HistoricalMessage `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	// Required non-zero UUID for permanent exact retries.
+	OperationKey string `protobuf:"bytes,2,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
 	// Types that are valid to be assigned to Thread:
 	//
 	//	*HistoricalMessageOperation_ThreadRootEventId
@@ -2080,7 +2090,8 @@ func (*HistoricalMessageOperation_InReplyToOperationKey) isHistoricalMessageOper
 type ImportMessagesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Existing destination channel for the entire request.
-	RoomId        string                        `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Operations in source order. The batch must fit in 1 MiB.
 	Operations    []*HistoricalMessageOperation `protobuf:"bytes,2,rep,name=operations,proto3" json:"operations,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -135,7 +135,7 @@
       "user_delete_self": "Lar personer slette sin egen konto. Nekt den hvis bare administratorer skal slette kontoer.",
       "user_manage_invites": "Lar en konto vise, opprette, kopiere og tilbakekalle invitasjonskoder for engangsbruk. Den kan administrere alle koder, ikke bare sine egne.",
       "user_invite": "Opprett og administrer dine egne invitasjonskoder.",
-      "user_manage_accounts": "Opprette kontoer, redigere profiler og fjerne ventetid for innlogging.",
+      "user_manage_accounts": "Opprette kontoer, redigere profiler og fjerne ventetid for innlogging. Deaktivere eller aktivere kontoer på nytt og legge til eller fjerne medlemmer i rom.",
       "user_manage_identities": "Administrere passord, bekreftede e-postadresser og ekstern innlogging. Gir mulighet til å overta enhver annen konto, også eierens.",
       "user_manage_permissions": "Lar en konto endre tillatelsesinnstillingene til ett enkelt medlem eller én bot direkte, utenom roller. Den trengs også for å se de gjeldende tillatelsene til en person.",
       "emoji_create": "Last opp egne emojier",

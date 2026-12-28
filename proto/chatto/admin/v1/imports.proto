@@ -35,8 +35,9 @@ message ImportUserResponse {
 
 // Imports a local avatar image without overwriting an existing avatar.
 message ImportUserAvatarRequest {
-  // Required permanent retry key, bound to user ID and image bytes.
+  // Required non-zero UUID for permanent retries, bound to user ID and image bytes.
   string operation_key = 1 [(buf.validate.field).string.uuid = true];
+  // Account that receives the avatar.
   string user_id = 2 [(buf.validate.field).string.min_len = 1];
   // Original image, at most 5 MiB. Normal avatar processing applies.
   bytes image = 3 [(buf.validate.field).bytes = {
@@ -162,6 +163,7 @@ message HistoricalDeletion {}
 message ImportMessageRequest {
   // Existing destination channel for the entire request.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Historical message to import.
   HistoricalMessage message = 2 [(buf.validate.field).required = true];
   // Unattached assets owned by the author in the destination channel.
   repeated string attachment_asset_ids = 3 [(buf.validate.field).repeated = {
@@ -184,13 +186,14 @@ message ImportMessageRequest {
   oneof retry {
     // Exact retries share a result for 30 minutes across callers. The first importer remains attributed.
     string idempotency_key = 7 [(buf.validate.field).string.uuid = true];
-    // Permanent exact retry protection. Changed arguments conflict.
+    // Non-zero UUID for permanent exact retries. Changed arguments conflict.
     string operation_key = 8 [(buf.validate.field).string.uuid = true];
   }
 }
 
 // Stable Chatto identity of the new historical message.
 message ImportMessageResponse {
+  // ID of the imported message.
   string message_id = 1;
 }
 
@@ -289,7 +292,9 @@ message HistoricalReactionOperation {
 
 // Bounded reaction transitions for one existing channel. Does not accept an archive.
 message ImportReactionChangesRequest {
+  // Public channel that contains the messages.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Reaction changes in source order. The batch must fit in 1 MiB.
   repeated HistoricalReactionOperation operations = 2 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 128
@@ -301,17 +306,22 @@ message ImportReactionChangesResponse {}
 
 // One reaction transition on the containing batch message.
 message HistoricalMessageReaction {
+  // Required non-zero UUID for permanent exact retries.
   string operation_key = 1 [(buf.validate.field).string.uuid = true];
+  // Source time of the reaction change.
   google.protobuf.Timestamp occurred_at = 2;
   // Empty means unknown source actor.
   string actor_id = 3;
+  // Reaction to add or remove.
   HistoricalReactionChange change = 4 [(buf.validate.field).required = true];
 }
 
 // A permanently keyed message without files. References by operation key
 // must repeat the exact key text of an earlier message in this request.
 message HistoricalMessageOperation {
+  // Historical message to import.
   HistoricalMessage message = 1 [(buf.validate.field).required = true];
+  // Required non-zero UUID for permanent exact retries.
   string operation_key = 2 [(buf.validate.field).string.uuid = true];
   oneof thread {
     // Existing root in the destination channel.
@@ -335,6 +345,7 @@ message HistoricalMessageOperation {
 message ImportMessagesRequest {
   // Existing destination channel for the entire request.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Operations in source order. The batch must fit in 1 MiB.
   repeated HistoricalMessageOperation operations = 2 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 32

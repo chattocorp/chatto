@@ -135,7 +135,7 @@
       "user_delete_self": "Kişilerin kendi hesaplarını silmesine izin verir. Hesapları yalnızca yöneticilerin silmesi gerekiyorsa bu izni reddedin.",
       "user_manage_invites": "Bir hesabın tek kullanımlık davet kodlarını listelemesine, oluşturmasına, kopyalamasına ve iptal etmesine izin verir. Yalnızca kendi kodlarını değil, tüm kodları yönetebilir.",
       "user_invite": "Kendi davet kodlarınızı oluşturun ve yönetin.",
-      "user_manage_accounts": "Hesap oluşturma, profil düzenleme ve oturum açma bekleme süresini kaldırma.",
+      "user_manage_accounts": "Hesap oluşturma, profil düzenleme ve oturum açma bekleme süresini kaldırma. Hesapları devre dışı bırakın veya yeniden etkinleştirin ve odalara üye ekleyin veya odalardan üye çıkarın.",
       "user_manage_identities": "Parolaları, doğrulanmış e-postaları ve harici oturum açmayı yönetme. Sahip hesabı dahil diğer tüm hesapların kontrolünü ele almaya izin verir.",
       "user_manage_permissions": "Bir hesabın tek bir üyenin veya botun izin ayarlarını rollerden bağımsız olarak doğrudan değiştirmesine izin verir. Bir kişinin etkin izinlerini görmek için de gereklidir.",
       "emoji_create": "Özel emoji yükle",

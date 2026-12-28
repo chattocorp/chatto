@@ -193,7 +193,10 @@
     {/if}
     {#if canResetPassword}
       <form
-        class="mt-6 flex max-w-2xl flex-col gap-4 border-t border-border pt-6"
+        class={[
+          'flex max-w-2xl flex-col gap-4',
+          canEditProfile && 'mt-6 border-t border-border pt-6'
+        ]}
         onsubmit={setMemberPassword}
       >
         <div>
