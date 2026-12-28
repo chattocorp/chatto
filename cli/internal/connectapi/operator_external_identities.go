@@ -2,10 +2,8 @@ package connectapi
 
 import (
 	"context"
-	"strings"
 
 	"connectrpc.com/connect"
-	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 )
@@ -24,15 +22,7 @@ func (s *operatorUserService) ListUserExternalIdentities(ctx context.Context, re
 }
 
 func (s *operatorUserService) LinkUserExternalIdentity(ctx context.Context, req *connect.Request[operatorv1.LinkUserExternalIdentityRequest]) (*connect.Response[operatorv1.LinkUserExternalIdentityResponse], error) {
-	if strings.TrimSpace(req.Msg.GetSubject()) == "" {
-		return nil, core.ErrInvalidArgument
-	}
-	provider, ok := s.api.authProvider(req.Msg.GetProviderId())
-	if !ok {
-		return nil, core.ErrNotFound
-	}
-	issuer := externalIdentityProviderIssuer(provider)
-	identity, err := s.api.core.LinkExternalIdentityAs(ctx, core.SystemActorID, provider.ID, provider.Type, issuer, req.Msg.GetSubject(), req.Msg.GetUserId())
+	identity, err := s.api.linkVerifiedIdentity(ctx, req.Msg.GetUserId(), req.Msg.GetProviderId(), req.Msg.GetSubject())
 	if err != nil {
 		return nil, err
 	}
@@ -46,24 +36,6 @@ func (s *operatorUserService) UnlinkUserExternalIdentity(ctx context.Context, re
 		return nil, err
 	}
 	return connect.NewResponse(&operatorv1.UnlinkUserExternalIdentityResponse{}), nil
-}
-
-// externalIdentitySignInPolicy describes configuration, without contacting an
-// external provider or assuming it is reachable. Provider labels and historic
-// provider IDs are not part of identity ownership.
-func (a *API) externalIdentitySignInPolicy() core.ExternalIdentitySignInPolicy {
-	policy := core.ExternalIdentitySignInPolicy{PasswordLoginEnabled: a.config.Auth.DirectLoginOrDefault()}
-	for _, provider := range a.config.Auth.Providers {
-		policy.Issuers = append(policy.Issuers, externalIdentityProviderIssuer(provider))
-	}
-	return policy
-}
-
-func externalIdentityProviderIssuer(provider config.AuthProviderConfig) string {
-	if provider.Type == config.AuthProviderTypeOpenIDConnect {
-		return provider.IssuerURL
-	}
-	return provider.ID
 }
 
 func operatorExternalIdentity(identity core.ExternalIdentity, policy core.ExternalIdentitySignInPolicy) *operatorv1.UserExternalIdentity {

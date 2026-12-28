@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Funktionskatalog",
       "description": "Reifegrad der Funktionen prüfen."
+    },
+    "apiKeys": {
+      "name": "API-Schlüssel",
+      "description": "Verwalte persönliche API-Schlüssel und API-Schlüssel für Bots."
+    },
+    "systemApiKeys": {
+      "name": "System-API-Schlüssel",
+      "description": "Verwalte den Server von zugelassenen Adressen aus."
     }
   }
 }

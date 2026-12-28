@@ -1,13 +1,14 @@
 package cmd
 
 import (
-	"github.com/chattocorp/chatto/cli/internal/core"
-	"github.com/chattocorp/chatto/cli/internal/interchange"
-	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/chattocorp/chatto/cli/internal/core"
+	"github.com/chattocorp/chatto/cli/internal/interchange"
+	"github.com/stretchr/testify/require"
 )
 
 func TestOperatorImportRejectsUnreferencedFileBeforeWrites(t *testing.T) {
@@ -19,7 +20,7 @@ func TestOperatorImportRejectsUnreferencedFileBeforeWrites(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "events.jsonl"), []byte(strings.ReplaceAll(string(raw), `["asset-1"]`, `[]`)), 0600))
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
-	_, err = env.execute(t, "operator", "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "journal"))
+	_, err = env.execute(t, "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "journal"))
 	require.ErrorContains(t, err, "no message reference")
 	after, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
 	require.NoError(t, err)
@@ -34,7 +35,7 @@ func TestOperatorImportRejectsChangedEmailOwner(t *testing.T) {
 	require.NoError(t, err)
 	defer a.Close()
 	a.Users[0].Emails = []string{"alice@example.test"}
-	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"))
+	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"), "")
 	require.NoError(t, err)
 	defer m.close()
 	require.NoError(t, m.progress.put("user/"+importRef(a.Users[0].ID), "different-account"))

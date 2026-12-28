@@ -1,11 +1,15 @@
 package cmd
 
 import (
+	"encoding/json"
 	"fmt"
-	"github.com/stretchr/testify/require"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/chattocorp/chatto/cli/internal/interchange"
+	"github.com/stretchr/testify/require"
 )
 
 func TestImportProgressGroupedCheckpoints(t *testing.T) {
@@ -44,4 +48,60 @@ func TestImportProgressCrashRecoveryAndLock(t *testing.T) {
 	require.NoError(t, os.Chmod(path, 0644))
 	_, err = openImportProgress(path, "binding-a")
 	require.ErrorContains(t, err, "private regular")
+}
+
+func TestImportLegacyDestination(t *testing.T) {
+	env := newOperatorCLITestEnv(t)
+	a, err := interchange.ReadDirectory("../../schema/interchange/v1/examples/conversation")
+	require.NoError(t, err)
+	defer a.Close()
+	path := filepath.Join(t.TempDir(), "progress")
+	naming := importNaming{}
+	options, err := json.Marshal(naming)
+	require.NoError(t, err)
+	old := importRef(a.Digest() + "\x00socket\x00" + string(options))
+	_, err = newCLIArchiveImport(a, naming, path, "socket")
+	require.Error(t, err)
+	p, err := openImportProgress(path, old)
+	require.NoError(t, err)
+	key := p.operation("message")
+	require.NoError(t, p.put("session", "pending"))
+	require.NoError(t, p.file.Close())
+	_, err = newCLIArchiveImport(a, naming, path, "wrong")
+	require.Error(t, err)
+	stopped := httptest.NewServer(nil)
+	stopped.Close()
+	for _, tc := range []struct {
+		url, token string
+		validate   bool
+	}{
+		{stopped.URL, "test-cli", false}, {env.url, "wrong", false}, {env.url, "test-cli", true},
+	} {
+		t.Setenv("CHATTO_SERVER_URL", tc.url)
+		t.Setenv("CHATTO_API_KEY", tc.token)
+		m, err := newCLIArchiveImport(a, naming, path, "socket")
+		require.NoError(t, err)
+		err = m.run(env.ctx, tc.validate, true)
+		m.close()
+		if tc.validate {
+			require.NoError(t, err)
+		} else {
+			require.Error(t, err)
+		}
+		p, err = openImportProgress(path, old)
+		require.NoError(t, err)
+		require.Equal(t, key, p.operation("message"))
+		require.Equal(t, "pending", p.values["session"])
+		require.NoError(t, p.file.Close())
+	}
+	for range 2 {
+		m, err := newCLIArchiveImport(a, naming, path, "socket")
+		require.NoError(t, err)
+		require.NoError(t, m.run(env.ctx, false, true))
+		require.Equal(t, key, m.progress.operation("message"))
+		m.close()
+	}
+	t.Setenv("CHATTO_SERVER_URL", stopped.URL)
+	_, err = newCLIArchiveImport(a, naming, path, "socket")
+	require.Error(t, err)
 }

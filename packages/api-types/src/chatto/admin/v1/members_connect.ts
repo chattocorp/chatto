@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse } from "./members_pb.js";
+import { AddVerifiedEmailRequest, AddVerifiedEmailResponse, AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, CreateUserRequest, CreateUserResponse, DeleteUserRequest, DeleteUserResponse, GetLoginPolicyRequest, GetLoginPolicyResponse, GetMemberRequest, GetMemberResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse } from "./members_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,6 +14,44 @@ import { MethodKind } from "@bufbuild/protobuf";
 export const AdminUserService = {
   typeName: "chatto.admin.v1.AdminUserService",
   methods: {
+    /**
+     * Requires a system key. Create a human account. The first account ends
+     * the setup offer. A configured owner email grants the owner role.
+     * After an uncertain response, look up the login before retrying.
+     * A taken login or email returns ALREADY_EXISTS. An unknown role returns NOT_FOUND.
+     *
+     * @generated from rpc chatto.admin.v1.AdminUserService.CreateUser
+     */
+    createUser: {
+      name: "CreateUser",
+      I: CreateUserRequest,
+      O: CreateUserResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Requires a system key. Verify an address without a challenge. A configured
+     * owner address grants the owner role. Repeating the same claim succeeds.
+     * An address claimed by another account returns ALREADY_EXISTS.
+     *
+     * @generated from rpc chatto.admin.v1.AdminUserService.AddVerifiedEmail
+     */
+    addVerifiedEmail: {
+      name: "AddVerifiedEmail",
+      I: AddVerifiedEmailRequest,
+      O: AddVerifiedEmailResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Requires a system key. Read the current login length limit.
+     *
+     * @generated from rpc chatto.admin.v1.AdminUserService.GetLoginPolicy
+     */
+    getLoginPolicy: {
+      name: "GetLoginPolicy",
+      I: GetLoginPolicyRequest,
+      O: GetLoginPolicyResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Lists server members for the admin members screen. Requires
      * admin.view-users.
@@ -29,6 +67,7 @@ export const AdminUserService = {
     /**
      * Gets one server member plus role/permission metadata for admin details.
      * Requires admin.view-users. Returns NOT_FOUND when the user does not exist.
+     * Only system keys may select a member by verified email.
      *
      * @generated from rpc chatto.admin.v1.AdminUserService.GetMember
      */
@@ -115,6 +154,7 @@ export const AdminUserService = {
     /**
      * Deletes a user account as an admin action. Requires user.delete-any for
      * other users or user.delete-self for the caller.
+     * System keys may delete a human account. Do not retry an uncertain deletion.
      *
      * @generated from rpc chatto.admin.v1.AdminUserService.DeleteUser
      */

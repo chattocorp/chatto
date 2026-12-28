@@ -5,8 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	op "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 	"io"
+
+	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 )
 
 // messageAssets uploads on first use so unattached uploads do not age while
@@ -24,7 +25,7 @@ func (m *cliArchiveImport) messageAssets(ctx context.Context, message, room stri
 				if err != nil {
 					return nil, err
 				}
-				res, err := m.assetAPI.CreateUpload(ctx, operatorRequest(&op.CreateUploadRequest{RoomId: room, AuthorId: m.users[m.authors[message]], Filename: a.Filename, ContentType: a.MediaType, Size: a.Storage.Size, Sha256: a.Storage.SHA256, Historical: true}))
+				res, err := m.assetAPI.CreateUpload(ctx, operatorRequest(&apiv1.CreateUploadRequest{RoomId: room, ImportContext: &apiv1.ImportUploadContext{AuthorId: m.users[m.authors[message]], Historical: true}, Filename: a.Filename, ContentType: a.MediaType, Size: a.Storage.Size, Sha256: a.Storage.SHA256}))
 				if err != nil {
 					f.Close()
 					return nil, err
@@ -44,7 +45,7 @@ func (m *cliArchiveImport) messageAssets(ctx context.Context, message, room stri
 							return err
 						}
 						h := sha256.Sum256(chunk[:count])
-						if _, err := m.assetAPI.UploadChunk(ctx, operatorRequest(&op.UploadChunkRequest{UploadId: session, Offset: offset, Content: chunk[:count], ChunkSha256: hex.EncodeToString(h[:])})); err != nil {
+						if _, err := m.assetAPI.UploadChunk(ctx, operatorRequest(&apiv1.UploadChunkRequest{UploadId: session, Offset: offset, Content: chunk[:count], ChunkSha256: hex.EncodeToString(h[:])})); err != nil {
 							return err
 						}
 						offset += count
@@ -64,11 +65,11 @@ func (m *cliArchiveImport) messageAssets(ctx context.Context, message, room stri
 					return nil, err
 				}
 			}
-			res, err := m.assetAPI.CompleteUpload(ctx, operatorRequest(&op.CompleteUploadRequest{UploadId: session}))
+			res, err := m.assetAPI.CompleteUpload(ctx, operatorRequest(&apiv1.CompleteUploadRequest{UploadId: session}))
 			if err != nil {
 				return nil, err
 			}
-			native = res.Msg.AssetId
+			native = res.Msg.GetAsset().GetId()
 			if err = m.progress.put(key, native); err != nil {
 				return nil, err
 			}

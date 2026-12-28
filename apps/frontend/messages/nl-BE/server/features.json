@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Functiecatalogus",
       "description": "De ontwikkelingsfase van functies bekijken."
+    },
+    "apiKeys": {
+      "name": "API-sleutels",
+      "description": "Beheer persoonlijke API-sleutels en API-sleutels voor bots."
+    },
+    "systemApiKeys": {
+      "name": "Systeem-API-sleutels",
+      "description": "Beheer de server vanaf toegestane adressen."
     }
   }
 }

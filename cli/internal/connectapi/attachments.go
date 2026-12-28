@@ -108,6 +108,18 @@ func apiAsset(ctx context.Context, api *API, attachment *evtv1.Attachment, viewe
 	if attachment == nil {
 		return nil
 	}
+	asset := &apiv1.Asset{
+		Id:          attachment.Id,
+		Filename:    attachment.Filename,
+		ContentType: attachment.ContentType,
+		Size:        attachment.Size,
+		Width:       attachment.Width,
+		Height:      attachment.Height,
+	}
+	// A system upload has no viewer and must never issue an asset ticket.
+	if viewerID == "" {
+		return asset
+	}
 	var state core.AssetState
 	animationType := core.AnimationContentType(attachment.ContentType)
 	if animationType || strings.HasPrefix(attachment.ContentType, "video/") {
@@ -122,17 +134,10 @@ func apiAsset(ctx context.Context, api *API, attachment *evtv1.Attachment, viewe
 	} else {
 		preview = api.assetURLView(ctx, api.core.GetStableTransformedAttachmentAssetURL(attachment.Id, viewerID, thumbnail.width, thumbnail.height, thumbnail.fit))
 	}
-	return &apiv1.Asset{
-		Id:                attachment.Id,
-		Filename:          attachment.Filename,
-		ContentType:       attachment.ContentType,
-		Size:              attachment.Size,
-		Width:             attachment.Width,
-		Height:            attachment.Height,
-		AssetUrl:          api.assetURLView(ctx, api.core.GetStableAttachmentAssetURL(attachment.Id, viewerID)),
-		ThumbnailAssetUrl: preview,
-		VideoProcessing:   video,
-	}
+	asset.AssetUrl = api.assetURLView(ctx, api.core.GetStableAttachmentAssetURL(attachment.Id, viewerID))
+	asset.ThumbnailAssetUrl = preview
+	asset.VideoProcessing = video
+	return asset
 }
 
 func apiVideoProcessing(ctx context.Context, api *API, viewerID string, attachment *evtv1.Attachment, manifest *core.VideoAttachmentManifest) *apiv1.MessageVideoProcessing {

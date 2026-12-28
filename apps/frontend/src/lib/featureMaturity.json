@@ -19,6 +19,7 @@
   "directUploads": "stable",
   "botAccounts": "experimental",
   "neighbors": "experimental",
+  "apiKeys": "stable",
   "rolesAndPermissions": "stable",
   "repliesAndThreads": "stable",
   "threadReplyEcho": "stable",
@@ -46,7 +47,7 @@
   "memberDirectory": "stable",
   "lastRoom": "stable",
   "pwa": "stable",
-  "operatorApi": "stable",
+  "operatorApi": "deprecated",
   "shields": "stable",
   "inlineTimestamps": "stable",
   "compatibility": "experimental",
@@ -78,5 +79,6 @@
   "serverOverview": "stable",
   "cryptoShredding": "stable",
   "messageErasure": "stable",
-  "featureCatalog": "stable"
+  "featureCatalog": "stable",
+  "systemApiKeys": "stable"
 }

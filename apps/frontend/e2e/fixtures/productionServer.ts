@@ -11,7 +11,7 @@ export interface ProductionUser {
 
 /**
  * Start an unmodified production Chatto executable with an isolated embedded
- * NATS store and local operator socket.
+ * NATS store and first-run setup.
  */
 export function startProductionServer(
   testInfo: TestInfo,
@@ -24,24 +24,37 @@ export function startProductionServer(
     executablePath,
     hostname,
     instanceId,
-    operatorApi: true,
+
     portOffset
   });
 }
 
-/** Create a test account through the production, Unix-socket-only operator API. */
+/** Create a test account through the public API. */
 export async function createProductionUser(
   server: ServerInfo,
   user: ProductionUser
 ): Promise<void> {
-  if (!server.operatorSocketPath) {
-    throw new Error('Production server was not started with its operator API enabled');
+  // The supported stable release predates system keys. Its public setup
+  // service creates the first owner on this fresh, isolated server.
+  if (!server.systemKey) {
+    const response = await fetch(
+      `http://127.0.0.1:${server.port}/api/connect/chatto.auth.v1.ServerSetupService/CompleteSetup`,
+      {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json', 'Connect-Protocol-Version': '1' },
+        body: JSON.stringify({
+          serverName: 'Compatibility',
+          login: user.login,
+          password: user.password,
+          displayName: user.displayName
+        })
+      }
+    );
+    if (!response.ok) throw new Error(`Setup failed with HTTP ${response.status}`);
+    return;
   }
-
   const args = [
-    'operator',
-    '--operator-socket',
-    server.operatorSocketPath,
     'user',
     'create',
     '--login',
@@ -56,16 +69,12 @@ export async function createProductionUser(
 
   await new Promise<void>((resolve, reject) => {
     const child = spawn(server.executablePath, args, {
-      env: process.env,
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-    child.stderr.on('data', (data) => {
-      stderr += data.toString();
+      env: {
+        ...process.env,
+        CHATTO_SERVER_URL: `http://127.0.0.1:${server.port}`,
+        CHATTO_API_KEY: server.systemKey
+      },
+      stdio: ['pipe', 'ignore', 'ignore']
     });
     child.once('error', reject);
     child.once('close', (code) => {
@@ -73,11 +82,7 @@ export async function createProductionUser(
         resolve();
         return;
       }
-      reject(
-        new Error(
-          `chatto operator user create exited with code ${code}: ${stderr.trim() || stdout.trim()}`
-        )
-      );
+      reject(new Error(`chatto user create exited with code ${code}`));
     });
     child.stdin.end(`${user.password}\n`);
   });

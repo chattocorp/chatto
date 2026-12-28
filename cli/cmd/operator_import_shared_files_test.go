@@ -2,11 +2,12 @@ package cmd
 
 import (
 	"encoding/json"
-	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestOperatorImportSharedFiles(t *testing.T) {
@@ -30,7 +31,7 @@ func TestOperatorImportSharedFiles(t *testing.T) {
 		require.NoError(t, json.NewEncoder(&out).Encode(e))
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "events.jsonl"), []byte(out.String()), 0600))
-	env.run(t, "operator", "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress"))
+	env.run(t, "import", dir, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress"))
 	created, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, "evt.asset.*.asset_created")
 	require.NoError(t, err)
 	require.Len(t, created, 2)

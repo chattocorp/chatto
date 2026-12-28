@@ -132,6 +132,7 @@ func (a *API) Handlers() []Handler {
 
 	accountPath, accountHandler := apiv1connect.NewMyAccountServiceHandler(&accountService{api: a}, uploadOptions...)
 	effectivePermissionPath, effectivePermissionHandler := apiv1connect.NewPermissionServiceHandler(&effectivePermissionService{api: a}, options...)
+	keyPath, keyHandler := apiv1connect.NewApiKeyServiceHandler(&apiKeyService{api: a}, options...)
 	// Connect JSON encodes bytes as base64. Assets enforces the decoded limit.
 	emojiReadLimit := uploadRequestMaxBytes(int64(base64.StdEncoding.EncodedLen(assets.MaxEmojiUploadBytes)))
 	emojiPath, emojiHandler := apiv1connect.NewCustomEmojiServiceHandler(&customEmojiService{api: a}, a.publicHandlerOptions(emojiReadLimit)...)
@@ -144,6 +145,22 @@ func (a *API) Handlers() []Handler {
 	adminEventLogPath, adminEventLogHandler := adminv1connect.NewAdminEventLogServiceHandler(&adminEventLogService{api: a}, options...)
 	invitationCodePath, invitationCodeHandler := adminv1connect.NewAdminInvitationCodeServiceHandler(&adminInvitationCodeService{api: a}, options...)
 	adminOAuthClientPath, adminOAuthClientHandler := adminv1connect.NewAdminOAuthClientServiceHandler(&adminOAuthClientService{api: a}, options...)
+	adminRoomPath, adminRoomHandler := adminv1connect.NewAdminRoomServiceHandler(&adminRoomService{api: a}, options...)
+	adminExternalIdentityPath, adminExternalIdentityHandler := adminv1connect.NewAdminExternalIdentityServiceHandler(&adminExternalIdentityService{api: a}, options...)
+	imports := &adminImportService{api: a}
+	adminImportPath, standardImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, options...)
+	avatarOptions := a.publicHandlerOptions(core.MaxHistoricalAvatarBytes*4/3 + MaxRequestMessageBytes)
+	_, avatarImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, avatarOptions...)
+	// Only the avatar method may buffer a large image. Use a separate pool
+	// with the same limits so imports cannot consume the upload chunk slots.
+	avatarImportHandler = newUploadChunkLimiter(avatarImportHandler, avatarOptions...)
+	adminImportHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == adminv1connect.AdminImportServiceImportUserAvatarProcedure {
+			avatarImportHandler.ServeHTTP(w, r)
+			return
+		}
+		standardImportHandler.ServeHTTP(w, r)
+	})
 	adminMemberPath, adminMemberHandler := adminv1connect.NewAdminUserServiceHandler(&adminUserManagementService{api: a}, options...)
 	adminServerPath, adminServerHandler := adminv1connect.NewAdminServerServiceHandler(&serverService{api: a}, uploadOptions...)
 	setupPath, setupHandler := authv1connect.NewServerSetupServiceHandler(&serverSetupService{api: a}, options...)
@@ -183,6 +200,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: roomInvitationPath, Handler: roomInvitationHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: setupPath, Handler: setupHandler, AuthPolicy: AuthPolicyPublic},
 		{ServicePath: accountPath, Handler: accountHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: keyPath, Handler: keyHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: emojiPath, Handler: emojiHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: botPath, Handler: botHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: effectivePermissionPath, Handler: effectivePermissionHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
@@ -195,6 +213,9 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: adminOAuthClientPath, Handler: adminOAuthClientHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminServerPath, Handler: adminServerHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminRoomLayoutPath, Handler: adminRoomLayoutHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: adminRoomPath, Handler: adminRoomHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: adminExternalIdentityPath, Handler: adminExternalIdentityHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: adminImportPath, Handler: adminImportHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminMemberPath, Handler: adminMemberHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: externalAuthPath, Handler: externalAuthHandler, AuthPolicy: AuthPolicyPublic},
 		{ServicePath: pushCleanupPath, Handler: pushCleanupHandler, AuthPolicy: AuthPolicyPublic},
@@ -216,6 +237,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: threadPath, Handler: threadHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: voicePath, Handler: voiceHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 	}
+	handlers = append(handlers, a.developmentHandlers()...)
 	return append(handlers, reflectionHandlers(options, serviceNames(handlers))...)
 }
 
@@ -224,7 +246,7 @@ func (a *API) publicHandlerOptions(readMaxBytes int) []connect.HandlerOption {
 	if a.core == nil {
 		return options
 	}
-	return append(options, connect.WithInterceptors(a.realtimeConsistencyInterceptor()))
+	return append(options, connect.WithInterceptors(connect.UnaryInterceptorFunc(personalKeyInterceptor), a.realtimeConsistencyInterceptor()))
 }
 
 // OperatorHandlers returns the local, root-equivalent operator API surface.

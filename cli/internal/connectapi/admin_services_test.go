@@ -12,15 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
-	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
-	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
-
 	"connectrpc.com/connect"
-
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/core/remoteimage"
@@ -28,10 +20,14 @@ import (
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	authv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1"
+	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	discoveryv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -742,14 +738,14 @@ func TestExternalIdentityCreateDisplayName(t *testing.T) {
 	}
 }
 
-func TestOperatorUserServiceLifecycle(t *testing.T) {
+func TestSystemUserServiceLifecycle(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
+	operator := &adminUserManagementService{api: env.api}
 
-	createResp, err := operator.CreateUser(env.ctx, connect.NewRequest(&operatorv1.CreateUserRequest{
+	createResp, err := operator.CreateUser(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.CreateUserRequest{
 		Login:         "operator-api-user",
 		DisplayName:   "Operator API User",
-		Password:      "password123",
+		Password:      new("password123"),
 		VerifiedEmail: "operator-api@example.com",
 		RoleNames:     []string{core.RoleAdmin},
 	}))
@@ -771,25 +767,25 @@ func TestOperatorUserServiceLifecycle(t *testing.T) {
 		t.Fatalf("VerifyPassword initial: %v", err)
 	}
 
-	getByLoginResp, err := operator.GetUser(env.ctx, connect.NewRequest(&operatorv1.GetUserRequest{Login: "operator-api-user"}))
+	getByLoginResp, err := operator.GetMember(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_Login{Login: "operator-api-user"}}))
 	if err != nil {
 		t.Fatalf("GetUser by login: %v", err)
 	}
 	if getByLoginResp.Msg.GetMember().GetUser().GetId() != user.GetId() {
 		t.Fatalf("GetMember by login id = %q, want %q", getByLoginResp.Msg.GetMember().GetUser().GetId(), user.GetId())
 	}
-	getByEmailResp, err := operator.GetUser(env.ctx, connect.NewRequest(&operatorv1.GetUserRequest{Email: "operator-api@example.com"}))
+	getByEmailResp, err := operator.GetMember(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_VerifiedEmail{VerifiedEmail: "operator-api@example.com"}}))
 	if err != nil {
 		t.Fatalf("GetUser by email: %v", err)
 	}
 	if getByEmailResp.Msg.GetMember().GetUser().GetId() != user.GetId() {
 		t.Fatalf("GetMember by email id = %q, want %q", getByEmailResp.Msg.GetMember().GetUser().GetId(), user.GetId())
 	}
-	if _, err := operator.GetUser(env.ctx, connect.NewRequest(&operatorv1.GetUserRequest{Email: "missing-operator-api@example.com"})); errorCode(err) != connect.CodeNotFound {
+	if _, err := operator.GetMember(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_VerifiedEmail{VerifiedEmail: "missing-operator-api@example.com"}})); errorCode(err) != connect.CodeNotFound {
 		t.Fatalf("missing GetUser by email err = %v, want not found", err)
 	}
 
-	updateResp, err := operator.UpdateUser(env.ctx, connect.NewRequest(&operatorv1.UpdateUserRequest{
+	updateResp, err := env.users.UpdateUserProfile(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&apiv1.UpdateUserProfileRequest{UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"login", "display_name"}},
 		UserId:      user.GetId(),
 		Login:       new("operator-api-renamed"),
 		DisplayName: new("Operator API Renamed"),
@@ -797,21 +793,21 @@ func TestOperatorUserServiceLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateUser: %v", err)
 	}
-	if got := updateResp.Msg.GetMember().GetUser().GetLogin(); got != "operator-api-renamed" {
+	if got := updateResp.Msg.GetUser().GetLogin(); got != "operator-api-renamed" {
 		t.Fatalf("updated login = %q, want operator-api-renamed", got)
 	}
 
-	if _, err := operator.SetUserPassword(env.ctx, connect.NewRequest(&operatorv1.SetUserPasswordRequest{
+	if _, err := operator.ChangeUserPassword(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ChangeUserPasswordRequest{
 		UserId:   user.GetId(),
 		Password: "newpassword123",
 	})); err != nil {
-		t.Fatalf("SetUserPassword: %v", err)
+		t.Fatalf("ChangeUserPassword: %v", err)
 	}
 	if _, err := env.core.VerifyPassword(env.ctx, "operator-api-renamed", "newpassword123"); err != nil {
 		t.Fatalf("VerifyPassword updated: %v", err)
 	}
 
-	emailResp, err := operator.AddVerifiedEmail(env.ctx, connect.NewRequest(&operatorv1.AddVerifiedEmailRequest{
+	emailResp, err := operator.AddVerifiedEmail(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.AddVerifiedEmailRequest{
 		UserId: user.GetId(),
 		Email:  "operator-api-alt@example.com",
 	}))
@@ -822,13 +818,13 @@ func TestOperatorUserServiceLifecycle(t *testing.T) {
 		t.Fatalf("verified email count = %d, want 2", got)
 	}
 
-	if _, err := operator.AssignRole(env.ctx, connect.NewRequest(&operatorv1.AssignRoleRequest{
+	if _, err := operator.AssignRole(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.AssignRoleRequest{
 		UserId:   user.GetId(),
 		RoleName: core.RoleModerator,
 	})); err != nil {
 		t.Fatalf("AssignRole: %v", err)
 	}
-	roleResp, err := operator.RevokeRole(env.ctx, connect.NewRequest(&operatorv1.RevokeRoleRequest{
+	roleResp, err := operator.RevokeRole(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.RevokeRoleRequest{
 		UserId:   user.GetId(),
 		RoleName: core.RoleAdmin,
 	}))
@@ -839,10 +835,10 @@ func TestOperatorUserServiceLifecycle(t *testing.T) {
 		t.Fatalf("roles after revoke = %q, want %s", got, core.RoleModerator)
 	}
 
-	if _, err := operator.DeleteUser(env.ctx, connect.NewRequest(&operatorv1.DeleteUserRequest{UserId: user.GetId()})); err != nil {
+	if _, err := operator.DeleteUser(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.DeleteUserRequest{UserId: user.GetId()})); err != nil {
 		t.Fatalf("DeleteUser: %v", err)
 	}
-	if _, err := operator.GetUser(env.ctx, connect.NewRequest(&operatorv1.GetUserRequest{UserId: user.GetId()})); errorCode(err) != connect.CodeNotFound {
+	if _, err := operator.GetMember(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_UserId{UserId: user.GetId()}})); errorCode(err) != connect.CodeNotFound {
 		t.Fatalf("GetUser after delete err = %v, want not found", err)
 	}
 }
@@ -870,9 +866,9 @@ func TestAdminUserServiceSelfCannotDeleteAccountFromMemberDetails(t *testing.T) 
 	}
 }
 
-func TestOperatorUserServiceListUsesSharedPageInfo(t *testing.T) {
+func TestSystemUserServiceListUsesSharedPageInfo(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
+	operator := &adminUserManagementService{api: env.api}
 
 	for i := 1; i <= 2; i++ {
 		login := fmt.Sprintf("operator-api-page-%d", i)
@@ -881,25 +877,25 @@ func TestOperatorUserServiceListUsesSharedPageInfo(t *testing.T) {
 		}
 	}
 
-	defaultResp, err := operator.ListUsers(env.ctx, connect.NewRequest(&operatorv1.ListUsersRequest{Search: "operator-api-page"}))
+	defaultResp, err := operator.ListMembers(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ListMembersRequest{Search: "operator-api-page"}))
 	if err != nil {
 		t.Fatalf("ListMembers default page: %v", err)
 	}
-	if got := len(defaultResp.Msg.GetUsers()); got != 2 {
+	if got := len(defaultResp.Msg.GetUserIds()); got != 2 {
 		t.Fatalf("default ListMembers users = %d, want 2", got)
 	}
 	if page := defaultResp.Msg.GetPage(); page.GetTotalCount() != 2 || page.GetHasMore() {
 		t.Fatalf("default ListMembers page = %+v, want total 2 has_more false", page)
 	}
 
-	firstPageResp, err := operator.ListUsers(env.ctx, connect.NewRequest(&operatorv1.ListUsersRequest{
+	firstPageResp, err := operator.ListMembers(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ListMembersRequest{
 		Search: "operator-api-page",
 		Page:   &apiv1.PageRequest{Limit: 1},
 	}))
 	if err != nil {
 		t.Fatalf("ListMembers first page: %v", err)
 	}
-	if got := len(firstPageResp.Msg.GetUsers()); got != 1 {
+	if got := len(firstPageResp.Msg.GetUserIds()); got != 1 {
 		t.Fatalf("first page ListMembers users = %d, want 1", got)
 	}
 	if page := firstPageResp.Msg.GetPage(); page.GetTotalCount() != 2 || !page.GetHasMore() {
@@ -907,16 +903,15 @@ func TestOperatorUserServiceListUsesSharedPageInfo(t *testing.T) {
 	}
 }
 
-func TestOperatorUserServiceUpdateUserValidatesAllFieldsBeforeWriting(t *testing.T) {
+func TestSystemUserServiceUpdateUserValidatesAllFieldsBeforeWriting(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
 
 	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "operator-api-update-rollback", "Original Display", "password123")
 	if err != nil {
 		t.Fatalf("CreateUser setup: %v", err)
 	}
 
-	_, err = operator.UpdateUser(env.ctx, connect.NewRequest(&operatorv1.UpdateUserRequest{
+	_, err = env.users.UpdateUserProfile(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&apiv1.UpdateUserProfileRequest{UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"login", "display_name"}},
 		UserId:      user.GetId(),
 		DisplayName: new("Changed Display"),
 		Login:       new("bad login"),
@@ -937,16 +932,15 @@ func TestOperatorUserServiceUpdateUserValidatesAllFieldsBeforeWriting(t *testing
 	}
 }
 
-func TestOperatorUserServiceUpdateUserEventsUseSystemActor(t *testing.T) {
+func TestSystemUserServiceUpdateUserEventsUseSystemActor(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
 
 	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "operator-api-actor", "Operator Actor", "password123")
 	if err != nil {
 		t.Fatalf("CreateUser setup: %v", err)
 	}
 
-	if _, err := operator.UpdateUser(env.ctx, connect.NewRequest(&operatorv1.UpdateUserRequest{
+	if _, err := env.users.UpdateUserProfile(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&apiv1.UpdateUserProfileRequest{UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"login", "display_name"}},
 		UserId:      user.GetId(),
 		Login:       new("operator-api-actor-renamed"),
 		DisplayName: new("Operator Actor Renamed"),
@@ -977,9 +971,9 @@ func TestOperatorUserServiceUpdateUserEventsUseSystemActor(t *testing.T) {
 	}
 }
 
-func TestOperatorUserServiceClearUsernameCooldownUsesSystemActor(t *testing.T) {
+func TestSystemUserServiceClearUsernameCooldownUsesSystemActor(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
+	operator := &adminUserManagementService{api: env.api}
 
 	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "operator-api-cooldown", "Operator API Cooldown", "password123")
 	if err != nil {
@@ -992,15 +986,13 @@ func TestOperatorUserServiceClearUsernameCooldownUsesSystemActor(t *testing.T) {
 		t.Fatalf("second UpdateUserLogin error = %v, want cooldown", err)
 	}
 
-	resp, err := operator.ClearUsernameCooldown(env.ctx, connect.NewRequest(&operatorv1.ClearUsernameCooldownRequest{
+	_, err = operator.ClearUsernameCooldown(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.ClearUsernameCooldownRequest{
 		UserId: user.GetId(),
 	}))
 	if err != nil {
 		t.Fatalf("ClearUsernameCooldown: %v", err)
 	}
-	if !resp.Msg.GetCleared() {
-		t.Fatal("Cleared = false, want true")
-	}
+
 	if _, err := env.core.UpdateUserLogin(env.ctx, user.GetId(), "operator-api-cooldown-unblocked"); err != nil {
 		t.Fatalf("UpdateUserLogin after clear: %v", err)
 	}
@@ -1017,11 +1009,11 @@ func TestOperatorUserServiceClearUsernameCooldownUsesSystemActor(t *testing.T) {
 	}
 }
 
-func TestOperatorUserServiceAddVerifiedEmailRejectsMissingUserWithoutClaimingEmail(t *testing.T) {
+func TestSystemUserServiceAddVerifiedEmailRejectsMissingUserWithoutClaimingEmail(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
+	operator := &adminUserManagementService{api: env.api}
 
-	_, err := operator.AddVerifiedEmail(env.ctx, connect.NewRequest(&operatorv1.AddVerifiedEmailRequest{
+	_, err := operator.AddVerifiedEmail(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.AddVerifiedEmailRequest{
 		UserId: "UmissingVerifiedEmail",
 		Email:  "missing-operator@example.com",
 	}))
@@ -1033,11 +1025,11 @@ func TestOperatorUserServiceAddVerifiedEmailRejectsMissingUserWithoutClaimingEma
 	}
 }
 
-func TestOperatorUserServiceAssignRoleRejectsMissingUserWithoutPersistingRole(t *testing.T) {
+func TestSystemUserServiceAssignRoleRejectsMissingUserWithoutPersistingRole(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
+	operator := &adminUserManagementService{api: env.api}
 
-	_, err := operator.AssignRole(env.ctx, connect.NewRequest(&operatorv1.AssignRoleRequest{
+	_, err := operator.AssignRole(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.AssignRoleRequest{
 		UserId:   "UmissingAdminUser",
 		RoleName: core.RoleAdmin,
 	}))
@@ -1056,7 +1048,7 @@ func TestOperatorUserServiceAssignRoleRejectsMissingUserWithoutPersistingRole(t 
 	if err != nil {
 		t.Fatalf("SubjectEvents role revoked before: %v", err)
 	}
-	_, err = operator.RevokeRole(env.ctx, connect.NewRequest(&operatorv1.RevokeRoleRequest{
+	_, err = operator.RevokeRole(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.RevokeRoleRequest{
 		UserId:   "UmissingAdminUser",
 		RoleName: core.RoleAdmin,
 	}))

@@ -5,7 +5,8 @@ import (
 	"io"
 	"strings"
 
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	"github.com/spf13/cobra"
 )
 
@@ -25,11 +26,11 @@ func operatorUserIdentityListCmd() *cobra.Command {
 			if strings.TrimSpace(args[0]) == "" {
 				return fmt.Errorf("USER_ID must not be empty")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminExternalIdentityServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.ListUserExternalIdentities(cmd.Context(), operatorRequest(&operatorv1.ListUserExternalIdentitiesRequest{UserId: args[0]}))
+			resp, err := client.ListUserExternalIdentities(cmd.Context(), operatorRequest(&adminv1.ListUserExternalIdentitiesRequest{UserId: args[0]}))
 			if err != nil {
 				return err
 			}
@@ -56,11 +57,11 @@ func operatorUserIdentityLinkCmd() *cobra.Command {
 			if strings.TrimSpace(providerID) == "" || strings.TrimSpace(subject) == "" {
 				return fmt.Errorf("--provider and --subject must not be empty")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminExternalIdentityServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.LinkUserExternalIdentity(cmd.Context(), operatorRequest(&operatorv1.LinkUserExternalIdentityRequest{
+			resp, err := client.LinkUserExternalIdentity(cmd.Context(), operatorRequest(&adminv1.LinkUserExternalIdentityRequest{
 				UserId: args[0], ProviderId: providerID, Subject: subject,
 			}))
 			if err != nil {
@@ -84,11 +85,11 @@ func operatorUserIdentityUnlinkCmd() *cobra.Command {
 			if strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
 				return fmt.Errorf("USER_ID and SUBJECT_HASH must not be empty")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminExternalIdentityServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.UnlinkUserExternalIdentity(cmd.Context(), operatorRequest(&operatorv1.UnlinkUserExternalIdentityRequest{
+			resp, err := client.UnlinkUserExternalIdentity(cmd.Context(), operatorRequest(&adminv1.UnlinkUserExternalIdentityRequest{
 				UserId: args[0], SubjectHash: args[1],
 			}))
 			if err != nil {
@@ -99,7 +100,7 @@ func operatorUserIdentityUnlinkCmd() *cobra.Command {
 	}
 }
 
-func printOperatorIdentity(out io.Writer, identity *operatorv1.UserExternalIdentity) {
+func printOperatorIdentity(out io.Writer, identity *adminv1.UserExternalIdentity) {
 	// Quote externally supplied strings so control characters cannot create
 	// additional terminal rows. These details are explicit root-only output,
 	// never server log fields.

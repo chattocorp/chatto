@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
+	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/spf13/cobra"
 )
 
@@ -29,19 +30,19 @@ func operatorRoomMemberAddCmd() *cobra.Command {
 			if strings.TrimSpace(roomID) == "" || strings.TrimSpace(userID) == "" {
 				return errors.New("--room-id and --user-id are required")
 			}
-			client, err := newOperatorRoomClient()
+			client, err := apiClient(apiv1connect.NewRoomServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.AddMember(cmd.Context(), operatorRequest(&operatorv1.AddMemberRequest{
+			resp, err := client.AddMember(cmd.Context(), operatorRequest(&apiv1.AddMemberRequest{
 				RoomId: roomID, UserId: userID,
 			}))
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() {
-				fmt.Fprintf(out, "room=%s\tuser=%s\n", resp.Msg.GetRoomId(), resp.Msg.GetMember().GetUser().GetId())
+			return printOperatorOutput(out, cliFields{"roomId": roomID, "member": resp.Msg.Member}, func() {
+				fmt.Fprintf(out, "room=%s\tuser=%s\n", roomID, resp.Msg.GetMember().GetUser().GetId())
 			})
 		},
 	}

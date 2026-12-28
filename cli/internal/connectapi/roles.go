@@ -72,11 +72,11 @@ func (s *publicRoleService) BatchGetRoles(ctx context.Context, req *connect.Requ
 }
 
 func (s *roleService) ListRoles(ctx context.Context, _ *connect.Request[adminv1.ListRolesRequest]) (*connect.Response[adminv1.ListRolesResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	catalog, err := s.api.core.AdminListServerRoles(ctx, caller.UserID)
+	catalog, err := s.api.core.AdminListServerRoles(ctx, targetActorID(caller))
 	if err != nil {
 		return nil, err
 	}

@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Catálogo de funcionalidades",
       "description": "Consultar a maturidade das funcionalidades."
+    },
+    "apiKeys": {
+      "name": "Chaves API",
+      "description": "Faça a gestão de chaves de API pessoais e de bots."
+    },
+    "systemApiKeys": {
+      "name": "Chaves da API do sistema",
+      "description": "Administre o servidor a partir de endereços permitidos."
     }
   }
 }

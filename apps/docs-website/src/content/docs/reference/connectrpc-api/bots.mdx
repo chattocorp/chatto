@@ -1,6 +1,6 @@
 ---
 title: BotService
-description: Bot account lifecycle and API-key management RPCs.
+description: Bot account lifecycle and webhook management RPCs.
 editUrl: false
 ---
 
@@ -364,7 +364,7 @@ Result of creating a bot. api_key is shown once and cannot be retrieved.
 | --- | --- | --- |
 | `bot` | [`Bot`](/reference/connectrpc-api/types/#chatto-api-v1-Bot) | Created bot. |
 | `api_key` | `string` | Newly issued API key. |
-| `api_key_metadata` | [`BotApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-BotApiKey) | Safe metadata for the newly issued API key. |
+| `api_key_metadata` | [`ApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-ApiKey) | Safe metadata for the newly issued API key. |
 
 
 <a id="chatto-api-v1-BotService-DeleteBot"></a>
@@ -397,77 +397,6 @@ Result of deleting a bot account.
 | Field | Type | Description |
 | --- | --- | --- |
 | `deleted` | `bool` | True when the bot was deleted. |
-
-
-<a id="chatto-api-v1-BotService-CreateBotApiKey"></a>
-
-### CreateBotApiKey
-
-Creates one named API key. A bot can have at most 20 active API keys.
-Requires bot ownership or bot.manage. The key uses the target bot's authority,
-which can exceed the caller's authority.
-
-```http
-POST /api/connect/chatto.api.v1.BotService/CreateBotApiKey
-```
-
-<a id="chatto-api-v1-CreateBotApiKeyRequest"></a>
-
-#### Input: CreateBotApiKeyRequest
-
-Request creation of one named API key for a bot.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `bot_user_id` | `string` | Required bot user ID. |
-| `name` | `string` | Required manager-defined name. Names do not need to be unique. |
-
-
-<a id="chatto-api-v1-CreateBotApiKeyResponse"></a>
-
-#### Result: CreateBotApiKeyResponse
-
-Result of creating one API key. api_key is shown once and cannot be
-retrieved later.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `bot` | [`Bot`](/reference/connectrpc-api/types/#chatto-api-v1-Bot) | Updated bot metadata. |
-| `api_key` | `string` | Newly issued API key. |
-| `api_key_metadata` | [`BotApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-BotApiKey) | Safe metadata for the newly issued API key. |
-
-
-<a id="chatto-api-v1-BotService-RevokeBotApiKey"></a>
-
-### RevokeBotApiKey
-
-Revokes one API key without changing other active keys.
-
-```http
-POST /api/connect/chatto.api.v1.BotService/RevokeBotApiKey
-```
-
-<a id="chatto-api-v1-RevokeBotApiKeyRequest"></a>
-
-#### Input: RevokeBotApiKeyRequest
-
-Request irreversible revocation of one bot API key.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `bot_user_id` | `string` | Required bot user ID. |
-| `key_id` | `string` | Required API-key credential ID. |
-
-
-<a id="chatto-api-v1-RevokeBotApiKeyResponse"></a>
-
-#### Result: RevokeBotApiKeyResponse
-
-Result of revoking one bot API key.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `bot` | [`Bot`](/reference/connectrpc-api/types/#chatto-api-v1-Bot) | Updated bot metadata. |
 
 
 <a id="chatto-api-v1-BotService-CreateBotIncomingWebhook"></a>

@@ -1,0 +1,55 @@
+---
+title: AdminRoomService
+description: Find channels independently of membership and archive status.
+editUrl: false
+---
+
+{/* Generated from proto/chatto/{auth,discovery,api,admin,realtime}/v1/*.proto. Do not edit directly. */}
+
+Chatto exposes this service below `/api/connect`.
+
+
+
+Shared message and enum definitions are documented in [Shared Types And Enums](/reference/connectrpc-api/types/).
+
+
+
+<a id="chatto-admin-v1-AdminRoomService"></a>
+
+## AdminRoomService
+
+Channel administration independent of the caller's memberships.
+
+<a id="chatto-admin-v1-AdminRoomService-ListRooms"></a>
+
+### ListRooms
+
+Requires a system key. Includes archived channels, private rooms and
+conversations. Excludes direct messages. Names match exactly.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminRoomService/ListRooms
+```
+
+<a id="chatto-admin-v1-ListRoomsRequest"></a>
+
+#### Input: ListRoomsRequest
+
+Request a page of channel rooms without a membership filter.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Exact stored channel name. Empty lists all channel names. |
+| `page` | [`chatto.api.v1.PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | Offset page. The default limit is 20 and the maximum is 100. |
+
+
+<a id="chatto-admin-v1-ListRoomsResponse"></a>
+
+#### Result: ListRoomsResponse
+
+Channel rooms and page metadata for the selected filter.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `rooms` | `repeated chatto.api.v1.Room` | Active and archived channel rooms, ordered by stable room ID. |
+| `page` | [`chatto.api.v1.PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | Count and next-page status after the name filter. |

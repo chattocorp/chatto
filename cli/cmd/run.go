@@ -107,6 +107,9 @@ func runServer(configPath string) int {
 	}
 
 	configureLogging(cfg.General)
+	if cfg.OperatorAPI.Enabled {
+		log.Warn("The Operator API is deprecated and will be removed in 0.8.0. Migrate to public ConnectRPC with a system API key.")
+	}
 	if cfg.Video.MaxUploadSize > 0 {
 		log.Warn("video.max_upload_size / CHATTO_VIDEO_MAX_UPLOAD_SIZE is deprecated; the larger upload limit now applies to all files. Set core.assets.max_upload_size / CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE and remove the video size setting")
 	}

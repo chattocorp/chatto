@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Funktsioonide kataloog",
       "description": "Funktsioonide valmiduse kontrollimine."
+    },
+    "apiKeys": {
+      "name": "API-võtmed",
+      "description": "Halda isiklikke ja robotite API-võtmeid."
+    },
+    "systemApiKeys": {
+      "name": "Süsteemi API-võtmed",
+      "description": "Halda serverit lubatud aadressidelt."
     }
   }
 }

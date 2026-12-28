@@ -1,0 +1,122 @@
+---
+title: ApiKeyService
+description: List, create and revoke personal and bot API keys.
+editUrl: false
+---
+
+{/* Generated from proto/chatto/{auth,discovery,api,admin,realtime}/v1/*.proto. Do not edit directly. */}
+
+Chatto exposes this service below `/api/connect`.
+
+
+
+Shared message and enum definitions are documented in [Shared Types And Enums](/reference/connectrpc-api/types/).
+
+
+
+<a id="chatto-api-v1-ApiKeyService"></a>
+
+## ApiKeyService
+
+Manage personal and bot keys. Each account can have up to 20 active keys.
+
+<a id="chatto-api-v1-ApiKeyService-ListApiKeys"></a>
+
+### ListApiKeys
+
+Personal keys require a human session. Bot keys require bot ownership,
+bot.manage or user.manage-accounts.
+
+```http
+POST /api/connect/chatto.api.v1.ApiKeyService/ListApiKeys
+```
+
+<a id="chatto-api-v1-ListApiKeysRequest"></a>
+
+#### Input: ListApiKeysRequest
+
+Select exactly one account.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `owner.personal` | [`PersonalApiKeyOwner`](/reference/connectrpc-api/types/#chatto-api-v1-PersonalApiKeyOwner) | The signed-in person. The ID guards against account changes. |
+| `owner.bot_user_id` | `string` | Stable ID of the managed bot. |
+
+
+<a id="chatto-api-v1-ListApiKeysResponse"></a>
+
+#### Result: ListApiKeysResponse
+
+Active keys only. Secrets cannot be retrieved.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `keys` | repeated [`ApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-ApiKey) | At most 20 keys, oldest first. |
+| `available_protected_role_names` | `repeated string` | Protected roles available for personal key creation. Empty for bots. |
+
+
+<a id="chatto-api-v1-ApiKeyService-CreateApiKey"></a>
+
+### CreateApiKey
+
+Personal keys require fresh first-party authentication. Bot keys require
+ownership or bot.manage and can exceed the caller's authority.
+A personal key cannot create keys for either account type.
+
+```http
+POST /api/connect/chatto.api.v1.ApiKeyService/CreateApiKey
+```
+
+<a id="chatto-api-v1-CreateApiKeyRequest"></a>
+
+#### Input: CreateApiKeyRequest
+
+Issue a credential with the selected account's authority.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `owner.personal` | [`PersonalApiKeyOptions`](/reference/connectrpc-api/types/#chatto-api-v1-PersonalApiKeyOptions) | The signed-in person. The ID guards against account changes. |
+| `owner.bot_user_id` | `string` | Stable ID of the managed bot. |
+| `name` | `string` | Nonblank label. Names need not be unique. |
+
+
+<a id="chatto-api-v1-CreateApiKeyResponse"></a>
+
+#### Result: CreateApiKeyResponse
+
+Store the secret securely. Retrying creates another key.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | [`ApiKey`](/reference/connectrpc-api/types/#chatto-api-v1-ApiKey) | Safe metadata for the issued key. |
+| `secret` | `string` | Show-once bearer credential. |
+
+
+<a id="chatto-api-v1-ApiKeyService-RevokeApiKey"></a>
+
+### RevokeApiKey
+
+Personal keys require a human session. Bot keys require ownership or bot.manage.
+
+```http
+POST /api/connect/chatto.api.v1.ApiKeyService/RevokeApiKey
+```
+
+<a id="chatto-api-v1-RevokeApiKeyRequest"></a>
+
+#### Input: RevokeApiKeyRequest
+
+Revoke one key without affecting other keys.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `owner.personal` | [`PersonalApiKeyOwner`](/reference/connectrpc-api/types/#chatto-api-v1-PersonalApiKeyOwner) | The signed-in person. The ID guards against account changes. |
+| `owner.bot_user_id` | `string` | Stable ID of the managed bot. |
+| `key_id` | `string` | Stable ID from ListApiKeys. |
+
+
+<a id="chatto-api-v1-RevokeApiKeyResponse"></a>
+
+#### Result: RevokeApiKeyResponse
+
+The key is no longer active.

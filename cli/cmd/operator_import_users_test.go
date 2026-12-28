@@ -21,7 +21,7 @@ func TestOperatorImportBotsAndDeactivatedUsers(t *testing.T) {
 	a.Users[1].Kind = "bot"
 	a.Users[1].Status = "deactivated"
 	a.Users[1].Username = nil
-	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"))
+	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"), "")
 	require.NoError(t, err)
 	defer m.close()
 	require.NoError(t, m.run(env.ctx, false, true))
@@ -66,7 +66,7 @@ func TestOperatorImportMatchedAccountKeepsStatus(t *testing.T) {
 			if active {
 				a.Users[0].Status = "deactivated"
 			}
-			m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"))
+			m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"), "")
 			require.NoError(t, err)
 			defer m.close()
 			require.NoError(t, m.run(env.ctx, false, true))
@@ -85,7 +85,7 @@ func TestOperatorImportBotOwnerRequiredBeforeWrites(t *testing.T) {
 	require.NoError(t, err)
 	defer a.Close()
 	a.Users[1].Kind = "bot"
-	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"))
+	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"), "")
 	require.NoError(t, err)
 	defer m.close()
 	before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)
@@ -131,7 +131,7 @@ func TestOperatorImportAccountConflictsBeforeWrites(t *testing.T) {
 				a.Users[1].Kind = "bot"
 				expected = "multiple active server owners"
 			}
-			m, err := newCLIArchiveImport(a, naming, filepath.Join(t.TempDir(), "journal"))
+			m, err := newCLIArchiveImport(a, naming, filepath.Join(t.TempDir(), "journal"), "")
 			require.NoError(t, err)
 			defer m.close()
 			before, err := env.core.EventPublisher.LastStreamSeq(env.ctx)

@@ -21,12 +21,14 @@ Shared message and enum definitions are documented in [Shared Types And Enums](/
 Creates room-scoped attachment assets. Clients send the file in chunks through
 this service. If the client supports it and the server selects it, clients
 send the file in parts directly to the storage provider instead.
+System uploads use chunks and can be resumed by any configured system key.
+Account credentials cannot access them, including those of the mapped author.
 
 <a id="chatto-api-v1-AssetUploadService-CreateUpload"></a>
 
 ### CreateUpload
 
-Starts a room-scoped attachment upload for the authenticated user.
+Starts a room-scoped attachment upload for the caller or mapped author.
 
 ```http
 POST /api/connect/chatto.api.v1.AssetUploadService/CreateUpload
@@ -46,6 +48,7 @@ Request to start a room-scoped attachment upload.
 | `size` | `int64` | Required total file size in bytes. |
 | `sha256` | `string` | Required SHA-256 digest of the complete file, lowercase hexadecimal. |
 | `allow_direct_upload` | `bool` | Permits the server to select a direct upload to its storage provider, which then receives the client's IP address. The server decides for each upload. If the client cannot reach the storage provider, cancel the upload and create a new one without this field. |
+| `import_context` | [`ImportUploadContext`](/reference/connectrpc-api/types/#chatto-api-v1-ImportUploadContext) | Required for a system key. Forbidden for account credentials. System uploads must use chunks and cannot set allow_direct_upload. |
 
 
 <a id="chatto-api-v1-CreateUploadResponse"></a>
@@ -179,6 +182,7 @@ INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
 upload is already complete. A direct upload also returns INVALID_ARGUMENT if
 the storage configuration of the server changed during the upload. Create a
 new upload in this case.
+System keys receive asset metadata without URLs or video processing state.
 
 ```http
 POST /api/connect/chatto.api.v1.AssetUploadService/CompleteUpload

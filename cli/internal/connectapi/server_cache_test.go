@@ -86,6 +86,9 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 	if !seen["messageReports"] {
 		t.Fatal("discovery omitted message reports")
 	}
+	if !seen["apiKeys"] {
+		t.Fatal("discovery omitted API keys")
+	}
 	if !seen["customEmoji"] {
 		t.Fatal("discovery omitted custom emoji")
 	}
@@ -202,18 +205,18 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
-		{"0.5.0-alpha.0", 20},
-		{"0.5.0-alpha.1", 19},
-		{"0.5.0-alpha.3", 18},
-		{"0.5.0-beta.15", 18},
-		{"0.5.0-beta.16", 17},
-		{"0.5.0-beta.17", 17},
-		{"0.5.0-beta.18", 16},
-		{"0.5.0-beta.18+custom.1", 16},
-		{"0.5.0", 16},
-		{"0.6.0-beta.0", 14},
-		{"0.6.0", 14},
-		{"0.6.1", 12},
+		{"0.5.0-alpha.0", 22},
+		{"0.5.0-alpha.1", 21},
+		{"0.5.0-alpha.3", 20},
+		{"0.5.0-beta.15", 20},
+		{"0.5.0-beta.16", 19},
+		{"0.5.0-beta.17", 19},
+		{"0.5.0-beta.18", 18},
+		{"0.5.0-beta.18+custom.1", 18},
+		{"0.5.0", 18},
+		{"0.6.0-beta.0", 16},
+		{"0.6.0", 16},
+		{"0.6.1", 14},
 		{"0.7.0-beta.0", 0},
 		{"9.0.0", 0},
 	} {

@@ -50,6 +50,7 @@ type HTTPServerConfig struct {
 
 // HTTPServer serves the HTTP APIs and static frontend.
 type HTTPServer struct {
+	systemKeys          config.SystemKeys
 	config              config.ChattoConfig
 	nc                  *nats.Conn
 	router              *gin.Engine
@@ -80,6 +81,7 @@ type HTTPServer struct {
 
 	// Optional test hook for established realtime credential checks.
 	realtimeCredentialCheckEvery time.Duration
+	realtimePersonalCheckTimeout time.Duration
 
 	// Optional test hook that replaces the user lookup after a runtime
 	// credential validates.
@@ -284,13 +286,16 @@ func (s *HTTPServer) setupRoutes() error {
 
 	// Cross-origin API access is open to bearer-token clients. Cookie
 	// authentication remains same-origin only.
+	s.router.Use(restrictSystemBearer)
 	s.router.Use(s.corsMiddleware())
 	s.router.Use(s.csrfMiddleware())
 
 	// Set up feature-specific routes
 	s.setupHealthRoutes()
 	s.setupWebhookRoutes()
-	s.setupConnectAPI()
+	if err := s.setupConnectAPI(); err != nil {
+		return err
+	}
 	s.setupRealtimeAPI()
 	s.setupCIMDRoutes()
 	s.setupOAuthMetadataRoutes()

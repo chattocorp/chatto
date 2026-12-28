@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -9,21 +10,23 @@ import (
 	"strings"
 	"syscall"
 
+	"connectrpc.com/connect"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
 var operatorUserCmd = &cobra.Command{
 	Use:   "user",
-	Short: "Manage users through the local operator API",
+	Short: "Manage users through the public API",
 }
 
 func init() {
-	operatorCmd.AddCommand(operatorUserCmd)
+	addAPICommand(operatorUserCmd)
 	operatorUserCmd.AddCommand(
 		operatorUserListCmd(),
 		operatorUserGetCmd(),
@@ -38,14 +41,6 @@ func init() {
 	)
 }
 
-func newOperatorUserClient() (operatorv1connect.OperatorUserServiceClient, error) {
-	httpClient, baseURL, err := newOperatorHTTPClient()
-	if err != nil {
-		return nil, err
-	}
-	return operatorv1connect.NewOperatorUserServiceClient(httpClient, baseURL), nil
-}
-
 func operatorUserListCmd() *cobra.Command {
 	var search string
 	var limit int32
@@ -55,7 +50,7 @@ func operatorUserListCmd() *cobra.Command {
 		Short: "List users",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
@@ -63,22 +58,16 @@ func operatorUserListCmd() *cobra.Command {
 			if offset < 0 {
 				return errors.New("--offset must be greater than or equal to 0")
 			}
-			resp, err := client.ListUsers(cmd.Context(), operatorRequest(&operatorv1.ListUsersRequest{
-				Search: search,
-				Page: &apiv1.PageRequest{
-					Limit:  requestLimit,
-					Offset: offset,
-				},
-			}))
+			page, err := listCLIUsers(cmd.Context(), client, search, &apiv1.PageRequest{Limit: requestLimit, Offset: offset})
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() {
-				for _, user := range resp.Msg.GetUsers() {
+			return printOperatorOutput(out, page, func() {
+				for _, user := range page.Members {
 					printOperatorUserLine(out, user)
 				}
-				page := resp.Msg.GetPage()
+				page := page.Page
 				totalCount := page.GetTotalCount()
 				hasMore := page.GetHasMore()
 				fmt.Fprintf(out, "total=%d has_more=%t\n", totalCount, hasMore)
@@ -108,33 +97,33 @@ func operatorUserGetCmd() *cobra.Command {
 			if selectors != 1 {
 				return errors.New("provide exactly one of USER_ID, --login, or --email")
 			}
-			request := &operatorv1.GetUserRequest{}
+			request := &adminv1.GetMemberRequest{}
 			if len(args) == 1 {
 				if strings.TrimSpace(args[0]) == "" {
 					return errors.New("USER_ID must not be empty")
 				}
-				request.UserId = args[0]
+				request.Target = &adminv1.GetMemberRequest_UserId{UserId: args[0]}
 			} else if cmd.Flags().Changed("login") {
 				if strings.TrimSpace(login) == "" {
 					return errors.New("--login must not be empty")
 				}
-				request.Login = login
+				request.Target = &adminv1.GetMemberRequest_Login{Login: login}
 			} else {
 				if strings.TrimSpace(email) == "" {
 					return errors.New("--email must not be empty")
 				}
-				request.Email = email
+				request.Target = &adminv1.GetMemberRequest_VerifiedEmail{VerifiedEmail: email}
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.GetUser(cmd.Context(), operatorRequest(request))
+			resp, err := client.GetMember(cmd.Context(), operatorRequest(request))
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, &adminv1.GetMemberResponse{Member: cliMember(resp.Msg.Member), Roles: resp.Msg.Roles, AvailablePermissions: resp.Msg.AvailablePermissions}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	cmd.Flags().StringVar(&login, "login", "", "find a user by exact login")
@@ -151,16 +140,16 @@ func operatorUserClearUsernameCooldownCmd() *cobra.Command {
 			if strings.TrimSpace(args[0]) == "" {
 				return errors.New("USER_ID must not be empty")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.ClearUsernameCooldown(cmd.Context(), operatorRequest(&operatorv1.ClearUsernameCooldownRequest{UserId: args[0]}))
+			_, err = client.ClearUsernameCooldown(cmd.Context(), operatorRequest(&adminv1.ClearUsernameCooldownRequest{UserId: args[0]}))
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { fmt.Fprintf(out, "cleared username cooldown for user %s\n", args[0]) })
+			return printOperatorOutput(out, cliFields{"cleared": true}, func() { fmt.Fprintf(out, "cleared username cooldown for user %s\n", args[0]) })
 		},
 	}
 }
@@ -210,14 +199,18 @@ func operatorUserCreateCmd() *cobra.Command {
 				}
 				password = prompted
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.CreateUser(cmd.Context(), operatorRequest(&operatorv1.CreateUserRequest{
+			var supplied *string
+			if password != "" {
+				supplied = &password
+			}
+			resp, err := client.CreateUser(cmd.Context(), operatorRequest(&adminv1.CreateUserRequest{
 				Login:         login,
 				DisplayName:   displayName,
-				Password:      password,
+				Password:      supplied,
 				VerifiedEmail: verifiedEmail,
 				RoleNames:     roles,
 			}))
@@ -225,7 +218,7 @@ func operatorUserCreateCmd() *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, cliFields{"member": cliMember(resp.Msg.Member)}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	cmd.Flags().StringVar(&login, "login", "", "login for the new user")
@@ -249,23 +242,33 @@ func operatorUserUpdateCmd() *cobra.Command {
 			if !cmd.Flags().Changed("new-login") && !cmd.Flags().Changed("display-name") {
 				return errors.New("provide --new-login and/or --display-name")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			req := &operatorv1.UpdateUserRequest{UserId: args[0]}
+			req := &apiv1.UpdateUserProfileRequest{UserId: args[0], UpdateMask: &fieldmaskpb.FieldMask{}}
 			if cmd.Flags().Changed("new-login") {
 				req.Login = &newLogin
+				req.UpdateMask.Paths = append(req.UpdateMask.Paths, "login")
 			}
 			if cmd.Flags().Changed("display-name") {
 				req.DisplayName = &displayName
+				req.UpdateMask.Paths = append(req.UpdateMask.Paths, "display_name")
 			}
-			resp, err := client.UpdateUser(cmd.Context(), operatorRequest(req))
+			profiles, err := apiClient(apiv1connect.NewUserServiceClient)
 			if err != nil {
 				return err
 			}
+			updated, err := profiles.UpdateUserProfile(cmd.Context(), operatorRequest(req))
+			if err != nil {
+				return err
+			}
+			resp, err := client.GetMember(cmd.Context(), operatorRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_UserId{UserId: args[0]}}))
+			if err != nil {
+				return fmt.Errorf("profile updated but could not read member: %w", err)
+			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, cliFields{"user": updated.Msg.User, "member": cliMember(resp.Msg.Member)}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	cmd.Flags().StringVar(&newLogin, "new-login", "", "new login")
@@ -317,11 +320,11 @@ func operatorUserSetPasswordCmd() *cobra.Command {
 			if password == "" {
 				return errors.New("password cannot be empty")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.SetUserPassword(cmd.Context(), operatorRequest(&operatorv1.SetUserPasswordRequest{
+			resp, err := client.ChangeUserPassword(cmd.Context(), operatorRequest(&adminv1.ChangeUserPasswordRequest{
 				UserId:   args[0],
 				Password: password,
 			}))
@@ -329,7 +332,7 @@ func operatorUserSetPasswordCmd() *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, cliFields{"member": cliMember(resp.Msg.Member)}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	cmd.Flags().StringVar(&password, "password", "", "new password; prefer --password-stdin or --password-file for automation")
@@ -345,7 +348,7 @@ func operatorUserDeleteCmd() *cobra.Command {
 		Short: "Permanently delete a user",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
@@ -357,12 +360,12 @@ func operatorUserDeleteCmd() *cobra.Command {
 					return err
 				}
 			}
-			resp, err := client.DeleteUser(cmd.Context(), operatorRequest(&operatorv1.DeleteUserRequest{UserId: args[0]}))
+			_, err = client.DeleteUser(cmd.Context(), operatorRequest(&adminv1.DeleteUserRequest{UserId: args[0]}))
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { fmt.Fprintf(out, "deleted user %s\n", args[0]) })
+			return printOperatorOutput(out, cliFields{"deleted": true}, func() { fmt.Fprintf(out, "deleted user %s\n", args[0]) })
 		},
 	}
 	cmd.Flags().BoolVar(&yes, "yes", false, "confirm irreversible user deletion")
@@ -379,11 +382,11 @@ func operatorUserAddEmailCmd() *cobra.Command {
 			if strings.TrimSpace(email) == "" {
 				return errors.New("--email is required")
 			}
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.AddVerifiedEmail(cmd.Context(), operatorRequest(&operatorv1.AddVerifiedEmailRequest{
+			resp, err := client.AddVerifiedEmail(cmd.Context(), operatorRequest(&adminv1.AddVerifiedEmailRequest{
 				UserId: args[0],
 				Email:  email,
 			}))
@@ -391,7 +394,7 @@ func operatorUserAddEmailCmd() *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, cliFields{"member": cliMember(resp.Msg.Member)}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	cmd.Flags().StringVar(&email, "email", "", "email address to add as already verified")
@@ -408,11 +411,11 @@ func operatorUserRoleCmd() *cobra.Command {
 		Short: "Assign a role",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.AssignRole(cmd.Context(), operatorRequest(&operatorv1.AssignRoleRequest{
+			resp, err := client.AssignRole(cmd.Context(), operatorRequest(&adminv1.AssignRoleRequest{
 				UserId:   args[0],
 				RoleName: args[1],
 			}))
@@ -420,7 +423,7 @@ func operatorUserRoleCmd() *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, cliFields{"member": cliMember(resp.Msg.Member)}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	roleCmd.AddCommand(addCmd)
@@ -431,11 +434,11 @@ func operatorUserRoleCmd() *cobra.Command {
 		Short:   "Revoke a role",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			client, err := newOperatorUserClient()
+			client, err := apiClient(adminv1connect.NewAdminUserServiceClient)
 			if err != nil {
 				return err
 			}
-			resp, err := client.RevokeRole(cmd.Context(), operatorRequest(&operatorv1.RevokeRoleRequest{
+			resp, err := client.RevokeRole(cmd.Context(), operatorRequest(&adminv1.RevokeRoleRequest{
 				UserId:   args[0],
 				RoleName: args[1],
 			}))
@@ -443,7 +446,7 @@ func operatorUserRoleCmd() *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			return printOperatorOutput(out, resp.Msg, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
+			return printOperatorOutput(out, cliFields{"member": cliMember(resp.Msg.Member)}, func() { printOperatorUserLine(out, resp.Msg.GetMember()) })
 		},
 	}
 	roleCmd.AddCommand(removeCmd)
@@ -538,4 +541,95 @@ func confirmDeletion(userID string) error {
 		return errors.New("delete confirmation did not match")
 	}
 	return nil
+}
+
+// cliMember keeps the existing command fields. Extra profile and viewer
+// controls in the public admin response belong to interactive clients.
+func cliMember(m *adminv1.AdminMember) *adminv1.AdminMember {
+	return &adminv1.AdminMember{
+		User: m.GetUser(), Roles: m.GetRoles(), CreatedAt: m.GetCreatedAt(),
+		HasVerifiedEmail: m.GetHasVerifiedEmail(), VerifiedEmails: m.GetVerifiedEmails(),
+		ViewerCanDeleteAccount: m.GetViewerCanDeleteAccount(),
+	}
+}
+
+type cliUserPage struct {
+	Members []*adminv1.AdminMember
+	Roles   []*apiv1.Role
+	Page    *apiv1.PageInfo
+}
+
+func (p cliUserPage) MarshalJSON() ([]byte, error) {
+	fields := cliFields{"page": p.Page}
+	if len(p.Members) > 0 {
+		members := make([]*adminv1.AdminMember, 0, len(p.Members))
+		for _, m := range p.Members {
+			members = append(members, cliMember(m))
+		}
+		users, err := protoList(members)
+		if err != nil {
+			return nil, err
+		}
+		fields["users"] = users
+	}
+	if len(p.Roles) > 0 {
+		roles, err := protoList(p.Roles)
+		if err != nil {
+			return nil, err
+		}
+		fields["roles"] = roles
+	}
+	return cliJSON(fields)
+}
+
+// listCLIUsers preserves the exact verified-email selector and directory order.
+func listCLIUsers(ctx context.Context, c adminv1connect.AdminUserServiceClient, search string, page *apiv1.PageRequest) (*cliUserPage, error) {
+	result := &cliUserPage{Page: &apiv1.PageInfo{}}
+	if strings.Contains(search, "@") {
+		r, err := c.GetMember(ctx, operatorRequest(&adminv1.GetMemberRequest{Target: &adminv1.GetMemberRequest_VerifiedEmail{VerifiedEmail: strings.TrimSpace(search)}}))
+		if err == nil {
+			result.Page.TotalCount = 1
+			if page.Offset == 0 {
+				result.Members = []*adminv1.AdminMember{r.Msg.Member}
+			}
+		} else if connect.CodeOf(err) != connect.CodeNotFound {
+			return nil, err
+		}
+	} else {
+		r, err := c.ListMembers(ctx, operatorRequest(&adminv1.ListMembersRequest{Search: search, Page: page}))
+		if err != nil {
+			return nil, err
+		}
+		result.Page = r.Msg.Page
+		if ids := r.Msg.UserIds; len(ids) > 0 {
+			batch, err := c.BatchGetMembers(ctx, operatorRequest(&adminv1.BatchGetMembersRequest{UserIds: ids}))
+			if err != nil {
+				return nil, err
+			}
+			byID := map[string]*adminv1.AdminMember{}
+			for _, m := range batch.Msg.Members {
+				byID[m.GetUser().GetId()] = m
+			}
+			for _, id := range ids {
+				if byID[id] == nil {
+					return nil, errors.New("member list changed during lookup, retry the list")
+				}
+				result.Members = append(result.Members, byID[id])
+			}
+			result.Roles = batch.Msg.Roles
+			return result, nil
+		}
+	}
+	roles, err := apiClient(adminv1connect.NewAdminRoleServiceClient)
+	if err != nil {
+		return nil, err
+	}
+	catalog, err := roles.ListRoles(ctx, operatorRequest(&adminv1.ListRolesRequest{}))
+	if err != nil {
+		return nil, err
+	}
+	for _, role := range catalog.Msg.Roles {
+		result.Roles = append(result.Roles, role.Role)
+	}
+	return result, nil
 }

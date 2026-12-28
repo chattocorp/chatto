@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -15,9 +16,22 @@ type assetUploadService struct {
 }
 
 func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Request[apiv1.CreateUploadRequest]) (*connect.Response[apiv1.CreateUploadResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
+	}
+	source := req.Msg.GetImportContext()
+	owner := caller.UserID
+	if caller.Kind == authctx.PrincipalSystem {
+		if req.Msg.GetAllowDirectUpload() {
+			return nil, invalidArgument("system uploads require chunks")
+		}
+		if source.GetAuthorId() == "" {
+			return nil, invalidArgument("a system upload requires a mapped author")
+		}
+		owner = source.AuthorId
+	} else if source != nil {
+		return nil, core.ErrPermissionDenied
 	}
 	// Canonicalize before the video check so that a type such as "Video/MP4"
 	// cannot bypass it.
@@ -26,7 +40,7 @@ func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Requ
 		return nil, invalidArgument("video uploads are disabled on this server")
 	}
 	upload, err := s.api.core.AssetUploads().CreateUpload(ctx, core.AssetUploadCreateInput{
-		ActorID:     caller.UserID,
+		ActorID: owner, Historical: source.GetHistorical(), Operator: caller.Kind == authctx.PrincipalSystem,
 		RoomID:      req.Msg.GetRoomId(),
 		Filename:    req.Msg.GetFilename(),
 		ContentType: contentType,
@@ -41,12 +55,12 @@ func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Requ
 }
 
 func (s *assetUploadService) UploadChunk(ctx context.Context, req *connect.Request[apiv1.UploadChunkRequest]) (*connect.Response[apiv1.UploadChunkResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	upload, err := s.api.core.AssetUploads().UploadChunk(ctx, core.AssetUploadChunkInput{
-		ActorID:     caller.UserID,
+		ActorID: targetActorID(caller), Operator: caller.Kind == authctx.PrincipalSystem,
 		UploadID:    req.Msg.GetUploadId(),
 		Offset:      req.Msg.GetOffset(),
 		Content:     req.Msg.GetContent(),
@@ -75,11 +89,11 @@ func (s *assetUploadService) CreateUploadPartUrls(ctx context.Context, req *conn
 }
 
 func (s *assetUploadService) GetUpload(ctx context.Context, req *connect.Request[apiv1.GetUploadRequest]) (*connect.Response[apiv1.GetUploadResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	upload, err := s.api.core.AssetUploads().GetUpload(ctx, caller.UserID, req.Msg.GetUploadId())
+	upload, err := s.api.core.AssetUploads().GetUpload(ctx, targetActorID(caller), req.Msg.GetUploadId())
 	if err != nil {
 		return nil, err
 	}
@@ -87,12 +101,12 @@ func (s *assetUploadService) GetUpload(ctx context.Context, req *connect.Request
 }
 
 func (s *assetUploadService) CompleteUpload(ctx context.Context, req *connect.Request[apiv1.CompleteUploadRequest]) (*connect.Response[apiv1.CompleteUploadResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	upload, attachment, err := s.api.core.AssetUploads().CompleteUpload(ctx, core.AssetUploadCompleteInput{
-		ActorID:  caller.UserID,
+		ActorID: targetActorID(caller), Operator: caller.Kind == authctx.PrincipalSystem,
 		UploadID: req.Msg.GetUploadId(),
 	})
 	if err != nil {
@@ -105,12 +119,12 @@ func (s *assetUploadService) CompleteUpload(ctx context.Context, req *connect.Re
 }
 
 func (s *assetUploadService) CancelUpload(ctx context.Context, req *connect.Request[apiv1.CancelUploadRequest]) (*connect.Response[apiv1.CancelUploadResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	upload, err := s.api.core.AssetUploads().CancelUpload(ctx, core.AssetUploadCancelInput{
-		ActorID:  caller.UserID,
+		ActorID: targetActorID(caller), Operator: caller.Kind == authctx.PrincipalSystem,
 		UploadID: req.Msg.GetUploadId(),
 	})
 	if err != nil {

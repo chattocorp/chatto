@@ -1,0 +1,120 @@
+---
+title: AdminExternalIdentityService
+description: List, link and unlink external identities during account recovery.
+editUrl: false
+---
+
+{/* Generated from proto/chatto/{auth,discovery,api,admin,realtime}/v1/*.proto. Do not edit directly. */}
+
+Chatto exposes this service below `/api/connect`.
+
+
+
+Shared message and enum definitions are documented in [Shared Types And Enums](/reference/connectrpc-api/types/).
+
+
+
+<a id="chatto-admin-v1-AdminExternalIdentityService"></a>
+
+## AdminExternalIdentityService
+
+Account recovery with system keys. Verify identity ownership before linking.
+
+<a id="chatto-admin-v1-AdminExternalIdentityService-ListUserExternalIdentities"></a>
+
+### ListUserExternalIdentities
+
+Requires a system key. Include stale and hash-only identities.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminExternalIdentityService/ListUserExternalIdentities
+```
+
+<a id="chatto-admin-v1-ListUserExternalIdentitiesRequest"></a>
+
+#### Input: ListUserExternalIdentitiesRequest
+
+Lists all stored links for one existing human account, including stale links.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Target human account. |
+
+
+<a id="chatto-admin-v1-ListUserExternalIdentitiesResponse"></a>
+
+#### Result: ListUserExternalIdentitiesResponse
+
+Current links, ordered by provider ID and stable identity hash.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `identities` | repeated [`UserExternalIdentity`](/reference/connectrpc-api/types/#chatto-admin-v1-UserExternalIdentity) | No field description provided. |
+
+
+<a id="chatto-admin-v1-AdminExternalIdentityService-LinkUserExternalIdentity"></a>
+
+### LinkUserExternalIdentity
+
+Requires a system key. Bind the exact subject from a configured provider.
+An unknown provider returns NOT_FOUND. A link to another account returns
+ALREADY_EXISTS. This operation never transfers ownership.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminExternalIdentityService/LinkUserExternalIdentity
+```
+
+<a id="chatto-admin-v1-LinkUserExternalIdentityRequest"></a>
+
+#### Input: LinkUserExternalIdentityRequest
+
+Links an operator-verified identity to an existing human account. The operator
+must verify that the subject belongs to this user. No provider login occurs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Target human account. |
+| `provider_id` | `string` | Configured provider. Its current type and issuer determine the namespace. |
+| `subject` | `string` | Exact subject issued by that provider. It is not an email lookup. |
+
+
+<a id="chatto-admin-v1-LinkUserExternalIdentityResponse"></a>
+
+#### Result: LinkUserExternalIdentityResponse
+
+The linked identity. An existing link to the same user succeeds without a new write.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `identity` | [`UserExternalIdentity`](/reference/connectrpc-api/types/#chatto-admin-v1-UserExternalIdentity) | No field description provided. |
+
+
+<a id="chatto-admin-v1-AdminExternalIdentityService-UnlinkUserExternalIdentity"></a>
+
+### UnlinkUserExternalIdentity
+
+Requires a system key. Keep at least one enabled sign-in method.
+Removing the last enabled method returns FAILED_PRECONDITION.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminExternalIdentityService/UnlinkUserExternalIdentity
+```
+
+<a id="chatto-admin-v1-UnlinkUserExternalIdentityRequest"></a>
+
+#### Input: UnlinkUserExternalIdentityRequest
+
+Removes one stored link. Another configured identity or an enabled password
+sign-in method must remain. Existing sessions remain valid.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Target human account. |
+| `subject_hash` | `string` | Identity hash returned by ListUserExternalIdentities. |
+
+
+<a id="chatto-admin-v1-UnlinkUserExternalIdentityResponse"></a>
+
+#### Result: UnlinkUserExternalIdentityResponse
+
+Successful removal. A missing user or link returns NOT_FOUND.

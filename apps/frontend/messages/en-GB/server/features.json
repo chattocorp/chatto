@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Feature catalog",
       "description": "Check feature maturity."
+    },
+    "apiKeys": {
+      "name": "API keys",
+      "description": "Manage personal and bot API keys."
+    },
+    "systemApiKeys": {
+      "name": "System API keys",
+      "description": "Administer the server from allowed addresses."
     }
   }
 }

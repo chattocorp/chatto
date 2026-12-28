@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Funktionskatalog",
       "description": "Se funktionernas mognadsgrad."
+    },
+    "apiKeys": {
+      "name": "API-nycklar",
+      "description": "Hantera personliga API-nycklar och API-nycklar för botar."
+    },
+    "systemApiKeys": {
+      "name": "API-nycklar för systemet",
+      "description": "Administrera servern från tillåtna adresser."
     }
   }
 }

@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "功能目錄",
       "description": "查看功能成熟度。"
+    },
+    "apiKeys": {
+      "name": "API 金鑰",
+      "description": "管理個人和機器人的 API 金鑰。"
+    },
+    "systemApiKeys": {
+      "name": "系統 API 金鑰",
+      "description": "從允許的位址管理伺服器。"
     }
   }
 }

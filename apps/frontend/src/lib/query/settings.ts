@@ -19,6 +19,9 @@ export const settingsQueryKeys = {
   externalIdentities(scope: QueryKeyScope, userId: string) {
     return [...accountSettingsRoot(scope, userId), 'external-identities'] as const;
   },
+  personalApiKeys(scope: QueryKeyScope, userId: string) {
+    return [...accountSettingsRoot(scope, userId), 'personal-api-keys'] as const;
+  },
   verifiedEmails(scope: QueryKeyScope, userId: string) {
     return [...accountSettingsRoot(scope, userId), 'verified-emails'] as const;
   },

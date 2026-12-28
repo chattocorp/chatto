@@ -1,14 +1,14 @@
 package cmd
 
 import (
-	"connectrpc.com/connect"
 	"context"
 	"fmt"
+	"time"
+
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/interchange"
-	op "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"time"
 )
 
 func archiveTime(s *string) *timestamppb.Timestamp {
@@ -19,12 +19,12 @@ func archiveTime(s *string) *timestamppb.Timestamp {
 	return timestamppb.New(t)
 }
 
-func (m *cliArchiveImport) roomChange(ctx context.Context, key string, r *op.ImportRoomEventRequest) error {
+func (m *cliArchiveImport) roomChange(ctx context.Context, key string, r *adminv1.ImportRoomEventRequest) error {
 	if m.progress.values[key] != "" {
 		return nil
 	}
 	r.OperationKey = m.progress.operation(key)
-	res, err := m.roomAPI.ImportRoomEvent(ctx, operatorRequest(r))
+	res, err := m.importAPI.ImportRoomEvent(ctx, operatorRequest(r))
 	if err != nil {
 		return err
 	}
@@ -34,12 +34,12 @@ func (m *cliArchiveImport) roomChange(ctx context.Context, key string, r *op.Imp
 	}
 	return m.progress.putReplayable(key, id)
 }
-func (m *cliArchiveImport) messageChange(ctx context.Context, key string, r *op.ImportMessageChangeRequest) error {
+func (m *cliArchiveImport) messageChange(ctx context.Context, key string, r *adminv1.ImportMessageChangeRequest) error {
 	if m.progress.values[key] != "" {
 		return nil
 	}
 	r.OperationKey = m.progress.operation(key)
-	if _, err := m.messageAPI.ImportMessageChange(ctx, operatorRequest(r)); err != nil {
+	if _, err := m.importAPI.ImportMessageChange(ctx, operatorRequest(r)); err != nil {
 		return err
 	}
 	return m.progress.putReplayable(key, "done")
@@ -52,24 +52,22 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 	reactions := map[string]map[string]map[string]bool{}
 	// Only adjacent reaction changes share a commit. Flush before any other
 	// source event so edits, deletes, posts, and room transitions keep their order.
-	var pending []*op.ImportMessageChangeRequest
+	var pending []*adminv1.ImportMessageChangeRequest
 	var pendingKeys []string
-	legacyReactions := false
+
 	flush := func() error {
 		if len(pending) == 0 {
 			return nil
 		}
-		if !legacyReactions && len(pending) > 1 {
-			request := &op.ImportReactionChangesRequest{RoomId: pending[0].RoomId}
+		if len(pending) > 1 {
+			request := &adminv1.ImportReactionChangesRequest{RoomId: pending[0].RoomId}
 			for _, r := range pending {
-				request.Operations = append(request.Operations, &op.HistoricalReactionOperation{
+				request.Operations = append(request.Operations, &adminv1.HistoricalReactionOperation{
 					MessageId: r.MessageId, OperationKey: r.OperationKey, ActorId: r.ActorId, OccurredAt: r.OccurredAt, Change: r.GetReaction(),
 				})
 			}
-			_, err := m.messageAPI.ImportReactionChanges(ctx, operatorRequest(request))
-			if connect.CodeOf(err) == connect.CodeUnimplemented {
-				legacyReactions = true
-			} else if err != nil {
+			_, err := m.importAPI.ImportReactionChanges(ctx, operatorRequest(request))
+			if err != nil {
 				return err
 			} else {
 				for _, key := range pendingKeys {
@@ -157,11 +155,11 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 			members[room] = map[string]bool{}
 		}
 		join := func(user string, present, hidden bool) error {
-			r := &op.ImportRoomEventRequest{RoomId: room, ActorId: actor, OccurredAt: at, Hidden: hidden}
+			r := &adminv1.ImportRoomEventRequest{RoomId: room, ActorId: actor, OccurredAt: at, Hidden: hidden}
 			if present {
-				r.Change = &op.ImportRoomEventRequest_JoinedUserId{JoinedUserId: user}
+				r.Change = &adminv1.ImportRoomEventRequest_JoinedUserId{JoinedUserId: user}
 			} else {
-				r.Change = &op.ImportRoomEventRequest_LeftUserId{LeftUserId: user}
+				r.Change = &adminv1.ImportRoomEventRequest_LeftUserId{LeftUserId: user}
 			}
 			if err := m.roomChange(ctx, key+"/member/"+user, r); err != nil {
 				return err
@@ -176,7 +174,7 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 			if reactions[d.MessageID][emoji] == nil {
 				reactions[d.MessageID][emoji] = map[string]bool{}
 			}
-			r := &op.ImportMessageChangeRequest{RoomId: room, MessageId: m.messages[d.MessageID], ActorId: actor, OccurredAt: when, Change: &op.ImportMessageChangeRequest_Reaction{Reaction: &op.HistoricalReactionChange{UserId: user, Emoji: emoji, Present: present}}}
+			r := &adminv1.ImportMessageChangeRequest{RoomId: room, MessageId: m.messages[d.MessageID], ActorId: actor, OccurredAt: when, Change: &adminv1.ImportMessageChangeRequest_Reaction{Reaction: &adminv1.HistoricalReactionChange{UserId: user, Emoji: emoji, Present: present}}}
 			progressKey := key + "/reaction/" + emoji + "/" + user
 			if m.progress.values[progressKey] == "" {
 				r.OperationKey = m.progress.operation(progressKey)
@@ -205,19 +203,19 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 					if e.Type == "message.snapshot" {
 						created = archiveTime(d.CreatedAt)
 					}
-					r := &op.ImportMessageRequest{RoomId: room, AuthorId: m.users[d.AuthorID], CreatedAt: created, Body: d.Content.Body.Text, AttachmentAssetIds: assets, Deleted: d.Content.Status == "deleted", EditedAt: archiveTime(d.EditedAt), OperationKey: m.progress.operation(key + "/post")}
-					r.SourceActorId = actor
-					r.DeletedAt = archiveTime(d.DeletedAt)
-					if r.Deleted {
-						r.EditedAt = nil
+					r := &adminv1.ImportMessageRequest{RoomId: room, AttachmentAssetIds: assets, Message: &adminv1.HistoricalMessage{AuthorId: m.users[d.AuthorID], CreatedAt: created, Body: d.Content.Body.Text, Deleted: d.Content.Status == "deleted", EditedAt: archiveTime(d.EditedAt)}, Retry: &adminv1.ImportMessageRequest_OperationKey{OperationKey: m.progress.operation(key + "/post")}}
+					r.Message.SourceActorId = actor
+					r.Message.DeletedAt = archiveTime(d.DeletedAt)
+					if r.Message.Deleted {
+						r.Message.EditedAt = nil
 					}
 					if d.ThreadID != nil {
-						r.ThreadRootEventId = m.messages[*d.ThreadID]
+						r.Thread = &adminv1.ImportMessageRequest_ThreadRootEventId{ThreadRootEventId: m.messages[*d.ThreadID]}
 					}
 					if d.ReplyTo != nil {
 						r.InReplyTo = m.messages[*d.ReplyTo]
 					}
-					res, err := m.messageAPI.ImportMessage(ctx, operatorRequest(r))
+					res, err := m.importAPI.ImportMessage(ctx, operatorRequest(r))
 					if err != nil {
 						return err
 					}
@@ -228,16 +226,16 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 				}
 				m.messages[d.MessageID] = id
 			} else {
-				r := &op.ImportMessageChangeRequest{RoomId: room, MessageId: id, ActorId: actor, OccurredAt: at}
+				r := &adminv1.ImportMessageChangeRequest{RoomId: room, MessageId: id, ActorId: actor, OccurredAt: at}
 				if d.Content.Status == "deleted" {
-					r.Change = &op.ImportMessageChangeRequest_Deleted{Deleted: true}
+					r.Change = &adminv1.ImportMessageChangeRequest_Deleted{Deleted: &adminv1.HistoricalDeletion{}}
 					r.OccurredAt = archiveTime(d.DeletedAt)
 				} else {
 					assets, err := m.messageAssets(ctx, d.MessageID, room, d.Content.AssetIDs)
 					if err != nil {
 						return err
 					}
-					r.Change = &op.ImportMessageChangeRequest_Edit{Edit: &op.HistoricalMessageEdit{Body: d.Content.Body.Text, AttachmentAssetIds: assets}}
+					r.Change = &adminv1.ImportMessageChangeRequest_Edit{Edit: &adminv1.HistoricalMessageEdit{Body: d.Content.Body.Text, AttachmentAssetIds: assets}}
 					if e.Type == "message.snapshot" {
 						r.OccurredAt = archiveTime(d.EditedAt)
 					}
@@ -274,11 +272,11 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 				}
 			}
 		case "message.deleted":
-			return m.messageChange(ctx, key, &op.ImportMessageChangeRequest{RoomId: room, MessageId: m.messages[d.MessageID], ActorId: actor, OccurredAt: at, Change: &op.ImportMessageChangeRequest_Deleted{Deleted: true}})
+			return m.messageChange(ctx, key, &adminv1.ImportMessageChangeRequest{RoomId: room, MessageId: m.messages[d.MessageID], ActorId: actor, OccurredAt: at, Change: &adminv1.ImportMessageChangeRequest_Deleted{Deleted: &adminv1.HistoricalDeletion{}}})
 		case "reaction.added", "reaction.removed":
 			return react(m.users[d.UserID], d.Emoji, e.Type == "reaction.added", at)
 		case "thread.created":
-			return m.messageChange(ctx, key, &op.ImportMessageChangeRequest{RoomId: room, MessageId: m.messages[d.RootID], ActorId: actor, OccurredAt: at, Change: &op.ImportMessageChangeRequest_CreateThread{CreateThread: true}})
+			return m.messageChange(ctx, key, &adminv1.ImportMessageChangeRequest{RoomId: room, MessageId: m.messages[d.RootID], ActorId: actor, OccurredAt: at, Change: &adminv1.ImportMessageChangeRequest_CreateThread{CreateThread: &adminv1.HistoricalThreadCreation{}}})
 		case "room.member_joined", "room.member_left":
 			if err := join(m.users[d.UserID], e.Type == "room.member_joined", false); err != nil {
 				return err
@@ -298,7 +296,7 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 					if m.progress.values[progressKey] != "" {
 						continue
 					}
-					_, err := m.messageAPI.ImportReaction(ctx, operatorRequest(&op.ImportReactionRequest{RoomId: room, MessageEventId: id, UserId: m.users[user], Emoji: emoji}))
+					_, err := m.importAPI.ImportReaction(ctx, operatorRequest(&adminv1.ImportReactionRequest{RoomId: room, MessageEventId: id, UserId: m.users[user], Emoji: emoji}))
 					if err != nil {
 						return err
 					}
@@ -327,16 +325,16 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 				}
 			}
 		default:
-			r := &op.ImportRoomEventRequest{RoomId: room, ActorId: actor, OccurredAt: at}
+			r := &adminv1.ImportRoomEventRequest{RoomId: room, ActorId: actor, OccurredAt: at}
 			switch e.Type {
 			case "room.name_changed":
-				r.Change = &op.ImportRoomEventRequest_Name{Name: m.channel(d.Value)}
+				r.Change = &adminv1.ImportRoomEventRequest_Name{Name: m.channel(d.Value)}
 			case "room.topic_changed":
-				r.Change = &op.ImportRoomEventRequest_Topic{Topic: d.Value}
+				r.Change = &adminv1.ImportRoomEventRequest_Topic{Topic: d.Value}
 			case "room.purpose_changed":
-				r.Change = &op.ImportRoomEventRequest_Purpose{Purpose: d.Value}
+				r.Change = &adminv1.ImportRoomEventRequest_Purpose{Purpose: d.Value}
 			case "room.archived", "room.unarchived":
-				r.Change = &op.ImportRoomEventRequest_Archived{Archived: e.Type == "room.archived"}
+				r.Change = &adminv1.ImportRoomEventRequest_Archived{Archived: e.Type == "room.archived"}
 			}
 			return m.roomChange(ctx, key, r)
 		}
@@ -352,11 +350,11 @@ func (m *cliArchiveImport) history(ctx context.Context) error {
 		return err
 	}
 	for _, r := range m.archive.Rooms {
-		for i, change := range []*op.ImportRoomEventRequest{
-			{Change: &op.ImportRoomEventRequest_Name{Name: m.channel(r.Name)}},
-			{Change: &op.ImportRoomEventRequest_Topic{Topic: r.Topic}},
-			{Change: &op.ImportRoomEventRequest_Purpose{Purpose: r.Purpose}},
-			{Change: &op.ImportRoomEventRequest_Archived{Archived: r.Archived}},
+		for i, change := range []*adminv1.ImportRoomEventRequest{
+			{Change: &adminv1.ImportRoomEventRequest_Name{Name: m.channel(r.Name)}},
+			{Change: &adminv1.ImportRoomEventRequest_Topic{Topic: r.Topic}},
+			{Change: &adminv1.ImportRoomEventRequest_Purpose{Purpose: r.Purpose}},
+			{Change: &adminv1.ImportRoomEventRequest_Archived{Archived: r.Archived}},
 		} {
 			change.RoomId = m.rooms[r.ID]
 			change.Hidden = true

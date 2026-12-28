@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package chatto.development.v1;
+
+// Generate a reproducible synthetic dataset in a development or test build.
+message SeedDataRequest {
+  // Controls generated content and relationships, but not IDs or timestamps.
+  int64 seed = 1;
+  // Number of passwordless users to create, from 1 to 5000.
+  int32 users = 2;
+  // Number of channels to create, from 1 to 100. Users times rooms must not exceed 25000.
+  int32 rooms = 3;
+  // Total posts, including thread replies, from 0 to 100000.
+  int32 messages = 4;
+  // Number of posts that reply to generated root messages. Must not exceed messages. Requires at least one root.
+  int32 thread_replies = 5;
+  // Existing login that receives the additional notification fixtures. Required when notifications is positive.
+  string notification_recipient = 6;
+  // Additional notifications and their historical message targets, from 0 to 1000.
+  int32 notifications = 7;
+  // Days of notification history, including today, from 1 to 30 when enabled.
+  int32 notification_days = 8;
+  // Optional image files, cycled in order across users and stored as Chatto avatars.
+  // At most 50 images and 2 MiB in total. No remote image URLs are fetched.
+  repeated bytes avatar_images = 9;
+}
+
+// A generated passwordless account. Use chatto user commands to set a password.
+message SeedUser {
+  // Created account ID.
+  string id = 1;
+  // Generated login, with a numeric suffix if needed for uniqueness.
+  string login = 2;
+  // Generated display name.
+  string display_name = 3;
+}
+
+// A generated channel with a randomized membership history.
+message SeedRoom {
+  // Created channel ID.
+  string id = 1;
+  // Generated channel name.
+  string name = 2;
+  // Generated users still in this channel, in join order.
+  repeated string member_ids = 3;
+}
+
+// A generated root message or thread reply.
+message SeedMessage {
+  // Created message ID.
+  string id = 1;
+  // Channel that contains the message.
+  string room_id = 2;
+  // Generated author account ID.
+  string author_id = 3;
+  // Generated Markdown body.
+  string body = 4;
+  // Root message ID for thread replies; empty for root messages.
+  string thread_root_id = 5;
+}
+
+// Manifest of generated resources in creation order. Ready for reads on success.
+message SeedDataResponse {
+  // Generator version, including the pinned data library version.
+  string version = 1;
+  // Random seed used for this run.
+  int64 seed = 2;
+  // Generated accounts.
+  repeated SeedUser users = 3;
+  // Generated channels.
+  repeated SeedRoom rooms = 4;
+  // Generated root messages followed by generated thread replies.
+  repeated SeedMessage messages = 5;
+  // Number of additional notification fixtures created for the recipient.
+  int32 notification_count = 6;
+}
+
+// Development and test builds only. This service has no compatibility guarantee.
+service DevelopmentSeedService {
+  // Adds synthetic data without clearing existing data. Requires a system key.
+  // Each call adds a new dataset. Name collisions receive numeric suffixes.
+  // Cancellation or failure can leave partial data. Automatic retries are unsafe.
+  rpc SeedData(SeedDataRequest) returns (SeedDataResponse);
+}

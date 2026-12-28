@@ -1,7 +1,7 @@
 # Import performance
 
 Run `mise bench-import` to measure a fresh synthetic CHIEF import through
-the CLI and the Operator API Unix socket. Set `CHATTO_BENCH_COUNT` to change the
+the CLI and public ConnectRPC handlers over loopback HTTP. Set `CHATTO_BENCH_COUNT` to change the
 number of independent samples (default: three). Keep logs and profiles under
 `.context/bench/`. No Slack data, external API, or running dev server is needed.
 
@@ -9,7 +9,7 @@ The versioned fixture has ten channels, two users, 1,000 message snapshots,
 20 join events, ten final membership snapshots, and 100 thread replies. Each body
 has 264 ASCII bytes. The two
 cases differ only in reactions: none, or two reaction memberships per message.
-The CLI interprets the archive and calls resource-specific Operator API methods.
+The CLI interprets the archive and calls resource-specific public API methods.
 Adjacent new messages without files share a batch with their final reactions.
 Standalone reaction transitions use reaction batches. Other operations keep
 their individual requests. The fixture is unchanged when comparing these paths.

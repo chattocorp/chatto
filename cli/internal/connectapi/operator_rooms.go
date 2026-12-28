@@ -2,13 +2,11 @@ package connectapi
 
 import (
 	"context"
-	"sort"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/core"
-	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 )
 
@@ -17,19 +15,13 @@ type operatorRoomService struct {
 }
 
 func (s *operatorRoomService) ListRooms(ctx context.Context, req *connect.Request[operatorv1.ListRoomsRequest]) (*connect.Response[operatorv1.ListRoomsResponse], error) {
-	rooms, err := s.api.core.ListRooms(ctx, core.KindChannel)
+	result, info, err := s.api.adminRooms(ctx, req.Msg.GetName(), req.Msg.GetPage())
 	if err != nil {
 		return nil, err
 	}
-	limit, offset := apiPagination(req.Msg.GetPage(), 20, 100)
-	selected, total, more := operatorRoomPage(rooms, req.Msg.GetName(), limit, offset)
-	result := make([]*apiv1.Room, 0, len(selected))
-	for _, room := range selected {
-		result = append(result, apiRoom(room))
-	}
 	return connect.NewResponse(&operatorv1.ListRoomsResponse{
 		Rooms: result,
-		Page:  apiPageInfo(total, more),
+		Page:  info,
 	}), nil
 }
 
@@ -70,17 +62,4 @@ func (s *operatorRoomService) AddMember(ctx context.Context, req *connect.Reques
 		return nil, err
 	}
 	return connect.NewResponse(&operatorv1.AddMemberResponse{RoomId: membership.GetRoomId(), Member: member}), nil
-}
-
-// operatorRoomPage retains every exact-name match, including archived rooms,
-// and applies offsets only after ordering by stable room ID.
-func operatorRoomPage(rooms []*readmodel.Room, name string, limit, offset int) ([]*readmodel.Room, int, bool) {
-	filtered := make([]*readmodel.Room, 0, len(rooms))
-	for _, room := range rooms {
-		if name == "" || room.GetName() == name {
-			filtered = append(filtered, room)
-		}
-	}
-	sort.Slice(filtered, func(i, j int) bool { return filtered[i].GetId() < filtered[j].GetId() })
-	return apiSlicePage(filtered, limit, offset)
 }

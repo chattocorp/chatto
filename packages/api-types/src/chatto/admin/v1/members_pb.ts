@@ -255,6 +255,14 @@ export class GetMemberRequest extends Message<GetMemberRequest> {
      */
     value: string;
     case: "login";
+  } | {
+    /**
+     * Exact verified email. Only system keys may use this selector.
+     *
+     * @generated from field: string verified_email = 3;
+     */
+    value: string;
+    case: "verifiedEmail";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<GetMemberRequest>) {
@@ -267,6 +275,7 @@ export class GetMemberRequest extends Message<GetMemberRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 2, name: "login", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
+    { no: 3, name: "verified_email", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMemberRequest {
@@ -1138,5 +1147,283 @@ export class SetUserDeactivatedResponse extends Message<SetUserDeactivatedRespon
 
   static equals(a: SetUserDeactivatedResponse | PlainMessage<SetUserDeactivatedResponse> | undefined, b: SetUserDeactivatedResponse | PlainMessage<SetUserDeactivatedResponse> | undefined): boolean {
     return proto3.util.equals(SetUserDeactivatedResponse, a, b);
+  }
+}
+
+/**
+ * Request to create a user with a system key.
+ *
+ * @generated from message chatto.admin.v1.CreateUserRequest
+ */
+export class CreateUserRequest extends Message<CreateUserRequest> {
+  /**
+   * Required login for the new user. See chatto.api.v1.UpdateUserProfileRequest for the format.
+   *
+   * @generated from field: string login = 1;
+   */
+  login = "";
+
+  /**
+   * Optional display name. Defaults to the first 32 characters of the login.
+   *
+   * @generated from field: string display_name = 2;
+   */
+  displayName = "";
+
+  /**
+   * Optional password. When present, it must satisfy server password policy.
+   *
+   * @generated from field: optional string password = 3;
+   */
+  password?: string;
+
+  /**
+   * Optional email to add as already verified.
+   *
+   * @generated from field: string verified_email = 4;
+   */
+  verifiedEmail = "";
+
+  /**
+   * Optional explicit roles to assign after creation.
+   *
+   * @generated from field: repeated string role_names = 5;
+   */
+  roleNames: string[] = [];
+
+  constructor(data?: PartialMessage<CreateUserRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.CreateUserRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "login", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "display_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "password", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 4, name: "verified_email", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "role_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateUserRequest {
+    return new CreateUserRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateUserRequest {
+    return new CreateUserRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateUserRequest {
+    return new CreateUserRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CreateUserRequest | PlainMessage<CreateUserRequest> | undefined, b: CreateUserRequest | PlainMessage<CreateUserRequest> | undefined): boolean {
+    return proto3.util.equals(CreateUserRequest, a, b);
+  }
+}
+
+/**
+ * Result of creating a user.
+ *
+ * @generated from message chatto.admin.v1.CreateUserResponse
+ */
+export class CreateUserResponse extends Message<CreateUserResponse> {
+  /**
+   * Created member row.
+   *
+   * @generated from field: chatto.admin.v1.AdminMember member = 1;
+   */
+  member?: AdminMember;
+
+  constructor(data?: PartialMessage<CreateUserResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.CreateUserResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "member", kind: "message", T: AdminMember },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateUserResponse {
+    return new CreateUserResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateUserResponse {
+    return new CreateUserResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateUserResponse {
+    return new CreateUserResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CreateUserResponse | PlainMessage<CreateUserResponse> | undefined, b: CreateUserResponse | PlainMessage<CreateUserResponse> | undefined): boolean {
+    return proto3.util.equals(CreateUserResponse, a, b);
+  }
+}
+
+/**
+ * Request to add a verified email address to a user.
+ *
+ * @generated from message chatto.admin.v1.AddVerifiedEmailRequest
+ */
+export class AddVerifiedEmailRequest extends Message<AddVerifiedEmailRequest> {
+  /**
+   * Target user ID.
+   *
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * Email address to mark as verified.
+   *
+   * @generated from field: string email = 2;
+   */
+  email = "";
+
+  constructor(data?: PartialMessage<AddVerifiedEmailRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.AddVerifiedEmailRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "email", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AddVerifiedEmailRequest {
+    return new AddVerifiedEmailRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AddVerifiedEmailRequest {
+    return new AddVerifiedEmailRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AddVerifiedEmailRequest {
+    return new AddVerifiedEmailRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AddVerifiedEmailRequest | PlainMessage<AddVerifiedEmailRequest> | undefined, b: AddVerifiedEmailRequest | PlainMessage<AddVerifiedEmailRequest> | undefined): boolean {
+    return proto3.util.equals(AddVerifiedEmailRequest, a, b);
+  }
+}
+
+/**
+ * Result of adding a verified email address.
+ *
+ * @generated from message chatto.admin.v1.AddVerifiedEmailResponse
+ */
+export class AddVerifiedEmailResponse extends Message<AddVerifiedEmailResponse> {
+  /**
+   * Updated member row.
+   *
+   * @generated from field: chatto.admin.v1.AdminMember member = 1;
+   */
+  member?: AdminMember;
+
+  constructor(data?: PartialMessage<AddVerifiedEmailResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.AddVerifiedEmailResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "member", kind: "message", T: AdminMember },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AddVerifiedEmailResponse {
+    return new AddVerifiedEmailResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AddVerifiedEmailResponse {
+    return new AddVerifiedEmailResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AddVerifiedEmailResponse {
+    return new AddVerifiedEmailResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AddVerifiedEmailResponse | PlainMessage<AddVerifiedEmailResponse> | undefined, b: AddVerifiedEmailResponse | PlainMessage<AddVerifiedEmailResponse> | undefined): boolean {
+    return proto3.util.equals(AddVerifiedEmailResponse, a, b);
+  }
+}
+
+/**
+ * Request the destination rules for assigning account logins.
+ *
+ * @generated from message chatto.admin.v1.GetLoginPolicyRequest
+ */
+export class GetLoginPolicyRequest extends Message<GetLoginPolicyRequest> {
+  constructor(data?: PartialMessage<GetLoginPolicyRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.GetLoginPolicyRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLoginPolicyRequest {
+    return new GetLoginPolicyRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLoginPolicyRequest {
+    return new GetLoginPolicyRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLoginPolicyRequest {
+    return new GetLoginPolicyRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLoginPolicyRequest | PlainMessage<GetLoginPolicyRequest> | undefined, b: GetLoginPolicyRequest | PlainMessage<GetLoginPolicyRequest> | undefined): boolean {
+    return proto3.util.equals(GetLoginPolicyRequest, a, b);
+  }
+}
+
+/**
+ * Current login policy for new and renamed accounts.
+ *
+ * @generated from message chatto.admin.v1.GetLoginPolicyResponse
+ */
+export class GetLoginPolicyResponse extends Message<GetLoginPolicyResponse> {
+  /**
+   * Maximum length in ASCII characters, including any prefix or suffix.
+   *
+   * @generated from field: uint32 max_login_length = 1;
+   */
+  maxLoginLength = 0;
+
+  constructor(data?: PartialMessage<GetLoginPolicyResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.GetLoginPolicyResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "max_login_length", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLoginPolicyResponse {
+    return new GetLoginPolicyResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLoginPolicyResponse {
+    return new GetLoginPolicyResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLoginPolicyResponse {
+    return new GetLoginPolicyResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLoginPolicyResponse | PlainMessage<GetLoginPolicyResponse> | undefined, b: GetLoginPolicyResponse | PlainMessage<GetLoginPolicyResponse> | undefined): boolean {
+    return proto3.util.equals(GetLoginPolicyResponse, a, b);
   }
 }

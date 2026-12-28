@@ -3,7 +3,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBotAPI } from '../bots.js';
 import { BotService } from '@chatto/api-types/api/v1/bots_connect';
-import { CredentialLastUsedState } from '@chatto/api-types/api/v1/bots_pb';
+import { CredentialLastUsedState } from '@chatto/api-types/api/v1/credentials_pb';
 import { fakeServer, mockService, receivedRequest } from '../../testing/fakeServer.js';
 
 const mocks = mockService(BotService);
@@ -82,49 +82,6 @@ describe('createBotAPI', () => {
     });
 
     await expect(botAPI().getBot('missing')).rejects.toMatchObject({ code: Code.NotFound });
-  });
-
-  it('creates and revokes named API keys with safe usage metadata', async () => {
-    const createdAt = new Date('2026-08-30T10:00:00Z');
-    const apiBot = {
-      user: { id: 'one', login: 'one_bot', displayName: 'One' },
-      ownerUserId: 'U-owner',
-      apiKeys: [
-        {
-          id: 'K-one',
-          name: 'Production',
-          createdAt: Timestamp.fromDate(createdAt),
-          lastUsedState: CredentialLastUsedState.NO_USE_RECORDED
-        }
-      ]
-    };
-    mocks.createBotApiKey.mockReturnValue({ bot: apiBot, apiKey: 'show-once-secret' });
-    mocks.revokeBotApiKey.mockReturnValue({ bot: { ...apiBot, apiKeys: [] } });
-    const api = botAPI();
-
-    await expect(api.createBotAPIKey('one', 'Production')).resolves.toMatchObject({
-      bot: {
-        apiKeys: [
-          {
-            id: 'K-one',
-            name: 'Production',
-            createdAt,
-            lastUsedState: 'no_use_recorded',
-            lastUsedAt: null
-          }
-        ]
-      },
-      apiKey: 'show-once-secret'
-    });
-    expect(receivedRequest(mocks.createBotApiKey)).toMatchObject({
-      botUserId: 'one',
-      name: 'Production'
-    });
-    await expect(api.revokeBotAPIKey('one', 'K-one')).resolves.toMatchObject({ apiKeys: [] });
-    expect(receivedRequest(mocks.revokeBotApiKey)).toMatchObject({
-      botUserId: 'one',
-      keyId: 'K-one'
-    });
   });
 
   it('manages named incoming webhooks and maps safe usage metadata', async () => {

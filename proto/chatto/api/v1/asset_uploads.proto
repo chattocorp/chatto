@@ -58,6 +58,14 @@ message AssetUpload {
   DirectAssetUpload direct = 10;
 }
 
+// Upload on behalf of an existing account. Only system keys may set this.
+message ImportUploadContext {
+  // Mapped author who will own the attachment.
+  string author_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Allow historical uploads to archived channels.
+  bool historical = 2;
+}
+
 // Request to start a room-scoped attachment upload.
 message CreateUploadRequest {
   reserved 6, 7;
@@ -81,6 +89,9 @@ message CreateUploadRequest {
   // If the client cannot reach the storage provider, cancel the upload and
   // create a new one without this field.
   bool allow_direct_upload = 8;
+  // Required for a system key. Forbidden for account credentials.
+  // System uploads must use chunks and cannot set allow_direct_upload.
+  ImportUploadContext import_context = 9;
 }
 
 // Response after creating an upload.
@@ -186,8 +197,10 @@ message CancelUploadResponse {
 // Creates room-scoped attachment assets. Clients send the file in chunks through
 // this service. If the client supports it and the server selects it, clients
 // send the file in parts directly to the storage provider instead.
+// System uploads use chunks and can be resumed by any configured system key.
+// Account credentials cannot access them, including those of the mapped author.
 service AssetUploadService {
-  // Starts a room-scoped attachment upload for the authenticated user.
+  // Starts a room-scoped attachment upload for the caller or mapped author.
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
   // Appends one chunk at the upload's current committed offset. Returns
   // FAILED_PRECONDITION for a direct upload.
@@ -211,6 +224,7 @@ service AssetUploadService {
   // upload is already complete. A direct upload also returns INVALID_ARGUMENT if
   // the storage configuration of the server changed during the upload. Create a
   // new upload in this case.
+  // System keys receive asset metadata without URLs or video processing state.
   rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
   // Cancels an incomplete upload and releases temporary storage.
   rpc CancelUpload(CancelUploadRequest) returns (CancelUploadResponse);

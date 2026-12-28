@@ -7,6 +7,7 @@ keys. Only the owner and bot managers can open it.
 <script lang="ts">
   import { toastError } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
+  import { createApiKeyAPI } from '@chatto/client/api/api-keys';
   import { createBotAPI, type Bot } from '@chatto/client/api/bots';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import BotCredentialSection, {
@@ -39,6 +40,13 @@ keys. Only the owner and bot managers can open it.
   );
   const activeLocale = $derived(getLocale());
 
+  const keyAccess = $derived.by(() => {
+    const info = serverScope.store.serverInfo;
+    if (info.supportsApiKeys) return undefined;
+    const version = info.apiKeyUpgradeVersion;
+    return { message: version ? m('chat.compatibility.upgrade', { version }) : undefined };
+  });
+
   function botAPI() {
     return serverScope.connection.getAPI(createBotAPI);
   }
@@ -47,11 +55,13 @@ keys. Only the owner and bot managers can open it.
     if (!bot) return null;
     const mutationTarget = detail.botId;
     try {
-      const created = await botAPI().createBotAPIKey(bot.id, name);
+      const created = await serverScope.connection
+        .getAPI(createApiKeyAPI)
+        .createApiKey({ botUserId: bot.id, name });
       if (!detail.isCurrentTarget(mutationTarget)) return null;
       detail.refreshBot();
       toast.success(m('settings.bots.key_created_toast'));
-      return created.apiKey;
+      return created;
     } catch (error) {
       if (detail.isCurrentTarget(mutationTarget)) {
         toastError(error, m('settings.bots.key_create_failed'));
@@ -64,9 +74,11 @@ keys. Only the owner and bot managers can open it.
     if (!bot) return false;
     const mutationTarget = detail.botId;
     try {
-      const updated = await botAPI().revokeBotAPIKey(bot.id, keyId);
+      await serverScope.connection
+        .getAPI(createApiKeyAPI)
+        .revokeApiKey({ botUserId: bot.id }, keyId);
       if (!detail.isCurrentTarget(mutationTarget)) return false;
-      detail.cacheBot(updated);
+      detail.refreshBot();
       toast.success(m('settings.bots.key_revoked'));
       return true;
     } catch (error) {
@@ -202,6 +214,7 @@ keys. Only the owner and bot managers can open it.
     <BotCredentialSection
       idPrefix="bot-api-key"
       testId="bot-api-keys"
+      readOnly={keyAccess}
       items={apiKeyItems}
       createIcon="iconify icon-[uil--key-skeleton]"
       labels={{

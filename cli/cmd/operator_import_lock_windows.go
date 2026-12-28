@@ -8,5 +8,5 @@ import (
 )
 
 func lockImportProgress(_ *os.File) error {
-	return errors.New("import: local operator import requires Unix")
+	return errors.New("import: progress file locking requires Unix")
 }

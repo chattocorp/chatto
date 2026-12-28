@@ -6,19 +6,19 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	operatorv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1"
 	"github.com/stretchr/testify/require"
 )
 
 func TestDisplayNamesAcrossAccountAPIs(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	operator := &operatorUserService{api: env.api}
+	operator := &adminUserManagementService{api: env.api}
 	bots := &botService{api: env.api}
 	ctx := withCaller(env.ctx, env.viewer)
 	for i, name := range []string{"[DEV] ChattoBot", "🕹️", "👩‍💻", "「王小明」", "!!!", "Alice  Smith", "می\u200Cروم", "#️⃣"} {
 		t.Run(name, func(t *testing.T) {
-			human, err := operator.CreateUser(env.ctx, connect.NewRequest(&operatorv1.CreateUserRequest{
+			human, err := operator.CreateUser(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.CreateUserRequest{
 				Login: fmt.Sprintf("display-human-%d", i), DisplayName: "  " + name + "  ",
 			}))
 			require.NoError(t, err)
@@ -42,7 +42,7 @@ func TestDisplayNamesAcrossAccountAPIs(t *testing.T) {
 	}
 	for _, name := range []string{"Bad\nName", "Bad\u2028Name", "Bad\u202EName", "Bad\u200BName", "\u0301", "\u200D", "\u3164", "\u2800", strings.Repeat("田", 33)} {
 		t.Run("reject "+name, func(t *testing.T) {
-			_, err := operator.CreateUser(env.ctx, connect.NewRequest(&operatorv1.CreateUserRequest{
+			_, err := operator.CreateUser(systemKeyContext(env.ctx, "migration"), connect.NewRequest(&adminv1.CreateUserRequest{
 				Login: "invalid-display-human", DisplayName: name,
 			}))
 			requireConnectCode(t, err, connect.CodeInvalidArgument)

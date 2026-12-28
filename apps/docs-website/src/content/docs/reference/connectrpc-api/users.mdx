@@ -226,6 +226,7 @@ bot's login. A caller with user.manage-accounts bypasses the cooldown and
 does not start it. A case-only change does not check or start the
 cooldown. Unknown or deleted targets return NOT_FOUND. An invalid ID or a
 request without a selected field returns INVALID_ARGUMENT.
+System keys may edit another account without a login cooldown.
 
 ```http
 POST /api/connect/chatto.api.v1.UserService/UpdateUserProfile

@@ -89,6 +89,7 @@ export const UserService = {
      * does not start it. A case-only change does not check or start the
      * cooldown. Unknown or deleted targets return NOT_FOUND. An invalid ID or a
      * request without a selected field returns INVALID_ARGUMENT.
+     * System keys may edit another account without a login cooldown.
      *
      * @generated from rpc chatto.api.v1.UserService.UpdateUserProfile
      */

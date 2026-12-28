@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestOperatorImportAvatarThroughSocket(t *testing.T) {
+func TestOperatorImportAvatarThroughPublicAPI(t *testing.T) {
 	env := newOperatorCLITestEnv(t)
 	dir := t.TempDir()
 	require.NoError(t, os.CopyFS(dir, os.DirFS("../../schema/interchange/v1/examples/conversation")))
@@ -43,7 +43,7 @@ func TestOperatorImportAvatarThroughSocket(t *testing.T) {
 	lines[0] = string(data)
 	require.NoError(t, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0600))
 	journal := filepath.Join(t.TempDir(), "journal")
-	args := []string{"operator", "import", dir, "--accept-omissions", "--progress", journal}
+	args := []string{"import", dir, "--accept-omissions", "--progress", journal}
 	env.run(t, args...)
 	u, err := env.core.GetUserByLogin(env.ctx, "alice")
 	require.NoError(t, err)

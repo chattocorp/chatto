@@ -153,7 +153,7 @@ NATS communicate only over the private Compose network.
    - `CHATTO_OWNERS_EMAILS` - Comma-separated verified email addresses that should become Chatto owners. This is separate from the local owner created by the first-run wizard.
    - `CHATTO_SMTP_*` - Default transactional email transport for direct email/password registration, email verification, and password reset. Use `CHATTO_EMAIL_*` instead when configuring JMAP.
    - `PUID` and `PGID` - Optional host user/group IDs for files Chatto writes to mounted volumes. Defaults to `1000:1000`.
-   - `CHATTO_OPERATOR_API_*` - Enables the private in-container operator socket used by `chatto operator ...`.
+   - `CHATTO_SYSTEM_API_KEYS` - Optional system key verifiers and allowed client addresses.
 
    Leave `LIVEKIT_CONFIG_FILE=./livekit.generated.yaml` unless you deliberately
    want to maintain `livekit.yaml` by hand.
@@ -310,18 +310,27 @@ docker compose exec -u chatto chatto nats stream ls
 
 ## Operator Commands
 
-The generated `.env` enables the local operator API socket inside the Chatto
-container. Run operator commands as the `chatto` user and use `list --search`
-to find a stable user ID before mutating an account:
+The CLI uses the public API. The example leaves system access off.
+For recovery, generate a key with `docker compose exec chatto /chatto system-key generate`.
+Save the secret privately. Put only its verifier in the server's `.env` file.
+Replace the placeholder with the generated hash, including `sha256:`.
 
-```bash
-docker compose exec -u chatto chatto /chatto operator user list
-docker compose exec -u chatto chatto /chatto operator user list --search admin@example.com
-docker compose exec -u chatto chatto /chatto operator user set-password USER_ID
+```dotenv
+CHATTO_SYSTEM_API_KEYS='[{"name":"recovery","key_hash":"<generate-me>","allowed_cidrs":["127.0.0.1/32"]}]'
 ```
 
-Do not mount or publish the operator socket unless the target container or host
-is fully trusted; socket access is root-equivalent Chatto authority.
+Recreate the service with `docker compose up -d chatto`. Supply the secret
+through the calling shell's exported `CHATTO_API_KEY`. Pass it only to the
+CLI process. This example connects directly to the HTTP listener inside the
+container. Adjust the port if you changed it.
+
+```sh
+docker compose exec -u chatto -e CHATTO_SERVER_URL=http://127.0.0.1:4000 -e CHATTO_API_KEY chatto /chatto user list
+docker compose exec -u chatto -e CHATTO_SERVER_URL=http://127.0.0.1:4000 -e CHATTO_API_KEY chatto /chatto user set-password USER_ID
+unset CHATTO_API_KEY
+```
+
+Remove temporary entries and recreate the service after recovery.
 
 ## Updating
 
@@ -361,8 +370,7 @@ writable by the user selected through `PUID` and `PGID`.
 **Initial owner setup**: Open the server URL and complete the wizard before
 allowing other visitors to connect. The first visitor can choose the server name
 and create its owner. Existing installations skip the wizard. For automated
-provisioning, set `CHATTO_CORE_SKIP_SETUP_WIZARD=true` and use the local operator
-API. `CHATTO_OWNERS_EMAILS` can assign additional owners after email verification.
+provisioning, set `CHATTO_CORE_SKIP_SETUP_WIZARD=true` and use a system key. `CHATTO_OWNERS_EMAILS` can assign additional owners after email verification.
 
 **Caddy not getting certificates**: Ensure your domain's DNS points to your server and ports 80/443 are open.
 

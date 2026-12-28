@@ -319,6 +319,14 @@
     "featureCatalog": {
       "name": "Каталог функцій",
       "description": "Перевірка готовності функцій."
+    },
+    "apiKeys": {
+      "name": "Ключі API",
+      "description": "Керуйте особистими ключами API та ключами API ботів."
+    },
+    "systemApiKeys": {
+      "name": "Системні ключі API",
+      "description": "Керуйте сервером із дозволених адрес."
     }
   }
 }

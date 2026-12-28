@@ -512,6 +512,9 @@ func (c *ChattoCore) HydrateBotCredentialUsage(ctx context.Context, bot *Bot) {
 }
 
 func (c *ChattoCore) credentialUsageIsActive(botID, credentialKey string) bool {
+	if id, ok := strings.CutPrefix(credentialKey, personalUsagePrefix); ok {
+		return c.userModel.auth.Projection().personalKey(botID, id) != nil
+	}
 	if keyID, ok := strings.CutPrefix(credentialKey, credentialUsageAPIKeyKind+":"); ok {
 		if keyID == "" {
 			return false

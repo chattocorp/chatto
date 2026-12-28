@@ -32,11 +32,11 @@ func TestOperatorUserIdentityRecoversChangedIssuer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed := env.run(t, "operator", "user", "identity", "list", user.Id)
+	listed := env.run(t, "user", "identity", "list", user.Id)
 	if !strings.Contains(listed, `issuer="https://old.example.com"`) || !strings.Contains(listed, "login_available=false") {
 		t.Fatalf("stale identity output = %q", listed)
 	}
-	linked := env.run(t, "operator", "user", "identity", "link", user.Id, "--provider", "company", "--subject", "subject-1", "--json")
+	linked := env.run(t, "user", "identity", "link", user.Id, "--provider", "company", "--subject", "subject-1", "--json")
 	var response struct {
 		Identity struct {
 			Issuer         string `json:"issuer"`
@@ -51,8 +51,8 @@ func TestOperatorUserIdentityRecoversChangedIssuer(t *testing.T) {
 		t.Fatalf("linked identity = %+v", response.Identity)
 	}
 	// A repeated request after an uncertain response must not append another fact.
-	env.run(t, "operator", "user", "identity", "link", user.Id, "--provider", "company", "--subject", "subject-1")
-	env.run(t, "operator", "user", "identity", "unlink", user.Id, old[0].SubjectHash)
+	env.run(t, "user", "identity", "link", user.Id, "--provider", "company", "--subject", "subject-1")
+	env.run(t, "user", "identity", "unlink", user.Id, old[0].SubjectHash)
 	if _, err := env.core.ValidateAuthToken(env.ctx, token); err != nil {
 		t.Fatalf("existing session after recovery: %v", err)
 	}
@@ -62,10 +62,10 @@ func TestOperatorUserIdentityRecoversChangedIssuer(t *testing.T) {
 	if err != nil || owner == nil || owner.Id != user.Id {
 		t.Fatalf("new identity owner = %v, %v", owner, err)
 	}
-	if _, err := env.execute(t, "operator", "user", "identity", "unlink", user.Id, response.Identity.SubjectHash); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := env.execute(t, "user", "identity", "unlink", user.Id, response.Identity.SubjectHash); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("last method removal = %v", err)
 	}
-	if _, err := env.execute(t, "operator", "user", "identity", "unlink", user.Id, old[0].SubjectHash); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := env.execute(t, "user", "identity", "unlink", user.Id, old[0].SubjectHash); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("repeated removal = %v", err)
 	}
 	for _, eventType := range []string{evtstream.EventUserExternalIdentityLinked, evtstream.EventUserExternalIdentityUnlinked} {
@@ -95,7 +95,7 @@ func TestOperatorUserIdentityRejectsInvalidRequestsAndConflicts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env.run(t, "operator", "user", "identity", "link", owner.Id, "--provider", "github", "--subject", "1234")
+	env.run(t, "user", "identity", "link", owner.Id, "--provider", "github", "--subject", "1234")
 	for _, tc := range []struct {
 		name string
 		args []string
@@ -107,7 +107,7 @@ func TestOperatorUserIdentityRejectsInvalidRequestsAndConflicts(t *testing.T) {
 		{"missing list user", []string{"list", "missing"}, connect.CodeNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := env.execute(t, append([]string{"operator", "user", "identity"}, tc.args...)...)
+			_, err := env.execute(t, append([]string{"user", "identity"}, tc.args...)...)
 			if connect.CodeOf(err) != tc.code {
 				t.Fatalf("error = %v, want %v", err, tc.code)
 			}
@@ -119,7 +119,7 @@ func TestOperatorUserIdentityRejectsInvalidRequestsAndConflicts(t *testing.T) {
 		{"link", other.Id, "--provider", "github", "--subject", " "},
 		{"list", ""}, {"unlink", other.Id, ""},
 	} {
-		if _, err := env.execute(t, append([]string{"operator", "user", "identity"}, args...)...); err == nil {
+		if _, err := env.execute(t, append([]string{"user", "identity"}, args...)...); err == nil {
 			t.Fatalf("invalid arguments accepted: %v", args)
 		}
 	}
@@ -129,7 +129,7 @@ func TestOperatorUserIdentityRejectsInvalidRequestsAndConflicts(t *testing.T) {
 	// Subjects are opaque. Preserve whitespace and escape terminal control
 	// characters in explicit operator output instead of normalizing the key.
 	subject := " spaced-subject\n"
-	out := env.run(t, "operator", "user", "identity", "link", owner.Id, "--provider", "github", "--subject", subject)
+	out := env.run(t, "user", "identity", "link", owner.Id, "--provider", "github", "--subject", subject)
 	if !strings.Contains(out, `issuer="github"`) || !strings.Contains(out, `subject=" spaced-subject\n"`) || strings.Count(out, "\n") != 1 {
 		t.Fatalf("opaque subject output = %q", out)
 	}

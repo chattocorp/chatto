@@ -48,7 +48,7 @@ func TestOperatorImportReactionBatchBound(t *testing.T) {
 		}
 		base.ServeHTTP(w, r)
 	})
-	env.run(t, "operator", "import", path, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress"))
+	env.run(t, "import", path, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress"))
 	require.EqualValues(t, 2, batches.Load(), "130 changes split into 128 and 2; smaller snapshots use message batches")
 	facts, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, "evt.room.*.reaction_added")
 	require.NoError(t, err)
@@ -108,18 +108,14 @@ func testOperatorImportBatchRecovery(t *testing.T, method string) {
 			if method == "ImportReactionChanges" {
 				useReactionTransitions(t, path)
 			}
-			args := []string{"operator", "import", path, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
+			args := []string{"import", path, "--accept-omissions", "--progress", filepath.Join(t.TempDir(), "progress")}
 			_, err := env.execute(t, args...)
 			switch mode {
-			case "invalid batch":
+			case "invalid batch", "older server":
 				require.Error(t, err)
 				require.Zero(t, singleCalls.Load(), "do not downgrade validation failures")
 				require.EqualValues(t, 1, batchCalls.Load())
 				return
-			case "older server":
-				require.NoError(t, err)
-				require.EqualValues(t, 1, batchCalls.Load(), "probe once per import")
-				require.EqualValues(t, 200, singleCalls.Load())
 			case "lost response":
 				require.Error(t, err)
 				env.run(t, args...)

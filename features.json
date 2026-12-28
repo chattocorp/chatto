@@ -197,7 +197,7 @@
       "fdr": "FDR-028",
       "name": "Operator API & CLI",
       "category": "Integrations",
-      "maturity": "stable"
+      "maturity": "deprecated"
     },
     {
       "id": "shields",
@@ -493,6 +493,13 @@
       "maturity": "stable"
     },
     {
+      "id": "apiKeys",
+      "fdr": "FDR-070",
+      "name": "API Keys",
+      "category": "Integrations",
+      "maturity": "stable"
+    },
+    {
       "id": "customEmoji",
       "fdr": "FDR-071",
       "name": "Custom Emoji",
@@ -505,6 +512,14 @@
       "name": "Feature catalog",
       "category": "Apps",
       "maturity": "stable"
+    },
+    {
+      "id": "systemApiKeys",
+      "fdr": "FDR-073",
+      "name": "System API Keys",
+      "category": "Administration",
+      "maturity": "stable",
+      "introducedVersion": "0.7.0-beta.0"
     }
   ],
   "discovery": [
@@ -607,6 +622,11 @@
       "id": "neighbors",
       "introducedVersion": "0.5.0-alpha.3",
       "feature": "neighbors"
+    },
+    {
+      "id": "apiKeys",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "apiKeys"
     }
   ]
 }

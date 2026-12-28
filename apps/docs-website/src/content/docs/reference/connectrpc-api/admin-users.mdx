@@ -20,6 +20,108 @@ Shared message and enum definitions are documented in [Shared Types And Enums](/
 
 Server-admin user management commands and member-detail reads.
 
+<a id="chatto-admin-v1-AdminUserService-CreateUser"></a>
+
+### CreateUser
+
+Requires a system key. Create a human account. The first account ends
+the setup offer. A configured owner email grants the owner role.
+After an uncertain response, look up the login before retrying.
+A taken login or email returns ALREADY_EXISTS. An unknown role returns NOT_FOUND.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/CreateUser
+```
+
+<a id="chatto-admin-v1-CreateUserRequest"></a>
+
+#### Input: CreateUserRequest
+
+Request to create a user with a system key.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `login` | `string` | Required login for the new user. See chatto.api.v1.UpdateUserProfileRequest for the format. |
+| `display_name` | `string` | Optional display name. Defaults to the first 32 characters of the login. |
+| `password` | `optional string` | Optional password. When present, it must satisfy server password policy. |
+| `verified_email` | `string` | Optional email to add as already verified. |
+| `role_names` | `repeated string` | Optional explicit roles to assign after creation. |
+
+
+<a id="chatto-admin-v1-CreateUserResponse"></a>
+
+#### Result: CreateUserResponse
+
+Result of creating a user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Created member row. |
+
+
+<a id="chatto-admin-v1-AdminUserService-AddVerifiedEmail"></a>
+
+### AddVerifiedEmail
+
+Requires a system key. Verify an address without a challenge. A configured
+owner address grants the owner role. Repeating the same claim succeeds.
+An address claimed by another account returns ALREADY_EXISTS.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/AddVerifiedEmail
+```
+
+<a id="chatto-admin-v1-AddVerifiedEmailRequest"></a>
+
+#### Input: AddVerifiedEmailRequest
+
+Request to add a verified email address to a user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Target user ID. |
+| `email` | `string` | Email address to mark as verified. |
+
+
+<a id="chatto-admin-v1-AddVerifiedEmailResponse"></a>
+
+#### Result: AddVerifiedEmailResponse
+
+Result of adding a verified email address.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Updated member row. |
+
+
+<a id="chatto-admin-v1-AdminUserService-GetLoginPolicy"></a>
+
+### GetLoginPolicy
+
+Requires a system key. Read the current login length limit.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/GetLoginPolicy
+```
+
+<a id="chatto-admin-v1-GetLoginPolicyRequest"></a>
+
+#### Input: GetLoginPolicyRequest
+
+Request the destination rules for assigning account logins.
+
+
+<a id="chatto-admin-v1-GetLoginPolicyResponse"></a>
+
+#### Result: GetLoginPolicyResponse
+
+Current login policy for new and renamed accounts.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `max_login_length` | `uint32` | Maximum length in ASCII characters, including any prefix or suffix. |
+
+
 <a id="chatto-admin-v1-AdminUserService-ListMembers"></a>
 
 ### ListMembers
@@ -65,6 +167,7 @@ omitted by a later batch read.
 
 Gets one server member plus role/permission metadata for admin details.
 Requires admin.view-users. Returns NOT_FOUND when the user does not exist.
+Only system keys may select a member by verified email.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminUserService/GetMember
@@ -80,6 +183,7 @@ Request one server-admin member detail record.
 | --- | --- | --- |
 | `target.user_id` | `string` | Target stable user ID. |
 | `target.login` | `string` | Target login identifier. |
+| `target.verified_email` | `string` | Exact verified email. Only system keys may use this selector. |
 
 
 <a id="chatto-admin-v1-GetMemberResponse"></a>
@@ -307,6 +411,7 @@ Result of clearing a user's username-change cooldown.
 
 Deletes a user account as an admin action. Requires user.delete-any for
 other users or user.delete-self for the caller.
+System keys may delete a human account. Do not retry an uncertain deletion.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminUserService/DeleteUser

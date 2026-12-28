@@ -1,5 +1,7 @@
 # ADR-119: CHIEF (Chatto Import/Export Format)
 
+> [ADR-139](ADR-139-public-api-principals.md) deprecates the socket transport below for removal in 0.8.0. Public imports preserve the system actor, retry scope and existing receipts. [FDR-028](../fdr/FDR-028-operator-api-and-cli.md) describes journal migration.
+
 **Date:** 2026-10-26
 
 ## Context
