@@ -553,14 +553,12 @@ Follow these defaults:
   input group; a list panel names the collection. If a panel title repeats a
   single form field's visible label, keep the field label available to
   assistive technology with the field component's `labelHidden` option.
-- Use `layout="form"` (the default) for forms, prose, summaries and mixed
-  controls. Keep it when a swatch picker shares a panel with other controls.
+- Use `layout="form"` (the default) for forms, prose, summaries, swatch
+  pickers and mixed controls. Framed panels leave 16 px above the content,
+  20 px on each side and 12 px below it.
 - Use `layout="options"` for a `ChoiceGroup` or `Checkbox` rows alone.
   The smaller inset aligns the indicators with the panel icon and the labels
   with the panel title.
-- Use `layout="swatches"` for a `SwatchPicker` alone. Framed panels leave
-  16 px above the samples, 20 px on each side and 12 px below the labels.
-  Flat page sections keep the same spacing as forms.
 - Use `layout="flush"` when the child controls its own spacing. Use
   `panel-section` for a padded block such as a form above a table.
   `DataTable` rows are flush and use dividers. A `selectable-list` keeps its
@@ -1133,7 +1131,7 @@ inset and `gap-1` inside that same work plane. Do not add local padding utilitie
 either primitive to make it resemble the other.
 
 Panel title bands use `px-6 py-3`. The horizontal inset aligns titles with
-`p-5` panel content after accounting for the frame, while keeping the band
+`px-5` panel content after accounting for the frame, while keeping the band
 compact. Below 768px, `PaneContent` reduces the top padding of titled panel
 content to 4 px, because the flat title band already gives the space. Panels in scrolling flex columns must not shrink below their content.
 Room-directory group cards use `Panel` as well; reusable product surfaces must

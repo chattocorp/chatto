@@ -87,7 +87,7 @@
           </Panel>
         {/snippet}
       </SettingsColumns>
-      <Panel layout="swatches" title={m('emoji.skin_tone')} icon="iconify icon-[uil--smile]">
+      <Panel title={m('emoji.skin_tone')} icon="iconify icon-[uil--smile]">
         <SwatchPicker
           label={m('emoji.skin_tone')}
           options={tones}

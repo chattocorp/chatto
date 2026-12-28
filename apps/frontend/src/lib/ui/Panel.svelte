@@ -8,9 +8,8 @@ their frames.
 -->
 <script module lang="ts">
   const insetClasses = {
-    form: 'p-5',
+    form: 'px-5 pt-4 pb-3',
     options: 'panel-inset-options',
-    swatches: 'px-5 pt-4 pb-3',
     flush: 'panel-inset-flush'
   };
 </script>
@@ -41,8 +40,7 @@ their frames.
     actions?: Snippet;
     /** Use the natural title width and keep actions end-aligned, even if they wrap. */
     compactActions?: boolean;
-    /** Use form for mixed content, options for option rows, swatches for labelled
-     * samples, or flush when the child supplies its own spacing. */
+    /** Use options for option rows alone or flush when the child supplies its own spacing. */
     layout?: keyof typeof insetClasses;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;

@@ -86,10 +86,9 @@ describe('Panel inset structure', () => {
   });
 
   it.each([
-    [undefined, '20px'],
-    ['form', '20px'],
+    [undefined, '16px 20px 12px'],
+    ['form', '16px 20px 12px'],
     ['options', '7px'],
-    ['swatches', '16px 20px 12px'],
     ['flush', '0px']
   ] as const)('uses the %s inset in a framed panel', (layout, padding) => {
     const { container } = renderPanel(layout);
@@ -106,9 +105,6 @@ describe('Panel inset structure', () => {
     const pageContent = render(PaneContent, { props: { children: testSnippet('<div></div>') } });
     const pane = pageContent.container.querySelector('.pane-content')!;
     pane.append(flat.container);
-    const swatches = renderPanel('swatches');
-    pane.append(swatches.container);
-    const swatchInset = swatches.container.querySelector('.panel-inset')!;
     const normal = renderPanel();
     const inDialog = renderPanel();
     pane.append(inDialog.container);
@@ -130,21 +126,17 @@ describe('Panel inset structure', () => {
         expect(getComputedStyle(shell).backgroundImage).toBe('none');
         expect(getComputedStyle(inset).boxShadow).toBe('none');
         expect(getComputedStyle(inset).outlineStyle).toBe('none');
-        expect(getComputedStyle(inset).paddingLeft).toBe('16px');
-        expect(getComputedStyle(inset).paddingTop).toBe('4px');
-        expect(getComputedStyle(swatchInset).padding).toBe('4px 16px 16px');
+        expect(getComputedStyle(inset).padding).toBe('4px 16px 16px');
         expect(getComputedStyle(shell).marginLeft).toBe('-16px');
         expect(getComputedStyle(normal.container.firstElementChild!).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).marginLeft).toBe('0px');
       }
       await page.viewport(768, 800);
-      expect(getComputedStyle(swatchInset).padding).toBe('16px 20px 12px');
       expect(getComputedStyle(shell).borderLeftWidth).toBe('1px');
       expect(getComputedStyle(shell).marginLeft).toBe('0px');
       expect(getComputedStyle(shell).borderRadius).not.toBe('0px');
-      expect(getComputedStyle(inset).paddingLeft).toBe('20px');
-      expect(getComputedStyle(inset).paddingTop).toBe('20px');
+      expect(getComputedStyle(inset).padding).toBe('16px 20px 12px');
     } finally {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await page.viewport(1280, 720);
@@ -166,7 +158,6 @@ describe('Panel inset structure', () => {
     expect(frame.className).toContain('pb-1');
     expect(frame.className).not.toContain('pt-1');
     expect(inset.className).toContain('panel-inset');
-    expect(inset.className).toContain('p-5');
     expect(header.className).toContain('panel-header');
   });
 
@@ -175,7 +166,6 @@ describe('Panel inset structure', () => {
     const inset = container.querySelector('.panel-shell > div:last-child > div') as HTMLElement;
 
     expect(inset.className).toContain('panel-inset-flush');
-    expect(inset.className).not.toContain('p-5');
   });
 
   it('does not stack top frame spacing above edge-to-edge table content', async () => {

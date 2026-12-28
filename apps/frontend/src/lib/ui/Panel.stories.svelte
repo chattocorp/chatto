@@ -4,7 +4,6 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import Panel from './Panel.svelte';
   import PaneContent from './PaneContent.svelte';
-  import SwatchPicker from '$lib/components/settings/SwatchPicker.svelte';
   import { Button, Checkbox, TextInput } from '$lib/ui/form';
 
   const componentDescription = `
@@ -32,31 +31,14 @@
   });
 </script>
 
-<script lang="ts">
-  let accent = $state('blue');
-</script>
-
 <Story name="Layouts" asChild>
-  <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
-    <Panel title="Form">
+  <div class="grid items-start gap-4 md:grid-cols-3">
+    <Panel title="Form (default)">
       <TextInput id="panel-room-name" label="Room name" value="Lobby" />
     </Panel>
     <Panel title="Options" layout="options">
       <Checkbox id="panel-mentions" label="Mentions" checked />
       <Checkbox id="panel-replies" label="Replies" />
-    </Panel>
-    <Panel title="Swatches" layout="swatches">
-      <SwatchPicker
-        label="Accent colour"
-        options={['blue', 'green', 'amber']}
-        value={accent}
-        optionLabel={(color) => color[0].toUpperCase() + color.slice(1)}
-        scope="data-accent"
-        columns="grid-cols-3"
-        swatchClass="bg-(--accent-strong)"
-        compact
-        onchange={(color) => (accent = color)}
-      />
     </Panel>
     <Panel title="Flush" layout="flush">
       <ul class="divide-y divide-border">
