@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Özellik kataloğu",
       "description": "Özelliklerin olgunluk düzeyini denetleyin."
+    },
+    "systemApiKeys": {
+      "name": "Sistem API anahtarları",
+      "description": "Sunucuyu izin verilen adreslerden yönetin."
     }
   }
 }

@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Functiecatalogus",
       "description": "De ontwikkelingsfase van functies bekijken."
+    },
+    "systemApiKeys": {
+      "name": "Systeem-API-sleutels",
+      "description": "Beheer de server vanaf toegestane adressen."
     }
   }
 }

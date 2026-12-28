@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Funkciju katalogs",
       "description": "Pārbaudīt funkciju gatavību."
+    },
+    "systemApiKeys": {
+      "name": "Sistēmas API atslēgas",
+      "description": "Pārvaldiet serveri no atļautajām adresēm."
     }
   }
 }

@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Funksjonskatalog",
       "description": "Se hvor modne funksjonene er."
+    },
+    "systemApiKeys": {
+      "name": "API-nøkler for systemet",
+      "description": "Administrer serveren fra tillatte adresser."
     }
   }
 }

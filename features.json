@@ -505,6 +505,14 @@
       "name": "Feature catalog",
       "category": "Apps",
       "maturity": "stable"
+    },
+    {
+      "id": "systemApiKeys",
+      "fdr": "FDR-073",
+      "name": "System API Keys",
+      "category": "Administration",
+      "maturity": "stable",
+      "introducedVersion": "0.7.0-beta.0"
     }
   ],
   "discovery": [

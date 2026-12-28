@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Feature catalog",
       "description": "Check feature maturity."
+    },
+    "systemApiKeys": {
+      "name": "System API keys",
+      "description": "Administer the server from allowed addresses."
     }
   }
 }

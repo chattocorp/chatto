@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Funktionskatalog",
       "description": "Reifegrad der Funktionen prüfen."
+    },
+    "systemApiKeys": {
+      "name": "System-API-Schlüssel",
+      "description": "Verwalte den Server von zugelassenen Adressen aus."
     }
   }
 }
