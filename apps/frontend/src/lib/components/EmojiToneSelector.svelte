@@ -42,7 +42,7 @@
       }}
       onkeydown={(event) => handleKeydown(event, index)}
       onclick={() => {
-        emojiPreferences.tone = option.tone;
+        emojiPreferences.savedTone = option.tone;
         onSelect(emojiWithTone(name, option.tone));
       }}
     >

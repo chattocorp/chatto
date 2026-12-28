@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{users} reageerisid: {emoji}",
+    "skin_tone": "Emotikonide nahatoon",
     "tone_default": "Vaikimisi kollane",
     "tone_light": "Hele",
     "tone_medium_light": "Keskmiselt hele",

@@ -58,7 +58,7 @@
         "permissions": "Gerenciar padrões de função em todo o servidor",
         "security": "Restrições de inscrição e proteção de conta",
         "appearance": "Personalize o aplicativo com cores, temas e opções de exibição",
-        "composer": "Escolha seu editor e como enviar mensagens",
+        "composer": "Escolha seu editor, a tecla de envio e o tom de pele dos emojis",
         "voice": "Configure seu microfone, alto-falantes e preferências de chamadas",
         "system": "Verifique a integridade do servidor, o armazenamento e as tarefas em segundo plano",
         "event_log": "Explore os eventos do servidor e investigue alterações",

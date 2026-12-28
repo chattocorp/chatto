@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} de {users}",
+    "skin_tone": "Haŭtnuanco de emoĝioj",
     "tone_default": "Defaŭlta flavo",
     "tone_light": "Hela",
     "tone_medium_light": "Mezhele",

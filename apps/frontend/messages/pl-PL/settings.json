@@ -58,7 +58,7 @@
         "permissions": "Zarządzaj domyślnymi rolami na całym serwerze",
         "security": "Ograniczenia rejestracji i ochrona konta",
         "appearance": "Dostosuj aplikację za pomocą kolorów, motywów i opcji wyświetlania",
-        "composer": "Wybierz edytor i sposób wysyłania wiadomości",
+        "composer": "Wybierz edytor, klawisz wysyłania i odcień skóry emoji",
         "voice": "Skonfiguruj mikrofon, głośniki i ustawienia połączeń",
         "system": "Sprawdź stan serwera, pamięć i zadania w tle",
         "event_log": "Przeglądaj zdarzenia serwera i analizuj zmiany",

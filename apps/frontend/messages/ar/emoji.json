@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} من {users}",
+    "skin_tone": "لون بشرة الرموز التعبيرية",
     "tone_default": "الأصفر الافتراضي",
     "tone_light": "فاتح",
     "tone_medium_light": "فاتح متوسط",
