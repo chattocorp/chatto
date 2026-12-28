@@ -83,7 +83,7 @@
       dir="auto"
       class={[
         'min-w-0 wrap-anywhere whitespace-pre-wrap',
-        item.variant === 'heading' && 'text-lg font-semibold text-text-top trim-label-start',
+        item.variant === 'heading' && 'text-lg font-semibold text-text-top',
         item.variant === 'muted' && 'text-sm text-muted',
         item.variant === 'code' && 'font-mono text-sm'
       ]}
