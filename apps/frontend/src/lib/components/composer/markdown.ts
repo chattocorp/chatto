@@ -387,9 +387,15 @@ export function parseMarkdownForEditor(
     ...(typeof node.attrs?.label === 'string'
       ? { attrs: { ...node.attrs, label: restoreLiteral(node.attrs.label) } }
       : {}),
-    ...(node.text
+    ...(node.text ? { text: restoreLiteral(node.text) } : {}),
+    // A continuation line can also belong to a multiline link title.
+    ...(node.marks
       ? {
-          text: restoreLiteral(node.text)
+          marks: node.marks.map((mark) =>
+            typeof mark.attrs?.title === 'string'
+              ? { ...mark, attrs: { ...mark.attrs, title: restoreLiteral(mark.attrs.title) } }
+              : mark
+          )
         }
       : {}),
     ...(node.content ? { content: node.content.map(restore) } : {})

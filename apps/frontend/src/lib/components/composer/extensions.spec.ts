@@ -21,6 +21,7 @@ describe('createComposerExtensions', () => {
     '> + quoted',
     '- + nested',
     '+ **bold**',
+    '[x](https://a.com "t\n+ b")',
     '```diff\n+ b\n```',
     '```svg rendered\n<svg xmlns="http://www.w3.org/2000/svg"/>\n```',
     '```mermaid\nflowchart LR\nA[One] --> B[Two]\n```',
